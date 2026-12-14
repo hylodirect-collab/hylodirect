@@ -1,0 +1,121 @@
+'use client';
+
+import { openDB } from 'idb';
+import MiniSearch from 'minisearch';
+import { CatalogSearchItem, CityCatalogBundle } from '@/types/inventory';
+
+const DB_NAME = 'hylodirect-catalog-cache';
+const STORE_NAME = 'city_bundles';
+const CLIENT_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+interface CachedRecord {
+  cityId: string;
+  cachedAt: number;
+  bundle: CityCatalogBundle;
+}
+
+async function getCatalogDb() {
+  return openDB(DB_NAME, 1, {
+    upgrade(db) {
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'cityId' });
+      }
+    },
+  });
+}
+
+export async function fetchCityCatalogWithIndexedDB(
+  cityId: string,
+  forceRefresh = false
+): Promise<CityCatalogBundle> {
+  const db = await getCatalogDb();
+
+  if (!forceRefresh) {
+    const cached = (await db.get(STORE_NAME, cityId)) as CachedRecord | undefined;
+    if (cached && Date.now() - cached.cachedAt < CLIENT_TTL_MS) {
+      return cached.bundle;
+    }
+  }
+
+  const res = await fetch(`/api/v1/catalog/${encodeURIComponent(cityId)}`);
+  if (!res.ok) {
+    // Fallback to stale IndexedDB cache if offline/poor 4G
+    const stale = (await db.get(STORE_NAME, cityId)) as CachedRecord | undefined;
+    if (stale) return stale.bundle;
+    throw new Error('Unable to load town catalog.');
+  }
+
+  const bundle = (await res.json()) as CityCatalogBundle;
+  await db.put(STORE_NAME, {
+    cityId,
+    cachedAt: Date.now(),
+    bundle,
+  } satisfies CachedRecord);
+
+  return bundle;
+}
+
+export function createBilingualSearchIndex(items: CatalogSearchItem[]) {
+  const miniSearch = new MiniSearch<CatalogSearchItem>({
+    fields: [
+      'nameEn',
+      'nameKn',
+      'searchTokensText',
+      'categoryNameEn',
+      'categoryNameKn',
+      'storeNameEn',
+      'storeNameKn',
+    ],
+    storeFields: [
+      'id',
+      'storeId',
+      'storeNameEn',
+      'storeNameKn',
+      'storeIsOpen',
+      'hasOwnDelivery',
+      'deliveryFee',
+      'freeDeliveryMinCart',
+      'categoryId',
+      'nameEn',
+      'nameKn',
+      'unit',
+      'imageUrl',
+      'mrp',
+      'sellingPrice',
+      'searchBoostWeight',
+    ],
+    searchOptions: {
+      boost: { nameEn: 3, nameKn: 3, searchTokensText: 2.5, categoryNameEn: 1.5 },
+      prefix: true,
+      fuzzy: 0.2,
+    },
+  });
+
+  miniSearch.addAll(items);
+  return miniSearch;
+}
+
+export function searchCatalogWithPlanBoost(
+  index: MiniSearch<CatalogSearchItem>,
+  query: string
+): CatalogSearchItem[] {
+  const trimmed = query.trim();
+  if (!trimmed) return [];
+
+  const rawResults = index.search(trimmed);
+
+  // Apply store subscription searchBoostWeight while keeping open stores prioritized
+  return rawResults
+    .map((hit) => {
+      const item = hit as unknown as CatalogSearchItem & { score: number };
+      const boostFactor = 1 + Math.max(0, (item.searchBoostWeight || 1) - 1) * 0.25;
+      const openBonus = item.storeIsOpen ? 1.15 : 0.7;
+      return {
+        item,
+        finalScore: item.score * boostFactor * openBonus,
+      };
+    })
+    .sort((a, b) => b.finalScore - a.finalScore)
+    .slice(0, 24)
+    .map((entry) => entry.item);
+}

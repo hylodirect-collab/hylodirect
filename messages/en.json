@@ -1,0 +1,24 @@
+{
+  "brand": {
+    "name": "HyloDirect",
+    "tagline": "Local Market â€¢ Direct to Home"
+  },
+  "auth": {
+    "title": "Welcome to HyloDirect",
+    "subtitle": "Shop directly from trusted stores in Shiggaon",
+    "googleBtn": "Continue with Google",
+    "emailPlaceholder": "Enter your email",
+    "passwordPlaceholder": "Password (min 6 characters)",
+    "signInBtn": "Sign In",
+    "signUpBtn": "Create Account",
+    "roleCustomer": "I am a Shopper",
+    "roleVendor": "I am a Store Owner"
+  },
+  "admin": {
+    "portalTitle": "HyloDirect Admin Console",
+    "portalSubtitle": "Cities, Pincodes, Categories & Market Rules",
+    "citiesTab": "Cities & Pincodes",
+    "categoriesTab": "Categories",
+    "signOut": "Sign Out"
+  }
+}

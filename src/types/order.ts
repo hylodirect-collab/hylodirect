@@ -1,0 +1,60 @@
+import { BilingualText } from './admin';
+
+export type FulfillmentMode = 'STORE_DELIVERY' | 'SELF_PICKUP' | 'SYSTEM_DELIVERY';
+
+export type OrderStatus =
+  | 'PENDING_ACCEPTANCE'
+  | 'ACCEPTED'
+  | 'PREPARING'
+  | 'READY_FOR_PICKUP'
+  | 'OUT_FOR_DELIVERY'
+  | 'DELIVERED'
+  | 'AUTO_CANCELLED'
+  | 'REJECTED'
+  | 'CANCELLED';
+
+export type PaymentStatus =
+  | 'PENDING_STORE_ACCEPTANCE'
+  | 'UPI_REQUESTED'
+  | 'PAID_CONFIRMED'
+  | 'AUTO_CANCELLED';
+
+export interface OrderLineItem {
+  storeItemId: string;
+  masterItemId: string;
+  name: BilingualText;
+  unit: string;
+  qty: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface OrderRecord {
+  id: string;
+  customerUid: string;
+  customerEmail: string;
+  customerName: string;
+  customerPhone: string;
+  deliveryAddress: string;
+  pincode: string;
+  storeId: string;
+  storeOwnerUid: string;
+  storeName: BilingualText;
+  storeUpiId: string;
+  cityId: string;
+  fulfillmentMode: FulfillmentMode;
+  items: OrderLineItem[];
+  itemsSubtotal: number;
+  deliveryFee: number;
+  deliveryFeeOwner: 'STORE' | 'PLATFORM' | 'NONE';
+  grandTotal: number;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  acceptDeadlineAt: string;
+  autoCancelMinutes: number;
+  pickupCode: string | null;
+  isLockedForEdit: boolean;
+  isLockedForCancel: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
