@@ -103,11 +103,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
   }, [searchQuery, categoryFilter, pageSize]);
 
   const categoryMap = useMemo(() => {
-    const map = new map<string, CategoryOption>();
+    const categoryLookup = new Map<string, CategoryOption>();
     for (const c of categories) {
-      map.set(c.id, c);
+      categoryLookup.set(c.id, c);
     }
-    return map;
+    return categoryLookup;
   }, [categories]);
 
   const filteredItems = useMemo(() => {
