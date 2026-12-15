@@ -101,7 +101,7 @@ export function VendorInventoryManager({ store }: Props) {
   const handleOneTapAdd = async (master: MasterItem) => {
     const maxItemsCap = Number(store.snapshotLimits?.maxItems || 350);
     if (storeItems.length >= maxItemsCap) {
-      setToast(Shelf limit reached ( items). Upgrade your plan under Plan & Referrals.);
+      setToast(`Shelf limit reached (${maxItemsCap} items). Upgrade your plan under Plan & Referrals.`);
       return;
     }
     const selling = Number(draftPrice[master.id] ?? master.suggestedSellingPrice ?? master.suggestedMrp);

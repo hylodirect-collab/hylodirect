@@ -1,3 +1,4 @@
+import { ActiveSubscriptionSnapshot } from './growth';
 import { BilingualText } from './admin';
 
 export interface MasterItem {
@@ -45,6 +46,8 @@ export interface StoreProfile {
   isPausedForDues: boolean;
   duesBalance: number;
   searchBoostWeight: number;
+  subscriptionPlanId?: string;
+  snapshotLimits?: ActiveSubscriptionSnapshot;
   place: StorePlaceMetadata;
   createdAt: string;
   updatedAt: string;
