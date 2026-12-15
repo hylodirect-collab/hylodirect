@@ -210,7 +210,7 @@ export function CitiesManager({ onDataChanged }: Props) {
                           {c.name?.en} <span className="font-normal text-slate-500">({c.name?.kn})</span>
                         </h3>
                         <p className="text-[11px] text-slate-500">
-                          ID: <code className="font-mono">{c.id}</code> â€¢ PIN:{' '}
+                          ID: <code className="font-mono">{c.id}</code>  /  PIN:{' '}
                           <strong>{c.pincodes?.join(', ')}</strong>
                         </p>
                       </div>
