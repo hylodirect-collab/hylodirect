@@ -2,7 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import { collection, doc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
-import { Check, CheckCircle2, Sparkles, PlusCircle, Clock, Bike } from 'lucide-react';
+import {
+  Check,
+  CheckCircle2,
+  Sparkles,
+  PlusCircle,
+  Clock,
+  Bike,
+  Pencil,
+  X,
+} from 'lucide-react';
 import { clientDb } from '@/lib/firebase/client';
 import { CityConfig } from '@/types/admin';
 
@@ -40,6 +49,11 @@ export function CitiesManager({ onDataChanged }: Props) {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
+  const [editingCityId, setEditingCityId] = useState<string | null>(null);
+  const [editDeliveryFee, setEditDeliveryFee] = useState('25');
+  const [editAutoCancel, setEditAutoCancel] = useState('25');
+  const [savingRules, setSavingRules] = useState(false);
+
   const [cityId, setCityId] = useState('');
   const [nameEn, setNameEn] = useState('');
   const [nameKn, setNameKn] = useState('');
@@ -76,6 +90,38 @@ export function CitiesManager({ onDataChanged }: Props) {
   useEffect(() => {
     loadCities();
   }, []);
+
+  const startEditingRules = (targetCity: ExtendedCity) => {
+    setEditingCityId(targetCity.id);
+    setEditDeliveryFee(String(targetCity.systemDeliveryFee ?? 25));
+    setEditAutoCancel(String(targetCity.autoCancelMinutes ?? 25));
+  };
+
+  const cancelEditingRules = () => {
+    setEditingCityId(null);
+  };
+
+  const handleSaveRules = async (targetCityId: string) => {
+    setSavingRules(true);
+    setToast(null);
+    try {
+      const fee = Math.max(0, Number(editDeliveryFee) || 0);
+      const cancelMins = Math.min(60, Math.max(5, Number(editAutoCancel) || 25));
+
+      await updateDoc(doc(clientDb, 'cities', targetCityId), {
+        systemDeliveryFee: fee,
+        autoCancelMinutes: cancelMins,
+        updatedAt: new Date().toISOString(),
+      });
+
+      setEditingCityId(null);
+      setToast('Updated delivery fee and auto-cancel window.');
+      await loadCities();
+      onDataChanged?.();
+    } finally {
+      setSavingRules(false);
+    }
+  };
 
   const handleAddCity = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,11 +176,11 @@ export function CitiesManager({ onDataChanged }: Props) {
     try {
       const now = new Date().toISOString();
       const defaultCategories = [
-        { id: 'groceries-kirana', en: 'Groceries & Kirana', kn: '\u0CA6\u0CBF\u0CA8\u0CB8\u0CBF \u0CAE\u0CA4\u0CCD\u0CA4\u0CC1 \u0C95\u0CBF\u0CB0\u0CBE\u0CA3\u0CBF', sortOrder: 1 },
-        { id: 'rice-atta-grains', en: 'Rice, Atta & Grains', kn: '\u0C85\u0C95\u0CCD\u0C95\u0CBF, \u0CB9\u0CBF\u0C9F\u0CCD\u0C9F\u0CC1 \u0CAE\u0CA4\u0CCD\u0CA4\u0CC1 \u0CA7\u0CBE\u0CA8\u0CCD\u0CAF\u0C97\u0CB3\u0CC1', sortOrder: 2 },
-        { id: 'dals-pulses', en: 'Dals & Pulses', kn: '\u0CAC\u0CC7\u0CB3\u0CC6\u0C95\u0CBE\u0CB3\u0CC1\u0C97\u0CB3\u0CC1', sortOrder: 3 },
-        { id: 'oils-ghee', en: 'Cooking Oils & Ghee', kn: '\u0C85\u0CA1\u0CC1\u0C97\u0CC6 \u0C8E\u0CA3\u0CCD\u0CA3\u0CC6 \u0CAE\u0CA4\u0CCD\u0CA4\u0CC1 \u0CA4\u0CC1\u0CAA\u0CCD\u0CAA', sortOrder: 4 },
-        { id: 'dairy-bakery', en: 'Dairy, Curd & Bakery', kn: '\u0CB9\u0CBE\u0CB2\u0CC1, \u0CAE\u0CCA\u0CB8\u0CB0\u0CC1 \u0CAE\u0CA4\u0CCD\u0CA4\u0CC1 \u0CAC\u0CCD\u0CB0\u0CC6\u0CA1\u0CCD', sortOrder: 5 },
+        { id: 'groceries-kirana', en: 'Groceries & Kirana', kn: 'ದಿನಸಿ ಮತ್ತು ಕಿರಾಣಿ', sortOrder: 1 },
+        { id: 'rice-atta-grains', en: 'Rice, Atta & Grains', kn: 'ಅಕ್ಕಿ, ಹಿಟ್ಟು ಮತ್ತು ಧಾನ್ಯಗಳು', sortOrder: 2 },
+        { id: 'dals-pulses', en: 'Dals & Pulses', kn: 'ಬೇಳೆಕಾಳುಗಳು', sortOrder: 3 },
+        { id: 'oils-ghee', en: 'Cooking Oils & Ghee', kn: 'ಅಡುಗೆ ಎಣ್ಣೆ ಮತ್ತು ತುಪ್ಪ', sortOrder: 4 },
+        { id: 'dairy-bakery', en: 'Dairy, Curd & Bakery', kn: 'ಹಾಲು, ಮೊಸರು ಮತ್ತು ಬ್ರೆಡ್', sortOrder: 5 },
       ];
 
       for (const cat of defaultCategories) {
@@ -186,7 +232,6 @@ export function CitiesManager({ onDataChanged }: Props) {
         </div>
       )}
 
-      {/* Configured Towns & Cities Card with Gold Corner Accent */}
       <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
         <span
           aria-hidden="true"
@@ -203,91 +248,184 @@ export function CitiesManager({ onDataChanged }: Props) {
           </p>
         ) : (
           <div className="mt-4 space-y-4 divide-y divide-slate-100">
-            {cities.map((c, idx) => (
-              <div key={c.id} className={idx > 0 ? 'pt-4' : ''}>
-                <div className="flex items-start gap-3">
-                  <TownPinGoldIcon />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-bold text-slate-900">
-                        {c.name?.en} ({c.name?.kn})
-                      </h3>
-                      {c.isSeeded && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#10B981] px-2.5 py-0.5 text-[11px] font-bold text-white">
-                          <Check className="h-3 w-3 stroke-[2.5]" />
-                          Seeded
-                        </span>
-                      )}
-                      {!c.isActive && (
-                        <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                          Paused
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      ID: <span className="font-medium text-slate-700">{c.id}</span>
-                      <span className="mx-1.5 text-slate-300">|</span>
-                      PIN: <span className="font-medium text-slate-700">{c.pincodes?.join(', ')}</span>
-                    </p>
-                  </div>
-                </div>
+            {cities.map((c, idx) => {
+              const isEditing = editingCityId === c.id;
 
-                {/* Tinted Metric Pills */}
-                <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <div className="flex items-center gap-2.5 rounded-xl bg-amber-50/80 px-3.5 py-2.5">
-                    <Bike className="h-5 w-5 shrink-0 text-[#1E3A8A]" />
-                    <div>
-                      <span className="block text-[11px] text-slate-500">
-                        Runner Delivery Fee:
-                      </span>
-                      <span className="text-xs font-extrabold text-slate-900 tabular-nums">
-                        INR {c.systemDeliveryFee ?? 25}
-                      </span>
+              return (
+                <div key={c.id} className={idx > 0 ? 'pt-4' : ''}>
+                  <div className="flex items-start gap-3">
+                    <TownPinGoldIcon />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-bold text-slate-900">
+                          {c.name?.en} ({c.name?.kn})
+                        </h3>
+                        {c.isSeeded && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#10B981] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                            <Check className="h-3 w-3 stroke-[2.5]" />
+                            Seeded
+                          </span>
+                        )}
+                        {!c.isActive && (
+                          <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                            Paused
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        ID: <span className="font-medium text-slate-700">{c.id}</span>
+                        <span className="mx-1.5 text-slate-300">|</span>
+                        PIN: <span className="font-medium text-slate-700">{c.pincodes?.join(', ')}</span>
+                      </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5 rounded-xl bg-blue-50/70 px-3.5 py-2.5">
-                    <Clock className="h-5 w-5 shrink-0 text-[#1E3A8A]" />
-                    <div>
-                      <span className="block text-[11px] text-slate-500">
-                        Auto-Cancel Window:
-                      </span>
-                      <span className="text-xs font-extrabold text-slate-900 tabular-nums">
-                        {c.autoCancelMinutes ?? 25} mins
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Action Row */}
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {!c.isSeeded && (
-                    <button
-                      type="button"
-                      disabled={seedingCityId === c.id}
-                      onClick={() => handleSeedCity(c)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#F59E0B] px-3.5 py-1.5 text-xs font-bold text-[#1E3A8A] shadow-2xs transition hover:bg-[#F59E0B]/90 disabled:opacity-50"
+                  {/* Side-by-Side Editable Metric Tiles */}
+                  <div className="mt-3.5 grid grid-cols-2 gap-2">
+                    <div
+                      onClick={() => {
+                        if (!isEditing) startEditingRules(c);
+                      }}
+                      className={`flex items-center gap-2 rounded-xl bg-amber-50/80 px-2.5 py-2.5 transition sm:gap-2.5 sm:px-3.5 ${
+                        isEditing
+                          ? 'ring-2 ring-[#F59E0B]'
+                          : 'cursor-pointer hover:bg-amber-100/70'
+                      }`}
                     >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      {seedingCityId === c.id ? 'Seeding...' : 'Seed City'}
-                    </button>
-                  )}
+                      <Bike className="h-4 w-4 shrink-0 text-[#1E3A8A] sm:h-5 sm:w-5" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="truncate text-[10px] font-medium text-slate-500 sm:text-[11px]">
+                            Delivery Fee
+                          </span>
+                          {!isEditing && (
+                            <Pencil className="h-3 w-3 shrink-0 text-slate-400" />
+                          )}
+                        </div>
+                        {isEditing ? (
+                          <div className="mt-1 flex items-center gap-1">
+                            <span className="text-[11px] font-bold text-slate-700">INR</span>
+                            <input
+                              type="number"
+                              min={0}
+                              value={editDeliveryFee}
+                              onChange={(e) => setEditDeliveryFee(e.target.value)}
+                              aria-label="Runner delivery fee in INR"
+                              className="w-full rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-extrabold text-slate-900 tabular-nums focus:border-[#1E3A8A] focus:outline-none"
+                            />
+                          </div>
+                        ) : (
+                          <span className="block truncate text-xs font-extrabold text-slate-900 tabular-nums sm:text-sm">
+                            INR {c.systemDeliveryFee ?? 25}
+                          </span>
+                        )}
+                      </div>
+                    </div>
 
-                  <button
-                    type="button"
-                    onClick={() => toggleCityActive(c)}
-                    className="rounded-xl border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
-                  >
-                    {c.isActive ? 'Pause Town' : 'Activate Town'}
-                  </button>
+                    <div
+                      onClick={() => {
+                        if (!isEditing) startEditingRules(c);
+                      }}
+                      className={`flex items-center gap-2 rounded-xl bg-blue-50/70 px-2.5 py-2.5 transition sm:gap-2.5 sm:px-3.5 ${
+                        isEditing
+                          ? 'ring-2 ring-[#1E3A8A]'
+                          : 'cursor-pointer hover:bg-blue-100/70'
+                      }`}
+                    >
+                      <Clock className="h-4 w-4 shrink-0 text-[#1E3A8A] sm:h-5 sm:w-5" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="truncate text-[10px] font-medium text-slate-500 sm:text-[11px]">
+                            Auto-Cancel
+                          </span>
+                          {!isEditing && (
+                            <Pencil className="h-3 w-3 shrink-0 text-slate-400" />
+                          )}
+                        </div>
+                        {isEditing ? (
+                          <div className="mt-1 flex items-center gap-1">
+                            <input
+                              type="number"
+                              min={5}
+                              max={60}
+                              value={editAutoCancel}
+                              onChange={(e) => setEditAutoCancel(e.target.value)}
+                              aria-label="Auto-cancel window in minutes"
+                              className="w-full rounded-lg border border-blue-300 bg-white px-2 py-1 text-xs font-extrabold text-slate-900 tabular-nums focus:border-[#1E3A8A] focus:outline-none"
+                            />
+                            <span className="text-[11px] font-bold text-slate-700">min</span>
+                          </div>
+                        ) : (
+                          <span className="block truncate text-xs font-extrabold text-slate-900 tabular-nums sm:text-sm">
+                            {c.autoCancelMinutes ?? 25} mins
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {isEditing ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={savingRules}
+                          onClick={() => handleSaveRules(c.id)}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 py-1.5 text-xs font-bold text-[#F59E0B] shadow-2xs transition hover:bg-[#1E3A8A]/95 disabled:opacity-50"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          {savingRules ? 'Saving...' : 'Save Fees'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={savingRules}
+                          onClick={cancelEditingRules}
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        {!c.isSeeded && (
+                          <button
+                            type="button"
+                            disabled={seedingCityId === c.id}
+                            onClick={() => handleSeedCity(c)}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-[#F59E0B] px-3.5 py-1.5 text-xs font-bold text-[#1E3A8A] shadow-2xs transition hover:bg-[#F59E0B]/90 disabled:opacity-50"
+                          >
+                            <Sparkles className="h-3.5 w-3.5" />
+                            {seedingCityId === c.id ? 'Seeding...' : 'Seed City'}
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => startEditingRules(c)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
+                        >
+                          <Pencil className="h-3 w-3 text-[#1E3A8A]" />
+                          Edit Fees
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => toggleCityActive(c)}
+                          className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
+                        >
+                          {c.isActive ? 'Pause Town' : 'Activate Town'}
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
 
-      {/* Add New Town / City Card with Top Gold Accent Line */}
       <form
         onSubmit={handleAddCity}
         className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs"
@@ -338,7 +476,7 @@ export function CitiesManager({ onDataChanged }: Props) {
               <input
                 value={nameKn}
                 onChange={(e) => setNameKn(e.target.value)}
-                placeholder={'\u0CB6\u0CBF\u0C97\u0CCD\u0C97\u0CBE\u0C82\u0CB5\u0CCD'}
+                placeholder={'ಶಿಗ್ಗಾಂವ್'}
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
               />
             </div>
