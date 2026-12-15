@@ -7,9 +7,10 @@ import { CitiesManager } from '@/components/admin/CitiesManager';
 import { CategoriesManager } from '@/components/admin/CategoriesManager';
 import { MasterItemManager } from '@/components/admin/MasterItemManager';
 import { StoreApprovalsManager } from '@/components/admin/StoreApprovalsManager';
+import { UserManagementManager } from '@/components/admin/UserManagementManager';
 import { PlansAndReferralsManager } from '@/components/admin/PlansAndReferralsManager';
 
-type AdminWorkspace = 'cities' | 'stores' | 'master' | 'categories' | 'growth';
+type AdminWorkspace = 'cities' | 'stores' | 'users' | 'master' | 'categories' | 'growth';
 
 interface AdminMetrics {
   totalCities: number;
@@ -17,6 +18,9 @@ interface AdminMetrics {
   seededCities: number;
   totalStores: number;
   pendingStores: number;
+  totalCustomers: number;
+  totalSOs: number;
+  flaggedUsers: number;
   masterItemsCount: number;
   categoriesCount: number;
   plansCount: number;
@@ -72,6 +76,23 @@ function StoresDockIcon({ active }: { active: boolean }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </svg>
+  );
+}
+
+function UsersDockIcon({ active }: { active: boolean }) {
+  const stroke = active ? '#1E3A8A' : '#334155';
+  return (
+    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5 sm:h-6 sm:w-6">
+      <circle cx="11.5" cy="10" r="3.5" stroke={stroke} strokeWidth="2" />
+      <path
+        d="M5.5 21.5C5.5 18.19 8.19 15.5 11.5 15.5C14.81 15.5 17.5 18.19 17.5 21.5"
+        stroke={stroke}
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <circle cx="19.5" cy="11" r="2.5" stroke={stroke} strokeWidth="1.8" />
+      <circle cx="21" cy="19.5" r="3.5" fill="#F59E0B" />
     </svg>
   );
 }
@@ -150,6 +171,9 @@ export default function AdminDashboardPage() {
     seededCities: 0,
     totalStores: 0,
     pendingStores: 0,
+    totalCustomers: 0,
+    totalSOs: 0,
+    flaggedUsers: 0,
     masterItemsCount: 0,
     categoriesCount: 0,
     plansCount: 0,
@@ -157,13 +181,16 @@ export default function AdminDashboardPage() {
 
   const refreshMetrics = async () => {
     try {
-      const [citiesSnap, storesSnap, masterSnap, catsSnap, plansSnap] = await Promise.all([
-        getDocs(collection(clientDb, 'cities')),
-        getDocs(collection(clientDb, 'stores')),
-        getDocs(collection(clientDb, 'master_items')),
-        getDocs(collection(clientDb, 'categories')),
-        getDocs(collection(clientDb, 'subscription_plans')),
-      ]);
+      const [citiesSnap, storesSnap, usersSnap, settingsSnap, masterSnap, catsSnap, plansSnap] =
+        await Promise.all([
+          getDocs(collection(clientDb, 'cities')),
+          getDocs(collection(clientDb, 'stores')),
+          getDocs(collection(clientDb, 'users')),
+          getDocs(collection(clientDb, 'platform_settings')),
+          getDocs(collection(clientDb, 'master_items')),
+          getDocs(collection(clientDb, 'categories')),
+          getDocs(collection(clientDb, 'subscription_plans')),
+        ]);
 
       const activeCities = citiesSnap.docs.filter((d) => Boolean(d.data().isActive)).length;
       const seededCities = citiesSnap.docs.filter(
@@ -171,12 +198,31 @@ export default function AdminDashboardPage() {
       ).length;
       const pendingStores = storesSnap.docs.filter((d) => !d.data().isApproved).length;
 
+      const liveCustomers = usersSnap.docs.filter(
+        (d) => (d.data().role || 'customer') === 'customer'
+      ).length;
+      const liveVendors = usersSnap.docs.filter((d) => d.data().role === 'vendor').length;
+      const flaggedUsers = usersSnap.docs.filter((d) => Boolean(d.data().isFlagged)).length;
+
+      const overrideDoc = settingsSnap.docs.find((d) => d.id === 'user_metrics')?.data();
+      const totalCustomers =
+        typeof overrideDoc?.customerCountOverride === 'number'
+          ? overrideDoc.customerCountOverride
+          : liveCustomers;
+      const totalSOs =
+        typeof overrideDoc?.soCountOverride === 'number'
+          ? overrideDoc.soCountOverride
+          : Math.max(liveVendors, storesSnap.size);
+
       setMetrics({
         totalCities: citiesSnap.size,
         activeCities,
         seededCities,
         totalStores: storesSnap.size,
         pendingStores,
+        totalCustomers,
+        totalSOs,
+        flaggedUsers,
         masterItemsCount: masterSnap.size,
         categoriesCount: catsSnap.size,
         plansCount: plansSnap.size,
@@ -204,7 +250,7 @@ export default function AdminDashboardPage() {
   }> = [
     {
       id: 'cities',
-      line1: 'Towns &',
+      line1: 'Towns',
       line2: 'Seeding',
       title: 'Towns & Seeding',
       subtitle: 'Active towns & delivery rules',
@@ -214,17 +260,17 @@ export default function AdminDashboardPage() {
       headerBadge:
         metrics.activeCities > 0
           ? metrics.seededCities > 0
-            ? 'Active \u2022 Seeded'
+            ? 'Active • Seeded'
             : 'Active'
           : undefined,
       renderIcon: (active) => <TownsDockIcon active={active} />,
     },
     {
       id: 'stores',
-      line1: 'Stores &',
+      line1: 'Stores',
       line2: 'Approvals',
       title: 'Stores & Approvals',
-      subtitle: 'Store verification & delivery policies',
+      subtitle: 'Store verification & pause controls',
       pillText:
         metrics.pendingStores > 0 ? `${metrics.pendingStores} Pending` : `${metrics.totalStores}`,
       pillTone: metrics.pendingStores > 0 ? 'amber' : 'default',
@@ -232,6 +278,19 @@ export default function AdminDashboardPage() {
       headerBadge:
         metrics.pendingStores > 0 ? `${metrics.pendingStores} Pending` : 'All Verified',
       renderIcon: (active) => <StoresDockIcon active={active} />,
+    },
+    {
+      id: 'users',
+      line1: 'Users',
+      line2: '& SOs',
+      title: 'User Management',
+      subtitle: 'Customers, Store Owners & flagged accounts',
+      pillText: `${metrics.totalCustomers}/${metrics.totalSOs}`,
+      pillTone: metrics.flaggedUsers > 0 ? 'amber' : 'default',
+      headerCounter: `${metrics.totalCustomers + metrics.totalSOs}`,
+      headerBadge:
+        metrics.flaggedUsers > 0 ? `${metrics.flaggedUsers} Flagged` : 'Accounts Active',
+      renderIcon: (active) => <UsersDockIcon active={active} />,
     },
     {
       id: 'master',
@@ -294,18 +353,19 @@ export default function AdminDashboardPage() {
 
       <div>
         {selectedWorkspace === 'cities' && <CitiesManager onDataChanged={refreshMetrics} />}
-        {selectedWorkspace === 'stores' && <StoreApprovalsManager />}
+        {selectedWorkspace === 'stores' && <StoreApprovalsManager onDataChanged={refreshMetrics} />}
+        {selectedWorkspace === 'users' && <UserManagementManager onDataChanged={refreshMetrics} />}
         {selectedWorkspace === 'master' && <MasterItemManager onDataChanged={refreshMetrics} />}
         {selectedWorkspace === 'categories' && <CategoriesManager />}
         {selectedWorkspace === 'growth' && <PlansAndReferralsManager />}
       </div>
 
-      {/* Fixed Bottom 5-Tile Dock Fitted to Screen Without Scrolling */}
+      {/* Fixed Bottom 6-Tile Dock Fitted to Screen Without Horizontal Scrolling */}
       <nav
         aria-label="Admin workspaces"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-xs"
       >
-        <div className="mx-auto grid max-w-6xl grid-cols-5 gap-1 px-1.5 py-1.5 sm:gap-2 sm:px-4">
+        <div className="mx-auto grid max-w-6xl grid-cols-6 gap-0.5 px-1 py-1.5 sm:gap-2 sm:px-4">
           {tiles.map((tile) => {
             const isSelected = selectedWorkspace === tile.id;
             return (
@@ -313,19 +373,19 @@ export default function AdminDashboardPage() {
                 key={tile.id}
                 type="button"
                 onClick={() => setSelectedWorkspace(tile.id)}
-                className={`flex min-w-0 flex-col items-center justify-between rounded-xl px-1 py-1.5 text-center transition ${
+                className={`flex min-w-0 flex-col items-center justify-between rounded-xl px-0.5 py-1.5 text-center transition ${
                   isSelected
                     ? 'bg-blue-50/90 text-[#1E3A8A] ring-1 ring-[#1E3A8A]/20'
                     : 'bg-transparent text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <div className="flex h-6 items-center justify-center">
+                <div className="flex h-5 items-center justify-center sm:h-6">
                   {tile.renderIcon(isSelected)}
                 </div>
 
-                <div className="mt-1 w-full leading-[1.15]">
+                <div className="mt-1 w-full leading-[1.12]">
                   <span
-                    className={`block truncate text-[10px] font-bold sm:text-xs ${
+                    className={`block truncate text-[9px] font-bold sm:text-xs ${
                       isSelected ? 'text-[#1E3A8A]' : 'text-slate-800'
                     }`}
                   >
@@ -333,7 +393,7 @@ export default function AdminDashboardPage() {
                   </span>
                   {tile.line2 ? (
                     <span
-                      className={`block truncate text-[10px] font-bold sm:text-xs ${
+                      className={`block truncate text-[9px] font-bold sm:text-xs ${
                         isSelected ? 'text-[#1E3A8A]' : 'text-slate-800'
                       }`}
                     >
@@ -342,7 +402,7 @@ export default function AdminDashboardPage() {
                   ) : (
                     <span
                       aria-hidden="true"
-                      className="block truncate text-[10px] font-bold text-transparent sm:text-xs"
+                      className="block truncate text-[9px] font-bold text-transparent sm:text-xs"
                     >
                       .
                     </span>
@@ -350,7 +410,7 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <span
-                  className={`mt-1 inline-block max-w-full truncate rounded-full px-1.5 py-0.5 text-[9px] font-bold tabular-nums sm:px-2 sm:text-[10px] ${
+                  className={`mt-1 inline-block max-w-full truncate rounded-full px-1 py-0.5 text-[8.5px] font-bold tabular-nums sm:px-2 sm:text-[10px] ${
                     isSelected
                       ? 'bg-[#1E3A8A] text-white'
                       : tile.pillTone === 'amber'

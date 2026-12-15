@@ -11,6 +11,8 @@ import {
   Bike,
   Pencil,
   X,
+  PauseCircle,
+  PlayCircle,
 } from 'lucide-react';
 import { clientDb } from '@/lib/firebase/client';
 import { CityConfig } from '@/types/admin';
@@ -267,7 +269,7 @@ export function CitiesManager({ onDataChanged }: Props) {
                           </span>
                         )}
                         {!c.isActive && (
-                          <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
                             Paused
                           </span>
                         )}
@@ -364,6 +366,7 @@ export function CitiesManager({ onDataChanged }: Props) {
                     </div>
                   </div>
 
+                  {/* Highlighted Action Row */}
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     {isEditing ? (
                       <>
@@ -403,18 +406,32 @@ export function CitiesManager({ onDataChanged }: Props) {
                         <button
                           type="button"
                           onClick={() => startEditingRules(c)}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-1.5 text-xs font-bold text-[#1E3A8A] transition hover:bg-blue-100/80"
                         >
-                          <Pencil className="h-3 w-3 text-[#1E3A8A]" />
+                          <Pencil className="h-3 w-3" />
                           Edit Fees
                         </button>
 
                         <button
                           type="button"
                           onClick={() => toggleCityActive(c)}
-                          className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
+                          className={
+                            c.isActive
+                              ? 'inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-800 shadow-2xs transition hover:bg-amber-100'
+                              : 'inline-flex items-center gap-1.5 rounded-xl bg-[#10B981] px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-600'
+                          }
                         >
-                          {c.isActive ? 'Pause Town' : 'Activate Town'}
+                          {c.isActive ? (
+                            <>
+                              <PauseCircle className="h-3.5 w-3.5 text-amber-600" />
+                              Pause Town
+                            </>
+                          ) : (
+                            <>
+                              <PlayCircle className="h-3.5 w-3.5" />
+                              Activate Town
+                            </>
+                          )}
                         </button>
                       </>
                     )}
