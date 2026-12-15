@@ -11,6 +11,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { clientDb } from '@/lib/firebase/client';
+import { AdminWorkspaceDialog } from '@/components/admin/AdminWorkspaceDialog';
 import { CitiesManager } from '@/components/admin/CitiesManager';
 import { CategoriesManager } from '@/components/admin/CategoriesManager';
 import { MasterItemManager } from '@/components/admin/MasterItemManager';
@@ -30,7 +31,7 @@ interface AdminMetrics {
 }
 
 export default function AdminDashboardPage() {
-  const [workspace, setWorkspace] = useState<AdminWorkspace>('cities');
+  const [activeWorkspace, setActiveWorkspace] = useState<AdminWorkspace | null>(null);
   const [metrics, setMetrics] = useState<AdminMetrics>({
     totalCities: 0,
     activeCities: 0,
@@ -125,8 +126,10 @@ export default function AdminDashboardPage() {
     },
   ];
 
+  const selectedTile = tiles.find((t) => t.id === activeWorkspace) ?? null;
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
           Workspaces
@@ -136,7 +139,7 @@ export default function AdminDashboardPage() {
       {/* Compact Responsive Tile Grid */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {tiles.map((tile) => {
-          const isSelected = workspace === tile.id;
+          const isOpen = activeWorkspace === tile.id;
           const badgeStyle =
             tile.statusTone === 'warning'
               ? 'border-amber-200 bg-amber-50 text-amber-800'
@@ -146,10 +149,10 @@ export default function AdminDashboardPage() {
             <button
               key={tile.id}
               type="button"
-              onClick={() => setWorkspace(tile.id)}
+              onClick={() => setActiveWorkspace(tile.id)}
               className={`group flex flex-col justify-between rounded-xl border bg-white p-4 text-left transition ${
-                isSelected
-                  ? 'border-[#1E3A8A] ring-1 ring-[#1E3A8A]/20'
+                isOpen
+                  ? 'border-slate-400 ring-1 ring-slate-300'
                   : 'border-slate-200 hover:border-slate-300'
               }`}
             >
@@ -166,7 +169,7 @@ export default function AdminDashboardPage() {
                       {tile.statusBadge}
                     </span>
                   )}
-                  <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 transition group-hover:text-slate-700" />
+                  <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-slate-700" />
                 </div>
               </div>
 
@@ -184,14 +187,19 @@ export default function AdminDashboardPage() {
         })}
       </div>
 
-      {/* Active Section Workspace */}
-      <div className="pt-1">
-        {workspace === 'cities' && <CitiesManager onDataChanged={refreshMetrics} />}
-        {workspace === 'stores' && <StoreApprovalsManager />}
-        {workspace === 'master' && <MasterItemManager onDataChanged={refreshMetrics} />}
-        {workspace === 'categories' && <CategoriesManager />}
-        {workspace === 'growth' && <PlansAndReferralsManager />}
-      </div>
+      {/* Workspace Detail Dialog */}
+      <AdminWorkspaceDialog
+        open={activeWorkspace !== null}
+        onClose={() => setActiveWorkspace(null)}
+        title={selectedTile?.title ?? 'Workspace'}
+        subtitle={selectedTile?.subtitle}
+      >
+        {activeWorkspace === 'cities' && <CitiesManager onDataChanged={refreshMetrics} />}
+        {activeWorkspace === 'stores' && <StoreApprovalsManager />}
+        {activeWorkspace === 'master' && <MasterItemManager onDataChanged={refreshMetrics} />}
+        {activeWorkspace === 'categories' && <CategoriesManager />}
+        {activeWorkspace === 'growth' && <PlansAndReferralsManager />}
+      </AdminWorkspaceDialog>
     </div>
   );
 }
