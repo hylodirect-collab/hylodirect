@@ -22,31 +22,29 @@ interface AdminMetrics {
   plansCount: number;
 }
 
-function TownsIcon({ active }: { active: boolean }) {
-  const stroke = active ? '#FFFFFF' : '#1E3A8A';
+function TownsDockIcon({ active }: { active: boolean }) {
+  const stroke = active ? '#1E3A8A' : '#334155';
   return (
-    <svg viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5 sm:h-6 sm:w-6">
       <path
         d="M13 4C8.86 4 5.5 7.22 5.5 11.2C5.5 16.45 13 23.5 13 23.5C13 23.5 20.5 16.45 20.5 11.2C20.5 7.22 17.14 4 13 4Z"
         stroke={stroke}
         strokeWidth="2"
         strokeLinejoin="round"
       />
-      <circle cx="13" cy="11" r="2.7" stroke={stroke} strokeWidth="1.9" />
+      <circle cx="13" cy="11" r="2.6" stroke={stroke} strokeWidth="1.9" />
       <path
         d="M17.5 22.8C17.5 19.6 20.2 17.5 23.5 17.8C23.6 21.1 21.3 23.4 17.5 22.8Z"
         fill="#F59E0B"
-        stroke={active ? '#1E3A8A' : '#FFFFFF'}
-        strokeWidth="1"
       />
     </svg>
   );
 }
 
-function StoresIcon({ active }: { active: boolean }) {
-  const stroke = active ? '#FFFFFF' : '#1E3A8A';
+function StoresDockIcon({ active }: { active: boolean }) {
+  const stroke = active ? '#1E3A8A' : '#334155';
   return (
-    <svg viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5 sm:h-6 sm:w-6">
       <path
         d="M5 11L7 6H21L23 11"
         stroke={stroke}
@@ -78,10 +76,10 @@ function StoresIcon({ active }: { active: boolean }) {
   );
 }
 
-function LibraryIcon({ active }: { active: boolean }) {
-  const stroke = active ? '#FFFFFF' : '#1E3A8A';
+function LibraryDockIcon({ active }: { active: boolean }) {
+  const stroke = active ? '#1E3A8A' : '#334155';
   return (
-    <svg viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5 sm:h-6 sm:w-6">
       <rect
         x="5"
         y="6"
@@ -101,10 +99,10 @@ function LibraryIcon({ active }: { active: boolean }) {
   );
 }
 
-function CategoriesIcon({ active }: { active: boolean }) {
-  const stroke = active ? '#FFFFFF' : '#1E3A8A';
+function CategoriesDockIcon({ active }: { active: boolean }) {
+  const stroke = active ? '#1E3A8A' : '#334155';
   return (
-    <svg viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5 sm:h-6 sm:w-6">
       <path
         d="M13.5 5.5H7C6.17 5.5 5.5 6.17 5.5 7V13.5C5.5 13.9 5.66 14.28 5.94 14.56L14.44 23.06C15.03 23.65 15.97 23.65 16.56 23.06L23.06 16.56C23.65 15.97 23.65 15.03 23.06 14.44L14.56 5.94C14.28 5.66 13.9 5.5 13.5 5.5Z"
         stroke={stroke}
@@ -116,10 +114,10 @@ function CategoriesIcon({ active }: { active: boolean }) {
   );
 }
 
-function GrowthIcon({ active }: { active: boolean }) {
-  const stroke = active ? '#FFFFFF' : '#1E3A8A';
+function GrowthDockIcon({ active }: { active: boolean }) {
+  const stroke = active ? '#1E3A8A' : '#334155';
   return (
-    <svg viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5 sm:h-6 sm:w-6">
       <path
         d="M9 6H19V12.5C19 15.26 16.76 17.5 14 17.5C11.24 17.5 9 15.26 9 12.5V6Z"
         stroke={stroke}
@@ -219,7 +217,7 @@ export default function AdminDashboardPage() {
             ? 'Active \u2022 Seeded'
             : 'Active'
           : undefined,
-      renderIcon: (active) => <TownsIcon active={active} />,
+      renderIcon: (active) => <TownsDockIcon active={active} />,
     },
     {
       id: 'stores',
@@ -233,7 +231,7 @@ export default function AdminDashboardPage() {
       headerCounter: `${metrics.totalStores}`,
       headerBadge:
         metrics.pendingStores > 0 ? `${metrics.pendingStores} Pending` : 'All Verified',
-      renderIcon: (active) => <StoresIcon active={active} />,
+      renderIcon: (active) => <StoresDockIcon active={active} />,
     },
     {
       id: 'master',
@@ -245,7 +243,7 @@ export default function AdminDashboardPage() {
       pillTone: 'default',
       headerCounter: `${metrics.masterItemsCount}`,
       headerBadge: 'Paginated',
-      renderIcon: (active) => <LibraryIcon active={active} />,
+      renderIcon: (active) => <LibraryDockIcon active={active} />,
     },
     {
       id: 'categories',
@@ -255,7 +253,7 @@ export default function AdminDashboardPage() {
       pillText: `${metrics.categoriesCount}`,
       pillTone: 'default',
       headerCounter: `${metrics.categoriesCount}`,
-      renderIcon: (active) => <CategoriesIcon active={active} />,
+      renderIcon: (active) => <CategoriesDockIcon active={active} />,
     },
     {
       id: 'growth',
@@ -266,20 +264,48 @@ export default function AdminDashboardPage() {
       pillText: `${metrics.plansCount}`,
       pillTone: 'default',
       headerCounter: `${metrics.plansCount}`,
-      renderIcon: (active) => <GrowthIcon active={active} />,
+      renderIcon: (active) => <GrowthDockIcon active={active} />,
     },
   ];
 
   const activeTile = tiles.find((t) => t.id === selectedWorkspace) ?? tiles[0];
 
   return (
-    <div className="w-full min-w-0">
-      {/* Full-Width Horizontally Scrolling Top Workspace Strip (No Menu Button) */}
-      <div className="border-b border-slate-200 bg-white px-3 py-3 sm:px-6">
-        <nav
-          aria-label="Admin workspaces"
-          className="flex items-stretch gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-5 sm:overflow-visible"
-        >
+    <div className="w-full min-w-0 space-y-4 px-3.5 pt-4 sm:px-6 sm:pt-6">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
+              {activeTile.title}
+            </h1>
+            {activeTile.headerBadge && (
+              <span className="rounded-full bg-[#10B981] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                {activeTile.headerBadge}
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs text-slate-500">{activeTile.subtitle}</p>
+        </div>
+
+        <span className="text-xl font-extrabold text-slate-900 tabular-nums">
+          {activeTile.headerCounter}
+        </span>
+      </div>
+
+      <div>
+        {selectedWorkspace === 'cities' && <CitiesManager onDataChanged={refreshMetrics} />}
+        {selectedWorkspace === 'stores' && <StoreApprovalsManager />}
+        {selectedWorkspace === 'master' && <MasterItemManager onDataChanged={refreshMetrics} />}
+        {selectedWorkspace === 'categories' && <CategoriesManager />}
+        {selectedWorkspace === 'growth' && <PlansAndReferralsManager />}
+      </div>
+
+      {/* Fixed Bottom 5-Tile Dock Fitted to Screen Without Scrolling */}
+      <nav
+        aria-label="Admin workspaces"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-xs"
+      >
+        <div className="mx-auto grid max-w-6xl grid-cols-5 gap-1 px-1.5 py-1.5 sm:gap-2 sm:px-4">
           {tiles.map((tile) => {
             const isSelected = selectedWorkspace === tile.id;
             return (
@@ -287,39 +313,46 @@ export default function AdminDashboardPage() {
                 key={tile.id}
                 type="button"
                 onClick={() => setSelectedWorkspace(tile.id)}
-                className={`flex min-w-[92px] shrink-0 flex-col items-center justify-between rounded-2xl px-2.5 py-2.5 text-center transition sm:min-w-0 ${
+                className={`flex min-w-0 flex-col items-center justify-between rounded-xl px-1 py-1.5 text-center transition ${
                   isSelected
-                    ? 'bg-[#1E3A8A] text-white shadow-xs'
-                    : 'bg-transparent text-slate-800 hover:bg-slate-100/80'
+                    ? 'bg-blue-50/90 text-[#1E3A8A] ring-1 ring-[#1E3A8A]/20'
+                    : 'bg-transparent text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <div className="flex h-8 items-center justify-center">
+                <div className="flex h-6 items-center justify-center">
                   {tile.renderIcon(isSelected)}
                 </div>
 
-                <div className="mt-1.5 leading-tight">
+                <div className="mt-1 w-full leading-[1.15]">
                   <span
-                    className={`block text-[11px] font-bold ${
-                      isSelected ? 'text-white' : 'text-slate-900'
+                    className={`block truncate text-[10px] font-bold sm:text-xs ${
+                      isSelected ? 'text-[#1E3A8A]' : 'text-slate-800'
                     }`}
                   >
                     {tile.line1}
                   </span>
-                  {tile.line2 && (
+                  {tile.line2 ? (
                     <span
-                      className={`block text-[11px] font-bold ${
-                        isSelected ? 'text-white' : 'text-slate-900'
+                      className={`block truncate text-[10px] font-bold sm:text-xs ${
+                        isSelected ? 'text-[#1E3A8A]' : 'text-slate-800'
                       }`}
                     >
                       {tile.line2}
+                    </span>
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="block truncate text-[10px] font-bold text-transparent sm:text-xs"
+                    >
+                      .
                     </span>
                   )}
                 </div>
 
                 <span
-                  className={`mt-2 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                  className={`mt-1 inline-block max-w-full truncate rounded-full px-1.5 py-0.5 text-[9px] font-bold tabular-nums sm:px-2 sm:text-[10px] ${
                     isSelected
-                      ? 'bg-white/20 text-white'
+                      ? 'bg-[#1E3A8A] text-white'
                       : tile.pillTone === 'amber'
                       ? 'bg-amber-100 text-amber-900'
                       : 'bg-slate-100 text-slate-600'
@@ -330,39 +363,8 @@ export default function AdminDashboardPage() {
               </button>
             );
           })}
-        </nav>
-      </div>
-
-      {/* Main Content Area */}
-      <div className="space-y-4 px-3.5 pt-4 sm:px-6 sm:pt-6">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
-                {activeTile.title}
-              </h1>
-              {activeTile.headerBadge && (
-                <span className="rounded-full bg-[#10B981] px-2.5 py-0.5 text-[11px] font-bold text-white">
-                  {activeTile.headerBadge}
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 text-xs text-slate-500">{activeTile.subtitle}</p>
-          </div>
-
-          <span className="text-xl font-extrabold text-slate-900 tabular-nums">
-            {activeTile.headerCounter}
-          </span>
         </div>
-
-        <div>
-          {selectedWorkspace === 'cities' && <CitiesManager onDataChanged={refreshMetrics} />}
-          {selectedWorkspace === 'stores' && <StoreApprovalsManager />}
-          {selectedWorkspace === 'master' && <MasterItemManager onDataChanged={refreshMetrics} />}
-          {selectedWorkspace === 'categories' && <CategoriesManager />}
-          {selectedWorkspace === 'growth' && <PlansAndReferralsManager />}
-        </div>
-      </div>
+      </nav>
     </div>
   );
 }

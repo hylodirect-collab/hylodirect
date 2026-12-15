@@ -85,16 +85,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-3 sm:px-6">
-          {/* Left Brand Lockup */}
           <div className="flex min-w-0 items-center gap-2.5">
             <HyloDirectShieldLogo />
             <div className="min-w-0">
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
-                  HyloDirect
-                </span>
-              </div>
-              <p className="text-xs font-bold text-[#D97706] leading-tight">
+              <span className="block text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
+                HyloDirect
+              </span>
+              <p className="text-xs font-bold leading-tight text-[#D97706]">
                 Admin Console
               </p>
               {user?.email && (
@@ -103,7 +100,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
           </div>
 
-          {/* Right Language Pill & Sign Out Button */}
           <div className="flex shrink-0 items-center gap-2">
             <div
               role="group"
@@ -147,7 +143,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl pb-10">{children}</main>
+      <main className="mx-auto max-w-6xl pb-28">{children}</main>
     </div>
   );
 }
