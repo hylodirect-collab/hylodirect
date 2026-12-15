@@ -27,9 +27,35 @@ import {
 import { CityConfig } from '@/types/admin';
 import { CityCatalogBundle } from '@/types/inventory';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { BilingualGuideBanner } from '@/components/common/BilingualGuideBanner';
+
+const SHOPPER_GUIDE_STEPS = [
+  {
+    stepNumber: '1',
+    titleKn: '\u0CA8\u0CBF\u0CAE\u0CCD\u0CAE \u0C85\u0C82\u0C97\u0CA1\u0CBF \u0C86\u0CAF\u0CCD\u0C95\u0CC6 \u0CAE\u0CBE\u0CA1\u0CBF',
+    titleEn: 'Pick Your Trusted Store',
+    hintKn: '\u0C95\u0CC6\u0CB3\u0C97\u0CBF\u0CA8 \u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3 \u0CAE\u0CC7\u0CB2\u0CC6 \u0C92\u0CA4\u0CCD\u0CA4\u0CBF \u0C85\u0CA5\u0CB5\u0CBE \u0CAE\u0CC7\u0CB2\u0CC6 \u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1 \u0CB9\u0CC6\u0CB8\u0CB0\u0CC1 \u0C9F\u0CC8\u0CAA\u0CCD \u0CAE\u0CBE\u0CA1\u0CBF \u0CB9\u0CC1\u0CA1\u0CC1\u0C95\u0CBF.',
+    hintEn: 'Tap any open store below or type an item name in the search box above.',
+  },
+  {
+    stepNumber: '2',
+    titleKn: '\u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1 \u0CB8\u0CC7\u0CB0\u0CBF\u0CB8\u0CBF & \u0CB5\u0CBF\u0CA7\u0CBE\u0CA8 \u0C86\u0CB0\u0CBF\u0CB8\u0CBF',
+    titleEn: 'Add Items & Delivery Type',
+    hintKn: '\u0CAE\u0CA8\u0CC6\u0C97\u0CC6 \u0CA1\u0CC6\u0CB2\u0CBF\u0CB5\u0CB0\u0CBF \u0CAC\u0CC7\u0C95\u0CC7 \u0C85\u0CA5\u0CB5\u0CBE \u0CA8\u0CC0\u0CB5\u0CC7 \u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CC6 \u0CB9\u0CCB\u0C97\u0CBF \u0CA4\u0CC6\u0C97\u0CC6\u0CA6\u0CC1\u0C95\u0CCA\u0CB3\u0CCD\u0CB3\u0CC1\u0CA4\u0CCD\u0CA4\u0CC0\u0CB0\u0CBE \u0C8E\u0C82\u0CA6\u0CC1 \u0C86\u0CAF\u0CCD\u0C95\u0CC6 \u0CAE\u0CBE\u0CA1\u0CBF.',
+    hintEn: 'Choose Home Delivery or free Self-Pickup at the store counter.',
+  },
+  {
+    stepNumber: '3',
+    titleKn: '\u0C85\u0C82\u0C97\u0CA1\u0CBF \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0CA6 \u0CAE\u0CC7\u0CB2\u0CC6 UPI \u0CAA\u0CBE\u0CB5\u0CA4\u0CBF',
+    titleEn: 'Pay UPI Only After Store Accepts',
+    hintKn: '\u0CAE\u0CCA\u0CA6\u0CB2\u0CC1 \u0CB9\u0CA3 \u0C95\u0C9F\u0CCD\u0C9F\u0CAC\u0CC7\u0C95\u0CBF\u0CB2\u0CCD\u0CB2! \u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF\u0CB5\u0CB0\u0CC1 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0CA6 \u0CA8\u0C82\u0CA4\u0CB0\u0CB5\u0CC7 \u0CA8\u0CC7\u0CB0\u0CB5\u0CBE\u0C97\u0CBF \u0C85\u0CB5\u0CB0\u0CBF\u0C97\u0CC6 UPI \u0CAE\u0CBE\u0CA1\u0CBF.',
+    hintEn: 'No advance risk - pay directly to the shop UPI only after they confirm your items.',
+  },
+];
 
 export default function CustomerMarketHomePage() {
   const locale = useLocale() as 'en' | 'kn';
+  const isKn = locale === 'kn';
 
   const [user, setUser] = useState<User | null>(null);
   const [userRole, setUserRole] = useState<string>('customer');
@@ -111,7 +137,7 @@ export default function CustomerMarketHomePage() {
                 Hylo<span className="text-[#F59E0B]">Direct</span>
               </span>
               <p className="text-[11px] font-medium text-slate-500">
-                {locale === 'kn'
+                {isKn
                   ? '\u0CB8\u0CCD\u0CA5\u0CB3\u0CC0\u0CAF \u0CAE\u0CBE\u0CB0\u0CC1\u0C95\u0C9F\u0CCD\u0C9F\u0CC6 \u2022 \u0CA8\u0CC7\u0CB0\u0CB5\u0CBE\u0C97\u0CBF \u0CAE\u0CA8\u0CC6\u0C97\u0CC6'
                   : 'Local Market - Direct to Home'}
               </p>
@@ -125,10 +151,14 @@ export default function CustomerMarketHomePage() {
                 onChange={(e) => setSelectedCityId(e.target.value)}
                 className="bg-transparent text-xs font-bold text-[#1E3A8A] focus:outline-none"
               >
-                {cities.length === 0 && <option value="shiggaon">Shiggaon (581205)</option>}
+                {cities.length === 0 && (
+                  <option value="shiggaon">
+                    {isKn ? '\u0CB6\u0CBF\u0C97\u0CCD\u0C97\u0CBE\u0C82\u0CB5\u0CCD (581205)' : 'Shiggaon (581205)'}
+                  </option>
+                )}
                 {cities.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {locale === 'kn' ? c.name?.kn : c.name?.en} ({c.pincodes?.[0] || ''})
+                    {(isKn ? c.name?.kn : c.name?.en) || c.name?.en} ({c.pincodes?.[0] || ''})
                   </option>
                 ))}
               </select>
@@ -139,7 +169,7 @@ export default function CustomerMarketHomePage() {
             <button
               type="button"
               onClick={() => loadCatalog(selectedCityId, true)}
-              title="Refresh live store prices"
+              title={isKn ? '\u0CAC\u0CC6\u0CB2\u0CC6 \u0CA8\u0CB5\u0CC0\u0C95\u0CB0\u0CBF\u0CB8\u0CBF' : 'Refresh live store prices'}
               className="rounded-full border border-slate-200 p-2 text-slate-500 hover:bg-slate-100"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -153,7 +183,7 @@ export default function CustomerMarketHomePage() {
                   className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#10B981]/90"
                 >
                   <ReceiptText className="h-3.5 w-3.5" />
-                  {locale === 'kn' ? '\u0CA8\u0CA8\u0CCD\u0CA8 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD\u200C\u0C97\u0CB3\u0CC1' : 'My Orders'}
+                  {isKn ? '\u0CA8\u0CA8\u0CCD\u0CA8 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD\u200C\u0C97\u0CB3\u0CC1' : 'My Orders'}
                 </Link>
 
                 {(userRole === 'vendor' || userRole === 'admin') && (
@@ -162,26 +192,29 @@ export default function CustomerMarketHomePage() {
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#1E3A8A] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#1E3A8A]/90"
                   >
                     <LayoutDashboard className="h-3.5 w-3.5" />
-                    {userRole === 'admin' ? 'Admin' : 'Store Dashboard'}
+                    {userRole === 'admin'
+                      ? 'Admin'
+                      : isKn
+                      ? '\u0CA8\u0CA8\u0CCD\u0CA8 \u0C85\u0C82\u0C97\u0CA1\u0CBF'
+                      : 'Store Dashboard'}
                   </Link>
                 )}
 
                 <button
                   type="button"
                   onClick={() => signOut(clientAuth)}
-                  title={user.email || 'Sign Out'}
                   className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                 >
                   <LogOut className="h-3.5 w-3.5" />
-                  Sign Out
+                  {isKn ? '\u0CB9\u0CCA\u0CB0\u0CAC\u0CA8\u0CCD\u0CA8\u0CBF' : 'Sign Out'}
                 </button>
               </>
             ) : (
               <Link
                 href={`/${locale}/login`}
-                className="rounded-full bg-[#1E3A8A] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#1E3A8A]/90"
+                className="rounded-full bg-[#1E3A8A] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#1E3A8A]/90"
               >
-                {locale === 'kn' ? '\u0CB2\u0CBE\u0C97\u0CBF\u0CA8\u0CCD' : 'Sign In'}
+                {isKn ? '\u0CB2\u0CBE\u0C97\u0CBF\u0CA8\u0CCD' : 'Sign In'}
               </Link>
             )}
           </div>
@@ -194,9 +227,9 @@ export default function CustomerMarketHomePage() {
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               placeholder={
-                locale === 'kn'
-                  ? '\u0CB9\u0CC1\u0CA1\u0CC1\u0C95\u0CBF: Toor Dal, \u0CA4\u0CCA\u0C97\u0CB0\u0CBF \u0CAC\u0CC7\u0CB3\u0CC6, \u0CB9\u0CBE\u0CB2\u0CC1, oil...'
-                  : 'Search items across Shiggaon stores (e.g. Toor Dal, togari bele, milk, oil)...'
+                isKn
+                  ? '\u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1 \u0CB9\u0CC1\u0CA1\u0CC1\u0C95\u0CBF (\u0C89\u0CA6\u0CBE: \u0C85\u0C95\u0CCD\u0C95\u0CBF, \u0CA4\u0CCA\u0C97\u0CB0\u0CBF \u0CAC\u0CC7\u0CB3\u0CC6, \u0CB9\u0CBE\u0CB2\u0CC1)...'
+                  : 'Search items across stores (e.g. Toor Dal, togari bele, milk, oil)...'
               }
               className="w-full rounded-2xl border border-slate-300 bg-slate-50 py-2.5 pr-4 pl-10 text-sm focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
             />
@@ -204,25 +237,32 @@ export default function CustomerMarketHomePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
+      <main className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
+        <BilingualGuideBanner
+          headingKn={'\u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0CAE\u0CBE\u0CA1\u0CC1\u0CB5\u0CC1\u0CA6\u0CC1 \u0CB9\u0CC7\u0C97\u0CC6? (3 \u0CB8\u0CC1\u0CB2\u0CAD \u0CB9\u0C82\u0CA4\u0C97\u0CB3\u0CC1)'}
+          headingEn="How to Order in 3 Simple Steps"
+          steps={SHOPPER_GUIDE_STEPS}
+          defaultOpen={!user}
+        />
+
         {queryText.trim().length > 0 && (
           <section className="space-y-3 rounded-2xl border border-[#1E3A8A]/20 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-[#1E3A8A]">
-                Matching Items Across Local Stores ({searchHits.length})
+                {isKn ? '\u0CB8\u0CBF\u0C95\u0CCD\u0C95\u0CBF\u0CB0\u0CC1\u0CB5 \u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1\u0C97\u0CB3\u0CC1' : 'Matching Items'} ({searchHits.length})
               </h2>
               <button
                 type="button"
                 onClick={() => setQueryText('')}
                 className="text-xs font-semibold text-slate-500 hover:underline"
               >
-                Clear search
+                {isKn ? '\u0C85\u0CB3\u0CBF\u0CB8\u0CBF' : 'Clear'}
               </button>
             </div>
 
             {searchHits.length === 0 ? (
               <p className="py-4 text-center text-xs text-slate-500">
-                No matching items found in active stores yet.
+                {isKn ? '\u0C88 \u0CB9\u0CC6\u0CB8\u0CB0\u0CBF\u0CA8 \u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1 \u0CB2\u0CAD\u0CCD\u0CAF\u0CB5\u0CBF\u0CB2\u0CCD\u0CB2.' : 'No matching items found yet.'}
               </p>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -246,25 +286,18 @@ export default function CustomerMarketHomePage() {
                       )}
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold text-slate-900">
-                          {locale === 'kn' ? hit.nameKn : hit.nameEn}
+                          {(isKn ? hit.nameKn : hit.nameEn) || hit.nameEn}
                         </p>
-                        <p className="truncate text-xs text-slate-500">
-                          {locale === 'kn' ? hit.nameEn : hit.nameKn} - {hit.unit}
-                        </p>
+                        <p className="truncate text-xs text-slate-500">{hit.unit}</p>
                         <p className="mt-1 text-sm font-extrabold text-[#1E3A8A]">
                           INR {hit.sellingPrice}
-                          {hit.mrp > hit.sellingPrice && (
-                            <span className="ml-1.5 text-xs font-normal text-slate-400 line-through">
-                              INR {hit.mrp}
-                            </span>
-                          )}
                         </p>
                       </div>
                     </div>
 
                     <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
                       <span className="truncate font-semibold text-slate-700">
-                        {locale === 'kn' ? hit.storeNameKn : hit.storeNameEn}
+                        {(isKn ? hit.storeNameKn : hit.storeNameEn) || hit.storeNameEn}
                       </span>
                       <span
                         className={`rounded-full px-2 py-0.5 font-bold ${
@@ -273,7 +306,13 @@ export default function CustomerMarketHomePage() {
                             : 'bg-slate-200 text-slate-600'
                         }`}
                       >
-                        {hit.storeIsOpen ? 'OPEN' : 'CLOSED'}
+                        {hit.storeIsOpen
+                          ? isKn
+                            ? '\u0CA4\u0CC6\u0CB0\u0CC6\u0CA6\u0CBF\u0CA6\u0CC6'
+                            : 'OPEN'
+                          : isKn
+                          ? '\u0CAE\u0CC1\u0C9A\u0CCD\u0C9A\u0CBF\u0CA6\u0CC6'
+                          : 'CLOSED'}
                       </span>
                     </div>
                   </Link>
@@ -294,7 +333,7 @@ export default function CustomerMarketHomePage() {
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
               }`}
             >
-              All Stores ({bundle.stores.length})
+              {isKn ? '\u0C8E\u0CB2\u0CCD\u0CB2\u0CBE \u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3\u0CC1' : 'All Stores'} ({bundle.stores.length})
             </button>
             {bundle.categories.map((cat) => (
               <button
@@ -307,7 +346,7 @@ export default function CustomerMarketHomePage() {
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                {locale === 'kn' ? cat.name?.kn : cat.name?.en}
+                {(isKn ? cat.name?.kn : cat.name?.en) || cat.name?.en}
               </button>
             ))}
           </div>
@@ -316,18 +355,20 @@ export default function CustomerMarketHomePage() {
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-[#1E3A8A]">
-              {locale === 'kn'
-                ? '\u0CA8\u0CAE\u0CCD\u0CAE \u0CB6\u0CBF\u0C97\u0CCD\u0C97\u0CBE\u0C82\u0CB5\u0CCD \u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3\u0CC1 (Local Stores)'
-                : 'Trusted Neighborhood Stores'}
+              {isKn ? '\u0CA8\u0CAE\u0CCD\u0CAE \u0CB9\u0CA4\u0CCD\u0CA4\u0CBF\u0CB0\u0CA6 \u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3\u0CC1' : 'Neighborhood Stores'}
             </h2>
-            <span className="text-xs text-slate-500">{filteredStores.length} stores</span>
+            <span className="text-xs text-slate-500">
+              {filteredStores.length} {isKn ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3\u0CC1' : 'stores'}
+            </span>
           </div>
 
           {loading ? (
-            <p className="text-sm text-slate-500">Loading neighborhood stores...</p>
+            <p className="text-sm text-slate-500">
+              {isKn ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3 \u0CB5\u0CBF\u0CB5\u0CB0 \u0CB2\u0CCB\u0CA1\u0CCD \u0C86\u0C97\u0CC1\u0CA4\u0CCD\u0CA4\u0CBF\u0CA6\u0CC6...' : 'Loading neighborhood stores...'}
+            </p>
           ) : filteredStores.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-              No approved stores in this town yet. Approve a store in <code className="text-xs">/en/admin</code> first.
+              {isKn ? '\u0C88 \u0CAA\u0C9F\u0CCD\u0C9F\u0CA3\u0CA6\u0CB2\u0CCD\u0CB2\u0CBF \u0C87\u0CA8\u0CCD\u0CA8\u0CC2 \u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3\u0CC1 \u0CB8\u0CC7\u0CB0\u0CBF\u0CB2\u0CCD\u0CB2.' : 'No approved stores in this town yet.'}
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
@@ -345,11 +386,8 @@ export default function CustomerMarketHomePage() {
                         </div>
                         <div>
                           <h3 className="text-base font-bold text-slate-900 group-hover:text-[#1E3A8A]">
-                            {locale === 'kn' ? store.name.kn : store.name.en}
+                            {(isKn ? store.name.kn : store.name.en) || store.name.en}
                           </h3>
-                          <p className="text-xs text-slate-500">
-                            {locale === 'kn' ? store.name.en : store.name.kn}
-                          </p>
                         </div>
                       </div>
 
@@ -360,13 +398,19 @@ export default function CustomerMarketHomePage() {
                             : 'bg-red-100 text-red-700'
                         }`}
                       >
-                        {store.isOpen ? 'OPEN' : 'CLOSED'}
+                        {store.isOpen
+                          ? isKn
+                            ? '\u0CA4\u0CC6\u0CB0\u0CC6\u0CA6\u0CBF\u0CA6\u0CC6'
+                            : 'OPEN'
+                          : isKn
+                          ? '\u0CAE\u0CC1\u0C9A\u0CCD\u0C9A\u0CBF\u0CA6\u0CC6'
+                          : 'CLOSED'}
                       </span>
                     </div>
 
                     <p className="mt-2.5 text-xs text-slate-600">
                       {store.addressLine}
-                      {store.landmark ? ` - Near ${store.landmark}` : ''}
+                      {store.landmark ? ` - ${store.landmark}` : ''}
                     </p>
 
                     {!store.isOpen && store.closedNote && (
@@ -381,31 +425,39 @@ export default function CustomerMarketHomePage() {
                       {store.hasOwnDelivery ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#1E3A8A]/10 px-2.5 py-0.5 text-[#1E3A8A]">
                           <Truck className="h-3 w-3" />
-                          Store Delivery INR {store.deliveryFee}
+                          {isKn ? '\u0CAE\u0CA8\u0CC6 \u0CA1\u0CC6\u0CB2\u0CBF\u0CB5\u0CB0\u0CBF ' : 'Store Delivery '}
+                          INR {store.deliveryFee}
                           {store.freeDeliveryMinCart > 0
-                            ? ` (Free >= INR ${store.freeDeliveryMinCart})`
+                            ? isKn
+                              ? ` (INR ${store.freeDeliveryMinCart}+ \u0C89\u0C9A\u0CBF\u0CA4)`
+                              : ` (Free >= INR ${store.freeDeliveryMinCart})`
                             : ''}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B]/20 px-2.5 py-0.5 text-[#1E3A8A]">
                           <Truck className="h-3 w-3" />
-                          HyloDirect Delivery INR {bundle?.systemDeliveryFee ?? 25}
+                          {isKn ? '\u0CA1\u0CC6\u0CB2\u0CBF\u0CB5\u0CB0\u0CBF ' : 'Delivery '}
+                          INR {bundle?.systemDeliveryFee ?? 25}
                         </span>
                       )}
 
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#10B981]/15 px-2.5 py-0.5 text-[#10B981]">
                         <ShoppingBag className="h-3 w-3" />
-                        Self-Pickup ({store.pickupPrepMinutes}m)
+                        {isKn
+                          ? `\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF\u0CB2\u0CCD\u0CB2\u0CBF \u0CAA\u0CA1\u0CC6\u0CAF\u0CBF\u0CB0\u0CBF (${store.pickupPrepMinutes} \u0CA8\u0CBF\u0CAE\u0CBF\u0CB7)`
+                          : `Self-Pickup (${store.pickupPrepMinutes}m)`}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
-                        Min Order: INR {store.minOrderValue}
+                        {isKn ? '\u0C95\u0CA8\u0CBF\u0CB7\u0CCD\u0CA0 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD: ' : 'Min Order: '}
+                        INR {store.minOrderValue}
                       </span>
                       <span className="inline-flex items-center gap-1 font-bold text-[#1E3A8A]">
-                        Browse Shop <ArrowRight className="h-3.5 w-3.5" />
+                        {isKn ? '\u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1 \u0CA8\u0CCB\u0CA1\u0CBF' : 'Browse Shop'}{' '}
+                        <ArrowRight className="h-3.5 w-3.5" />
                       </span>
                     </div>
                   </div>

@@ -6,13 +6,53 @@ import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { onAuthStateChanged } from 'firebase/auth';
 import { collection, getDocs, orderBy, query, where } from 'firebase/firestore';
-import { ArrowLeft, KeyRound, Lock, Clock } from 'lucide-react';
+import { ArrowLeft, KeyRound, Lock, Clock, Wallet } from 'lucide-react';
 import { clientAuth, clientDb } from '@/lib/firebase/client';
 import { OrderRecord } from '@/types/order';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
+function getLocalizedStatusLabel(status: string, isKn: boolean): string {
+  switch (status) {
+    case 'PENDING_ACCEPTANCE':
+      return isKn
+        ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0C97\u0CC6\u0C97\u0CC6 \u0C95\u0CBE\u0CAF\u0CC1\u0CA4\u0CCD\u0CA4\u0CBF\u0CA6\u0CC6'
+        : 'Waiting for Store';
+    case 'ACCEPTED':
+      return isKn
+        ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0C95\u0CCA\u0C82\u0CA1\u0CBF\u0CA6\u0CC6 (UPI \u0CAA\u0CBE\u0CB5\u0CA4\u0CBF\u0CB8\u0CBF)'
+        : 'Accepted (Pay UPI)';
+    case 'PREPARING':
+      return isKn
+        ? '\u0CAA\u0CCD\u0CAF\u0CBE\u0C95\u0CBF\u0C82\u0C97\u0CCD \u0C86\u0C97\u0CC1\u0CA4\u0CCD\u0CA4\u0CBF\u0CA6\u0CC6'
+        : 'Packing Items';
+    case 'READY_FOR_PICKUP':
+      return isKn
+        ? '\u0CAA\u0CCD\u0CAF\u0CBE\u0C95\u0CCD \u0CB8\u0CBF\u0CA6\u0CCD\u0CA7\u0CB5\u0CBE\u0C97\u0CBF\u0CA6\u0CC6'
+        : 'Ready at Counter';
+    case 'OUT_FOR_DELIVERY':
+      return isKn
+        ? '\u0CA6\u0CBE\u0CB0\u0CBF\u0CAF\u0CB2\u0CCD\u0CB2\u0CBF\u0CA6\u0CC6'
+        : 'Out for Delivery';
+    case 'DELIVERED':
+      return isKn
+        ? '\u0CA4\u0CB2\u0CC1\u0CAA\u0CBF\u0CA6\u0CC6'
+        : 'Completed';
+    case 'AUTO_CANCELLED':
+      return isKn
+        ? '\u0CB8\u0CAE\u0CAF \u0CAE\u0CC0\u0CB0\u0CBF \u0CB0\u0CA6\u0CCD\u0CA6\u0CBE\u0C97\u0CBF\u0CA6\u0CC6'
+        : 'Auto-Cancelled';
+    case 'REJECTED':
+      return isKn
+        ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF \u0CA4\u0CBF\u0CB0\u0CB8\u0CCD\u0C95\u0CB0\u0CBF\u0CB8\u0CBF\u0CA6\u0CC6'
+        : 'Rejected by Store';
+    default:
+      return status;
+  }
+}
+
 export default function CustomerOrdersPage() {
   const locale = useLocale() as 'en' | 'kn';
+  const isKn = locale === 'kn';
   const router = useRouter();
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -25,6 +65,7 @@ export default function CustomerOrdersPage() {
         return;
       }
       setLoading(true);
+      await fetch('/api/v1/orders/sweep-expired', { method: 'POST' }).catch(() => {});
       const q = query(
         collection(clientDb, 'orders'),
         where('customerUid', '==', user.uid),
@@ -46,70 +87,140 @@ export default function CustomerOrdersPage() {
             className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E3A8A] hover:underline"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to Market
+            {isKn
+              ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3\u0CBF\u0C97\u0CC6 \u0CB9\u0CBF\u0C82\u0CA4\u0CBF\u0CB0\u0CC1\u0C97\u0CBF'
+              : 'Back to Market'}
           </Link>
           <LanguageSwitcher />
         </div>
       </header>
 
       <main className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
-        <h1 className="text-xl font-extrabold text-[#1E3A8A]">My Orders</h1>
+        <div>
+          <h1 className="text-xl font-extrabold text-[#1E3A8A]">
+            {isKn ? '\u0CA8\u0CA8\u0CCD\u0CA8 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD\u200C\u0C97\u0CB3\u0CC1' : 'My Orders'}
+          </h1>
+          <p className="text-xs text-slate-600">
+            {isKn
+              ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF\u0CB5\u0CB0\u0CC1 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0CA6 \u0CA4\u0C95\u0CCD\u0CB7\u0CA3 \u0C87\u0CB2\u0CCD\u0CB2\u0CBF UPI \u0C90\u0CA1\u0CBF \u0CAE\u0CA4\u0CCD\u0CA4\u0CC1 \u0CB8\u0CCD\u0CA5\u0CBF\u0CA4\u0CBF \u0C95\u0CBE\u0CA3\u0CBF\u0CB8\u0CC1\u0CA4\u0CCD\u0CA4\u0CA6\u0CC6.'
+              : 'Your store UPI ID and live order status appear here once accepted.'}
+          </p>
+        </div>
 
         {loading ? (
-          <p className="text-sm text-slate-500">Loading your orders...</p>
+          <p className="text-sm text-slate-500">
+            {isKn ? '\u0CB2\u0CCB\u0CA1\u0CCD \u0C86\u0C97\u0CC1\u0CA4\u0CCD\u0CA4\u0CBF\u0CA6\u0CC6...' : 'Loading your orders...'}
+          </p>
         ) : orders.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-            No orders placed yet.
+            {isKn
+              ? '\u0C87\u0CA8\u0CCD\u0CA8\u0CC2 \u0CAF\u0CBE\u0CB5\u0CC1\u0CA6\u0CC7 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0CAE\u0CBE\u0CA1\u0CBF\u0CB2\u0CCD\u0CB2.'
+              : 'No orders placed yet.'}
           </div>
         ) : (
-          orders.map((ord) => (
-            <div
-              key={ord.id}
-              className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="text-sm font-bold text-slate-900">
-                    {locale === 'kn' ? ord.storeName.kn : ord.storeName.en}
-                  </p>
-                  <p className="text-[11px] text-slate-500">
-                    Order #{ord.id.slice(0, 8)} â€¢ {ord.fulfillmentMode.replace('_', ' ')}
-                  </p>
+          orders.map((ord) => {
+            const storeLabel = (isKn ? ord.storeName.kn : ord.storeName.en) || ord.storeName.en;
+            return (
+              <div
+                key={ord.id}
+                className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">{storeLabel}</p>
+                    <p className="text-[11px] text-slate-500">
+                      Order #{ord.id.slice(0, 8)} â€¢ {ord.fulfillmentMode.replace('_', ' ')}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-[#1E3A8A]/10 px-3 py-1 text-xs font-bold text-[#1E3A8A]">
+                      {getLocalizedStatusLabel(ord.status, isKn)}
+                    </span>
+                    <span className="text-sm font-extrabold text-slate-900">INR {ord.grandTotal}</span>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-[#1E3A8A]/10 px-3 py-1 text-xs font-bold text-[#1E3A8A]">
-                    {ord.status}
-                  </span>
-                  <span className="text-sm font-extrabold text-slate-900">INR {ord.grandTotal}</span>
-                </div>
+                {ord.status === 'PENDING_ACCEPTANCE' && (
+                  <p className="flex items-center gap-1.5 rounded-xl bg-[#F59E0B]/15 px-3 py-2 text-xs text-[#1E3A8A]">
+                    <Clock className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      {isKn ? (
+                        <>
+                          {'\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF\u0CB5\u0CB0\u0CC1 \u0CAA\u0CB0\u0CBF\u0CB6\u0CC0\u0CB2\u0CBF\u0CB8\u0CC1\u0CA4\u0CCD\u0CA4\u0CBF\u0CA6\u0CCD\u0CA6\u0CBE\u0CB0\u0CC6 ('}
+                          <strong>
+                            {new Date(ord.acceptDeadlineAt).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </strong>
+                          {' \u0C92\u0CB3\u0C97\u0CC6 \u0C92\u0CAA\u0CCD\u0CAA\u0CA6\u0CBF\u0CA6\u0CCD\u0CA6\u0CB0\u0CC6 \u0CA4\u0CBE\u0CA8\u0CBE\u0C97\u0CBF\u0CAF\u0CC7 \u0CB0\u0CA6\u0CCD\u0CA6\u0CBE\u0C97\u0CC1\u0CA4\u0CCD\u0CA4\u0CA6\u0CC6).'}
+                        </>
+                      ) : (
+                        <>
+                          Waiting for store acceptance (auto-cancels if unaccepted by{' '}
+                          <strong>
+                            {new Date(ord.acceptDeadlineAt).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </strong>
+                          ).
+                        </>
+                      )}
+                    </span>
+                  </p>
+                )}
+
+                {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(
+                  ord.status
+                ) &&
+                  ord.storeUpiId && (
+                    <div className="flex items-center gap-2 rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/5 px-3 py-2.5 text-xs text-[#1E3A8A]">
+                      <Wallet className="h-4 w-4 shrink-0 text-[#10B981]" />
+                      <span>
+                        {isKn ? (
+                          <>
+                            {'\u0C85\u0C82\u0C97\u0CA1\u0CBF \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0CA6\u0CC6! \u0C88\u0C97 \u0CA8\u0CC7\u0CB0\u0CB5\u0CBE\u0C97\u0CBF \u0C88 UPI \u0C97\u0CC6 '}
+                            <strong>INR {ord.grandTotal}</strong>
+                            {' \u0CAA\u0CBE\u0CB5\u0CA4\u0CBF\u0CB8\u0CBF: '}
+                            <strong className="underline">{ord.storeUpiId}</strong>
+                          </>
+                        ) : (
+                          <>
+                            Store accepted! Pay <strong>INR {ord.grandTotal}</strong> directly via UPI
+                            to <strong className="underline">{ord.storeUpiId}</strong>
+                          </>
+                        )}
+                      </span>
+                    </div>
+                  )}
+
+                {ord.pickupCode && (
+                  <div className="flex items-center gap-2 rounded-xl bg-[#10B981]/10 px-3 py-2 text-xs font-bold text-[#10B981]">
+                    <KeyRound className="h-4 w-4" />
+                    <span>
+                      {isKn
+                        ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF\u0CB2\u0CCD\u0CB2\u0CBF \u0CA4\u0CCB\u0CB0\u0CBF\u0CB8\u0CAC\u0CC7\u0C95\u0CBE\u0CA6 OTP: '
+                        : 'Self-Pickup OTP: '}
+                      <span className="text-base tracking-widest">{ord.pickupCode}</span>
+                    </span>
+                  </div>
+                )}
+
+                {(ord.isLockedForEdit || ord.isLockedForCancel) && (
+                  <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                    <Lock className="h-3.5 w-3.5" />
+                    <span>
+                      {isKn
+                        ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0CA6 \u0CA8\u0C82\u0CA4\u0CB0 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0CAC\u0CA6\u0CB2\u0CBE\u0CB5\u0CA3\u0CC6 \u0CB2\u0CBE\u0C95\u0CCD \u0C86\u0C97\u0CBF\u0CB0\u0CC1\u0CA4\u0CCD\u0CA4\u0CA6\u0CC6.'
+                        : 'Post-acceptance edit & cancellation lock active.'}
+                    </span>
+                  </p>
+                )}
               </div>
-
-              {ord.status === 'PENDING_ACCEPTANCE' && (
-                <p className="flex items-center gap-1.5 rounded-xl bg-[#F59E0B]/15 px-3 py-2 text-xs text-[#1E3A8A]">
-                  <Clock className="h-3.5 w-3.5 shrink-0" />
-                  <span>
-                    Waiting for store acceptance (auto-cancels if unaccepted by{' '}
-                    <strong>{new Date(ord.acceptDeadlineAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong>).
-                  </span>
-                </p>
-              )}
-
-              {ord.pickupCode && (
-                <div className="flex items-center gap-2 rounded-xl bg-[#10B981]/10 px-3 py-2 text-xs font-bold text-[#10B981]">
-                  <KeyRound className="h-4 w-4" />
-                  <span>Self-Pickup OTP: {ord.pickupCode} (share at store counter)</span>
-                </div>
-              )}
-
-              {(ord.isLockedForEdit || ord.isLockedForCancel) && (
-                <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-                  <Lock className="h-3.5 w-3.5" />
-                  <span>Post-acceptance edit & cancellation lock active.</span>
-                </p>
-              )}
-            </div>
-          ))
+            );
+          })
         )}
       </main>
     </div>
