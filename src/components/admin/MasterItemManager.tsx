@@ -18,9 +18,6 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  Package,
   CheckCircle2,
 } from 'lucide-react';
 import { clientDb } from '@/lib/firebase/client';
@@ -97,7 +94,6 @@ export function MasterItemManager({ onDataChanged }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Reset to page 1 whenever filters or page size change
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, categoryFilter, pageSize]);
@@ -120,7 +116,9 @@ export function MasterItemManager({ onDataChanged }: Props) {
       const inEn = (item.name?.en || '').toLowerCase().includes(q);
       const inKn = (item.name?.kn || '').toLowerCase().includes(q);
       const inUnit = (item.unit || '').toLowerCase().includes(q);
-      const tokensArr: string[] = Array.isArray(item.searchTokens) ? (item.searchTokens as string[]) : [];
+      const tokensArr: string[] = Array.isArray(item.searchTokens)
+        ? (item.searchTokens as string[])
+        : [];
       const inTokens = tokensArr.some((t: string) => t.toLowerCase().includes(q));
       return inEn || inKn || inUnit || inTokens;
     });
@@ -224,76 +222,85 @@ export function MasterItemManager({ onDataChanged }: Props) {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {toast && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-3 text-xs font-bold text-[#10B981]">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{toast}</span>
         </div>
       )}
 
-      {/* Top Toolbar Card */}
-      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
-              <Package className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-[#1E3A8A]">
-                Master Product Library ({items.length} Total SKUs)
-              </h2>
-              <p className="text-xs text-slate-500">
-                Central bilingual catalog available for 1-tap onboarding by Shiggaon store owners.
-              </p>
-            </div>
-          </div>
+      {/* Search, Category Filter & Add SKU Controls */}
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+          <input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter items..."
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pr-3 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <select
+            aria-label="Filter by category"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="min-w-[180px] flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800"
+          >
+            <option value="all">All Categories ({items.length})</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name?.en}
+              </option>
+            ))}
+          </select>
 
           <button
             type="button"
             onClick={() => setShowAddForm((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-xs font-bold text-white shadow-2xs transition hover:bg-[#1E3A8A]/90"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E3A8A] bg-white px-3.5 py-2 text-xs font-bold text-[#1E3A8A] transition hover:bg-[#1E3A8A]/5"
           >
-            <Plus className="h-4 w-4" />
-            {showAddForm ? 'Close Add Form' : 'Add Master SKU'}
+            <Plus className="h-3.5 w-3.5" />
+            <span>{showAddForm ? 'Close Form' : 'Add SKU'}</span>
           </button>
         </div>
 
-        {/* Collapsible Add New Master Item Form */}
         {showAddForm && (
           <form
             onSubmit={handleAddMasterItem}
-            className="space-y-3 rounded-xl border border-[#1E3A8A]/20 bg-slate-50 p-4"
+            className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5"
           >
-            <h3 className="text-xs font-extrabold uppercase tracking-wide text-[#1E3A8A]">
+            <p className="text-[11px] font-bold tracking-wider text-[#1E3A8A] uppercase">
               New Master Catalog Item
-            </h3>
-            <div className="grid gap-3 sm:grid-cols-3">
+            </p>
+            <div className="grid gap-2.5 sm:grid-cols-3">
               <input
                 required
                 value={newEn}
                 onChange={(e) => setNewEn(e.target.value)}
                 placeholder="Item Name (English) *"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
               />
               <input
                 required
                 value={newKn}
                 onChange={(e) => setNewKn(e.target.value)}
                 placeholder="Item Name (Kannada) *"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
               />
               <input
                 required
                 value={newUnit}
                 onChange={(e) => setNewUnit(e.target.value)}
-                placeholder="Pack Size / Unit (e.g. 1 kg, 200 ml) *"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                placeholder="Pack / Unit (e.g. 1 kg) *"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
               />
               <select
                 value={newCategoryId}
                 onChange={(e) => setNewCategoryId(e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
               >
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
@@ -306,8 +313,8 @@ export function MasterItemManager({ onDataChanged }: Props) {
                 min={0}
                 value={newMrp}
                 onChange={(e) => setNewMrp(e.target.value)}
-                placeholder="Reference MRP (INR)"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                placeholder="Ref MRP (INR)"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
               />
               <input
                 type="number"
@@ -315,265 +322,194 @@ export function MasterItemManager({ onDataChanged }: Props) {
                 value={newSelling}
                 onChange={(e) => setNewSelling(e.target.value)}
                 placeholder="Suggested Selling Price (INR)"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
               />
               <input
                 value={newTokens}
                 onChange={(e) => setNewTokens(e.target.value)}
                 placeholder="Phonetic search keywords (e.g. togari bele, akki)"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs sm:col-span-2"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:col-span-2"
               />
               <button
                 type="submit"
                 disabled={savingNew}
-                className="rounded-lg bg-[#10B981] px-4 py-2 text-xs font-bold text-white hover:bg-[#10B981]/90 disabled:opacity-50"
+                className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-[#F59E0B] hover:bg-[#1E3A8A]/95 disabled:opacity-50"
               >
-                {savingNew ? 'Saving...' : 'Save to Master Library'}
+                {savingNew ? 'Saving...' : 'Save SKU'}
               </button>
             </div>
           </form>
         )}
+      </div>
 
-        {/* Search, Category Filter & Page Size Controls */}
-        <div className="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-12">
-          <div className="relative sm:col-span-6">
-            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter by English, Kannada, pack size, or phonetic keyword..."
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pr-3 pl-9 text-xs focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
-            />
-          </div>
+      {/* Paginated SKU Cards */}
+      {loading ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+          Loading Master Library...
+        </div>
+      ) : totalItems === 0 ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+          No items match your current filter.
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          {paginatedItems.map((item) => {
+            const isEditing = editingId === item.id;
+            const cat = categoryMap.get(item.categoryId);
 
-          <div className="sm:col-span-4">
-            <select
-              aria-label="Filter by category"
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700"
+            return (
+              <div
+                key={item.id}
+                className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs transition hover:border-slate-300"
+              >
+                {isEditing ? (
+                  <div className="space-y-2.5">
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      <input
+                        value={editEn}
+                        onChange={(e) => setEditEn(e.target.value)}
+                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                      />
+                      <input
+                        value={editKn}
+                        onChange={(e) => setEditKn(e.target.value)}
+                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                      />
+                      <input
+                        value={editUnit}
+                        onChange={(e) => setEditUnit(e.target.value)}
+                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                      />
+                      <input
+                        type="number"
+                        value={editMrp}
+                        onChange={(e) => setEditMrp(e.target.value)}
+                        placeholder="MRP"
+                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                      />
+                      <input
+                        type="number"
+                        value={editSelling}
+                        onChange={(e) => setEditSelling(e.target.value)}
+                        placeholder="Suggested Price"
+                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                    <div className="flex justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => saveEdit(item.id)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-slate-900">
+                        {item.name?.en}{' '}
+                        {item.name?.kn && (
+                          <span className="font-semibold text-slate-700">
+                            ({item.name.kn})
+                          </span>
+                        )}
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {cat?.name?.en || item.categoryId}
+                      </p>
+                      <p className="mt-1.5 text-xs text-slate-600 tabular-nums">
+                        MRP: <span className="font-bold text-slate-900">INR {item.suggestedMrp ?? 0}</span>
+                        <span className="mx-1.5 text-slate-300">|</span>
+                        Suggested:{' '}
+                        <span className="font-bold text-[#1E3A8A]">
+                          INR {item.suggestedSellingPrice ?? 0}
+                        </span>
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 flex-col items-end gap-2">
+                      <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                        {item.unit}
+                      </span>
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(item)}
+                          aria-label="Edit item"
+                          className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 hover:text-[#1E3A8A]"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item)}
+                          aria-label="Delete item"
+                          className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Bottom Mobile-Friendly Pagination Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 shadow-2xs">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <option value="all">All Categories ({items.length})</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name?.en}
-                </option>
-              ))}
-            </select>
-          </div>
+              <ChevronLeft className="h-3.5 w-3.5" />
+              <span>Previous</span>
+            </button>
 
-          <div className="sm:col-span-2">
-            <select
-              aria-label="Rows per page"
-              value={pageSize}
-              onChange={(e) => setPageSize(Number(e.target.value))}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-            >
-              <option value={20}>20 / page</option>
-              <option value={50}>50 / page</option>
-              <option value={100}>100 / page</option>
-            </select>
+            <span className="text-xs font-medium text-slate-600 tabular-nums">
+              Page <strong className="text-slate-900">{safePage}</strong> of{' '}
+              <strong className="text-slate-900">{totalPages}</strong>
+            </span>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <span>Next</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+
+              <select
+                aria-label="Items per page"
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800"
+              >
+                <option value={20}>20 / page</option>
+                <option value={50}>50 / page</option>
+                <option value={100}>100 / page</option>
+              </select>
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* Paginated Master Items Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
-        {loading ? (
-          <p className="p-8 text-center text-sm text-slate-500">Loading Master Library...</p>
-        ) : totalItems === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
-            No items match your current filter. Try clearing the search box or category filter.
-          </div>
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="px-4 py-3">Item (English / Kannada)</th>
-                    <th className="px-4 py-3">Pack / Unit</th>
-                    <th className="px-4 py-3">Category</th>
-                    <th className="px-4 py-3 text-right">Ref MRP</th>
-                    <th className="px-4 py-3 text-right">Suggested Price</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {paginatedItems.map((item) => {
-                    const isEditing = editingId === item.id;
-                    const cat = categoryMap.get(item.categoryId);
-
-                    return (
-                      <tr key={item.id} className="transition hover:bg-slate-50/80">
-                        <td className="px-4 py-3">
-                          {isEditing ? (
-                            <div className="space-y-1.5">
-                              <input
-                                value={editEn}
-                                onChange={(e) => setEditEn(e.target.value)}
-                                className="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs"
-                              />
-                              <input
-                                value={editKn}
-                                onChange={(e) => setEditKn(e.target.value)}
-                                className="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs"
-                              />
-                            </div>
-                          ) : (
-                            <div>
-                              <p className="font-bold text-slate-900">{item.name?.en}</p>
-                              <p className="text-[11px] text-slate-500">{item.name?.kn}</p>
-                            </div>
-                          )}
-                        </td>
-
-                        <td className="px-4 py-3 font-medium text-slate-700">
-                          {isEditing ? (
-                            <input
-                              value={editUnit}
-                              onChange={(e) => setEditUnit(e.target.value)}
-                              className="w-24 rounded-lg border border-slate-300 px-2 py-1 text-xs"
-                            />
-                          ) : (
-                            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-                              {item.unit}
-                            </span>
-                          )}
-                        </td>
-
-                        <td className="px-4 py-3 text-slate-600">
-                          {cat?.name?.en || item.categoryId}
-                        </td>
-
-                        <td className="px-4 py-3 text-right text-slate-500">
-                          {isEditing ? (
-                            <input
-                              type="number"
-                              value={editMrp}
-                              onChange={(e) => setEditMrp(e.target.value)}
-                              className="w-20 rounded-lg border border-slate-300 px-2 py-1 text-right text-xs"
-                            />
-                          ) : (
-                            `INR ${item.suggestedMrp ?? 0}`
-                          )}
-                        </td>
-
-                        <td className="px-4 py-3 text-right font-extrabold text-[#1E3A8A]">
-                          {isEditing ? (
-                            <input
-                              type="number"
-                              value={editSelling}
-                              onChange={(e) => setEditSelling(e.target.value)}
-                              className="w-20 rounded-lg border border-slate-300 px-2 py-1 text-right text-xs"
-                            />
-                          ) : (
-                            `INR ${item.suggestedSellingPrice ?? 0}`
-                          )}
-                        </td>
-
-                        <td className="px-4 py-3 text-right">
-                          {isEditing ? (
-                            <div className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => saveEdit(item.id)}
-                                title="Save"
-                                className="rounded-lg bg-[#10B981] p-1.5 text-white hover:bg-[#10B981]/90"
-                              >
-                                <Check className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingId(null)}
-                                title="Cancel"
-                                className="rounded-lg border border-slate-300 bg-white p-1.5 text-slate-600 hover:bg-slate-100"
-                              >
-                                <X className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => startEdit(item)}
-                                title="Edit item"
-                                className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 hover:text-[#1E3A8A]"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDelete(item)}
-                                title="Delete item"
-                                className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Clear Pagination Controls Footer */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-4 py-3">
-              <p className="text-xs text-slate-600">
-                Showing <strong>{startIndex + 1}</strong> to <strong>{endIndex}</strong> of{' '}
-                <strong>{totalItems}</strong> items
-              </p>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => setCurrentPage(1)}
-                  title="First page"
-                  className="rounded-lg border border-slate-300 bg-white p-1.5 text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronsLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  Previous
-                </button>
-
-                <span className="px-2.5 text-xs font-bold text-[#1E3A8A]">
-                  Page {safePage} of {totalPages}
-                </span>
-
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Next
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setCurrentPage(totalPages)}
-                  title="Last page"
-                  className="rounded-lg border border-slate-300 bg-white p-1.5 text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronsRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
+      )}
     </div>
   );
 }

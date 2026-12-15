@@ -2,16 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { collection, getDocs } from 'firebase/firestore';
-import {
-  MapPin,
-  Store,
-  Package,
-  Tags,
-  Sparkles,
-  PanelLeft,
-  X,
-  ChevronRight,
-} from 'lucide-react';
 import { clientDb } from '@/lib/firebase/client';
 import { CitiesManager } from '@/components/admin/CitiesManager';
 import { CategoriesManager } from '@/components/admin/CategoriesManager';
@@ -24,6 +14,7 @@ type AdminWorkspace = 'cities' | 'stores' | 'master' | 'categories' | 'growth';
 interface AdminMetrics {
   totalCities: number;
   activeCities: number;
+  seededCities: number;
   totalStores: number;
   pendingStores: number;
   masterItemsCount: number;
@@ -31,12 +22,134 @@ interface AdminMetrics {
   plansCount: number;
 }
 
+function TownsIcon({ active }: { active: boolean }) {
+  const stroke = active ? '#FFFFFF' : '#1E3A8A';
+  return (
+    <svg viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+      <path
+        d="M13 4C8.86 4 5.5 7.22 5.5 11.2C5.5 16.45 13 23.5 13 23.5C13 23.5 20.5 16.45 20.5 11.2C20.5 7.22 17.14 4 13 4Z"
+        stroke={stroke}
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <circle cx="13" cy="11" r="2.7" stroke={stroke} strokeWidth="1.9" />
+      <path
+        d="M17.5 22.8C17.5 19.6 20.2 17.5 23.5 17.8C23.6 21.1 21.3 23.4 17.5 22.8Z"
+        fill="#F59E0B"
+        stroke={active ? '#1E3A8A' : '#FFFFFF'}
+        strokeWidth="1"
+      />
+    </svg>
+  );
+}
+
+function StoresIcon({ active }: { active: boolean }) {
+  const stroke = active ? '#FFFFFF' : '#1E3A8A';
+  return (
+    <svg viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+      <path
+        d="M5 11L7 6H21L23 11"
+        stroke={stroke}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M4.5 11C4.5 12.66 5.84 14 7.5 14C9.16 14 10.5 12.66 10.5 11C10.5 12.66 11.84 14 13.5 14C15.16 14 16.5 12.66 16.5 11C16.5 12.66 17.84 14 19.5 14C21.16 14 22.5 12.66 22.5 11"
+        stroke={stroke}
+        strokeWidth="1.8"
+      />
+      <path
+        d="M6.5 14V22H15.5"
+        stroke={stroke}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="20.5" cy="19.5" r="4.5" fill="#F59E0B" />
+      <path
+        d="M18.6 19.5L19.9 20.8L22.5 18.2"
+        stroke="#FFFFFF"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function LibraryIcon({ active }: { active: boolean }) {
+  const stroke = active ? '#FFFFFF' : '#1E3A8A';
+  return (
+    <svg viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+      <rect
+        x="5"
+        y="6"
+        width="18"
+        height="4.5"
+        rx="1.5"
+        stroke={stroke}
+        strokeWidth="2"
+      />
+      <path
+        d="M6.5 10.5V21C6.5 21.83 7.17 22.5 8 22.5H20C20.83 22.5 21.5 21.83 21.5 21V10.5"
+        stroke={stroke}
+        strokeWidth="2"
+      />
+      <rect x="11" y="13.5" width="6" height="2.4" rx="1.2" fill="#F59E0B" />
+    </svg>
+  );
+}
+
+function CategoriesIcon({ active }: { active: boolean }) {
+  const stroke = active ? '#FFFFFF' : '#1E3A8A';
+  return (
+    <svg viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+      <path
+        d="M13.5 5.5H7C6.17 5.5 5.5 6.17 5.5 7V13.5C5.5 13.9 5.66 14.28 5.94 14.56L14.44 23.06C15.03 23.65 15.97 23.65 16.56 23.06L23.06 16.56C23.65 15.97 23.65 15.03 23.06 14.44L14.56 5.94C14.28 5.66 13.9 5.5 13.5 5.5Z"
+        stroke={stroke}
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <circle cx="9.8" cy="9.8" r="1.8" fill="#F59E0B" />
+    </svg>
+  );
+}
+
+function GrowthIcon({ active }: { active: boolean }) {
+  const stroke = active ? '#FFFFFF' : '#1E3A8A';
+  return (
+    <svg viewBox="0 0 28 28" fill="none" className="h-7 w-7">
+      <path
+        d="M9 6H19V12.5C19 15.26 16.76 17.5 14 17.5C11.24 17.5 9 15.26 9 12.5V6Z"
+        stroke={stroke}
+        strokeWidth="2"
+      />
+      <path
+        d="M9 8.5H6C5.45 8.5 5 8.95 5 9.5V10.5C5 12.43 6.57 14 8.5 14H9"
+        stroke={stroke}
+        strokeWidth="1.8"
+      />
+      <path
+        d="M19 8.5H22C22.55 8.5 23 8.95 23 9.5V10.5C23 12.43 21.43 14 19.5 14H19"
+        stroke={stroke}
+        strokeWidth="1.8"
+      />
+      <path d="M14 17.5V22M10 22H18" stroke={stroke} strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M21.5 16L22.3 17.7L24.2 17.9L22.8 19.2L23.1 21L21.5 20.1L19.9 21L20.2 19.2L18.8 17.9L20.7 17.7L21.5 16Z"
+        fill="#F59E0B"
+      />
+    </svg>
+  );
+}
+
 export default function AdminDashboardPage() {
   const [selectedWorkspace, setSelectedWorkspace] = useState<AdminWorkspace>('cities');
-  const [menuOpen, setMenuOpen] = useState(false);
   const [metrics, setMetrics] = useState<AdminMetrics>({
     totalCities: 0,
     activeCities: 0,
+    seededCities: 0,
     totalStores: 0,
     pendingStores: 0,
     masterItemsCount: 0,
@@ -55,11 +168,15 @@ export default function AdminDashboardPage() {
       ]);
 
       const activeCities = citiesSnap.docs.filter((d) => Boolean(d.data().isActive)).length;
+      const seededCities = citiesSnap.docs.filter(
+        (d) => Boolean(d.data().isSeeded) || (d.id === 'shiggaon' && !masterSnap.empty)
+      ).length;
       const pendingStores = storesSnap.docs.filter((d) => !d.data().isApproved).length;
 
       setMetrics({
         totalCities: citiesSnap.size,
         activeCities,
+        seededCities,
         totalStores: storesSnap.size,
         pendingStores,
         masterItemsCount: masterSnap.size,
@@ -75,228 +192,177 @@ export default function AdminDashboardPage() {
     refreshMetrics();
   }, []);
 
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [menuOpen]);
-
-  const workspaces: Array<{
+  const tiles: Array<{
     id: AdminWorkspace;
+    line1: string;
+    line2?: string;
     title: string;
-    metric: string;
     subtitle: string;
-    statusBadge?: string;
-    statusTone?: 'success' | 'warning';
-    icon: React.ReactNode;
+    pillText: string;
+    pillTone: 'default' | 'amber';
+    headerCounter: string;
+    headerBadge?: string;
+    renderIcon: (active: boolean) => React.ReactNode;
   }> = [
     {
       id: 'cities',
+      line1: 'Towns &',
+      line2: 'Seeding',
       title: 'Towns & Seeding',
-      metric: `${metrics.activeCities}/${metrics.totalCities}`,
       subtitle: 'Active towns & delivery rules',
-      statusBadge: metrics.activeCities > 0 ? 'Active' : undefined,
-      statusTone: 'success',
-      icon: <MapPin className="h-4 w-4" />,
+      pillText: `${metrics.activeCities}/${metrics.totalCities}`,
+      pillTone: 'default',
+      headerCounter: `${metrics.activeCities}/${metrics.totalCities}`,
+      headerBadge:
+        metrics.activeCities > 0
+          ? metrics.seededCities > 0
+            ? 'Active \u2022 Seeded'
+            : 'Active'
+          : undefined,
+      renderIcon: (active) => <TownsIcon active={active} />,
     },
     {
       id: 'stores',
+      line1: 'Stores &',
+      line2: 'Approvals',
       title: 'Stores & Approvals',
-      metric: `${metrics.totalStores}`,
-      subtitle:
-        metrics.pendingStores > 0
-          ? `${metrics.pendingStores} stores awaiting review`
-          : 'All registered stores reviewed',
-      statusBadge: metrics.pendingStores > 0 ? `${metrics.pendingStores} Pending` : 'Verified',
-      statusTone: metrics.pendingStores > 0 ? 'warning' : 'success',
-      icon: <Store className="h-4 w-4" />,
+      subtitle: 'Store verification & delivery policies',
+      pillText:
+        metrics.pendingStores > 0 ? `${metrics.pendingStores} Pending` : `${metrics.totalStores}`,
+      pillTone: metrics.pendingStores > 0 ? 'amber' : 'default',
+      headerCounter: `${metrics.totalStores}`,
+      headerBadge:
+        metrics.pendingStores > 0 ? `${metrics.pendingStores} Pending` : 'All Verified',
+      renderIcon: (active) => <StoresIcon active={active} />,
     },
     {
       id: 'master',
+      line1: 'Master',
+      line2: 'Library',
       title: 'Master Library',
-      metric: `${metrics.masterItemsCount}`,
-      subtitle: 'Bilingual catalog SKUs',
-      icon: <Package className="h-4 w-4" />,
+      subtitle: 'Bilingual catalog SKUs & pricing',
+      pillText: `${metrics.masterItemsCount}`,
+      pillTone: 'default',
+      headerCounter: `${metrics.masterItemsCount}`,
+      headerBadge: 'Paginated',
+      renderIcon: (active) => <LibraryIcon active={active} />,
     },
     {
       id: 'categories',
+      line1: 'Categories',
       title: 'Categories',
-      metric: `${metrics.categoriesCount}`,
-      subtitle: 'Catalog groups & display order',
-      icon: <Tags className="h-4 w-4" />,
+      subtitle: 'Shelf taxonomy & display order',
+      pillText: `${metrics.categoriesCount}`,
+      pillTone: 'default',
+      headerCounter: `${metrics.categoriesCount}`,
+      renderIcon: (active) => <CategoriesIcon active={active} />,
     },
     {
       id: 'growth',
+      line1: 'Growth',
+      line2: 'Rules',
       title: 'Growth Rules',
-      metric: `${metrics.plansCount}`,
-      subtitle: 'Subscription plans & referral rules',
-      icon: <Sparkles className="h-4 w-4" />,
+      subtitle: 'Subscription plans & referral incentives',
+      pillText: `${metrics.plansCount}`,
+      pillTone: 'default',
+      headerCounter: `${metrics.plansCount}`,
+      renderIcon: (active) => <GrowthIcon active={active} />,
     },
   ];
 
-  const activeWorkspace = workspaces.find((w) => w.id === selectedWorkspace) ?? workspaces[0];
-
-  const handleSelectWorkspace = (id: AdminWorkspace) => {
-    setSelectedWorkspace(id);
-    setMenuOpen(false);
-  };
+  const activeTile = tiles.find((t) => t.id === selectedWorkspace) ?? tiles[0];
 
   return (
-    <div className="w-full min-w-0 space-y-4">
-      {/* Compact Collapsible Menu Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-2xs">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            aria-expanded={menuOpen}
-            aria-label="Toggle workspace menu"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100"
-          >
-            <PanelLeft className="h-3.5 w-3.5 text-[#1E3A8A]" />
-            <span>Menu</span>
-          </button>
-
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#1E3A8A]">
-              {activeWorkspace.icon}
-            </span>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="truncate text-sm font-semibold text-slate-900">
-                  {activeWorkspace.title}
-                </h1>
-                <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-[#1E3A8A] tabular-nums">
-                  {activeWorkspace.metric}
-                </span>
-              </div>
-              <p className="truncate text-[11px] text-slate-500">{activeWorkspace.subtitle}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Desktop Quick Switcher Pills (Collapsible Drawer also available on any screen) */}
-        <div className="hidden items-center gap-1 lg:flex">
-          {workspaces.map((ws) => {
-            const active = ws.id === selectedWorkspace;
+    <div className="w-full min-w-0">
+      {/* Full-Width Horizontally Scrolling Top Workspace Strip (No Menu Button) */}
+      <div className="border-b border-slate-200 bg-white px-3 py-3 sm:px-6">
+        <nav
+          aria-label="Admin workspaces"
+          className="flex items-stretch gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-5 sm:overflow-visible"
+        >
+          {tiles.map((tile) => {
+            const isSelected = selectedWorkspace === tile.id;
             return (
               <button
-                key={ws.id}
+                key={tile.id}
                 type="button"
-                onClick={() => handleSelectWorkspace(ws.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
-                  active
-                    ? 'bg-[#1E3A8A] text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                onClick={() => setSelectedWorkspace(tile.id)}
+                className={`flex min-w-[92px] shrink-0 flex-col items-center justify-between rounded-2xl px-2.5 py-2.5 text-center transition sm:min-w-0 ${
+                  isSelected
+                    ? 'bg-[#1E3A8A] text-white shadow-xs'
+                    : 'bg-transparent text-slate-800 hover:bg-slate-100/80'
                 }`}
               >
-                {ws.icon}
-                <span>{ws.title}</span>
+                <div className="flex h-8 items-center justify-center">
+                  {tile.renderIcon(isSelected)}
+                </div>
+
+                <div className="mt-1.5 leading-tight">
+                  <span
+                    className={`block text-[11px] font-bold ${
+                      isSelected ? 'text-white' : 'text-slate-900'
+                    }`}
+                  >
+                    {tile.line1}
+                  </span>
+                  {tile.line2 && (
+                    <span
+                      className={`block text-[11px] font-bold ${
+                        isSelected ? 'text-white' : 'text-slate-900'
+                      }`}
+                    >
+                      {tile.line2}
+                    </span>
+                  )}
+                </div>
+
+                <span
+                  className={`mt-2 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                    isSelected
+                      ? 'bg-white/20 text-white'
+                      : tile.pillTone === 'amber'
+                      ? 'bg-amber-100 text-amber-900'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {tile.pillText}
+                </span>
               </button>
             );
           })}
-        </div>
+        </nav>
       </div>
 
-      {/* Collapsible Left Drawer (Opens on Menu click for any screen size) */}
-      {menuOpen && (
-        <div
-          className="fixed inset-0 z-50 flex bg-slate-900/35 backdrop-blur-[1px]"
-          onClick={() => setMenuOpen(false)}
-        >
-          <aside
-            aria-label="Workspace navigation menu"
-            className="flex h-full w-72 max-w-[82vw] flex-col border-r border-slate-200 bg-white shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3.5">
-              <div>
-                <p className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                  Workspaces
-                </p>
-                <p className="text-xs font-medium text-slate-600">Select a section to view</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMenuOpen(false)}
-                aria-label="Close menu"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-              >
-                <X className="h-4 w-4" />
-              </button>
+      {/* Main Content Area */}
+      <div className="space-y-4 px-3.5 pt-4 sm:px-6 sm:pt-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
+                {activeTile.title}
+              </h1>
+              {activeTile.headerBadge && (
+                <span className="rounded-full bg-[#10B981] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                  {activeTile.headerBadge}
+                </span>
+              )}
             </div>
+            <p className="mt-0.5 text-xs text-slate-500">{activeTile.subtitle}</p>
+          </div>
 
-            <nav className="flex-1 space-y-1.5 overflow-y-auto p-3">
-              {workspaces.map((ws) => {
-                const isSelected = ws.id === selectedWorkspace;
-                const badgeStyle =
-                  ws.statusTone === 'warning'
-                    ? 'border-amber-200 bg-amber-50 text-amber-800'
-                    : 'border-emerald-200 bg-emerald-50 text-emerald-700';
-
-                return (
-                  <button
-                    key={ws.id}
-                    type="button"
-                    onClick={() => handleSelectWorkspace(ws.id)}
-                    className={`flex w-full items-center justify-between gap-2.5 rounded-xl border p-3 text-left transition ${
-                      isSelected
-                        ? 'border-[#1E3A8A]/30 bg-[#1E3A8A]/5 text-slate-900'
-                        : 'border-transparent bg-white text-slate-700 hover:border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                          isSelected
-                            ? 'bg-[#1E3A8A] text-white'
-                            : 'bg-slate-100 text-[#1E3A8A]'
-                        }`}
-                      >
-                        {ws.icon}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <p className="truncate text-xs font-semibold text-slate-900">
-                            {ws.title}
-                          </p>
-                          {ws.statusBadge && (
-                            <span
-                              className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${badgeStyle}`}
-                            >
-                              {ws.statusBadge}
-                            </span>
-                          )}
-                        </div>
-                        <p className="truncate text-[11px] text-slate-500">{ws.subtitle}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-1">
-                      <span className="text-xs font-bold text-[#1E3A8A] tabular-nums">
-                        {ws.metric}
-                      </span>
-                      <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                    </div>
-                  </button>
-                );
-              })}
-            </nav>
-          </aside>
+          <span className="text-xl font-extrabold text-slate-900 tabular-nums">
+            {activeTile.headerCounter}
+          </span>
         </div>
-      )}
 
-      {/* Full-Width Detail Pane */}
-      <section className="w-full min-w-0 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 sm:p-6">
-        {selectedWorkspace === 'cities' && <CitiesManager onDataChanged={refreshMetrics} />}
-        {selectedWorkspace === 'stores' && <StoreApprovalsManager />}
-        {selectedWorkspace === 'master' && <MasterItemManager onDataChanged={refreshMetrics} />}
-        {selectedWorkspace === 'categories' && <CategoriesManager />}
-        {selectedWorkspace === 'growth' && <PlansAndReferralsManager />}
-      </section>
+        <div>
+          {selectedWorkspace === 'cities' && <CitiesManager onDataChanged={refreshMetrics} />}
+          {selectedWorkspace === 'stores' && <StoreApprovalsManager />}
+          {selectedWorkspace === 'master' && <MasterItemManager onDataChanged={refreshMetrics} />}
+          {selectedWorkspace === 'categories' && <CategoriesManager />}
+          {selectedWorkspace === 'growth' && <PlansAndReferralsManager />}
+        </div>
+      </div>
     </div>
   );
 }
