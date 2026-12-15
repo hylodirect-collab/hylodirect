@@ -24,7 +24,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { clientDb } from '@/lib/firebase/client';
-import { CategoryItem, MasterItem } from '@/types/admin';
+import { CategoryItem, MasterItem } from '@/types/catalog';
 
 interface Props {
   onDataChanged?: () => void;
@@ -114,9 +114,8 @@ export function MasterItemManager({ onDataChanged }: Props) {
       const inEn = (item.name?.en || '').toLowerCase().includes(q);
       const inKn = (item.name?.kn || '').toLowerCase().includes(q);
       const inUnit = (item.unit || '').toLowerCase().includes(q);
-      const inTokens = Array.isArray(item.searchTokens)
-        ? item.searchTokens.some((t) => t.toLowerCase().includes(q))
-        : false;
+      const tokensArr: string[] = Array.isArray(item.searchTokens) ? (item.searchTokens as string[]) : [];
+      const inTokens = tokensArr.some((t: string) => t.toLowerCase().includes(q));
       return inEn || inKn || inUnit || inTokens;
     });
   }, [items, categoryFilter, searchQuery]);
