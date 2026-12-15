@@ -7,9 +7,8 @@ import {
   Store,
   Package,
   Tags,
-  Award,
+  Sparkles,
   ArrowUpRight,
-  ShieldCheck,
 } from 'lucide-react';
 import { clientDb } from '@/lib/firebase/client';
 import { CitiesManager } from '@/components/admin/CitiesManager';
@@ -18,9 +17,9 @@ import { MasterItemManager } from '@/components/admin/MasterItemManager';
 import { StoreApprovalsManager } from '@/components/admin/StoreApprovalsManager';
 import { PlansAndReferralsManager } from '@/components/admin/PlansAndReferralsManager';
 
-type AdminTab = 'cities' | 'stores' | 'master' | 'categories' | 'growth';
+type AdminWorkspace = 'cities' | 'stores' | 'master' | 'categories' | 'growth';
 
-interface DashboardMetrics {
+interface AdminMetrics {
   totalCities: number;
   activeCities: number;
   totalStores: number;
@@ -31,8 +30,8 @@ interface DashboardMetrics {
 }
 
 export default function AdminDashboardPage() {
-  const [tab, setTab] = useState<AdminTab>('cities');
-  const [metrics, setMetrics] = useState<DashboardMetrics>({
+  const [workspace, setWorkspace] = useState<AdminWorkspace>('cities');
+  const [metrics, setMetrics] = useState<AdminMetrics>({
     totalCities: 0,
     activeCities: 0,
     totalStores: 0,
@@ -65,7 +64,7 @@ export default function AdminDashboardPage() {
         plansCount: plansSnap.size,
       });
     } catch {
-      // ignore transient read errors
+      // ignore transient read issues
     }
   };
 
@@ -73,170 +72,125 @@ export default function AdminDashboardPage() {
     refreshMetrics();
   }, []);
 
-  const navTiles: Array<{
-    id: AdminTab;
+  const tiles: Array<{
+    id: AdminWorkspace;
     title: string;
-    primaryMetric: string;
+    metric: string;
     subtitle: string;
-    badge?: string;
-    badgeTone?: 'amber' | 'green' | 'blue';
+    statusBadge?: string;
+    statusTone?: 'success' | 'warning';
     icon: React.ReactNode;
   }> = [
     {
       id: 'cities',
       title: 'Towns & Seeding',
-      primaryMetric: `${metrics.activeCities} / ${metrics.totalCities}`,
+      metric: `${metrics.activeCities}/${metrics.totalCities}`,
       subtitle: 'Active towns & delivery rules',
-      badge: 'Service Areas',
-      badgeTone: 'blue',
-      icon: <MapPin className="h-5 w-5" />,
+      statusBadge: metrics.activeCities > 0 ? 'Active' : undefined,
+      statusTone: 'success',
+      icon: <MapPin className="h-4 w-4" />,
     },
     {
       id: 'stores',
       title: 'Stores & Approvals',
-      primaryMetric: `${metrics.totalStores}`,
+      metric: `${metrics.totalStores}`,
       subtitle:
         metrics.pendingStores > 0
-          ? `${metrics.pendingStores} awaiting approval`
+          ? `${metrics.pendingStores} stores awaiting review`
           : 'All registered stores reviewed',
-      badge: metrics.pendingStores > 0 ? `${metrics.pendingStores} Pending` : 'Verified',
-      badgeTone: metrics.pendingStores > 0 ? 'amber' : 'green',
-      icon: <Store className="h-5 w-5" />,
+      statusBadge: metrics.pendingStores > 0 ? `${metrics.pendingStores} Pending` : 'Verified',
+      statusTone: metrics.pendingStores > 0 ? 'warning' : 'success',
+      icon: <Store className="h-4 w-4" />,
     },
     {
       id: 'master',
       title: 'Master Library',
-      primaryMetric: `${metrics.masterItemsCount}`,
+      metric: `${metrics.masterItemsCount}`,
       subtitle: 'Bilingual catalog SKUs',
-      badge: 'Paginated',
-      badgeTone: 'green',
-      icon: <Package className="h-5 w-5" />,
+      icon: <Package className="h-4 w-4" />,
     },
     {
       id: 'categories',
       title: 'Categories',
-      primaryMetric: `${metrics.categoriesCount}`,
-      subtitle: 'Shelf taxonomy & sort order',
-      badge: 'Bilingual',
-      badgeTone: 'blue',
-      icon: <Tags className="h-5 w-5" />,
+      metric: `${metrics.categoriesCount}`,
+      subtitle: 'Catalog groups & display order',
+      icon: <Tags className="h-4 w-4" />,
     },
     {
       id: 'growth',
-      title: 'Plans & Referrals',
-      primaryMetric: `${metrics.plansCount}`,
-      subtitle: 'Subscription tiers & invite rules',
-      badge: 'Monetization',
-      badgeTone: 'blue',
-      icon: <Award className="h-5 w-5" />,
+      title: 'Growth Rules',
+      metric: `${metrics.plansCount}`,
+      subtitle: 'Subscription plans & referral incentives',
+      icon: <Sparkles className="h-4 w-4" />,
     },
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Executive Header Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1E3A8A] text-white shadow-xs">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-lg font-extrabold tracking-tight text-[#1E3A8A]">
-              HyloDirect Operations Console
-            </h1>
-            <p className="text-xs text-slate-500">
-              Select a workspace tile below to manage towns, store approvals, master catalog SKUs, or growth rules.
-            </p>
-          </div>
-        </div>
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+          Workspaces
+        </span>
       </div>
 
-      {/* Interactive KPI & Workspace Navigation Tiles */}
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
-        {navTiles.map((tile) => {
-          const isSelected = tab === tile.id;
-          const badgeColors =
-            tile.badgeTone === 'amber'
-              ? 'bg-[#F59E0B]/20 text-[#1E3A8A]'
-              : tile.badgeTone === 'green'
-              ? 'bg-[#10B981]/15 text-[#10B981]'
-              : 'bg-[#1E3A8A]/10 text-[#1E3A8A]';
+      {/* Compact Responsive Tile Grid */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {tiles.map((tile) => {
+          const isSelected = workspace === tile.id;
+          const badgeStyle =
+            tile.statusTone === 'warning'
+              ? 'border-amber-200 bg-amber-50 text-amber-800'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-700';
 
           return (
             <button
               key={tile.id}
               type="button"
-              onClick={() => setTab(tile.id)}
-              className={`group flex flex-col justify-between rounded-2xl border p-4 text-left transition ${
+              onClick={() => setWorkspace(tile.id)}
+              className={`group flex flex-col justify-between rounded-xl border bg-white p-4 text-left transition ${
                 isSelected
-                  ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white shadow-sm'
-                  : 'border-slate-200 bg-white text-slate-900 shadow-2xs hover:border-[#F59E0B]'
+                  ? 'border-[#1E3A8A] ring-1 ring-[#1E3A8A]/20'
+                  : 'border-slate-200 hover:border-slate-300'
               }`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl ${
-                    isSelected
-                      ? 'bg-white/15 text-white'
-                      : 'bg-slate-100 text-[#1E3A8A] group-hover:bg-[#1E3A8A]/10'
-                  }`}
-                >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#1E3A8A]">
                   {tile.icon}
                 </div>
 
-                {tile.badge && (
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                      isSelected ? 'bg-white/20 text-white' : badgeColors
-                    }`}
-                  >
-                    {tile.badge}
-                  </span>
-                )}
+                <div className="flex items-center gap-1.5">
+                  {tile.statusBadge && (
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeStyle}`}
+                    >
+                      {tile.statusBadge}
+                    </span>
+                  )}
+                  <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 transition group-hover:text-slate-700" />
+                </div>
               </div>
 
-              <div className="mt-4">
-                <p
-                  className={`text-2xl font-extrabold tracking-tight ${
-                    isSelected ? 'text-white' : 'text-[#1E3A8A]'
-                  }`}
-                >
-                  {tile.primaryMetric}
-                </p>
-                <div className="mt-1 flex items-center justify-between">
-                  <p
-                    className={`text-xs font-bold ${
-                      isSelected ? 'text-white' : 'text-slate-900'
-                    }`}
-                  >
-                    {tile.title}
-                  </p>
-                  <ArrowUpRight
-                    className={`h-3.5 w-3.5 ${
-                      isSelected ? 'text-[#F59E0B]' : 'text-slate-400 group-hover:text-[#1E3A8A]'
-                    }`}
-                  />
+              <div className="mt-3.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-sm font-semibold text-slate-900">{tile.title}</p>
+                  <span className="text-base font-bold text-[#1E3A8A] tabular-nums">
+                    {tile.metric}
+                  </span>
                 </div>
-                <p
-                  className={`mt-0.5 text-[11px] ${
-                    isSelected ? 'text-white/80' : 'text-slate-500'
-                  }`}
-                >
-                  {tile.subtitle}
-                </p>
+                <p className="mt-1 truncate text-xs text-slate-500">{tile.subtitle}</p>
               </div>
             </button>
           );
         })}
       </div>
 
-      {/* Active Workspace Panel */}
-      <div>
-        {tab === 'cities' && <CitiesManager onDataChanged={refreshMetrics} />}
-        {tab === 'stores' && <StoreApprovalsManager />}
-        {tab === 'master' && <MasterItemManager onDataChanged={refreshMetrics} />}
-        {tab === 'categories' && <CategoriesManager />}
-        {tab === 'growth' && <PlansAndReferralsManager />}
+      {/* Active Section Workspace */}
+      <div className="pt-1">
+        {workspace === 'cities' && <CitiesManager onDataChanged={refreshMetrics} />}
+        {workspace === 'stores' && <StoreApprovalsManager />}
+        {workspace === 'master' && <MasterItemManager onDataChanged={refreshMetrics} />}
+        {workspace === 'categories' && <CategoriesManager />}
+        {workspace === 'growth' && <PlansAndReferralsManager />}
       </div>
     </div>
   );
