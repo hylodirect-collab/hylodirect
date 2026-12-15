@@ -24,7 +24,13 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { clientDb } from '@/lib/firebase/client';
-import { CategoryItem, MasterItem } from '@/types/catalog';
+import { MasterItem } from '@/types/catalog';
+
+interface CategoryOption {
+  id: string;
+  name?: { en?: string; kn?: string };
+  sortOrder?: number;
+}
 
 interface Props {
   onDataChanged?: () => void;
@@ -32,7 +38,7 @@ interface Props {
 
 export function MasterItemManager({ onDataChanged }: Props) {
   const [items, setItems] = useState<MasterItem[]>([]);
-  const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -70,7 +76,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
       ]);
 
       const catList = catsSnap.docs
-        .map((d) => ({ id: d.id, ...d.data() } as CategoryItem))
+        .map((d) => ({ id: d.id, ...d.data() } as CategoryOption))
         .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
       setCategories(catList);
       if (catList.length > 0 && !newCategoryId) {
@@ -97,7 +103,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
   }, [searchQuery, categoryFilter, pageSize]);
 
   const categoryMap = useMemo(() => {
-    const map = new Map<string, CategoryItem>();
+    const map = new map<string, CategoryOption>();
     for (const c of categories) {
       map.set(c.id, c);
     }
