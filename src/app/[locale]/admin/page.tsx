@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { collection, getDocs } from 'firebase/firestore';
-import { clientDb } from '@/lib/firebase/client';
+import { useCallback, useEffect, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { collection, getDocs, QuerySnapshot, DocumentData } from 'firebase/firestore';
+import { clientAuth, clientDb } from '@/lib/firebase/client';
 import { CitiesManager } from '@/components/admin/CitiesManager';
 import { CategoriesManager } from '@/components/admin/CategoriesManager';
 import { MasterItemManager } from '@/components/admin/MasterItemManager';
@@ -24,6 +25,12 @@ interface AdminMetrics {
   masterItemsCount: number;
   categoriesCount: number;
   plansCount: number;
+}
+
+function getSettledSnap(
+  res: PromiseSettledResult<QuerySnapshot<DocumentData>>
+): QuerySnapshot<DocumentData> | null {
+  return res.status === 'fulfilled' ? res.value : null;
 }
 
 function TownsDockIcon({ active }: { active: boolean }) {
@@ -179,62 +186,81 @@ export default function AdminDashboardPage() {
     plansCount: 0,
   });
 
-  const refreshMetrics = async () => {
-    try {
-      const [citiesSnap, storesSnap, usersSnap, settingsSnap, masterSnap, catsSnap, plansSnap] =
-        await Promise.all([
-          getDocs(collection(clientDb, 'cities')),
-          getDocs(collection(clientDb, 'stores')),
-          getDocs(collection(clientDb, 'users')),
-          getDocs(collection(clientDb, 'platform_settings')),
-          getDocs(collection(clientDb, 'master_items')),
-          getDocs(collection(clientDb, 'categories')),
-          getDocs(collection(clientDb, 'subscription_plans')),
-        ]);
+  const refreshMetrics = useCallback(async () => {
+    const results = await Promise.allSettled([
+      getDocs(collection(clientDb, 'cities')),
+      getDocs(collection(clientDb, 'stores')),
+      getDocs(collection(clientDb, 'users')),
+      getDocs(collection(clientDb, 'platform_settings')),
+      getDocs(collection(clientDb, 'master_items')),
+      getDocs(collection(clientDb, 'categories')),
+      getDocs(collection(clientDb, 'subscription_plans')),
+    ]);
 
-      const activeCities = citiesSnap.docs.filter((d) => Boolean(d.data().isActive)).length;
-      const seededCities = citiesSnap.docs.filter(
-        (d) => Boolean(d.data().isSeeded) || (d.id === 'shiggaon' && !masterSnap.empty)
-      ).length;
-      const pendingStores = storesSnap.docs.filter((d) => !d.data().isApproved).length;
+    const citiesSnap = getSettledSnap(results[0]);
+    const storesSnap = getSettledSnap(results[1]);
+    const usersSnap = getSettledSnap(results[2]);
+    const settingsSnap = getSettledSnap(results[3]);
+    const masterSnap = getSettledSnap(results[4]);
+    const catsSnap = getSettledSnap(results[5]);
+    const plansSnap = getSettledSnap(results[6]);
 
-      const liveCustomers = usersSnap.docs.filter(
-        (d) => (d.data().role || 'customer') === 'customer'
-      ).length;
-      const liveVendors = usersSnap.docs.filter((d) => d.data().role === 'vendor').length;
-      const flaggedUsers = usersSnap.docs.filter((d) => Boolean(d.data().isFlagged)).length;
+    const hasMaster = Boolean(masterSnap && !masterSnap.empty);
+    const activeCities = citiesSnap
+      ? citiesSnap.docs.filter((d) => Boolean(d.data().isActive)).length
+      : 0;
+    const seededCities = citiesSnap
+      ? citiesSnap.docs.filter(
+          (d) => Boolean(d.data().isSeeded) || (d.id === 'shiggaon' && hasMaster)
+        ).length
+      : 0;
+    const pendingStores = storesSnap
+      ? storesSnap.docs.filter((d) => !d.data().isApproved).length
+      : 0;
 
-      const overrideDoc = settingsSnap.docs.find((d) => d.id === 'user_metrics')?.data();
-      const totalCustomers =
-        typeof overrideDoc?.customerCountOverride === 'number'
-          ? overrideDoc.customerCountOverride
-          : liveCustomers;
-      const totalSOs =
-        typeof overrideDoc?.soCountOverride === 'number'
-          ? overrideDoc.soCountOverride
-          : Math.max(liveVendors, storesSnap.size);
+    const liveCustomers = usersSnap
+      ? usersSnap.docs.filter((d) => (d.data().role || 'customer') === 'customer').length
+      : 0;
+    const liveVendors = usersSnap
+      ? usersSnap.docs.filter((d) => d.data().role === 'vendor').length
+      : 0;
+    const flaggedUsers = usersSnap
+      ? usersSnap.docs.filter((d) => Boolean(d.data().isFlagged)).length
+      : 0;
 
-      setMetrics({
-        totalCities: citiesSnap.size,
-        activeCities,
-        seededCities,
-        totalStores: storesSnap.size,
-        pendingStores,
-        totalCustomers,
-        totalSOs,
-        flaggedUsers,
-        masterItemsCount: masterSnap.size,
-        categoriesCount: catsSnap.size,
-        plansCount: plansSnap.size,
-      });
-    } catch {
-      // ignore transient read issues
-    }
-  };
+    const overrideDoc = settingsSnap?.docs.find((d) => d.id === 'user_metrics')?.data();
+    const totalCustomers =
+      typeof overrideDoc?.customerCountOverride === 'number'
+        ? overrideDoc.customerCountOverride
+        : liveCustomers;
+    const totalSOs =
+      typeof overrideDoc?.soCountOverride === 'number'
+        ? overrideDoc.soCountOverride
+        : Math.max(liveVendors, storesSnap?.size ?? 0);
+
+    setMetrics({
+      totalCities: citiesSnap?.size ?? 0,
+      activeCities,
+      seededCities,
+      totalStores: storesSnap?.size ?? 0,
+      pendingStores,
+      totalCustomers,
+      totalSOs,
+      flaggedUsers,
+      masterItemsCount: masterSnap?.size ?? 0,
+      categoriesCount: catsSnap?.size ?? 0,
+      plansCount: plansSnap?.size ?? 0,
+    });
+  }, []);
 
   useEffect(() => {
-    refreshMetrics();
-  }, []);
+    const unsub = onAuthStateChanged(clientAuth, (user) => {
+      if (user) {
+        refreshMetrics();
+      }
+    });
+    return () => unsub();
+  }, [refreshMetrics]);
 
   const tiles: Array<{
     id: AdminWorkspace;

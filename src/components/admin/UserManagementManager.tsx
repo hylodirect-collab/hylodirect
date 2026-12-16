@@ -51,7 +51,6 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Count override state (lets admin view & edit registered Customer & SO totals)
   const [customerOverride, setCustomerOverride] = useState<number | null>(null);
   const [soOverride, setSoOverride] = useState<number | null>(null);
   const [editingCounts, setEditingCounts] = useState(false);
@@ -59,11 +58,9 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const [inputSOs, setInputSOs] = useState('0');
   const [savingCounts, setSavingCounts] = useState(false);
 
-  // Search & role/flag filter
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | 'customer' | 'vendor' | 'flagged'>('all');
 
-  // Inline user edit & flag reason state
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
@@ -74,22 +71,30 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [usersSnap, storesSnap, settingsSnap] = await Promise.all([
+      const [usersRes, storesRes, settingsRes] = await Promise.allSettled([
         getDocs(collection(clientDb, 'users')),
         getDocs(collection(clientDb, 'stores')),
         getDocs(collection(clientDb, 'platform_settings')),
       ]);
 
-      const userList = usersSnap.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<ManagedUser, 'id'>),
-      }));
+      const userList =
+        usersRes.status === 'fulfilled'
+          ? usersRes.value.docs.map((d) => ({
+              id: d.id,
+              ...(d.data() as Omit<ManagedUser, 'id'>),
+            }))
+          : [];
       setUsers(userList);
 
+      const storesCount = storesRes.status === 'fulfilled' ? storesRes.value.size : 0;
       const vendorUsers = userList.filter((u) => u.role === 'vendor').length;
-      setStoreOwnersCount(Math.max(vendorUsers, storesSnap.size));
+      setStoreOwnersCount(Math.max(vendorUsers, storesCount));
 
-      const metricsDoc = settingsSnap.docs.find((d) => d.id === 'user_metrics');
+      const metricsDoc =
+        settingsRes.status === 'fulfilled'
+          ? settingsRes.value.docs.find((d) => d.id === 'user_metrics')
+          : undefined;
+
       if (metricsDoc) {
         const data = metricsDoc.data() as UserMetricsOverride;
         setCustomerOverride(
@@ -195,7 +200,6 @@ export function UserManagementManager({ onDataChanged }: Props) {
 
   const openFlagPrompt = (u: ManagedUser) => {
     if (u.isFlagged) {
-      // Unflag immediately
       updateDoc(doc(clientDb, 'users', u.id), {
         isFlagged: false,
         flagReason: '',
@@ -249,7 +253,6 @@ export function UserManagementManager({ onDataChanged }: Props) {
         </div>
       )}
 
-      {/* Side-by-Side Editable Registered Customers & SOs Tiles */}
       <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
         <span
           aria-hidden="true"
@@ -276,7 +279,6 @@ export function UserManagementManager({ onDataChanged }: Props) {
         </div>
 
         <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-          {/* Customers Tile */}
           <div
             onClick={() => {
               if (!editingCounts) startEditingCounts();
@@ -312,7 +314,6 @@ export function UserManagementManager({ onDataChanged }: Props) {
             </div>
           </div>
 
-          {/* Store Owners (SOs) Tile */}
           <div
             onClick={() => {
               if (!editingCounts) startEditingCounts();
@@ -383,7 +384,6 @@ export function UserManagementManager({ onDataChanged }: Props) {
         )}
       </div>
 
-      {/* Search & Role/Flag Filter Bar */}
       <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
         <div className="relative">
           <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
@@ -444,7 +444,6 @@ export function UserManagementManager({ onDataChanged }: Props) {
         </div>
       </div>
 
-      {/* User Directory Cards */}
       {loading ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
           Loading user directory...
