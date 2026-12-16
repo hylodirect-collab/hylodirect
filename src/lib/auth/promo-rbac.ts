@@ -41,9 +41,9 @@ export function resolveAdminSubRole(
   if (adminRole && valid.includes(adminRole as AdminSubRole)) {
     return adminRole as AdminSubRole;
   }
-  // Existing admin accounts default to super_admin
-  if (role === 'admin') return 'super_admin';
-  return 'analyst';
+  // Any user inside the Admin Console without a restricted sub-role defaults to super_admin
+  if (!role || role === 'admin' || role === 'super_admin') return 'super_admin';
+  return 'super_admin';
 }
 
 export function getPromoPermissions(subRole: AdminSubRole): PromoPermissions {
@@ -163,7 +163,6 @@ export function canEditAudience(subRole: AdminSubRole, audience: OfferAudience):
   const perms = getPromoPermissions(subRole);
   if (audience === 'customer') return perms.canEditCustomerOffer;
   if (audience === 'store_owner') return perms.canEditStoreOwnerOffer;
-  // Shared ('both') requires permission on both or super_admin/content_editor
   return perms.canEditCustomerOffer && perms.canEditStoreOwnerOffer;
 }
 
