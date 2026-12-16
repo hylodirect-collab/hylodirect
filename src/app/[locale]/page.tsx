@@ -476,9 +476,6 @@ export default function CustomerMarketHomePage() {
                           <h3 className="truncate text-sm font-extrabold text-slate-900 group-hover:text-[#1E3A8A] sm:text-base">
                             {(isKn ? store.name.kn : store.name.en) || store.name.en}
                           </h3>
-                          {store.address && (
-                            <p className="truncate text-[11px] text-slate-500">{store.address}</p>
-                          )}
                         </div>
                       </div>
 
