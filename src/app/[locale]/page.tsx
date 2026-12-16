@@ -28,6 +28,7 @@ import { CityConfig } from '@/types/admin';
 import { CityCatalogBundle } from '@/types/inventory';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { BilingualGuideBanner } from '@/components/common/BilingualGuideBanner';
+import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
 
 const SHOPPER_GUIDE_STEPS = [
   {
@@ -238,6 +239,12 @@ export default function CustomerMarketHomePage() {
       </header>
 
       <main className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
+        <PromotionalOffersCarousel
+          audience="customer"
+          placement="customer_landing_carousel"
+          locale={locale === 'kn' ? 'kn' : 'en'}
+          className="mb-4"
+        />
         <BilingualGuideBanner
           headingKn={'\u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0CAE\u0CBE\u0CA1\u0CC1\u0CB5\u0CC1\u0CA6\u0CC1 \u0CB9\u0CC7\u0C97\u0CC6? (3 \u0CB8\u0CC1\u0CB2\u0CAD \u0CB9\u0C82\u0CA4\u0C97\u0CB3\u0CC1)'}
           headingEn="How to Order in 3 Simple Steps"
