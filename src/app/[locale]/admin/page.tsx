@@ -11,6 +11,7 @@ import { StoreApprovalsManager } from '@/components/admin/StoreApprovalsManager'
 import { UserManagementManager } from '@/components/admin/UserManagementManager';
 import { PlansAndReferralsManager } from '@/components/admin/PlansAndReferralsManager';
 import { PromotionalOffersManager } from '@/components/admin/PromotionalOffersManager';
+import { TestDataSeederBar } from '@/components/admin/TestDataSeederBar';
 
 type AdminWorkspace =
   | 'cities'
@@ -402,7 +403,12 @@ export default function AdminDashboardPage() {
       </div>
 
       <div>
-        {selectedWorkspace === 'cities' && <CitiesManager onDataChanged={refreshMetrics} />}
+        {selectedWorkspace === 'cities' && (
+          <div className="space-y-4">
+            <TestDataSeederBar onSeeded={refreshMetrics} />
+            <CitiesManager onDataChanged={refreshMetrics} />
+          </div>
+        )}
         {selectedWorkspace === 'stores' && <StoreApprovalsManager onDataChanged={refreshMetrics} />}
         {selectedWorkspace === 'users' && <UserManagementManager onDataChanged={refreshMetrics} />}
         {selectedWorkspace === 'master' && <MasterItemManager onDataChanged={refreshMetrics} />}
