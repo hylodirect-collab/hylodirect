@@ -5,41 +5,7 @@ import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { LogOut } from 'lucide-react';
 import { clientAuth } from '@/lib/firebase/client';
-
-function HyloDirectShieldLogo() {
-  return (
-    <svg
-      viewBox="0 0 40 40"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="h-10 w-10 shrink-0"
-      aria-hidden="true"
-    >
-      <path
-        d="M20 3L6 8.6V19.2C6 28.4 11.97 36.88 20 39C28.03 36.88 34 28.4 34 19.2V8.6L20 3Z"
-        fill="#1E3A8A"
-      />
-      <path
-        d="M20 5.6L8.5 10.2V19.1C8.5 26.85 13.43 34.02 20 35.95C26.57 34.02 31.5 26.85 31.5 19.1V10.2L20 5.6Z"
-        stroke="#F59E0B"
-        strokeWidth="1.5"
-      />
-      <path
-        d="M14.2 20.2L18.1 24.1L26.5 14.8"
-        stroke="#F59E0B"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M9.5 25.5C13.5 28.8 23.5 29.2 31.2 22.8"
-        stroke="#FFFFFF"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
+import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -86,12 +52,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            <HyloDirectShieldLogo />
+            <HyloDirectLogo className="h-10 w-10 shrink-0" />
             <div className="min-w-0">
-              <span className="block text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
-                HyloDirect
+              <span className="block text-base font-extrabold tracking-tight text-[#1E3A8A] sm:text-lg">
+                Hylo<span className="text-[#F59E0B]">Direct</span>
               </span>
-              <p className="text-xs font-bold leading-tight text-[#D97706]">
+              <p className="text-xs font-bold leading-tight text-slate-600">
                 Admin Console
               </p>
               {user?.email && (
