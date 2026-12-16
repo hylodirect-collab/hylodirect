@@ -1,297 +1,590 @@
 'use client';
 
-import { useState } from 'react';
-import { useLocale } from 'next-intl';
+import { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useLocale } from 'next-intl';
 import {
-  GoogleAuthProvider,
-  signInWithPopup,
-  signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  updateProfile,
   User,
 } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
-import { Store, ShoppingBag, Sparkles, Info } from 'lucide-react';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+} from 'lucide-react';
 import { clientAuth, clientDb } from '@/lib/firebase/client';
+import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
-export default function LoginPage() {
-  const locale = useLocale();
+type AuthMode = 'signin' | 'signup';
+
+function GoogleGIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"
+      />
+    </svg>
+  );
+}
+
+function getSafeNextPath(rawNext: string | null): string | null {
+  if (!rawNext) return null;
+  if (rawNext.startsWith('/') && !rawNext.startsWith('//')) {
+    return rawNext;
+  }
+  return null;
+}
+
+function mapFirebaseError(err: unknown, isKn: boolean): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code || '')
+      : '';
+
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return isKn
+        ? 'ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.'
+        : 'Invalid email or password. Please try again.';
+    case 'auth/email-already-in-use':
+      return isKn
+        ? 'ಈ ಇಮೇಲ್ ಈಗಾಗಲೇ ನೋಂದಾಯಿಸಲ್ಪಟ್ಟಿದೆ. ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ.'
+        : 'This email is already registered. Please sign in instead.';
+    case 'auth/weak-password':
+      return isKn
+        ? 'ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.'
+        : 'Password must be at least 6 characters.';
+    case 'auth/popup-closed-by-user':
+      return isKn ? 'Google ಸೈನ್-ಇನ್ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.' : 'Google sign-in was cancelled.';
+    case 'auth/too-many-requests':
+      return isKn
+        ? 'ಹಲವು ಪ್ರಯತ್ನಗಳಾಗಿವೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.'
+        : 'Too many attempts. Please wait a moment and try again.';
+    default:
+      return err instanceof Error
+        ? err.message
+        : isKn
+        ? 'ಲಾಗಿನ್ ವಿಫಲವಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+        : 'Authentication failed. Please try again.';
+  }
+}
+
+function CustomerAuthContent() {
+  const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const router = useRouter();
   const searchParams = useSearchParams();
-  const referrerUid = (searchParams.get('ref') || '').trim();
 
-  const [selectedRole, setSelectedRole] = useState<'customer' | 'vendor'>('customer');
-  const [isSignUp, setIsSignUp] = useState(false);
+  const initialMode: AuthMode =
+    searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
+  const safeNext = getSafeNextPath(searchParams.get('next'));
+
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [pincode, setPincode] = useState('581205');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
-  const completeRoleAndReferral = async (user: User) => {
-    const chosenRole = selectedRole;
-    await setDoc(
-      doc(clientDb, 'users', user.uid),
-      {
-        uid: user.uid,
-        email: user.email ?? '',
-        displayName: user.displayName ?? user.email?.split('@')[0] ?? 'User',
-        role: chosenRole,
-        approvalStatus: chosenRole === 'vendor' ? 'PENDING' : 'APPROVED',
-        preferredLocale: locale,
-        updatedAt: new Date().toISOString(),
-      },
-      { merge: true }
-    );
+  const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
-    const idToken = await user.getIdToken();
-
-    await fetch('/api/v1/auth/set-role', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${idToken}`,
-      },
-      body: JSON.stringify({ role: chosenRole }),
-    });
-
-    if (referrerUid && referrerUid !== user.uid) {
-      await fetch('/api/v1/referrals/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({ referrerUid, role: chosenRole }),
-      }).catch(() => {});
+  const redirectAfterAuth = async (user: User) => {
+    if (safeNext) {
+      router.replace(safeNext);
+      return;
     }
-
-    const freshToken = await user.getIdTokenResult(true);
-    const activeRole = (freshToken.claims.role as string) || chosenRole;
-
-    if (activeRole === 'admin') {
-      router.push(`/${locale}/admin`);
-    } else if (activeRole === 'vendor') {
-      router.push(`/${locale}/vendor/dashboard`);
-    } else {
-      router.push(`/${locale}`);
+    try {
+      const snap = await getDoc(doc(clientDb, 'users', user.uid));
+      const role = snap.exists() ? String(snap.data()?.role || 'customer') : 'customer';
+      if (role === 'admin') {
+        router.replace(`/${locale}/admin`);
+        return;
+      }
+      if (role === 'vendor') {
+        router.replace(`/${locale}/vendor/dashboard`);
+        return;
+      }
+    } catch {
+      // Fallback to customer landing
     }
+    router.replace(`/${locale}`);
   };
 
-  const handleGoogleLogin = async () => {
-    setError(null);
-    setLoading(true);
+  useEffect(() => {
+    const unsub = onAuthStateChanged(clientAuth, (u) => {
+      if (u && !busy && !googleBusy) {
+        redirectAfterAuth(u);
+      }
+    });
+    return () => unsub();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale, safeNext]);
+
+  const upsertCustomerProfile = async (
+    user: User,
+    extra?: { fullName?: string; phone?: string; pincode?: string }
+  ) => {
+    const userRef = doc(clientDb, 'users', user.uid);
+    const existing = await getDoc(userRef).catch(() => null);
+    const now = new Date().toISOString();
+
+    const existingData = existing?.exists() ? existing.data() : null;
+    const preservedRole = existingData?.role || 'customer';
+
+    const payload: Record<string, unknown> = {
+      uid: user.uid,
+      email: user.email || '',
+      role: preservedRole,
+      updatedAt: now,
+    };
+
+    const resolvedName =
+      (extra?.fullName || '').trim() ||
+      user.displayName ||
+      existingData?.displayName ||
+      existingData?.name ||
+      '';
+    if (resolvedName) {
+      payload.displayName = resolvedName;
+      payload.name = resolvedName;
+    }
+
+    const cleanPhone = (extra?.phone || '').replace(/\D/g, '').slice(-10);
+    if (cleanPhone.length === 10) {
+      payload.phone = cleanPhone;
+    }
+
+    const cleanPin = (extra?.pincode || '').trim();
+    if (cleanPin) {
+      payload.pincode = cleanPin;
+    } else if (!existingData?.pincode) {
+      payload.pincode = '581205';
+    }
+
+    if (!existingData) {
+      payload.createdAt = now;
+    }
+
+    await setDoc(userRef, payload, { merge: true });
+  };
+
+  const handleGoogleAuth = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setGoogleBusy(true);
     try {
       const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
       const cred = await signInWithPopup(clientAuth, provider);
-      await completeRoleAndReferral(cred.user);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Google sign-in failed');
+      await upsertCustomerProfile(cred.user, {
+        phone: mode === 'signup' ? phone : undefined,
+        pincode: mode === 'signup' ? pincode : undefined,
+      });
+      await redirectAfterAuth(cred.user);
+    } catch (err) {
+      setErrorMsg(mapFirebaseError(err, isKn));
     } finally {
-      setLoading(false);
+      setGoogleBusy(false);
     }
   };
 
-  const handleEmailAuth = async (e: React.FormEvent) => {
+  const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setLoading(true);
+    setErrorMsg(null);
+    setInfoMsg(null);
+
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
+      setErrorMsg(
+        isKn ? 'ದಯವಿಟ್ಟು ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.' : 'Please enter your email and password.'
+      );
+      return;
+    }
+
+    if (mode === 'signup') {
+      const cleanName = fullName.trim();
+      const cleanPhone = phone.replace(/\D/g, '');
+      const cleanPin = pincode.trim();
+
+      if (!cleanName) {
+        setErrorMsg(isKn ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.' : 'Please enter your full name.');
+        return;
+      }
+      if (!/^\d{10}$/.test(cleanPhone)) {
+        setErrorMsg(
+          isKn
+            ? 'ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.'
+            : 'Please enter a valid 10-digit mobile number.'
+        );
+        return;
+      }
+      if (!/^\d{6}$/.test(cleanPin)) {
+        setErrorMsg(
+          isKn ? 'ಮಾನ್ಯವಾದ 6-ಅಂಕಿಯ ಪಿನ್‌ಕೋಡ್ ನಮೂದಿಸಿ.' : 'Please enter a valid 6-digit pincode.'
+        );
+        return;
+      }
+    }
+
+    setBusy(true);
     try {
-      const cred = isSignUp
-        ? await createUserWithEmailAndPassword(clientAuth, email.trim(), password)
-        : await signInWithEmailAndPassword(clientAuth, email.trim(), password);
-      await completeRoleAndReferral(cred.user);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Authentication failed');
+      if (mode === 'signup') {
+        const cred = await createUserWithEmailAndPassword(clientAuth, cleanEmail, password);
+        if (fullName.trim()) {
+          await updateProfile(cred.user, { displayName: fullName.trim() }).catch(() => undefined);
+        }
+        await upsertCustomerProfile(cred.user, {
+          fullName: fullName.trim(),
+          phone,
+          pincode,
+        });
+        await redirectAfterAuth(cred.user);
+      } else {
+        const cred = await signInWithEmailAndPassword(clientAuth, cleanEmail, password);
+        await upsertCustomerProfile(cred.user);
+        await redirectAfterAuth(cred.user);
+      }
+    } catch (err) {
+      setErrorMsg(mapFirebaseError(err, isKn));
     } finally {
-      setLoading(false);
+      setBusy(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setErrorMsg(
+        isKn
+          ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಲು ಮೊದಲು ನಿಮ್ಮ ಇಮೇಲ್ ನಮೂದಿಸಿ.'
+          : 'Enter your email address above first to reset your password.'
+      );
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(clientAuth, cleanEmail);
+      setInfoMsg(
+        isKn
+          ? `${cleanEmail} ಗೆ ಪಾಸ್‌ವರ್ಡ್ ರೀಸೆಟ್ ಲಿಂಕ್ ಕಳುಹಿಸಲಾಗಿದೆ.`
+          : `Password reset link sent to ${cleanEmail}.`
+      );
+    } catch (err) {
+      setErrorMsg(mapFirebaseError(err, isKn));
     }
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-slate-50 px-4 py-6">
-      <div className="mx-auto flex w-full max-w-md items-center justify-between">
-        <div>
-          <span className="text-xl font-extrabold tracking-tight text-[#1E3A8A]">
-            Hylo<span className="text-[#F59E0B]">Direct</span>
-          </span>
-          <p className="text-xs font-medium text-slate-500">
-            {isKn
-              ? '\u0CB8\u0CCD\u0CA5\u0CB3\u0CC0\u0CAF \u0CAE\u0CBE\u0CB0\u0CC1\u0C95\u0C9F\u0CCD\u0C9F\u0CC6 \u2022 \u0CA8\u0CC7\u0CB0\u0CB5\u0CBE\u0C97\u0CBF \u0CAE\u0CA8\u0CC6\u0C97\u0CC6'
-              : 'Local Market Direct to Home'}
-          </p>
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
+      {/* Compact Header */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
+          <Link href={`/${locale}`} className="flex items-center gap-2">
+            <HyloDirectLogo className="h-9 w-9" />
+            <span className="text-lg font-extrabold tracking-tight text-[#1E3A8A]">
+              Hylo<span className="text-[#F59E0B]">Direct</span>
+            </span>
+          </Link>
+          <LanguageSwitcher />
         </div>
-        <LanguageSwitcher />
-      </div>
+      </header>
 
-      <div className="mx-auto my-6 w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <div className="mb-5">
-          <h1 className="text-xl font-extrabold text-[#1E3A8A]">
-            {isKn
-              ? '\u0CB9\u0CC8\u0CB2\u0CCB\u0CA1\u0CC8\u0CB0\u0CC6\u0C95\u0CCD\u0C9F\u0CCD\u200C\u0C97\u0CC6 \u0CB8\u0CCD\u0CB5\u0CBE\u0C97\u0CA4'
-              : 'Welcome to HyloDirect'}
-          </h1>
-          <p className="mt-1 text-xs text-slate-600">
-            {isKn
-              ? '\u0CAE\u0CCA\u0CA6\u0CB2\u0CC1 \u0C95\u0CC6\u0CB3\u0C97\u0CBF\u0CA8 2 \u0C86\u0CAF\u0CCD\u0C95\u0CC6\u0C97\u0CB3\u0CB2\u0CCD\u0CB2\u0CBF \u0C92\u0C82\u0CA6\u0CA8\u0CCD\u0CA8\u0CC1 \u0C86\u0CAF\u0CCD\u0C95\u0CC6 \u0CAE\u0CBE\u0CA1\u0CBF:'
-              : 'First select how you are signing in:'}
-          </p>
-          {referrerUid && (
-            <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#10B981]/15 px-3 py-1 text-xs font-bold text-[#10B981]">
-              <Sparkles className="h-3.5 w-3.5" />
-              {isKn ? '\u0C86\u0CB9\u0CCD\u0CB5\u0CBE\u0CA8 \u0C95\u0CCB\u0CA1\u0CCD \u0CB8\u0CC7\u0CB0\u0CBF\u0CB8\u0CB2\u0CBE\u0C97\u0CBF\u0CA6\u0CC6' : 'Referral invite applied'}
+      <main className="mx-auto flex max-w-md flex-col justify-center px-4 py-7">
+        {/* Main Auth Card */}
+        <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6">
+          {/* 2-Tab Segmented Switcher */}
+          <div className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('signin');
+                setErrorMsg(null);
+                setInfoMsg(null);
+              }}
+              className={`rounded-xl py-2.5 text-xs font-extrabold transition ${
+                mode === 'signin'
+                  ? 'bg-[#1E3A8A] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {isKn ? 'ಸೈನ್ ಇನ್' : 'Sign In'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('signup');
+                setErrorMsg(null);
+                setInfoMsg(null);
+              }}
+              className={`rounded-xl py-2.5 text-xs font-extrabold transition ${
+                mode === 'signup'
+                  ? 'bg-[#1E3A8A] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {isKn ? 'ಹೊಸ ಖಾತೆ' : 'Create Account'}
+            </button>
+          </div>
+
+          {/* Alerts */}
+          {errorMsg && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {infoMsg && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
+              <span>{infoMsg}</span>
+            </div>
+          )}
+
+          {/* Google Sign-In Button */}
+          <button
+            type="button"
+            disabled={googleBusy || busy}
+            onClick={handleGoogleAuth}
+            className="mt-4 flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            {googleBusy ? (
+              <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A]" />
+            ) : (
+              <GoogleGIcon />
+            )}
+            <span>
+              {mode === 'signup'
+                ? isKn
+                  ? 'Google ಮೂಲಕ ಖಾತೆ ತೆರೆಯಿರಿ'
+                  : 'Sign up with Google'
+                : isKn
+                ? 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ'
+                : 'Continue with Google'}
+            </span>
+          </button>
+
+          {/* Divider */}
+          <div className="my-4 flex items-center gap-3">
+            <span className="h-px flex-1 bg-slate-200" />
+            <span className="text-[11px] font-medium text-slate-400">
+              {mode === 'signup'
+                ? isKn
+                  ? 'ಅಥವಾ ಇಮೇಲ್‌ನೊಂದಿಗೆ ತೆರೆಯಿರಿ'
+                  : 'or create with email'
+                : isKn
+                ? 'ಅಥವಾ ಇಮೇಲ್‌ನೊಂದಿಗೆ ಸೈನ್ ಇನ್'
+                : 'or sign in with email'}
+            </span>
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
+
+          {/* Email / Profile Form */}
+          <form onSubmit={handleEmailSubmit} className="space-y-3.5">
+            {mode === 'signup' && (
+              <>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    {isKn ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full Name'}
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    autoComplete="name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    {isKn ? '10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (+91)' : '10-Digit Mobile Number (+91)'}
+                  </label>
+                  <input
+                    required
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    autoComplete="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    placeholder="9845012345"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    {isKn ? 'ಡಿಫಾಲ್ಟ್ ಪಿನ್‌ಕೋಡ್' : 'Default Pincode'}
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={pincode}
+                    onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="581205"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                  />
+                  <div className="mt-1.5 flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+                    <span>
+                      {isKn
+                        ? 'ಚೆಕ್‌ಔಟ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಫೋನ್ & ಪಿನ್‌ಕೋಡ್ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಭರ್ತಿಯಾಗುತ್ತದೆ'
+                        : 'Auto-fills your phone & pincode at checkout'}
+                    </span>
+                  </div>
+                </div>
+              </>
+            )}
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                {isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email Address'}
+              </label>
+              <input
+                required
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                {isKn ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password'}
+              </label>
+              <div className="relative">
+                <input
+                  required
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-10 pl-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute top-2.5 right-2.5 rounded-lg p-1 text-slate-400 hover:text-slate-700"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {mode === 'signin' && (
+                <div className="mt-1.5 text-right">
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    className="text-[11px] font-bold text-[#1E3A8A] hover:underline"
+                  >
+                    {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?' : 'Forgot password?'}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={busy || googleBusy}
+              className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#1E3A8A]/95 disabled:opacity-50"
+            >
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>
+                {mode === 'signup'
+                  ? isKn
+                    ? 'ಖಾತೆ ತೆರೆಯಿರಿ'
+                    : 'Create Account'
+                  : isKn
+                  ? 'ಸೈನ್ ಇನ್'
+                  : 'Sign In'}
+              </span>
+            </button>
+          </form>
+
+          {mode === 'signup' && (
+            <p className="mt-4 text-center text-xs text-slate-500">
+              {isKn ? 'ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ' : 'Already have an account? '}
+              <button
+                type="button"
+                onClick={() => setMode('signin')}
+                className="font-bold text-[#1E3A8A] hover:underline"
+              >
+                {isKn ? 'ಸೈನ್ ಇನ್' : 'Sign In'}
+              </button>
             </p>
           )}
         </div>
 
-        <div className="mb-5 grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={() => setSelectedRole('customer')}
-            className={`flex flex-col items-start rounded-2xl border p-3 text-left transition ${
-              selectedRole === 'customer'
-                ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white shadow-xs'
-                : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
-            }`}
+        {/* Store Owner Partner Link */}
+        <div className="mt-5 text-center">
+          <Link
+            href={`/${locale}/partner`}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 transition hover:text-[#1E3A8A]"
           >
-            <ShoppingBag className="mb-1.5 h-5 w-5" />
-            <span className="text-xs font-extrabold">
-              {isKn ? '\u0CA8\u0CBE\u0CA8\u0CC1 \u0C97\u0CCD\u0CB0\u0CBE\u0CB9\u0C95' : 'I am a Shopper'}
+            <span>{isKn ? 'ಅಂಗಡಿ ಮಾಲೀಕರೇ? ' : 'Store Owner? '}</span>
+            <span className="font-bold text-[#1E3A8A]">
+              {isKn ? 'ಪಾರ್ಟ್ನರ್ ಪೋರ್ಟಲ್‌ಗೆ ಹೋಗಿ' : 'Login to Partner Portal'}
             </span>
-            <span className="mt-1 text-[10px] leading-tight opacity-85">
-              {isKn
-                ? '\u0CAE\u0CA8\u0CC6\u0C97\u0CC6 \u0CA6\u0CC1\u0CA8\u0CB8\u0CC0 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0CAE\u0CBE\u0CA1\u0CB2\u0CC1'
-                : 'Order daily groceries from local stores'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedRole('vendor')}
-            className={`flex flex-col items-start rounded-2xl border p-3 text-left transition ${
-              selectedRole === 'vendor'
-                ? 'border-[#10B981] bg-[#10B981] text-white shadow-xs'
-                : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
-            }`}
-          >
-            <Store className="mb-1.5 h-5 w-5" />
-            <span className="text-xs font-extrabold">
-              {isKn ? '\u0CA8\u0CBE\u0CA8\u0CC1 \u0C85\u0C82\u0C97\u0CA1\u0CBF \u0CAE\u0CBE\u0CB2\u0CC0\u0C95' : 'Store Owner'}
-            </span>
-            <span className="mt-1 text-[10px] leading-tight opacity-85">
-              {isKn
-                ? '\u0CA8\u0CBF\u0CAE\u0CCD\u0CAE \u0C85\u0C82\u0C97\u0CA1\u0CBF \u0CB8\u0CC7\u0CB0\u0CBF\u0CB8\u0CBF \u0CAE\u0CBE\u0CB0\u0CBE\u0C9F \u0CAE\u0CBE\u0CA1\u0CB2\u0CC1'
-                : 'List your store and sell to nearby shoppers'}
-            </span>
-          </button>
+            <ArrowRight className="h-3.5 w-3.5 text-[#1E3A8A]" />
+          </Link>
         </div>
-
-        <div className="mb-2 rounded-xl bg-slate-50 p-2.5 text-[11px] text-slate-600">
-          <span className="inline-flex items-center gap-1 font-bold text-[#1E3A8A]">
-            <Info className="h-3.5 w-3.5" />{' '}
-            {isKn ? '\u0CB8\u0CC1\u0CB2\u0CAD \u0CB5\u0CBF\u0CA7\u0CBE\u0CA8:' : 'Quickest sign-in:'}
-          </span>{' '}
-          {isKn
-            ? '\u0CAA\u0CBE\u0CB8\u0CCD\u200C\u0CB5\u0CB0\u0CCD\u0CA1\u0CCD \u0CA8\u0CC6\u0CA8\u0CAA\u0CBF\u0CA1\u0CC1\u0CB5 \u0C85\u0C97\u0CA4\u0CCD\u0CAF\u0CB5\u0CBF\u0CB2\u0CCD\u0CB2 \u2014 Google \u0CAC\u0C9F\u0CA8\u0CCD \u0C92\u0CA4\u0CCD\u0CA4\u0CBF \u0CAE\u0CC1\u0C82\u0CA6\u0CC1\u0CB5\u0CB0\u0CBF\u0CAF\u0CBF.'
-            : 'No password needed - tap Google below to continue in one step.'}
-        </div>
-
-        <button
-          type="button"
-          disabled={loading}
-          onClick={handleGoogleLogin}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#1E3A8A]/20 bg-white py-3 text-sm font-extrabold text-[#1E3A8A] shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
-        >
-          {isKn
-            ? 'Google \u0CAE\u0CC2\u0CB2\u0C95 \u0CAE\u0CC1\u0C82\u0CA6\u0CC1\u0CB5\u0CB0\u0CBF\u0CAF\u0CBF'
-            : 'Continue with Google'}
-        </button>
-
-        <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-slate-200" />
-          <span className="text-[11px] font-semibold text-slate-400">
-            {isKn ? '\u0C85\u0CA5\u0CB5\u0CBE' : 'OR'}
-          </span>
-          <div className="h-px flex-1 bg-slate-200" />
-        </div>
-
-        <form onSubmit={handleEmailAuth} className="space-y-3">
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-              {isKn ? '\u0CA8\u0CBF\u0CAE\u0CCD\u0CAE \u0C87\u0CAE\u0CC7\u0CB2\u0CCD' : 'Email Address'}
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#1E3A8A] focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-              {isKn
-                ? '\u0CAA\u0CBE\u0CB8\u0CCD\u200C\u0CB5\u0CB0\u0CCD\u0CA1\u0CCD (\u0C95\u0CA8\u0CBF\u0CB7\u0CCD\u0CA0 6 \u0C85\u0C95\u0CCD\u0CB7\u0CB0)'
-                : 'Password (min 6 characters)'}
-            </label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="******"
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#1E3A8A] focus:outline-none"
-            />
-          </div>
-
-          {error && (
-            <p className="rounded-xl bg-red-50 p-2.5 text-xs font-semibold text-red-600">
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-xl bg-[#F59E0B] py-3 text-sm font-extrabold text-[#1E3A8A] shadow-xs transition hover:bg-[#F59E0B]/90 disabled:opacity-50"
-          >
-            {loading
-              ? isKn
-                ? '\u0CA6\u0CAF\u0CB5\u0CBF\u0C9F\u0CCD\u0C9F\u0CC1 \u0C95\u0CBE\u0CAF\u0CBF\u0CB0\u0CBF...'
-                : 'Please wait...'
-              : isSignUp
-              ? isKn
-                ? '\u0CB9\u0CCA\u0CB8 \u0C96\u0CBE\u0CA4\u0CC6 \u0CA4\u0CC6\u0CB0\u0CC6\u0CAF\u0CBF\u0CB0\u0CBF'
-                : 'Create Account'
-              : isKn
-              ? '\u0CB2\u0CBE\u0C97\u0CBF\u0CA8\u0CCD \u0C86\u0C97\u0CBF'
-              : 'Sign In'}
-          </button>
-        </form>
-
-        <button
-          type="button"
-          onClick={() => setIsSignUp((prev) => !prev)}
-          className="mt-4 w-full text-center text-xs font-bold text-[#1E3A8A] hover:underline"
-        >
-          {isSignUp
-            ? isKn
-              ? '\u0C88\u0C97\u0CBE\u0C97\u0CB2\u0CC7 \u0C96\u0CBE\u0CA4\u0CC6 \u0C87\u0CA6\u0CC6\u0CAF\u0CC7? \u0CB2\u0CBE\u0C97\u0CBF\u0CA8\u0CCD \u0C86\u0C97\u0CBF'
-              : 'Already have an account? Sign In'
-            : isKn
-            ? '\u0CB9\u0CCA\u0CB8\u0CAC\u0CB0\u0CC7? \u0CB9\u0CCA\u0CB8 \u0C96\u0CBE\u0CA4\u0CC6 \u0CA4\u0CC6\u0CB0\u0CC6\u0CAF\u0CBF\u0CB0\u0CBF'
-            : 'New to HyloDirect? Create Account'}
-        </button>
-      </div>
-
-      <p className="text-center text-[11px] text-slate-400">
-        {isKn
-          ? '\u0CB9\u0CC8\u0CB2\u0CCB\u0CA1\u0CC8\u0CB0\u0CC6\u0C95\u0CCD\u0C9F\u0CCD \u0CB6\u0CBF\u0C97\u0CCD\u0C97\u0CBE\u0C82\u0CB5\u0CCD (581205)'
-          : 'HyloDirect Pilot - Shiggaon (581205)'}
-      </p>
+      </main>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-xs font-semibold text-slate-500">
+          Loading...
+        </div>
+      }
+    >
+      <CustomerAuthContent />
+    </Suspense>
   );
 }

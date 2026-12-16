@@ -5,20 +5,21 @@ import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import {
   ArrowLeft,
   Truck,
   ShoppingBag,
   Clock,
   ShieldCheck,
-  CheckCircle2,
 } from 'lucide-react';
 import { clientAuth, clientDb } from '@/lib/firebase/client';
 import { StoreProfile } from '@/types/catalog';
 import { LocalCartState } from '@/types/inventory';
 import { FulfillmentMode } from '@/types/order';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { CouponApplyBox } from '@/components/offers/CouponApplyBox';
+import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 
 const CART_STORAGE_KEY = 'hylodirect_cart_v1';
 
@@ -37,12 +38,28 @@ export default function CheckoutPage() {
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [pincode, setPincode] = useState('581205');
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(clientAuth, (u) => {
+    const unsub = onAuthStateChanged(clientAuth, async (u) => {
       setUser(u);
+      if (u) {
+        try {
+          const userSnap = await getDoc(doc(clientDb, 'users', u.uid));
+          if (userSnap.exists()) {
+            const uData = userSnap.data();
+            if (uData.phone) setPhone((prev) => prev || String(uData.phone));
+            if (uData.pincode) setPincode(String(uData.pincode));
+            if (uData.defaultAddress) {
+              setAddress((prev) => prev || String(uData.defaultAddress));
+            }
+          }
+        } catch {
+          // Non-blocking profile prefill
+        }
+      }
     });
     return () => unsub();
   }, []);
@@ -59,7 +76,7 @@ export default function CheckoutPage() {
         if (storeSnap.exists()) {
           const sData = { id: storeSnap.id, ...storeSnap.data() } as StoreProfile;
           setStore(sData);
-          setPincode(sData.pincodes?.[0] || '581205');
+          setPincode((prev) => prev || sData.pincodes?.[0] || '581205');
           setMode(sData.hasOwnDelivery ? 'STORE_DELIVERY' : 'SELF_PICKUP');
 
           const citySnap = await getDoc(doc(clientDb, 'cities', sData.cityId || 'shiggaon'));
@@ -82,17 +99,13 @@ export default function CheckoutPage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center">
         <p className="text-base font-bold text-[#1E3A8A]">
-          {isKn
-            ? '\u0CA8\u0CBF\u0CAE\u0CCD\u0CAE \u0CAC\u0CC1\u0C9F\u0CCD\u0C9F\u0CBF \u0C96\u0CBE\u0CB2\u0CBF\u0CAF\u0CBE\u0C97\u0CBF\u0CA6\u0CC6.'
-            : 'Your HyloDirect cart is empty.'}
+          {isKn ? 'ನಿಮ್ಮ ಬುಟ್ಟಿ ಖಾಲಿಯಾಗಿದೆ.' : 'Your HyloDirect cart is empty.'}
         </p>
         <Link
           href={`/${locale}`}
           className="rounded-xl bg-[#F59E0B] px-5 py-2.5 text-sm font-bold text-[#1E3A8A]"
         >
-          {isKn
-            ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3\u0CA8\u0CCD\u0CA8\u0CC1 \u0CA8\u0CCB\u0CA1\u0CBF'
-            : 'Browse Stores'}
+          {isKn ? 'ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'Browse Stores'}
         </Link>
       </div>
     );
@@ -112,7 +125,11 @@ export default function CheckoutPage() {
     computedDeliveryFee = systemDeliveryFee;
   }
 
-  const grandTotal = subtotal + computedDeliveryFee;
+  const effectiveDeliveryFee =
+    appliedCoupon?.valid && appliedCoupon.waivesDelivery ? 0 : computedDeliveryFee;
+  const discountAmount = appliedCoupon?.valid ? Number(appliedCoupon.discountAmount || 0) : 0;
+  const grandTotal = Math.max(0, subtotal + effectiveDeliveryFee - discountAmount);
+
   const freeDeliveryGap =
     store && store.hasOwnDelivery && store.freeDeliveryMinCart > subtotal
       ? store.freeDeliveryMinCart - subtotal
@@ -123,7 +140,7 @@ export default function CheckoutPage() {
     setError(null);
 
     if (!user) {
-      router.push(`/${locale}/login`);
+      router.push(`/${locale}/login?next=${encodeURIComponent(`/${locale}/checkout`)}`);
       return;
     }
 
@@ -142,15 +159,30 @@ export default function CheckoutPage() {
           customerPhone: phone,
           deliveryAddress: address,
           pincode,
+          couponCode: appliedCoupon?.valid ? appliedCoupon.code : undefined,
+          couponOfferId: appliedCoupon?.valid ? appliedCoupon.offerId : undefined,
+          discountAmount,
           items: cart.items.map((i) => ({ storeItemId: i.storeItemId, qty: i.qty })),
         }),
       });
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || (isKn ? '\u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0CB5\u0CBF\u0CAB\u0CB2\u0CB5\u0CBE\u0C97\u0CBF\u0CA6\u0CC6.' : 'Could not place order.'));
+        setError(data.error || (isKn ? 'ಆರ್ಡರ್ ವಿಫಲವಾಗಿದೆ.' : 'Could not place order.'));
         return;
       }
+
+      // Save phone, pincode & address to user profile for faster future checkouts
+      setDoc(
+        doc(clientDb, 'users', user.uid),
+        {
+          phone: phone.trim(),
+          pincode: pincode.trim(),
+          ...(address.trim() ? { defaultAddress: address.trim() } : {}),
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      ).catch(() => undefined);
 
       localStorage.removeItem(CART_STORAGE_KEY);
       router.push(`/${locale}/orders`);
@@ -170,7 +202,7 @@ export default function CheckoutPage() {
             className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E3A8A] hover:underline"
           >
             <ArrowLeft className="h-4 w-4" />
-            {isKn ? `\u0CB9\u0CBF\u0C82\u0CA6\u0C95\u0CCD\u0C95\u0CC6: ${activeStoreName}` : `Back to ${activeStoreName}`}
+            {isKn ? `ಹಿಂದಕ್ಕೆ: ${activeStoreName}` : `Back to ${activeStoreName}`}
           </Link>
           <LanguageSwitcher />
         </div>
@@ -179,13 +211,11 @@ export default function CheckoutPage() {
       <main className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
         <div>
           <h1 className="text-xl font-extrabold text-[#1E3A8A]">
-            {isKn
-              ? '\u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0CA6\u0CC3\u0CA2\u0CC0\u0C95\u0CB0\u0CBF\u0CB8\u0CBF'
-              : 'Confirm Your Order'}
+            {isKn ? 'ಆರ್ಡರ್ ದೃಢೀಕರಿಸಿ' : 'Confirm Your Order'}
           </h1>
           <p className="text-xs text-slate-600">
             {isKn
-              ? '\u0C95\u0CC6\u0CB3\u0C97\u0CBF\u0CA8 3 \u0CB8\u0CC1\u0CB2\u0CAD \u0CB9\u0C82\u0CA4\u0C97\u0CB3\u0CA8\u0CCD\u0CA8\u0CC1 \u0CAA\u0CC2\u0CB0\u0CCD\u0CA3\u0C97\u0CCA\u0CB3\u0CBF\u0CB8\u0CBF \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0C95\u0CB3\u0CC1\u0CB9\u0CBF\u0CB8\u0CBF.'
+              ? 'ಕೆಳಗಿನ 3 ಸುಲಭ ಹಂತಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ ಆರ್ಡರ್ ಕಳುಹಿಸಿ.'
               : 'Complete the 3 simple steps below to send your order to the store.'}
           </p>
         </div>
@@ -194,11 +224,8 @@ export default function CheckoutPage() {
           <div className="rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3 text-xs font-semibold text-[#10B981]">
             {isKn ? (
               <>
-                {'\u0C87\u0CA8\u0CCD\u0CA8\u0CC2 '}
-                <strong>INR {freeDeliveryGap}</strong>
-                {' \u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1 \u0CB8\u0CC7\u0CB0\u0CBF\u0CB8\u0CBF\u0CA6\u0CB0\u0CC6 '}
-                <strong>{'\u0C89\u0C9A\u0CBF\u0CA4 \u0CAE\u0CA8\u0CC6 \u0CA1\u0CC6\u0CB2\u0CBF\u0CB5\u0CB0\u0CBF'}</strong>
-                {' \u0CB8\u0CBF\u0C97\u0CC1\u0CA4\u0CCD\u0CA4\u0CA6\u0CC6!'}
+                ಇನ್ನೂ <strong>INR {freeDeliveryGap}</strong> ಸಾಮಾನು ಸೇರಿಸಿದರೆ{' '}
+                <strong>ಉಚಿತ ಮನೆ ಡೆಲಿವರಿ</strong> ಸಿಗುತ್ತದೆ!
               </>
             ) : (
               <>
@@ -212,9 +239,7 @@ export default function CheckoutPage() {
         {/* Items Summary */}
         <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="text-sm font-bold text-slate-900">
-            {isKn
-              ? `\u0C86\u0CAF\u0CCD\u0C95\u0CC6 \u0CAE\u0CBE\u0CA1\u0CBF\u0CA6 \u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1\u0C97\u0CB3\u0CC1 (${activeStoreName})`
-              : `Items from ${activeStoreName}`}
+            {isKn ? `ಆಯ್ಕೆ ಮಾಡಿದ ಸಾಮಾನುಗಳು (${activeStoreName})` : `Items from ${activeStoreName}`}
           </h2>
           {cart.items.map((item) => (
             <div key={item.storeItemId} className="flex items-center justify-between text-xs">
@@ -227,19 +252,26 @@ export default function CheckoutPage() {
           ))}
         </div>
 
+        {/* Promotional Coupon Code Box */}
+        <CouponApplyBox
+          subtotal={subtotal}
+          deliveryFee={computedDeliveryFee}
+          userId={user?.uid || null}
+          pincode={pincode}
+          appliedCoupon={appliedCoupon}
+          onApply={(res) => setAppliedCoupon(res)}
+          onClear={() => setAppliedCoupon(null)}
+        />
+
         <form onSubmit={handlePlaceOrder} className="space-y-5">
           {/* Step 1: 3-Way Fulfillment Selector */}
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
             <div>
               <h2 className="text-sm font-bold text-[#1E3A8A]">
-                {isKn
-                  ? '\u0CB9\u0C82\u0CA4 1: \u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1 \u0CB9\u0CC7\u0C97\u0CC6 \u0CA4\u0CB2\u0CC1\u0CAA\u0CAC\u0CC7\u0C95\u0CC1?'
-                  : 'Step 1: Choose Delivery or Pickup'}
+                {isKn ? 'ಹಂತ 1: ಸಾಮಾನು ಹೇಗೆ ತಲುಪಬೇಕು?' : 'Step 1: Choose Delivery or Pickup'}
               </h2>
               <p className="text-[11px] text-slate-500">
-                {isKn
-                  ? '\u0CA8\u0CBF\u0CAE\u0C97\u0CC6 \u0C85\u0CA8\u0CC1\u0C95\u0CC2\u0CB2\u0CB5\u0CBE\u0C97\u0CC1\u0CB5 \u0C92\u0C82\u0CA6\u0CC1 \u0CB5\u0CBF\u0CA7\u0CBE\u0CA8\u0CB5\u0CA8\u0CCD\u0CA8\u0CC1 \u0C92\u0CA4\u0CCD\u0CA4\u0CBF:'
-                  : 'Select one option below:'}
+                {isKn ? 'ನಿಮಗೆ ಅನುಕೂಲವಾಗುವ ಒಂದು ವಿಧಾನವನ್ನು ಒತ್ತಿ:' : 'Select one option below:'}
               </p>
             </div>
 
@@ -262,13 +294,11 @@ export default function CheckoutPage() {
                     <Truck className="h-4 w-4 text-[#1E3A8A]" />
                     <div>
                       <p className="text-xs font-bold text-slate-900">
-                        {isKn
-                          ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF\u0CB5\u0CB0\u0CBF\u0C82\u0CA6 \u0CAE\u0CA8\u0CC6\u0C97\u0CC6 \u0CA1\u0CC6\u0CB2\u0CBF\u0CB5\u0CB0\u0CBF'
-                          : 'Store Home Delivery'}
+                        {isKn ? 'ಅಂಗಡಿಯವರಿಂದ ಮನೆಗೆ ಡೆಲಿವರಿ' : 'Store Home Delivery'}
                       </p>
                       <p className="text-[11px] text-slate-500">
                         {isKn
-                          ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF \u0CB8\u0CBF\u0CAC\u0CCD\u0CAC\u0C82\u0CA6\u0CBF\u0CAF\u0CC7 \u0CA8\u0CBF\u0CAE\u0CCD\u0CAE \u0CAE\u0CA8\u0CC6 \u0CAC\u0CBE\u0C97\u0CBF\u0CB2\u0CBF\u0C97\u0CC6 \u0CA4\u0C82\u0CA6\u0CC1 \u0C95\u0CCA\u0CA1\u0CC1\u0CA4\u0CCD\u0CA4\u0CBE\u0CB0\u0CC6.'
+                          ? 'ಅಂಗಡಿಯ ಸಿಬ್ಬಂದಿಯೇ ನಿಮ್ಮ ಮನೆ ಬಾಗಿಲಿಗೆ ತಂದು ಕೊಡುತ್ತಾರೆ.'
                           : `Delivered directly to your doorstep by ${activeStoreName}.`}
                       </p>
                     </div>
@@ -276,7 +306,7 @@ export default function CheckoutPage() {
                   <span className="text-xs font-extrabold text-[#1E3A8A]">
                     {computedDeliveryFee === 0
                       ? isKn
-                        ? '\u0C89\u0C9A\u0CBF\u0CA4'
+                        ? 'ಉಚಿತ'
                         : 'FREE'
                       : `INR ${computedDeliveryFee}`}
                   </span>
@@ -300,19 +330,17 @@ export default function CheckoutPage() {
                   <ShoppingBag className="h-4 w-4 text-[#10B981]" />
                   <div>
                     <p className="text-xs font-bold text-slate-900">
-                      {isKn
-                        ? '\u0CA8\u0CC0\u0CB5\u0CC7 \u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CC6 \u0CB9\u0CCB\u0C97\u0CBF \u0CA4\u0CC6\u0C97\u0CC6\u0CA6\u0CC1\u0C95\u0CCA\u0CB3\u0CCD\u0CB3\u0CBF'
-                        : 'Self-Pickup at Store'}
+                      {isKn ? 'ನೀವೇ ಅಂಗಡಿಗೆ ಹೋಗಿ ತೆಗೆದುಕೊಳ್ಳಿ' : 'Self-Pickup at Store'}
                     </p>
                     <p className="text-[11px] text-slate-500">
                       {isKn
-                        ? `~${store?.pickupPrepMinutes ?? 15} \u0CA8\u0CBF\u0CAE\u0CBF\u0CB7\u0CA6\u0CB2\u0CCD\u0CB2\u0CBF \u0CAA\u0CCD\u0CAF\u0CBE\u0C95\u0CCD \u0CB8\u0CBF\u0CA6\u0CCD\u0CA7\u0CB5\u0CBE\u0C97\u0CC1\u0CA4\u0CCD\u0CA4\u0CA6\u0CC6 \u2022 4-\u0C85\u0C82\u0C95\u0CBF\u0CAF OTP \u0CA4\u0CCB\u0CB0\u0CBF\u0CB8\u0CBF \u0CAA\u0CA1\u0CC6\u0CAF\u0CBF\u0CB0\u0CBF`
+                        ? `~${store?.pickupPrepMinutes ?? 15} ನಿಮಿಷದಲ್ಲಿ ಪ್ಯಾಕ್ ಸಿದ್ಧವಾಗುತ್ತದೆ • 4-ಅಂಕಿಯ OTP ತೋರಿಸಿ ಪಡೆಯಿರಿ`
                         : `Ready in ~${store?.pickupPrepMinutes ?? 15} mins - collect at counter with 4-digit OTP`}
                     </p>
                   </div>
                 </div>
                 <span className="text-xs font-extrabold text-[#10B981]">
-                  {isKn ? '\u0C89\u0C9A\u0CBF\u0CA4' : 'FREE'}
+                  {isKn ? 'ಉಚಿತ' : 'FREE'}
                 </span>
               </label>
 
@@ -333,13 +361,11 @@ export default function CheckoutPage() {
                   <Truck className="h-4 w-4 text-[#F59E0B]" />
                   <div>
                     <p className="text-xs font-bold text-slate-900">
-                      {isKn
-                        ? '\u0CB9\u0CC8\u0CB2\u0CCB\u0CA1\u0CC8\u0CB0\u0CC6\u0C95\u0CCD\u0C9F\u0CCD \u0CA1\u0CC6\u0CB2\u0CBF\u0CB5\u0CB0\u0CBF'
-                        : 'HyloDirect Delivery'}
+                      {isKn ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ಡೆಲಿವರಿ' : 'HyloDirect Delivery'}
                     </p>
                     <p className="text-[11px] text-slate-500">
                       {isKn
-                        ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0CA6 \u0CA8\u0C82\u0CA4\u0CB0 \u0CA8\u0CAE\u0CCD\u0CAE \u0CA1\u0CC6\u0CB2\u0CBF\u0CB5\u0CB0\u0CBF \u0CAA\u0CBE\u0CB0\u0CCD\u0C9F\u0CCD\u200C\u0CA8\u0CB0\u0CCD \u0CAE\u0CA8\u0CC6\u0C97\u0CC6 \u0CA4\u0CB2\u0CC1\u0CAA\u0CBF\u0CB8\u0CC1\u0CA4\u0CCD\u0CA4\u0CBE\u0CB0\u0CC6.'
+                        ? 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ ನಮ್ಮ ಡೆಲಿವರಿ ಪಾರ್ಟ್‌ನರ್ ಮನೆಗೆ ತಲುಪಿಸುತ್ತಾರೆ.'
                         : 'Local delivery partner assigned once the store accepts.'}
                     </p>
                   </div>
@@ -355,13 +381,11 @@ export default function CheckoutPage() {
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
             <div>
               <h2 className="text-sm font-bold text-[#1E3A8A]">
-                {isKn
-                  ? '\u0CB9\u0C82\u0CA4 2: \u0CAB\u0CCB\u0CA8\u0CCD \u0CA8\u0C82\u0CAC\u0CB0\u0CCD & \u0CB5\u0CBF\u0CB3\u0CBE\u0CB8'
-                  : 'Step 2: Contact & Address'}
+                {isKn ? 'ಹಂತ 2: ಫೋನ್ ನಂಬರ್ & ವಿಳಾಸ' : 'Step 2: Contact & Address'}
               </h2>
               <p className="text-[11px] text-slate-500">
                 {isKn
-                  ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF\u0CB5\u0CB0\u0CC1 \u0CB8\u0C82\u0CAA\u0CB0\u0CCD\u0C95\u0CBF\u0CB8\u0CB2\u0CC1 \u0CA8\u0CBF\u0CAE\u0CCD\u0CAE 10-\u0C85\u0C82\u0C95\u0CBF\u0CAF \u0CAE\u0CCA\u0CAC\u0CC8\u0CB2\u0CCD \u0CA8\u0C82\u0CAC\u0CB0\u0CCD \u0CA8\u0CAE\u0CC2\u0CA6\u0CBF\u0CB8\u0CBF.'
+                  ? 'ಅಂಗಡಿಯವರು ಸಂಪರ್ಕಿಸಲು ನಿಮ್ಮ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ನಂಬರ್ ನಮೂದಿಸಿ.'
                   : 'Enter your 10-digit mobile number so the store can reach you.'}
               </p>
             </div>
@@ -369,26 +393,24 @@ export default function CheckoutPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  {isKn
-                    ? '10-\u0C85\u0C82\u0C95\u0CBF\u0CAF \u0CAE\u0CCA\u0CAC\u0CC8\u0CB2\u0CCD \u0CA8\u0C82\u0CAC\u0CB0\u0CCD *'
-                    : '10-Digit Mobile Number *'}
+                  {isKn ? '10-ಅಂಕಿಯ ಮೊಬೈಲ್ ನಂಬರ್ *' : '10-Digit Mobile Number *'}
                 </label>
                 <input
                   required
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                   placeholder="9845012345"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  {isKn ? '\u0CAA\u0CBF\u0CA8\u0CCD\u200C\u0C95\u0CCB\u0CA1\u0CCD *' : 'Pincode *'}
+                  {isKn ? 'ಪಿನ್‌ಕೋಡ್ *' : 'Pincode *'}
                 </label>
                 <input
                   required
                   value={pincode}
-                  onChange={(e) => setPincode(e.target.value)}
+                  onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="581205"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
@@ -396,9 +418,7 @@ export default function CheckoutPage() {
               {mode !== 'SELF_PICKUP' && (
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                    {isKn
-                      ? '\u0CAE\u0CA8\u0CC6 \u0CB5\u0CBF\u0CB3\u0CBE\u0CB8 / \u0CB9\u0CA4\u0CCD\u0CA4\u0CBF\u0CB0\u0CA6 \u0C97\u0CC1\u0CB0\u0CC1\u0CA4\u0CC1 *'
-                      : 'House Address & Landmark *'}
+                    {isKn ? 'ಮನೆ ವಿಳಾಸ / ಹತ್ತಿರದ ಗುರುತು *' : 'House Address & Landmark *'}
                   </label>
                   <input
                     required
@@ -406,7 +426,7 @@ export default function CheckoutPage() {
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder={
                       isKn
-                        ? '\u0C89\u0CA6\u0CBE: \u0CAC\u0CB8\u0CB5\u0CC7\u0CB6\u0CCD\u0CB5\u0CB0 \u0CA8\u0C97\u0CB0, 2\u0CA8\u0CC7 \u0C95\u0CCD\u0CB0\u0CBE\u0CB8\u0CCD, \u0CB6\u0CBF\u0C97\u0CCD\u0C97\u0CBE\u0C82\u0CB5\u0CCD'
+                        ? 'ಉದಾ: ಬಸವೇಶ್ವರ ನಗರ, 2ನೇ ಕ್ರಾಸ್, ಶಿಗ್ಗಾಂವ್'
                         : 'House / Street / Landmark in Shiggaon'
                     }
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
@@ -422,7 +442,7 @@ export default function CheckoutPage() {
               <ShieldCheck className="h-4 w-4 text-[#10B981]" />
               <span>
                 {isKn
-                  ? '\u0C97\u0CCD\u0CB0\u0CBE\u0CB9\u0C95\u0CB0 \u0CB8\u0CC1\u0CB0\u0C95\u0CCD\u0CB7\u0CA4\u0CC6: \u0C85\u0C82\u0C97\u0CA1\u0CBF \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0CA6 \u0CA8\u0C82\u0CA4\u0CB0\u0CB5\u0CC7 \u0CB9\u0CA3 \u0CAA\u0CBE\u0CB5\u0CA4\u0CBF\u0CB8\u0CBF'
+                  ? 'ಗ್ರಾಹಕರ ಸುರಕ್ಷತೆ: ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ ಹಣ ಪಾವತಿಸಿ'
                   : 'Shopper Protection: Pay After Store Accepts'}
               </span>
             </div>
@@ -430,57 +450,59 @@ export default function CheckoutPage() {
               <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
               <span>
                 {isKn
-                  ? `\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF\u0CB5\u0CB0\u0CC1 ${autoCancelMinutes} \u0CA8\u0CBF\u0CAE\u0CBF\u0CB7\u0C97\u0CB3\u0CB2\u0CCD\u0CB2\u0CBF \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0C92\u0CAA\u0CCD\u0CAA\u0CA6\u0CBF\u0CA6\u0CCD\u0CA6\u0CB0\u0CC6 \u0C85\u0CA6\u0CC1 \u0CA4\u0CBE\u0CA8\u0CBE\u0C97\u0CBF\u0CAF\u0CC7 \u0CB0\u0CA6\u0CCD\u0CA6\u0CBE\u0C97\u0CC1\u0CA4\u0CCD\u0CA4\u0CA6\u0CC6.`
-                  : `Pay directly to the store via UPI only after they accept. If unaccepted within ${autoCancelMinutes} minutes, the order auto-cancels.`}
-              </span>
-            </p>
-            <p className="flex items-start gap-1.5 text-slate-700">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]" />
-              <span>
-                {isKn
-                  ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0C92\u0CAA\u0CCD\u0CAA\u0CBF \u0CAA\u0CCD\u0CAF\u0CBE\u0C95\u0CBF\u0C82\u0C97\u0CCD \u0CB6\u0CC1\u0CB0\u0CC1 \u0CAE\u0CBE\u0CA1\u0CBF\u0CA6 \u0CA8\u0C82\u0CA4\u0CB0 \u0CAC\u0CA6\u0CB2\u0CBE\u0CB5\u0CA3\u0CC6 \u0C85\u0CA5\u0CB5\u0CBE \u0CB0\u0CA6\u0CCD\u0CA6\u0CC1 \u0CAE\u0CBE\u0CA1\u0CB2\u0CC1 \u0CB8\u0CBE\u0CA7\u0CCD\u0CAF\u0CB5\u0CBF\u0CB2\u0CCD\u0CB2.'
-                  : 'Once accepted or dispatched, item edits and cancellations lock so packing stays reliable.'}
+                  ? `ಅಂಗಡಿಯವರು ${autoCancelMinutes} ನಿಮಿಷಗಳಲ್ಲಿ ಆರ್ಡರ್ ಒಪ್ಪದಿದ್ದರೆ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ರದ್ದಾಗುತ್ತದೆ.`
+                  : `If the store does not accept within ${autoCancelMinutes} mins, the order auto-cancels.`}
               </span>
             </p>
           </div>
 
-          {error && (
-            <p className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-600">{error}</p>
-          )}
-
-          {/* Total & Submit */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between text-xs text-slate-600">
-              <span>{isKn ? '\u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1\u0C97\u0CB3 \u0CAE\u0CCA\u0CA4\u0CCD\u0CA4' : 'Items Subtotal'}</span>
-              <span>INR {subtotal}</span>
+          {/* Total Breakdown & Submit */}
+          <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex justify-between text-xs text-slate-600">
+              <span>{isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ' : 'Items Subtotal'}</span>
+              <span className="font-bold text-slate-900">INR {subtotal}</span>
             </div>
-            <div className="mt-1.5 flex items-center justify-between text-xs text-slate-600">
-              <span>{isKn ? '\u0CA1\u0CC6\u0CB2\u0CBF\u0CB5\u0CB0\u0CBF \u0CB6\u0CC1\u0CB2\u0CCD\u0C95' : 'Delivery Fee'}</span>
-              <span>
-                {computedDeliveryFee === 0
+            <div className="flex justify-between text-xs text-slate-600">
+              <span>{isKn ? 'ಡೆಲಿವರಿ ಶುಲ್ಕ' : 'Delivery Fee'}</span>
+              <span className="font-bold text-slate-900">
+                {effectiveDeliveryFee === 0
                   ? isKn
-                    ? '\u0C89\u0C9A\u0CBF\u0CA4'
+                    ? 'ಉಚಿತ'
                     : 'FREE'
-                  : `INR ${computedDeliveryFee}`}
+                  : `INR ${effectiveDeliveryFee}`}
               </span>
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-base font-extrabold text-[#1E3A8A]">
-              <span>{isKn ? '\u0C92\u0C9F\u0CCD\u0C9F\u0CC1 \u0CAE\u0CCA\u0CA4\u0CCD\u0CA4' : 'Total Payable'}</span>
+            {discountAmount > 0 && (
+              <div className="flex justify-between text-xs text-[#10B981]">
+                <span>
+                  {isKn ? 'ಕೂಪನ್ ರಿಯಾಯಿತಿ' : 'Coupon Discount'} ({appliedCoupon?.code})
+                </span>
+                <span className="font-extrabold">- INR {discountAmount}</span>
+              </div>
+            )}
+            <div className="flex justify-between border-t border-slate-100 pt-2 text-sm font-extrabold text-[#1E3A8A]">
+              <span>{isKn ? 'ಒಟ್ಟು ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ' : 'Total Payable'}</span>
               <span>INR {grandTotal}</span>
             </div>
+
+            {error && <p className="pt-1 text-xs font-semibold text-rose-600">{error}</p>}
 
             <button
               type="submit"
               disabled={submitting}
-              className="mt-4 w-full rounded-xl bg-[#F59E0B] py-3.5 text-sm font-extrabold text-[#1E3A8A] shadow-xs hover:bg-[#F59E0B]/90 disabled:opacity-50"
+              className="mt-3 w-full rounded-xl bg-[#1E3A8A] px-4 py-3 text-xs font-extrabold text-[#F59E0B] shadow-2xs transition hover:bg-[#1E3A8A]/95 disabled:opacity-50"
             >
               {submitting
                 ? isKn
-                  ? '\u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0C95\u0CB3\u0CC1\u0CB9\u0CBF\u0CB8\u0CB2\u0CBE\u0C97\u0CC1\u0CA4\u0CCD\u0CA4\u0CBF\u0CA6\u0CC6...'
+                  ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...'
                   : 'Placing Order...'
+                : !user
+                ? isKn
+                  ? 'ಸೈನ್ ಇನ್ ಮಾಡಿ ಆರ್ಡರ್ ಕಳುಹಿಸಿ'
+                  : 'Sign In to Place Order'
                 : isKn
-                ? `\u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0C95\u0CB3\u0CC1\u0CB9\u0CBF\u0CB8\u0CBF \u2022 INR ${grandTotal}`
-                : `Place Order \u2022 INR ${grandTotal}`}
+                ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಿ'
+                : 'Place Order'}
             </button>
           </div>
         </form>
