@@ -77,50 +77,104 @@ export async function validateCouponEligibility(
   const deliveryFee = Math.max(0, Number(input.deliveryFee || 0));
 
   if (!normalized) {
-    return { valid: false, reason: 'Enter a coupon code.', discountAmount: 0, waivesDelivery: false, finalPayable: subtotal + deliveryFee };
+    return {
+      valid: false,
+      reason: 'Enter a coupon code.',
+      discountAmount: 0,
+      waivesDelivery: false,
+      finalPayable: subtotal + deliveryFee,
+    };
   }
 
   const offer = await findOfferByCouponCode(normalized);
   if (!offer || !offer.coupon?.code) {
-    return { valid: false, reason: 'Invalid coupon code.', discountAmount: 0, waivesDelivery: false, finalPayable: subtotal + deliveryFee };
+    return {
+      valid: false,
+      reason: 'Invalid coupon code.',
+      discountAmount: 0,
+      waivesDelivery: false,
+      finalPayable: subtotal + deliveryFee,
+    };
   }
 
   if (offer.status !== 'live') {
-    return { valid: false, reason: 'This promotional offer is not currently active.', discountAmount: 0, waivesDelivery: false, finalPayable: subtotal + deliveryFee };
+    return {
+      valid: false,
+      reason: 'This promotional offer is not currently active.',
+      discountAmount: 0,
+      waivesDelivery: false,
+      finalPayable: subtotal + deliveryFee,
+    };
   }
 
   const nowMs = Date.now();
   const startMs = offer.schedule?.startAt ? Date.parse(offer.schedule.startAt) : NaN;
   const endMs = offer.schedule?.endAt ? Date.parse(offer.schedule.endAt) : NaN;
   if ((!Number.isNaN(startMs) && nowMs < startMs) || (!Number.isNaN(endMs) && nowMs > endMs)) {
-    return { valid: false, reason: 'This coupon has expired or is not yet active.', discountAmount: 0, waivesDelivery: false, finalPayable: subtotal + deliveryFee };
+    return {
+      valid: false,
+      reason: 'This coupon has expired or is not yet active.',
+      discountAmount: 0,
+      waivesDelivery: false,
+      finalPayable: subtotal + deliveryFee,
+    };
   }
 
   const allowedPincodes = offer.targeting?.pincodes || [];
   if (input.pincode && allowedPincodes.length > 0 && !allowedPincodes.includes(input.pincode)) {
-    return { valid: false, reason: `Coupon valid only for pincodes: ${allowedPincodes.join(', ')}.`, discountAmount: 0, waivesDelivery: false, finalPayable: subtotal + deliveryFee };
+    return {
+      valid: false,
+      reason: `Coupon valid only for pincodes: ${allowedPincodes.join(', ')}.`,
+      discountAmount: 0,
+      waivesDelivery: false,
+      finalPayable: subtotal + deliveryFee,
+    };
   }
 
   const minOrder = Number(offer.coupon?.minOrderValue || 0);
   if (minOrder > 0 && subtotal < minOrder) {
-    return { valid: false, reason: `Minimum order value of ₹${minOrder} required for ${normalized}.`, discountAmount: 0, waivesDelivery: false, finalPayable: subtotal + deliveryFee };
+    return {
+      valid: false,
+      reason: `Minimum order value of ₹${minOrder} required for ${normalized}.`,
+      discountAmount: 0,
+      waivesDelivery: false,
+      finalPayable: subtotal + deliveryFee,
+    };
   }
 
   const maxRed = Number(offer.coupon?.maxRedemptions || 0);
   const usedRed = Number(offer.coupon?.redemptionCount || 0);
   if (maxRed > 0 && usedRed >= maxRed) {
-    return { valid: false, reason: 'Coupon redemption limit reached.', discountAmount: 0, waivesDelivery: false, finalPayable: subtotal + deliveryFee };
+    return {
+      valid: false,
+      reason: 'Coupon redemption limit reached.',
+      discountAmount: 0,
+      waivesDelivery: false,
+      finalPayable: subtotal + deliveryFee,
+    };
   }
 
   if (offer.coupon?.newUserOnly) {
     if (!input.userId) {
-      return { valid: false, reason: 'Please sign in to verify new-user coupon eligibility.', discountAmount: 0, waivesDelivery: false, finalPayable: subtotal + deliveryFee };
+      return {
+        valid: false,
+        reason: 'Please sign in to verify new-user coupon eligibility.',
+        discountAmount: 0,
+        waivesDelivery: false,
+        finalPayable: subtotal + deliveryFee,
+      };
     }
     const existingOrders = await getDocs(
       query(collection(clientDb, 'orders'), where('customerUid', '==', input.userId))
     ).catch(() => null);
     if (existingOrders && !existingOrders.empty) {
-      return { valid: false, reason: 'This coupon is only valid for first-time customers.', discountAmount: 0, waivesDelivery: false, finalPayable: subtotal + deliveryFee };
+      return {
+        valid: false,
+        reason: 'This coupon is only valid for first-time customers.',
+        discountAmount: 0,
+        waivesDelivery: false,
+        finalPayable: subtotal + deliveryFee,
+      };
     }
   }
 
@@ -140,7 +194,13 @@ export async function validateCouponEligibility(
         : 0;
 
     if (usedByUser >= perUserLimit) {
-      return { valid: false, reason: `You have already used ${normalized} the maximum ${perUserLimit} time(s).`, discountAmount: 0, waivesDelivery: false, finalPayable: subtotal + deliveryFee };
+      return {
+        valid: false,
+        reason: `You have already used ${normalized} the maximum ${perUserLimit} time(s).`,
+        discountAmount: 0,
+        waivesDelivery: false,
+        finalPayable: subtotal + deliveryFee,
+      };
     }
   }
 
@@ -167,7 +227,11 @@ export async function redeemCouponTransactionally(params: {
   orderTotal: number;
 }): Promise<{ ok: boolean; reason?: string }> {
   const offerRef = doc(clientDb, 'promotional_offers', params.offerId);
-  const redemptionRef = doc(clientDb, 'promotional_offer_redemptions', `${params.offerId}_${params.userId}`);
+  const redemptionRef = doc(
+    clientDb,
+    'promotional_offer_redemptions',
+    `${params.offerId}_${params.userId}`
+  );
   const statRef = doc(clientDb, 'promotional_offer_stats', `${params.offerId}_${getTodayIST()}`);
 
   try {
@@ -184,11 +248,36 @@ export async function redeemCouponTransactionally(params: {
       const perUserLimit = Number(offerData.coupon?.perUserLimit || 0);
       const redSnap = await tx.get(redemptionRef);
       const currentUserCount = redSnap.exists() ? Number(redSnap.data()?.count || 0) : 0;
-      if (perUserLimit > 0 && currentUserCount >= perUserLimit) throw new Error('Per-user coupon limit reached.');
+      if (perUserLimit > 0 && currentUserCount >= perUserLimit) {
+        throw new Error('Per-user coupon limit reached.');
+      }
 
-      tx.update(offerRef, { 'coupon.redemptionCount': currentCount + 1, updatedAt: new Date().toISOString() });
-      tx.set(redemptionRef, stripUndefined({ offerId: params.offerId, userId: params.userId, count: currentUserCount + 1, lastOrderId: params.orderId, lastRedeemedAt: new Date().toISOString() }), { merge: true });
-      tx.set(statRef, { offerId: params.offerId, date: getTodayIST(), redemptions: increment(1), ordersAttributed: increment(Math.max(0, Number(params.orderTotal || 0))), updatedAt: new Date().toISOString() }, { merge: true });
+      tx.update(offerRef, {
+        'coupon.redemptionCount': currentCount + 1,
+        updatedAt: new Date().toISOString(),
+      });
+      tx.set(
+        redemptionRef,
+        stripUndefined({
+          offerId: params.offerId,
+          userId: params.userId,
+          count: currentUserCount + 1,
+          lastOrderId: params.orderId,
+          lastRedeemedAt: new Date().toISOString(),
+        }),
+        { merge: true }
+      );
+      tx.set(
+        statRef,
+        {
+          offerId: params.offerId,
+          date: getTodayIST(),
+          redemptions: increment(1),
+          ordersAttributed: increment(Math.max(0, Number(params.orderTotal || 0))),
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
     });
     return { ok: true };
   } catch (err) {

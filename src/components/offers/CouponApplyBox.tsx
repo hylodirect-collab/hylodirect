@@ -67,7 +67,11 @@ export function CouponApplyBox({
         </div>
         <button
           type="button"
-          onClick={() => { setCodeInput(''); setErrorMsg(null); onClear(); }}
+          onClick={() => {
+            setCodeInput('');
+            setErrorMsg(null);
+            onClear();
+          }}
           aria-label="Remove coupon"
           className="rounded-lg p-1 text-emerald-800 hover:bg-emerald-100"
         >

@@ -23,7 +23,13 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error('[offers/validate-coupon] error:', error);
     return NextResponse.json(
-      { valid: false, reason: 'Unable to validate coupon right now.', discountAmount: 0, waivesDelivery: false, finalPayable: 0 },
+      {
+        valid: false,
+        reason: 'Unable to validate coupon right now.',
+        discountAmount: 0,
+        waivesDelivery: false,
+        finalPayable: 0,
+      },
       { status: 500 }
     );
   }
