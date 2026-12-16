@@ -1,0 +1,1113 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Copy,
+  Eye,
+  Send,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import type {
+  AdminSubRole,
+  CtaDestinationType,
+  OfferAudience,
+  OfferPlacement,
+  OfferStatus,
+  OfferType,
+  PromotionalOffer,
+  StoreOwnerStatusTarget,
+} from '@/types/promotional-offers';
+import { canCreateAudience, getPromoPermissions } from '@/lib/auth/promo-rbac';
+
+interface OfferWizardModalProps {
+  subRole: AdminSubRole;
+  existingOffer?: PromotionalOffer | null;
+  onClose: () => void;
+  onSave: (offer: Omit<PromotionalOffer, 'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'>, targetStatus: OfferStatus) => Promise<void>;
+}
+
+const STEPS = [
+  { id: 1, label: 'Audience' },
+  { id: 2, label: 'Details' },
+  { id: 3, label: 'Creative' },
+  { id: 4, label: 'Target' },
+  { id: 5, label: 'Schedule' },
+  { id: 6, label: 'Review' },
+] as const;
+
+const PLACEMENT_OPTIONS: Array<{ id: OfferPlacement; label: string; audience: OfferAudience }> = [
+  { id: 'customer_landing_carousel', label: 'Customer Landing Top Carousel', audience: 'customer' },
+  { id: 'customer_search_banner', label: 'Customer Search Results Banner', audience: 'customer' },
+  { id: 'store_owner_landing_carousel', label: 'Store Owner Landing Carousel', audience: 'store_owner' },
+  { id: 'store_owner_dashboard_banner', label: 'Store Owner Dashboard Banner', audience: 'store_owner' },
+];
+
+const CUSTOMER_OFFER_TYPES: Array<{ id: OfferType; label: string }> = [
+  { id: 'discount', label: 'Discount' },
+  { id: 'cashback', label: 'Cashback' },
+  { id: 'free_delivery', label: 'Free Delivery' },
+  { id: 'category_offer', label: 'Category Offer' },
+  { id: 'store_spotlight', label: 'Store Spotlight' },
+  { id: 'new_user_offer', label: 'New-User Offer' },
+];
+
+const SO_OFFER_TYPES: Array<{ id: OfferType; label: string }> = [
+  { id: 'onboarding_incentive', label: 'Onboarding Incentive' },
+  { id: 'commission_waiver', label: 'Commission Waiver' },
+  { id: 'featured_listing', label: 'Featured Listing' },
+  { id: 'ad_credits', label: 'Ad Credits' },
+  { id: 'subscription_upgrade', label: 'Subscription Upgrade' },
+  { id: 'verification_support', label: 'Verification Support' },
+];
+
+const THEME_PRESETS = [
+  { hex: '#1E3A8A', label: 'Hylo Navy' },
+  { hex: '#F59E0B', label: 'Hylo Gold' },
+  { hex: '#10B981', label: 'Emerald' },
+  { hex: '#0F172A', label: 'Midnight' },
+  { hex: '#7C3AED', label: 'Royal Violet' },
+];
+
+function toDatetimeLocal(iso?: string, fallbackOffsetDays = 0): string {
+  const d = iso ? new Date(iso) : new Date(Date.now() + fallbackOffsetDays * 86400000);
+  if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 16);
+  const offset = d.getTimezoneOffset() * 60000;
+  return new Date(d.getTime() - offset).toISOString().slice(0, 16);
+}
+
+export function OfferWizardModal({
+  subRole,
+  existingOffer,
+  onClose,
+  onSave,
+}: OfferWizardModalProps) {
+  const perms = getPromoPermissions(subRole);
+  const isContentOnly = perms.canEditCreativeAndCopyOnly;
+
+  const [step, setStep] = useState<number>(1);
+  const [previewLocale, setPreviewLocale] = useState<'en' | 'kn'>('en');
+  const [saving, setSaving] = useState(false);
+
+  // Step 1: Audience & Placement
+  const defaultAudience: OfferAudience =
+    existingOffer?.audience ||
+    (canCreateAudience(subRole, 'customer') ? 'customer' : 'store_owner');
+  const [audience, setAudience] = useState<OfferAudience>(defaultAudience);
+  const [placements, setPlacements] = useState<OfferPlacement[]>(
+    existingOffer?.placements ||
+      (defaultAudience === 'store_owner'
+        ? ['store_owner_landing_carousel']
+        : ['customer_landing_carousel'])
+  );
+
+  // Step 2: Offer Details (Bilingual)
+  const [campaignName, setCampaignName] = useState(existingOffer?.campaignName || '');
+  const [titleEn, setTitleEn] = useState(existingOffer?.copy?.title?.en || '');
+  const [titleKn, setTitleKn] = useState(existingOffer?.copy?.title?.kn || '');
+  const [subtitleEn, setSubtitleEn] = useState(existingOffer?.copy?.subtitle?.en || '');
+  const [subtitleKn, setSubtitleKn] = useState(existingOffer?.copy?.subtitle?.kn || '');
+  const [badgeEn, setBadgeEn] = useState(existingOffer?.copy?.badge?.en || 'New User');
+  const [badgeKn, setBadgeKn] = useState(existingOffer?.copy?.badge?.kn || 'ಹೊಸ ಬಳಕೆದಾರ');
+  const [ctaLabelEn, setCtaLabelEn] = useState(
+    existingOffer?.copy?.ctaLabel?.en || (defaultAudience === 'store_owner' ? 'Register Store' : 'Shop Now')
+  );
+  const [ctaLabelKn, setCtaLabelKn] = useState(
+    existingOffer?.copy?.ctaLabel?.kn || (defaultAudience === 'store_owner' ? 'ಅಂಗಡಿ ನೋಂದಾಯಿಸಿ' : 'ಈಗ ಖರೀದಿಸಿ')
+  );
+  const [ctaDestinationType, setCtaDestinationType] = useState<CtaDestinationType>(
+    existingOffer?.cta?.destinationType || 'route'
+  );
+  const [ctaDestinationValue, setCtaDestinationValue] = useState(
+    existingOffer?.cta?.destinationValue || (defaultAudience === 'store_owner' ? '/vendor' : '/')
+  );
+  const [offerType, setOfferType] = useState<OfferType>(
+    existingOffer?.offerType || (defaultAudience === 'store_owner' ? 'onboarding_incentive' : 'discount')
+  );
+  const [couponCode, setCouponCode] = useState(existingOffer?.coupon?.code || '');
+  const [discountType, setDiscountType] = useState<'flat' | 'percent' | 'free_delivery'>(
+    existingOffer?.coupon?.discountType || 'flat'
+  );
+  const [discountValue, setDiscountValue] = useState(
+    String(existingOffer?.coupon?.discountValue ?? 50)
+  );
+  const [termsEn, setTermsEn] = useState(existingOffer?.copy?.terms?.en || '');
+  const [themeColor, setThemeColor] = useState(existingOffer?.themeColor || '#1E3A8A');
+
+  // Step 3: Creative
+  const [mediaUrl, setMediaUrl] = useState(existingOffer?.media?.url || '');
+  const [mediaType, setMediaType] = useState<'image' | 'gif' | 'video_url'>(
+    existingOffer?.media?.type || 'image'
+  );
+  const [altText, setAltText] = useState(existingOffer?.media?.altText || '');
+  const [aspectRatio, setAspectRatio] = useState<'16:9' | '21:9' | '4:3' | '16:7'>(
+    existingOffer?.media?.aspectRatio || '16:9'
+  );
+
+  // Step 4: Targeting & Eligibility
+  const [userSegment, setUserSegment] = useState<'all' | 'new' | 'existing'>(
+    existingOffer?.targeting?.userSegment || 'all'
+  );
+  const [pincodesRaw, setPincodesRaw] = useState(
+    existingOffer?.targeting?.pincodes?.join(', ') || '581205'
+  );
+  const [soStatuses, setSoStatuses] = useState<StoreOwnerStatusTarget[]>(
+    existingOffer?.targeting?.storeOwnerStatuses || []
+  );
+  const [minOrderValue, setMinOrderValue] = useState(
+    String(existingOffer?.coupon?.minOrderValue ?? 250)
+  );
+  const [maxRedemptions, setMaxRedemptions] = useState(
+    String(existingOffer?.coupon?.maxRedemptions ?? 100)
+  );
+  const [perUserLimit, setPerUserLimit] = useState(
+    String(existingOffer?.coupon?.perUserLimit ?? 1)
+  );
+  const [newUserOnly, setNewUserOnly] = useState(Boolean(existingOffer?.coupon?.newUserOnly));
+  const [dailyImpressionCap, setDailyImpressionCap] = useState(
+    String(existingOffer?.targeting?.dailyImpressionCap ?? 5)
+  );
+
+  // Step 5: Schedule & Priority
+  const [startAt, setStartAt] = useState(toDatetimeLocal(existingOffer?.schedule?.startAt, 0));
+  const [endAt, setEndAt] = useState(toDatetimeLocal(existingOffer?.schedule?.endAt, 30));
+  const [priority, setPriority] = useState(String(existingOffer?.priority ?? 100));
+  const [displayOrder, setDisplayOrder] = useState(String(existingOffer?.displayOrder ?? 1));
+  const [isFallback, setIsFallback] = useState(Boolean(existingOffer?.isFallback));
+
+  const togglePlacement = (p: OfferPlacement) => {
+    setPlacements((prev) => (prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p]));
+  };
+
+  const toggleSoStatus = (s: StoreOwnerStatusTarget) => {
+    setSoStatuses((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
+  };
+
+  const warnings = useMemo(() => {
+    const list: string[] = [];
+    if (!campaignName.trim()) list.push('Campaign name is required.');
+    if (!titleEn.trim()) list.push('English card title is required.');
+    if (!altText.trim()) list.push('Alt text is mandatory for accessibility.');
+    if (placements.length === 0) list.push('Select at least one placement.');
+    if (Date.parse(endAt) <= Date.parse(startAt)) list.push('End date must be after start date.');
+    return list;
+  }, [campaignName, titleEn, altText, placements, startAt, endAt]);
+
+  const buildPayload = (): Omit<
+    PromotionalOffer,
+    'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'
+  > => {
+    const pincodes = pincodesRaw
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    return {
+      campaignName: campaignName.trim() || titleEn.trim(),
+      audience,
+      placements,
+      status: existingOffer?.status || 'draft',
+      priority: Number(priority) || 100,
+      displayOrder: Number(displayOrder) || 1,
+      isFallback,
+      offerType,
+      themeColor,
+      copy: {
+        title: { en: titleEn.trim(), kn: titleKn.trim() || undefined },
+        subtitle: { en: subtitleEn.trim(), kn: subtitleKn.trim() || undefined },
+        badge: { en: badgeEn.trim(), kn: badgeKn.trim() || undefined },
+        ctaLabel: { en: ctaLabelEn.trim() || 'Explore', kn: ctaLabelKn.trim() || undefined },
+        terms: termsEn.trim() ? { en: termsEn.trim() } : undefined,
+      },
+      cta: {
+        destinationType: ctaDestinationType,
+        destinationValue: ctaDestinationValue.trim() || '/',
+      },
+      media: {
+        url: mediaUrl.trim(),
+        type: mediaType,
+        altText: altText.trim() || titleEn.trim(),
+        aspectRatio,
+      },
+      coupon: {
+        code: couponCode.trim().toUpperCase() || undefined,
+        discountType,
+        discountValue: Math.max(0, Number(discountValue) || 0),
+        minOrderValue: Math.max(0, Number(minOrderValue) || 0),
+        maxRedemptions: Math.max(0, Number(maxRedemptions) || 0) || undefined,
+        redemptionCount: existingOffer?.coupon?.redemptionCount ?? 0,
+        perUserLimit: Math.max(1, Number(perUserLimit) || 1),
+        newUserOnly,
+      },
+      targeting: {
+        userSegment,
+        cityId: 'shiggaon',
+        pincodes: pincodes.length > 0 ? pincodes : ['581205'],
+        storeOwnerStatuses: soStatuses,
+        dailyImpressionCap: Math.max(0, Number(dailyImpressionCap) || 0) || undefined,
+      },
+      schedule: {
+        startAt: new Date(startAt).toISOString(),
+        endAt: new Date(endAt).toISOString(),
+        timezone: 'Asia/Kolkata',
+      },
+      approvedBy: existingOffer?.approvedBy,
+    };
+  };
+
+  const handleSubmit = async (targetStatus: OfferStatus) => {
+    if (warnings.length > 0 && targetStatus !== 'draft') return;
+    setSaving(true);
+    try {
+      const payload = buildPayload();
+      const nowMs = Date.now();
+      const startMs = Date.parse(payload.schedule.startAt);
+      const resolvedStatus: OfferStatus =
+        targetStatus === 'live' && !Number.isNaN(startMs) && startMs > nowMs
+          ? 'scheduled'
+          : targetStatus;
+      await onSave(payload, resolvedStatus);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const isAmberTheme = themeColor.toLowerCase() === '#f59e0b';
+  const previewTitle =
+    previewLocale === 'kn' && titleKn.trim() ? titleKn : titleEn || 'Flat ₹50 OFF';
+  const previewSub =
+    previewLocale === 'kn' && subtitleKn.trim()
+      ? subtitleKn
+      : subtitleEn || 'On your first order in Shiggaon';
+  const previewBadge = previewLocale === 'kn' && badgeKn.trim() ? badgeKn : badgeEn || 'Offer';
+  const previewCta =
+    previewLocale === 'kn' && ctaLabelKn.trim() ? ctaLabelKn : ctaLabelEn || 'Shop Now';
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex flex-col bg-[#F8FAFC] sm:items-center sm:justify-center sm:bg-slate-900/55 sm:p-4 sm:backdrop-blur-xs"
+    >
+      <div className="flex h-full w-full flex-col overflow-hidden bg-[#F8FAFC] sm:max-h-[92vh] sm:max-w-xl sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-2xl">
+        {/* Top Bar */}
+        <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-100"
+              aria-label="Close wizard"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <h2 className="text-sm font-extrabold text-slate-900">
+              {existingOffer ? 'Edit Promotional Offer' : 'Create Promotional Offer'}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100"
+            aria-label="Close"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* 6-Step Progress Bar */}
+        <div className="border-b border-slate-200 bg-white px-3 py-2.5">
+          <div className="grid grid-cols-6 gap-1">
+            {STEPS.map((s) => {
+              const done = step > s.id;
+              const active = step === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setStep(s.id)}
+                  className="flex flex-col items-center gap-1"
+                >
+                  <span
+                    className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-extrabold transition ${
+                      active
+                        ? 'bg-[#1E3A8A] text-white ring-2 ring-[#F59E0B]'
+                        : done
+                        ? 'bg-[#10B981] text-white'
+                        : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    {done ? <Check className="h-3 w-3" /> : s.id}
+                  </span>
+                  <span
+                    className={`truncate text-[9.5px] font-bold ${
+                      active ? 'text-[#1E3A8A]' : 'text-slate-500'
+                    }`}
+                  >
+                    {s.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Scrollable Body */}
+        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+          {/* Live Mobile Carousel Preview */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
+                <Eye className="h-3.5 w-3.5 text-[#1E3A8A]" />
+                Mobile Carousel Preview
+              </span>
+              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[10px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setPreviewLocale('en')}
+                  className={`rounded-md px-2 py-0.5 ${
+                    previewLocale === 'en' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewLocale('kn')}
+                  className={`rounded-md px-2 py-0.5 ${
+                    previewLocale === 'kn' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
+                  }`}
+                >
+                  ಕನ್ನಡ
+                </button>
+              </div>
+            </div>
+
+            <div
+              style={{ backgroundColor: themeColor }}
+              className="relative overflow-hidden rounded-2xl p-4 shadow-xs"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                      isAmberTheme ? 'bg-[#1E3A8A] text-white' : 'bg-[#F59E0B] text-[#1E3A8A]'
+                    }`}
+                  >
+                    <Sparkles className="h-2.5 w-2.5" />
+                    {previewBadge}
+                  </span>
+                  <h3
+                    className={`mt-2 text-base font-extrabold leading-tight ${
+                      isAmberTheme ? 'text-[#1E3A8A]' : 'text-white'
+                    }`}
+                  >
+                    {previewTitle}
+                  </h3>
+                  <p
+                    className={`mt-1 text-xs ${
+                      isAmberTheme ? 'text-slate-900/80' : 'text-blue-100'
+                    }`}
+                  >
+                    {previewSub}
+                  </p>
+                </div>
+                {mediaUrl && mediaType !== 'video_url' && (
+                  <img
+                    src={mediaUrl}
+                    alt={altText || 'Preview'}
+                    className="h-16 w-16 shrink-0 rounded-xl bg-white/15 object-cover"
+                  />
+                )}
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-2">
+                {couponCode.trim() ? (
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-lg border border-dashed px-2 py-0.5 text-[10px] font-extrabold ${
+                      isAmberTheme
+                        ? 'border-[#1E3A8A]/50 bg-white/60 text-[#1E3A8A]'
+                        : 'border-white/50 bg-white/10 text-white'
+                    }`}
+                  >
+                    {couponCode.trim().toUpperCase()}
+                    <Copy className="h-2.5 w-2.5" />
+                  </span>
+                ) : (
+                  <span />
+                )}
+                <span
+                  className={`inline-flex items-center gap-1 rounded-xl px-3 py-1 text-[11px] font-extrabold ${
+                    isAmberTheme ? 'bg-[#1E3A8A] text-white' : 'bg-[#F59E0B] text-[#1E3A8A]'
+                  }`}
+                >
+                  {previewCta}
+                  <ArrowRight className="h-3 w-3" />
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* STEP 1: Audience & Placement */}
+          {step === 1 && (
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+              <h3 className="text-sm font-bold text-slate-900">1. Audience &amp; Placement</h3>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Target Audience
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['customer', 'store_owner', 'both'] as OfferAudience[]).map((aud) => {
+                    const allowed = canCreateAudience(subRole, aud) || Boolean(existingOffer);
+                    return (
+                      <button
+                        key={aud}
+                        type="button"
+                        disabled={!allowed || isContentOnly}
+                        onClick={() => {
+                          setAudience(aud);
+                          if (aud === 'customer') setPlacements(['customer_landing_carousel']);
+                          else if (aud === 'store_owner')
+                            setPlacements(['store_owner_landing_carousel']);
+                          else
+                            setPlacements([
+                              'customer_landing_carousel',
+                              'store_owner_landing_carousel',
+                            ]);
+                        }}
+                        className={`rounded-xl border px-2.5 py-2 text-xs font-bold capitalize transition disabled:opacity-40 ${
+                          audience === aud
+                            ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                            : 'border-slate-200 bg-slate-50 text-slate-700'
+                        }`}
+                      >
+                        {aud.replace('_', ' ')}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Placements
+                </label>
+                <div className="space-y-1.5">
+                  {PLACEMENT_OPTIONS.filter(
+                    (p) => audience === 'both' || p.audience === audience
+                  ).map((opt) => (
+                    <label
+                      key={opt.id}
+                      className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-800"
+                    >
+                      <input
+                        type="checkbox"
+                        disabled={isContentOnly}
+                        checked={placements.includes(opt.id)}
+                        onChange={() => togglePlacement(opt.id)}
+                        className="h-4 w-4 accent-[#1E3A8A]"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-2 text-[11px] text-emerald-700">
+                  Guest rule active: Customer offers load without login on the landing carousel.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: Bilingual Offer Details */}
+          {step === 2 && (
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+              <h3 className="text-sm font-bold text-slate-900">2. Bilingual Offer Details</h3>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Internal Campaign Name *
+                  </label>
+                  <input
+                    value={campaignName}
+                    onChange={(e) => setCampaignName(e.target.value)}
+                    placeholder="e.g. Shiggaon New User ₹50 Off"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Card Title (English) *
+                  </label>
+                  <input
+                    value={titleEn}
+                    onChange={(e) => setTitleEn(e.target.value)}
+                    placeholder="Flat ₹50 OFF"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Card Title (ಕನ್ನಡ)
+                  </label>
+                  <input
+                    value={titleKn}
+                    onChange={(e) => setTitleKn(e.target.value)}
+                    placeholder="ಮೊದಲ ಆರ್ಡರ್‌ನಲ್ಲಿ ₹50 ರಿಯಾಯಿತಿ"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Subtitle (English)
+                  </label>
+                  <input
+                    value={subtitleEn}
+                    onChange={(e) => setSubtitleEn(e.target.value)}
+                    placeholder="On your first order in Shiggaon"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Subtitle (ಕನ್ನಡ)
+                  </label>
+                  <input
+                    value={subtitleKn}
+                    onChange={(e) => setSubtitleKn(e.target.value)}
+                    placeholder="ಶಿಗ್ಗಾಂವ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಮೊದಲ ಆರ್ಡರ್‌ಗೆ"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Badge (EN)
+                  </label>
+                  <input
+                    value={badgeEn}
+                    onChange={(e) => setBadgeEn(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Badge (ಕನ್ನಡ)
+                  </label>
+                  <input
+                    value={badgeKn}
+                    onChange={(e) => setBadgeKn(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    CTA Label (EN)
+                  </label>
+                  <input
+                    value={ctaLabelEn}
+                    onChange={(e) => setCtaLabelEn(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    CTA Label (ಕನ್ನಡ)
+                  </label>
+                  <input
+                    value={ctaLabelKn}
+                    onChange={(e) => setCtaLabelKn(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Offer Type
+                  </label>
+                  <select
+                    value={offerType}
+                    onChange={(e) => setOfferType(e.target.value as OfferType)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  >
+                    {(audience === 'store_owner' ? SO_OFFER_TYPES : CUSTOMER_OFFER_TYPES).map(
+                      (t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.label}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Coupon Code (Optional)
+                  </label>
+                  <input
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                    placeholder="NEW50"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Discount Type
+                  </label>
+                  <select
+                    value={discountType}
+                    onChange={(e) =>
+                      setDiscountType(e.target.value as 'flat' | 'percent' | 'free_delivery')
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  >
+                    <option value="flat">Flat ₹ Off</option>
+                    <option value="percent">Percentage % Off</option>
+                    <option value="free_delivery">Free Delivery</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Discount Value
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={discountValue}
+                    onChange={(e) => setDiscountValue(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    CTA Destination Type
+                  </label>
+                  <select
+                    value={ctaDestinationType}
+                    onChange={(e) => setCtaDestinationType(e.target.value as CtaDestinationType)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  >
+                    <option value="route">App Route</option>
+                    <option value="category">Category Filter</option>
+                    <option value="store">Store Page</option>
+                    <option value="search">Search Query</option>
+                    <option value="signup">Sign Up / Login</option>
+                    <option value="external">External URL</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    CTA Destination Value
+                  </label>
+                  <input
+                    value={ctaDestinationValue}
+                    onChange={(e) => setCtaDestinationValue(e.target.value)}
+                    placeholder="/ or /vendor or rice"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Theme Color
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {THEME_PRESETS.map((t) => (
+                      <button
+                        key={t.hex}
+                        type="button"
+                        onClick={() => setThemeColor(t.hex)}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold ${
+                          themeColor === t.hex
+                            ? 'border-[#1E3A8A] ring-2 ring-[#F59E0B]'
+                            : 'border-slate-200'
+                        }`}
+                      >
+                        <span
+                          className="h-3.5 w-3.5 rounded-full"
+                          style={{ backgroundColor: t.hex }}
+                        />
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Terms &amp; Conditions (Optional)
+                  </label>
+                  <input
+                    value={termsEn}
+                    onChange={(e) => setTermsEn(e.target.value)}
+                    placeholder="Valid on orders above ₹250 in Shiggaon."
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: Creative */}
+          {step === 3 && (
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+              <h3 className="text-sm font-bold text-slate-900">3. Creative &amp; Media</h3>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Media Type
+                  </label>
+                  <select
+                    value={mediaType}
+                    onChange={(e) => setMediaType(e.target.value as 'image' | 'gif' | 'video_url')}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  >
+                    <option value="image">Cloudinary WebP / Image</option>
+                    <option value="gif">Lightweight GIF</option>
+                    <option value="video_url">External Video URL</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Aspect Ratio
+                  </label>
+                  <select
+                    value={aspectRatio}
+                    onChange={(e) =>
+                      setAspectRatio(e.target.value as '16:9' | '21:9' | '4:3' | '16:7')
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  >
+                    <option value="16:9">16:9 (Standard Card)</option>
+                    <option value="16:7">16:7 (Wide Banner)</option>
+                    <option value="21:9">21:9 (Slim Strip)</option>
+                    <option value="4:3">4:3 (Square Accent)</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Creative URL (Cloudinary WebP / GIF)
+                  </label>
+                  <input
+                    value={mediaUrl}
+                    onChange={(e) => setMediaUrl(e.target.value)}
+                    placeholder="https://res.cloudinary.com/... (optional)"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Alt Text (Mandatory) *
+                  </label>
+                  <input
+                    value={altText}
+                    onChange={(e) => setAltText(e.target.value)}
+                    placeholder="Flat 50 rupees off on first grocery order in Shiggaon"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 4: Targeting & Eligibility */}
+          {step === 4 && (
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+              <h3 className="text-sm font-bold text-slate-900">4. Targeting &amp; Eligibility</h3>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    User Segment
+                  </label>
+                  <select
+                    disabled={isContentOnly}
+                    value={userSegment}
+                    onChange={(e) => setUserSegment(e.target.value as 'all' | 'new' | 'existing')}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs disabled:opacity-50"
+                  >
+                    <option value="all">All Users (incl. Guests)</option>
+                    <option value="new">New Users Only</option>
+                    <option value="existing">Existing Users</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Pincodes (comma-separated)
+                  </label>
+                  <input
+                    disabled={isContentOnly}
+                    value={pincodesRaw}
+                    onChange={(e) => setPincodesRaw(e.target.value)}
+                    placeholder="581205"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Min Order Value (₹)
+                  </label>
+                  <input
+                    disabled={isContentOnly}
+                    type="number"
+                    min={0}
+                    value={minOrderValue}
+                    onChange={(e) => setMinOrderValue(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Max Total Redemptions
+                  </label>
+                  <input
+                    disabled={isContentOnly}
+                    type="number"
+                    min={0}
+                    value={maxRedemptions}
+                    onChange={(e) => setMaxRedemptions(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Per-User Usage Limit
+                  </label>
+                  <input
+                    disabled={isContentOnly}
+                    type="number"
+                    min={1}
+                    value={perUserLimit}
+                    onChange={(e) => setPerUserLimit(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Daily Impression Cap / User
+                  </label>
+                  <input
+                    disabled={isContentOnly}
+                    type="number"
+                    min={0}
+                    value={dailyImpressionCap}
+                    onChange={(e) => setDailyImpressionCap(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  disabled={isContentOnly}
+                  checked={newUserOnly}
+                  onChange={(e) => setNewUserOnly(e.target.checked)}
+                  className="h-4 w-4 accent-[#1E3A8A]"
+                />
+                Enforce New-User-Only coupon eligibility at checkout
+              </label>
+
+              {audience !== 'customer' && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Store Owner Status Filter
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(['unverified', 'verified', 'new', 'inactive', 'paid'] as StoreOwnerStatusTarget[]).map(
+                      (st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          disabled={isContentOnly}
+                          onClick={() => toggleSoStatus(st)}
+                          className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
+                            soStatuses.includes(st)
+                              ? 'bg-[#1E3A8A] text-white'
+                              : 'border border-slate-200 bg-slate-50 text-slate-600'
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* STEP 5: Schedule & Priority */}
+          {step === 5 && (
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+              <h3 className="text-sm font-bold text-slate-900">
+                5. Schedule &amp; Priority (Asia/Kolkata)
+              </h3>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Start Date &amp; Time *
+                  </label>
+                  <input
+                    disabled={isContentOnly}
+                    type="datetime-local"
+                    value={startAt}
+                    onChange={(e) => setStartAt(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    End Date &amp; Time *
+                  </label>
+                  <input
+                    disabled={isContentOnly}
+                    type="datetime-local"
+                    value={endAt}
+                    onChange={(e) => setEndAt(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Priority (Higher appears first)
+                  </label>
+                  <input
+                    disabled={isContentOnly}
+                    type="number"
+                    value={priority}
+                    onChange={(e) => setPriority(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Display Order (Tie-breaker)
+                  </label>
+                  <input
+                    disabled={isContentOnly}
+                    type="number"
+                    min={1}
+                    value={displayOrder}
+                    onChange={(e) => setDisplayOrder(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                  />
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  disabled={isContentOnly}
+                  checked={isFallback}
+                  onChange={(e) => setIsFallback(e.target.checked)}
+                  className="h-4 w-4 accent-[#1E3A8A]"
+                />
+                Use as Fallback Card when no live offers are active
+              </label>
+            </div>
+          )}
+
+          {/* STEP 6: Review & Publish */}
+          {step === 6 && (
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+              <h3 className="text-sm font-bold text-slate-900">6. Review &amp; Publish</h3>
+
+              {warnings.length > 0 ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                  <p className="font-bold">Please resolve before submitting:</p>
+                  <ul className="mt-1 list-disc pl-4">
+                    {warnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
+                  All validations passed. Ready to submit or publish.
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
+                <div>
+                  <span className="text-slate-500">Audience:</span>{' '}
+                  <span className="font-bold capitalize text-slate-900">
+                    {audience.replace('_', ' ')}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Priority:</span>{' '}
+                  <span className="font-bold text-slate-900">{priority}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Coupon:</span>{' '}
+                  <span className="font-bold text-slate-900">{couponCode || 'None'}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500">Pincodes:</span>{' '}
+                  <span className="font-bold text-slate-900">{pincodesRaw || '581205'}</span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Sticky Footer Actions */}
+        <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3">
+          {step > 1 ? (
+            <button
+              type="button"
+              onClick={() => setStep((s) => s - 1)}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            >
+              Back
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleSubmit('draft')}
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            >
+              Save Draft
+            </button>
+          )}
+
+          {step < 6 ? (
+            <button
+              type="button"
+              onClick={() => setStep((s) => s + 1)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#1E3A8A]/95"
+            >
+              Next: {STEPS[step].label}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              {perms.canSubmitForApproval && (
+                <button
+                  type="button"
+                  disabled={saving || warnings.length > 0}
+                  onClick={() => handleSubmit('pending_approval')}
+                  className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-40"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  Submit
+                </button>
+              )}
+              {perms.canApproveAndPublish && (
+                <button
+                  type="button"
+                  disabled={saving || warnings.length > 0}
+                  onClick={() => handleSubmit('live')}
+                  className="inline-flex items-center gap-1 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-emerald-600 disabled:opacity-40"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {saving ? 'Publishing...' : 'Approve & Publish'}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

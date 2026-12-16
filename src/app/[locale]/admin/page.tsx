@@ -10,8 +10,16 @@ import { MasterItemManager } from '@/components/admin/MasterItemManager';
 import { StoreApprovalsManager } from '@/components/admin/StoreApprovalsManager';
 import { UserManagementManager } from '@/components/admin/UserManagementManager';
 import { PlansAndReferralsManager } from '@/components/admin/PlansAndReferralsManager';
+import { PromotionalOffersManager } from '@/components/admin/PromotionalOffersManager';
 
-type AdminWorkspace = 'cities' | 'stores' | 'users' | 'master' | 'categories' | 'growth';
+type AdminWorkspace =
+  | 'cities'
+  | 'stores'
+  | 'users'
+  | 'master'
+  | 'categories'
+  | 'growth'
+  | 'offers';
 
 interface AdminMetrics {
   totalCities: number;
@@ -25,6 +33,8 @@ interface AdminMetrics {
   masterItemsCount: number;
   categoriesCount: number;
   plansCount: number;
+  totalOffers: number;
+  liveOffers: number;
 }
 
 function getSettledSnap(
@@ -135,6 +145,23 @@ function GrowthDockIcon({ active }: { active: boolean }) {
   );
 }
 
+function OffersDockIcon({ active }: { active: boolean }) {
+  const stroke = active ? '#1E3A8A' : '#64748B';
+  return (
+    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5">
+      <path
+        d="M5 10.5C5 9.12 6.12 8 7.5 8H20.5C21.88 8 23 9.12 23 10.5V12C21.9 12 21 12.9 21 14C21 15.1 21.9 16 23 16V17.5C23 18.88 21.88 20 20.5 20H7.5C6.12 20 5 18.88 5 17.5V16C6.1 16 7 15.1 7 14C7 12.9 6.1 12 5 12V10.5Z"
+        stroke={stroke}
+        strokeWidth={active ? '2.2' : '1.9'}
+        strokeLinejoin="round"
+      />
+      <path d="M11 16.5L17 11.5" stroke={active ? '#F59E0B' : stroke} strokeWidth="2" strokeLinecap="round" />
+      <circle cx="11.5" cy="11.8" r="1.2" fill={active ? '#F59E0B' : stroke} />
+      <circle cx="16.5" cy="16.2" r="1.2" fill={active ? '#F59E0B' : stroke} />
+    </svg>
+  );
+}
+
 export default function AdminDashboardPage() {
   const [selectedWorkspace, setSelectedWorkspace] = useState<AdminWorkspace>('cities');
   const [metrics, setMetrics] = useState<AdminMetrics>({
@@ -149,6 +176,8 @@ export default function AdminDashboardPage() {
     masterItemsCount: 0,
     categoriesCount: 0,
     plansCount: 0,
+    totalOffers: 0,
+    liveOffers: 0,
   });
 
   useEffect(() => {
@@ -172,6 +201,7 @@ export default function AdminDashboardPage() {
       getDocs(collection(clientDb, 'master_items')),
       getDocs(collection(clientDb, 'categories')),
       getDocs(collection(clientDb, 'subscription_plans')),
+      getDocs(collection(clientDb, 'promotional_offers')),
     ]);
 
     const citiesSnap = getSettledSnap(results[0]);
@@ -180,6 +210,7 @@ export default function AdminDashboardPage() {
     const masterSnap = getSettledSnap(results[3]);
     const catsSnap = getSettledSnap(results[4]);
     const plansSnap = getSettledSnap(results[5]);
+    const offersSnap = getSettledSnap(results[6]);
 
     const hasMaster = Boolean(masterSnap && !masterSnap.empty);
     const activeCities = citiesSnap
@@ -204,6 +235,9 @@ export default function AdminDashboardPage() {
     const flaggedUsers = usersSnap
       ? usersSnap.docs.filter((d) => Boolean(d.data().isFlagged)).length
       : 0;
+    const liveOffers = offersSnap
+      ? offersSnap.docs.filter((d) => d.data().status === 'live').length
+      : 0;
 
     setMetrics({
       totalCities: citiesSnap?.size ?? 0,
@@ -217,6 +251,8 @@ export default function AdminDashboardPage() {
       masterItemsCount: masterSnap?.size ?? 0,
       categoriesCount: catsSnap?.size ?? 0,
       plansCount: plansSnap?.size ?? 0,
+      totalOffers: offersSnap?.size ?? 0,
+      liveOffers,
     });
   }, []);
 
@@ -297,6 +333,18 @@ export default function AdminDashboardPage() {
       renderIcon: (active) => <LibraryDockIcon active={active} />,
     },
     {
+      id: 'offers',
+      label: 'Offers',
+      title: 'Promotional Offers',
+      subtitle: 'Customer & Store Owner carousels, coupons & analytics',
+      pillText: `${metrics.liveOffers}/${metrics.totalOffers}`,
+      counterLabel: 'Live Offers',
+      headerCounter: `${metrics.liveOffers}/${metrics.totalOffers}`,
+      headerBadge: metrics.liveOffers > 0 ? `${metrics.liveOffers} Live` : 'Ready',
+      badgeTone: 'emerald',
+      renderIcon: (active) => <OffersDockIcon active={active} />,
+    },
+    {
       id: 'categories',
       label: 'Categories',
       title: 'Categories',
@@ -358,16 +406,19 @@ export default function AdminDashboardPage() {
         {selectedWorkspace === 'stores' && <StoreApprovalsManager onDataChanged={refreshMetrics} />}
         {selectedWorkspace === 'users' && <UserManagementManager onDataChanged={refreshMetrics} />}
         {selectedWorkspace === 'master' && <MasterItemManager onDataChanged={refreshMetrics} />}
+        {selectedWorkspace === 'offers' && (
+          <PromotionalOffersManager onDataChanged={refreshMetrics} />
+        )}
         {selectedWorkspace === 'categories' && <CategoriesManager />}
         {selectedWorkspace === 'growth' && <PlansAndReferralsManager />}
       </div>
 
-      {/* Unified Seamless Bottom Navigation Bar (No Separate Boxes) */}
+      {/* Unified Seamless Bottom Navigation Bar (5 visible on mobile, scrollable to 7) */}
       <nav
         aria-label="Admin workspaces"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.12)] backdrop-blur-md"
       >
-        <div className="mx-auto flex max-w-6xl snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-6 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
+        <div className="mx-auto flex max-w-6xl snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-7 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
           {tiles.map((tile) => {
             const isSelected = selectedWorkspace === tile.id;
             return (
@@ -377,7 +428,6 @@ export default function AdminDashboardPage() {
                 onClick={() => setSelectedWorkspace(tile.id)}
                 className="group relative flex w-1/5 min-w-[20%] shrink-0 snap-start flex-col items-center justify-center px-1 pt-2.5 pb-2 text-center transition sm:w-auto sm:min-w-0"
               >
-                {/* Active Top Gold Indicator Bar */}
                 <span
                   aria-hidden="true"
                   className={`absolute top-0 left-1/2 h-[3px] -translate-x-1/2 rounded-b-full transition-all duration-200 ${
@@ -385,7 +435,6 @@ export default function AdminDashboardPage() {
                   }`}
                 />
 
-                {/* Icon + Floating Compact Count Pill */}
                 <div
                   className={`relative flex h-8 w-12 items-center justify-center rounded-full transition-colors ${
                     isSelected ? 'bg-blue-50/90' : 'bg-transparent group-hover:bg-slate-100/70'
