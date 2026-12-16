@@ -1,0 +1,317 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { signOut, User } from 'firebase/auth';
+import {
+  Home,
+  LayoutDashboard,
+  LogOut,
+  ReceiptText,
+  Search,
+  ShoppingBag,
+  Store,
+  User as UserIcon,
+  X,
+} from 'lucide-react';
+import { clientAuth } from '@/lib/firebase/client';
+import type { LocalCartState } from '@/types/inventory';
+
+const CART_STORAGE_KEY = 'hylodirect_cart_v1';
+
+interface CustomerBottomDockProps {
+  locale: 'en' | 'kn';
+  activeTab: 'home' | 'search' | 'cart' | 'orders' | 'account';
+  user: User | null;
+  userRole: string;
+  onSearchTap?: () => void;
+}
+
+export function CustomerBottomDock({
+  locale,
+  activeTab,
+  user,
+  userRole,
+  onSearchTap,
+}: CustomerBottomDockProps) {
+  const isKn = locale === 'kn';
+  const router = useRouter();
+  const [cartCount, setCartCount] = useState(0);
+  const [accountSheetOpen, setAccountSheetOpen] = useState(false);
+
+  useEffect(() => {
+    const readCartCount = () => {
+      try {
+        const raw = localStorage.getItem(CART_STORAGE_KEY);
+        if (!raw) {
+          setCartCount(0);
+          return;
+        }
+        const parsed = JSON.parse(raw) as LocalCartState;
+        const total = (parsed.items || []).reduce((sum, item) => sum + Number(item.qty || 0), 0);
+        setCartCount(total);
+      } catch {
+        setCartCount(0);
+      }
+    };
+
+    readCartCount();
+    window.addEventListener('storage', readCartCount);
+    window.addEventListener('focus', readCartCount);
+    return () => {
+      window.removeEventListener('storage', readCartCount);
+      window.removeEventListener('focus', readCartCount);
+    };
+  }, []);
+
+  const handleAccountTap = () => {
+    if (!user) {
+      router.push(`/${locale}/login`);
+      return;
+    }
+    setAccountSheetOpen(true);
+  };
+
+  return (
+    <>
+      <nav
+        aria-label="Customer navigation"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.12)] backdrop-blur-md sm:hidden"
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-5">
+          {/* Home */}
+          <Link
+            href={`/${locale}`}
+            className="relative flex flex-col items-center justify-center py-2 text-center"
+          >
+            <span
+              aria-hidden="true"
+              className={`absolute top-0 left-1/2 h-[3px] -translate-x-1/2 rounded-b-full transition-all ${
+                activeTab === 'home' ? 'w-9 bg-[#F59E0B]' : 'w-0 bg-transparent'
+              }`}
+            />
+            <Home
+              className={`h-5 w-5 ${
+                activeTab === 'home' ? 'text-[#1E3A8A]' : 'text-slate-500'
+              }`}
+            />
+            <span
+              className={`mt-1 text-[10px] ${
+                activeTab === 'home'
+                  ? 'font-extrabold text-[#1E3A8A]'
+                  : 'font-semibold text-slate-500'
+              }`}
+            >
+              {isKn ? 'ಮುಖಪುಟ' : 'Home'}
+            </span>
+          </Link>
+
+          {/* Search */}
+          <button
+            type="button"
+            onClick={() => {
+              if (onSearchTap) {
+                onSearchTap();
+              } else {
+                router.push(`/${locale}`);
+              }
+            }}
+            className="relative flex flex-col items-center justify-center py-2 text-center"
+          >
+            <span
+              aria-hidden="true"
+              className={`absolute top-0 left-1/2 h-[3px] -translate-x-1/2 rounded-b-full transition-all ${
+                activeTab === 'search' ? 'w-9 bg-[#F59E0B]' : 'w-0 bg-transparent'
+              }`}
+            />
+            <Search
+              className={`h-5 w-5 ${
+                activeTab === 'search' ? 'text-[#1E3A8A]' : 'text-slate-500'
+              }`}
+            />
+            <span
+              className={`mt-1 text-[10px] ${
+                activeTab === 'search'
+                  ? 'font-extrabold text-[#1E3A8A]'
+                  : 'font-semibold text-slate-500'
+              }`}
+            >
+              {isKn ? 'ಹುಡುಕಿ' : 'Search'}
+            </span>
+          </button>
+
+          {/* Cart */}
+          <Link
+            href={`/${locale}/checkout`}
+            className="relative flex flex-col items-center justify-center py-2 text-center"
+          >
+            <span
+              aria-hidden="true"
+              className={`absolute top-0 left-1/2 h-[3px] -translate-x-1/2 rounded-b-full transition-all ${
+                activeTab === 'cart' ? 'w-9 bg-[#F59E0B]' : 'w-0 bg-transparent'
+              }`}
+            />
+            <div className="relative">
+              <ShoppingBag
+                className={`h-5 w-5 ${
+                  activeTab === 'cart' ? 'text-[#1E3A8A]' : 'text-slate-500'
+                }`}
+              />
+              {cartCount > 0 && (
+                <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white shadow-2xs">
+                  {cartCount}
+                </span>
+              )}
+            </div>
+            <span
+              className={`mt-1 text-[10px] ${
+                activeTab === 'cart'
+                  ? 'font-extrabold text-[#1E3A8A]'
+                  : 'font-semibold text-slate-500'
+              }`}
+            >
+              {isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
+            </span>
+          </Link>
+
+          {/* Orders */}
+          <Link
+            href={`/${locale}/orders`}
+            className="relative flex flex-col items-center justify-center py-2 text-center"
+          >
+            <span
+              aria-hidden="true"
+              className={`absolute top-0 left-1/2 h-[3px] -translate-x-1/2 rounded-b-full transition-all ${
+                activeTab === 'orders' ? 'w-9 bg-[#F59E0B]' : 'w-0 bg-transparent'
+              }`}
+            />
+            <ReceiptText
+              className={`h-5 w-5 ${
+                activeTab === 'orders' ? 'text-[#1E3A8A]' : 'text-slate-500'
+              }`}
+            />
+            <span
+              className={`mt-1 text-[10px] ${
+                activeTab === 'orders'
+                  ? 'font-extrabold text-[#1E3A8A]'
+                  : 'font-semibold text-slate-500'
+              }`}
+            >
+              {isKn ? 'ಆರ್ಡರ್' : 'Orders'}
+            </span>
+          </Link>
+
+          {/* Account */}
+          <button
+            type="button"
+            onClick={handleAccountTap}
+            className="relative flex flex-col items-center justify-center py-2 text-center"
+          >
+            <span
+              aria-hidden="true"
+              className={`absolute top-0 left-1/2 h-[3px] -translate-x-1/2 rounded-b-full transition-all ${
+                activeTab === 'account' ? 'w-9 bg-[#F59E0B]' : 'w-0 bg-transparent'
+              }`}
+            />
+            <UserIcon
+              className={`h-5 w-5 ${
+                activeTab === 'account' ? 'text-[#1E3A8A]' : 'text-slate-500'
+              }`}
+            />
+            <span
+              className={`mt-1 text-[10px] ${
+                activeTab === 'account'
+                  ? 'font-extrabold text-[#1E3A8A]'
+                  : 'font-semibold text-slate-500'
+              }`}
+            >
+              {user ? (isKn ? 'ಖಾತೆ' : 'Account') : isKn ? 'ಲಾಗಿನ್' : 'Sign In'}
+            </span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Account Bottom Sheet (Logged-in Users) */}
+      {accountSheetOpen && user && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-xs sm:items-center"
+          onClick={() => setAccountSheetOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <p className="text-sm font-extrabold text-slate-900">
+                  {user.displayName || user.email?.split('@')[0] || 'HyloDirect Shopper'}
+                </p>
+                <p className="text-xs text-slate-500">{user.email}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAccountSheetOpen(false)}
+                className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-2">
+              <Link
+                href={`/${locale}/orders`}
+                onClick={() => setAccountSheetOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100"
+              >
+                <ReceiptText className="h-4 w-4 text-[#10B981]" />
+                <span>{isKn ? 'ನನ್ನ ಆರ್ಡರ್‌ಗಳು' : 'My Orders'}</span>
+              </Link>
+
+              {(userRole === 'admin' || userRole === 'vendor') && (
+                <Link
+                  href={userRole === 'admin' ? `/${locale}/admin` : `/${locale}/vendor/dashboard`}
+                  onClick={() => setAccountSheetOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-bold text-[#1E3A8A]"
+                >
+                  <LayoutDashboard className="h-4 w-4" />
+                  <span>
+                    {userRole === 'admin'
+                      ? 'Admin Console'
+                      : isKn
+                      ? 'ನನ್ನ ಅಂಗಡಿ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್'
+                      : 'Store Owner Dashboard'}
+                  </span>
+                </Link>
+              )}
+
+              <Link
+                href={`/${locale}/partner`}
+                onClick={() => setAccountSheetOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                <Store className="h-4 w-4 text-[#F59E0B]" />
+                <span>{isKn ? 'ಅಂಗಡಿ ಪಾರ್ಟ್ನರ್ ಪೋರ್ಟಲ್' : 'Store Owner Partner Portal'}</span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  await signOut(clientAuth);
+                  setAccountSheetOpen(false);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>{isKn ? 'ಸೈನ್ ಔಟ್' : 'Sign Out'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

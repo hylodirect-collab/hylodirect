@@ -1,22 +1,26 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { collection, getDocs } from 'firebase/firestore';
 import {
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Info,
+  LayoutDashboard,
+  LogOut,
   MapPin,
+  ReceiptText,
+  RefreshCw,
   Search,
+  ShoppingBag,
   Store,
   Truck,
-  ShoppingBag,
-  Clock,
-  ArrowRight,
-  RefreshCw,
-  ReceiptText,
-  LogOut,
-  LayoutDashboard,
+  X,
 } from 'lucide-react';
 import { clientAuth, clientDb } from '@/lib/firebase/client';
 import {
@@ -26,31 +30,32 @@ import {
 } from '@/lib/search/cityCatalogSearch';
 import { CityConfig } from '@/types/admin';
 import { CityCatalogBundle } from '@/types/inventory';
+import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
-import { BilingualGuideBanner } from '@/components/common/BilingualGuideBanner';
 import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
+import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 
 const SHOPPER_GUIDE_STEPS = [
   {
     stepNumber: '1',
-    titleKn: '\u0CA8\u0CBF\u0CAE\u0CCD\u0CAE \u0C85\u0C82\u0C97\u0CA1\u0CBF \u0C86\u0CAF\u0CCD\u0C95\u0CC6 \u0CAE\u0CBE\u0CA1\u0CBF',
+    titleKn: 'ನಿಮ್ಮ ಅಂಗಡಿ ಆಯ್ಕೆ ಮಾಡಿ',
     titleEn: 'Pick Your Trusted Store',
-    hintKn: '\u0C95\u0CC6\u0CB3\u0C97\u0CBF\u0CA8 \u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3 \u0CAE\u0CC7\u0CB2\u0CC6 \u0C92\u0CA4\u0CCD\u0CA4\u0CBF \u0C85\u0CA5\u0CB5\u0CBE \u0CAE\u0CC7\u0CB2\u0CC6 \u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1 \u0CB9\u0CC6\u0CB8\u0CB0\u0CC1 \u0C9F\u0CC8\u0CAA\u0CCD \u0CAE\u0CBE\u0CA1\u0CBF \u0CB9\u0CC1\u0CA1\u0CC1\u0C95\u0CBF.',
-    hintEn: 'Tap any open store below or type an item name in the search box above.',
+    hintKn: 'ಕೆಳಗಿನ ಅಂಗಡಿಗಳ ಮೇಲೆ ಒತ್ತಿ ಅಥವಾ ಮೇಲೆ ಸಾಮಾನು ಹೆಸರು ಟೈಪ್ ಮಾಡಿ ಹುಡುಕಿ.',
+    hintEn: 'Tap any open store below or search for items above.',
   },
   {
     stepNumber: '2',
-    titleKn: '\u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1 \u0CB8\u0CC7\u0CB0\u0CBF\u0CB8\u0CBF & \u0CB5\u0CBF\u0CA7\u0CBE\u0CA8 \u0C86\u0CB0\u0CBF\u0CB8\u0CBF',
+    titleKn: 'ಸಾಮಾನು ಸೇರಿಸಿ & ವಿಧಾನ ಆರಿಸಿ',
     titleEn: 'Add Items & Delivery Type',
-    hintKn: '\u0CAE\u0CA8\u0CC6\u0C97\u0CC6 \u0CA1\u0CC6\u0CB2\u0CBF\u0CB5\u0CB0\u0CBF \u0CAC\u0CC7\u0C95\u0CC7 \u0C85\u0CA5\u0CB5\u0CBE \u0CA8\u0CC0\u0CB5\u0CC7 \u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CC6 \u0CB9\u0CCB\u0C97\u0CBF \u0CA4\u0CC6\u0C97\u0CC6\u0CA6\u0CC1\u0C95\u0CCA\u0CB3\u0CCD\u0CB3\u0CC1\u0CA4\u0CCD\u0CA4\u0CC0\u0CB0\u0CBE \u0C8E\u0C82\u0CA6\u0CC1 \u0C86\u0CAF\u0CCD\u0C95\u0CC6 \u0CAE\u0CBE\u0CA1\u0CBF.',
-    hintEn: 'Choose Home Delivery or free Self-Pickup at the store counter.',
+    hintKn: 'ಮನೆಗೆ ಡೆಲಿವರಿ ಬೇಕೇ ಅಥವಾ ನೀವೇ ಅಂಗಡಿಗೆ ಹೋಗಿ ತೆಗೆದುಕೊಳ್ಳುತ್ತೀರಾ ಎಂದು ಆಯ್ಕೆ ಮಾಡಿ.',
+    hintEn: 'Choose Home Delivery or free Self-Pickup at the counter.',
   },
   {
     stepNumber: '3',
-    titleKn: '\u0C85\u0C82\u0C97\u0CA1\u0CBF \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0CA6 \u0CAE\u0CC7\u0CB2\u0CC6 UPI \u0CAA\u0CBE\u0CB5\u0CA4\u0CBF',
+    titleKn: 'ಅಂಗಡಿ ಒಪ್ಪಿದ ಮೇಲೆ UPI ಪಾವತಿ',
     titleEn: 'Pay UPI Only After Store Accepts',
-    hintKn: '\u0CAE\u0CCA\u0CA6\u0CB2\u0CC1 \u0CB9\u0CA3 \u0C95\u0C9F\u0CCD\u0C9F\u0CAC\u0CC7\u0C95\u0CBF\u0CB2\u0CCD\u0CB2! \u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF\u0CB5\u0CB0\u0CC1 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0CA6 \u0CA8\u0C82\u0CA4\u0CB0\u0CB5\u0CC7 \u0CA8\u0CC7\u0CB0\u0CB5\u0CBE\u0C97\u0CBF \u0C85\u0CB5\u0CB0\u0CBF\u0C97\u0CC6 UPI \u0CAE\u0CBE\u0CA1\u0CBF.',
-    hintEn: 'No advance risk - pay directly to the shop UPI only after they confirm your items.',
+    hintKn: 'ಮೊದಲು ಹಣ ಕಟ್ಟಬೇಕಿಲ್ಲ! ಅಂಗಡಿಯವರು ಆರ್ಡರ್ ಒಪ್ಪಿದ ನಂತರವೇ ನೇರವಾಗಿ UPI ಮಾಡಿ.',
+    hintEn: 'No advance risk — pay directly to the shop UPI only after confirmation.',
   },
 ];
 
@@ -68,6 +73,9 @@ export default function CustomerMarketHomePage() {
   const [loading, setLoading] = useState(true);
   const [queryText, setQueryText] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(clientAuth, async (u) => {
@@ -128,151 +136,164 @@ export default function CustomerMarketHomePage() {
     return bundle.stores.filter((s) => storeIdsWithCategory.has(s.id));
   }, [bundle, selectedCategory]);
 
-  return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <div>
-              <span className="text-lg font-extrabold tracking-tight text-[#1E3A8A]">
-                Hylo<span className="text-[#F59E0B]">Direct</span>
-              </span>
-              <p className="text-[11px] font-medium text-slate-500">
-                {isKn
-                  ? '\u0CB8\u0CCD\u0CA5\u0CB3\u0CC0\u0CAF \u0CAE\u0CBE\u0CB0\u0CC1\u0C95\u0C9F\u0CCD\u0C9F\u0CC6 \u2022 \u0CA8\u0CC7\u0CB0\u0CB5\u0CBE\u0C97\u0CBF \u0CAE\u0CA8\u0CC6\u0C97\u0CC6'
-                  : 'Local Market - Direct to Home'}
-              </p>
-            </div>
+  const activeCity = cities.find((c) => c.id === selectedCityId);
+  const activeCityName =
+    (isKn ? activeCity?.name?.kn : activeCity?.name?.en) ||
+    activeCity?.name?.en ||
+    (isKn ? 'ಶಿಗ್ಗಾಂವ್' : 'Shiggaon');
+  const activePincode = activeCity?.pincodes?.[0] || '581205';
 
-            <div className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1">
-              <MapPin className="h-3.5 w-3.5 text-[#10B981]" />
-              <select
-                aria-label="Select town"
-                value={selectedCityId}
-                onChange={(e) => setSelectedCityId(e.target.value)}
-                className="bg-transparent text-xs font-bold text-[#1E3A8A] focus:outline-none"
-              >
-                {cities.length === 0 && (
-                  <option value="shiggaon">
-                    {isKn ? '\u0CB6\u0CBF\u0C97\u0CCD\u0C97\u0CBE\u0C82\u0CB5\u0CCD (581205)' : 'Shiggaon (581205)'}
-                  </option>
-                )}
-                {cities.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {(isKn ? c.name?.kn : c.name?.en) || c.name?.en} ({c.pincodes?.[0] || ''})
-                  </option>
-                ))}
-              </select>
-            </div>
+  const handleFocusSearch = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => searchInputRef.current?.focus(), 180);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] pb-24 text-slate-900 sm:pb-10">
+      {/* Compact Sticky Header + Search */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Link href={`/${locale}`} className="flex shrink-0 items-center gap-2">
+              <HyloDirectLogo className="h-9 w-9" />
+              <div className="min-w-0">
+                <span className="block text-base font-extrabold leading-tight tracking-tight text-[#1E3A8A]">
+                  Hylo<span className="text-[#F59E0B]">Direct</span>
+                </span>
+                <div className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5">
+                  <MapPin className="h-3 w-3 shrink-0 text-[#1E3A8A]" />
+                  <select
+                    aria-label="Select town"
+                    value={selectedCityId}
+                    onChange={(e) => setSelectedCityId(e.target.value)}
+                    className="bg-transparent text-[10.5px] font-bold text-[#1E3A8A] focus:outline-none"
+                  >
+                    {cities.length === 0 && (
+                      <option value="shiggaon">
+                        {isKn ? 'ಶಿಗ್ಗಾಂವ್ • 581205' : 'Shiggaon • 581205'}
+                      </option>
+                    )}
+                    {cities.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {(isKn ? c.name?.kn : c.name?.en) || c.name?.en} • {c.pincodes?.[0] || '581205'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </Link>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => loadCatalog(selectedCityId, true)}
-              title={isKn ? '\u0CAC\u0CC6\u0CB2\u0CC6 \u0CA8\u0CB5\u0CC0\u0C95\u0CB0\u0CBF\u0CB8\u0CBF' : 'Refresh live store prices'}
-              className="rounded-full border border-slate-200 p-2 text-slate-500 hover:bg-slate-100"
+              title={isKn ? 'ಬೆಲೆ ನವೀಕರಿಸಿ' : 'Refresh live prices'}
+              className="rounded-full border border-slate-200 bg-white p-2 text-slate-500 transition hover:bg-slate-100"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
             <LanguageSwitcher />
 
-            {authReady && user ? (
-              <>
-                <Link
-                  href={`/${locale}/orders`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#10B981]/90"
-                >
-                  <ReceiptText className="h-3.5 w-3.5" />
-                  {isKn ? '\u0CA8\u0CA8\u0CCD\u0CA8 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD\u200C\u0C97\u0CB3\u0CC1' : 'My Orders'}
-                </Link>
-
-                {(userRole === 'vendor' || userRole === 'admin') && (
+            {/* Desktop/Tablet Account Shortcuts */}
+            <div className="hidden items-center gap-2 sm:flex">
+              {authReady && user ? (
+                <>
                   <Link
-                    href={userRole === 'admin' ? `/${locale}/admin` : `/${locale}/vendor/dashboard`}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#1E3A8A] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#1E3A8A]/90"
+                    href={`/${locale}/orders`}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#10B981]/90"
                   >
-                    <LayoutDashboard className="h-3.5 w-3.5" />
-                    {userRole === 'admin'
-                      ? 'Admin'
-                      : isKn
-                      ? '\u0CA8\u0CA8\u0CCD\u0CA8 \u0C85\u0C82\u0C97\u0CA1\u0CBF'
-                      : 'Store Dashboard'}
+                    <ReceiptText className="h-3.5 w-3.5" />
+                    {isKn ? 'ನನ್ನ ಆರ್ಡರ್‌ಗಳು' : 'My Orders'}
                   </Link>
-                )}
 
-                <button
-                  type="button"
-                  onClick={() => signOut(clientAuth)}
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  {(userRole === 'vendor' || userRole === 'admin') && (
+                    <Link
+                      href={userRole === 'admin' ? `/${locale}/admin` : `/${locale}/vendor/dashboard`}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#1E3A8A] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#1E3A8A]/90"
+                    >
+                      <LayoutDashboard className="h-3.5 w-3.5" />
+                      {userRole === 'admin'
+                        ? 'Admin'
+                        : isKn
+                        ? 'ನನ್ನ ಅಂಗಡಿ'
+                        : 'Store Dashboard'}
+                    </Link>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => signOut(clientAuth)}
+                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    {isKn ? 'ಹೊರಬನ್ನಿ' : 'Sign Out'}
+                  </button>
+                </>
+              ) : (
+                <Link
+                  href={`/${locale}/login`}
+                  className="rounded-full bg-[#1E3A8A] px-4 py-1.5 text-xs font-bold text-[#F59E0B] hover:bg-[#1E3A8A]/95"
                 >
-                  <LogOut className="h-3.5 w-3.5" />
-                  {isKn ? '\u0CB9\u0CCA\u0CB0\u0CAC\u0CA8\u0CCD\u0CA8\u0CBF' : 'Sign Out'}
-                </button>
-              </>
-            ) : (
-              <Link
-                href={`/${locale}/login`}
-                className="rounded-full bg-[#1E3A8A] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#1E3A8A]/90"
-              >
-                {isKn ? '\u0CB2\u0CBE\u0C97\u0CBF\u0CA8\u0CCD' : 'Sign In'}
-              </Link>
-            )}
+                  {isKn ? 'ಸೈನ್ ಇನ್' : 'Sign In'}
+                </Link>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="mx-auto max-w-5xl px-4 pb-3">
+        {/* Sticky Search Bar */}
+        <div className="mx-auto max-w-5xl px-3.5 pb-2.5 sm:px-6">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400" />
+            <Search className="pointer-events-none absolute top-2.5 left-3.5 h-4 w-4 text-slate-400" />
             <input
+              ref={searchInputRef}
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               placeholder={
                 isKn
-                  ? '\u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1 \u0CB9\u0CC1\u0CA1\u0CC1\u0C95\u0CBF (\u0C89\u0CA6\u0CBE: \u0C85\u0C95\u0CCD\u0C95\u0CBF, \u0CA4\u0CCA\u0C97\u0CB0\u0CBF \u0CAC\u0CC7\u0CB3\u0CC6, \u0CB9\u0CBE\u0CB2\u0CC1)...'
-                  : 'Search items across stores (e.g. Toor Dal, togari bele, milk, oil)...'
+                  ? 'ದಿನಸಿ, ಅಕ್ಕಿ, ಹಾಲು, ತೊಗರಿ ಬೇಳೆ ಹುಡುಕಿ...'
+                  : 'Search groceries, rice, milk, toor dal...'
               }
-              className="w-full rounded-2xl border border-slate-300 bg-slate-50 py-2.5 pr-4 pl-10 text-sm focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-2 pr-9 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10"
             />
+            {queryText && (
+              <button
+                type="button"
+                onClick={() => setQueryText('')}
+                aria-label="Clear search"
+                className="absolute top-2 right-2.5 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
-        <PromotionalOffersCarousel
-          audience="customer"
-          placement="customer_landing_carousel"
-          locale={locale === 'kn' ? 'kn' : 'en'}
-          className="mb-4"
-        />
-        <BilingualGuideBanner
-          headingKn={'\u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0CAE\u0CBE\u0CA1\u0CC1\u0CB5\u0CC1\u0CA6\u0CC1 \u0CB9\u0CC7\u0C97\u0CC6? (3 \u0CB8\u0CC1\u0CB2\u0CAD \u0CB9\u0C82\u0CA4\u0C97\u0CB3\u0CC1)'}
-          headingEn="How to Order in 3 Simple Steps"
-          steps={SHOPPER_GUIDE_STEPS}
-          defaultOpen={!user}
-        />
-
+      <main className="mx-auto max-w-5xl space-y-4 px-3.5 pt-3.5 sm:px-6 sm:pt-5">
+        {/* Live Search Results */}
         {queryText.trim().length > 0 && (
           <section className="space-y-3 rounded-2xl border border-[#1E3A8A]/20 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#1E3A8A]">
-                {isKn ? '\u0CB8\u0CBF\u0C95\u0CCD\u0C95\u0CBF\u0CB0\u0CC1\u0CB5 \u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1\u0C97\u0CB3\u0CC1' : 'Matching Items'} ({searchHits.length})
+              <h2 className="text-sm font-extrabold text-[#1E3A8A]">
+                {isKn ? 'ಸಿಕ್ಕಿರುವ ಸಾಮಾನುಗಳು' : 'Matching Items'} ({searchHits.length})
               </h2>
               <button
                 type="button"
                 onClick={() => setQueryText('')}
                 className="text-xs font-semibold text-slate-500 hover:underline"
               >
-                {isKn ? '\u0C85\u0CB3\u0CBF\u0CB8\u0CBF' : 'Clear'}
+                {isKn ? 'ಅಳಿಸಿ' : 'Clear'}
               </button>
             </div>
 
             {searchHits.length === 0 ? (
               <p className="py-4 text-center text-xs text-slate-500">
-                {isKn ? '\u0C88 \u0CB9\u0CC6\u0CB8\u0CB0\u0CBF\u0CA8 \u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1 \u0CB2\u0CAD\u0CCD\u0CAF\u0CB5\u0CBF\u0CB2\u0CCD\u0CB2.' : 'No matching items found yet.'}
+                {isKn ? 'ಈ ಹೆಸರಿನ ಸಾಮಾನು ಲಭ್ಯವಿಲ್ಲ.' : 'No matching items found yet.'}
               </p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {searchHits.map((hit) => (
                   <Link
                     key={hit.id}
@@ -297,12 +318,12 @@ export default function CustomerMarketHomePage() {
                         </p>
                         <p className="truncate text-xs text-slate-500">{hit.unit}</p>
                         <p className="mt-1 text-sm font-extrabold text-[#1E3A8A]">
-                          INR {hit.sellingPrice}
+                          ₹{hit.sellingPrice}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
+                    <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
                       <span className="truncate font-semibold text-slate-700">
                         {(isKn ? hit.storeNameKn : hit.storeNameEn) || hit.storeNameEn}
                       </span>
@@ -315,10 +336,10 @@ export default function CustomerMarketHomePage() {
                       >
                         {hit.storeIsOpen
                           ? isKn
-                            ? '\u0CA4\u0CC6\u0CB0\u0CC6\u0CA6\u0CBF\u0CA6\u0CC6'
+                            ? 'ತೆರೆದಿದೆ'
                             : 'OPEN'
                           : isKn
-                          ? '\u0CAE\u0CC1\u0C9A\u0CCD\u0C9A\u0CBF\u0CA6\u0CC6'
+                          ? 'ಮುಚ್ಚಿದೆ'
                           : 'CLOSED'}
                       </span>
                     </div>
@@ -329,18 +350,27 @@ export default function CustomerMarketHomePage() {
           </section>
         )}
 
+        {/* Promotional Offers Carousel */}
+        <PromotionalOffersCarousel
+          audience="customer"
+          placement="customer_landing_carousel"
+          locale={locale}
+          pincode={activePincode}
+        />
+
+        {/* Category Quick-Pills */}
         {bundle && bundle.categories.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
               className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition ${
                 selectedCategory === 'all'
-                  ? 'bg-[#1E3A8A] text-white'
+                  ? 'bg-[#1E3A8A] text-white shadow-2xs'
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
               }`}
             >
-              {isKn ? '\u0C8E\u0CB2\u0CCD\u0CB2\u0CBE \u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3\u0CC1' : 'All Stores'} ({bundle.stores.length})
+              {isKn ? 'ಎಲ್ಲಾ' : 'All'} ({bundle.stores.length})
             </button>
             {bundle.categories.map((cat) => (
               <button
@@ -349,7 +379,7 @@ export default function CustomerMarketHomePage() {
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition ${
                   selectedCategory === cat.id
-                    ? 'bg-[#1E3A8A] text-white'
+                    ? 'bg-[#1E3A8A] text-white shadow-2xs'
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
                 }`}
               >
@@ -359,114 +389,147 @@ export default function CustomerMarketHomePage() {
           </div>
         )}
 
+        {/* Compact 1-Line Expandable "How HyloDirect Works" Strip (2A) */}
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setGuideOpen((prev) => !prev)}
+            className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left"
+          >
+            <span className="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-800">
+              <Info className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+              <span className="truncate">
+                {isKn
+                  ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ • ಅಂಗಡಿ ಒಪ್ಪಿದ ಮೇಲೆ UPI ಪಾವತಿ'
+                  : 'How HyloDirect Works • Pay after store accepts'}
+              </span>
+            </span>
+            {guideOpen ? (
+              <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" />
+            ) : (
+              <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" />
+            )}
+          </button>
+
+          {guideOpen && (
+            <div className="grid gap-2.5 border-t border-slate-100 bg-slate-50/70 p-3.5 sm:grid-cols-3">
+              {SHOPPER_GUIDE_STEPS.map((st) => (
+                <div key={st.stepNumber} className="rounded-xl bg-white p-3 shadow-2xs">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1E3A8A] text-[10px] font-extrabold text-[#F59E0B]">
+                      {st.stepNumber}
+                    </span>
+                    <p className="text-xs font-extrabold text-slate-900">
+                      {isKn ? st.titleKn : st.titleEn}
+                    </p>
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-snug text-slate-600">
+                    {isKn ? st.hintKn : st.hintEn}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Trusted Stores List */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-[#1E3A8A]">
-              {isKn ? '\u0CA8\u0CAE\u0CCD\u0CAE \u0CB9\u0CA4\u0CCD\u0CA4\u0CBF\u0CB0\u0CA6 \u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3\u0CC1' : 'Neighborhood Stores'}
+            <h2 className="text-base font-extrabold text-slate-900">
+              {isKn ? `${activeCityName} ನಂಬಿಕೆಯ ಅಂಗಡಿಗಳು` : `Trusted Stores in ${activeCityName}`}
             </h2>
-            <span className="text-xs text-slate-500">
-              {filteredStores.length} {isKn ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3\u0CC1' : 'stores'}
+            <span className="text-xs font-semibold text-slate-500">
+              {filteredStores.length} {isKn ? 'ಅಂಗಡಿಗಳು' : 'stores'}
             </span>
           </div>
 
           {loading ? (
-            <p className="text-sm text-slate-500">
-              {isKn ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3 \u0CB5\u0CBF\u0CB5\u0CB0 \u0CB2\u0CCB\u0CA1\u0CCD \u0C86\u0C97\u0CC1\u0CA4\u0CCD\u0CA4\u0CBF\u0CA6\u0CC6...' : 'Loading neighborhood stores...'}
-            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[1, 2].map((n) => (
+                <div
+                  key={n}
+                  className="h-36 animate-pulse rounded-2xl border border-slate-200 bg-white p-4"
+                />
+              ))}
+            </div>
           ) : filteredStores.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-              {isKn ? '\u0C88 \u0CAA\u0C9F\u0CCD\u0C9F\u0CA3\u0CA6\u0CB2\u0CCD\u0CB2\u0CBF \u0C87\u0CA8\u0CCD\u0CA8\u0CC2 \u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3\u0CC1 \u0CB8\u0CC7\u0CB0\u0CBF\u0CB2\u0CCD\u0CB2.' : 'No approved stores in this town yet.'}
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">
+              {isKn
+                ? 'ಈ ವಿಭಾಗದಲ್ಲಿ ಇನ್ನೂ ಅಂಗಡಿಗಳು ಸೇರಿಲ್ಲ.'
+                : 'No approved stores found for this filter yet.'}
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2">
               {filteredStores.map((store) => (
                 <Link
                   key={store.id}
                   href={`/${locale}/store/${store.id}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-[#F59E0B]"
+                  className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-[#F59E0B] hover:shadow-sm"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
                           <Store className="h-5 w-5" />
                         </div>
-                        <div>
-                          <h3 className="text-base font-bold text-slate-900 group-hover:text-[#1E3A8A]">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-sm font-extrabold text-slate-900 group-hover:text-[#1E3A8A] sm:text-base">
                             {(isKn ? store.name.kn : store.name.en) || store.name.en}
                           </h3>
+                          {store.address && (
+                            <p className="truncate text-[11px] text-slate-500">{store.address}</p>
+                          )}
                         </div>
                       </div>
 
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold ${
                           store.isOpen
-                            ? 'bg-[#10B981]/15 text-[#10B981]'
-                            : 'bg-red-100 text-red-700'
+                            ? 'bg-[#10B981] text-white'
+                            : 'bg-rose-100 text-rose-700'
                         }`}
                       >
                         {store.isOpen
                           ? isKn
-                            ? '\u0CA4\u0CC6\u0CB0\u0CC6\u0CA6\u0CBF\u0CA6\u0CC6'
-                            : 'OPEN'
+                            ? 'ತೆರೆದಿದೆ'
+                            : 'Open'
                           : isKn
-                          ? '\u0CAE\u0CC1\u0C9A\u0CCD\u0C9A\u0CBF\u0CA6\u0CC6'
-                          : 'CLOSED'}
+                          ? 'ಮುಚ್ಚಿದೆ'
+                          : 'Closed'}
                       </span>
                     </div>
 
-                    <p className="mt-2.5 text-xs text-slate-600">
-                      {store.addressLine}
-                      {store.landmark ? ` - ${store.landmark}` : ''}
-                    </p>
-
-                    {!store.isOpen && store.closedNote && (
-                      <p className="mt-1.5 rounded-lg bg-red-50 px-2.5 py-1 text-[11px] font-medium text-red-700">
-                        {store.closedNote}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
-                    <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
-                      {store.hasOwnDelivery ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#1E3A8A]/10 px-2.5 py-0.5 text-[#1E3A8A]">
-                          <Truck className="h-3 w-3" />
-                          {isKn ? '\u0CAE\u0CA8\u0CC6 \u0CA1\u0CC6\u0CB2\u0CBF\u0CB5\u0CB0\u0CBF ' : 'Store Delivery '}
-                          INR {store.deliveryFee}
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-semibold text-slate-600">
+                      {store.hasOwnDelivery && (
+                        <span className="inline-flex items-center gap-1">
+                          <Truck className="h-3.5 w-3.5 text-[#1E3A8A]" />
                           {store.freeDeliveryMinCart > 0
                             ? isKn
-                              ? ` (INR ${store.freeDeliveryMinCart}+ \u0C89\u0C9A\u0CBF\u0CA4)`
-                              : ` (Free >= INR ${store.freeDeliveryMinCart})`
-                            : ''}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B]/20 px-2.5 py-0.5 text-[#1E3A8A]">
-                          <Truck className="h-3 w-3" />
-                          {isKn ? '\u0CA1\u0CC6\u0CB2\u0CBF\u0CB5\u0CB0\u0CBF ' : 'Delivery '}
-                          INR {bundle?.systemDeliveryFee ?? 25}
+                              ? `ಡೆಲಿವರಿ • ₹${store.freeDeliveryMinCart}+ ಉಚಿತ`
+                              : `Store Delivery • Free above ₹${store.freeDeliveryMinCart}`
+                            : isKn
+                            ? `ಅಂಗಡಿ ಡೆಲಿವರಿ (₹${store.deliveryFee})`
+                            : `Store Delivery (₹${store.deliveryFee})`}
                         </span>
                       )}
-
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#10B981]/15 px-2.5 py-0.5 text-[#10B981]">
-                        <ShoppingBag className="h-3 w-3" />
-                        {isKn
-                          ? `\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF\u0CB2\u0CCD\u0CB2\u0CBF \u0CAA\u0CA1\u0CC6\u0CAF\u0CBF\u0CB0\u0CBF (${store.pickupPrepMinutes} \u0CA8\u0CBF\u0CAE\u0CBF\u0CB7)`
-                          : `Self-Pickup (${store.pickupPrepMinutes}m)`}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" />
-                        {isKn ? '\u0C95\u0CA8\u0CBF\u0CB7\u0CCD\u0CA0 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD: ' : 'Min Order: '}
-                        INR {store.minOrderValue}
+                        <ShoppingBag className="h-3.5 w-3.5 text-[#10B981]" />
+                        {isKn
+                          ? `ಸೆಲ್ಫ್-ಪಿಕಪ್ ~${store.pickupPrepMinutes ?? 15} ನಿ.`
+                          : `Self-Pickup ~${store.pickupPrepMinutes ?? 15} min`}
                       </span>
-                      <span className="inline-flex items-center gap-1 font-bold text-[#1E3A8A]">
-                        {isKn ? '\u0CB8\u0CBE\u0CAE\u0CBE\u0CA8\u0CC1 \u0CA8\u0CCB\u0CA1\u0CBF' : 'Browse Shop'}{' '}
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </span>
+                      {store.minOrderValue > 0 && (
+                        <span className="inline-flex items-center gap-1 text-slate-500">
+                          <Clock className="h-3.5 w-3.5" />
+                          {isKn ? `ಕನಿಷ್ಠ ₹${store.minOrderValue}` : `Min ₹${store.minOrderValue}`}
+                        </span>
+                      )}
                     </div>
+                  </div>
+
+                  <div className="mt-3.5 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-extrabold text-[#1E3A8A] transition group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-[#F59E0B]">
+                    <span>{isKn ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Shop Store'}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </div>
                 </Link>
               ))}
@@ -474,6 +537,15 @@ export default function CustomerMarketHomePage() {
           )}
         </section>
       </main>
+
+      {/* Unified 5-Tab Customer Mobile Bottom Dock */}
+      <CustomerBottomDock
+        locale={locale}
+        activeTab={queryText.trim() ? 'search' : 'home'}
+        user={user}
+        userRole={userRole}
+        onSearchTap={handleFocusSearch}
+      />
     </div>
   );
 }
