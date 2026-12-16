@@ -5,6 +5,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 const TEST_PASSWORD = 'Test@1234';
 
@@ -191,14 +192,20 @@ function getLocalAdminServices() {
 }
 
 export async function POST(req: NextRequest) {
+  const startedAt = Date.now();
+  let step = 'initialize-admin';
   try {
+    console.info('[seed-test-data] request started');
     const svc = getLocalAdminServices();
     if (!svc.ok) {
+      console.error('[seed-test-data] Firebase Admin services unavailable:', svc.reason);
       return NextResponse.json({ error: svc.reason }, { status: 400 });
     }
 
+    step = 'verify-token';
     const authHeader = req.headers.get('authorization');
     if (!authHeader?.startsWith('Bearer ')) {
+      console.warn('[seed-test-data] request rejected: missing bearer token');
       return NextResponse.json({ error: 'Unauthorized: missing Bearer token.' }, { status: 401 });
     }
 
@@ -208,6 +215,7 @@ export async function POST(req: NextRequest) {
       const decoded = await svc.auth.verifyIdToken(idToken);
       callerUid = decoded.uid;
     } catch (e) {
+      console.warn('[seed-test-data] request rejected: token verification failed');
       return NextResponse.json(
         {
           error: `Token check failed (${
@@ -217,11 +225,15 @@ export async function POST(req: NextRequest) {
         { status: 401 }
       );
     }
+    console.info('[seed-test-data] caller token verified');
 
+    step = 'parse-body';
     const body = (await req.json().catch(() => ({}))) as { action?: 'seed' | 'wipe' };
     const action = body.action || 'seed';
+    console.info(`[seed-test-data] action started: ${action}`);
 
     if (action === 'wipe') {
+      step = 'wipe-test-data';
       const cols = [
         'stores',
         'store_items',
@@ -232,6 +244,9 @@ export async function POST(req: NextRequest) {
       let deletedCount = 0;
       for (const col of cols) {
         const snap = await svc.db.collection(col).where('isTestData', '==', true).get();
+        console.info(`[seed-test-data] wipe collection queried: ${col}`, {
+          matchingDocuments: snap.size,
+        });
         if (!snap.empty) {
           const b = svc.db.batch();
           snap.docs.forEach((d) => {
@@ -241,6 +256,10 @@ export async function POST(req: NextRequest) {
           await b.commit();
         }
       }
+      console.info('[seed-test-data] wipe completed', {
+        deletedCount,
+        durationMs: Date.now() - startedAt,
+      });
       return NextResponse.json({
         ok: true,
         action: 'wipe',
@@ -254,6 +273,12 @@ export async function POST(req: NextRequest) {
     const endIso = new Date(now.getTime() + 30 * 86400000).toISOString();
     const deadlineIso = new Date(now.getTime() + 25 * 60000).toISOString();
 
+    step = 'ensure-auth-users';
+    console.info('[seed-test-data] ensuring test Auth users', {
+      customerCount: TEST_CUSTOMERS.length,
+      vendorCount: TEST_STORES.length,
+    });
+    let authFallbackCount = 0;
     const ensureOne = async (
       email: string,
       password: string,
@@ -277,7 +302,16 @@ export async function POST(req: NextRequest) {
           await svc.auth.setCustomUserClaims(rec.uid, { role });
         }
         return rec.uid;
-      } catch {
+      } catch (err) {
+        authFallbackCount++;
+        const code =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? String(err.code)
+            : 'unknown';
+        console.warn('[seed-test-data] Auth user setup failed; using fallback UID', {
+          role,
+          code,
+        });
         return fallbackUid;
       }
     };
@@ -294,7 +328,13 @@ export async function POST(req: NextRequest) {
         )
       ),
     ]);
+    console.info('[seed-test-data] Auth user setup completed', {
+      customerCount: customerUids.length,
+      vendorCount: vendorUids.length,
+      fallbackCount: authFallbackCount,
+    });
 
+    step = 'build-firestore-batch';
     const batch = svc.db.batch();
 
     batch.set(
@@ -596,7 +636,18 @@ export async function POST(req: NextRequest) {
       { merge: true }
     );
 
+    step = 'commit-firestore-batch';
+    const writeCount = 1 + customerUids.length + vendorUids.length * 2 + itemCount + 5;
+    console.info('[seed-test-data] committing Firestore batch', {
+      writeCount,
+      itemCount,
+    });
     await batch.commit();
+    console.info('[seed-test-data] seed completed', {
+      writeCount,
+      itemCount,
+      durationMs: Date.now() - startedAt,
+    });
 
     return NextResponse.json({
       ok: true,
@@ -604,9 +655,13 @@ export async function POST(req: NextRequest) {
       summary: `Seeded 5 customers (customer1..5.test@hylodirect.in), 5 stores (store1..5.test@hylodirect.in), ${itemCount} items, 2 offers & 1 order. Password: ${TEST_PASSWORD}`,
     });
   } catch (err) {
+    console.error(`[seed-test-data] failed at step=${step}`, {
+      durationMs: Date.now() - startedAt,
+      error: err,
+    });
     return NextResponse.json(
       {
-        error: `Seeder failed: ${err instanceof Error ? err.message : String(err)}`,
+        error: `[${step}] ${err instanceof Error ? err.message : String(err)}`,
       },
       { status: 500 }
     );
