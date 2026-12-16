@@ -2,36 +2,40 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
 
 const TEST_PASSWORD = 'Test@1234';
 
 const TEST_CUSTOMERS = [
   {
+    uidFallback: 'test_customer_1',
     email: 'customer1.test@hylodirect.in',
     name: 'Ravi Patil',
     phone: '9845000001',
     address: 'Basaveshwar Nagar, 2nd Cross, Shiggaon',
   },
   {
+    uidFallback: 'test_customer_2',
     email: 'customer2.test@hylodirect.in',
     name: 'Sneha Kulkarni',
     phone: '9845000002',
     address: 'Vidya Nagar, Near Bus Stand, Shiggaon',
   },
   {
+    uidFallback: 'test_customer_3',
     email: 'customer3.test@hylodirect.in',
     name: 'Imran Nadaf',
     phone: '9845000003',
     address: 'Market Road, Ward 4, Shiggaon',
   },
   {
+    uidFallback: 'test_customer_4',
     email: 'customer4.test@hylodirect.in',
     name: 'Lakshmi Angadi',
     phone: '9845000004',
     address: 'Bankapur Cross, Shiggaon',
   },
   {
+    uidFallback: 'test_customer_5',
     email: 'customer5.test@hylodirect.in',
     name: 'Mahesh Gouda',
     phone: '9845000005',
@@ -42,6 +46,7 @@ const TEST_CUSTOMERS = [
 const TEST_STORES = [
   {
     storeId: 'test_store_kirana',
+    ownerUidFallback: 'test_vendor_1',
     ownerEmail: 'store1.test@hylodirect.in',
     ownerName: 'Basavaraj Kirana',
     ownerPhone: '9845100001',
@@ -61,6 +66,7 @@ const TEST_STORES = [
   },
   {
     storeId: 'test_store_dairy',
+    ownerUidFallback: 'test_vendor_2',
     ownerEmail: 'store2.test@hylodirect.in',
     ownerName: 'Shankar Dairy',
     ownerPhone: '9845100002',
@@ -80,6 +86,7 @@ const TEST_STORES = [
   },
   {
     storeId: 'test_store_veggies',
+    ownerUidFallback: 'test_vendor_3',
     ownerEmail: 'store3.test@hylodirect.in',
     ownerName: 'Fakkirappa Farms',
     ownerPhone: '9845100003',
@@ -99,6 +106,7 @@ const TEST_STORES = [
   },
   {
     storeId: 'test_store_bakery',
+    ownerUidFallback: 'test_vendor_4',
     ownerEmail: 'store4.test@hylodirect.in',
     ownerName: 'Ameer Bakery',
     ownerPhone: '9845100004',
@@ -118,6 +126,7 @@ const TEST_STORES = [
   },
   {
     storeId: 'test_store_household',
+    ownerUidFallback: 'test_vendor_5',
     ownerEmail: 'store5.test@hylodirect.in',
     ownerName: 'Prakash Mart',
     ownerPhone: '9845100005',
@@ -137,40 +146,52 @@ const TEST_STORES = [
   },
 ];
 
-async function ensureAuthUser(params: {
+async function ensureAuthUserSafe(params: {
   email: string;
   password: string;
   displayName: string;
   role: 'customer' | 'vendor';
-}) {
-  let userRecord;
+  uidFallback: string;
+}): Promise<{ uid: string; authCreated: boolean }> {
   try {
-    userRecord = await adminAuth.getUserByEmail(params.email);
-  } catch {
-    userRecord = await adminAuth.createUser({
-      email: params.email,
-      password: params.password,
-      displayName: params.displayName,
-      emailVerified: true,
-    });
+    let userRecord;
+    try {
+      userRecord = await adminAuth.getUserByEmail(params.email);
+    } catch {
+      userRecord = await adminAuth.createUser({
+        email: params.email,
+        password: params.password,
+        displayName: params.displayName,
+        emailVerified: true,
+      });
+    }
+    if (userRecord.customClaims?.role !== params.role) {
+      await adminAuth.setCustomUserClaims(userRecord.uid, { role: params.role });
+    }
+    return { uid: userRecord.uid, authCreated: true };
+  } catch (err) {
+    console.warn(`[seed] Auth fallback for ${params.email}:`, err);
+    return { uid: params.uidFallback, authCreated: false };
   }
-  await adminAuth.setCustomUserClaims(userRecord.uid, { role: params.role });
-  return userRecord;
 }
 
 export async function POST(req: NextRequest) {
+  let step = 'init';
   try {
+    step = 'verify-token';
     const authHeader = req.headers.get('authorization');
     if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized: missing Bearer token.' }, { status: 401 });
     }
     const idToken = authHeader.split('Bearer ')[1];
     await adminAuth.verifyIdToken(idToken);
 
+    step = 'parse-body';
     const body = (await req.json().catch(() => ({}))) as { action?: 'seed' | 'wipe' };
     const action = body.action || 'seed';
 
     if (action === 'wipe') {
+      step = 'wipe';
       const collectionsToClean = [
         'stores',
         'store_items',
@@ -206,33 +227,35 @@ export async function POST(req: NextRequest) {
     const endIso = new Date(now.getTime() + 30 * 86400000).toISOString();
     const deadlineIso = new Date(now.getTime() + 25 * 60000).toISOString();
 
-    // 1. Create/verify all 5 Customers + 5 Store Owners in parallel (fast, avoids Vercel timeout)
-    const [customerRecords, vendorRecords] = await Promise.all([
+    step = 'ensure-auth-users';
+    const [customerAuths, vendorAuths] = await Promise.all([
       Promise.all(
         TEST_CUSTOMERS.map((c) =>
-          ensureAuthUser({
+          ensureAuthUserSafe({
             email: c.email,
             password: TEST_PASSWORD,
             displayName: c.name,
             role: 'customer',
+            uidFallback: c.uidFallback,
           })
         )
       ),
       Promise.all(
         TEST_STORES.map((s) =>
-          ensureAuthUser({
+          ensureAuthUserSafe({
             email: s.ownerEmail,
             password: TEST_PASSWORD,
             displayName: s.ownerName,
             role: 'vendor',
+            uidFallback: s.ownerUidFallback,
           })
         )
       ),
     ]);
 
+    step = 'build-firestore-batch';
     const batch = adminDb.batch();
 
-    // 2. Ensure Shiggaon city config
     batch.set(
       adminDb.collection('cities').doc('shiggaon'),
       {
@@ -248,13 +271,12 @@ export async function POST(req: NextRequest) {
       { merge: true }
     );
 
-    // 3. Seed 5 Customers in Firestore
-    customerRecords.forEach((u, idx) => {
+    customerAuths.forEach((a, idx) => {
       const c = TEST_CUSTOMERS[idx];
       batch.set(
-        adminDb.collection('users').doc(u.uid),
+        adminDb.collection('users').doc(a.uid),
         {
-          uid: u.uid,
+          uid: a.uid,
           email: c.email,
           displayName: c.name,
           name: c.name,
@@ -270,14 +292,13 @@ export async function POST(req: NextRequest) {
       );
     });
 
-    // 4. Seed 5 Store Owners + 5 Variety Stores + 15 Bilingual Items
     let totalItems = 0;
-    vendorRecords.forEach((u, idx) => {
+    vendorAuths.forEach((a, idx) => {
       const s = TEST_STORES[idx];
       batch.set(
-        adminDb.collection('users').doc(u.uid),
+        adminDb.collection('users').doc(a.uid),
         {
-          uid: u.uid,
+          uid: a.uid,
           email: s.ownerEmail,
           displayName: s.ownerName,
           name: s.ownerName,
@@ -295,7 +316,7 @@ export async function POST(req: NextRequest) {
         adminDb.collection('stores').doc(s.storeId),
         {
           id: s.storeId,
-          ownerUid: u.uid,
+          ownerUid: a.uid,
           ownerEmail: s.ownerEmail,
           ownerPhone: s.ownerPhone,
           name: s.name,
@@ -340,7 +361,6 @@ export async function POST(req: NextRequest) {
       });
     });
 
-    // 5. Seed 2 Live Promotional Offers (Customer + Store Owner)
     const customerOfferId = 'test_offer_customer_50';
     batch.set(
       adminDb.collection('promotional_offers').doc(customerOfferId),
@@ -490,20 +510,19 @@ export async function POST(req: NextRequest) {
       { merge: true }
     );
 
-    // 6. Seed 1 Sample Pending Order for store1
     const orderId = 'test_order_shiggaon_1';
     batch.set(
       adminDb.collection('orders').doc(orderId),
       {
         id: orderId,
-        customerUid: customerRecords[0].uid,
+        customerUid: customerAuths[0].uid,
         customerEmail: TEST_CUSTOMERS[0].email,
         customerName: TEST_CUSTOMERS[0].name,
         customerPhone: TEST_CUSTOMERS[0].phone,
         deliveryAddress: TEST_CUSTOMERS[0].address,
         pincode: '581205',
         storeId: TEST_STORES[0].storeId,
-        storeOwnerUid: vendorRecords[0].uid,
+        storeOwnerUid: vendorAuths[0].uid,
         storeName: TEST_STORES[0].name,
         storeUpiId: TEST_STORES[0].upiId,
         cityId: 'shiggaon',
@@ -539,6 +558,7 @@ export async function POST(req: NextRequest) {
       { merge: true }
     );
 
+    step = 'commit-firestore-batch';
     await batch.commit();
 
     return NextResponse.json({
@@ -547,9 +567,11 @@ export async function POST(req: NextRequest) {
       summary: `Seeded 5 customers (customer1..5.test@hylodirect.in), 5 stores (store1..5.test@hylodirect.in), ${totalItems} items, 2 offers & 1 order. Password: ${TEST_PASSWORD}`,
     });
   } catch (error) {
-    console.error('[seed-test-data] error:', error);
+    console.error(`[seed-test-data] failed at step=${step}:`, error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Seeding failed.' },
+      {
+        error: `[${step}] ${error instanceof Error ? error.message : String(error)}`,
+      },
       { status: 500 }
     );
   }
