@@ -10,6 +10,7 @@ import { ArrowLeft, CheckCircle2, KeyRound, Lock, Clock, Wallet } from 'lucide-r
 import { clientAuth, clientDb } from '@/lib/firebase/client';
 import { OrderRecord } from '@/types/order';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { HyloSpinner } from '@/components/common/HyloLoaders';
 
 function getLocalizedStatusLabel(status: string, isKn: boolean): string {
   switch (status) {
@@ -130,9 +131,10 @@ export default function CustomerOrdersPage() {
         </div>
 
         {loading ? (
-          <p className="text-sm text-slate-500">
-            {isKn ? '\u0CB2\u0CCB\u0CA1\u0CCD \u0C86\u0C97\u0CC1\u0CA4\u0CCD\u0CA4\u0CBF\u0CA6\u0CC6...' : 'Loading your orders...'}
-          </p>
+          <div role="status" aria-live="polite" aria-busy="true" className="flex items-center gap-2 text-sm text-slate-600">
+            <HyloSpinner size="sm" label={null} />
+            <span>{isKn ? 'ನಿಮ್ಮ ಆರ್ಡರ್‌ಗಳನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇವೆ...' : 'Finding your orders...'}</span>
+          </div>
         ) : orders.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
             {isKn

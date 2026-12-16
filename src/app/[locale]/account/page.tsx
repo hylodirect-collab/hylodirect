@@ -8,6 +8,7 @@ import { onAuthStateChanged, User } from 'firebase/auth';
 import { collection, getDocs } from 'firebase/firestore';
 import { ArrowLeft, Heart, MapPin, ReceiptText, Trash2 } from 'lucide-react';
 import { BrandButton, SectionHeading, Surface } from '@/components/common/BrandUI';
+import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { clientAuth, clientDb } from '@/lib/firebase/client';
@@ -208,7 +209,10 @@ export default function CustomerAccountPage() {
             eyebrow={isKn ? 'ವೇಗವಾದ ಚೆಕ್‌ಔಟ್' : 'Faster checkout'}
           />
           {loading ? (
-            <Surface className="animate-pulse p-5 text-sm text-slate-500">{isKn ? 'ವಿಳಾಸಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...' : 'Loading addresses...'}</Surface>
+            <Surface className="flex items-center gap-2 p-5 text-sm text-slate-600">
+              <HyloSpinner size="sm" label={null} />
+              <span>{isKn ? 'ವಿಳಾಸಗಳನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇವೆ...' : 'Finding saved addresses...'}</span>
+            </Surface>
           ) : addresses.length === 0 ? (
             <Surface className="p-5 text-sm text-slate-600">{isKn ? 'ಇನ್ನೂ ವಿಳಾಸ ಉಳಿಸಿಲ್ಲ.' : 'No saved addresses yet.'}</Surface>
           ) : (

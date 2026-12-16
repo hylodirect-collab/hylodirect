@@ -28,6 +28,7 @@ import { VendorInventoryManager } from '@/components/vendor/VendorInventoryManag
 import { VendorOrdersQueue } from '@/components/vendor/VendorOrdersQueue';
 import { VendorPlanAndReferralCard } from '@/components/vendor/VendorPlanAndReferralCard';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import { HyloButtonLoader, HyloFullPageLoader } from '@/components/common/HyloLoaders';
 
 export default function VendorDashboardPage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -235,9 +236,10 @@ export default function VendorDashboardPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">
-        {isKn ? 'ಅಂಗಡಿ ಪೋರ್ಟಲ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...' : 'Loading Store Partner Portal...'}
-      </div>
+      <HyloFullPageLoader
+        locale={locale}
+        message={isKn ? 'ನಿಮ್ಮ ಅಂಗಡಿ ಪೋರ್ಟಲ್ ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇವೆ...' : 'Preparing your store portal...'}
+      />
     );
   }
 
@@ -336,6 +338,7 @@ export default function VendorDashboardPage() {
                 <button
                   type="button"
                   disabled={togglingOpen}
+                  aria-busy={togglingOpen}
                   onClick={handleToggleStoreOpen}
                   className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-xs transition disabled:opacity-50 ${
                     store.isOpen
@@ -343,10 +346,16 @@ export default function VendorDashboardPage() {
                       : 'bg-[#10B981] hover:bg-[#10B981]/90'
                   }`}
                 >
-                  <Power className="h-4 w-4" />
-                  {store.isOpen
-                    ? isKn ? 'ಈಗ ಅಂಗಡಿ ಮುಚ್ಚಿ' : 'Close store'
-                    : isKn ? 'ಈಗ ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Open store'}
+                  {togglingOpen ? (
+                    <HyloButtonLoader label={isKn ? 'ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ...' : 'Updating...'} />
+                  ) : (
+                    <>
+                      <Power className="h-4 w-4" />
+                      {store.isOpen
+                        ? isKn ? 'ಈಗ ಅಂಗಡಿ ಮುಚ್ಚಿ' : 'Close store'
+                        : isKn ? 'ಈಗ ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Open store'}
+                    </>
+                  )}
                 </button>
               </div>
 

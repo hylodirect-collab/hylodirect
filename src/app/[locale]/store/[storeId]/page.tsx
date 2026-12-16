@@ -19,6 +19,7 @@ import { clientDb } from '@/lib/firebase/client';
 import { StoreProfile } from '@/types/catalog';
 import { LocalCartState, StoreItem } from '@/types/inventory';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 
 const CART_STORAGE_KEY = 'hylodirect_cart_v1';
@@ -141,9 +142,10 @@ export default function StorefrontPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">
-        Loading storefront...
-      </div>
+      <HyloFullPageLoader
+        locale={locale}
+        message={locale === 'kn' ? 'ಅಂಗಡಿಯ ಉತ್ಪನ್ನಗಳನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇವೆ...' : 'Finding products in this store...'}
+      />
     );
   }
 

@@ -32,6 +32,7 @@ import {
 import { CityConfig } from '@/types/admin';
 import { CityCatalogBundle } from '@/types/inventory';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
@@ -620,13 +621,19 @@ export default function CustomerMarketHomePage() {
           </div>
 
           {loading ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {[1, 2].map((n) => (
-                <div
-                  key={n}
-                  className="h-36 animate-pulse rounded-2xl border border-slate-200 bg-white p-4"
-                />
-              ))}
+            <div className="space-y-3" aria-busy="true">
+              <div role="status" aria-live="polite" className="flex items-center gap-2 text-xs font-semibold text-[#1E3A8A]">
+                <HyloSpinner size="sm" label={null} />
+                <span>{isKn ? 'ನಿಮ್ಮ ಹತ್ತಿರದ ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇವೆ...' : 'Finding nearby stores...'}</span>
+              </div>
+              <div aria-hidden="true" className="grid gap-3 sm:grid-cols-2">
+                {[1, 2].map((n) => (
+                  <div
+                    key={n}
+                    className="hd-skeleton h-36 rounded-2xl border border-slate-200 bg-white p-4"
+                  />
+                ))}
+              </div>
             </div>
           ) : filteredStores.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">

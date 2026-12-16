@@ -16,6 +16,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { HyloButtonLoader, HyloFullPageLoader } from '@/components/common/HyloLoaders';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { clientAuth, clientDb } from '@/lib/firebase/client';
 import type { StoreProfile } from '@/types/catalog';
@@ -267,7 +268,12 @@ export default function ProductPage() {
   };
 
   if (loading) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-slate-600">{isKn ? 'ಉತ್ಪನ್ನ ಲೋಡ್ ಆಗುತ್ತಿದೆ...' : 'Loading product...'}</div>;
+    return (
+      <HyloFullPageLoader
+        locale={locale}
+        message={isKn ? 'ನಿಮ್ಮ ಉತ್ಪನ್ನವನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇವೆ...' : 'Finding your product...'}
+      />
+    );
   }
 
   if (!store || !item) {
@@ -460,8 +466,15 @@ export default function ProductPage() {
                 placeholder={isKn ? 'ಈ ಉತ್ಪನ್ನದ ಬಗ್ಗೆ ನಿಮ್ಮ ಅನುಭವ...' : 'What did you think of this product?'}
                 className="hd-field min-h-24 w-full resize-y p-3 text-sm"
               />
-              <button type="submit" disabled={reviewLoading} className="min-h-11 rounded-xl bg-[#1E3A8A] px-4 text-sm font-bold text-white disabled:opacity-50">
-                {reviewLoading ? isKn ? 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Submitting...' : isKn ? 'ವಿಮರ್ಶೆ ಕಳುಹಿಸಿ' : 'Submit review'}
+              <button
+                type="submit"
+                disabled={reviewLoading}
+                aria-busy={reviewLoading}
+                className="min-h-11 rounded-xl bg-[#1E3A8A] px-4 text-sm font-bold text-white disabled:opacity-50"
+              >
+                {reviewLoading
+                  ? <HyloButtonLoader label={isKn ? 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Submitting...'} />
+                  : isKn ? 'ವಿಮರ್ಶೆ ಕಳುಹಿಸಿ' : 'Submit review'}
               </button>
             </form>
           )}

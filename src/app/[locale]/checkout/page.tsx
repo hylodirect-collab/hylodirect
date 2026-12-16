@@ -21,6 +21,7 @@ import { LocalCartState } from '@/types/inventory';
 import { FulfillmentMode } from '@/types/order';
 import type { SavedAddress } from '@/types/customer';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import { CouponApplyBox } from '@/components/offers/CouponApplyBox';
 import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 
@@ -713,12 +714,11 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={submitting}
+              aria-busy={submitting}
               className="mt-3 w-full rounded-xl bg-[#1E3A8A] px-4 py-3 text-xs font-extrabold text-[#F59E0B] shadow-2xs transition hover:bg-[#1E3A8A]/95 disabled:opacity-50"
             >
               {submitting
-                ? isKn
-                  ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...'
-                  : 'Placing Order...'
+                ? <HyloButtonLoader label={isKn ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Placing Order...'} />
                 : !user
                 ? isKn
                   ? 'ಸೈನ್ ಇನ್ ಮಾಡಿ ಆರ್ಡರ್ ಕಳುಹಿಸಿ'

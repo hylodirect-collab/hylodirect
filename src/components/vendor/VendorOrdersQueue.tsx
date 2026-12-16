@@ -15,6 +15,7 @@ import {
   Phone,
 } from 'lucide-react';
 import { StatusPill } from '@/components/common/BrandUI';
+import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { clientAuth, clientDb } from '@/lib/firebase/client';
 import { StoreProfile } from '@/types/catalog';
 import { OrderRecord } from '@/types/order';
@@ -258,7 +259,10 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
       )}
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading orders...</p>
+        <div role="status" aria-live="polite" aria-busy="true" className="flex items-center gap-2 text-sm text-slate-600">
+          <HyloSpinner size="sm" label={null} />
+          <span>{isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇವೆ...' : 'Finding your orders...'}</span>
+        </div>
       ) : visibleOrders.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
           {orderFilter === 'active'
@@ -276,6 +280,12 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
                 key={ord.id}
                 className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"
               >
+                {busy && (
+                  <div role="status" aria-live="polite" className="flex items-center gap-2 text-xs font-semibold text-[#1E3A8A]">
+                    <HyloSpinner size="sm" label={null} />
+                    <span>{isKn ? 'ಆರ್ಡರ್ ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ...' : 'Updating order...'}</span>
+                  </div>
+                )}
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="text-sm font-bold text-slate-900">
