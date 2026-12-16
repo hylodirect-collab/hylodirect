@@ -47,6 +47,8 @@ export interface OrderRecord {
   itemsSubtotal: number;
   deliveryFee: number;
   deliveryFeeOwner: 'STORE' | 'PLATFORM' | 'NONE';
+  couponCode?: string | null;
+  discountAmount?: number;
   grandTotal: number;
   status: OrderStatus;
   paymentStatus: PaymentStatus;

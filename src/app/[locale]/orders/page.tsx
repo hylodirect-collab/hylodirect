@@ -137,6 +137,11 @@ export default function CustomerOrdersPage() {
                     <span className="rounded-full bg-[#1E3A8A]/10 px-3 py-1 text-xs font-bold text-[#1E3A8A]">
                       {getLocalizedStatusLabel(ord.status, isKn)}
                     </span>
+                    {ord.couponCode && (
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-[#10B981]">
+                        {ord.couponCode} (-INR {ord.discountAmount || 0})
+                      </span>
+                    )}
                     <span className="text-sm font-extrabold text-slate-900">INR {ord.grandTotal}</span>
                   </div>
                 </div>
