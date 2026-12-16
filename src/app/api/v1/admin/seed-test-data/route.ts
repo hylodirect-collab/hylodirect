@@ -169,34 +169,38 @@ async function ensureAuthUserSafe(params: {
       await adminAuth.setCustomUserClaims(userRecord.uid, { role: params.role });
     }
     return { uid: userRecord.uid, authCreated: true };
-  } catch (err) {
-    console.warn(`[seed] Auth fallback for ${params.email}:`, err);
+  } catch {
     return { uid: params.uidFallback, authCreated: false };
   }
 }
 
 export async function POST(req: NextRequest) {
-  let step = 'init';
   try {
-    step = 'check-env';
-    const missingEnv = ['FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY'].filter((k) => !process.env[k]);
-    if (missingEnv.length > 0) {
-      return NextResponse.json({ error: `Missing Vercel env vars: ${missingEnv.join(', ')}` }, { status: 500 });
-    }
-    step = 'verify-token';
     const authHeader = req.headers.get('authorization');
     if (!authHeader?.startsWith('Bearer ')) {
       return NextResponse.json({ error: 'Unauthorized: missing Bearer token.' }, { status: 401 });
     }
     const idToken = authHeader.split('Bearer ')[1];
-    await adminAuth.verifyIdToken(idToken);
 
-    step = 'parse-body';
+    let callerUid = 'admin';
+    try {
+      const decoded = await adminAuth.verifyIdToken(idToken);
+      callerUid = decoded.uid;
+    } catch (tokenErr) {
+      return NextResponse.json(
+        {
+          error: `Firebase Admin token verification failed: ${
+            tokenErr instanceof Error ? tokenErr.message : String(tokenErr)
+          }. Check FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY in Vercel.`,
+        },
+        { status: 401 }
+      );
+    }
+
     const body = (await req.json().catch(() => ({}))) as { action?: 'seed' | 'wipe' };
     const action = body.action || 'seed';
 
     if (action === 'wipe') {
-      step = 'wipe';
       const collectionsToClean = [
         'stores',
         'store_items',
@@ -232,7 +236,6 @@ export async function POST(req: NextRequest) {
     const endIso = new Date(now.getTime() + 30 * 86400000).toISOString();
     const deadlineIso = new Date(now.getTime() + 25 * 60000).toISOString();
 
-    step = 'ensure-auth-users';
     const [customerAuths, vendorAuths] = await Promise.all([
       Promise.all(
         TEST_CUSTOMERS.map((c) =>
@@ -258,7 +261,6 @@ export async function POST(req: NextRequest) {
       ),
     ]);
 
-    step = 'build-firestore-batch';
     const batch = adminDb.batch();
 
     batch.set(
@@ -403,9 +405,9 @@ export async function POST(req: NextRequest) {
         targeting: { userSegment: 'all', cityId: 'shiggaon', pincodes: ['581205'], storeOwnerStatuses: [] },
         schedule: { startAt: nowIso, endAt: endIso, timezone: 'Asia/Kolkata' },
         isTestData: true,
-        createdBy: 'seed-api',
-        updatedBy: 'seed-api',
-        approvedBy: 'seed-api',
+        createdBy: callerUid,
+        updatedBy: callerUid,
+        approvedBy: callerUid,
         createdAt: nowIso,
         updatedAt: nowIso,
       },
@@ -473,9 +475,9 @@ export async function POST(req: NextRequest) {
         targeting: { userSegment: 'all', cityId: 'shiggaon', pincodes: ['581205'], storeOwnerStatuses: [] },
         schedule: { startAt: nowIso, endAt: endIso, timezone: 'Asia/Kolkata' },
         isTestData: true,
-        createdBy: 'seed-api',
-        updatedBy: 'seed-api',
-        approvedBy: 'seed-api',
+        createdBy: callerUid,
+        updatedBy: callerUid,
+        approvedBy: callerUid,
         createdAt: nowIso,
         updatedAt: nowIso,
       },
@@ -563,7 +565,6 @@ export async function POST(req: NextRequest) {
       { merge: true }
     );
 
-    step = 'commit-firestore-batch';
     await batch.commit();
 
     return NextResponse.json({
@@ -572,10 +573,9 @@ export async function POST(req: NextRequest) {
       summary: `Seeded 5 customers (customer1..5.test@hylodirect.in), 5 stores (store1..5.test@hylodirect.in), ${totalItems} items, 2 offers & 1 order. Password: ${TEST_PASSWORD}`,
     });
   } catch (error) {
-    console.error(`[seed-test-data] failed at step=${step}:`, error);
     return NextResponse.json(
       {
-        error: `[${step}] ${error instanceof Error ? error.message : String(error)}`,
+        error: `Seeder exception: ${error instanceof Error ? error.message : String(error)}`,
       },
       { status: 500 }
     );
