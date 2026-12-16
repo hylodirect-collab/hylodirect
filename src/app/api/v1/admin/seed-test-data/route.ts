@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getApps, initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -256,6 +257,7 @@ export async function POST(req: NextRequest) {
           await b.commit();
         }
       }
+      revalidatePath('/api/v1/catalog/shiggaon');
       console.info('[seed-test-data] wipe completed', {
         deletedCount,
         durationMs: Date.now() - startedAt,
@@ -643,6 +645,7 @@ export async function POST(req: NextRequest) {
       itemCount,
     });
     await batch.commit();
+    revalidatePath('/api/v1/catalog/shiggaon');
     console.info('[seed-test-data] seed completed', {
       writeCount,
       itemCount,
