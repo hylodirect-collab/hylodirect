@@ -178,6 +178,11 @@ async function ensureAuthUserSafe(params: {
 export async function POST(req: NextRequest) {
   let step = 'init';
   try {
+    step = 'check-env';
+    const missingEnv = ['FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY'].filter((k) => !process.env[k]);
+    if (missingEnv.length > 0) {
+      return NextResponse.json({ error: `Missing Vercel env vars: ${missingEnv.join(', ')}` }, { status: 500 });
+    }
     step = 'verify-token';
     const authHeader = req.headers.get('authorization');
     if (!authHeader?.startsWith('Bearer ')) {
