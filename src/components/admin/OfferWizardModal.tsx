@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -28,7 +29,10 @@ interface OfferWizardModalProps {
   subRole: AdminSubRole;
   existingOffer?: PromotionalOffer | null;
   onClose: () => void;
-  onSave: (offer: Omit<PromotionalOffer, 'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'>, targetStatus: OfferStatus) => Promise<void>;
+  onSave: (
+    offer: Omit<PromotionalOffer, 'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'>,
+    targetStatus: OfferStatus
+  ) => Promise<void>;
 }
 
 const STEPS = [
@@ -92,6 +96,7 @@ export function OfferWizardModal({
   const [step, setStep] = useState<number>(1);
   const [previewLocale, setPreviewLocale] = useState<'en' | 'kn'>('en');
   const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Step 1: Audience & Placement
   const defaultAudience: OfferAudience =
@@ -189,11 +194,11 @@ export function OfferWizardModal({
 
   const warnings = useMemo(() => {
     const list: string[] = [];
-    if (!campaignName.trim()) list.push('Campaign name is required.');
-    if (!titleEn.trim()) list.push('English card title is required.');
-    if (!altText.trim()) list.push('Alt text is mandatory for accessibility.');
-    if (placements.length === 0) list.push('Select at least one placement.');
-    if (Date.parse(endAt) <= Date.parse(startAt)) list.push('End date must be after start date.');
+    if (!campaignName.trim()) list.push('Campaign name is required (Step 2).');
+    if (!titleEn.trim()) list.push('English card title is required (Step 2).');
+    if (!altText.trim()) list.push('Alt text is mandatory (Step 3).');
+    if (placements.length === 0) list.push('Select at least one placement (Step 1).');
+    if (Date.parse(endAt) <= Date.parse(startAt)) list.push('End date must be after start date (Step 5).');
     return list;
   }, [campaignName, titleEn, altText, placements, startAt, endAt]);
 
@@ -217,11 +222,14 @@ export function OfferWizardModal({
       offerType,
       themeColor,
       copy: {
-        title: { en: titleEn.trim(), kn: titleKn.trim() || undefined },
-        subtitle: { en: subtitleEn.trim(), kn: subtitleKn.trim() || undefined },
-        badge: { en: badgeEn.trim(), kn: badgeKn.trim() || undefined },
-        ctaLabel: { en: ctaLabelEn.trim() || 'Explore', kn: ctaLabelKn.trim() || undefined },
-        terms: termsEn.trim() ? { en: termsEn.trim() } : undefined,
+        title: { en: titleEn.trim(), ...(titleKn.trim() ? { kn: titleKn.trim() } : {}) },
+        subtitle: { en: subtitleEn.trim(), ...(subtitleKn.trim() ? { kn: subtitleKn.trim() } : {}) },
+        badge: { en: badgeEn.trim(), ...(badgeKn.trim() ? { kn: badgeKn.trim() } : {}) },
+        ctaLabel: {
+          en: ctaLabelEn.trim() || 'Explore',
+          ...(ctaLabelKn.trim() ? { kn: ctaLabelKn.trim() } : {}),
+        },
+        ...(termsEn.trim() ? { terms: { en: termsEn.trim() } } : {}),
       },
       cta: {
         destinationType: ctaDestinationType,
@@ -234,11 +242,11 @@ export function OfferWizardModal({
         aspectRatio,
       },
       coupon: {
-        code: couponCode.trim().toUpperCase() || undefined,
+        ...(couponCode.trim() ? { code: couponCode.trim().toUpperCase() } : {}),
         discountType,
         discountValue: Math.max(0, Number(discountValue) || 0),
         minOrderValue: Math.max(0, Number(minOrderValue) || 0),
-        maxRedemptions: Math.max(0, Number(maxRedemptions) || 0) || undefined,
+        ...(Number(maxRedemptions) > 0 ? { maxRedemptions: Number(maxRedemptions) } : {}),
         redemptionCount: existingOffer?.coupon?.redemptionCount ?? 0,
         perUserLimit: Math.max(1, Number(perUserLimit) || 1),
         newUserOnly,
@@ -248,19 +256,25 @@ export function OfferWizardModal({
         cityId: 'shiggaon',
         pincodes: pincodes.length > 0 ? pincodes : ['581205'],
         storeOwnerStatuses: soStatuses,
-        dailyImpressionCap: Math.max(0, Number(dailyImpressionCap) || 0) || undefined,
+        ...(Number(dailyImpressionCap) > 0
+          ? { dailyImpressionCap: Number(dailyImpressionCap) }
+          : {}),
       },
       schedule: {
         startAt: new Date(startAt).toISOString(),
         endAt: new Date(endAt).toISOString(),
         timezone: 'Asia/Kolkata',
       },
-      approvedBy: existingOffer?.approvedBy,
+      ...(existingOffer?.approvedBy ? { approvedBy: existingOffer.approvedBy } : {}),
     };
   };
 
   const handleSubmit = async (targetStatus: OfferStatus) => {
-    if (warnings.length > 0 && targetStatus !== 'draft') return;
+    setSubmitError(null);
+    if (warnings.length > 0 && targetStatus !== 'draft') {
+      setSubmitError(warnings[0]);
+      return;
+    }
     setSaving(true);
     try {
       const payload = buildPayload();
@@ -271,6 +285,10 @@ export function OfferWizardModal({
           ? 'scheduled'
           : targetStatus;
       await onSave(payload, resolvedStatus);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to save offer. Check Firestore rules.';
+      console.error('[OfferWizardModal] save failed:', err);
+      setSubmitError(msg);
     } finally {
       setSaving(false);
     }
@@ -358,6 +376,13 @@ export function OfferWizardModal({
 
         {/* Scrollable Body */}
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
+          {submitError && (
+            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+              <span>{submitError}</span>
+            </div>
+          )}
+
           {/* Live Mobile Carousel Preview */}
           <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
             <div className="mb-2 flex items-center justify-between">
@@ -452,7 +477,7 @@ export function OfferWizardModal({
             </div>
           </div>
 
-          {/* STEP 1: Audience & Placement */}
+          {/* STEP 1 */}
           {step === 1 && (
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
               <h3 className="text-sm font-bold text-slate-900">1. Audience &amp; Placement</h3>
@@ -515,14 +540,11 @@ export function OfferWizardModal({
                     </label>
                   ))}
                 </div>
-                <p className="mt-2 text-[11px] text-emerald-700">
-                  Guest rule active: Customer offers load without login on the landing carousel.
-                </p>
               </div>
             </div>
           )}
 
-          {/* STEP 2: Bilingual Offer Details */}
+          {/* STEP 2 */}
           {step === 2 && (
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
               <h3 className="text-sm font-bold text-slate-900">2. Bilingual Offer Details</h3>
@@ -747,7 +769,7 @@ export function OfferWizardModal({
             </div>
           )}
 
-          {/* STEP 3: Creative */}
+          {/* STEP 3 */}
           {step === 3 && (
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
               <h3 className="text-sm font-bold text-slate-900">3. Creative &amp; Media</h3>
@@ -809,7 +831,7 @@ export function OfferWizardModal({
             </div>
           )}
 
-          {/* STEP 4: Targeting & Eligibility */}
+          {/* STEP 4 */}
           {step === 4 && (
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
               <h3 className="text-sm font-bold text-slate-900">4. Targeting &amp; Eligibility</h3>
@@ -935,7 +957,7 @@ export function OfferWizardModal({
             </div>
           )}
 
-          {/* STEP 5: Schedule & Priority */}
+          {/* STEP 5 */}
           {step === 5 && (
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
               <h3 className="text-sm font-bold text-slate-900">
@@ -1005,7 +1027,7 @@ export function OfferWizardModal({
             </div>
           )}
 
-          {/* STEP 6: Review & Publish */}
+          {/* STEP 6 */}
           {step === 6 && (
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
               <h3 className="text-sm font-bold text-slate-900">6. Review &amp; Publish</h3>
@@ -1067,7 +1089,7 @@ export function OfferWizardModal({
               onClick={() => handleSubmit('draft')}
               className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
-              Save Draft
+              {saving ? 'Saving...' : 'Save Draft'}
             </button>
           )}
 
@@ -1090,7 +1112,7 @@ export function OfferWizardModal({
                   className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-40"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  Submit
+                  {saving ? 'Saving...' : 'Submit'}
                 </button>
               )}
               {perms.canApproveAndPublish && (

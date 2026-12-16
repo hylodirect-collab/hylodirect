@@ -1,6 +1,7 @@
 import { addDoc, collection } from 'firebase/firestore';
 import { clientDb } from '@/lib/firebase/client';
 import type { AdminSubRole, AuditAction, OfferAuditLog } from '@/types/promotional-offers';
+import { stripUndefined } from './clean-firestore';
 
 export async function recordOfferAudit(params: {
   offerId: string;
@@ -12,7 +13,7 @@ export async function recordOfferAudit(params: {
   before?: Record<string, unknown> | null;
   after?: Record<string, unknown> | null;
 }): Promise<void> {
-  const entry: Omit<OfferAuditLog, 'id'> = {
+  const entry: Omit<OfferAuditLog, 'id'> = stripUndefined({
     offerId: params.offerId,
     campaignName: params.campaignName,
     action: params.action,
@@ -22,7 +23,7 @@ export async function recordOfferAudit(params: {
     before: params.before ?? null,
     after: params.after ?? null,
     timestamp: new Date().toISOString(),
-  };
+  });
 
   await addDoc(collection(clientDb, 'promotional_offer_audit_logs'), entry);
 }

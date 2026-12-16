@@ -10,6 +10,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import {
+  AlertTriangle,
   Archive,
   BarChart3,
   Calendar,
@@ -41,6 +42,7 @@ import {
 } from '@/lib/auth/promo-rbac';
 import { recordOfferAudit } from '@/lib/offers/audit';
 import { syncPublicOfferProjection } from '@/lib/offers/public-sync';
+import { stripUndefined } from '@/lib/offers/clean-firestore';
 import { OfferWizardModal } from './OfferWizardModal';
 
 type PromoSubTab = 'customer' | 'store_owner' | 'shared' | 'calendar' | 'analytics' | 'audit';
@@ -67,13 +69,12 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
   const [auditLogs, setAuditLogs] = useState<OfferAuditLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Filters & selection
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<OfferStatus | 'all'>('all');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  // Wizard state
   const [wizardOpen, setWizardOpen] = useState(false);
   const [editingOffer, setEditingOffer] = useState<PromotionalOffer | null>(null);
 
@@ -135,7 +136,6 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
     loadAll();
   }, [loadAll]);
 
-  // Aggregate stats per offerId
   const statsByOffer = useMemo(() => {
     const map: Record<string, { impressions: number; clicks: number; redemptions: number }> = {};
     for (const s of stats) {
@@ -186,11 +186,12 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
     payload: Omit<PromotionalOffer, 'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'>,
     targetStatus: OfferStatus
   ) => {
+    setErrorMsg(null);
     const now = new Date().toISOString();
     const actor = actorInfo();
 
     if (editingOffer) {
-      const updated: PromotionalOffer = {
+      const updated: PromotionalOffer = stripUndefined({
         ...payload,
         id: editingOffer.id,
         status: targetStatus,
@@ -198,14 +199,17 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
         createdAt: editingOffer.createdAt,
         updatedBy: actor.actorEmail,
         updatedAt: now,
-        approvedBy:
-          targetStatus === 'live' || targetStatus === 'scheduled'
-            ? actor.actorEmail
-            : editingOffer.approvedBy,
-      };
+        ...(targetStatus === 'live' || targetStatus === 'scheduled'
+          ? { approvedBy: actor.actorEmail }
+          : editingOffer.approvedBy
+          ? { approvedBy: editingOffer.approvedBy }
+          : {}),
+      });
       const { id: _omit, ...docBody } = updated;
-      await updateDoc(doc(clientDb, 'promotional_offers', editingOffer.id), docBody);
-      await syncPublicOfferProjection(updated);
+      await updateDoc(doc(clientDb, 'promotional_offers', editingOffer.id), stripUndefined(docBody));
+      await syncPublicOfferProjection(updated).catch((e) =>
+        console.warn('[public-sync] warning:', e)
+      );
       await recordOfferAudit({
         offerId: editingOffer.id,
         campaignName: updated.campaignName,
@@ -218,22 +222,25 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
         ...actor,
         before: { status: editingOffer.status, title: editingOffer.copy?.title?.en },
         after: { status: updated.status, title: updated.copy?.title?.en },
-      });
+      }).catch((e) => console.warn('[audit] warning:', e));
       setToast(`Updated "${updated.campaignName}" (${updated.status}).`);
     } else {
-      const newDocBody = {
+      const newDocBody = stripUndefined({
         ...payload,
         status: targetStatus,
         createdBy: actor.actorEmail,
         updatedBy: actor.actorEmail,
-        approvedBy:
-          targetStatus === 'live' || targetStatus === 'scheduled' ? actor.actorEmail : undefined,
+        ...(targetStatus === 'live' || targetStatus === 'scheduled'
+          ? { approvedBy: actor.actorEmail }
+          : {}),
         createdAt: now,
         updatedAt: now,
-      };
+      });
       const createdRef = await addDoc(collection(clientDb, 'promotional_offers'), newDocBody);
       const createdOffer: PromotionalOffer = { ...newDocBody, id: createdRef.id };
-      await syncPublicOfferProjection(createdOffer);
+      await syncPublicOfferProjection(createdOffer).catch((e) =>
+        console.warn('[public-sync] warning:', e)
+      );
       await recordOfferAudit({
         offerId: createdRef.id,
         campaignName: createdOffer.campaignName,
@@ -244,7 +251,7 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
         ...actor,
         before: null,
         after: { status: createdOffer.status, title: createdOffer.copy?.title?.en },
-      });
+      }).catch((e) => console.warn('[audit] warning:', e));
       setToast(`Created "${createdOffer.campaignName}" (${createdOffer.status}).`);
     }
 
@@ -259,62 +266,77 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
     nextStatus: OfferStatus,
     auditAction: 'submit_for_approval' | 'approve_and_publish' | 'pause' | 'resume' | 'archive'
   ) => {
-    const now = new Date().toISOString();
-    const actor = actorInfo();
-    const updated: PromotionalOffer = {
-      ...offer,
-      status: nextStatus,
-      updatedBy: actor.actorEmail,
-      updatedAt: now,
-      approvedBy: auditAction === 'approve_and_publish' ? actor.actorEmail : offer.approvedBy,
-    };
-    await updateDoc(doc(clientDb, 'promotional_offers', offer.id), {
-      status: nextStatus,
-      updatedBy: actor.actorEmail,
-      updatedAt: now,
-      ...(auditAction === 'approve_and_publish' ? { approvedBy: actor.actorEmail } : {}),
-    });
-    await syncPublicOfferProjection(updated);
-    await recordOfferAudit({
-      offerId: offer.id,
-      campaignName: offer.campaignName,
-      action: auditAction,
-      ...actor,
-      before: { status: offer.status },
-      after: { status: nextStatus },
-    });
-    setToast(`"${offer.campaignName}" is now ${nextStatus.replace('_', ' ')}.`);
-    await loadAll();
-    onDataChanged?.();
+    setErrorMsg(null);
+    try {
+      const now = new Date().toISOString();
+      const actor = actorInfo();
+      const updated: PromotionalOffer = stripUndefined({
+        ...offer,
+        status: nextStatus,
+        updatedBy: actor.actorEmail,
+        updatedAt: now,
+        ...(auditAction === 'approve_and_publish' ? { approvedBy: actor.actorEmail } : {}),
+      });
+      await updateDoc(
+        doc(clientDb, 'promotional_offers', offer.id),
+        stripUndefined({
+          status: nextStatus,
+          updatedBy: actor.actorEmail,
+          updatedAt: now,
+          ...(auditAction === 'approve_and_publish' ? { approvedBy: actor.actorEmail } : {}),
+        })
+      );
+      await syncPublicOfferProjection(updated).catch((e) =>
+        console.warn('[public-sync] warning:', e)
+      );
+      await recordOfferAudit({
+        offerId: offer.id,
+        campaignName: offer.campaignName,
+        action: auditAction,
+        ...actor,
+        before: { status: offer.status },
+        after: { status: nextStatus },
+      }).catch((e) => console.warn('[audit] warning:', e));
+      setToast(`"${offer.campaignName}" is now ${nextStatus.replace('_', ' ')}.`);
+      await loadAll();
+      onDataChanged?.();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Action failed. Check Firestore rules.';
+      setErrorMsg(msg);
+    }
   };
 
   const handleDuplicate = async (offer: PromotionalOffer) => {
-    const now = new Date().toISOString();
-    const actor = actorInfo();
-    const { id: _id, ...rest } = offer;
-    const copyBody = {
-      ...rest,
-      campaignName: `${offer.campaignName} (Copy)`,
-      status: 'draft' as OfferStatus,
-      coupon: { ...offer.coupon, redemptionCount: 0 },
-      createdBy: actor.actorEmail,
-      updatedBy: actor.actorEmail,
-      approvedBy: undefined,
-      createdAt: now,
-      updatedAt: now,
-    };
-    const ref = await addDoc(collection(clientDb, 'promotional_offers'), copyBody);
-    await recordOfferAudit({
-      offerId: ref.id,
-      campaignName: copyBody.campaignName,
-      action: 'duplicate',
-      ...actor,
-      before: { sourceOfferId: offer.id },
-      after: { status: 'draft' },
-    });
-    setToast(`Duplicated "${offer.campaignName}" as Draft.`);
-    await loadAll();
-    onDataChanged?.();
+    setErrorMsg(null);
+    try {
+      const now = new Date().toISOString();
+      const actor = actorInfo();
+      const { id: _id, approvedBy: _app, ...rest } = offer;
+      const copyBody = stripUndefined({
+        ...rest,
+        campaignName: `${offer.campaignName} (Copy)`,
+        status: 'draft' as OfferStatus,
+        coupon: { ...offer.coupon, redemptionCount: 0 },
+        createdBy: actor.actorEmail,
+        updatedBy: actor.actorEmail,
+        createdAt: now,
+        updatedAt: now,
+      });
+      const ref = await addDoc(collection(clientDb, 'promotional_offers'), copyBody);
+      await recordOfferAudit({
+        offerId: ref.id,
+        campaignName: copyBody.campaignName,
+        action: 'duplicate',
+        ...actor,
+        before: { sourceOfferId: offer.id },
+        after: { status: 'draft' },
+      }).catch(() => undefined);
+      setToast(`Duplicated "${offer.campaignName}" as Draft.`);
+      await loadAll();
+      onDataChanged?.();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Duplicate failed.');
+    }
   };
 
   const handleBulkAction = async (action: 'pause' | 'resume' | 'archive') => {
@@ -383,6 +405,13 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
         </div>
       )}
 
+      {errorMsg && (
+        <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
       {/* Top Role Badge + Create Offer CTA */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A]">
@@ -441,7 +470,7 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
         ))}
       </div>
 
-      {/* OFFER LIST VIEWS (Customer / Store Owner / Shared) */}
+      {/* OFFER LIST VIEWS */}
       {(subTab === 'customer' || subTab === 'store_owner' || subTab === 'shared') && (
         <>
           <div className="space-y-2">
@@ -474,9 +503,7 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
 
             {selectedIds.length > 0 && perms.canPauseOrResume && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs">
-                <span className="font-bold text-[#1E3A8A]">
-                  {selectedIds.length} selected
-                </span>
+                <span className="font-bold text-[#1E3A8A]">{selectedIds.length} selected</span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -595,7 +622,6 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
                       </div>
                     )}
 
-                    {/* RBAC-Gated Action Row */}
                     <div className="mt-3 flex flex-wrap items-center gap-1.5">
                       {offer.status === 'pending_approval' && perms.canApproveAndPublish && (
                         <button
