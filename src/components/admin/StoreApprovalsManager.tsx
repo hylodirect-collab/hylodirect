@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, doc, getDocs, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDocs, updateDoc } from 'firebase/firestore';
 import {
   CheckCircle2,
   ShieldAlert,
@@ -11,6 +11,7 @@ import {
   Truck,
   MapPin,
   Phone,
+  Trash2,
 } from 'lucide-react';
 import { clientDb } from '@/lib/firebase/client';
 
@@ -40,6 +41,7 @@ export function StoreApprovalsManager({ onDataChanged }: Props) {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved'>('all');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [deletingStoreId, setDeletingStoreId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const loadStores = async () => {
@@ -91,6 +93,20 @@ export function StoreApprovalsManager({ onDataChanged }: Props) {
           ? `Activated "${store.name?.en || store.id}".`
           : `Paused "${store.name?.en || store.id}" from receiving new orders.`
       );
+      await loadStores();
+      onDataChanged?.();
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleConfirmDeleteStore = async (store: StoreRecord) => {
+    setUpdatingId(store.id);
+    setToast(null);
+    try {
+      await deleteDoc(doc(clientDb, 'stores', store.id));
+      setDeletingStoreId(null);
+      setToast(`Deleted store "${store.name?.en || store.id}".`);
       await loadStores();
       onDataChanged?.();
     } finally {
@@ -166,6 +182,8 @@ export function StoreApprovalsManager({ onDataChanged }: Props) {
           {filteredStores.map((store) => {
             const isActive = store.isActive !== false;
             const isApproved = Boolean(store.isApproved);
+            const isDeleting = deletingStoreId === store.id;
+            const hasDues = Number(store.duesAmount || 0) > 0;
 
             return (
               <div
@@ -237,7 +255,7 @@ export function StoreApprovalsManager({ onDataChanged }: Props) {
                   </div>
                 </div>
 
-                {/* Highlighted Store Action Buttons */}
+                {/* Highlighted Store Action Buttons + Guarded Delete Icon */}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {!isApproved && (
                     <button
@@ -273,7 +291,45 @@ export function StoreApprovalsManager({ onDataChanged }: Props) {
                       </>
                     )}
                   </button>
+
+                  <button
+                    type="button"
+                    disabled={updatingId === store.id}
+                    onClick={() => setDeletingStoreId(isDeleting ? null : store.id)}
+                    aria-label={`Delete store ${store.name?.en || store.id}`}
+                    title="Delete store"
+                    className="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-rose-50 p-1.5 text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
                 </div>
+
+                {isDeleting && (
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5">
+                    <p className="text-[11px] font-semibold text-rose-900">
+                      {hasDues
+                        ? `Warning: Store has INR ${store.duesAmount} in unsettled dues. Prefer Pausing unless this is a test store.`
+                        : 'Delete this store permanently? Use Pause for active stores with order history.'}
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={updatingId === store.id}
+                        onClick={() => handleConfirmDeleteStore(store)}
+                        className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                      >
+                        {updatingId === store.id ? 'Deleting...' : 'Confirm Delete'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeletingStoreId(null)}
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}

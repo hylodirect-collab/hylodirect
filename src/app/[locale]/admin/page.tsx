@@ -191,7 +191,6 @@ export default function AdminDashboardPage() {
       getDocs(collection(clientDb, 'cities')),
       getDocs(collection(clientDb, 'stores')),
       getDocs(collection(clientDb, 'users')),
-      getDocs(collection(clientDb, 'platform_settings')),
       getDocs(collection(clientDb, 'master_items')),
       getDocs(collection(clientDb, 'categories')),
       getDocs(collection(clientDb, 'subscription_plans')),
@@ -200,10 +199,9 @@ export default function AdminDashboardPage() {
     const citiesSnap = getSettledSnap(results[0]);
     const storesSnap = getSettledSnap(results[1]);
     const usersSnap = getSettledSnap(results[2]);
-    const settingsSnap = getSettledSnap(results[3]);
-    const masterSnap = getSettledSnap(results[4]);
-    const catsSnap = getSettledSnap(results[5]);
-    const plansSnap = getSettledSnap(results[6]);
+    const masterSnap = getSettledSnap(results[3]);
+    const catsSnap = getSettledSnap(results[4]);
+    const plansSnap = getSettledSnap(results[5]);
 
     const hasMaster = Boolean(masterSnap && !masterSnap.empty);
     const activeCities = citiesSnap
@@ -218,25 +216,16 @@ export default function AdminDashboardPage() {
       ? storesSnap.docs.filter((d) => !d.data().isApproved).length
       : 0;
 
-    const liveCustomers = usersSnap
+    const totalCustomers = usersSnap
       ? usersSnap.docs.filter((d) => (d.data().role || 'customer') === 'customer').length
       : 0;
     const liveVendors = usersSnap
       ? usersSnap.docs.filter((d) => d.data().role === 'vendor').length
       : 0;
+    const totalSOs = Math.max(liveVendors, storesSnap?.size ?? 0);
     const flaggedUsers = usersSnap
       ? usersSnap.docs.filter((d) => Boolean(d.data().isFlagged)).length
       : 0;
-
-    const overrideDoc = settingsSnap?.docs.find((d) => d.id === 'user_metrics')?.data();
-    const totalCustomers =
-      typeof overrideDoc?.customerCountOverride === 'number'
-        ? overrideDoc.customerCountOverride
-        : liveCustomers;
-    const totalSOs =
-      typeof overrideDoc?.soCountOverride === 'number'
-        ? overrideDoc.soCountOverride
-        : Math.max(liveVendors, storesSnap?.size ?? 0);
 
     setMetrics({
       totalCities: citiesSnap?.size ?? 0,
@@ -276,7 +265,7 @@ export default function AdminDashboardPage() {
   }> = [
     {
       id: 'cities',
-      line1: 'Towns',
+      line1: 'Towns &',
       line2: 'Seeding',
       title: 'Towns & Seeding',
       subtitle: 'Active towns & delivery rules',
@@ -293,10 +282,10 @@ export default function AdminDashboardPage() {
     },
     {
       id: 'stores',
-      line1: 'Stores',
+      line1: 'Stores &',
       line2: 'Approvals',
       title: 'Stores & Approvals',
-      subtitle: 'Store verification & pause controls',
+      subtitle: 'Store verification, pause & cleanup controls',
       pillText:
         metrics.pendingStores > 0 ? `${metrics.pendingStores} Pending` : `${metrics.totalStores}`,
       pillTone: metrics.pendingStores > 0 ? 'amber' : 'default',
@@ -386,12 +375,12 @@ export default function AdminDashboardPage() {
         {selectedWorkspace === 'growth' && <PlansAndReferralsManager />}
       </div>
 
-      {/* Fixed Bottom 6-Tile Dock Fitted to Screen Without Horizontal Scrolling */}
+      {/* Fixed Bottom Dock: 5 tiles visible per mobile viewport + smooth horizontal scroll */}
       <nav
         aria-label="Admin workspaces"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-xs"
       >
-        <div className="mx-auto grid max-w-6xl grid-cols-6 gap-0.5 px-1 py-1.5 sm:gap-2 sm:px-4">
+        <div className="mx-auto flex max-w-6xl snap-x snap-mandatory overflow-x-auto px-1.5 py-1.5 [scrollbar-width:none] sm:grid sm:grid-cols-6 sm:gap-2 sm:overflow-visible sm:px-4 [&::-webkit-scrollbar]:hidden">
           {tiles.map((tile) => {
             const isSelected = selectedWorkspace === tile.id;
             return (
@@ -399,19 +388,19 @@ export default function AdminDashboardPage() {
                 key={tile.id}
                 type="button"
                 onClick={() => setSelectedWorkspace(tile.id)}
-                className={`flex min-w-0 flex-col items-center justify-between rounded-xl px-0.5 py-1.5 text-center transition ${
+                className={`flex w-1/5 min-w-[20%] shrink-0 snap-start flex-col items-center justify-between rounded-xl px-1 py-1.5 text-center transition sm:w-auto sm:min-w-0 ${
                   isSelected
                     ? 'bg-blue-50/90 text-[#1E3A8A] ring-1 ring-[#1E3A8A]/20'
                     : 'bg-transparent text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <div className="flex h-5 items-center justify-center sm:h-6">
+                <div className="flex h-6 items-center justify-center">
                   {tile.renderIcon(isSelected)}
                 </div>
 
-                <div className="mt-1 w-full leading-[1.12]">
+                <div className="mt-1 w-full leading-[1.15]">
                   <span
-                    className={`block truncate text-[9px] font-bold sm:text-xs ${
+                    className={`block truncate text-[10px] font-bold sm:text-xs ${
                       isSelected ? 'text-[#1E3A8A]' : 'text-slate-800'
                     }`}
                   >
@@ -419,7 +408,7 @@ export default function AdminDashboardPage() {
                   </span>
                   {tile.line2 ? (
                     <span
-                      className={`block truncate text-[9px] font-bold sm:text-xs ${
+                      className={`block truncate text-[10px] font-bold sm:text-xs ${
                         isSelected ? 'text-[#1E3A8A]' : 'text-slate-800'
                       }`}
                     >
@@ -428,7 +417,7 @@ export default function AdminDashboardPage() {
                   ) : (
                     <span
                       aria-hidden="true"
-                      className="block truncate text-[9px] font-bold text-transparent sm:text-xs"
+                      className="block truncate text-[10px] font-bold text-transparent sm:text-xs"
                     >
                       .
                     </span>
@@ -436,7 +425,7 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <span
-                  className={`mt-1 inline-block max-w-full truncate rounded-full px-1 py-0.5 text-[8.5px] font-bold tabular-nums sm:px-2 sm:text-[10px] ${
+                  className={`mt-1 inline-block max-w-full truncate rounded-full px-1.5 py-0.5 text-[9px] font-bold tabular-nums sm:px-2 sm:text-[10px] ${
                     isSelected
                       ? 'bg-[#1E3A8A] text-white'
                       : tile.pillTone === 'amber'
