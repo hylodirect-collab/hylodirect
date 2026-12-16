@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
@@ -240,6 +241,7 @@ export default function VendorDashboardPage() {
       </header>
 
       <main className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
+        <PromotionalOffersCarousel audience="store_owner" placement="store_owner_dashboard_banner" className="mb-4" />
         {toast && (
           <div className="flex items-center gap-2 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3 text-xs font-semibold text-[#10B981]">
             <CheckCircle2 className="h-4 w-4" />
