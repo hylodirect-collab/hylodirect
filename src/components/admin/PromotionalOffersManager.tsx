@@ -2,14 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  addDoc,
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  updateDoc,
-} from 'firebase/firestore';
-import {
   AlertTriangle,
   Archive,
   BarChart3,
@@ -26,7 +18,7 @@ import {
   Send,
   Tag,
 } from 'lucide-react';
-import { clientAuth, clientDb } from '@/lib/firebase/client';
+import { apiFetch } from '@/lib/api/client';
 import type {
   AdminSubRole,
   OfferAuditLog,
@@ -38,11 +30,7 @@ import {
   ADMIN_ROLE_LABELS,
   canEditAudience,
   getPromoPermissions,
-  resolveAdminSubRole,
 } from '@/lib/auth/promo-rbac';
-import { recordOfferAudit } from '@/lib/offers/audit';
-import { syncPublicOfferProjection } from '@/lib/offers/public-sync';
-import { stripUndefined } from '@/lib/offers/clean-firestore';
 import { OfferWizardModal } from './OfferWizardModal';
 
 type PromoSubTab = 'customer' | 'store_owner' | 'shared' | 'calendar' | 'analytics' | 'audit';
@@ -81,59 +69,40 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
   const perms = useMemo(() => getPromoPermissions(subRole), [subRole]);
 
   const loadAll = useCallback(async () => {
-    setLoading(true);
     try {
-      const uid = clientAuth.currentUser?.uid;
-      if (uid) {
-        const userSnap = await getDoc(doc(clientDb, 'users', uid)).catch(() => null);
-        if (userSnap?.exists()) {
-          const data = userSnap.data();
-          setSubRole(resolveAdminSubRole(data.role || 'admin', data.adminRole));
-        }
-      }
-
-      const [offersRes, statsRes, logsRes] = await Promise.allSettled([
-        getDocs(collection(clientDb, 'promotional_offers')),
-        getDocs(collection(clientDb, 'promotional_offer_stats')),
-        getDocs(collection(clientDb, 'promotional_offer_audit_logs')),
-      ]);
-
-      if (offersRes.status === 'fulfilled') {
-        const nowMs = Date.now();
-        const list = offersRes.value.docs
-          .map((d) => {
-            const raw = d.data() as Omit<PromotionalOffer, 'id'>;
-            let computedStatus = raw.status;
-            if (
-              (computedStatus === 'live' || computedStatus === 'scheduled') &&
-              raw.schedule?.endAt &&
-              Date.parse(raw.schedule.endAt) < nowMs
-            ) {
-              computedStatus = 'expired';
-            }
-            return { ...raw, id: d.id, status: computedStatus };
-          })
-          .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
-        setOffers(list);
-      }
-
-      if (statsRes.status === 'fulfilled') {
-        setStats(statsRes.value.docs.map((d) => d.data() as OfferDailyStats));
-      }
-
-      if (logsRes.status === 'fulfilled') {
-        const logs = logsRes.value.docs
-          .map((d) => ({ id: d.id, ...(d.data() as Omit<OfferAuditLog, 'id'>) }))
-          .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
-        setAuditLogs(logs);
-      }
+      const response = await apiFetch('/api/v1/admin/offers');
+      const result = (await response.json()) as {
+        error?: string;
+        subRole?: AdminSubRole;
+        offers?: PromotionalOffer[];
+        stats?: OfferDailyStats[];
+        auditLogs?: OfferAuditLog[];
+      };
+      if (!response.ok) throw new Error(result.error || 'Could not load promotional offers.');
+      setSubRole(result.subRole || 'super_admin');
+      const nowMs = Date.now();
+      const list = (result.offers || []).map((offer) => {
+        const computedStatus =
+          (offer.status === 'live' || offer.status === 'scheduled') &&
+          offer.schedule?.endAt &&
+          Date.parse(offer.schedule.endAt) < nowMs
+            ? 'expired'
+            : offer.status;
+        return { ...offer, status: computedStatus };
+      });
+      setOffers(list.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)));
+      setStats(result.stats || []);
+      setAuditLogs(result.auditLogs || []);
+      setErrorMsg(null);
+    } catch (loadError) {
+      setErrorMsg(loadError instanceof Error ? loadError.message : 'Could not load promotional offers.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadAll();
+    void Promise.resolve().then(loadAll);
   }, [loadAll]);
 
   const statsByOffer = useMemo(() => {
@@ -176,83 +145,39 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
     });
   }, [offers, subTab, statusFilter, searchQuery]);
 
-  const actorInfo = () => ({
-    actorUid: clientAuth.currentUser?.uid || 'admin',
-    actorEmail: clientAuth.currentUser?.email || 'admin@hylodirect.in',
-    actorRole: subRole,
-  });
-
   const handleSaveWizard = async (
     payload: Omit<PromotionalOffer, 'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'>,
     targetStatus: OfferStatus
   ) => {
     setErrorMsg(null);
-    const now = new Date().toISOString();
-    const actor = actorInfo();
-
-    if (editingOffer) {
-      const updated: PromotionalOffer = stripUndefined({
-        ...payload,
-        id: editingOffer.id,
-        status: targetStatus,
-        createdBy: editingOffer.createdBy,
-        createdAt: editingOffer.createdAt,
-        updatedBy: actor.actorEmail,
-        updatedAt: now,
-        ...(targetStatus === 'live' || targetStatus === 'scheduled'
-          ? { approvedBy: actor.actorEmail }
-          : editingOffer.approvedBy
-          ? { approvedBy: editingOffer.approvedBy }
-          : {}),
+    try {
+      const isPublished = targetStatus === 'live' || targetStatus === 'scheduled';
+      const action = isPublished
+        ? 'approve_and_publish'
+        : targetStatus === 'pending_approval'
+        ? 'submit_for_approval'
+        : editingOffer
+        ? 'update'
+        : 'create';
+      const response = await apiFetch('/api/v1/admin/offers', {
+        method: editingOffer ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          editingOffer
+            ? { offerId: editingOffer.id, offer: payload, targetStatus, action }
+            : { action: 'create', offer: payload, targetStatus }
+        ),
       });
-      const { id: _omit, ...docBody } = updated;
-      await updateDoc(doc(clientDb, 'promotional_offers', editingOffer.id), stripUndefined(docBody));
-      await syncPublicOfferProjection(updated).catch((e) =>
-        console.warn('[public-sync] warning:', e)
+      const result = (await response.json()) as { error?: string; offer?: PromotionalOffer };
+      if (!response.ok || !result.offer) {
+        throw new Error(result.error || 'Could not save this offer.');
+      }
+      setToast(
+        `${editingOffer ? 'Updated' : 'Created'} "${result.offer.campaignName}" (${result.offer.status}).`
       );
-      await recordOfferAudit({
-        offerId: editingOffer.id,
-        campaignName: updated.campaignName,
-        action:
-          targetStatus === 'live' || targetStatus === 'scheduled'
-            ? 'approve_and_publish'
-            : targetStatus === 'pending_approval'
-            ? 'submit_for_approval'
-            : 'update',
-        ...actor,
-        before: { status: editingOffer.status, title: editingOffer.copy?.title?.en },
-        after: { status: updated.status, title: updated.copy?.title?.en },
-      }).catch((e) => console.warn('[audit] warning:', e));
-      setToast(`Updated "${updated.campaignName}" (${updated.status}).`);
-    } else {
-      const newDocBody = stripUndefined({
-        ...payload,
-        status: targetStatus,
-        createdBy: actor.actorEmail,
-        updatedBy: actor.actorEmail,
-        ...(targetStatus === 'live' || targetStatus === 'scheduled'
-          ? { approvedBy: actor.actorEmail }
-          : {}),
-        createdAt: now,
-        updatedAt: now,
-      });
-      const createdRef = await addDoc(collection(clientDb, 'promotional_offers'), newDocBody);
-      const createdOffer: PromotionalOffer = { ...newDocBody, id: createdRef.id };
-      await syncPublicOfferProjection(createdOffer).catch((e) =>
-        console.warn('[public-sync] warning:', e)
-      );
-      await recordOfferAudit({
-        offerId: createdRef.id,
-        campaignName: createdOffer.campaignName,
-        action:
-          targetStatus === 'live' || targetStatus === 'scheduled'
-            ? 'approve_and_publish'
-            : 'create',
-        ...actor,
-        before: null,
-        after: { status: createdOffer.status, title: createdOffer.copy?.title?.en },
-      }).catch((e) => console.warn('[audit] warning:', e));
-      setToast(`Created "${createdOffer.campaignName}" (${createdOffer.status}).`);
+    } catch (saveError) {
+      setErrorMsg(saveError instanceof Error ? saveError.message : 'Could not save this offer.');
+      throw saveError;
     }
 
     setWizardOpen(false);
@@ -268,35 +193,17 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
   ) => {
     setErrorMsg(null);
     try {
-      const now = new Date().toISOString();
-      const actor = actorInfo();
-      const updated: PromotionalOffer = stripUndefined({
-        ...offer,
-        status: nextStatus,
-        updatedBy: actor.actorEmail,
-        updatedAt: now,
-        ...(auditAction === 'approve_and_publish' ? { approvedBy: actor.actorEmail } : {}),
+      const response = await apiFetch('/api/v1/admin/offers', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          offerId: offer.id,
+          targetStatus: nextStatus,
+          action: auditAction,
+        }),
       });
-      await updateDoc(
-        doc(clientDb, 'promotional_offers', offer.id),
-        stripUndefined({
-          status: nextStatus,
-          updatedBy: actor.actorEmail,
-          updatedAt: now,
-          ...(auditAction === 'approve_and_publish' ? { approvedBy: actor.actorEmail } : {}),
-        })
-      );
-      await syncPublicOfferProjection(updated).catch((e) =>
-        console.warn('[public-sync] warning:', e)
-      );
-      await recordOfferAudit({
-        offerId: offer.id,
-        campaignName: offer.campaignName,
-        action: auditAction,
-        ...actor,
-        before: { status: offer.status },
-        after: { status: nextStatus },
-      }).catch((e) => console.warn('[audit] warning:', e));
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Action failed.');
       setToast(`"${offer.campaignName}" is now ${nextStatus.replace('_', ' ')}.`);
       await loadAll();
       onDataChanged?.();
@@ -309,28 +216,13 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
   const handleDuplicate = async (offer: PromotionalOffer) => {
     setErrorMsg(null);
     try {
-      const now = new Date().toISOString();
-      const actor = actorInfo();
-      const { id: _id, approvedBy: _app, ...rest } = offer;
-      const copyBody = stripUndefined({
-        ...rest,
-        campaignName: `${offer.campaignName} (Copy)`,
-        status: 'draft' as OfferStatus,
-        coupon: { ...offer.coupon, redemptionCount: 0 },
-        createdBy: actor.actorEmail,
-        updatedBy: actor.actorEmail,
-        createdAt: now,
-        updatedAt: now,
+      const response = await apiFetch('/api/v1/admin/offers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'duplicate', sourceOfferId: offer.id }),
       });
-      const ref = await addDoc(collection(clientDb, 'promotional_offers'), copyBody);
-      await recordOfferAudit({
-        offerId: ref.id,
-        campaignName: copyBody.campaignName,
-        action: 'duplicate',
-        ...actor,
-        before: { sourceOfferId: offer.id },
-        after: { status: 'draft' },
-      }).catch(() => undefined);
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Duplicate failed.');
       setToast(`Duplicated "${offer.campaignName}" as Draft.`);
       await loadAll();
       onDataChanged?.();

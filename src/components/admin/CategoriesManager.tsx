@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, deleteDoc, doc, getDocs, setDoc } from 'firebase/firestore';
 import { Plus, Trash2, Upload, CheckCircle2 } from 'lucide-react';
-import { clientDb } from '@/lib/firebase/client';
+import { deleteAdminData, listAdminData, upsertAdminData } from '@/lib/api/admin-client';
 import { uploadImageToCloudinary } from '@/lib/cloudinary/uploadWebP';
 import { CategoryConfig } from '@/types/admin';
 
@@ -21,17 +20,18 @@ export function CategoriesManager() {
   const [error, setError] = useState<string | null>(null);
 
   const loadCategories = async () => {
-    setLoading(true);
-    const snap = await getDocs(collection(clientDb, 'categories'));
-    const list = snap.docs
-      .map((d) => ({ id: d.id, ...d.data() } as CategoryConfig))
-      .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
-    setCategories(list);
-    setLoading(false);
+    try {
+      const list = await listAdminData<CategoryConfig>('categories');
+      setCategories(list.sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99)));
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Could not load categories.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    loadCategories();
+    void Promise.resolve().then(loadCategories);
   }, []);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -65,30 +65,32 @@ export function CategoriesManager() {
     setSaving(true);
     setError(null);
     try {
-      await setDoc(
-        doc(clientDb, 'categories', id),
-        {
+      await upsertAdminData('categories', id, {
           name: { en: nameEn.trim(), kn: nameKn.trim() || nameEn.trim() },
           imageUrl: imageUrl.trim(),
           sortOrder: Number(sortOrder) || 1,
           isActive: true,
           updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      );
+        });
       setNameEn('');
       setNameKn('');
       setImageUrl('');
       setUploadStats(null);
       await loadCategories();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : 'Could not save category.');
     } finally {
       setSaving(false);
     }
   };
 
   const removeCategory = async (id: string) => {
-    await deleteDoc(doc(clientDb, 'categories', id));
-    await loadCategories();
+    try {
+      await deleteAdminData('categories', id);
+      await loadCategories();
+    } catch (removeError) {
+      setError(removeError instanceof Error ? removeError.message : 'Could not remove category.');
+    }
   };
 
   return (

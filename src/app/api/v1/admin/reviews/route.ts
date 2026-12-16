@@ -11,15 +11,29 @@ export async function GET(req: NextRequest) {
       .collection('product_reviews')
       .where('status', '==', 'pending')
       .get();
-    const reviews = snapshot.docs
-      .map((review) => ({
+    const reviews = await Promise.all(
+      snapshot.docs.map(async (review) => {
+        const storeItemId = String(review.get('storeItemId') || '');
+        const storeItem = storeItemId
+          ? await adminDb.collection('store_items').doc(storeItemId).get()
+          : null;
+        const name = storeItem?.exists ? storeItem.get('name') : null;
+        return {
         id: review.id,
-        storeItemId: String(review.get('storeItemId') || ''),
+        storeItemId,
         rating: Number(review.get('rating') || 0),
         comment: String(review.get('comment') || ''),
         createdAt: String(review.get('createdAt') || ''),
-      }))
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        productName:
+          typeof name?.en === 'string'
+            ? name.en
+            : storeItem?.exists
+              ? storeItemId
+              : 'Removed product',
+        };
+      })
+    );
+    reviews.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return NextResponse.json({ reviews });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {

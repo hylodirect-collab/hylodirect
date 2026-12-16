@@ -2,13 +2,15 @@
 
 import { useState } from 'react';
 import { CheckCircle2, Database, Loader2, Trash2 } from 'lucide-react';
-import { clientAuth } from '@/lib/firebase/client';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { apiFetch } from '@/lib/api/client';
 
 interface TestDataSeederBarProps {
   onSeeded?: () => void;
 }
 
 export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
+  const { user } = useAuthSession();
   const [busy, setBusy] = useState<'seed' | 'wipe' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -18,17 +20,14 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
     setMessage(null);
     setError(null);
     try {
-      const user = clientAuth.currentUser;
       if (!user) {
         setError('Please sign in as Admin first.');
         return;
       }
-      const token = await user.getIdToken();
-      const res = await fetch('/api/v1/admin/seed-test-data', {
+      const res = await apiFetch('/api/v1/admin/seed-test-data', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ action }),
       });

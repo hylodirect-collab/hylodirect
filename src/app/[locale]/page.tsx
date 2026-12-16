@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
-import { onAuthStateChanged, signOut, User } from 'firebase/auth';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { collection, getDocs } from 'firebase/firestore';
 import {
   ArrowRight,
@@ -23,7 +23,9 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { clientAuth, clientDb } from '@/lib/firebase/client';
+import { clientDb } from '@/lib/firebase/client';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { apiFetch } from '@/lib/api/client';
 import {
   createBilingualSearchIndex,
   fetchCityCatalogWithIndexedDB,
@@ -65,37 +67,37 @@ const SHOPPER_GUIDE_STEPS = [
 export default function CustomerMarketHomePage() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const [user, setUser] = useState<User | null>(null);
-  const [userRole, setUserRole] = useState<string>('customer');
-  const [authReady, setAuthReady] = useState(false);
+  const { user, ready: authReady, logout } = useAuthSession();
+  const userRole = user?.role || 'customer';
 
   const [cities, setCities] = useState<CityConfig[]>([]);
   const [selectedCityId, setSelectedCityId] = useState('shiggaon');
   const [bundle, setBundle] = useState<CityCatalogBundle | null>(null);
   const [loading, setLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [queryText, setQueryText] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const queryText = searchParams.get('q') || '';
+  const selectedCategory = searchParams.get('category') || 'all';
   const [guideOpen, setGuideOpen] = useState(false);
   const [recommendedCategoryIds, setRecommendedCategoryIds] = useState<string[]>([]);
   const [recommendationError, setRecommendationError] = useState<string | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    const unsub = onAuthStateChanged(clientAuth, async (u) => {
-      setUser(u);
-      if (u) {
-        const tokenRes = await u.getIdTokenResult();
-        setUserRole((tokenRes.claims.role as string) || 'customer');
-      } else {
-        setUserRole('customer');
-      }
-      setAuthReady(true);
-    });
-    return () => unsub();
-  }, []);
+  const getDiscoveryReturnPath = () => {
+    const query = searchParams.toString();
+    return `/${locale}${query ? `?${query}` : ''}`;
+  };
+
+  const updateDiscoveryParam = (key: 'q' | 'category', value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set(key, value);
+    else params.delete(key);
+    const query = params.toString();
+    router.replace(`/${locale}${query ? `?${query}` : ''}`, { scroll: false });
+  };
 
   useEffect(() => {
     getDocs(collection(clientDb, 'cities')).then((snap) => {
@@ -151,10 +153,8 @@ export default function CustomerMarketHomePage() {
       setRecommendationError(null);
       if (!user) return;
       try {
-        const token = await user.getIdToken();
-        const response = await fetch(
-          `/api/v1/customer/recommendations?cityId=${encodeURIComponent(selectedCityId)}`,
-          { headers: { Authorization: `Bearer ${token}` } }
+        const response = await apiFetch(
+          `/api/v1/customer/recommendations?cityId=${encodeURIComponent(selectedCityId)}`
         );
         const result = (await response.json()) as { categoryIds?: string[]; error?: string };
         if (!response.ok) throw new Error(result.error || 'Could not load recommendations.');
@@ -313,7 +313,7 @@ export default function CustomerMarketHomePage() {
 
                   <button
                     type="button"
-                    onClick={() => signOut(clientAuth)}
+                    onClick={() => void logout().catch(() => undefined)}
                     className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                   >
                     <LogOut className="h-3.5 w-3.5" />
@@ -339,7 +339,7 @@ export default function CustomerMarketHomePage() {
             <input
               ref={searchInputRef}
               value={queryText}
-              onChange={(e) => setQueryText(e.target.value)}
+              onChange={(e) => updateDiscoveryParam('q', e.target.value)}
               placeholder={
                 isKn
                   ? 'ದಿನಸಿ, ಅಕ್ಕಿ, ಹಾಲು, ತೊಗರಿ ಬೇಳೆ ಹುಡುಕಿ...'
@@ -350,7 +350,7 @@ export default function CustomerMarketHomePage() {
             {queryText && (
               <button
                 type="button"
-                onClick={() => setQueryText('')}
+                onClick={() => updateDiscoveryParam('q', '')}
                 aria-label="Clear search"
                 className="absolute top-2 right-2.5 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
               >
@@ -412,7 +412,7 @@ export default function CustomerMarketHomePage() {
               </h2>
               <button
                 type="button"
-                onClick={() => setQueryText('')}
+                onClick={() => updateDiscoveryParam('q', '')}
                 className="text-xs font-semibold text-slate-500 hover:underline"
               >
                 {isKn ? 'ಅಳಿಸಿ' : 'Clear'}
@@ -428,7 +428,7 @@ export default function CustomerMarketHomePage() {
                 {searchHits.map((hit) => (
                   <Link
                     key={hit.id}
-                    href={`/${locale}/store/${hit.storeId}/product/${hit.id}`}
+                    href={`/${locale}/store/${hit.storeId}/product/${hit.id}?returnTo=${encodeURIComponent(getDiscoveryReturnPath())}`}
                     className="flex flex-col justify-between rounded-xl border border-slate-200 p-3 transition hover:border-[#F59E0B] hover:shadow-xs"
                   >
                     <div className="flex items-start gap-3">
@@ -494,7 +494,7 @@ export default function CustomerMarketHomePage() {
           <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
-              onClick={() => setSelectedCategory('all')}
+              onClick={() => updateDiscoveryParam('category', '')}
               className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition ${
                 selectedCategory === 'all'
                   ? 'bg-[#1E3A8A] text-white shadow-2xs'
@@ -507,7 +507,7 @@ export default function CustomerMarketHomePage() {
               <button
                 key={cat.id}
                 type="button"
-                onClick={() => setSelectedCategory(cat.id)}
+                onClick={() => updateDiscoveryParam('category', cat.id)}
                 className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition ${
                   selectedCategory === cat.id
                     ? 'bg-[#1E3A8A] text-white shadow-2xs'
@@ -544,7 +544,10 @@ export default function CustomerMarketHomePage() {
               {recommendedItems.map((item) => (
                 <article key={item.id} className="hd-surface relative overflow-hidden p-3">
                   <WishlistButton itemId={item.id} locale={locale} className="absolute right-2 top-2 h-9 w-9" />
-                  <Link href={`/${locale}/store/${item.storeId}/product/${item.id}`} className="block">
+                  <Link
+                    href={`/${locale}/store/${item.storeId}/product/${item.id}?returnTo=${encodeURIComponent(getDiscoveryReturnPath())}`}
+                    className="block"
+                  >
                     <div className="flex h-28 items-center justify-center rounded-xl bg-slate-50">
                       {item.imageUrl ? (
                         <img src={item.imageUrl} alt={item.nameEn} className="h-full w-full rounded-xl object-contain p-2" />

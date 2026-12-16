@@ -1,11 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import {
   ArrowLeft,
   Truck,
@@ -15,7 +14,9 @@ import {
   Clock,
   ShieldCheck,
 } from 'lucide-react';
-import { clientAuth, clientDb } from '@/lib/firebase/client';
+import { clientDb } from '@/lib/firebase/client';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { apiFetch } from '@/lib/api/client';
 import { StoreProfile } from '@/types/catalog';
 import { LocalCartState } from '@/types/inventory';
 import { FulfillmentMode } from '@/types/order';
@@ -31,8 +32,8 @@ export default function CheckoutPage() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const router = useRouter();
+  const { user, ready: authReady } = useAuthSession();
 
-  const [user, setUser] = useState<User | null>(null);
   const [cart, setCart] = useState<LocalCartState | null>(null);
   const [store, setStore] = useState<StoreProfile | null>(null);
   const [systemDeliveryFee, setSystemDeliveryFee] = useState(25);
@@ -42,7 +43,7 @@ export default function CheckoutPage() {
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [pincode, setPincode] = useState('581205');
-  const [recipientName, setRecipientName] = useState('');
+  const [recipientNameOverride, setRecipientNameOverride] = useState<string | null>(null);
   const [addressLabel, setAddressLabel] = useState('Home');
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
@@ -51,50 +52,49 @@ export default function CheckoutPage() {
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const submittingRef = useRef(false);
+  const idempotencyKeyRef = useRef<{ fingerprint: string; key: string } | null>(null);
+  const recipientName =
+    recipientNameOverride ?? user?.displayName ?? user?.email?.split('@')[0] ?? '';
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(clientAuth, async (u) => {
-      setUser(u);
-      if (u) {
-        setRecipientName((previous) => previous || u.displayName || u.email?.split('@')[0] || '');
-        try {
-          const userSnap = await getDoc(doc(clientDb, 'users', u.uid));
-          if (userSnap.exists()) {
-            const uData = userSnap.data();
-            if (uData.phone) setPhone((prev) => prev || String(uData.phone));
-            if (uData.pincode) setPincode(String(uData.pincode));
-            if (uData.defaultAddress) {
-              setAddress((prev) => prev || String(uData.defaultAddress));
-            }
-          }
-        } catch {
-          setAddressMessage(
-            isKn ? 'ಪ್ರೊಫೈಲ್ ವಿವರಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not load profile details.'
-          );
-        }
+    if (!authReady) return;
+    if (!user) return;
 
-        try {
-          const token = await u.getIdToken();
-          const response = await fetch('/api/v1/customer/addresses', {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          const result = (await response.json()) as {
-            addresses?: SavedAddress[];
+    let active = true;
+    const loadCustomerDetails = async () => {
+      try {
+        const [profileResponse, addressResponse] = await Promise.all([
+          apiFetch('/api/v1/customer/profile'),
+          apiFetch('/api/v1/customer/addresses'),
+        ]);
+        const [profileResult, addressResult] = await Promise.all([
+          profileResponse.json() as Promise<{
+            profile?: { phone?: string; pincode?: string; defaultAddress?: string };
             error?: string;
-          };
-          if (!response.ok) throw new Error(result.error || 'Could not load saved addresses.');
-          const addresses = result.addresses || [];
-          setSavedAddresses(addresses);
-          const defaultAddress = addresses.find((item) => item.isDefault);
-          if (defaultAddress) {
-            setSelectedAddressId(defaultAddress.id);
-            setRecipientName(defaultAddress.recipientName);
-            setPhone(defaultAddress.phone);
-            setAddress([defaultAddress.line1, defaultAddress.landmark].filter(Boolean).join(', '));
-            setPincode(defaultAddress.pincode);
-            setAddressLabel(defaultAddress.label);
-          }
-        } catch (loadError) {
+          }>,
+          addressResponse.json() as Promise<{ addresses?: SavedAddress[]; error?: string }>,
+        ]);
+        if (!profileResponse.ok) throw new Error(profileResult.error || 'Could not load profile details.');
+        if (!addressResponse.ok) throw new Error(addressResult.error || 'Could not load saved addresses.');
+
+        if (!active) return;
+        if (profileResult.profile?.phone) setPhone((previous) => previous || profileResult.profile!.phone!);
+        if (profileResult.profile?.pincode) setPincode(profileResult.profile.pincode);
+        if (profileResult.profile?.defaultAddress) setAddress((previous) => previous || profileResult.profile!.defaultAddress!);
+        const addresses = addressResult.addresses || [];
+        setSavedAddresses(addresses);
+        const defaultAddress = addresses.find((item) => item.isDefault);
+        if (defaultAddress) {
+          setSelectedAddressId(defaultAddress.id);
+          setRecipientNameOverride(defaultAddress.recipientName);
+          setPhone(defaultAddress.phone);
+          setAddress([defaultAddress.line1, defaultAddress.landmark].filter(Boolean).join(', '));
+          setPincode(defaultAddress.pincode);
+          setAddressLabel(defaultAddress.label);
+        }
+      } catch (loadError) {
+        if (active) {
           setAddressMessage(
             loadError instanceof Error
               ? loadError.message
@@ -103,13 +103,13 @@ export default function CheckoutPage() {
                 : 'Could not load saved addresses.'
           );
         }
-      } else {
-        setSavedAddresses([]);
-        setSelectedAddressId('');
       }
-    });
-    return () => unsub();
-  }, [isKn]);
+    };
+    void loadCustomerDetails();
+    return () => {
+      active = false;
+    };
+  }, [authReady, isKn, user]);
 
   useEffect(() => {
     const loadCartAndStore = async () => {
@@ -186,19 +186,34 @@ export default function CheckoutPage() {
     e.preventDefault();
     setError(null);
 
+    if (submittingRef.current) return;
+
     if (!user) {
       router.push(`/${locale}/login?next=${encodeURIComponent(`/${locale}/checkout`)}`);
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
-      const token = await user.getIdToken();
-      const res = await fetch('/api/v1/orders/create', {
+      const fingerprint = JSON.stringify({
+        storeId: cart.storeId,
+        items: cart.items.map((item) => [item.storeItemId, item.qty]),
+        fulfillmentMode: mode,
+        customerPhone: phone,
+        deliveryAddress: address,
+        pincode,
+        couponCode: appliedCoupon?.valid ? appliedCoupon.code : null,
+      });
+      if (idempotencyKeyRef.current?.fingerprint !== fingerprint) {
+        idempotencyKeyRef.current = { fingerprint, key: crypto.randomUUID() };
+      }
+      const idempotencyKey = idempotencyKeyRef.current.key;
+      const res = await apiFetch('/api/v1/orders/create', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          'Idempotency-Key': idempotencyKey,
         },
         body: JSON.stringify({
           storeId: cart.storeId,
@@ -222,23 +237,13 @@ export default function CheckoutPage() {
         throw new Error(isKn ? 'ಆರ್ಡರ್ ಐಡಿ ಲಭ್ಯವಿಲ್ಲ.' : 'Order confirmation was not returned.');
       }
 
-      // Save phone, pincode & address to user profile for faster future checkouts
-      setDoc(
-        doc(clientDb, 'users', user.uid),
-        {
-          phone: phone.trim(),
-          pincode: pincode.trim(),
-          ...(address.trim() ? { defaultAddress: address.trim() } : {}),
-          updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      ).catch(() => undefined);
-
       localStorage.removeItem(CART_STORAGE_KEY);
+      idempotencyKeyRef.current = null;
       router.push(`/${locale}/orders?placed=1&orderId=${encodeURIComponent(data.orderId)}`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Order failed.');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -257,12 +262,10 @@ export default function CheckoutPage() {
 
     setSavingAddress(true);
     try {
-      const token = await user.getIdToken();
-      const response = await fetch('/api/v1/customer/addresses', {
+      const response = await apiFetch('/api/v1/customer/addresses', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           label: addressLabel,
@@ -295,7 +298,7 @@ export default function CheckoutPage() {
     setSelectedAddressId(addressId);
     const saved = savedAddresses.find((item) => item.id === addressId);
     if (!saved) return;
-    setRecipientName(saved.recipientName);
+    setRecipientNameOverride(saved.recipientName);
     setPhone(saved.phone);
     setAddress([saved.line1, saved.landmark].filter(Boolean).join(', '));
     setPincode(saved.pincode);
@@ -405,7 +408,6 @@ export default function CheckoutPage() {
         <CouponApplyBox
           subtotal={subtotal}
           deliveryFee={computedDeliveryFee}
-          userId={user?.uid || null}
           pincode={pincode}
           appliedCoupon={appliedCoupon}
           onApply={(res) => setAppliedCoupon(res)}
@@ -568,7 +570,7 @@ export default function CheckoutPage() {
                     required
                     value={recipientName}
                     onChange={(e) => {
-                      setRecipientName(e.target.value);
+                      setRecipientNameOverride(e.target.value);
                       setSelectedAddressId('');
                     }}
                     maxLength={80}

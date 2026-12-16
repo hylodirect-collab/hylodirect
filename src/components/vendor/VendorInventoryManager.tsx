@@ -2,15 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import {
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  query,
-  setDoc,
-  where,
-} from 'firebase/firestore';
-import {
   Package,
   Plus,
   Search,
@@ -19,7 +10,7 @@ import {
   ToggleLeft,
   ToggleRight,
 } from 'lucide-react';
-import { clientAuth, clientDb } from '@/lib/firebase/client';
+import { apiFetch } from '@/lib/api/client';
 import { MasterItem, StoreProfile } from '@/types/catalog';
 import { StoreItem } from '@/types/inventory';
 
@@ -41,13 +32,10 @@ export function VendorInventoryManager({ store }: Props) {
   const [draftPrice, setDraftPrice] = useState<Record<string, string>>({});
 
   const revalidateStoreCatalog = async () => {
-    const token = await clientAuth.currentUser?.getIdToken();
-    if (!token) throw new Error('Sign in again to refresh your store catalog.');
-    const response = await fetch('/api/v1/cache/revalidate', {
+    const response = await apiFetch('/api/v1/cache/revalidate', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ cityId: store.cityId }),
     });
@@ -58,13 +46,15 @@ export function VendorInventoryManager({ store }: Props) {
   };
 
   const fetchAll = async () => {
-    const [masterSnap, storeItemsSnap] = await Promise.all([
-      getDocs(collection(clientDb, 'master_items')),
-      getDocs(query(collection(clientDb, 'store_items'), where('storeId', '==', store.id))),
-    ]);
+    const response = await apiFetch('/api/v1/vendor/inventory');
+    const result = (await response.json()) as {
+      masterItems?: MasterItem[];
+      storeItems?: StoreItem[];
+      error?: string;
+    };
+    if (!response.ok) throw new Error(result.error || 'Could not load store inventory.');
 
-    const masters = masterSnap.docs
-        .map((d) => ({ id: d.id, ...d.data() } as MasterItem))
+    const masters = (result.masterItems || [])
         .filter((m) => m.isActive !== false)
         .sort((a, b) => {
           if (a.source === 'curated-ka' && b.source !== 'curated-ka') return -1;
@@ -85,8 +75,7 @@ export function VendorInventoryManager({ store }: Props) {
       }
     }
 
-    const mine = storeItemsSnap.docs
-      .map((d) => ({ id: d.id, ...d.data() } as StoreItem))
+    const mine = (result.storeItems || [])
       .sort((a, b) => (a.name?.en || '').localeCompare(b.name?.en || ''));
     return { masters, mine, initialMrp, initialPrice };
   };
@@ -149,29 +138,17 @@ export function VendorInventoryManager({ store }: Props) {
     setToast(null);
     setErrorMsg(null);
     try {
-      const storeItemId = `${store.id}_${master.id}`;
-      await setDoc(
-        doc(clientDb, 'store_items', storeItemId),
-        {
-          storeId: store.id,
-          ownerUid: store.ownerUid,
-          cityId: store.cityId,
+      const response = await apiFetch('/api/v1/vendor/inventory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           masterItemId: master.id,
-          categoryId: master.categoryId,
-          name: master.name,
-          unit: master.unit,
-          ...(master.variantGroupId ? { variantGroupId: master.variantGroupId } : {}),
-          ...(master.variantLabel ? { variantLabel: master.variantLabel } : {}),
-          imageUrl: master.imageUrl || '',
-          searchTokens: master.searchTokens || [],
           mrp: Math.max(mrp, selling),
           sellingPrice: selling,
-          isAvailable: true,
-          searchBoostWeight: store.searchBoostWeight || 1,
-          updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      );
+        }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Could not add this product.');
 
       await revalidateStoreCatalog();
       setToast(`Added "${master.name.en}" at INR ${selling} to your live shop shelf!`);
@@ -188,11 +165,13 @@ export function VendorInventoryManager({ store }: Props) {
     setBusyItemId(item.id);
     setErrorMsg(null);
     try {
-      await setDoc(
-        doc(clientDb, 'store_items', item.id),
-        { isAvailable: nextAvail, updatedAt: new Date().toISOString() },
-        { merge: true }
-      );
+      const response = await apiFetch('/api/v1/vendor/inventory', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ storeItemId: item.id, isAvailable: nextAvail }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Could not update stock status.');
       await revalidateStoreCatalog();
       setStoreItems((prev) =>
         prev.map((si) => (si.id === item.id ? { ...si, isAvailable: nextAvail } : si))
@@ -209,7 +188,11 @@ export function VendorInventoryManager({ store }: Props) {
     setBusyItemId(id);
     setErrorMsg(null);
     try {
-      await deleteDoc(doc(clientDb, 'store_items', id));
+      const response = await apiFetch(`/api/v1/vendor/inventory?storeItemId=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Could not remove this product.');
       await revalidateStoreCatalog();
       setStoreItems((prev) => prev.filter((si) => si.id !== id));
     } catch (error) {

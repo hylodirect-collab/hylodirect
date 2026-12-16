@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
-import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { ArrowLeft, Heart, ShoppingBag } from 'lucide-react';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
@@ -11,7 +10,8 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { useWishlist } from '@/components/customer/WishlistProvider';
-import { clientAuth, clientDb } from '@/lib/firebase/client';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { clientDb } from '@/lib/firebase/client';
 import type { StoreItem } from '@/types/inventory';
 
 interface WishlistProduct {
@@ -23,12 +23,10 @@ export default function WishlistPage() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const { itemIds, ready } = useWishlist();
-  const [user, setUser] = useState<User | null>(null);
+  const { user } = useAuthSession();
   const [products, setProducts] = useState<WishlistProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => onAuthStateChanged(clientAuth, setUser), []);
 
   useEffect(() => {
     if (!ready) return;
@@ -151,7 +149,7 @@ export default function WishlistPage() {
         locale={locale}
         activeTab="wishlist"
         user={user}
-        userRole="customer"
+        userRole={user?.role || 'customer'}
       />
     </div>
   );

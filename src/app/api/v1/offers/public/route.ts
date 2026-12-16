@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
-import { clientDb } from '@/lib/firebase/client';
+import { adminDb } from '@/lib/firebase/admin';
 import type {
   BilingualText,
   OfferAudience,
@@ -143,12 +142,12 @@ export async function GET(req: NextRequest) {
     const nowMs = Date.now();
 
     const [offersRes, configRes] = await Promise.allSettled([
-      getDocs(collection(clientDb, 'public_promotional_offers')),
-      getDoc(doc(clientDb, 'platform_settings', 'promo_carousel_config')),
+      adminDb.collection('public_promotional_offers').get(),
+      adminDb.collection('platform_settings').doc('promo_carousel_config').get(),
     ]);
 
     const configData =
-      configRes.status === 'fulfilled' && configRes.value.exists()
+      configRes.status === 'fulfilled' && configRes.value.exists
         ? configRes.value.data()
         : null;
     const maxCards =

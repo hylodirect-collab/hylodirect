@@ -1,22 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { adminDb } from '@/lib/firebase/admin';
+import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const identity = await requireApiIdentity(req);
+    if (identity.role !== 'vendor' && identity.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden.' }, { status: 403 });
     }
 
-    const decoded = await adminAuth.verifyIdToken(authHeader.split('Bearer ')[1]);
     const { planId } = (await req.json()) as { planId?: string };
     if (!planId) {
       return NextResponse.json({ error: 'planId is required.' }, { status: 400 });
     }
 
-    const storeRef = adminDb.collection('stores').doc(decoded.uid);
+    const storeRef = adminDb.collection('stores').doc(identity.uid);
     const storeSnap = await storeRef.get();
-    if (!storeSnap.exists && decoded.role !== 'admin') {
+    if (!storeSnap.exists) {
       return NextResponse.json({ error: 'Create your store profile first.' }, { status: 404 });
     }
 
@@ -53,6 +53,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, snapshotLimits });
   } catch (error) {
+    if (error instanceof ApiAuthenticationError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status }
+      );
+    }
     console.error('Subscription activation error:', error);
     return NextResponse.json({ error: 'Failed to activate plan' }, { status: 500 });
   }

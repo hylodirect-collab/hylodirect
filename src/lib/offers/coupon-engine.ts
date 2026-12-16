@@ -1,13 +1,5 @@
-import {
-  collection,
-  doc,
-  getDocs,
-  increment,
-  query,
-  runTransaction,
-  where,
-} from 'firebase/firestore';
-import { clientDb } from '@/lib/firebase/client';
+import { FieldValue } from 'firebase-admin/firestore';
+import { adminDb } from '@/lib/firebase/admin';
 import type { PromotionalOffer } from '@/types/promotional-offers';
 import { stripUndefined } from './clean-firestore';
 
@@ -41,8 +33,8 @@ export async function findOfferByCouponCode(code: string): Promise<PromotionalOf
   const normalized = code.trim().toUpperCase();
   if (!normalized) return null;
 
-  const snap = await getDocs(collection(clientDb, 'promotional_offers'));
-  for (const d of snap.docs) {
+  const snapshot = await adminDb.collection('promotional_offers').get();
+  for (const d of snapshot.docs) {
     const raw = d.data() as Omit<PromotionalOffer, 'id'>;
     if ((raw.coupon?.code || '').trim().toUpperCase() === normalized) {
       return { ...raw, id: d.id };
@@ -164,10 +156,12 @@ export async function validateCouponEligibility(
         finalPayable: subtotal + deliveryFee,
       };
     }
-    const existingOrders = await getDocs(
-      query(collection(clientDb, 'orders'), where('customerUid', '==', input.userId))
-    ).catch(() => null);
-    if (existingOrders && !existingOrders.empty) {
+    const existingOrders = await adminDb
+      .collection('orders')
+      .where('customerUid', '==', input.userId)
+      .limit(1)
+      .get();
+    if (!existingOrders.empty) {
       return {
         valid: false,
         reason: 'This coupon is only valid for first-time customers.',
@@ -180,18 +174,11 @@ export async function validateCouponEligibility(
 
   const perUserLimit = Number(offer.coupon?.perUserLimit || 0);
   if (perUserLimit > 0 && input.userId) {
-    const userRedSnap = await getDocs(
-      query(
-        collection(clientDb, 'promotional_offer_redemptions'),
-        where('offerId', '==', offer.id),
-        where('userId', '==', input.userId)
-      )
-    ).catch(() => null);
-
-    const usedByUser =
-      userRedSnap && !userRedSnap.empty
-        ? Number(userRedSnap.docs[0].data()?.count || 0)
-        : 0;
+    const redemption = await adminDb
+      .collection('promotional_offer_redemptions')
+      .doc(`${offer.id}_${input.userId}`)
+      .get();
+    const usedByUser = redemption.exists ? Number(redemption.get('count') || 0) : 0;
 
     if (usedByUser >= perUserLimit) {
       return {
@@ -226,18 +213,18 @@ export async function redeemCouponTransactionally(params: {
   orderId: string;
   orderTotal: number;
 }): Promise<{ ok: boolean; reason?: string }> {
-  const offerRef = doc(clientDb, 'promotional_offers', params.offerId);
-  const redemptionRef = doc(
-    clientDb,
-    'promotional_offer_redemptions',
-    `${params.offerId}_${params.userId}`
-  );
-  const statRef = doc(clientDb, 'promotional_offer_stats', `${params.offerId}_${getTodayIST()}`);
+  const offerRef = adminDb.collection('promotional_offers').doc(params.offerId);
+  const redemptionRef = adminDb
+    .collection('promotional_offer_redemptions')
+    .doc(`${params.offerId}_${params.userId}`);
+  const statRef = adminDb
+    .collection('promotional_offer_stats')
+    .doc(`${params.offerId}_${getTodayIST()}`);
 
   try {
-    await runTransaction(clientDb, async (tx) => {
+    await adminDb.runTransaction(async (tx) => {
       const offerSnap = await tx.get(offerRef);
-      if (!offerSnap.exists()) throw new Error('Offer no longer exists.');
+      if (!offerSnap.exists) throw new Error('Offer no longer exists.');
       const offerData = offerSnap.data() as PromotionalOffer;
       if (offerData.status !== 'live') throw new Error('Offer is not live.');
 
@@ -247,7 +234,7 @@ export async function redeemCouponTransactionally(params: {
 
       const perUserLimit = Number(offerData.coupon?.perUserLimit || 0);
       const redSnap = await tx.get(redemptionRef);
-      const currentUserCount = redSnap.exists() ? Number(redSnap.data()?.count || 0) : 0;
+      const currentUserCount = redSnap.exists ? Number(redSnap.data()?.count || 0) : 0;
       if (perUserLimit > 0 && currentUserCount >= perUserLimit) {
         throw new Error('Per-user coupon limit reached.');
       }
@@ -272,8 +259,8 @@ export async function redeemCouponTransactionally(params: {
         {
           offerId: params.offerId,
           date: getTodayIST(),
-          redemptions: increment(1),
-          ordersAttributed: increment(Math.max(0, Number(params.orderTotal || 0))),
+          redemptions: FieldValue.increment(1),
+          ordersAttributed: FieldValue.increment(Math.max(0, Number(params.orderTotal || 0))),
           updatedAt: new Date().toISOString(),
         },
         { merge: true }

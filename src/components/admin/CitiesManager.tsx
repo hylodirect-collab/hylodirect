@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, doc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 import {
   Check,
   CheckCircle2,
@@ -16,7 +15,7 @@ import {
   Truck,
   PackageCheck,
 } from 'lucide-react';
-import { clientDb } from '@/lib/firebase/client';
+import { listAdminData, updateAdminData, upsertAdminData } from '@/lib/api/admin-client';
 
 interface ExtendedCity {
   id: string;
@@ -41,6 +40,7 @@ export function CitiesManager({ onDataChanged }: Props) {
   const [saving, setSaving] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Inline edit state for delivery fee & auto-cancel window
   const [editingCityId, setEditingCityId] = useState<string | null>(null);
@@ -57,37 +57,28 @@ export function CitiesManager({ onDataChanged }: Props) {
   const [autoCancelMinutes, setAutoCancelMinutes] = useState('25');
 
   const loadCities = async () => {
-    setLoading(true);
     try {
-      const [citiesRes, masterRes] = await Promise.allSettled([
-        getDocs(collection(clientDb, 'cities')),
-        getDocs(collection(clientDb, 'master_items')),
+      const [cityList, masterItems] = await Promise.all([
+        listAdminData<ExtendedCity>('cities'),
+        listAdminData<{ id: string }>('master_items'),
       ]);
 
-      const masterSnap = masterRes.status === 'fulfilled' ? masterRes.value : null;
-      const hasMasterCatalog = Boolean(masterSnap && !masterSnap.empty);
-      setMasterCount(masterSnap?.size ?? 0);
-
-      if (citiesRes.status === 'fulfilled') {
-        const list = citiesRes.value.docs.map((d) => {
-          const raw = d.data() as Omit<ExtendedCity, 'id'>;
-          const inferredSeeded =
-            Boolean(raw.isSeeded) || (d.id === 'shiggaon' && hasMasterCatalog);
-          return {
-            ...raw,
-            id: d.id,
-            isSeeded: inferredSeeded,
-          };
-        });
-        setCities(list);
-      }
+      const hasMasterCatalog = masterItems.length > 0;
+      setMasterCount(masterItems.length);
+      setCities(cityList.map((city) => ({
+        ...city,
+        isSeeded: Boolean(city.isSeeded) || (city.id === 'shiggaon' && hasMasterCatalog),
+      })));
+      setErrorMsg(null);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not load towns.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadCities();
+    void Promise.resolve().then(loadCities);
   }, []);
 
   const startEditingRules = (targetCity: ExtendedCity) => {
@@ -103,7 +94,7 @@ export function CitiesManager({ onDataChanged }: Props) {
       const fee = Math.max(0, Number(editDeliveryFee) || 0);
       const cancelMins = Math.min(60, Math.max(5, Number(editAutoCancel) || 25));
 
-      await updateDoc(doc(clientDb, 'cities', targetCityId), {
+      await updateAdminData('cities', targetCityId, {
         systemDeliveryFee: fee,
         autoCancelMinutes: cancelMins,
         updatedAt: new Date().toISOString(),
@@ -113,6 +104,8 @@ export function CitiesManager({ onDataChanged }: Props) {
       setToast('Updated delivery fee and auto-cancel window.');
       await loadCities();
       onDataChanged?.();
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not update town delivery rules.');
     } finally {
       setSavingRules(false);
     }
@@ -135,9 +128,7 @@ export function CitiesManager({ onDataChanged }: Props) {
         .map((p) => p.trim())
         .filter(Boolean);
 
-      await setDoc(
-        doc(clientDb, 'cities', cleanId),
-        {
+      await upsertAdminData('cities', cleanId, {
           name: {
             en: nameEn.trim(),
             kn: nameKn.trim() || nameEn.trim(),
@@ -148,9 +139,7 @@ export function CitiesManager({ onDataChanged }: Props) {
           isActive: true,
           isSeeded: false,
           updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      );
+        });
 
       setCityId('');
       setNameEn('');
@@ -160,6 +149,8 @@ export function CitiesManager({ onDataChanged }: Props) {
       setToast(`Town "${nameEn.trim()}" added.`);
       await loadCities();
       onDataChanged?.();
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not add town.');
     } finally {
       setSaving(false);
     }
@@ -180,47 +171,46 @@ export function CitiesManager({ onDataChanged }: Props) {
       ];
 
       for (const cat of defaultCategories) {
-        await setDoc(
-          doc(clientDb, 'categories', cat.id),
-          {
+        await upsertAdminData('categories', cat.id, {
             name: { en: cat.en, kn: cat.kn },
             sortOrder: cat.sortOrder,
             isActive: true,
             updatedAt: now,
-          },
-          { merge: true }
-        );
+          });
       }
 
-      await setDoc(
-        doc(clientDb, 'cities', targetCity.id),
-        {
+      await upsertAdminData('cities', targetCity.id, {
           isSeeded: true,
           seededAt: now,
           updatedAt: now,
-        },
-        { merge: true }
-      );
+        });
 
       setToast(`Seeded default town configuration for ${targetCity.name?.en || targetCity.id}.`);
       await loadCities();
       onDataChanged?.();
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not seed town configuration.');
     } finally {
       setSeedingCityId(null);
     }
   };
 
   const toggleCityActive = async (targetCity: ExtendedCity) => {
-    await updateDoc(doc(clientDb, 'cities', targetCity.id), {
-      isActive: !targetCity.isActive,
-      updatedAt: new Date().toISOString(),
-    });
-    await loadCities();
-    onDataChanged?.();
+    try {
+      await updateAdminData('cities', targetCity.id, {
+        isActive: !targetCity.isActive,
+        updatedAt: new Date().toISOString(),
+      });
+      await loadCities();
+      onDataChanged?.();
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not update town availability.');
+    }
   };
 
   return (
     <div className="space-y-4">
+      {errorMsg && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{errorMsg}</p>}
       {toast && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />

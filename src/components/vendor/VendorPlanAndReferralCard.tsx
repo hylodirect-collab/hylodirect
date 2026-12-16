@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { collection, getDocs } from 'firebase/firestore';
 import { Award, Share2, CheckCircle2 } from 'lucide-react';
-import { clientAuth, clientDb } from '@/lib/firebase/client';
+import { apiFetch } from '@/lib/api/client';
+import { clientDb } from '@/lib/firebase/client';
 import { StoreProfile } from '@/types/catalog';
 import { SubscriptionPlan } from '@/types/growth';
 
@@ -16,34 +17,44 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [activatingId, setActivatingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getDocs(collection(clientDb, 'subscription_plans')).then((snap) => {
-      const list = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() } as SubscriptionPlan))
-        .filter((p) => p.isActive !== false)
-        .sort((a, b) => a.priceInr - b.priceInr);
-      setPlans(list);
-    });
+    let active = true;
+    void getDocs(collection(clientDb, 'subscription_plans'))
+      .then((snap) => {
+        if (!active) return;
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() } as SubscriptionPlan))
+          .filter((p) => p.isActive !== false)
+          .sort((a, b) => a.priceInr - b.priceInr);
+        setPlans(list);
+      })
+      .catch((loadError: unknown) =>
+        setError(loadError instanceof Error ? loadError.message : 'Could not load subscription plans.')
+      );
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleActivatePlan = async (planId: string) => {
     setActivatingId(planId);
     setToast(null);
     try {
-      const token = await clientAuth.currentUser?.getIdToken();
-      const res = await fetch('/api/v1/subscriptions/activate', {
+      const res = await apiFetch('/api/v1/subscriptions/activate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ planId }),
       });
-      if (res.ok) {
-        setToast('Subscription plan & search boost updated!');
-        await onRefresh();
-      }
+      const result = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(result.error || 'Could not activate this plan.');
+      setToast('Subscription plan & search boost updated!');
+      await onRefresh();
+    } catch (activateError) {
+      setError(activateError instanceof Error ? activateError.message : 'Could not activate this plan.');
     } finally {
       setActivatingId(null);
     }
@@ -60,6 +71,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
 
   return (
     <div className="space-y-5">
+      {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       {toast && (
         <div className="flex items-center gap-2 rounded-xl bg-[#10B981]/10 p-3 text-xs font-bold text-[#10B981]">
           <CheckCircle2 className="h-4 w-4" />

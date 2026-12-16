@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { doc, increment, setDoc } from 'firebase/firestore';
-import { clientDb } from '@/lib/firebase/client';
+import { FieldValue } from 'firebase-admin/firestore';
+import { adminDb } from '@/lib/firebase/admin';
+import { ApiAuthenticationError, requireSameOrigin } from '@/lib/api/auth';
 
 type TrackEventType =
   | 'impression'
@@ -19,6 +20,7 @@ function getTodayIST(): string {
 
 export async function POST(req: NextRequest) {
   try {
+    requireSameOrigin(req);
     const body = (await req.json()) as {
       offerId?: string;
       event?: TrackEventType;
@@ -29,7 +31,7 @@ export async function POST(req: NextRequest) {
     const offerId = (body.offerId || '').trim();
     const event = body.event;
 
-    if (!offerId || !event || offerId.startsWith('fallback-')) {
+    if (!offerId || offerId.includes('/') || offerId.length > 150 || !event || offerId.startsWith('fallback-')) {
       return NextResponse.json({ ok: true, skipped: true }, { status: 200 });
     }
 
@@ -50,14 +52,16 @@ export async function POST(req: NextRequest) {
     const dateStr = getTodayIST();
     const statDocId = `${offerId}_${dateStr}`;
 
-    await setDoc(
-      doc(clientDb, 'promotional_offer_stats', statDocId),
+    await adminDb
+      .collection('promotional_offer_stats')
+      .doc(statDocId)
+      .set(
       {
         offerId,
         date: dateStr,
         audience: body.audience || 'customer',
         placement: body.placement || 'customer_landing_carousel',
-        [metricField]: increment(1),
+        [metricField]: FieldValue.increment(1),
         updatedAt: new Date().toISOString(),
       },
       { merge: true }
@@ -65,6 +69,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true }, { status: 200 });
   } catch (error) {
+    if (error instanceof ApiAuthenticationError) {
+      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+    }
     console.error('[offers/track] error:', error);
     // Never fail UX on analytics write error
     return NextResponse.json({ ok: false }, { status: 200 });

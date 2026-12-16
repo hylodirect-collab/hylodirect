@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
 import { Award, Share2, Sparkles, CheckCircle2 } from 'lucide-react';
-import { clientDb } from '@/lib/firebase/client';
+import { listAdminData, upsertAdminData } from '@/lib/api/admin-client';
 import { ReferralRuleConfig, SubscriptionPlan } from '@/types/growth';
 
 export function PlansAndReferralsManager() {
@@ -13,26 +12,31 @@ export function PlansAndReferralsManager() {
   const [minOrderInr, setMinOrderInr] = useState('149');
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const loadGrowthConfig = async () => {
-    const [plansSnap, ruleSnap] = await Promise.all([
-      getDocs(collection(clientDb, 'subscription_plans')),
-      getDocs(collection(clientDb, 'referral_rules')),
-    ]);
+    try {
+      const [plans, rules] = await Promise.all([
+        listAdminData<SubscriptionPlan>('subscription_plans'),
+        listAdminData<ReferralRuleConfig & { id: string }>('referral_rules'),
+      ]);
 
-    setPlans(plansSnap.docs.map((d) => ({ id: d.id, ...d.data() } as SubscriptionPlan)));
+      setPlans(plans);
 
-    const defaultRuleDoc = ruleSnap.docs.find((d) => d.id === 'default');
-    if (defaultRuleDoc) {
-      const r = defaultRuleDoc.data() as ReferralRuleConfig;
-      setCustomerReward(String(r.customerRewardInr ?? 25));
-      setStoreReward(String(r.storeRewardInr ?? 50));
-      setMinOrderInr(String(r.minOrderInr ?? 149));
+      const defaultRuleDoc = rules.find((rule) => rule.id === 'default');
+      if (defaultRuleDoc) {
+        const r = defaultRuleDoc;
+        setCustomerReward(String(r.customerRewardInr ?? 25));
+        setStoreReward(String(r.storeRewardInr ?? 50));
+        setMinOrderInr(String(r.minOrderInr ?? 149));
+      }
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Could not load growth settings.');
     }
   };
 
   useEffect(() => {
-    loadGrowthConfig();
+    void Promise.resolve().then(loadGrowthConfig);
   }, []);
 
   const seedDefaultPlans = async () => {
@@ -40,7 +44,7 @@ export function PlansAndReferralsManager() {
     setToast(null);
     const now = new Date().toISOString();
     try {
-      await setDoc(doc(clientDb, 'subscription_plans', 'starter-free'), {
+      await upsertAdminData('subscription_plans', 'starter-free', {
         nameEn: 'Starter Free',
         nameKn: '\u0CB8\u0CCD\u0C9F\u0CBE\u0CB0\u0CCD\u0C9F\u0CB0\u0CCD \u0C89\u0C9A\u0CBF\u0CA4',
         priceInr: 0,
@@ -50,7 +54,7 @@ export function PlansAndReferralsManager() {
         isActive: true,
         updatedAt: now,
       });
-      await setDoc(doc(clientDb, 'subscription_plans', 'growth-pro'), {
+      await upsertAdminData('subscription_plans', 'growth-pro', {
         nameEn: 'Shiggaon Growth Pro',
         nameKn: '\u0C97\u0CCD\u0CB0\u0CCB\u0CA4\u0CCD \u0CAA\u0CCD\u0CB0\u0CCB',
         priceInr: 199,
@@ -62,6 +66,8 @@ export function PlansAndReferralsManager() {
       });
       setToast('Seeded Starter Free & Shiggaon Growth Pro plans!');
       await loadGrowthConfig();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : 'Could not save subscription plans.');
     } finally {
       setSaving(false);
     }
@@ -72,18 +78,16 @@ export function PlansAndReferralsManager() {
     setSaving(true);
     setToast(null);
     try {
-      await setDoc(
-        doc(clientDb, 'referral_rules', 'default'),
-        {
+      await upsertAdminData('referral_rules', 'default', {
           customerRewardInr: Number(customerReward) || 0,
           storeRewardInr: Number(storeReward) || 0,
           minOrderInr: Number(minOrderInr) || 0,
           isActive: true,
           updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      );
+        });
       setToast('Referral reward rules updated!');
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : 'Could not save referral rules.');
     } finally {
       setSaving(false);
     }
@@ -91,6 +95,7 @@ export function PlansAndReferralsManager() {
 
   return (
     <div className="space-y-6">
+      {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       {toast && (
         <div className="flex items-center gap-2 rounded-xl bg-[#10B981]/10 p-3 text-xs font-bold text-[#10B981]">
           <CheckCircle2 className="h-4 w-4" />

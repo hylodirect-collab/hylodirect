@@ -1,31 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() {
-      return request.auth != null;
-    }
-    function isAdmin() {
-      return isSignedIn() && request.auth.token.role == 'admin';
-    }
-    function isVendor() {
-      return isSignedIn() && request.auth.token.role == 'vendor';
-    }
-
     match /users/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
-      allow create: if isSignedIn() && request.auth.uid == uid
-        && (!('role' in request.resource.data) || request.resource.data.role in ['customer', 'vendor', 'runner']);
-      allow update: if isSignedIn() && (
-        (request.auth.uid == uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'approvalStatus', 'walletBalance']))
-        || isAdmin()
-      );
+      allow read, write: if false;
 
       match /wishlist/{itemId} {
-        allow read, write: if isSignedIn() && request.auth.uid == uid;
+        allow read, write: if false;
       }
 
       match /addresses/{addressId} {
-        allow read, write: if isSignedIn() && request.auth.uid == uid;
+        allow read, write: if false;
       }
     }
 
@@ -33,76 +17,79 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /auth_sessions/{sessionId} {
+      allow read, write: if false;
+    }
+
     match /cities/{cityId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if false;
     }
 
     match /categories/{categoryId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if false;
     }
 
     match /master_items/{itemId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if false;
     }
 
     match /stores/{storeId} {
       allow read: if true;
-      allow create: if (isVendor() || isAdmin()) && request.auth.uid == storeId;
-      allow update: if isAdmin() || (
-        isVendor() && request.auth.uid == storeId
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isApproved', 'isPausedForDues', 'duesBalance', 'searchBoostWeight'])
-      );
-      allow delete: if isAdmin();
+      allow write: if false;
     }
 
     match /store_items/{itemId} {
       allow read: if true;
-      allow create, update: if isAdmin() || (
-        isVendor() && request.resource.data.ownerUid == request.auth.uid
-      );
-      allow delete: if isAdmin() || (
-        isVendor() && resource.data.ownerUid == request.auth.uid
-      );
+      allow write: if false;
     }
 
     match /orders/{orderId} {
-      allow read: if isSignedIn() && (
-        resource.data.customerUid == request.auth.uid ||
-        resource.data.storeOwnerUid == request.auth.uid ||
-        resource.data.storeId == request.auth.uid ||
-        isAdmin()
-      );
-      allow create, update, delete: if false; // Server-validated API routes only
+      allow read, write: if false;
     }
 
     match /ledger_entries/{entryId} {
-      allow read: if isSignedIn() && (
-        resource.data.storeId == request.auth.uid ||
-        isAdmin()
-      );
-      allow write: if false; // Server-validated transactions only
+      allow read, write: if false;
     }
 
     match /subscription_plans/{planId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if false;
     }
 
     match /referral_rules/{ruleId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if false;
     }
 
     match /referrals/{refId} {
-      allow read: if isSignedIn() && (
-        resource.data.referrerUid == request.auth.uid ||
-        resource.data.refereeUid == request.auth.uid ||
-        isAdmin()
-      );
-      allow write: if false;
+      allow read, write: if false;
+    }
+
+    match /promotional_offers/{offerId} {
+      allow read, write: if false;
+    }
+
+    match /promotional_offer_redemptions/{redemptionId} {
+      allow read, write: if false;
+    }
+
+    match /promotional_offer_stats/{statId} {
+      allow read, write: if false;
+    }
+
+    match /promotional_offer_audit_logs/{logId} {
+      allow read, write: if false;
+    }
+
+    match /public_promotional_offers/{offerId} {
+      allow read, write: if false;
+    }
+
+    match /platform_settings/{settingId} {
+      allow read, write: if false;
     }
   }
 }

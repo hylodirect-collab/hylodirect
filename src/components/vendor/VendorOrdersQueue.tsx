@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, getDocs, query, where } from 'firebase/firestore';
 import { useLocale } from 'next-intl';
 import {
   Check,
@@ -16,7 +15,7 @@ import {
 } from 'lucide-react';
 import { StatusPill } from '@/components/common/BrandUI';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
-import { clientAuth, clientDb } from '@/lib/firebase/client';
+import { apiFetch } from '@/lib/api/client';
 import { StoreProfile } from '@/types/catalog';
 import { OrderRecord } from '@/types/order';
 
@@ -37,29 +36,17 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
 
   const fetchOrders = async (runSweeper = true): Promise<OrderRecord[]> => {
     if (runSweeper) {
-      await fetch('/api/v1/orders/sweep-expired', { method: 'POST' }).catch(() => {});
-    }
-
-    const uid = clientAuth.currentUser?.uid || store.ownerUid;
-    const queries = [
-      getDocs(query(collection(clientDb, 'orders'), where('storeId', '==', store.id))),
-    ];
-    if (uid) {
-      queries.push(
-        getDocs(query(collection(clientDb, 'orders'), where('storeOwnerUid', '==', uid)))
-      );
-    }
-
-    const snapshots = await Promise.all(queries);
-    const mergedMap = new Map<string, OrderRecord>();
-    for (const snap of snapshots) {
-      for (const d of snap.docs) {
-        mergedMap.set(d.id, { id: d.id, ...d.data() } as OrderRecord);
+      const sweepResponse = await apiFetch('/api/v1/orders/sweep-expired', { method: 'POST' });
+      if (!sweepResponse.ok) {
+        const result = (await sweepResponse.json()) as { error?: string };
+        throw new Error(result.error || 'Could not refresh expired orders.');
       }
     }
-    return Array.from(mergedMap.values()).sort((a, b) =>
-      (b.createdAt || '').localeCompare(a.createdAt || '')
-    );
+
+    const response = await apiFetch(`/api/v1/vendor/orders?storeId=${encodeURIComponent(store.id)}`);
+    const result = (await response.json()) as { orders?: OrderRecord[]; error?: string };
+    if (!response.ok) throw new Error(result.error || 'Failed to load store orders.');
+    return result.orders || [];
   };
 
   const loadOrders = async (runSweeper = true) => {
@@ -102,12 +89,10 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
     setFeedback(null);
     setErrorMsg(null);
     try {
-      const token = await clientAuth.currentUser?.getIdToken();
-      const res = await fetch('/api/v1/orders/transition', {
+      const res = await apiFetch('/api/v1/orders/transition', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           orderId,

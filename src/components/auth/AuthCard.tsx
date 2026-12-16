@@ -8,14 +8,17 @@ import {
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  type User,
 } from 'firebase/auth';
 import { clientAuth } from '@/lib/firebase/client';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
 export function AuthCard() {
   const t = useTranslations('auth');
   const locale = useLocale();
   const router = useRouter();
+  const { completeFirebaseSignIn } = useAuthSession();
 
   const [isSignUp, setIsSignUp] = useState(false);
   const [role, setRole] = useState<'customer' | 'vendor'>('customer');
@@ -24,25 +27,13 @@ export function AuthCard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const syncRoleAndRedirect = async () => {
-    const user = clientAuth.currentUser;
-    if (!user) return;
-
-    const token = await user.getIdToken();
-    const res = await fetch('/api/v1/auth/set-role', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ requestedRole: role }),
+  const syncRoleAndRedirect = async (firebaseUser: User) => {
+    const user = await completeFirebaseSignIn(firebaseUser, {
+      requestedRole: isSignUp ? role : undefined,
     });
 
-    const data = await res.json();
-    await user.getIdToken(true);
-
-    if (data.role === 'admin') router.push(`/${locale}/admin`);
-    else if (data.role === 'vendor') router.push(`/${locale}/vendor/dashboard`);
+    if (user.role === 'admin') router.push(`/${locale}/admin`);
+    else if (user.role === 'vendor') router.push(`/${locale}/vendor/dashboard`);
     else router.push(`/${locale}`);
   };
 
@@ -50,8 +41,8 @@ export function AuthCard() {
     setLoading(true);
     setError(null);
     try {
-      await signInWithPopup(clientAuth, new GoogleAuthProvider());
-      await syncRoleAndRedirect();
+      const credential = await signInWithPopup(clientAuth, new GoogleAuthProvider());
+      await syncRoleAndRedirect(credential.user);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Google sign-in failed');
     } finally {
@@ -64,12 +55,10 @@ export function AuthCard() {
     setLoading(true);
     setError(null);
     try {
-      if (isSignUp) {
-        await createUserWithEmailAndPassword(clientAuth, email, password);
-      } else {
-        await signInWithEmailAndPassword(clientAuth, email, password);
-      }
-      await syncRoleAndRedirect();
+      const credential = isSignUp
+        ? await createUserWithEmailAndPassword(clientAuth, email, password)
+        : await signInWithEmailAndPassword(clientAuth, email, password);
+      await syncRoleAndRedirect(credential.user);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Authentication failed');
     } finally {

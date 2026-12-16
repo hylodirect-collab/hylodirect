@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { getApps, initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -203,30 +204,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: svc.reason }, { status: 400 });
     }
 
-    step = 'verify-token';
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      console.warn('[seed-test-data] request rejected: missing bearer token');
-      return NextResponse.json({ error: 'Unauthorized: missing Bearer token.' }, { status: 401 });
-    }
-
-    const idToken = authHeader.split('Bearer ')[1].trim();
-    let callerUid = 'admin';
+    step = 'verify-session';
+    let callerUid = '';
     try {
-      const decoded = await svc.auth.verifyIdToken(idToken);
-      callerUid = decoded.uid;
+      const identity = await requireApiIdentity(req);
+      requireAdminRole(identity);
+      callerUid = identity.uid;
     } catch (e) {
-      console.warn('[seed-test-data] request rejected: token verification failed');
+      if (e instanceof ApiAuthenticationError) {
+        return NextResponse.json(
+          { error: e.message, code: e.code },
+          { status: e.status }
+        );
+      }
+      console.error('[seed-test-data] session verification failed:', e);
       return NextResponse.json(
-        {
-          error: `Token check failed (${
-            e instanceof Error ? e.message : String(e)
-          }). Ensure Firebase Admin credentials belong to the same project as client Firebase config.`,
-        },
-        { status: 401 }
+        { error: 'Unable to verify admin session.' },
+        { status: 500 }
       );
     }
-    console.info('[seed-test-data] caller token verified');
+    console.info('[seed-test-data] caller session verified', { callerUid });
 
     step = 'parse-body';
     const body = (await req.json().catch(() => ({}))) as { action?: 'seed' | 'wipe' };

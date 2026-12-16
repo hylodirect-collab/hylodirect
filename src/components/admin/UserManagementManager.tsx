@@ -2,13 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  updateDoc,
-} from 'firebase/firestore';
-import {
   Users,
   Store,
   Flag,
@@ -22,7 +15,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { clientDb } from '@/lib/firebase/client';
+import { deleteAdminData, listAdminData, updateAdminData } from '@/lib/api/admin-client';
 
 type UserRole = 'customer' | 'vendor' | 'runner' | 'admin';
 type PageSize = 10 | 20 | 30;
@@ -61,6 +54,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const [storeOwnersCount, setStoreOwnersCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | 'customer' | 'vendor' | 'flagged'>('all');
@@ -77,32 +71,27 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
 
   const loadData = async () => {
-    setLoading(true);
     try {
-      const [usersRes, storesRes] = await Promise.allSettled([
-        getDocs(collection(clientDb, 'users')),
-        getDocs(collection(clientDb, 'stores')),
+      const [userList, stores] = await Promise.all([
+        listAdminData<ManagedUser>('users'),
+        listAdminData<{ id: string }>('stores'),
       ]);
 
-      const userList =
-        usersRes.status === 'fulfilled'
-          ? usersRes.value.docs.map((d) => ({
-              id: d.id,
-              ...(d.data() as Omit<ManagedUser, 'id'>),
-            }))
-          : [];
       setUsers(userList);
 
-      const storesCount = storesRes.status === 'fulfilled' ? storesRes.value.size : 0;
+      const storesCount = stores.length;
       const vendorUsers = userList.filter((u) => u.role === 'vendor').length;
       setStoreOwnersCount(Math.max(vendorUsers, storesCount));
+      setError(null);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Could not load user accounts.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData();
+    void Promise.resolve().then(loadData);
   }, []);
 
   const liveCustomersCount = useMemo(
@@ -127,14 +116,23 @@ export function UserManagementManager({ onDataChanged }: Props) {
     });
   }, [users, roleFilter, searchQuery]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, roleFilter, pageSize]);
-
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
   const startIndex = (safePage - 1) * pageSize;
   const paginatedUsers = filteredUsers.slice(startIndex, startIndex + pageSize);
+
+  const updateSearchQuery = (value: string) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+  };
+  const updateRoleFilter = (value: typeof roleFilter) => {
+    setRoleFilter(value);
+    setCurrentPage(1);
+  };
+  const updatePageSize = (value: PageSize) => {
+    setPageSize(value);
+    setCurrentPage(1);
+  };
 
   const startEditingUser = (u: ManagedUser) => {
     setFlaggingUserId(null);
@@ -148,7 +146,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const saveUserEdit = async (userId: string) => {
     setBusyUserId(userId);
     try {
-      await updateDoc(doc(clientDb, 'users', userId), {
+      await updateAdminData('users', userId, {
         name: editName.trim(),
         phone: editPhone.trim(),
         role: editRole,
@@ -158,6 +156,8 @@ export function UserManagementManager({ onDataChanged }: Props) {
       setToast('User profile updated.');
       await loadData();
       onDataChanged?.();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : 'Could not update user profile.');
     } finally {
       setBusyUserId(null);
     }
@@ -167,7 +167,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
     setDeletingUserId(null);
     if (u.isFlagged) {
       setBusyUserId(u.id);
-      updateDoc(doc(clientDb, 'users', u.id), {
+      updateAdminData('users', u.id, {
         isFlagged: false,
         flagReason: '',
         updatedAt: new Date().toISOString(),
@@ -177,6 +177,9 @@ export function UserManagementManager({ onDataChanged }: Props) {
           await loadData();
           onDataChanged?.();
         })
+        .catch((updateError: unknown) =>
+          setError(updateError instanceof Error ? updateError.message : 'Could not clear the user flag.')
+        )
         .finally(() => setBusyUserId(null));
       return;
     }
@@ -187,7 +190,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const confirmFlagUser = async (u: ManagedUser) => {
     setBusyUserId(u.id);
     try {
-      await updateDoc(doc(clientDb, 'users', u.id), {
+      await updateAdminData('users', u.id, {
         isFlagged: true,
         flagReason: flagReasonInput.trim() || 'Flagged by Admin',
         updatedAt: new Date().toISOString(),
@@ -197,6 +200,8 @@ export function UserManagementManager({ onDataChanged }: Props) {
       setToast(`Flagged ${u.name || u.email || u.id} for review.`);
       await loadData();
       onDataChanged?.();
+    } catch (flagError) {
+      setError(flagError instanceof Error ? flagError.message : 'Could not flag this user.');
     } finally {
       setBusyUserId(null);
     }
@@ -206,11 +211,13 @@ export function UserManagementManager({ onDataChanged }: Props) {
     if (u.role === 'admin') return;
     setBusyUserId(u.id);
     try {
-      await deleteDoc(doc(clientDb, 'users', u.id));
+      await deleteAdminData('users', u.id);
       setDeletingUserId(null);
       setToast(`Removed user profile "${u.name || u.email || u.id}".`);
       await loadData();
       onDataChanged?.();
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : 'Could not remove user profile.');
     } finally {
       setBusyUserId(null);
     }
@@ -218,6 +225,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
 
   return (
     <div className="space-y-4">
+      {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       {toast && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
@@ -267,7 +275,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
           <Search className="pointer-events-none absolute top-2.5 left-3.5 h-4 w-4 text-slate-400" />
           <input
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => updateSearchQuery(e.target.value)}
             placeholder="Search by name, phone, email, or UID..."
             className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-xs text-slate-900 shadow-2xs focus:border-[#1E3A8A] focus:outline-none"
           />
@@ -277,7 +285,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setRoleFilter('all')}
+              onClick={() => updateRoleFilter('all')}
               className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'all'
                   ? 'bg-[#1E3A8A] text-white'
@@ -288,7 +296,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
             </button>
             <button
               type="button"
-              onClick={() => setRoleFilter('customer')}
+              onClick={() => updateRoleFilter('customer')}
               className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'customer'
                   ? 'bg-[#1E3A8A] text-white'
@@ -299,7 +307,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
             </button>
             <button
               type="button"
-              onClick={() => setRoleFilter('vendor')}
+              onClick={() => updateRoleFilter('vendor')}
               className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'vendor'
                   ? 'bg-[#1E3A8A] text-white'
@@ -310,7 +318,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
             </button>
             <button
               type="button"
-              onClick={() => setRoleFilter('flagged')}
+              onClick={() => updateRoleFilter('flagged')}
               className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'flagged'
                   ? 'bg-rose-600 text-white'
@@ -328,7 +336,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
               <button
                 key={size}
                 type="button"
-                onClick={() => setPageSize(size)}
+                onClick={() => updatePageSize(size)}
                 className={`rounded-lg px-2 py-1 font-bold tabular-nums transition ${
                   pageSize === size
                     ? 'bg-blue-50 text-[#1E3A8A] ring-1 ring-[#1E3A8A]/30'

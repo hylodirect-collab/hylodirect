@@ -1,110 +1,28 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged, signOut, User } from 'firebase/auth';
+import { useEffect, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
-import { LogOut, DoorOpen, X } from 'lucide-react';
-import { clientAuth } from '@/lib/firebase/client';
+import { LogOut, X } from 'lucide-react';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
 
-type ActiveModal = 'none' | 'logout' | 'exit';
+type ActiveModal = 'none' | 'logout';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [checking, setChecking] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
   const [activeModal, setActiveModal] = useState<ActiveModal>('none');
-
-  const activeModalRef = useRef<ActiveModal>('none');
-  const guardArmedRef = useRef(false);
-  const exitingRef = useRef(false);
-
+  const { user, ready, logout } = useAuthSession();
   const router = useRouter();
   const pathname = usePathname();
   const params = useParams();
   const locale = (params?.locale as string) || 'en';
 
   useEffect(() => {
-    activeModalRef.current = activeModal;
-  }, [activeModal]);
+    if (ready && (!user || user.role !== 'admin')) router.replace(`/${locale}`);
+  }, [ready, user, locale, router]);
 
-  const armHistoryGuard = useCallback(() => {
-    if (typeof window === 'undefined') return;
-    window.history.pushState({ hyloAdminGuard: true }, '', window.location.href);
-    guardArmedRef.current = true;
-  }, []);
-
-  useEffect(() => {
-    const unsub = onAuthStateChanged(clientAuth, (u) => {
-      if (!u) {
-        setUser(null);
-        setChecking(false);
-        router.replace(`/${locale}`);
-        return;
-      }
-      setUser(u);
-      setChecking(false);
-
-      if (!guardArmedRef.current) {
-        armHistoryGuard();
-      }
-    });
-
-    // Intelligent Back button interceptor
-    const handlePopState = () => {
-      if (exitingRef.current) return;
-
-      if (!clientAuth.currentUser) {
-        window.location.replace(`/${locale}`);
-        return;
-      }
-
-      // If any modal is open, Back dismisses it and re-arms the guard
-      if (activeModalRef.current !== 'none') {
-        setActiveModal('none');
-        armHistoryGuard();
-        return;
-      }
-
-      // Step back to Home workspace first if on a secondary tab
-      const backEvent = new CustomEvent('hylo:admin-back', { cancelable: true });
-      window.dispatchEvent(backEvent);
-
-      // Re-arm sentinel so Back never wanders through old path history
-      armHistoryGuard();
-
-      // Already on Home workspace -> prompt Exit App (without logging out)
-      if (!backEvent.defaultPrevented) {
-        setActiveModal('exit');
-      }
-    };
-
-    // Defeat mobile browser bfcache after logout
-    const handlePageShow = (event: PageTransitionEvent) => {
-      if (event.persisted || !clientAuth.currentUser) {
-        setUser(null);
-        window.location.replace(`/${locale}`);
-      }
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && !clientAuth.currentUser) {
-        setUser(null);
-        window.location.replace(`/${locale}`);
-      }
-    };
-
-    window.addEventListener('popstate', handlePopState);
-    window.addEventListener('pageshow', handlePageShow);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      unsub();
-      window.removeEventListener('popstate', handlePopState);
-      window.removeEventListener('pageshow', handlePageShow);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [locale, router, armHistoryGuard]);
+  const dismissModal = useBackDismiss(activeModal === 'logout', () => setActiveModal('none'));
 
   const switchLocale = (targetLocale: 'en' | 'kn') => {
     if (targetLocale === locale) return;
@@ -117,28 +35,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     router.replace(segments.join('/') || `/${targetLocale}/admin`);
   };
 
-  // Sign Out button modal action: logout and navigate to homepage
   const handleConfirmLogout = async () => {
     setSigningOut(true);
     setActiveModal('none');
     try {
-      await signOut(clientAuth);
-    } finally {
-      setUser(null);
-      window.location.replace(`/${locale}`);
+      await logout();
+      router.replace(`/${locale}`);
+    } catch {
+      setSigningOut(false);
     }
   };
 
-  // Back button modal action: exit app cleanly without logging out
-  const handleConfirmExitApp = () => {
-    exitingRef.current = true;
-    setActiveModal('none');
-    // Attempt native PWA close; fallback to stepping past the sentinel out of the app
-    window.close();
-    window.history.go(-2);
-  };
-
-  if (checking || signingOut || !user) {
+  if (!ready || signingOut || !user || user.role !== 'admin') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-xs font-medium text-slate-500">
         {signingOut ? 'Signing out...' : 'Verifying admin session...'}
@@ -220,7 +128,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           aria-modal="true"
           aria-labelledby="logout-modal-title"
           className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-3 backdrop-blur-xs sm:items-center"
-          onClick={() => setActiveModal('none')}
+          onClick={dismissModal}
         >
           <div
             className="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl"
@@ -244,7 +152,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </div>
                 <button
                   type="button"
-                  onClick={() => setActiveModal('none')}
+                  onClick={dismissModal}
                   aria-label="Close"
                   className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
                 >
@@ -275,66 +183,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       )}
 
-      {/* Modal 2: Exit App Confirmation (triggered by Back button on Home tab) */}
-      {activeModal === 'exit' && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="exit-modal-title"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-3 backdrop-blur-xs sm:items-center"
-          onClick={() => setActiveModal('none')}
-        >
-          <div
-            className="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="h-1.5 w-full bg-[#1E3A8A]" />
-            <div className="p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-[#1E3A8A]">
-                    <DoorOpen className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h2 id="exit-modal-title" className="text-base font-extrabold text-slate-900">
-                      Exit HyloDirect?
-                    </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Your admin session will stay signed in.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveModal('none')}
-                  aria-label="Close"
-                  className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="mt-5 grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setActiveModal('none')}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
-                >
-                  Stay
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmExitApp}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-xs font-bold text-[#F59E0B] shadow-2xs transition hover:bg-[#1E3A8A]/95"
-                >
-                  <DoorOpen className="h-3.5 w-3.5" />
-                  Exit App
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -2,15 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  addDoc,
-  collection,
-  deleteDoc,
-  deleteField,
-  doc,
-  getDocs,
-  updateDoc,
-} from 'firebase/firestore';
-import {
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -22,7 +13,12 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { clientDb } from '@/lib/firebase/client';
+import {
+  createAdminData,
+  deleteAdminData,
+  listAdminData,
+  updateAdminData,
+} from '@/lib/api/admin-client';
 
 type PageSize = 10 | 20 | 30;
 
@@ -53,23 +49,19 @@ interface Props {
 }
 
 async function fetchMasterCatalog() {
-  const [itemsSnap, categoriesSnap] = await Promise.all([
-    getDocs(collection(clientDb, 'master_items')),
-    getDocs(collection(clientDb, 'categories')),
+  const [items, rawCategories] = await Promise.all([
+    listAdminData<MasterItemRecord>('master_items'),
+    listAdminData<CategoryOption & { sortOrder?: number; name?: { en?: string; kn?: string } }>('categories'),
   ]);
-  const categories = categoriesSnap.docs
+  const categories = rawCategories
     .map((category) => ({
       id: category.id,
-      en: category.get('name')?.en || category.id,
-      kn: category.get('name')?.kn || '',
-      sortOrder: Number(category.get('sortOrder') ?? 999),
+      en: category.name?.en || category.id,
+      kn: category.name?.kn || '',
+      sortOrder: Number(category.sortOrder ?? 999),
     }))
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map(({ id, en, kn }) => ({ id, en, kn }));
-  const items = itemsSnap.docs.map((item) => ({
-    id: item.id,
-    ...(item.data() as Omit<MasterItemRecord, 'id'>),
-  }));
   return { categories, items };
 }
 
@@ -210,7 +202,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
         .split(/\s+/)
         .filter(Boolean);
 
-      await addDoc(collection(clientDb, 'master_items'), {
+      await createAdminData('master_items', {
         name: { en: enVal, kn: knVal },
         packSize: packVal,
         unit: packVal,
@@ -242,6 +234,8 @@ export function MasterItemManager({ onDataChanged }: Props) {
       setToast(`Added "${enVal}" to Master Library.`);
       await loadCatalog();
       onDataChanged?.();
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not add this SKU.');
     } finally {
       setSavingNew(false);
     }
@@ -264,7 +258,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
     setBusyId(id);
     try {
       const priceVal = Math.max(0, Number(editPrice) || 0);
-      await updateDoc(doc(clientDb, 'master_items', id), {
+      await updateAdminData('master_items', id, {
         name: { en: editEn.trim(), kn: editKn.trim() || editEn.trim() },
         packSize: editPack.trim(),
         unit: editPack.trim(),
@@ -275,7 +269,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
                 en: editVariantLabelEn.trim() || editPack.trim(),
                 kn: editVariantLabelKn.trim() || editVariantLabelEn.trim() || editPack.trim(),
               }
-            : deleteField(),
+            : null,
         mrp: priceVal,
         price: priceVal,
         categoryId: editCatId,
@@ -285,6 +279,8 @@ export function MasterItemManager({ onDataChanged }: Props) {
       setToast('SKU updated.');
       await loadCatalog();
       onDataChanged?.();
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not update this SKU.');
     } finally {
       setBusyId(null);
     }
@@ -293,11 +289,13 @@ export function MasterItemManager({ onDataChanged }: Props) {
   const handleConfirmDelete = async (item: MasterItemRecord) => {
     setBusyId(item.id);
     try {
-      await deleteDoc(doc(clientDb, 'master_items', item.id));
+      await deleteAdminData('master_items', item.id);
       setDeletingId(null);
       setToast(`Deleted "${item.name?.en || item.nameEn || item.id}".`);
       await loadCatalog();
       onDataChanged?.();
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not remove this SKU.');
     } finally {
       setBusyId(null);
     }

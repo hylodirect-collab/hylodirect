@@ -1,9 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
-import { collection, getDocs, QuerySnapshot, DocumentData } from 'firebase/firestore';
-import { clientAuth, clientDb } from '@/lib/firebase/client';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { apiFetch } from '@/lib/api/client';
 import { CitiesManager } from '@/components/admin/CitiesManager';
 import { CategoriesManager } from '@/components/admin/CategoriesManager';
 import { MasterItemManager } from '@/components/admin/MasterItemManager';
@@ -38,12 +37,6 @@ interface AdminMetrics {
   plansCount: number;
   totalOffers: number;
   liveOffers: number;
-}
-
-function getSettledSnap(
-  res: PromiseSettledResult<QuerySnapshot<DocumentData>>
-): QuerySnapshot<DocumentData> | null {
-  return res.status === 'fulfilled' ? res.value : null;
 }
 
 function TownsDockIcon({ active }: { active: boolean }) {
@@ -175,6 +168,7 @@ function ReviewsDockIcon({ active }: { active: boolean }) {
 }
 
 export default function AdminDashboardPage() {
+  const { user, ready } = useAuthSession();
   const [selectedWorkspace, setSelectedWorkspace] = useState<AdminWorkspace>('cities');
   const [metrics, setMetrics] = useState<AdminMetrics>({
     totalCities: 0,
@@ -191,91 +185,31 @@ export default function AdminDashboardPage() {
     totalOffers: 0,
     liveOffers: 0,
   });
-
-  useEffect(() => {
-    const onAdminBack = (event: Event) => {
-      if (selectedWorkspace !== 'cities') {
-        event.preventDefault();
-        setSelectedWorkspace('cities');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    };
-
-    window.addEventListener('hylo:admin-back', onAdminBack);
-    return () => window.removeEventListener('hylo:admin-back', onAdminBack);
-  }, [selectedWorkspace]);
+  const [metricsError, setMetricsError] = useState<string | null>(null);
 
   const refreshMetrics = useCallback(async () => {
-    const results = await Promise.allSettled([
-      getDocs(collection(clientDb, 'cities')),
-      getDocs(collection(clientDb, 'stores')),
-      getDocs(collection(clientDb, 'users')),
-      getDocs(collection(clientDb, 'master_items')),
-      getDocs(collection(clientDb, 'categories')),
-      getDocs(collection(clientDb, 'subscription_plans')),
-      getDocs(collection(clientDb, 'promotional_offers')),
-    ]);
-
-    const citiesSnap = getSettledSnap(results[0]);
-    const storesSnap = getSettledSnap(results[1]);
-    const usersSnap = getSettledSnap(results[2]);
-    const masterSnap = getSettledSnap(results[3]);
-    const catsSnap = getSettledSnap(results[4]);
-    const plansSnap = getSettledSnap(results[5]);
-    const offersSnap = getSettledSnap(results[6]);
-
-    const hasMaster = Boolean(masterSnap && !masterSnap.empty);
-    const activeCities = citiesSnap
-      ? citiesSnap.docs.filter((d) => Boolean(d.data().isActive)).length
-      : 0;
-    const seededCities = citiesSnap
-      ? citiesSnap.docs.filter(
-          (d) => Boolean(d.data().isSeeded) || (d.id === 'shiggaon' && hasMaster)
-        ).length
-      : 0;
-    const pendingStores = storesSnap
-      ? storesSnap.docs.filter((d) => !d.data().isApproved).length
-      : 0;
-
-    const totalCustomers = usersSnap
-      ? usersSnap.docs.filter((d) => (d.data().role || 'customer') === 'customer').length
-      : 0;
-    const liveVendors = usersSnap
-      ? usersSnap.docs.filter((d) => d.data().role === 'vendor').length
-      : 0;
-    const totalSOs = Math.max(liveVendors, storesSnap?.size ?? 0);
-    const flaggedUsers = usersSnap
-      ? usersSnap.docs.filter((d) => Boolean(d.data().isFlagged)).length
-      : 0;
-    const liveOffers = offersSnap
-      ? offersSnap.docs.filter((d) => d.data().status === 'live').length
-      : 0;
-
-    setMetrics({
-      totalCities: citiesSnap?.size ?? 0,
-      activeCities,
-      seededCities,
-      totalStores: storesSnap?.size ?? 0,
-      pendingStores,
-      totalCustomers,
-      totalSOs,
-      flaggedUsers,
-      masterItemsCount: masterSnap?.size ?? 0,
-      categoriesCount: catsSnap?.size ?? 0,
-      plansCount: plansSnap?.size ?? 0,
-      totalOffers: offersSnap?.size ?? 0,
-      liveOffers,
-    });
+    const response = await apiFetch('/api/v1/admin/overview');
+    const result = (await response.json()) as { metrics?: AdminMetrics; error?: string };
+    if (!response.ok || !result.metrics) {
+      throw new Error(result.error || 'Could not load admin overview.');
+    }
+    setMetrics(result.metrics);
+    setMetricsError(null);
   }, []);
 
-  useEffect(() => {
-    const unsub = onAuthStateChanged(clientAuth, (user) => {
-      if (user) {
-        refreshMetrics();
-      }
-    });
-    return () => unsub();
+  const loadMetrics = useCallback(async () => {
+    try {
+      await refreshMetrics();
+    } catch (error) {
+      setMetricsError(error instanceof Error ? error.message : 'Could not load admin overview.');
+    }
   }, [refreshMetrics]);
+
+  useEffect(() => {
+    if (ready && user?.role === 'admin') {
+      void Promise.resolve().then(loadMetrics);
+    }
+  }, [ready, loadMetrics, user]);
 
   const tiles: Array<{
     id: AdminWorkspace;
@@ -394,6 +328,11 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="w-full min-w-0 space-y-4 px-3.5 pt-4 sm:px-6 sm:pt-5">
+      {metricsError && (
+        <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
+          {metricsError}
+        </p>
+      )}
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">

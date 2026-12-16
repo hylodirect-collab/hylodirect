@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { createHash } from 'node:crypto';
+import { adminDb } from '@/lib/firebase/admin';
+import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
 import { FulfillmentMode, OrderLineItem, OrderRecord } from '@/types/order';
 
 interface CreateOrderBody {
@@ -25,17 +27,75 @@ function getTodayIST(): string {
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const decoded = await requireApiIdentity(req);
+    const idempotencyKey = req.headers.get('idempotency-key') || '';
+    if (!/^[\w.-]{16,128}$/.test(idempotencyKey)) {
+      return NextResponse.json({ error: 'A valid order request key is required.' }, { status: 400 });
     }
 
-    const idToken = authHeader.split('Bearer ')[1];
-    const decoded = await adminAuth.verifyIdToken(idToken);
-
-    const body = (await req.json()) as CreateOrderBody;
-    if (!body.storeId || !Array.isArray(body.items) || body.items.length === 0) {
-      return NextResponse.json({ error: 'Cart items and storeId are required.' }, { status: 400 });
+    const requestBody: unknown = await req.json();
+    if (
+      typeof requestBody !== 'object' ||
+      requestBody === null ||
+      Array.isArray(requestBody)
+    ) {
+      return NextResponse.json({ error: 'Invalid order request.' }, { status: 400 });
+    }
+    const body = requestBody as CreateOrderBody;
+    if (
+      typeof body.storeId !== 'string' ||
+      !body.storeId ||
+      !Array.isArray(body.items) ||
+      body.items.length === 0 ||
+      !body.items.every(
+        (item) =>
+          item &&
+          typeof item.storeItemId === 'string' &&
+          Number.isFinite(Number(item.qty))
+      ) ||
+      typeof body.customerPhone !== 'string' ||
+      typeof body.deliveryAddress !== 'string' ||
+      typeof body.pincode !== 'string' ||
+      (body.couponCode !== undefined && typeof body.couponCode !== 'string') ||
+      !['SELF_PICKUP', 'STORE_DELIVERY', 'SYSTEM_DELIVERY'].includes(body.fulfillmentMode)
+    ) {
+      return NextResponse.json({ error: 'Invalid order request.' }, { status: 400 });
+    }
+    const requestFingerprint = createHash('sha256')
+      .update(
+        JSON.stringify({
+          storeId: body.storeId,
+          fulfillmentMode: body.fulfillmentMode,
+          customerPhone: body.customerPhone,
+          deliveryAddress: body.deliveryAddress,
+          pincode: body.pincode,
+          couponCode: body.couponCode || null,
+          items: body.items,
+        })
+      )
+      .digest('hex');
+    const idempotencyRef = adminDb
+      .collection('order_idempotency')
+      .doc(createHash('sha256').update(`${decoded.uid}:${idempotencyKey}`).digest('hex'));
+    const priorRequest = await idempotencyRef.get();
+    if (priorRequest.exists) {
+      const priorFingerprint = priorRequest.get('requestFingerprint');
+      if (priorFingerprint && priorFingerprint !== requestFingerprint) {
+        return NextResponse.json(
+          { error: 'This order request key was already used for a different order.' },
+          { status: 409 }
+        );
+      }
+      const priorOrderId = String(priorRequest.get('orderId') || '');
+      const priorOrder = await adminDb.collection('orders').doc(priorOrderId).get();
+      if (priorOrder.exists && priorOrder.get('customerUid') === decoded.uid) {
+        return NextResponse.json({
+          orderId: priorOrder.id,
+          order: { id: priorOrder.id, ...priorOrder.data() },
+          reused: true,
+        });
+      }
+      return NextResponse.json({ error: 'The previous order request could not be recovered.' }, { status: 409 });
     }
 
     const cleanPhone = (body.customerPhone || '').trim();
@@ -267,7 +327,25 @@ export async function POST(req: NextRequest) {
     };
 
     try {
-      await adminDb.runTransaction(async (tx) => {
+      const transactionResult = await adminDb.runTransaction(async (tx) => {
+        const idempotencySnap = await tx.get(idempotencyRef);
+        if (idempotencySnap.exists) {
+          const priorFingerprint = idempotencySnap.get('requestFingerprint');
+          if (priorFingerprint && priorFingerprint !== requestFingerprint) {
+            throw new Error('IDEMPOTENCY_KEY_REUSED');
+          }
+          const existingOrderId = String(idempotencySnap.get('orderId') || '');
+          const existingOrderSnap = await tx.get(adminDb.collection('orders').doc(existingOrderId));
+          if (!existingOrderSnap.exists || existingOrderSnap.get('customerUid') !== decoded.uid) {
+            throw new Error('ORDER_REQUEST_RECOVERY_FAILED');
+          }
+          return {
+            orderId: existingOrderSnap.id,
+            order: { id: existingOrderSnap.id, ...existingOrderSnap.data() },
+            reused: true,
+          };
+        }
+
         if (matchedOfferId) {
           const offerRef = adminDb.collection('promotional_offers').doc(matchedOfferId);
           const redRef = adminDb
@@ -326,17 +404,34 @@ export async function POST(req: NextRequest) {
         }
 
         tx.set(orderRef, orderDoc);
+        tx.create(idempotencyRef, {
+          uid: decoded.uid,
+          orderId: orderRef.id,
+          requestFingerprint,
+          createdAt: nowDate.toISOString(),
+        });
+        return { orderId: orderRef.id, order: orderDoc, reused: false };
       });
+      return NextResponse.json(transactionResult);
     } catch (txErr) {
       const msg = txErr instanceof Error ? txErr.message : 'Coupon could not be redeemed.';
-      return NextResponse.json({ error: msg }, { status: 400 });
+      return NextResponse.json(
+        { error: msg },
+        {
+          status:
+            msg === 'ORDER_REQUEST_RECOVERY_FAILED' || msg === 'IDEMPOTENCY_KEY_REUSED'
+              ? 409
+              : 400,
+        }
+      );
     }
-
-    return NextResponse.json({
-      orderId: orderRef.id,
-      order: orderDoc,
-    });
   } catch (error) {
+    if (error instanceof ApiAuthenticationError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status }
+      );
+    }
     console.error('Order creation error:', error);
     return NextResponse.json({ error: 'Failed to place order.' }, { status: 500 });
   }

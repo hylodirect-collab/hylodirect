@@ -1,0 +1,378 @@
+'use client';
+
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  inMemoryPersistence,
+  onAuthStateChanged,
+  setPersistence,
+  signOut,
+  User,
+} from 'firebase/auth';
+import { useLocale } from 'next-intl';
+import { usePathname, useRouter } from 'next/navigation';
+import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
+import { clientAuth } from '@/lib/firebase/client';
+import type { UserRole } from '@/types/domain';
+
+export type SessionUser = {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  role: UserRole;
+  adminRole: string | null;
+  approvalStatus: string | null;
+};
+
+type ProfileInput = { fullName?: string; phone?: string; pincode?: string };
+
+type AuthSessionContextValue = {
+  user: SessionUser | null;
+  ready: boolean;
+  error: string | null;
+  completeFirebaseSignIn: (
+    firebaseUser: User,
+    options?: { requestedRole?: 'customer' | 'vendor'; profile?: ProfileInput }
+  ) => Promise<SessionUser>;
+  refreshSession: () => Promise<SessionUser | null>;
+  logout: () => Promise<void>;
+  clearError: () => void;
+};
+
+const AuthSessionContext = createContext<AuthSessionContextValue | null>(null);
+const SESSION_EVENT = 'hylo:session-expired';
+const AUTH_CHANNEL_NAME = 'hylo-auth-state';
+
+function getErrorMessage(data: unknown, fallback: string): string {
+  if (typeof data === 'object' && data !== null && 'error' in data) {
+    const message = (data as { error?: unknown }).error;
+    if (typeof message === 'string') return message;
+  }
+  return fallback;
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  return response.json().catch(() => null);
+}
+
+async function waitForFirebaseAuth(): Promise<User | null> {
+  return new Promise((resolve, reject) => {
+    let unsubscribe = () => {};
+    unsubscribe = onAuthStateChanged(
+      clientAuth,
+      (user) => {
+        unsubscribe();
+        resolve(user);
+      },
+      (error) => {
+        unsubscribe();
+        reject(error);
+      }
+    );
+  });
+}
+
+async function fetchCurrentSession(): Promise<SessionUser | null> {
+  const response = await fetch('/api/v1/auth/session', {
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+  if (response.status === 401) return null;
+  const data = await readJson(response);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, 'Unable to verify your sign-in.'));
+  }
+  return (data as { user: SessionUser }).user;
+}
+
+async function createServerSession(
+  firebaseUser: User,
+  options: { requestedRole?: 'customer' | 'vendor'; profile?: ProfileInput } = {}
+): Promise<SessionUser> {
+  const idToken = await firebaseUser.getIdToken();
+  const profileResponse = await fetch('/api/v1/auth/set-role', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({
+      requestedRole: options.requestedRole,
+      profile: options.profile,
+    }),
+  });
+  const profileData = await readJson(profileResponse);
+  if (!profileResponse.ok) {
+    throw new Error(getErrorMessage(profileData, 'Unable to set up your account.'));
+  }
+
+  const refreshedIdToken = await firebaseUser.getIdToken(true);
+  const sessionResponse = await fetch('/api/v1/auth/session', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      Authorization: `Bearer ${refreshedIdToken}`,
+    },
+  });
+  const sessionData = await readJson(sessionResponse);
+  if (!sessionResponse.ok) {
+    throw new Error(getErrorMessage(sessionData, 'Unable to start a secure session.'));
+  }
+
+  const currentSession = await fetchCurrentSession();
+  if (!currentSession) {
+    throw new Error('The secure session could not be verified. Please sign in again.');
+  }
+  await signOut(clientAuth);
+  return currentSession;
+}
+
+function getCsrfToken(): string {
+  const cookiePrefix = 'hylo_csrf=';
+  const cookie = document.cookie.split('; ').find((item) => item.startsWith(cookiePrefix));
+  return cookie ? decodeURIComponent(cookie.slice(cookiePrefix.length)) : '';
+}
+
+function isProtectedPath(pathname: string): boolean {
+  return /^\/[a-z]{2}\/(account|orders|checkout|admin|vendor)(\/|$)/.test(pathname);
+}
+
+function getCurrentDestination(pathname: string): string {
+  return `${pathname}${typeof window === 'undefined' ? '' : window.location.search}`;
+}
+
+export function AuthSessionProvider({ children }: { children: ReactNode }) {
+  const locale = useLocale() as 'en' | 'kn';
+  const pathname = usePathname();
+  const router = useRouter();
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const userRef = useRef<SessionUser | null>(null);
+  const redirectingRef = useRef(false);
+  const sessionCheckInFlightRef = useRef(false);
+
+  const setCurrentUser = useCallback((nextUser: SessionUser | null) => {
+    userRef.current = nextUser;
+    setUser(nextUser);
+  }, []);
+
+  const refreshSession = useCallback(async () => {
+    const currentSession = await fetchCurrentSession();
+    setCurrentUser(currentSession);
+    return currentSession;
+  }, [setCurrentUser]);
+
+  const completeFirebaseSignIn = useCallback(
+    async (
+      firebaseUser: User,
+      options: { requestedRole?: 'customer' | 'vendor'; profile?: ProfileInput } = {}
+    ) => {
+      setError(null);
+      const currentSession = await createServerSession(firebaseUser, options);
+      setCurrentUser(currentSession);
+      return currentSession;
+    },
+    [setCurrentUser]
+  );
+
+  const logout = useCallback(async () => {
+    const csrfToken = getCsrfToken();
+    let logoutError: Error | null = null;
+    try {
+      const response = await fetch('/api/v1/auth/session', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        headers: { 'x-csrf-token': csrfToken },
+      });
+      if (!response.ok) {
+        const data = await readJson(response);
+        logoutError = new Error(getErrorMessage(data, 'Unable to end your secure session.'));
+      }
+    } catch (caught) {
+      logoutError = caught instanceof Error ? caught : new Error('Unable to end your secure session.');
+    } finally {
+      try {
+        await signOut(clientAuth);
+      } catch (signOutError) {
+        console.error('[auth/session] Failed to clear client auth on logout:', signOutError);
+        logoutError ??= new Error('Unable to clear the local sign-in state.');
+      }
+      setCurrentUser(null);
+      if (typeof BroadcastChannel !== 'undefined') {
+        const channel = new BroadcastChannel(AUTH_CHANNEL_NAME);
+        channel.postMessage({ type: 'logout' });
+        channel.close();
+      }
+    }
+
+    if (logoutError) {
+      setError(logoutError.message);
+      throw logoutError;
+    }
+  }, [setCurrentUser]);
+
+  useEffect(() => {
+    let active = true;
+    const bootstrap = async () => {
+      try {
+        const restoredFirebaseUser = await waitForFirebaseAuth();
+        await setPersistence(clientAuth, inMemoryPersistence);
+        const existingSession = await fetchCurrentSession();
+        if (existingSession) {
+          if (clientAuth.currentUser) await signOut(clientAuth);
+          if (active) setCurrentUser(existingSession);
+        } else if (restoredFirebaseUser) {
+          const migratedSession = await createServerSession(restoredFirebaseUser);
+          if (active) setCurrentUser(migratedSession);
+        }
+      } catch (caught) {
+        if (clientAuth.currentUser) {
+          await signOut(clientAuth).catch((signOutError) => {
+            console.error('[auth/session] Failed to clear legacy client auth:', signOutError);
+          });
+        }
+        if (active) {
+          const message =
+            caught instanceof Error
+              ? caught.message
+              : 'Unable to initialize your secure session.';
+          setError(message);
+        }
+      } finally {
+        if (active) setReady(true);
+      }
+    };
+
+    void bootstrap();
+    return () => {
+      active = false;
+    };
+  }, [setCurrentUser]);
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const channel = new BroadcastChannel(AUTH_CHANNEL_NAME);
+    channel.onmessage = (event: MessageEvent<{ type?: string }>) => {
+      if (event.data?.type === 'logout' || event.data?.type === 'session-expired') {
+        setCurrentUser(null);
+        void signOut(clientAuth).catch((signOutError) => {
+          console.error('[auth/session] Failed to clear client auth in another tab:', signOutError);
+        });
+        if (isProtectedPath(pathname)) {
+          router.replace(
+            `/${locale}/login?next=${encodeURIComponent(getCurrentDestination(pathname))}`
+          );
+        }
+      }
+    };
+    return () => channel.close();
+  }, [locale, pathname, router, setCurrentUser]);
+
+  useEffect(() => {
+    const revalidateVisibleSession = async () => {
+      if (
+        document.visibilityState !== 'visible' ||
+        !userRef.current ||
+        sessionCheckInFlightRef.current
+      ) {
+        return;
+      }
+      sessionCheckInFlightRef.current = true;
+      try {
+        const currentSession = await fetchCurrentSession();
+        if (currentSession) setCurrentUser(currentSession);
+        else window.dispatchEvent(new CustomEvent(SESSION_EVENT));
+      } catch (sessionError) {
+        console.error('[auth/session] Failed to revalidate session:', sessionError);
+      } finally {
+        sessionCheckInFlightRef.current = false;
+      }
+    };
+
+    document.addEventListener('visibilitychange', revalidateVisibleSession);
+    window.addEventListener('pageshow', revalidateVisibleSession);
+    return () => {
+      document.removeEventListener('visibilitychange', revalidateVisibleSession);
+      window.removeEventListener('pageshow', revalidateVisibleSession);
+    };
+  }, [setCurrentUser]);
+
+  useEffect(() => {
+    const handleExpiredSession = () => {
+      if (!userRef.current || redirectingRef.current) return;
+      redirectingRef.current = true;
+      setCurrentUser(null);
+      void signOut(clientAuth).catch((signOutError) => {
+        console.error('[auth/session] Failed to clear client auth after expiry:', signOutError);
+      });
+
+      const csrfToken = getCsrfToken();
+      void fetch('/api/v1/auth/session', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        headers: { 'x-csrf-token': csrfToken },
+      }).catch((logoutError) => {
+        console.error('[auth/session] Failed to clear expired session cookie:', logoutError);
+      });
+      if (typeof BroadcastChannel !== 'undefined') {
+        const channel = new BroadcastChannel(AUTH_CHANNEL_NAME);
+        channel.postMessage({ type: 'session-expired' });
+        channel.close();
+      }
+
+      if (isProtectedPath(pathname)) {
+        const destination = `/${locale}/login?next=${encodeURIComponent(getCurrentDestination(pathname))}`;
+        router.replace(destination);
+      }
+      window.setTimeout(() => {
+        redirectingRef.current = false;
+      }, 1000);
+    };
+
+    window.addEventListener(SESSION_EVENT, handleExpiredSession);
+    return () => window.removeEventListener(SESSION_EVENT, handleExpiredSession);
+  }, [locale, pathname, router, setCurrentUser]);
+
+  const clearError = useCallback(() => setError(null), []);
+  const contextValue = useMemo(
+    () => ({ user, ready, error, completeFirebaseSignIn, refreshSession, logout, clearError }),
+    [user, ready, error, completeFirebaseSignIn, refreshSession, logout, clearError]
+  );
+
+  if (!ready) {
+    return <HyloFullPageLoader locale={locale} message="Preparing your secure session..." />;
+  }
+
+  return (
+    <AuthSessionContext.Provider value={contextValue}>
+      {error && (
+        <div
+          role="alert"
+          className="fixed inset-x-0 top-0 z-[100] bg-rose-700 px-4 py-3 text-center text-sm font-semibold text-white"
+        >
+          <span>{error}</span>
+          <button type="button" onClick={clearError} className="ml-3 underline">
+            Dismiss
+          </button>
+        </div>
+      )}
+      {children}
+    </AuthSessionContext.Provider>
+  );
+}
+
+export function useAuthSession(): AuthSessionContextValue {
+  const context = useContext(AuthSessionContext);
+  if (!context) throw new Error('useAuthSession must be used within AuthSessionProvider.');
+  return context;
+}

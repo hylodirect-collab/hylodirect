@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { signOut, User } from 'firebase/auth';
 import {
   Home,
   Heart,
@@ -16,7 +15,8 @@ import {
   User as UserIcon,
   X,
 } from 'lucide-react';
-import { clientAuth } from '@/lib/firebase/client';
+import { SessionUser, useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
 import type { LocalCartState } from '@/types/inventory';
 
 const CART_STORAGE_KEY = 'hylodirect_cart_v1';
@@ -24,7 +24,7 @@ const CART_STORAGE_KEY = 'hylodirect_cart_v1';
 interface CustomerBottomDockProps {
   locale: 'en' | 'kn';
   activeTab: 'home' | 'search' | 'cart' | 'wishlist' | 'orders' | 'account';
-  user: User | null;
+  user: SessionUser | null;
   userRole: string;
   onSearchTap?: () => void;
 }
@@ -38,8 +38,10 @@ export function CustomerBottomDock({
 }: CustomerBottomDockProps) {
   const isKn = locale === 'kn';
   const router = useRouter();
+  const { logout } = useAuthSession();
   const [cartCount, setCartCount] = useState(0);
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
+  const dismissAccountSheet = useBackDismiss(accountSheetOpen, () => setAccountSheetOpen(false));
 
   useEffect(() => {
     const readCartCount = () => {
@@ -266,7 +268,7 @@ export function CustomerBottomDock({
           role="dialog"
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-xs sm:items-center"
-          onClick={() => setAccountSheetOpen(false)}
+          onClick={dismissAccountSheet}
         >
           <div
             className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
@@ -281,7 +283,7 @@ export function CustomerBottomDock({
               </div>
               <button
                 type="button"
-                onClick={() => setAccountSheetOpen(false)}
+                onClick={dismissAccountSheet}
                 className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100"
                 aria-label="Close"
               >
@@ -292,7 +294,7 @@ export function CustomerBottomDock({
             <div className="mt-4 space-y-2">
               <Link
                 href={`/${locale}/wishlist`}
-                onClick={() => setAccountSheetOpen(false)}
+                onClick={dismissAccountSheet}
                 className="flex items-center gap-2.5 rounded-xl border border-rose-100 bg-rose-50/60 px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-rose-50"
               >
                 <Heart className="h-4 w-4 text-rose-500" />
@@ -301,7 +303,7 @@ export function CustomerBottomDock({
 
               <Link
                 href={`/${locale}/account`}
-                onClick={() => setAccountSheetOpen(false)}
+                onClick={dismissAccountSheet}
                 className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
               >
                 <UserIcon className="h-4 w-4 text-[#1E3A8A]" />
@@ -310,7 +312,7 @@ export function CustomerBottomDock({
 
               <Link
                 href={`/${locale}/orders`}
-                onClick={() => setAccountSheetOpen(false)}
+                onClick={dismissAccountSheet}
                 className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100"
               >
                 <ReceiptText className="h-4 w-4 text-[#10B981]" />
@@ -320,7 +322,7 @@ export function CustomerBottomDock({
               {(userRole === 'admin' || userRole === 'vendor') && (
                 <Link
                   href={userRole === 'admin' ? `/${locale}/admin` : `/${locale}/vendor/dashboard`}
-                  onClick={() => setAccountSheetOpen(false)}
+                  onClick={dismissAccountSheet}
                   className="flex items-center gap-2.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-bold text-[#1E3A8A]"
                 >
                   <LayoutDashboard className="h-4 w-4" />
@@ -346,8 +348,13 @@ export function CustomerBottomDock({
               <button
                 type="button"
                 onClick={async () => {
-                  await signOut(clientAuth);
-                  setAccountSheetOpen(false);
+                  try {
+                    await logout();
+                  } catch {
+                    // The session provider presents the logout failure.
+                  } finally {
+                    setAccountSheetOpen(false);
+                  }
                 }}
                 className="flex w-full items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
               >

@@ -7,14 +7,10 @@ import { useLocale } from 'next-intl';
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
-  onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
-  updateProfile,
-  User,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
 import {
   AlertTriangle,
   ArrowRight,
@@ -23,9 +19,10 @@ import {
   EyeOff,
   Loader2,
 } from 'lucide-react';
-import { clientAuth, clientDb } from '@/lib/firebase/client';
+import { clientAuth } from '@/lib/firebase/client';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { SessionUser, useAuthSession } from '@/components/auth/AuthSessionProvider';
 
 type AuthMode = 'signin' | 'signup';
 
@@ -52,10 +49,26 @@ function GoogleGIcon() {
   );
 }
 
-function getSafeNextPath(rawNext: string | null): string | null {
+function getSafeNextPath(rawNext: string | null, locale: 'en' | 'kn'): string | null {
   if (!rawNext) return null;
-  if (rawNext.startsWith('/') && !rawNext.startsWith('//')) {
-    return rawNext;
+  if (
+    rawNext.startsWith('/') &&
+    !rawNext.startsWith('//') &&
+    !rawNext.includes('\\') &&
+    !/[\u0000-\u001f]/.test(rawNext)
+  ) {
+    try {
+      const destination = new URL(rawNext, 'https://hylodirect.invalid');
+      const isSameLocale =
+        destination.pathname === `/${locale}` ||
+        destination.pathname.startsWith(`/${locale}/`);
+      const isLoginPage = destination.pathname === `/${locale}/login`;
+      if (destination.origin === 'https://hylodirect.invalid' && isSameLocale && !isLoginPage) {
+        return `${destination.pathname}${destination.search}${destination.hash}`;
+      }
+    } catch {
+      return null;
+    }
   }
   return null;
 }
@@ -101,10 +114,11 @@ function CustomerAuthContent() {
   const isKn = locale === 'kn';
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user: sessionUser, completeFirebaseSignIn } = useAuthSession();
 
   const initialMode: AuthMode =
     searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
-  const safeNext = getSafeNextPath(searchParams.get('next'));
+  const safeNext = getSafeNextPath(searchParams.get('next'), locale);
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [fullName, setFullName] = useState('');
@@ -119,85 +133,27 @@ function CustomerAuthContent() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
-  const redirectAfterAuth = async (user: User) => {
+  const redirectAfterAuth = (user: SessionUser) => {
     if (safeNext) {
       router.replace(safeNext);
       return;
     }
-    try {
-      const snap = await getDoc(doc(clientDb, 'users', user.uid));
-      const role = snap.exists() ? String(snap.data()?.role || 'customer') : 'customer';
-      if (role === 'admin') {
-        router.replace(`/${locale}/admin`);
-        return;
-      }
-      if (role === 'vendor') {
-        router.replace(`/${locale}/vendor/dashboard`);
-        return;
-      }
-    } catch {
-      // Fallback to customer landing
+    if (user.role === 'admin') {
+      router.replace(`/${locale}/admin`);
+      return;
+    }
+    if (user.role === 'vendor') {
+      router.replace(`/${locale}/vendor/dashboard`);
+      return;
     }
     router.replace(`/${locale}`);
   };
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(clientAuth, (u) => {
-      if (u && !busy && !googleBusy) {
-        redirectAfterAuth(u);
-      }
-    });
-    return () => unsub();
+    if (sessionUser && !busy && !googleBusy) redirectAfterAuth(sessionUser);
+    // Redirect when a secure session is established.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale, safeNext]);
-
-  const upsertCustomerProfile = async (
-    user: User,
-    extra?: { fullName?: string; phone?: string; pincode?: string }
-  ) => {
-    const userRef = doc(clientDb, 'users', user.uid);
-    const existing = await getDoc(userRef).catch(() => null);
-    const now = new Date().toISOString();
-
-    const existingData = existing?.exists() ? existing.data() : null;
-    const preservedRole = existingData?.role || 'customer';
-
-    const payload: Record<string, unknown> = {
-      uid: user.uid,
-      email: user.email || '',
-      role: preservedRole,
-      updatedAt: now,
-    };
-
-    const resolvedName =
-      (extra?.fullName || '').trim() ||
-      user.displayName ||
-      existingData?.displayName ||
-      existingData?.name ||
-      '';
-    if (resolvedName) {
-      payload.displayName = resolvedName;
-      payload.name = resolvedName;
-    }
-
-    const cleanPhone = (extra?.phone || '').replace(/\D/g, '').slice(-10);
-    if (cleanPhone.length === 10) {
-      payload.phone = cleanPhone;
-    }
-
-    const cleanPin = (extra?.pincode || '').trim();
-    if (cleanPin) {
-      payload.pincode = cleanPin;
-    } else if (!existingData?.pincode) {
-      payload.pincode = '581205';
-    }
-
-    if (!existingData) {
-      payload.createdAt = now;
-    }
-
-    await setDoc(userRef, payload, { merge: true });
-  };
+  }, [sessionUser, busy, googleBusy, locale, safeNext]);
 
   const handleGoogleAuth = async () => {
     setErrorMsg(null);
@@ -207,11 +163,11 @@ function CustomerAuthContent() {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       const cred = await signInWithPopup(clientAuth, provider);
-      await upsertCustomerProfile(cred.user, {
-        phone: mode === 'signup' ? phone : undefined,
-        pincode: mode === 'signup' ? pincode : undefined,
+      const session = await completeFirebaseSignIn(cred.user, {
+        requestedRole: mode === 'signup' ? 'customer' : undefined,
+        profile: mode === 'signup' ? { phone, pincode } : undefined,
       });
-      await redirectAfterAuth(cred.user);
+      redirectAfterAuth(session);
     } catch (err) {
       setErrorMsg(mapFirebaseError(err, isKn));
     } finally {
@@ -261,19 +217,15 @@ function CustomerAuthContent() {
     try {
       if (mode === 'signup') {
         const cred = await createUserWithEmailAndPassword(clientAuth, cleanEmail, password);
-        if (fullName.trim()) {
-          await updateProfile(cred.user, { displayName: fullName.trim() }).catch(() => undefined);
-        }
-        await upsertCustomerProfile(cred.user, {
-          fullName: fullName.trim(),
-          phone,
-          pincode,
+        const session = await completeFirebaseSignIn(cred.user, {
+          requestedRole: 'customer',
+          profile: { fullName: fullName.trim(), phone, pincode },
         });
-        await redirectAfterAuth(cred.user);
+        redirectAfterAuth(session);
       } else {
         const cred = await signInWithEmailAndPassword(clientAuth, cleanEmail, password);
-        await upsertCustomerProfile(cred.user);
-        await redirectAfterAuth(cred.user);
+        const session = await completeFirebaseSignIn(cred.user);
+        redirectAfterAuth(session);
       }
     } catch (err) {
       setErrorMsg(mapFirebaseError(err, isKn));

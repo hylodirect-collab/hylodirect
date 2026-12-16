@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -90,6 +91,7 @@ export function OfferWizardModal({
   onClose,
   onSave,
 }: OfferWizardModalProps) {
+  const dismiss = useBackDismiss(true, onClose);
   const perms = getPromoPermissions(subRole);
   const isContentOnly = perms.canEditCreativeAndCopyOnly;
 
@@ -317,7 +319,7 @@ export function OfferWizardModal({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={dismiss}
               className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-100"
               aria-label="Close wizard"
             >
@@ -329,7 +331,7 @@ export function OfferWizardModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={dismiss}
             className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100"
             aria-label="Close"
           >

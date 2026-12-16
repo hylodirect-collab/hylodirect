@@ -1,11 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
 import { Check, LoaderCircle, Star, X } from 'lucide-react';
-import { clientAuth, clientDb } from '@/lib/firebase/client';
-import { doc, getDoc } from 'firebase/firestore';
 import { Surface } from '@/components/common/BrandUI';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { apiFetch } from '@/lib/api/client';
 
 interface PendingReview {
   id: string;
@@ -17,40 +16,22 @@ interface PendingReview {
 }
 
 export function ProductReviewsModeration() {
-  const [user, setUser] = useState<User | null>(null);
+  const { user } = useAuthSession();
   const [reviews, setReviews] = useState<PendingReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  useEffect(
-    () =>
-      onAuthStateChanged(clientAuth, (currentUser) => {
-        setUser(currentUser);
-        setLoading(Boolean(currentUser));
-      }),
-    []
-  );
-
   const fetchReviews = useCallback(async (): Promise<PendingReview[]> => {
     if (!user) return [];
-    const token = await user.getIdToken();
-    const response = await fetch('/api/v1/admin/reviews', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const response = await apiFetch('/api/v1/admin/reviews');
     const result = (await response.json()) as {
-      reviews?: Omit<PendingReview, 'productName'>[];
+      reviews?: PendingReview[];
       error?: string;
     };
     if (!response.ok) throw new Error(result.error || 'Could not load review queue.');
-    return Promise.all(
-      (result.reviews || []).map(async (review) => {
-        const item = await getDoc(doc(clientDb, 'store_items', review.storeItemId));
-        const name = item.exists() ? String(item.get('name')?.en || review.storeItemId) : 'Removed product';
-        return { ...review, productName: name };
-      })
-    );
+    return result.reviews || [];
   }, [user]);
 
   useEffect(() => {
@@ -79,12 +60,10 @@ export function ProductReviewsModeration() {
     setError(null);
     setNotice(null);
     try {
-      const token = await user.getIdToken();
-      const response = await fetch(`/api/v1/admin/reviews/${encodeURIComponent(reviewId)}`, {
+      const response = await apiFetch(`/api/v1/admin/reviews/${encodeURIComponent(reviewId)}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ status }),
       });

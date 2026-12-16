@@ -1,8 +1,14 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   try {
+    const identity = await requireApiIdentity(req);
+    if (identity.role !== 'vendor' && identity.role !== 'admin') {
+      throw new ApiAuthenticationError('Forbidden.', 403, 'FORBIDDEN');
+    }
+
     const nowIso = new Date().toISOString();
     const snap = await adminDb
       .collection('orders')
@@ -34,6 +40,12 @@ export async function POST() {
 
     return NextResponse.json({ swept: true, cancelledCount, at: nowIso });
   } catch (error) {
+    if (error instanceof ApiAuthenticationError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status }
+      );
+    }
     console.error('Auto-cancel sweep error:', error);
     return NextResponse.json({ error: 'Failed to sweep expired orders' }, { status: 500 });
   }

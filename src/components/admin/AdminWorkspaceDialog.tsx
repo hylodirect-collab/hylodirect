@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
 
 interface Props {
   open: boolean;
@@ -18,12 +19,14 @@ export function AdminWorkspaceDialog({
   subtitle,
   children,
 }: Props) {
+  const dismiss = useBackDismiss(open, onClose);
+
   useEffect(() => {
     if (!open) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        dismiss();
       }
     };
 
@@ -35,7 +38,7 @@ export function AdminWorkspaceDialog({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, onClose]);
+  }, [open, dismiss]);
 
   if (!open) return null;
 
@@ -45,7 +48,7 @@ export function AdminWorkspaceDialog({
       aria-modal="true"
       aria-labelledby="admin-workspace-dialog-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-3 backdrop-blur-[2px] sm:p-6"
-      onClick={onClose}
+      onClick={dismiss}
     >
       <div
         className="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#F8FAFC] shadow-xl"
@@ -64,7 +67,7 @@ export function AdminWorkspaceDialog({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={dismiss}
             aria-label="Close workspace dialog"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
           >

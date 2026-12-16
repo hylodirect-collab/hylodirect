@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, deleteDoc, doc, getDocs, updateDoc } from 'firebase/firestore';
 import {
   CheckCircle2,
   ShieldAlert,
@@ -9,7 +8,7 @@ import {
   PlayCircle,
   Trash2,
 } from 'lucide-react';
-import { clientDb } from '@/lib/firebase/client';
+import { deleteAdminData, listAdminData, updateAdminData } from '@/lib/api/admin-client';
 
 interface StoreRecord {
   id: string;
@@ -39,29 +38,29 @@ export function StoreApprovalsManager({ onDataChanged }: Props) {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [deletingStoreId, setDeletingStoreId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const loadStores = async () => {
-    setLoading(true);
     try {
-      const snap = await getDocs(collection(clientDb, 'stores'));
-      const list = snap.docs
-        .map((d) => ({ id: d.id, ...(d.data() as Omit<StoreRecord, 'id'>) }))
-        .sort((a, b) => Number(Boolean(a.isApproved)) - Number(Boolean(b.isApproved)));
+      const list = await listAdminData<StoreRecord>('stores');
+      list.sort((a, b) => Number(Boolean(a.isApproved)) - Number(Boolean(b.isApproved)));
       setStores(list);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Could not load stores.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadStores();
+    void Promise.resolve().then(loadStores);
   }, []);
 
   const handleApproveStore = async (store: StoreRecord) => {
     setUpdatingId(store.id);
     setToast(null);
     try {
-      await updateDoc(doc(clientDb, 'stores', store.id), {
+      await updateAdminData('stores', store.id, {
         isApproved: true,
         isActive: true,
         approvedAt: new Date().toISOString(),
@@ -70,6 +69,8 @@ export function StoreApprovalsManager({ onDataChanged }: Props) {
       setToast(`Approved "${store.name?.en || store.id}" for storefront orders.`);
       await loadStores();
       onDataChanged?.();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not approve this store.');
     } finally {
       setUpdatingId(null);
     }
@@ -80,7 +81,7 @@ export function StoreApprovalsManager({ onDataChanged }: Props) {
     setToast(null);
     try {
       const nextActive = store.isActive === false ? true : false;
-      await updateDoc(doc(clientDb, 'stores', store.id), {
+      await updateAdminData('stores', store.id, {
         isActive: nextActive,
         updatedAt: new Date().toISOString(),
       });
@@ -91,6 +92,8 @@ export function StoreApprovalsManager({ onDataChanged }: Props) {
       );
       await loadStores();
       onDataChanged?.();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not update store availability.');
     } finally {
       setUpdatingId(null);
     }
@@ -100,11 +103,13 @@ export function StoreApprovalsManager({ onDataChanged }: Props) {
     setUpdatingId(store.id);
     setToast(null);
     try {
-      await deleteDoc(doc(clientDb, 'stores', store.id));
+      await deleteAdminData('stores', store.id);
       setDeletingStoreId(null);
       setToast(`Deleted store "${store.name?.en || store.id}".`);
       await loadStores();
       onDataChanged?.();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not delete this store.');
     } finally {
       setUpdatingId(null);
     }
@@ -120,6 +125,7 @@ export function StoreApprovalsManager({ onDataChanged }: Props) {
 
   return (
     <div className="space-y-4">
+      {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       {toast && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />

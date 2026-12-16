@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
-import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
+import { ApiAuthenticationError, requireApiIdentity, SESSION_COOKIE_NAME } from '@/lib/api/auth';
 import type { ProductReview } from '@/types/customer';
 
 function isDocumentId(value: unknown): value is string {
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
 
     let canReview = false;
     let reviewStatus: string | null = null;
-    if (req.headers.has('authorization')) {
+    if (req.cookies.get(SESSION_COOKIE_NAME)?.value) {
       const identity = await requireApiIdentity(req);
       const reviewId = createHash('sha256')
         .update(`${identity.uid}:${storeItemId}`)

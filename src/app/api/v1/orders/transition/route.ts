@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { adminDb } from '@/lib/firebase/admin';
+import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
 
 type TransitionAction =
   | 'ACCEPT'
@@ -20,13 +21,7 @@ const PLATFORM_COMMISSION_RATE = 0.03;
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const idToken = authHeader.split('Bearer ')[1];
-    const decoded = await adminAuth.verifyIdToken(idToken);
+    const decoded = await requireApiIdentity(req);
     const body = (await req.json()) as TransitionBody;
 
     if (!body.orderId || !body.action) {
@@ -264,6 +259,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, result });
   } catch (error: unknown) {
+    if (error instanceof ApiAuthenticationError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status }
+      );
+    }
     const msg = error instanceof Error ? error.message : 'Transition failed';
     const statusMap: Record<string, number> = {
       ORDER_NOT_FOUND: 404,

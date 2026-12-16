@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
-import { useParams, useRouter } from 'next/navigation';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { apiFetch } from '@/lib/api/client';
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import {
   ArrowLeft,
@@ -18,12 +19,42 @@ import {
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloButtonLoader, HyloFullPageLoader } from '@/components/common/HyloLoaders';
 import { WishlistButton } from '@/components/customer/WishlistButton';
-import { clientAuth, clientDb } from '@/lib/firebase/client';
+import { clientDb } from '@/lib/firebase/client';
 import type { StoreProfile } from '@/types/catalog';
 import type { ProductReview, VariantOption } from '@/types/customer';
 import type { LocalCartState, StoreItem } from '@/types/inventory';
 
 const CART_STORAGE_KEY = 'hylodirect_cart_v1';
+
+function getSafeProductReturnPath(
+  candidate: string | null,
+  locale: 'en' | 'kn',
+  storeId: string
+): string {
+  const fallback = `/${locale}/store/${encodeURIComponent(storeId)}`;
+  if (
+    !candidate ||
+    !candidate.startsWith('/') ||
+    candidate.startsWith('//') ||
+    candidate.includes('\\') ||
+    /[\u0000-\u001f]/.test(candidate)
+  ) {
+    return fallback;
+  }
+  try {
+    const destination = new URL(candidate, 'https://hylodirect.invalid');
+    const storePath = `/${locale}/store/${encodeURIComponent(storeId)}`;
+    if (
+      destination.origin === 'https://hylodirect.invalid' &&
+      (destination.pathname === `/${locale}` || destination.pathname === storePath)
+    ) {
+      return `${destination.pathname}${destination.search}`;
+    }
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
 
 interface ReviewResponse {
   reviews: ProductReview[];
@@ -37,8 +68,10 @@ export default function ProductPage() {
   const isKn = locale === 'kn';
   const params = useParams<{ storeId: string; itemId: string }>();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { user } = useAuthSession();
   const { storeId, itemId } = params;
-  const [user, setUser] = useState<User | null>(null);
+  const returnTo = getSafeProductReturnPath(searchParams.get('returnTo'), locale, storeId);
   const [store, setStore] = useState<StoreProfile | null>(null);
   const [item, setItem] = useState<StoreItem | null>(null);
   const [variants, setVariants] = useState<StoreItem[]>([]);
@@ -61,8 +94,6 @@ export default function ProductPage() {
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
-
-  useEffect(() => onAuthStateChanged(clientAuth, setUser), []);
 
   useEffect(() => {
     let active = true;
@@ -123,16 +154,13 @@ export default function ProductPage() {
 
   const fetchReviews = useCallback(async (): Promise<ReviewResponse | null> => {
     if (!item) return null;
-    const headers: HeadersInit = {};
-    if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
-    const response = await fetch(
-      `/api/v1/customer/reviews?storeItemId=${encodeURIComponent(item.id)}`,
-      { headers }
+    const response = await apiFetch(
+      `/api/v1/customer/reviews?storeItemId=${encodeURIComponent(item.id)}`
     );
     const result = (await response.json()) as ReviewResponse;
     if (!response.ok) throw new Error(result.error || 'Could not load product reviews.');
     return result;
-  }, [item, user]);
+  }, [item]);
 
   useEffect(() => {
     let active = true;
@@ -226,11 +254,10 @@ export default function ProductPage() {
     setReviewError(null);
     setReviewNotice(null);
     try {
-      const response = await fetch('/api/v1/customer/reviews', {
+      const response = await apiFetch('/api/v1/customer/reviews', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${await user.getIdToken()}`,
         },
         body: JSON.stringify({
           storeItemId: item.id,
@@ -286,6 +313,7 @@ export default function ProductPage() {
   }
 
   const productName = (isKn ? item.name.kn : item.name.en) || item.name.en;
+  const productReturnPath = returnTo;
   const canOrder = item.isAvailable && store.isOpen && store.isApproved && !store.isPausedForDues;
   const cartTotal = cart?.items.reduce((sum, entry) => sum + entry.sellingPrice * entry.qty, 0) || 0;
   const cartCount = cart?.items.reduce((sum, entry) => sum + entry.qty, 0) || 0;
@@ -294,7 +322,7 @@ export default function ProductPage() {
     <div className="min-h-screen bg-[var(--hd-canvas)] pb-28">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5">
-          <Link href={`/${locale}/store/${store.id}`} className="inline-flex items-center gap-2 text-sm font-bold text-[#1E3A8A]">
+          <Link href={productReturnPath} className="inline-flex items-center gap-2 text-sm font-bold text-[#1E3A8A]">
             <ArrowLeft className="h-4 w-4" />
             {isKn ? 'ಅಂಗಡಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to store'}
           </Link>
@@ -372,7 +400,7 @@ export default function ProductPage() {
                     return (
                       <Link
                         key={variant.id}
-                        href={`/${locale}/store/${store.id}/product/${variant.id}`}
+                        href={`/${locale}/store/${store.id}/product/${variant.id}?returnTo=${encodeURIComponent(productReturnPath)}`}
                         aria-current={variant.id === item.id ? 'true' : undefined}
                         className={`rounded-xl border px-3 py-2 text-sm font-bold ${
                           variant.id === item.id

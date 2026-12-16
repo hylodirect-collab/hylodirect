@@ -9,8 +9,8 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { clientAuth } from '@/lib/firebase/client';
+import { apiFetch } from '@/lib/api/client';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 
 const GUEST_WISHLIST_KEY = 'hylodirect_wishlist_guest_v1';
 
@@ -40,21 +40,15 @@ function writeGuestWishlist(itemIds: string[]) {
   localStorage.setItem(GUEST_WISHLIST_KEY, JSON.stringify(itemIds));
 }
 
-async function fetchWishlist(
-  user: User,
-  method: 'GET' | 'POST' | 'DELETE',
-  itemIds?: string[]
-) {
-  const token = await user.getIdToken();
+async function fetchWishlist(method: 'GET' | 'POST' | 'DELETE', itemIds?: string[]) {
   const itemId = itemIds?.[0];
-  const response = await fetch(
+  const response = await apiFetch(
     method === 'DELETE'
       ? `/api/v1/customer/wishlist?itemId=${encodeURIComponent(itemId || '')}`
       : '/api/v1/customer/wishlist',
     {
       method,
       headers: {
-        Authorization: `Bearer ${token}`,
         ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}),
       },
       ...(method === 'POST' ? { body: JSON.stringify({ itemIds }) } : {}),
@@ -75,21 +69,14 @@ async function fetchWishlist(
 }
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const { user, ready: authReady } = useAuthSession();
   const [itemIds, setItemIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [ready, setReady] = useState(false);
-
-  useEffect(
-    () =>
-      onAuthStateChanged(clientAuth, (currentUser) => {
-        setUser(currentUser);
-        setAuthReady(true);
-        setReady(false);
-      }),
-    []
-  );
+  const [dataUserKey, setDataUserKey] = useState<string | null>(null);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const userKey = user?.uid || 'guest';
+  const ready = authReady && hasLoaded && dataUserKey === userKey;
+  const visibleItemIds = useMemo(() => (ready ? itemIds : []), [ready, itemIds]);
 
   useEffect(() => {
     if (!authReady) return;
@@ -97,30 +84,35 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     const sync = async () => {
       setError(null);
       if (!user) {
-        setItemIds(readGuestWishlist());
-        setReady(true);
+        if (active) {
+          setItemIds(readGuestWishlist());
+          setDataUserKey('guest');
+          setHasLoaded(true);
+        }
         return;
       }
 
       const guestItems = readGuestWishlist();
       try {
         if (guestItems.length > 0) {
-          const mergeResult = await fetchWishlist(user, 'POST', guestItems);
+          const mergeResult = await fetchWishlist('POST', guestItems);
           if (mergeResult.truncated || mergeResult.skippedItemCount > 0) {
             setError('Some saved items could not be synced because your wishlist is full or a product is no longer available.');
           }
           localStorage.removeItem(GUEST_WISHLIST_KEY);
         }
-        const remoteItems = await fetchWishlist(user, 'GET');
+        const remoteItems = await fetchWishlist('GET');
         if (active) {
           setItemIds(remoteItems.itemIds);
-          setReady(true);
+          setDataUserKey(user.uid);
+          setHasLoaded(true);
         }
       } catch (syncError) {
         if (active) {
           setItemIds(guestItems);
           setError(syncError instanceof Error ? syncError.message : 'Could not sync your wishlist.');
-          setReady(true);
+          setDataUserKey(user.uid);
+          setHasLoaded(true);
         }
       }
     };
@@ -132,7 +124,8 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 
   const toggleItem = useCallback(
     async (itemId: string) => {
-      const previous = itemIds;
+      if (!ready) return;
+      const previous = visibleItemIds;
       const removing = previous.includes(itemId);
       const next = removing ? previous.filter((id) => id !== itemId) : [...previous, itemId];
       if (next.length > 200) {
@@ -146,9 +139,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         if (!user) {
           writeGuestWishlist(next.slice(0, 200));
         } else if (removing) {
-          await fetchWishlist(user, 'DELETE', [itemId]);
+          await fetchWishlist('DELETE', [itemId]);
         } else {
-          const result = await fetchWishlist(user, 'POST', [itemId]);
+          const result = await fetchWishlist('POST', [itemId]);
           if (result.skippedItemCount > 0) throw new Error('This product is no longer available.');
         }
       } catch (toggleError) {
@@ -156,18 +149,18 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         setError(toggleError instanceof Error ? toggleError.message : 'Could not update your wishlist.');
       }
     },
-    [itemIds, user]
+    [ready, user, visibleItemIds]
   );
 
   const value = useMemo(
     () => ({
-      itemIds,
+      itemIds: visibleItemIds,
       ready,
-      hasItem: (itemId: string) => itemIds.includes(itemId),
+      hasItem: (itemId: string) => visibleItemIds.includes(itemId),
       toggleItem,
       error,
     }),
-    [itemIds, ready, toggleItem, error]
+    [visibleItemIds, ready, toggleItem, error]
   );
 
   return (

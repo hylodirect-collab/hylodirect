@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
-import { useParams  } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { doc, getDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import {
   ArrowLeft,
@@ -28,11 +28,13 @@ export default function StorefrontPage() {
   const locale = useLocale() as 'en' | 'kn';
   const params = useParams<{ storeId: string }>();
   const storeId = params.storeId;
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [store, setStore] = useState<StoreProfile | null>(null);
   const [items, setItems] = useState<StoreItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filterText, setFilterText] = useState('');
+  const filterText = searchParams.get('q') || '';
   const [cart, setCart] = useState<LocalCartState | null>(() => {
     if (typeof window === 'undefined') return null;
     try {
@@ -134,6 +136,22 @@ export default function StorefrontPage() {
         i.searchTokens?.some((t) => t.includes(q))
     );
   }, [items, filterText]);
+
+  const updateFilter = (value: string) => {
+    const nextParams = new URLSearchParams(searchParams.toString());
+    if (value.trim()) nextParams.set('q', value.trim());
+    else nextParams.delete('q');
+    const query = nextParams.toString();
+    router.replace(
+      `/${locale}/store/${encodeURIComponent(storeId)}${query ? `?${query}` : ''}`,
+      { scroll: false }
+    );
+  };
+
+  const getStoreReturnPath = () => {
+    const query = searchParams.toString();
+    return `/${locale}/store/${encodeURIComponent(storeId)}${query ? `?${query}` : ''}`;
+  };
 
   const activeStoreCart = cart && cart.storeId === storeId ? cart : null;
   const totalCount = activeStoreCart?.items.reduce((sum, i) => sum + i.qty, 0) ?? 0;
@@ -247,7 +265,7 @@ export default function StorefrontPage() {
             <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-slate-400" />
             <input
               value={filterText}
-              onChange={(e) => setFilterText(e.target.value)}
+              onChange={(e) => updateFilter(e.target.value)}
               placeholder="Search items in this store..."
               className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pr-3 pl-9 text-xs focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
             />
@@ -289,7 +307,7 @@ export default function StorefrontPage() {
                     )}
                     <div className="min-w-0">
                       <Link
-                        href={`/${locale}/store/${store.id}/product/${item.id}`}
+                        href={`/${locale}/store/${store.id}/product/${item.id}?returnTo=${encodeURIComponent(getStoreReturnPath())}`}
                         className="block truncate text-sm font-bold text-slate-900 hover:text-[#1E3A8A] hover:underline"
                       >
                         {locale === 'kn' ? item.name?.kn : item.name?.en}

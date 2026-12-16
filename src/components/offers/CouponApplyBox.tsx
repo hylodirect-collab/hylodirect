@@ -7,7 +7,6 @@ import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 interface CouponApplyBoxProps {
   subtotal: number;
   deliveryFee?: number;
-  userId?: string | null;
   pincode?: string | null;
   appliedCoupon?: CouponValidationResult | null;
   onApply: (result: CouponValidationResult) => void;
@@ -17,7 +16,6 @@ interface CouponApplyBoxProps {
 export function CouponApplyBox({
   subtotal,
   deliveryFee = 0,
-  userId = null,
   pincode = '581205',
   appliedCoupon,
   onApply,
@@ -38,7 +36,7 @@ export function CouponApplyBox({
       const res = await fetch('/api/v1/offers/validate-coupon', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: clean, subtotal, deliveryFee, userId, pincode }),
+        body: JSON.stringify({ code: clean, subtotal, deliveryFee, pincode }),
       });
       const data = (await res.json()) as CouponValidationResult;
       if (!data.valid) {

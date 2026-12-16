@@ -1,21 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { adminDb } from '@/lib/firebase/admin';
+import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const decoded = await adminAuth.verifyIdToken(authHeader.split('Bearer ')[1]);
-    const { referrerUid, role } = (await req.json()) as {
-      referrerUid?: string;
-      role?: 'customer' | 'vendor';
-    };
+    const decoded = await requireApiIdentity(req);
+    const { referrerUid } = (await req.json()) as { referrerUid?: string };
 
     const cleanReferrer = (referrerUid || '').trim();
-    const refereeRole: 'customer' | 'vendor' = role === 'vendor' ? 'vendor' : 'customer';
+    const refereeRole: 'customer' | 'vendor' =
+      decoded.role === 'vendor' ? 'vendor' : 'customer';
 
     if (!cleanReferrer) {
       return NextResponse.json({ ok: true, skipped: 'NO_REFERRER' });
@@ -68,6 +62,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, referralId: refDocId, rewardInr });
   } catch (error) {
+    if (error instanceof ApiAuthenticationError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status }
+      );
+    }
     console.error('Referral registration error:', error);
     return NextResponse.json({ error: 'Failed to register referral' }, { status: 500 });
   }

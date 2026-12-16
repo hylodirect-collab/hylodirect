@@ -4,14 +4,15 @@ import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { onAuthStateChanged, User } from 'firebase/auth';
 import { collection, getDocs } from 'firebase/firestore';
 import { ArrowLeft, Heart, MapPin, ReceiptText, Trash2 } from 'lucide-react';
 import { BrandButton, SectionHeading, Surface } from '@/components/common/BrandUI';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
-import { clientAuth, clientDb } from '@/lib/firebase/client';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { apiFetch } from '@/lib/api/client';
+import { clientDb } from '@/lib/firebase/client';
 import type { SavedAddress } from '@/types/customer';
 import type { CityConfig } from '@/types/admin';
 
@@ -19,13 +20,12 @@ export default function CustomerAccountPage() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
+  const { user, ready: authReady } = useAuthSession();
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [cities, setCities] = useState<CityConfig[]>([]);
   const [cityId, setCityId] = useState('shiggaon');
   const [label, setLabel] = useState('Home');
-  const [recipientName, setRecipientName] = useState('');
+  const [recipientNameOverride, setRecipientNameOverride] = useState<string | null>(null);
   const [phone, setPhone] = useState('');
   const [line1, setLine1] = useState('');
   const [landmark, setLandmark] = useState('');
@@ -37,14 +37,15 @@ export default function CustomerAccountPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(clientAuth, (currentUser) => {
-      setUser(currentUser);
-      setAuthReady(true);
-      if (!currentUser) router.replace(`/${locale}/login?next=${encodeURIComponent(`/${locale}/account`)}`);
-      else setRecipientName((previous) => previous || currentUser.displayName || currentUser.email?.split('@')[0] || '');
-    });
-    return () => unsubscribe();
-  }, [locale, router]);
+    if (!authReady) return;
+    if (!user) {
+      router.replace(`/${locale}/login?next=${encodeURIComponent(`/${locale}/account`)}`);
+      return;
+    }
+  }, [authReady, locale, router, user]);
+
+  const recipientName =
+    recipientNameOverride ?? user?.displayName ?? user?.email?.split('@')[0] ?? '';
 
   useEffect(() => {
     let active = true;
@@ -74,9 +75,7 @@ export default function CustomerAccountPage() {
     let active = true;
     const loadAddresses = async () => {
       try {
-        const response = await fetch('/api/v1/customer/addresses', {
-          headers: { Authorization: `Bearer ${await user.getIdToken()}` },
-        });
+        const response = await apiFetch('/api/v1/customer/addresses');
         const result = (await response.json()) as { addresses?: SavedAddress[]; error?: string };
         if (!response.ok) throw new Error(result.error || 'Could not load saved addresses.');
         if (active) {
@@ -102,11 +101,10 @@ export default function CustomerAccountPage() {
     setError(null);
     setNotice(null);
     try {
-      const response = await fetch('/api/v1/customer/addresses', {
+      const response = await apiFetch('/api/v1/customer/addresses', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${await user.getIdToken()}`,
         },
         body: JSON.stringify({
           label,
@@ -139,9 +137,8 @@ export default function CustomerAccountPage() {
     setError(null);
     setNotice(null);
     try {
-      const response = await fetch(`/api/v1/customer/addresses/${encodeURIComponent(addressId)}`, {
+      const response = await apiFetch(`/api/v1/customer/addresses/${encodeURIComponent(addressId)}`, {
         method,
-        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
       });
       const result = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(result.error || 'Could not update saved address.');
@@ -265,7 +262,7 @@ export default function CustomerAccountPage() {
           <Surface className="p-4 sm:p-5">
             <form onSubmit={submitAddress} className="grid gap-3 sm:grid-cols-2">
               <input required maxLength={40} value={label} onChange={(event) => setLabel(event.target.value)} placeholder={isKn ? 'ವಿಳಾಸದ ಹೆಸರು (ಮನೆ)' : 'Label (Home, Work)'} className="hd-field px-3 text-sm" />
-              <input required maxLength={80} value={recipientName} onChange={(event) => setRecipientName(event.target.value)} placeholder={isKn ? 'ಸ್ವೀಕರಿಸುವವರ ಹೆಸರು' : 'Recipient name'} className="hd-field px-3 text-sm" />
+              <input required maxLength={80} value={recipientName} onChange={(event) => setRecipientNameOverride(event.target.value)} placeholder={isKn ? 'ಸ್ವೀಕರಿಸುವವರ ಹೆಸರು' : 'Recipient name'} className="hd-field px-3 text-sm" />
               <input required type="tel" inputMode="numeric" pattern="[0-9]{10}" maxLength={10} value={phone} onChange={(event) => setPhone(event.target.value.replace(/\D/g, '').slice(0, 10))} placeholder={isKn ? '10-ಅಂಕಿಯ ಫೋನ್' : '10-digit phone'} className="hd-field px-3 text-sm" />
               <select value={cityId} onChange={(event) => { setCityId(event.target.value); setPincode(''); }} className="hd-field px-3 text-sm">
                 {cities.length === 0 && <option value="shiggaon">Shiggaon</option>}

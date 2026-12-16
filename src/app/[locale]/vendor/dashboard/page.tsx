@@ -5,8 +5,6 @@ import Link from 'next/link';
 import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { onAuthStateChanged, signOut, User } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
 import {
   Power,
   Clock,
@@ -19,7 +17,8 @@ import {
   BadgePercent,
   Settings2,
 } from 'lucide-react';
-import { clientAuth, clientDb } from '@/lib/firebase/client';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { apiFetch } from '@/lib/api/client';
 import { buildStorePlaceMetadata } from '@/services/placesService';
 import { CityConfig } from '@/types/admin';
 import { StoreProfile } from '@/types/catalog';
@@ -34,8 +33,8 @@ export default function VendorDashboardPage() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const router = useRouter();
+  const { user, ready: authReady, logout } = useAuthSession();
 
-  const [user, setUser] = useState<User | null>(null);
   const [store, setStore] = useState<StoreProfile | null>(null);
   const [cities, setCities] = useState<CityConfig[]>([]);
   const [activeTab, setActiveTab] = useState<'orders' | 'inventory' | 'plan' | 'settings'>('orders');
@@ -63,22 +62,20 @@ export default function VendorDashboardPage() {
   const [pickupPrepMinutes, setPickupPrepMinutes] = useState('15');
   const [closedNote, setClosedNote] = useState('');
 
-  const loadVendorData = async (currentUser: User): Promise<boolean> => {
-    setLoading(true);
-    setErrorMsg(null);
+  const loadVendorData = async (): Promise<boolean> => {
     try {
-      const [citiesSnap, storeSnap] = await Promise.all([
-        getDocs(collection(clientDb, 'cities')),
-        getDoc(doc(clientDb, 'stores', currentUser.uid)),
-      ]);
+      const response = await apiFetch('/api/v1/vendor/dashboard');
+      setErrorMsg(null);
+      const result = (await response.json()) as {
+        store?: StoreProfile | null;
+        cities?: CityConfig[];
+        error?: string;
+      };
+      if (!response.ok) throw new Error(result.error || 'Could not load your store details.');
+      setCities(result.cities || []);
 
-      const cityList = citiesSnap.docs
-        .map((d) => ({ id: d.id, ...d.data() } as CityConfig))
-        .filter((c) => c.isActive);
-      setCities(cityList);
-
-      if (storeSnap.exists()) {
-        const data = { id: storeSnap.id, ...storeSnap.data() } as StoreProfile;
+      if (result.store) {
+        const data = result.store;
         setStore(data);
         setNameEn(data.name?.en || '');
         setNameKn(data.name?.kn || '');
@@ -109,30 +106,21 @@ export default function VendorDashboardPage() {
   };
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(clientAuth, async (u) => {
-      if (!u) {
-        router.replace(`/${locale}/login`);
-        return;
-      }
-      const tokenRes = await u.getIdTokenResult(true);
-      if (tokenRes.claims.role !== 'vendor' && tokenRes.claims.role !== 'admin') {
-        router.replace(`/${locale}`);
-        return;
-      }
-      setUser(u);
-      await loadVendorData(u);
-    });
-    return () => unsub();
-  }, [locale, router]);
+    if (!authReady) return;
+    if (!user || (user.role !== 'vendor' && user.role !== 'admin')) {
+      router.replace(`/${locale}/login?next=${encodeURIComponent(`/${locale}/vendor/dashboard`)}`);
+      return;
+    }
+    void Promise.resolve().then(loadVendorData);
+    // Load once per authenticated identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady, locale, router, user?.uid]);
 
   const triggerRevalidate = async (targetCityId: string) => {
-    const token = await clientAuth.currentUser?.getIdToken();
-    if (!token) return;
-    const response = await fetch('/api/v1/cache/revalidate', {
+    const response = await apiFetch('/api/v1/cache/revalidate', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ cityId: targetCityId }),
     });
@@ -149,15 +137,16 @@ export default function VendorDashboardPage() {
     setErrorMsg(null);
     try {
       const nextOpen = !store.isOpen;
-      await setDoc(
-        doc(clientDb, 'stores', user.uid),
-        {
+      const response = await apiFetch('/api/v1/vendor/dashboard', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           isOpen: nextOpen,
           closedNote: nextOpen ? '' : closedNote.trim() || 'Temporarily closed by store owner',
-          updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      );
+        }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Could not update store availability.');
       setStore({ ...store, isOpen: nextOpen });
       await triggerRevalidate(store.cityId);
       setToast(
@@ -222,9 +211,15 @@ export default function VendorDashboardPage() {
         payload.createdAt = now;
       }
 
-      await setDoc(doc(clientDb, 'stores', user.uid), payload, { merge: true });
+      const response = await apiFetch('/api/v1/vendor/dashboard', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Could not save store settings.');
       await triggerRevalidate(cityId);
-      const refreshed = await loadVendorData(user);
+      const refreshed = await loadVendorData();
       if (!refreshed) return;
       setToast('Store details & fulfillment settings saved!');
     } catch (error) {
@@ -269,8 +264,14 @@ export default function VendorDashboardPage() {
             <button
               type="button"
               onClick={async () => {
-                await signOut(clientAuth);
-                router.replace(`/${locale}/login`);
+                try {
+                  await logout();
+                  router.replace(`/${locale}/login`);
+                } catch (logoutError) {
+                  setErrorMsg(
+                    logoutError instanceof Error ? logoutError.message : 'Could not end your session.'
+                  );
+                }
               }}
               className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
             >
@@ -426,7 +427,7 @@ export default function VendorDashboardPage() {
           <VendorOrdersQueue
             store={store}
             onStoreRefresh={async () => {
-              await loadVendorData(user!);
+              await loadVendorData();
             }}
           />
         )}
@@ -437,7 +438,7 @@ export default function VendorDashboardPage() {
           <VendorPlanAndReferralCard
             store={store}
             onRefresh={async () => {
-              await loadVendorData(user!);
+              await loadVendorData();
             }}
           />
         )}

@@ -4,10 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { onAuthStateChanged } from 'firebase/auth';
-import { collection, getDocs, orderBy, query, where } from 'firebase/firestore';
 import { ArrowLeft, CheckCircle2, KeyRound, Lock, Clock, Wallet } from 'lucide-react';
-import { clientAuth, clientDb } from '@/lib/firebase/client';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { apiFetch } from '@/lib/api/client';
 import { OrderRecord } from '@/types/order';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
@@ -56,30 +55,37 @@ export default function CustomerOrdersPage() {
   const isKn = locale === 'kn';
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, ready } = useAuthSession();
   const placedOrderId = searchParams.get('placed') === '1' ? searchParams.get('orderId') : null;
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(clientAuth, async (user) => {
-      if (!user) {
-        router.replace(`/${locale}/login`);
-        return;
-      }
-      setLoading(true);
-      await fetch('/api/v1/orders/sweep-expired', { method: 'POST' }).catch(() => {});
-      const q = query(
-        collection(clientDb, 'orders'),
-        where('customerUid', '==', user.uid),
-        orderBy('createdAt', 'desc')
-      );
-      const snap = await getDocs(q);
-      setOrders(snap.docs.map((d) => ({ id: d.id, ...d.data() } as OrderRecord)));
-      setLoading(false);
-    });
-    return () => unsub();
-  }, [locale, router]);
+    if (!ready) return;
+    if (!user) {
+      router.replace(`/${locale}/login?next=${encodeURIComponent(`/${locale}/orders`)}`);
+      return;
+    }
+
+    let active = true;
+    void apiFetch('/api/v1/customer/orders')
+      .then(async (response) => {
+        const result = (await response.json()) as { orders?: OrderRecord[]; error?: string };
+        if (!response.ok) throw new Error(result.error || 'Could not load your orders.');
+        if (active) setOrders(result.orders || []);
+      })
+      .catch((loadError: unknown) => {
+        if (active) setError(loadError instanceof Error ? loadError.message : 'Could not load your orders.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [locale, ready, router, user]);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -99,6 +105,7 @@ export default function CustomerOrdersPage() {
       </header>
 
       <main className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
+        {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
         {placedOrderId && (
           <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5" role="status">
             <div className="flex items-start gap-3">
