@@ -10,6 +10,7 @@ import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(true);
+  const [signingOut, setSigningOut] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const params = useParams();
@@ -17,11 +18,40 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     const unsub = onAuthStateChanged(clientAuth, (u) => {
+      if (!u) {
+        setUser(null);
+        setChecking(false);
+        router.replace(`/${locale}`);
+        return;
+      }
       setUser(u);
       setChecking(false);
     });
-    return () => unsub();
-  }, []);
+
+    // Defeat mobile browser bfcache (Back-Forward Cache) after logout
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted || !clientAuth.currentUser) {
+        setUser(null);
+        window.location.replace(`/${locale}`);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && !clientAuth.currentUser) {
+        setUser(null);
+        window.location.replace(`/${locale}`);
+      }
+    };
+
+    window.addEventListener('pageshow', handlePageShow);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      unsub();
+      window.removeEventListener('pageshow', handlePageShow);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [locale, router]);
 
   const switchLocale = (targetLocale: 'en' | 'kn') => {
     if (targetLocale === locale) return;
@@ -35,14 +65,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   const handleSignOut = async () => {
-    await signOut(clientAuth);
-    router.push(`/${locale}`);
+    setSigningOut(true);
+    try {
+      await signOut(clientAuth);
+    } finally {
+      setUser(null);
+      // Full replace wipes in-memory React state and evicts /admin from history
+      window.location.replace(`/${locale}`);
+    }
   };
 
-  if (checking) {
+  if (checking || signingOut || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-xs font-medium text-slate-500">
-        Loading HyloDirect Admin Console...
+        {signingOut ? 'Signing out...' : 'Verifying admin session...'}
       </div>
     );
   }
@@ -62,7 +98,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   Admin
                 </span>
               </div>
-              {user?.email && (
+              {user.email && (
                 <p className="truncate text-[11px] text-slate-500">{user.email}</p>
               )}
             </div>
@@ -101,8 +137,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
             <button
               type="button"
+              disabled={signingOut}
               onClick={handleSignOut}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 hover:text-slate-900 sm:px-3"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 sm:px-3"
             >
               <LogOut className="h-3.5 w-3.5 text-slate-500" />
               <span className="hidden sm:inline">Sign Out</span>
