@@ -1,9 +1,141 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 
-const TEST_CUSTOMER_EMAIL = 'customer.test@hylodirect.in';
-const TEST_VENDOR_EMAIL = 'store.test@hylodirect.in';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+
 const TEST_PASSWORD = 'Test@1234';
+
+const TEST_CUSTOMERS = [
+  {
+    email: 'customer1.test@hylodirect.in',
+    name: 'Ravi Patil',
+    phone: '9845000001',
+    address: 'Basaveshwar Nagar, 2nd Cross, Shiggaon',
+  },
+  {
+    email: 'customer2.test@hylodirect.in',
+    name: 'Sneha Kulkarni',
+    phone: '9845000002',
+    address: 'Vidya Nagar, Near Bus Stand, Shiggaon',
+  },
+  {
+    email: 'customer3.test@hylodirect.in',
+    name: 'Imran Nadaf',
+    phone: '9845000003',
+    address: 'Market Road, Ward 4, Shiggaon',
+  },
+  {
+    email: 'customer4.test@hylodirect.in',
+    name: 'Lakshmi Angadi',
+    phone: '9845000004',
+    address: 'Bankapur Cross, Shiggaon',
+  },
+  {
+    email: 'customer5.test@hylodirect.in',
+    name: 'Mahesh Gouda',
+    phone: '9845000005',
+    address: 'KHB Colony, Main Road, Shiggaon',
+  },
+];
+
+const TEST_STORES = [
+  {
+    storeId: 'test_store_kirana',
+    ownerEmail: 'store1.test@hylodirect.in',
+    ownerName: 'Basavaraj Kirana',
+    ownerPhone: '9845100001',
+    name: { en: 'Siddheshwar Kirana & Provisions', kn: 'ಸಿದ್ದೇಶ್ವರ ಕಿರಾಣಿ ಮತ್ತು ಪ್ರಾವಿಷನ್ಸ್' },
+    address: 'Market Road, Shiggaon 581205',
+    upiId: 'siddheshwar.test@upi',
+    hasOwnDelivery: true,
+    deliveryFee: 20,
+    freeDeliveryMinCart: 299,
+    minOrderValue: 99,
+    pickupPrepMinutes: 15,
+    items: [
+      { id: 'test_item_toor_dal', name: { en: 'Toor Dal (Premium)', kn: 'ತೊಗರಿ ಬೇಳೆ' }, unit: '1 kg', mrp: 175, sellingPrice: 158, categoryId: 'groceries' },
+      { id: 'test_item_sona_rice', name: { en: 'Sona Masoori Rice', kn: 'ಸೋನಾ ಮಸೂರಿ ಅಕ್ಕಿ' }, unit: '5 kg', mrp: 340, sellingPrice: 310, categoryId: 'groceries' },
+      { id: 'test_item_sunflower_oil', name: { en: 'Refined Sunflower Oil', kn: 'ಸೂರ್ಯಕಾಂತಿ ಎಣ್ಣೆ' }, unit: '1 L', mrp: 145, sellingPrice: 132, categoryId: 'groceries' },
+    ],
+  },
+  {
+    storeId: 'test_store_dairy',
+    ownerEmail: 'store2.test@hylodirect.in',
+    ownerName: 'Shankar Dairy',
+    ownerPhone: '9845100002',
+    name: { en: 'Nandini Fresh Dairy & Sweets', kn: 'ನಂದಿನಿ ಫ್ರೆಶ್ ಡೈರಿ ಮತ್ತು ಸ್ವೀಟ್ಸ್' },
+    address: 'Bus Stand Circle, Shiggaon 581205',
+    upiId: 'nandinidairy.test@upi',
+    hasOwnDelivery: true,
+    deliveryFee: 15,
+    freeDeliveryMinCart: 199,
+    minOrderValue: 50,
+    pickupPrepMinutes: 10,
+    items: [
+      { id: 'test_item_nandini_milk', name: { en: 'Nandini Toned Milk', kn: 'ನಂದಿನಿ ಹಾಲು' }, unit: '500 ml', mrp: 24, sellingPrice: 24, categoryId: 'dairy' },
+      { id: 'test_item_curd', name: { en: 'Fresh Thick Curd', kn: 'ತಾಜಾ ಮೊಸರು' }, unit: '500 g', mrp: 35, sellingPrice: 32, categoryId: 'dairy' },
+      { id: 'test_item_paneer', name: { en: 'Malai Paneer', kn: 'ಮಲೈ ಪನೀರ್' }, unit: '200 g', mrp: 95, sellingPrice: 88, categoryId: 'dairy' },
+    ],
+  },
+  {
+    storeId: 'test_store_veggies',
+    ownerEmail: 'store3.test@hylodirect.in',
+    ownerName: 'Fakkirappa Farms',
+    ownerPhone: '9845100003',
+    name: { en: 'Shiggaon Farm Fresh Produce', kn: 'ಶಿಗ್ಗಾಂವ್ ಫಾರ್ಮ್ ಫ್ರೆಶ್ ತರಕಾರಿ' },
+    address: 'APMC Road, Shiggaon 581205',
+    upiId: 'farmfresh.test@upi',
+    hasOwnDelivery: true,
+    deliveryFee: 15,
+    freeDeliveryMinCart: 149,
+    minOrderValue: 60,
+    pickupPrepMinutes: 10,
+    items: [
+      { id: 'test_item_tomato', name: { en: 'Fresh Local Tomatoes', kn: 'ತಾಜಾ ಟೊಮೆಟೊ' }, unit: '1 kg', mrp: 45, sellingPrice: 36, categoryId: 'vegetables' },
+      { id: 'test_item_onion', name: { en: 'Red Onions', kn: 'ಈರುಳ್ಳಿ' }, unit: '1 kg', mrp: 50, sellingPrice: 42, categoryId: 'vegetables' },
+      { id: 'test_item_banana', name: { en: 'Yelakki Bananas', kn: 'ಏಲಕ್ಕಿ ಬಾಳೆಹಣ್ಣು' }, unit: '500 g', mrp: 55, sellingPrice: 48, categoryId: 'vegetables' },
+    ],
+  },
+  {
+    storeId: 'test_store_bakery',
+    ownerEmail: 'store4.test@hylodirect.in',
+    ownerName: 'Ameer Bakery',
+    ownerPhone: '9845100004',
+    name: { en: 'Royal Iyengar Bakery & Snacks', kn: 'ರಾಯಲ್ ಅಯ್ಯಂಗಾರ್ ಬೇಕರಿ' },
+    address: 'Main Bazaar, Shiggaon 581205',
+    upiId: 'royalbakery.test@upi',
+    hasOwnDelivery: false,
+    deliveryFee: 0,
+    freeDeliveryMinCart: 0,
+    minOrderValue: 50,
+    pickupPrepMinutes: 12,
+    items: [
+      { id: 'test_item_bread', name: { en: 'Fresh Milk Bread', kn: 'ಮಿಲ್ಕ್ ಬ್ರೆಡ್' }, unit: '400 g', mrp: 45, sellingPrice: 42, categoryId: 'snacks' },
+      { id: 'test_item_rusk', name: { en: 'Crispy Elaichi Rusk', kn: 'ಏಲಕ್ಕಿ ರಸ್ಕ್' }, unit: '250 g', mrp: 60, sellingPrice: 55, categoryId: 'snacks' },
+      { id: 'test_item_mixture', name: { en: 'Spicy Kara Mixture', kn: 'ಖಾರ ಮಿಕ್ಸ್‌ಚರ್' }, unit: '250 g', mrp: 75, sellingPrice: 68, categoryId: 'snacks' },
+    ],
+  },
+  {
+    storeId: 'test_store_household',
+    ownerEmail: 'store5.test@hylodirect.in',
+    ownerName: 'Prakash Mart',
+    ownerPhone: '9845100005',
+    name: { en: 'Shree Home Needs & Beverages', kn: 'ಶ್ರೀ ಹೋಮ್ ನೀಡ್ಸ್ ಮತ್ತು ಪಾನೀಯಗಳು' },
+    address: 'Station Road, Shiggaon 581205',
+    upiId: 'shreehomeneeds.test@upi',
+    hasOwnDelivery: true,
+    deliveryFee: 25,
+    freeDeliveryMinCart: 349,
+    minOrderValue: 99,
+    pickupPrepMinutes: 15,
+    items: [
+      { id: 'test_item_detergent', name: { en: 'Washing Powder', kn: 'ವಾಷಿಂಗ್ ಪೌಡರ್' }, unit: '1 kg', mrp: 135, sellingPrice: 118, categoryId: 'household' },
+      { id: 'test_item_dishwash', name: { en: 'Lemon Dishwash Gel', kn: 'ಡಿಶ್‌ವಾಶ್ ಜೆಲ್' }, unit: '500 ml', mrp: 115, sellingPrice: 102, categoryId: 'household' },
+      { id: 'test_item_tea', name: { en: 'Assam Dust Tea', kn: 'ಅಸ್ಸಾಂ ಟೀ ಪುಡಿ' }, unit: '250 g', mrp: 140, sellingPrice: 125, categoryId: 'beverages' },
+    ],
+  },
+];
 
 async function ensureAuthUser(params: {
   email: string;
@@ -14,10 +146,6 @@ async function ensureAuthUser(params: {
   let userRecord;
   try {
     userRecord = await adminAuth.getUserByEmail(params.email);
-    await adminAuth.updateUser(userRecord.uid, {
-      password: params.password,
-      displayName: params.displayName,
-    });
   } catch {
     userRecord = await adminAuth.createUser({
       email: params.email,
@@ -56,12 +184,14 @@ export async function POST(req: NextRequest) {
           .collection(colName)
           .where('isTestData', '==', true)
           .get();
-        const batch = adminDb.batch();
-        snap.docs.forEach((d) => {
-          batch.delete(d.ref);
-          deletedCount++;
-        });
-        if (!snap.empty) await batch.commit();
+        if (!snap.empty) {
+          const batch = adminDb.batch();
+          snap.docs.forEach((d) => {
+            batch.delete(d.ref);
+            deletedCount++;
+          });
+          await batch.commit();
+        }
       }
       return NextResponse.json({
         ok: true,
@@ -76,56 +206,35 @@ export async function POST(req: NextRequest) {
     const endIso = new Date(now.getTime() + 30 * 86400000).toISOString();
     const deadlineIso = new Date(now.getTime() + 25 * 60000).toISOString();
 
-    // 1. Ensure Test Customer & Test Store Owner in Firebase Auth + Firestore users
-    const customerUser = await ensureAuthUser({
-      email: TEST_CUSTOMER_EMAIL,
-      password: TEST_PASSWORD,
-      displayName: 'Ravi Patil (Test Customer)',
-      role: 'customer',
-    });
+    // 1. Create/verify all 5 Customers + 5 Store Owners in parallel (fast, avoids Vercel timeout)
+    const [customerRecords, vendorRecords] = await Promise.all([
+      Promise.all(
+        TEST_CUSTOMERS.map((c) =>
+          ensureAuthUser({
+            email: c.email,
+            password: TEST_PASSWORD,
+            displayName: c.name,
+            role: 'customer',
+          })
+        )
+      ),
+      Promise.all(
+        TEST_STORES.map((s) =>
+          ensureAuthUser({
+            email: s.ownerEmail,
+            password: TEST_PASSWORD,
+            displayName: s.ownerName,
+            role: 'vendor',
+          })
+        )
+      ),
+    ]);
 
-    const vendorUser = await ensureAuthUser({
-      email: TEST_VENDOR_EMAIL,
-      password: TEST_PASSWORD,
-      displayName: 'Basavaraj Kirana (Test Store)',
-      role: 'vendor',
-    });
+    const batch = adminDb.batch();
 
-    await adminDb.collection('users').doc(customerUser.uid).set(
-      {
-        uid: customerUser.uid,
-        email: TEST_CUSTOMER_EMAIL,
-        displayName: 'Ravi Patil',
-        name: 'Ravi Patil',
-        role: 'customer',
-        phone: '9845000001',
-        pincode: '581205',
-        defaultAddress: 'Basaveshwar Nagar, 2nd Cross, Shiggaon',
-        isTestData: true,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      },
-      { merge: true }
-    );
-
-    await adminDb.collection('users').doc(vendorUser.uid).set(
-      {
-        uid: vendorUser.uid,
-        email: TEST_VENDOR_EMAIL,
-        displayName: 'Basavaraj Kirana',
-        name: 'Basavaraj Kirana',
-        role: 'vendor',
-        phone: '9845000002',
-        pincode: '581205',
-        isTestData: true,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      },
-      { merge: true }
-    );
-
-    // 2. Ensure Shiggaon city config exists
-    await adminDb.collection('cities').doc('shiggaon').set(
+    // 2. Ensure Shiggaon city config
+    batch.set(
+      adminDb.collection('cities').doc('shiggaon'),
       {
         id: 'shiggaon',
         name: { en: 'Shiggaon', kn: 'ಶಿಗ್ಗಾಂವ್' },
@@ -139,103 +248,99 @@ export async function POST(req: NextRequest) {
       { merge: true }
     );
 
-    // 3. Seed Test Store
-    const storeId = 'test_store_shiggaon_1';
-    await adminDb.collection('stores').doc(storeId).set(
-      {
-        id: storeId,
-        ownerUid: vendorUser.uid,
-        ownerEmail: TEST_VENDOR_EMAIL,
-        ownerPhone: '9845000002',
-        name: {
-          en: 'Siddheshwar Test Kirana',
-          kn: 'ಸಿದ್ದೇಶ್ವರ ಟೆಸ್ಟ್ ಕಿರಾಣಿ',
-        },
-        address: 'Market Road, Shiggaon 581205',
-        cityId: 'shiggaon',
-        pincodes: ['581205'],
-        upiId: 'siddheshwar.test@upi',
-        isApproved: true,
-        isOpen: true,
-        isPausedForDues: false,
-        hasOwnDelivery: true,
-        deliveryFee: 20,
-        freeDeliveryMinCart: 299,
-        minOrderValue: 99,
-        pickupPrepMinutes: 15,
-        isTestData: true,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      },
-      { merge: true }
-    );
-
-    // 4. Seed 5 Bilingual Test Store Items
-    const testItems = [
-      {
-        id: 'test_item_toor_dal',
-        name: { en: 'Toor Dal (Premium)', kn: 'ತೊಗರಿ ಬೇಳೆ' },
-        unit: '1 kg',
-        mrp: 175,
-        sellingPrice: 158,
-        categoryId: 'groceries',
-      },
-      {
-        id: 'test_item_sona_rice',
-        name: { en: 'Sona Masoori Rice', kn: 'ಸೋನಾ ಮಸೂರಿ ಅಕ್ಕಿ' },
-        unit: '5 kg',
-        mrp: 340,
-        sellingPrice: 310,
-        categoryId: 'groceries',
-      },
-      {
-        id: 'test_item_nandini_milk',
-        name: { en: 'Nandini Toned Milk', kn: 'ನಂದಿನಿ ಹಾಲು' },
-        unit: '500 ml',
-        mrp: 24,
-        sellingPrice: 24,
-        categoryId: 'dairy',
-      },
-      {
-        id: 'test_item_sunflower_oil',
-        name: { en: 'Refined Sunflower Oil', kn: 'ಸೂರ್ಯಕಾಂತಿ ಎಣ್ಣೆ' },
-        unit: '1 L',
-        mrp: 145,
-        sellingPrice: 132,
-        categoryId: 'groceries',
-      },
-      {
-        id: 'test_item_sugar',
-        name: { en: 'Fine Crystal Sugar', kn: 'ಸಕ್ಕರೆ' },
-        unit: '1 kg',
-        mrp: 48,
-        sellingPrice: 44,
-        categoryId: 'groceries',
-      },
-    ];
-
-    const batch = adminDb.batch();
-    for (const item of testItems) {
+    // 3. Seed 5 Customers in Firestore
+    customerRecords.forEach((u, idx) => {
+      const c = TEST_CUSTOMERS[idx];
       batch.set(
-        adminDb.collection('store_items').doc(item.id),
+        adminDb.collection('users').doc(u.uid),
         {
-          storeId,
-          masterItemId: item.id,
-          cityId: 'shiggaon',
-          name: item.name,
-          unit: item.unit,
-          mrp: item.mrp,
-          sellingPrice: item.sellingPrice,
-          categoryId: item.categoryId,
-          isAvailable: true,
+          uid: u.uid,
+          email: c.email,
+          displayName: c.name,
+          name: c.name,
+          role: 'customer',
+          phone: c.phone,
+          pincode: '581205',
+          defaultAddress: c.address,
           isTestData: true,
+          createdAt: nowIso,
           updatedAt: nowIso,
         },
         { merge: true }
       );
-    }
+    });
 
-    // 5. Seed 2 Live Promotional Offers (1 Customer + 1 Store Owner)
+    // 4. Seed 5 Store Owners + 5 Variety Stores + 15 Bilingual Items
+    let totalItems = 0;
+    vendorRecords.forEach((u, idx) => {
+      const s = TEST_STORES[idx];
+      batch.set(
+        adminDb.collection('users').doc(u.uid),
+        {
+          uid: u.uid,
+          email: s.ownerEmail,
+          displayName: s.ownerName,
+          name: s.ownerName,
+          role: 'vendor',
+          phone: s.ownerPhone,
+          pincode: '581205',
+          isTestData: true,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        },
+        { merge: true }
+      );
+
+      batch.set(
+        adminDb.collection('stores').doc(s.storeId),
+        {
+          id: s.storeId,
+          ownerUid: u.uid,
+          ownerEmail: s.ownerEmail,
+          ownerPhone: s.ownerPhone,
+          name: s.name,
+          address: s.address,
+          cityId: 'shiggaon',
+          pincodes: ['581205'],
+          upiId: s.upiId,
+          isApproved: true,
+          isOpen: true,
+          isPausedForDues: false,
+          hasOwnDelivery: s.hasOwnDelivery,
+          deliveryFee: s.deliveryFee,
+          freeDeliveryMinCart: s.freeDeliveryMinCart,
+          minOrderValue: s.minOrderValue,
+          pickupPrepMinutes: s.pickupPrepMinutes,
+          isTestData: true,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        },
+        { merge: true }
+      );
+
+      s.items.forEach((item) => {
+        totalItems++;
+        batch.set(
+          adminDb.collection('store_items').doc(item.id),
+          {
+            storeId: s.storeId,
+            masterItemId: item.id,
+            cityId: 'shiggaon',
+            name: item.name,
+            unit: item.unit,
+            mrp: item.mrp,
+            sellingPrice: item.sellingPrice,
+            categoryId: item.categoryId,
+            isAvailable: true,
+            isTestData: true,
+            updatedAt: nowIso,
+          },
+          { merge: true }
+        );
+      });
+    });
+
+    // 5. Seed 2 Live Promotional Offers (Customer + Store Owner)
     const customerOfferId = 'test_offer_customer_50';
     batch.set(
       adminDb.collection('promotional_offers').doc(customerOfferId),
@@ -258,8 +363,8 @@ export async function POST(req: NextRequest) {
           badge: { en: 'Test Offer', kn: 'ಟೆಸ್ಟ್ ಆಫರ್' },
           ctaLabel: { en: 'Shop Now', kn: 'ಈಗ ಖರೀದಿಸಿ' },
         },
-        cta: { destinationType: 'store', destinationValue: storeId },
-        media: { url: '', type: 'image', altText: 'Flat 50 rupees off test offer', aspectRatio: '16:9' },
+        cta: { destinationType: 'store', destinationValue: 'test_store_kirana' },
+        media: { url: '', type: 'image', altText: 'Flat 50 rupees off', aspectRatio: '16:9' },
         coupon: {
           code: 'TEST50',
           discountType: 'flat',
@@ -270,12 +375,7 @@ export async function POST(req: NextRequest) {
           perUserLimit: 3,
           newUserOnly: false,
         },
-        targeting: {
-          userSegment: 'all',
-          cityId: 'shiggaon',
-          pincodes: ['581205'],
-          storeOwnerStatuses: [],
-        },
+        targeting: { userSegment: 'all', cityId: 'shiggaon', pincodes: ['581205'], storeOwnerStatuses: [] },
         schedule: { startAt: nowIso, endAt: endIso, timezone: 'Asia/Kolkata' },
         isTestData: true,
         createdBy: 'seed-api',
@@ -307,8 +407,8 @@ export async function POST(req: NextRequest) {
           badge: { en: 'Test Offer', kn: 'ಟೆಸ್ಟ್ ಆಫರ್' },
           ctaLabel: { en: 'Shop Now', kn: 'ಈಗ ಖರೀದಿಸಿ' },
         },
-        cta: { destinationType: 'store', destinationValue: storeId },
-        media: { url: '', type: 'image', altText: 'Flat 50 rupees off test offer', aspectRatio: '16:9' },
+        cta: { destinationType: 'store', destinationValue: 'test_store_kirana' },
+        media: { url: '', type: 'image', altText: 'Flat 50 rupees off', aspectRatio: '16:9' },
         couponCode: 'TEST50',
         pincodes: ['581205'],
         storeOwnerStatuses: [],
@@ -336,7 +436,7 @@ export async function POST(req: NextRequest) {
         copy: {
           title: { en: '0% Commission for 30 Days', kn: '30 ದಿನಗಳವರೆಗೆ 0% ಕಮಿಷನ್' },
           subtitle: {
-            en: 'Grow your Shiggaon kirana online with zero platform fees',
+            en: 'Grow your Shiggaon shop online with zero platform fees',
             kn: 'ಶಿಗ್ಗಾಂವ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಬೆಳೆಸಿ',
           },
           badge: { en: 'Partner Perk', kn: 'ಪಾರ್ಟ್ನರ್ ಕೊಡುಗೆ' },
@@ -344,20 +444,8 @@ export async function POST(req: NextRequest) {
         },
         cta: { destinationType: 'route', destinationValue: '/vendor/dashboard' },
         media: { url: '', type: 'image', altText: 'Zero commission for 30 days', aspectRatio: '16:9' },
-        coupon: {
-          discountType: 'flat',
-          discountValue: 0,
-          minOrderValue: 0,
-          redemptionCount: 0,
-          perUserLimit: 1,
-          newUserOnly: false,
-        },
-        targeting: {
-          userSegment: 'all',
-          cityId: 'shiggaon',
-          pincodes: ['581205'],
-          storeOwnerStatuses: [],
-        },
+        coupon: { discountType: 'flat', discountValue: 0, minOrderValue: 0, redemptionCount: 0, perUserLimit: 1, newUserOnly: false },
+        targeting: { userSegment: 'all', cityId: 'shiggaon', pincodes: ['581205'], storeOwnerStatuses: [] },
         schedule: { startAt: nowIso, endAt: endIso, timezone: 'Asia/Kolkata' },
         isTestData: true,
         createdBy: 'seed-api',
@@ -383,7 +471,7 @@ export async function POST(req: NextRequest) {
         copy: {
           title: { en: '0% Commission for 30 Days', kn: '30 ದಿನಗಳವರೆಗೆ 0% ಕಮಿಷನ್' },
           subtitle: {
-            en: 'Grow your Shiggaon kirana online with zero platform fees',
+            en: 'Grow your Shiggaon shop online with zero platform fees',
             kn: 'ಶಿಗ್ಗಾಂವ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಬೆಳೆಸಿ',
           },
           badge: { en: 'Partner Perk', kn: 'ಪಾರ್ಟ್ನರ್ ಕೊಡುಗೆ' },
@@ -402,22 +490,22 @@ export async function POST(req: NextRequest) {
       { merge: true }
     );
 
-    // 6. Seed 1 Sample Pending Order so VendorOrdersQueue is testable immediately
+    // 6. Seed 1 Sample Pending Order for store1
     const orderId = 'test_order_shiggaon_1';
     batch.set(
       adminDb.collection('orders').doc(orderId),
       {
         id: orderId,
-        customerUid: customerUser.uid,
-        customerEmail: TEST_CUSTOMER_EMAIL,
-        customerName: 'Ravi Patil',
-        customerPhone: '9845000001',
-        deliveryAddress: 'Basaveshwar Nagar, 2nd Cross, Shiggaon',
+        customerUid: customerRecords[0].uid,
+        customerEmail: TEST_CUSTOMERS[0].email,
+        customerName: TEST_CUSTOMERS[0].name,
+        customerPhone: TEST_CUSTOMERS[0].phone,
+        deliveryAddress: TEST_CUSTOMERS[0].address,
         pincode: '581205',
-        storeId,
-        storeOwnerUid: vendorUser.uid,
-        storeName: { en: 'Siddheshwar Test Kirana', kn: 'ಸಿದ್ದೇಶ್ವರ ಟೆಸ್ಟ್ ಕಿರಾಣಿ' },
-        storeUpiId: 'siddheshwar.test@upi',
+        storeId: TEST_STORES[0].storeId,
+        storeOwnerUid: vendorRecords[0].uid,
+        storeName: TEST_STORES[0].name,
+        storeUpiId: TEST_STORES[0].upiId,
         cityId: 'shiggaon',
         fulfillmentMode: 'STORE_DELIVERY',
         items: [
@@ -430,22 +518,13 @@ export async function POST(req: NextRequest) {
             unitPrice: 158,
             lineTotal: 158,
           },
-          {
-            storeItemId: 'test_item_nandini_milk',
-            masterItemId: 'test_item_nandini_milk',
-            name: { en: 'Nandini Toned Milk', kn: 'ನಂದಿನಿ ಹಾಲು' },
-            unit: '500 ml',
-            qty: 2,
-            unitPrice: 24,
-            lineTotal: 48,
-          },
         ],
-        itemsSubtotal: 206,
+        itemsSubtotal: 158,
         deliveryFee: 20,
         deliveryFeeOwner: 'STORE',
         couponCode: 'TEST50',
         discountAmount: 50,
-        grandTotal: 176,
+        grandTotal: 128,
         status: 'PENDING_ACCEPTANCE',
         paymentStatus: 'PENDING_STORE_ACCEPTANCE',
         acceptDeadlineAt: deadlineIso,
@@ -465,16 +544,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       action: 'seed',
-      credentials: {
-        customer: { email: TEST_CUSTOMER_EMAIL, password: TEST_PASSWORD },
-        storeOwner: { email: TEST_VENDOR_EMAIL, password: TEST_PASSWORD },
-      },
-      seeded: {
-        storeId,
-        itemsCount: testItems.length,
-        offers: [customerOfferId, vendorOfferId],
-        sampleOrderId: orderId,
-      },
+      summary: `Seeded 5 customers (customer1..5.test@hylodirect.in), 5 stores (store1..5.test@hylodirect.in), ${totalItems} items, 2 offers & 1 order. Password: ${TEST_PASSWORD}`,
     });
   } catch (error) {
     console.error('[seed-test-data] error:', error);

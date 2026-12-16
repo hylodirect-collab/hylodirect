@@ -32,18 +32,28 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
         },
         body: JSON.stringify({ action }),
       });
-      const data = await res.json();
+
+      const rawText = await res.text();
+      let data: { error?: string; message?: string; summary?: string } = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          setError(`Server returned non-JSON (${res.status}): ${rawText.slice(0, 120)}`);
+          return;
+        }
+      }
+
       if (!res.ok) {
-        setError(data.error || 'Operation failed.');
+        setError(data.error || `Request failed with HTTP ${res.status}.`);
         return;
       }
-      if (action === 'seed') {
-        setMessage(
-          'Seeded! Customer: customer.test@hylodirect.in | Store Owner: store.test@hylodirect.in | Password: Test@1234'
-        );
-      } else {
-        setMessage(data.message || 'Test data wiped.');
-      }
+
+      setMessage(
+        data.summary ||
+          data.message ||
+          (action === 'seed' ? 'Test data seeded successfully.' : 'Test data wiped.')
+      );
       onSeeded?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Request failed.');
@@ -58,9 +68,9 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
         <div className="flex items-center gap-2">
           <Database className="h-4 w-4 text-[#1E3A8A]" />
           <div>
-            <p className="text-xs font-extrabold text-slate-900">QA Test Data Seeder</p>
+            <p className="text-xs font-extrabold text-slate-900">QA Test Data Seeder (5x5)</p>
             <p className="text-[11px] text-slate-500">
-              Seeds Customer + Store Owner accounts, test kirana, 5 items, 2 offers &amp; 1 sample order.
+              Seeds 5 customers, 5 variety stores (Kirana, Dairy, Produce, Bakery, Home Needs), 15 items &amp; 2 offers.
             </p>
           </div>
         </div>
@@ -73,7 +83,7 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3 py-1.5 text-xs font-bold text-[#F59E0B] hover:bg-[#1E3A8A]/95 disabled:opacity-50"
           >
             {busy === 'seed' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            Seed Test Data
+            Seed 5x5 Data
           </button>
           <button
             type="button"
@@ -98,9 +108,7 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
         </div>
       )}
 
-      {error && (
-        <p className="mt-2 text-[11px] font-semibold text-rose-600">{error}</p>
-      )}
+      {error && <p className="mt-2 text-[11px] font-semibold text-rose-600">{error}</p>}
     </div>
   );
 }
