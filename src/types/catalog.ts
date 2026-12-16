@@ -5,6 +5,8 @@ export interface MasterItem {
   id: string;
   name: BilingualText;
   unit: string;
+  variantGroupId?: string;
+  variantLabel?: BilingualText;
   categoryId: string;
   imageUrl: string;
   searchTokens: string[];

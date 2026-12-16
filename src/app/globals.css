@@ -1,9 +1,66 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: light;
+  --hd-navy: #1e3a8a;
+  --hd-navy-deep: #14295f;
+  --hd-saffron: #f59e0b;
+  --hd-emerald: #10b981;
+  --hd-ink: #172033;
+  --hd-muted: #64748b;
+  --hd-canvas: #f5f7fb;
+  --hd-line: #e2e8f0;
+  --hd-surface: #ffffff;
+  --hd-radius-card: 1.25rem;
+  --hd-shadow-card: 0 12px 32px -24px rgb(15 23 42 / 35%);
+}
+
 @layer base {
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--hd-canvas);
+    color: var(--hd-ink);
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Kannada", sans-serif;
   }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 3px solid rgb(245 158 11 / 75%);
+    outline-offset: 3px;
+  }
+}
+
+.hd-surface {
+  border: 1px solid var(--hd-line);
+  border-radius: var(--hd-radius-card);
+  background: var(--hd-surface);
+  box-shadow: var(--hd-shadow-card);
+}
+
+.hd-eyebrow {
+  color: var(--hd-muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.hd-field {
+  min-height: 2.75rem;
+  border: 1px solid var(--hd-line);
+  border-radius: 0.875rem;
+  background: var(--hd-surface);
+  color: var(--hd-ink);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.hd-field:focus {
+  border-color: var(--hd-navy);
+  box-shadow: 0 0 0 3px rgb(30 58 138 / 12%);
+  outline: none;
 }

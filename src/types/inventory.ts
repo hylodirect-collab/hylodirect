@@ -1,4 +1,5 @@
 import { BilingualText, CategoryConfig } from './admin';
+import type { VariantOption } from './customer';
 
 export interface StoreItem {
   id: string; // `${storeId}_${masterItemId}`
@@ -9,6 +10,9 @@ export interface StoreItem {
   categoryId: string;
   name: BilingualText;
   unit: string;
+  variantGroupId?: string;
+  variantLabel?: BilingualText;
+  variantOptions?: VariantOption[];
   imageUrl: string;
   searchTokens: string[];
   mrp: number;

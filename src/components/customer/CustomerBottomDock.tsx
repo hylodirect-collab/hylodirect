@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { signOut, User } from 'firebase/auth';
 import {
   Home,
+  Heart,
   LayoutDashboard,
   LogOut,
   ReceiptText,
@@ -22,7 +23,7 @@ const CART_STORAGE_KEY = 'hylodirect_cart_v1';
 
 interface CustomerBottomDockProps {
   locale: 'en' | 'kn';
-  activeTab: 'home' | 'search' | 'cart' | 'orders' | 'account';
+  activeTab: 'home' | 'search' | 'cart' | 'wishlist' | 'orders' | 'account';
   user: User | null;
   userRole: string;
   onSearchTap?: () => void;
@@ -79,7 +80,7 @@ export function CustomerBottomDock({
         aria-label="Customer navigation"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.12)] backdrop-blur-md sm:hidden"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-5">
+        <div className="mx-auto grid max-w-xl grid-cols-6">
           {/* Home */}
           <Link
             href={`/${locale}`}
@@ -175,6 +176,33 @@ export function CustomerBottomDock({
             </span>
           </Link>
 
+          {/* Wishlist */}
+          <Link
+            href={`/${locale}/wishlist`}
+            className="relative flex flex-col items-center justify-center py-2 text-center"
+          >
+            <span
+              aria-hidden="true"
+              className={`absolute top-0 left-1/2 h-[3px] -translate-x-1/2 rounded-b-full transition-all ${
+                activeTab === 'wishlist' ? 'w-9 bg-[#F59E0B]' : 'w-0 bg-transparent'
+              }`}
+            />
+            <Heart
+              className={`h-5 w-5 ${
+                activeTab === 'wishlist' ? 'text-rose-600' : 'text-slate-500'
+              }`}
+            />
+            <span
+              className={`mt-1 text-[10px] ${
+                activeTab === 'wishlist'
+                  ? 'font-extrabold text-[#1E3A8A]'
+                  : 'font-semibold text-slate-500'
+              }`}
+            >
+              {isKn ? 'ಇಚ್ಛಾಪಟ್ಟಿ' : 'Saved'}
+            </span>
+          </Link>
+
           {/* Orders */}
           <Link
             href={`/${locale}/orders`}
@@ -262,6 +290,24 @@ export function CustomerBottomDock({
             </div>
 
             <div className="mt-4 space-y-2">
+              <Link
+                href={`/${locale}/wishlist`}
+                onClick={() => setAccountSheetOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl border border-rose-100 bg-rose-50/60 px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-rose-50"
+              >
+                <Heart className="h-4 w-4 text-rose-500" />
+                <span>{isKn ? 'ಇಚ್ಛಾಪಟ್ಟಿ' : 'Wishlist'}</span>
+              </Link>
+
+              <Link
+                href={`/${locale}/account`}
+                onClick={() => setAccountSheetOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+              >
+                <UserIcon className="h-4 w-4 text-[#1E3A8A]" />
+                <span>{isKn ? 'ಖಾತೆ ವಿವರಗಳು' : 'Account settings'}</span>
+              </Link>
+
               <Link
                 href={`/${locale}/orders`}
                 onClick={() => setAccountSheetOpen(false)}

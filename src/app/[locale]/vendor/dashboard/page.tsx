@@ -1,12 +1,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { collection, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
-import { Store, Power, Clock, Truck, ShoppingBag, LogOut, CheckCircle2 } from 'lucide-react';
+import {
+  Power,
+  Clock,
+  Truck,
+  ShoppingBag,
+  LogOut,
+  CheckCircle2,
+  ClipboardList,
+  Boxes,
+  BadgePercent,
+  Settings2,
+} from 'lucide-react';
 import { clientAuth, clientDb } from '@/lib/firebase/client';
 import { buildStorePlaceMetadata } from '@/services/placesService';
 import { CityConfig } from '@/types/admin';
@@ -15,9 +27,11 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { VendorInventoryManager } from '@/components/vendor/VendorInventoryManager';
 import { VendorOrdersQueue } from '@/components/vendor/VendorOrdersQueue';
 import { VendorPlanAndReferralCard } from '@/components/vendor/VendorPlanAndReferralCard';
+import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 
 export default function VendorDashboardPage() {
-  const locale = useLocale();
+  const locale = useLocale() as 'en' | 'kn';
+  const isKn = locale === 'kn';
   const router = useRouter();
 
   const [user, setUser] = useState<User | null>(null);
@@ -28,6 +42,7 @@ export default function VendorDashboardPage() {
   const [saving, setSaving] = useState(false);
   const [togglingOpen, setTogglingOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [nameEn, setNameEn] = useState('');
   const [nameKn, setNameKn] = useState('');
@@ -47,41 +62,49 @@ export default function VendorDashboardPage() {
   const [pickupPrepMinutes, setPickupPrepMinutes] = useState('15');
   const [closedNote, setClosedNote] = useState('');
 
-  const loadVendorData = async (currentUser: User) => {
+  const loadVendorData = async (currentUser: User): Promise<boolean> => {
     setLoading(true);
-    const [citiesSnap, storeSnap] = await Promise.all([
-      getDocs(collection(clientDb, 'cities')),
-      getDoc(doc(clientDb, 'stores', currentUser.uid)),
-    ]);
+    setErrorMsg(null);
+    try {
+      const [citiesSnap, storeSnap] = await Promise.all([
+        getDocs(collection(clientDb, 'cities')),
+        getDoc(doc(clientDb, 'stores', currentUser.uid)),
+      ]);
 
-    const cityList = citiesSnap.docs
-      .map((d) => ({ id: d.id, ...d.data() } as CityConfig))
-      .filter((c) => c.isActive);
-    setCities(cityList);
+      const cityList = citiesSnap.docs
+        .map((d) => ({ id: d.id, ...d.data() } as CityConfig))
+        .filter((c) => c.isActive);
+      setCities(cityList);
 
-    if (storeSnap.exists()) {
-      const data = { id: storeSnap.id, ...storeSnap.data() } as StoreProfile;
-      setStore(data);
-      setNameEn(data.name?.en || '');
-      setNameKn(data.name?.kn || '');
-      setPhone(data.phone || '');
-      setUpiId(data.upiId || '');
-      setCityId(data.cityId || 'shiggaon');
-      setPincodesRaw(data.pincodes?.join(', ') || '581205');
-      setAddressLine(data.place?.addressLine || '');
-      setLandmark(data.place?.landmark || '');
-      setOpeningHours(data.place?.openingHours || '07:30 AM - 09:30 PM');
-      setGoogleMapsUrl(data.place?.googleMapsUrl || '');
-      setHasOwnDelivery(Boolean(data.hasOwnDelivery));
-      setDeliveryFee(String(data.deliveryFee ?? 20));
-      setFreeDeliveryMinCart(String(data.freeDeliveryMinCart ?? 299));
-      setMinOrderValue(String(data.minOrderValue ?? 99));
-      setPickupPrepMinutes(String(data.pickupPrepMinutes ?? 15));
-      setClosedNote(data.closedNote || '');
-    } else {
-      setActiveTab('settings');
+      if (storeSnap.exists()) {
+        const data = { id: storeSnap.id, ...storeSnap.data() } as StoreProfile;
+        setStore(data);
+        setNameEn(data.name?.en || '');
+        setNameKn(data.name?.kn || '');
+        setPhone(data.phone || '');
+        setUpiId(data.upiId || '');
+        setCityId(data.cityId || 'shiggaon');
+        setPincodesRaw(data.pincodes?.join(', ') || '581205');
+        setAddressLine(data.place?.addressLine || '');
+        setLandmark(data.place?.landmark || '');
+        setOpeningHours(data.place?.openingHours || '07:30 AM - 09:30 PM');
+        setGoogleMapsUrl(data.place?.googleMapsUrl || '');
+        setHasOwnDelivery(Boolean(data.hasOwnDelivery));
+        setDeliveryFee(String(data.deliveryFee ?? 20));
+        setFreeDeliveryMinCart(String(data.freeDeliveryMinCart ?? 299));
+        setMinOrderValue(String(data.minOrderValue ?? 99));
+        setPickupPrepMinutes(String(data.pickupPrepMinutes ?? 15));
+        setClosedNote(data.closedNote || '');
+      } else {
+        setActiveTab('settings');
+      }
+      return true;
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not load your store details.');
+      return false;
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
@@ -104,7 +127,7 @@ export default function VendorDashboardPage() {
   const triggerRevalidate = async (targetCityId: string) => {
     const token = await clientAuth.currentUser?.getIdToken();
     if (!token) return;
-    await fetch('/api/v1/cache/revalidate', {
+    const response = await fetch('/api/v1/cache/revalidate', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -112,12 +135,17 @@ export default function VendorDashboardPage() {
       },
       body: JSON.stringify({ cityId: targetCityId }),
     });
+    if (!response.ok) {
+      const result = (await response.json()) as { error?: string };
+      throw new Error(result.error || 'Could not refresh the public store listing.');
+    }
   };
 
   const handleToggleStoreOpen = async () => {
     if (!user || !store) return;
     setTogglingOpen(true);
     setToast(null);
+    setErrorMsg(null);
     try {
       const nextOpen = !store.isOpen;
       await setDoc(
@@ -129,13 +157,15 @@ export default function VendorDashboardPage() {
         },
         { merge: true }
       );
-      await triggerRevalidate(store.cityId);
       setStore({ ...store, isOpen: nextOpen });
+      await triggerRevalidate(store.cityId);
       setToast(
         nextOpen
           ? 'Your store is now OPEN for orders!'
           : 'Your store is now CLOSED. New orders are paused.'
       );
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not update store availability.');
     } finally {
       setTogglingOpen(false);
     }
@@ -146,6 +176,7 @@ export default function VendorDashboardPage() {
     if (!user) return;
     setSaving(true);
     setToast(null);
+    setErrorMsg(null);
 
     try {
       const pincodes = pincodesRaw
@@ -192,8 +223,11 @@ export default function VendorDashboardPage() {
 
       await setDoc(doc(clientDb, 'stores', user.uid), payload, { merge: true });
       await triggerRevalidate(cityId);
-      await loadVendorData(user);
+      const refreshed = await loadVendorData(user);
+      if (!refreshed) return;
       setToast('Store details & fulfillment settings saved!');
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not save store settings.');
     } finally {
       setSaving(false);
     }
@@ -202,28 +236,33 @@ export default function VendorDashboardPage() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">
-        Loading Store Partner Portal...
+        {isKn ? 'ಅಂಗಡಿ ಪೋರ್ಟಲ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...' : 'Loading Store Partner Portal...'}
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#10B981] text-white">
-              <Store className="h-5 w-5" />
-            </div>
+            <HyloDirectLogo className="h-10 w-10" />
             <div>
               <h1 className="text-base font-bold text-[#1E3A8A]">
                 {store ? store.name?.en : 'Register Your Store on HyloDirect'}
               </h1>
-              <p className="text-xs text-slate-500">Grow your local sales & profits in Shiggaon</p>
+              <p className="text-xs text-slate-500">
+                {isKn ? 'ಅಂಗಡಿ ಪೋರ್ಟಲ್ · ಆರ್ಡರ್, ಉತ್ಪನ್ನ ಮತ್ತು ಡೆಲಿವರಿ ನಿರ್ವಹಣೆ' : 'Store Partner Portal · Manage orders, products & delivery'}
+              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
+            {store?.isApproved && (
+              <Link href={`/${locale}/store/${store.id}`} className="hidden min-h-9 items-center rounded-full bg-[#1E3A8A]/5 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/10 sm:inline-flex">
+                {isKn ? 'ಅಂಗಡಿ ನೋಡಿ' : 'View storefront'}
+              </Link>
+            )}
             <LanguageSwitcher />
             <button
               type="button"
@@ -240,7 +279,7 @@ export default function VendorDashboardPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
+      <main className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6 sm:py-7">
         <PromotionalOffersCarousel audience="store_owner" placement="store_owner_dashboard_banner" className="mb-4" />
         {toast && (
           <div className="flex items-center gap-2 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3 text-xs font-semibold text-[#10B981]">
@@ -248,20 +287,33 @@ export default function VendorDashboardPage() {
             {toast}
           </div>
         )}
+        {errorMsg && (
+          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-800">
+            {errorMsg}
+          </div>
+        )}
 
         {store && (
           <>
-            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="hd-surface space-y-4 p-5 sm:p-6">
               {!store.isApproved && (
                 <div className="rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/15 p-3.5 text-xs text-[#1E3A8A]">
-                  <strong>Verification Pending:</strong> Your shop details are submitted. Once HyloDirect Admin approves your UPI ID & store profile, customers can order immediately.
+                  <strong>{isKn ? 'ಪರಿಶೀಲನೆ ಬಾಕಿಯಿದೆ:' : 'Verification pending:'}</strong>{' '}
+                  {isKn
+                    ? 'ನಿಮ್ಮ ಅಂಗಡಿ ವಿವರಗಳನ್ನು ಕಳುಹಿಸಲಾಗಿದೆ. ಆಡಳಿತ ಅನುಮೋದಿಸಿದ ನಂತರ ಗ್ರಾಹಕರು ಆರ್ಡರ್ ಮಾಡಬಹುದು.'
+                    : 'Your shop details are submitted. Customers can order once HyloDirect Admin approves your store and UPI details.'}
+                </div>
+              )}
+              {store.isPausedForDues && (
+                <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-800">
+                  <strong>Storefront paused:</strong> Pending platform dues must be settled with HyloDirect Admin before customers can place new orders.
                 </div>
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-slate-900">Store Master Switch</span>
+                    <span className="text-sm font-bold text-slate-900">{isKn ? 'ಅಂಗಡಿ ಸ್ಥಿತಿ' : 'Store availability'}</span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                         store.isOpen
@@ -269,11 +321,15 @@ export default function VendorDashboardPage() {
                           : 'bg-red-100 text-red-700'
                       }`}
                     >
-                      {store.isOpen ? 'OPEN FOR ORDERS' : 'CLOSED'}
+                      {store.isOpen
+                        ? isKn ? 'ಆರ್ಡರ್‌ಗಳಿಗೆ ತೆರೆದಿದೆ' : 'OPEN FOR ORDERS'
+                        : isKn ? 'ಮುಚ್ಚಲಾಗಿದೆ' : 'CLOSED'}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-600">
-                    Toggle off anytime to pause incoming orders while you restock or close early.
+                    {isKn
+                      ? 'ಮರುಪೂರೈಕೆ ಅಥವಾ ಬೇಗ ಮುಚ್ಚುವಾಗ ಹೊಸ ಆರ್ಡರ್‌ಗಳನ್ನು ವಿರಾಮಗೊಳಿಸಿ.'
+                      : 'Pause incoming orders any time while you restock or close early.'}
                   </p>
                 </div>
 
@@ -288,7 +344,9 @@ export default function VendorDashboardPage() {
                   }`}
                 >
                   <Power className="h-4 w-4" />
-                  {store.isOpen ? 'Close Store Now' : 'Open Store Now'}
+                  {store.isOpen
+                    ? isKn ? 'ಈಗ ಅಂಗಡಿ ಮುಚ್ಚಿ' : 'Close store'
+                    : isKn ? 'ಈಗ ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Open store'}
                 </button>
               </div>
 
@@ -302,9 +360,10 @@ export default function VendorDashboardPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm sm:grid-cols-4">
               <button
                 type="button"
+                aria-pressed={activeTab === 'orders'}
                 onClick={() => setActiveTab('orders')}
                 className={`rounded-xl py-2.5 text-xs font-bold transition ${
                   activeTab === 'orders'
@@ -312,10 +371,11 @@ export default function VendorDashboardPage() {
                     : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                Orders & Dues
+                <span className="inline-flex items-center justify-center gap-2"><ClipboardList className="h-4 w-4" />{isKn ? 'ಆರ್ಡರ್ ಮತ್ತು ಬಾಕಿ' : 'Orders & dues'}</span>
               </button>
               <button
                 type="button"
+                aria-pressed={activeTab === 'inventory'}
                 onClick={() => setActiveTab('inventory')}
                 className={`rounded-xl py-2.5 text-xs font-bold transition ${
                   activeTab === 'inventory'
@@ -323,10 +383,11 @@ export default function VendorDashboardPage() {
                     : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                My Store Inventory
+                <span className="inline-flex items-center justify-center gap-2"><Boxes className="h-4 w-4" />{isKn ? 'ದಾಸ್ತಾನು' : 'Inventory'}</span>
               </button>
               <button
                 type="button"
+                aria-pressed={activeTab === 'plan'}
                 onClick={() => setActiveTab('plan')}
                 className={`rounded-xl py-2.5 text-xs font-bold transition ${
                   activeTab === 'plan'
@@ -334,10 +395,11 @@ export default function VendorDashboardPage() {
                     : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                Plan & Referrals
+                <span className="inline-flex items-center justify-center gap-2"><BadgePercent className="h-4 w-4" />{isKn ? 'ಯೋಜನೆ ಮತ್ತು ರೆಫರಲ್' : 'Plans & referrals'}</span>
               </button>
               <button
                 type="button"
+                aria-pressed={activeTab === 'settings'}
                 onClick={() => setActiveTab('settings')}
                 className={`rounded-xl py-2.5 text-xs font-bold transition ${
                   activeTab === 'settings'
@@ -345,29 +407,41 @@ export default function VendorDashboardPage() {
                     : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                Store & Delivery Rules
+                <span className="inline-flex items-center justify-center gap-2"><Settings2 className="h-4 w-4" />{isKn ? 'ಅಂಗಡಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು' : 'Store settings'}</span>
               </button>
             </div>
           </>
         )}
 
         {store && activeTab === 'orders' && (
-          <VendorOrdersQueue store={store} onStoreRefresh={() => loadVendorData(user!)} />
+          <VendorOrdersQueue
+            store={store}
+            onStoreRefresh={async () => {
+              await loadVendorData(user!);
+            }}
+          />
         )}
 
         {store && activeTab === 'inventory' && <VendorInventoryManager store={store} />}
 
         {store && activeTab === 'plan' && (
-          <VendorPlanAndReferralCard store={store} onRefresh={() => loadVendorData(user!)} />
+          <VendorPlanAndReferralCard
+            store={store}
+            onRefresh={async () => {
+              await loadVendorData(user!);
+            }}
+          />
         )}
 
         {(!store || activeTab === 'settings') && (
           <form
             onSubmit={handleSaveStoreProfile}
-            className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5"
+            className="hd-surface space-y-5 p-5 sm:p-6"
           >
             <h2 className="text-base font-bold text-[#1E3A8A]">
-              {store ? 'Store Details & 3-Way Fulfillment Rules' : 'Step 1: Set Up Your Shop Profile'}
+              {store
+                ? isKn ? 'ಅಂಗಡಿ ವಿವರಗಳು ಮತ್ತು ಡೆಲಿವರಿ ನಿಯಮಗಳು' : 'Store details & fulfillment rules'
+                : isKn ? 'ಹಂತ 1: ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧಪಡಿಸಿ' : 'Step 1: Set up your store profile'}
             </h2>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -447,7 +521,7 @@ export default function VendorDashboardPage() {
 
             <div className="space-y-3 rounded-xl bg-slate-50 p-4">
               <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
-                How Will You Fulfill Orders?
+                {isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ಹೇಗೆ ಪೂರೈಸುತ್ತೀರಿ?' : 'How will you fulfill orders?'}
               </h3>
 
               <div className="grid gap-2 sm:grid-cols-2">
@@ -552,7 +626,11 @@ export default function VendorDashboardPage() {
               disabled={saving}
               className="w-full rounded-xl bg-[#F59E0B] py-3 text-sm font-bold text-[#1E3A8A] shadow-xs hover:bg-[#F59E0B]/90 disabled:opacity-50"
             >
-              {saving ? 'Saving Store Settings...' : store ? 'Update Store Settings' : 'Submit Store for Approval'}
+              {saving
+                ? isKn ? 'ಉಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Saving store settings...'
+                : store
+                  ? isKn ? 'ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ನವೀಕರಿಸಿ' : 'Update store settings'
+                  : isKn ? 'ಅನುಮೋದನೆಗೆ ಕಳುಹಿಸಿ' : 'Submit store for approval'}
             </button>
           </form>
         )}

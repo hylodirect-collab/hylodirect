@@ -19,6 +19,7 @@ import { clientDb } from '@/lib/firebase/client';
 import { StoreProfile } from '@/types/catalog';
 import { LocalCartState, StoreItem } from '@/types/inventory';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { WishlistButton } from '@/components/customer/WishlistButton';
 
 const CART_STORAGE_KEY = 'hylodirect_cart_v1';
 
@@ -31,16 +32,15 @@ export default function StorefrontPage() {
   const [items, setItems] = useState<StoreItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterText, setFilterText] = useState('');
-  const [cart, setCart] = useState<LocalCartState | null>(null);
-
-  useEffect(() => {
+  const [cart, setCart] = useState<LocalCartState | null>(() => {
+    if (typeof window === 'undefined') return null;
     try {
       const saved = localStorage.getItem(CART_STORAGE_KEY);
-      if (saved) setCart(JSON.parse(saved));
+      return saved ? (JSON.parse(saved) as LocalCartState) : null;
     } catch {
-      // ignore storage errors
+      return null;
     }
-  }, []);
+  });
 
   useEffect(() => {
     if (!storeId) return;
@@ -83,7 +83,7 @@ export default function StorefrontPage() {
     if (!store) return;
 
     // Enforce single-store cart rule cleanly
-    let baseCart: LocalCartState =
+    const baseCart: LocalCartState =
       cart && cart.storeId === store.id
         ? { ...cart, items: [...cart.items] }
         : {
@@ -153,6 +153,19 @@ export default function StorefrontPage() {
         <p className="text-sm font-semibold text-slate-700">Store not found.</p>
         <Link href={`/${locale}`} className="text-xs font-bold text-[#1E3A8A] underline">
           Back to Market
+        </Link>
+      </div>
+    );
+  }
+
+  if (!store.isApproved || store.isPausedForDues) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 p-6 text-center">
+        <p className="text-sm font-semibold text-slate-700">
+          {locale === 'kn' ? 'ಈ ಅಂಗಡಿ ಈಗ ಗ್ರಾಹಕರಿಗೆ ಲಭ್ಯವಿಲ್ಲ.' : 'This store is not currently available to shoppers.'}
+        </p>
+        <Link href={`/${locale}`} className="text-xs font-bold text-[#1E3A8A] underline">
+          {locale === 'kn' ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to market'}
         </Link>
       </div>
     );
@@ -249,7 +262,8 @@ export default function StorefrontPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             {visibleItems.map((item) => {
               const qty = getItemQty(item.id);
-              const canOrder = store.isOpen && item.isAvailable;
+              const canOrder =
+                store.isApproved && !store.isPausedForDues && store.isOpen && item.isAvailable;
 
               return (
                 <div
@@ -258,6 +272,7 @@ export default function StorefrontPage() {
                     canOrder ? 'border-slate-200' : 'border-slate-200 opacity-60'
                   }`}
                 >
+                  <WishlistButton itemId={item.id} locale={locale} className="shrink-0" />
                   <div className="flex items-center gap-3 min-w-0">
                     {item.imageUrl ? (
                       <img
@@ -271,9 +286,12 @@ export default function StorefrontPage() {
                       </div>
                     )}
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-900">
+                      <Link
+                        href={`/${locale}/store/${store.id}/product/${item.id}`}
+                        className="block truncate text-sm font-bold text-slate-900 hover:text-[#1E3A8A] hover:underline"
+                      >
                         {locale === 'kn' ? item.name?.kn : item.name?.en}
-                      </p>
+                      </Link>
                       <p className="truncate text-xs text-slate-500">
                         {locale === 'kn' ? item.name?.en : item.name?.kn} â€¢ {item.unit}
                       </p>

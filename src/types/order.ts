@@ -22,6 +22,7 @@ export type PaymentStatus =
 export interface OrderLineItem {
   storeItemId: string;
   masterItemId: string;
+  categoryId?: string;
   name: BilingualText;
   unit: string;
   qty: number;

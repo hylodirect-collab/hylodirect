@@ -117,6 +117,7 @@ export async function POST(req: NextRequest) {
       lineItems.push({
         storeItemId: itemSnap.id,
         masterItemId: String(itemData.masterItemId || ''),
+        categoryId: String(itemData.categoryId || ''),
         name: itemData.name ?? { en: 'Item', kn: 'ಉತ್ಪನ್ನ' },
         unit: String(itemData.unit || ''),
         qty,

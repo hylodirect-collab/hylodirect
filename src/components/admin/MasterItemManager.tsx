@@ -5,6 +5,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDocs,
   updateDoc,
@@ -38,6 +39,8 @@ interface MasterItemRecord {
   nameKn?: string;
   packSize?: string;
   unit?: string;
+  variantGroupId?: string;
+  variantLabel?: { en?: string; kn?: string };
   mrp?: number;
   price?: number;
   categoryId?: string;
@@ -47,6 +50,27 @@ interface MasterItemRecord {
 
 interface Props {
   onDataChanged?: () => void;
+}
+
+async function fetchMasterCatalog() {
+  const [itemsSnap, categoriesSnap] = await Promise.all([
+    getDocs(collection(clientDb, 'master_items')),
+    getDocs(collection(clientDb, 'categories')),
+  ]);
+  const categories = categoriesSnap.docs
+    .map((category) => ({
+      id: category.id,
+      en: category.get('name')?.en || category.id,
+      kn: category.get('name')?.kn || '',
+      sortOrder: Number(category.get('sortOrder') ?? 999),
+    }))
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map(({ id, en, kn }) => ({ id, en, kn }));
+  const items = itemsSnap.docs.map((item) => ({
+    id: item.id,
+    ...(item.data() as Omit<MasterItemRecord, 'id'>),
+  }));
+  return { categories, items };
 }
 
 function getPageNumbers(current: number, total: number): Array<number | 'ellipsis'> {
@@ -68,6 +92,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Search, category filter & pagination
   const [searchQuery, setSearchQuery] = useState('');
@@ -80,6 +105,9 @@ export function MasterItemManager({ onDataChanged }: Props) {
   const [newEn, setNewEn] = useState('');
   const [newKn, setNewKn] = useState('');
   const [newPack, setNewPack] = useState('');
+  const [newVariantGroup, setNewVariantGroup] = useState('');
+  const [newVariantLabelEn, setNewVariantLabelEn] = useState('');
+  const [newVariantLabelKn, setNewVariantLabelKn] = useState('');
   const [newPrice, setNewPrice] = useState('');
   const [newCatId, setNewCatId] = useState('');
   const [savingNew, setSavingNew] = useState(false);
@@ -89,51 +117,50 @@ export function MasterItemManager({ onDataChanged }: Props) {
   const [editEn, setEditEn] = useState('');
   const [editKn, setEditKn] = useState('');
   const [editPack, setEditPack] = useState('');
+  const [editVariantGroup, setEditVariantGroup] = useState('');
+  const [editVariantLabelEn, setEditVariantLabelEn] = useState('');
+  const [editVariantLabelKn, setEditVariantLabelKn] = useState('');
   const [editPrice, setEditPrice] = useState('');
   const [editCatId, setEditCatId] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const applyCatalog = (result: Awaited<ReturnType<typeof fetchMasterCatalog>>) => {
+    setCategories(result.categories);
+    setItems(result.items);
+    setNewCatId((current) => current || result.categories[0]?.id || '');
+  };
+
   const loadCatalog = async () => {
-    setLoading(true);
     try {
-      const [itemsRes, catsRes] = await Promise.allSettled([
-        getDocs(collection(clientDb, 'master_items')),
-        getDocs(collection(clientDb, 'categories')),
-      ]);
-
-      if (catsRes.status === 'fulfilled') {
-        const catList = catsRes.value.docs
-          .map((d) => {
-            const data = d.data();
-            return {
-              id: d.id,
-              en: data?.name?.en || d.id,
-              kn: data?.name?.kn || '',
-              sortOrder: Number(data?.sortOrder ?? 999),
-            };
-          })
-          .sort((a, b) => a.sortOrder - b.sortOrder);
-        setCategories(catList);
-        if (!newCatId && catList.length > 0) {
-          setNewCatId(catList[0].id);
-        }
-      }
-
-      if (itemsRes.status === 'fulfilled') {
-        const list = itemsRes.value.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<MasterItemRecord, 'id'>),
-        }));
-        setItems(list);
-      }
+      setLoading(true);
+      applyCatalog(await fetchMasterCatalog());
+      setErrorMsg(null);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not load master catalog.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadCatalog();
+    let active = true;
+    void fetchMasterCatalog()
+      .then((result) => {
+        if (active) {
+          applyCatalog(result);
+          setErrorMsg(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) setErrorMsg(error instanceof Error ? error.message : 'Could not load master catalog.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const categoryMap = useMemo(() => {
@@ -163,10 +190,6 @@ export function MasterItemManager({ onDataChanged }: Props) {
     });
   }, [items, selectedCategory, searchQuery]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, selectedCategory, pageSize]);
-
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
   const startIndex = (safePage - 1) * pageSize;
@@ -191,6 +214,15 @@ export function MasterItemManager({ onDataChanged }: Props) {
         name: { en: enVal, kn: knVal },
         packSize: packVal,
         unit: packVal,
+        ...(newVariantGroup.trim() ? { variantGroupId: newVariantGroup.trim() } : {}),
+        ...(newVariantLabelEn.trim() || newVariantLabelKn.trim()
+          ? {
+              variantLabel: {
+                en: newVariantLabelEn.trim() || packVal,
+                kn: newVariantLabelKn.trim() || newVariantLabelEn.trim() || packVal,
+              },
+            }
+          : {}),
         mrp: priceVal,
         price: priceVal,
         categoryId: newCatId || categories[0]?.id || 'groceries-kirana',
@@ -202,6 +234,9 @@ export function MasterItemManager({ onDataChanged }: Props) {
       setNewEn('');
       setNewKn('');
       setNewPack('');
+      setNewVariantGroup('');
+      setNewVariantLabelEn('');
+      setNewVariantLabelKn('');
       setNewPrice('');
       setShowAddForm(false);
       setToast(`Added "${enVal}" to Master Library.`);
@@ -218,6 +253,9 @@ export function MasterItemManager({ onDataChanged }: Props) {
     setEditEn(item.name?.en || item.nameEn || '');
     setEditKn(item.name?.kn || item.nameKn || '');
     setEditPack(item.packSize || item.unit || '');
+    setEditVariantGroup(item.variantGroupId || '');
+    setEditVariantLabelEn(item.variantLabel?.en || '');
+    setEditVariantLabelKn(item.variantLabel?.kn || '');
     setEditPrice(String(item.mrp ?? item.price ?? 0));
     setEditCatId(item.categoryId || categories[0]?.id || '');
   };
@@ -230,6 +268,14 @@ export function MasterItemManager({ onDataChanged }: Props) {
         name: { en: editEn.trim(), kn: editKn.trim() || editEn.trim() },
         packSize: editPack.trim(),
         unit: editPack.trim(),
+        variantGroupId: editVariantGroup.trim(),
+        variantLabel:
+          editVariantLabelEn.trim() || editVariantLabelKn.trim()
+            ? {
+                en: editVariantLabelEn.trim() || editPack.trim(),
+                kn: editVariantLabelKn.trim() || editVariantLabelEn.trim() || editPack.trim(),
+              }
+            : deleteField(),
         mrp: priceVal,
         price: priceVal,
         categoryId: editCatId,
@@ -265,6 +311,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
           <span>{toast}</span>
         </div>
       )}
+      {errorMsg && (
+        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
+          {errorMsg}
+        </p>
+      )}
 
       {/* Top Action Strip: Add New SKU */}
       <div className="flex items-center justify-between gap-2">
@@ -272,7 +323,10 @@ export function MasterItemManager({ onDataChanged }: Props) {
           <Search className="pointer-events-none absolute top-2.5 left-3.5 h-4 w-4 text-slate-400" />
           <input
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setCurrentPage(1);
+              setSearchQuery(e.target.value);
+            }}
             placeholder="Search items in English or Kannada (ನಂದಿನಿ, ಅಕ್ಕಿ)..."
             className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-xs text-slate-900 shadow-2xs focus:border-[#1E3A8A] focus:outline-none"
           />
@@ -327,6 +381,24 @@ export function MasterItemManager({ onDataChanged }: Props) {
                 className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
               />
               <input
+                value={newVariantGroup}
+                onChange={(e) => setNewVariantGroup(e.target.value)}
+                placeholder="Variant group ID (e.g. nandini-milk)"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              />
+              <input
+                value={newVariantLabelEn}
+                onChange={(e) => setNewVariantLabelEn(e.target.value)}
+                placeholder="Variant label in English (e.g. 500 ml)"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              />
+              <input
+                value={newVariantLabelKn}
+                onChange={(e) => setNewVariantLabelKn(e.target.value)}
+                placeholder="Variant label in Kannada"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              />
+              <input
                 type="number"
                 min={0}
                 value={newPrice}
@@ -361,7 +433,10 @@ export function MasterItemManager({ onDataChanged }: Props) {
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button
           type="button"
-          onClick={() => setSelectedCategory('all')}
+          onClick={() => {
+            setCurrentPage(1);
+            setSelectedCategory('all');
+          }}
           className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
             selectedCategory === 'all'
               ? 'bg-[#1E3A8A] text-white'
@@ -374,7 +449,10 @@ export function MasterItemManager({ onDataChanged }: Props) {
           <button
             key={cat.id}
             type="button"
-            onClick={() => setSelectedCategory(cat.id)}
+            onClick={() => {
+              setCurrentPage(1);
+              setSelectedCategory(cat.id);
+            }}
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
               selectedCategory === cat.id
                 ? 'bg-[#1E3A8A] text-white'
@@ -394,7 +472,10 @@ export function MasterItemManager({ onDataChanged }: Props) {
             <button
               key={size}
               type="button"
-              onClick={() => setPageSize(size)}
+              onClick={() => {
+                setCurrentPage(1);
+                setPageSize(size);
+              }}
               className={`rounded-lg px-2 py-1 font-bold tabular-nums transition ${
                 pageSize === size
                   ? 'bg-blue-50 text-[#1E3A8A] ring-1 ring-[#1E3A8A]/30'
@@ -457,6 +538,24 @@ export function MasterItemManager({ onDataChanged }: Props) {
                           value={editPack}
                           onChange={(e) => setEditPack(e.target.value)}
                           placeholder="Pack Size"
+                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                        />
+                        <input
+                          value={editVariantGroup}
+                          onChange={(e) => setEditVariantGroup(e.target.value)}
+                          placeholder="Variant group ID"
+                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                        />
+                        <input
+                          value={editVariantLabelEn}
+                          onChange={(e) => setEditVariantLabelEn(e.target.value)}
+                          placeholder="Variant label in English"
+                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                        />
+                        <input
+                          value={editVariantLabelKn}
+                          onChange={(e) => setEditVariantLabelKn(e.target.value)}
+                          placeholder="Variant label in Kannada"
                           className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
                         />
                         <input

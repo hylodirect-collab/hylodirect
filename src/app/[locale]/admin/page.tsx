@@ -12,6 +12,7 @@ import { UserManagementManager } from '@/components/admin/UserManagementManager'
 import { PlansAndReferralsManager } from '@/components/admin/PlansAndReferralsManager';
 import { PromotionalOffersManager } from '@/components/admin/PromotionalOffersManager';
 import { TestDataSeederBar } from '@/components/admin/TestDataSeederBar';
+import { ProductReviewsModeration } from '@/components/admin/ProductReviewsModeration';
 
 type AdminWorkspace =
   | 'cities'
@@ -20,7 +21,8 @@ type AdminWorkspace =
   | 'master'
   | 'categories'
   | 'growth'
-  | 'offers';
+  | 'offers'
+  | 'reviews';
 
 interface AdminMetrics {
   totalCities: number;
@@ -159,6 +161,15 @@ function OffersDockIcon({ active }: { active: boolean }) {
       <path d="M11 16.5L17 11.5" stroke={active ? '#F59E0B' : stroke} strokeWidth="2" strokeLinecap="round" />
       <circle cx="11.5" cy="11.8" r="1.2" fill={active ? '#F59E0B' : stroke} />
       <circle cx="16.5" cy="16.2" r="1.2" fill={active ? '#F59E0B' : stroke} />
+    </svg>
+  );
+}
+
+function ReviewsDockIcon({ active }: { active: boolean }) {
+  const stroke = active ? '#1E3A8A' : '#64748B';
+  return (
+    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5">
+      <path d="M14 4.5L16.7 10L22.8 10.9L18.4 15.2L19.4 21.3L14 18.4L8.6 21.3L9.6 15.2L5.2 10.9L11.3 10L14 4.5Z" stroke={stroke} strokeWidth={active ? '2.2' : '1.9'} strokeLinejoin="round" />
     </svg>
   );
 }
@@ -346,6 +357,18 @@ export default function AdminDashboardPage() {
       renderIcon: (active) => <OffersDockIcon active={active} />,
     },
     {
+      id: 'reviews',
+      label: 'Reviews',
+      title: 'Review Moderation',
+      subtitle: 'Verified-purchase reviews awaiting approval',
+      pillText: 'Queue',
+      counterLabel: 'Moderation',
+      headerCounter: '—',
+      headerBadge: 'Verified buyers',
+      badgeTone: 'emerald',
+      renderIcon: (active) => <ReviewsDockIcon active={active} />,
+    },
+    {
       id: 'categories',
       label: 'Categories',
       title: 'Categories',
@@ -415,16 +438,17 @@ export default function AdminDashboardPage() {
         {selectedWorkspace === 'offers' && (
           <PromotionalOffersManager onDataChanged={refreshMetrics} />
         )}
+        {selectedWorkspace === 'reviews' && <ProductReviewsModeration />}
         {selectedWorkspace === 'categories' && <CategoriesManager />}
         {selectedWorkspace === 'growth' && <PlansAndReferralsManager />}
       </div>
 
-      {/* Unified Seamless Bottom Navigation Bar (5 visible on mobile, scrollable to 7) */}
+      {/* Unified bottom navigation; mobile users can scroll through all workspaces. */}
       <nav
         aria-label="Admin workspaces"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.12)] backdrop-blur-md"
       >
-        <div className="mx-auto flex max-w-6xl snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-7 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
+        <div className="mx-auto flex max-w-6xl snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-8 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
           {tiles.map((tile) => {
             const isSelected = selectedWorkspace === tile.id;
             return (

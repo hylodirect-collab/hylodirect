@@ -1,0 +1,153 @@
+import { createHash } from 'node:crypto';
+import { NextRequest, NextResponse } from 'next/server';
+import { adminDb } from '@/lib/firebase/admin';
+import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
+import type { ProductReview } from '@/types/customer';
+
+function isDocumentId(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= 150 && !value.includes('/');
+}
+
+export async function GET(req: NextRequest) {
+  const url = new URL(req.url);
+  const storeItemId = url.searchParams.get('storeItemId');
+  if (!isDocumentId(storeItemId)) {
+    return NextResponse.json({ error: 'A valid storeItemId is required.' }, { status: 400 });
+  }
+
+  try {
+    const snapshot = await adminDb
+      .collection('product_reviews')
+      .where('storeItemId', '==', storeItemId)
+      .where('status', '==', 'approved')
+      .get();
+    const reviews: ProductReview[] = snapshot.docs
+      .map((review) => ({
+        id: review.id,
+        storeItemId,
+        rating: Number(review.get('rating') || 0),
+        comment: String(review.get('comment') || ''),
+        reviewerLabel: 'Verified customer',
+        createdAt: String(review.get('createdAt') || ''),
+      }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+    let canReview = false;
+    let reviewStatus: string | null = null;
+    if (req.headers.has('authorization')) {
+      const identity = await requireApiIdentity(req);
+      const reviewId = createHash('sha256')
+        .update(`${identity.uid}:${storeItemId}`)
+        .digest('hex');
+      const [orders, previousReview] = await Promise.all([
+        adminDb
+          .collection('orders')
+          .where('customerUid', '==', identity.uid)
+          .where('status', '==', 'DELIVERED')
+          .get(),
+        adminDb.collection('product_reviews').doc(reviewId).get(),
+      ]);
+      canReview = orders.docs.some((order) => {
+        const items = order.get('items');
+        return (
+          Array.isArray(items) &&
+          items.some((item: { storeItemId?: unknown }) => item?.storeItemId === storeItemId)
+        );
+      });
+      reviewStatus = previousReview.exists ? String(previousReview.get('status') || '') : null;
+    }
+
+    return NextResponse.json({ reviews, canReview, reviewStatus });
+  } catch (error) {
+    if (error instanceof ApiAuthenticationError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    console.error('[customer/reviews] Failed to load product reviews:', error);
+    return NextResponse.json({ error: 'Could not load product reviews.' }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const identity = await requireApiIdentity(req);
+    const body: unknown = await req.json();
+    const input = body as { storeItemId?: unknown; rating?: unknown; comment?: unknown } | null;
+    const storeItemId = input?.storeItemId;
+    const rating = Number(input?.rating);
+    const comment = typeof input?.comment === 'string' ? input.comment.trim() : '';
+
+    if (
+      !isDocumentId(storeItemId) ||
+      !Number.isInteger(rating) ||
+      rating < 1 ||
+      rating > 5 ||
+      comment.length < 5 ||
+      comment.length > 500
+    ) {
+      return NextResponse.json(
+        { error: 'Choose a 1–5 star rating and enter a 5–500 character review.' },
+        { status: 400 }
+      );
+    }
+
+    const itemSnapshot = await adminDb.collection('store_items').doc(storeItemId).get();
+    if (!itemSnapshot.exists) {
+      return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
+    }
+
+    const orders = await adminDb
+      .collection('orders')
+      .where('customerUid', '==', identity.uid)
+      .where('status', '==', 'DELIVERED')
+      .get();
+    const verifiedOrder = orders.docs.find((order) => {
+      const items = order.get('items');
+      return (
+        Array.isArray(items) &&
+        items.some(
+          (item: { storeItemId?: unknown }) => item?.storeItemId === storeItemId
+        )
+      );
+    });
+    if (!verifiedOrder) {
+      return NextResponse.json(
+        { error: 'Only customers with a delivered order can review this product.' },
+        { status: 403 }
+      );
+    }
+
+    const reviewId = createHash('sha256')
+      .update(`${identity.uid}:${storeItemId}`)
+      .digest('hex');
+    const reviewRef = adminDb.collection('product_reviews').doc(reviewId);
+    const previousReview = await reviewRef.get();
+    if (previousReview.exists && previousReview.get('status') !== 'rejected') {
+      return NextResponse.json(
+        { error: 'You have already submitted a review for this product.' },
+        { status: 409 }
+      );
+    }
+
+    const createdAt = new Date().toISOString();
+    const reviewData = {
+      storeItemId,
+      reviewerUid: identity.uid,
+      verifiedOrderId: verifiedOrder.id,
+      rating,
+      comment,
+      status: 'pending',
+      createdAt,
+      updatedAt: createdAt,
+    };
+    if (previousReview.exists) await reviewRef.update(reviewData);
+    else await reviewRef.create(reviewData);
+
+    return NextResponse.json({ success: true, status: 'pending' }, { status: 201 });
+  } catch (error) {
+    if (error instanceof ApiAuthenticationError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    console.error('[customer/reviews] Failed to submit product review:', error);
+    return NextResponse.json({ error: 'Could not submit product review.' }, { status: 500 });
+  }
+}

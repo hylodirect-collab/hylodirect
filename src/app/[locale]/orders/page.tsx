@@ -3,10 +3,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { onAuthStateChanged } from 'firebase/auth';
 import { collection, getDocs, orderBy, query, where } from 'firebase/firestore';
-import { ArrowLeft, KeyRound, Lock, Clock, Wallet } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, KeyRound, Lock, Clock, Wallet } from 'lucide-react';
 import { clientAuth, clientDb } from '@/lib/firebase/client';
 import { OrderRecord } from '@/types/order';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
@@ -54,6 +54,8 @@ export default function CustomerOrdersPage() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const placedOrderId = searchParams.get('placed') === '1' ? searchParams.get('orderId') : null;
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -96,6 +98,26 @@ export default function CustomerOrdersPage() {
       </header>
 
       <main className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
+        {placedOrderId && (
+          <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5" role="status">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+              <div>
+                <h2 className="font-extrabold text-emerald-900">
+                  {isKn ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗಿದೆ!' : 'Order placed successfully'}
+                </h2>
+                <p className="mt-1 text-sm text-emerald-900/80">
+                  {isKn
+                    ? 'ಅಂಗಡಿಯ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯಿರಿ. ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ UPI ಪಾವತಿಸಿ.'
+                    : 'Your store is confirming availability. Pay by UPI only after it accepts.'}
+                </p>
+                <p className="mt-1 text-xs font-semibold text-emerald-800">
+                  {isKn ? 'ಆರ್ಡರ್' : 'Order'} #{placedOrderId.slice(0, 8)}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
         <div>
           <h1 className="text-xl font-extrabold text-[#1E3A8A]">
             {isKn ? '\u0CA8\u0CA8\u0CCD\u0CA8 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD\u200C\u0C97\u0CB3\u0CC1' : 'My Orders'}
@@ -132,6 +154,44 @@ export default function CustomerOrdersPage() {
                       Order #{ord.id.slice(0, 8)} â€¢ {ord.fulfillmentMode.replace('_', ' ')}
                     </p>
                   </div>
+
+                  {!['AUTO_CANCELLED', 'REJECTED', 'CANCELLED'].includes(ord.status) && (
+                    <div
+                      className="grid grid-cols-5 gap-1"
+                      role="progressbar"
+                      aria-label={isKn ? 'ಆರ್ಡರ್ ಪ್ರಗತಿ' : 'Order progress'}
+                      aria-valuemin={1}
+                      aria-valuemax={5}
+                      aria-valuenow={
+                        ord.status === 'PENDING_ACCEPTANCE' ? 1 :
+                        ord.status === 'ACCEPTED' ? 2 :
+                        ord.status === 'PREPARING' ? 3 :
+                        ord.status === 'READY_FOR_PICKUP' || ord.status === 'OUT_FOR_DELIVERY' ? 4 : 5
+                      }
+                    >
+                      {[
+                        isKn ? 'ಕಳುಹಿಸಲಾಗಿದೆ' : 'Placed',
+                        isKn ? 'ಒಪ್ಪಿಗೆ' : 'Accepted',
+                        isKn ? 'ಸಿದ್ಧತೆ' : 'Preparing',
+                        isKn ? 'ಸಿದ್ಧ' : 'Ready',
+                        isKn ? 'ಪೂರ್ಣ' : 'Done',
+                      ].map((step, index) => {
+                        const current =
+                          ord.status === 'PENDING_ACCEPTANCE' ? 1 :
+                          ord.status === 'ACCEPTED' ? 2 :
+                          ord.status === 'PREPARING' ? 3 :
+                          ord.status === 'READY_FOR_PICKUP' || ord.status === 'OUT_FOR_DELIVERY' ? 4 : 5;
+                        return (
+                          <div key={step} className="min-w-0">
+                            <div className={`h-1.5 rounded-full ${index < current ? 'bg-[#10B981]' : 'bg-slate-200'}`} />
+                            <p className={`mt-1 truncate text-[9px] font-semibold ${index < current ? 'text-emerald-800' : 'text-slate-400'}`}>
+                              {step}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   <div className="flex items-center gap-2">
                     <span className="rounded-full bg-[#1E3A8A]/10 px-3 py-1 text-xs font-bold text-[#1E3A8A]">

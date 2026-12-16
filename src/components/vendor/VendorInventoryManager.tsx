@@ -34,14 +34,16 @@ export function VendorInventoryManager({ store }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
   const [addingId, setAddingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [busyItemId, setBusyItemId] = useState<string | null>(null);
 
   const [draftMrp, setDraftMrp] = useState<Record<string, string>>({});
   const [draftPrice, setDraftPrice] = useState<Record<string, string>>({});
 
   const revalidateStoreCatalog = async () => {
     const token = await clientAuth.currentUser?.getIdToken();
-    if (!token) return;
-    await fetch('/api/v1/cache/revalidate', {
+    if (!token) throw new Error('Sign in again to refresh your store catalog.');
+    const response = await fetch('/api/v1/cache/revalidate', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -49,23 +51,26 @@ export function VendorInventoryManager({ store }: Props) {
       },
       body: JSON.stringify({ cityId: store.cityId }),
     });
+    if (!response.ok) {
+      const result = (await response.json()) as { error?: string };
+      throw new Error(result.error || 'Could not refresh the public store catalog.');
+    }
   };
 
-  const loadAll = async () => {
-    setLoading(true);
+  const fetchAll = async () => {
     const [masterSnap, storeItemsSnap] = await Promise.all([
       getDocs(collection(clientDb, 'master_items')),
       getDocs(query(collection(clientDb, 'store_items'), where('storeId', '==', store.id))),
     ]);
 
     const masters = masterSnap.docs
-      .map((d) => ({ id: d.id, ...d.data() } as MasterItem))
-      .filter((m) => m.isActive !== false)
-      .sort((a, b) => {
-        if (a.source === 'curated-ka' && b.source !== 'curated-ka') return -1;
-        if (b.source === 'curated-ka' && a.source !== 'curated-ka') return 1;
-        return (a.name?.en || '').localeCompare(b.name?.en || '');
-      });
+        .map((d) => ({ id: d.id, ...d.data() } as MasterItem))
+        .filter((m) => m.isActive !== false)
+        .sort((a, b) => {
+          if (a.source === 'curated-ka' && b.source !== 'curated-ka') return -1;
+          if (b.source === 'curated-ka' && a.source !== 'curated-ka') return 1;
+          return (a.name?.en || '').localeCompare(b.name?.en || '');
+        });
 
     const initialMrp: Record<string, string> = {};
     const initialPrice: Record<string, string> = {};
@@ -83,16 +88,44 @@ export function VendorInventoryManager({ store }: Props) {
     const mine = storeItemsSnap.docs
       .map((d) => ({ id: d.id, ...d.data() } as StoreItem))
       .sort((a, b) => (a.name?.en || '').localeCompare(b.name?.en || ''));
+    return { masters, mine, initialMrp, initialPrice };
+  };
 
+  const applyFetchedData = (data: Awaited<ReturnType<typeof fetchAll>>) => {
+    const { masters, mine, initialMrp, initialPrice } = data;
+    setErrorMsg(null);
     setMasterItems(masters);
     setDraftMrp((prev) => ({ ...initialMrp, ...prev }));
     setDraftPrice((prev) => ({ ...initialPrice, ...prev }));
     setStoreItems(mine);
-    setLoading(false);
+  };
+
+  const loadAll = async () => {
+    try {
+      const data = await fetchAll();
+      applyFetchedData(data);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not load store inventory.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    loadAll();
+    let active = true;
+    void fetchAll()
+      .then((data) => {
+        if (active) applyFetchedData(data);
+      })
+      .catch((error: unknown) => {
+        if (active) setErrorMsg(error instanceof Error ? error.message : 'Could not load store inventory.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.id]);
 
@@ -114,6 +147,7 @@ export function VendorInventoryManager({ store }: Props) {
 
     setAddingId(master.id);
     setToast(null);
+    setErrorMsg(null);
     try {
       const storeItemId = `${store.id}_${master.id}`;
       await setDoc(
@@ -126,6 +160,8 @@ export function VendorInventoryManager({ store }: Props) {
           categoryId: master.categoryId,
           name: master.name,
           unit: master.unit,
+          ...(master.variantGroupId ? { variantGroupId: master.variantGroupId } : {}),
+          ...(master.variantLabel ? { variantLabel: master.variantLabel } : {}),
           imageUrl: master.imageUrl || '',
           searchTokens: master.searchTokens || [],
           mrp: Math.max(mrp, selling),
@@ -140,6 +176,8 @@ export function VendorInventoryManager({ store }: Props) {
       await revalidateStoreCatalog();
       setToast(`Added "${master.name.en}" at INR ${selling} to your live shop shelf!`);
       await loadAll();
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not add this product.');
     } finally {
       setAddingId(null);
     }
@@ -147,21 +185,38 @@ export function VendorInventoryManager({ store }: Props) {
 
   const toggleItemStock = async (item: StoreItem) => {
     const nextAvail = !item.isAvailable;
-    await setDoc(
-      doc(clientDb, 'store_items', item.id),
-      { isAvailable: nextAvail, updatedAt: new Date().toISOString() },
-      { merge: true }
-    );
-    await revalidateStoreCatalog();
-    setStoreItems((prev) =>
-      prev.map((si) => (si.id === item.id ? { ...si, isAvailable: nextAvail } : si))
-    );
+    setBusyItemId(item.id);
+    setErrorMsg(null);
+    try {
+      await setDoc(
+        doc(clientDb, 'store_items', item.id),
+        { isAvailable: nextAvail, updatedAt: new Date().toISOString() },
+        { merge: true }
+      );
+      await revalidateStoreCatalog();
+      setStoreItems((prev) =>
+        prev.map((si) => (si.id === item.id ? { ...si, isAvailable: nextAvail } : si))
+      );
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not update stock status.');
+    } finally {
+      setBusyItemId(null);
+    }
   };
 
   const removeStoreItem = async (id: string) => {
-    await deleteDoc(doc(clientDb, 'store_items', id));
-    await revalidateStoreCatalog();
-    setStoreItems((prev) => prev.filter((si) => si.id !== id));
+    if (!window.confirm('Remove this product from your store shelf?')) return;
+    setBusyItemId(id);
+    setErrorMsg(null);
+    try {
+      await deleteDoc(doc(clientDb, 'store_items', id));
+      await revalidateStoreCatalog();
+      setStoreItems((prev) => prev.filter((si) => si.id !== id));
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not remove this product.');
+    } finally {
+      setBusyItemId(null);
+    }
   };
 
   const filteredMasters = masterItems
@@ -187,6 +242,11 @@ export function VendorInventoryManager({ store }: Props) {
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           {toast}
         </div>
+      )}
+      {errorMsg && (
+        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-800">
+          {errorMsg}
+        </p>
       )}
 
       {/* Current Live Shop Shelf */}
@@ -217,7 +277,8 @@ export function VendorInventoryManager({ store }: Props) {
               >
                 <div className="min-w-0">
                   <p className="truncate text-xs font-bold text-slate-900">
-                    {item.name?.en} <span className="font-normal text-slate-500">({item.unit})</span>
+                    {item.name?.en}{' '}
+                    <span className="font-normal text-slate-500">({item.variantLabel?.en || item.unit})</span>
                   </p>
                   <p className="truncate text-xs text-slate-600">{item.name?.kn}</p>
                   <p className="mt-1 text-xs font-bold text-[#1E3A8A]">
@@ -233,6 +294,7 @@ export function VendorInventoryManager({ store }: Props) {
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
+                    disabled={busyItemId === item.id}
                     onClick={() => toggleItemStock(item)}
                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
                       item.isAvailable
@@ -252,6 +314,7 @@ export function VendorInventoryManager({ store }: Props) {
                   </button>
                   <button
                     type="button"
+                    disabled={busyItemId === item.id}
                     onClick={() => removeStoreItem(item.id)}
                     aria-label="Remove item"
                     className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
@@ -314,7 +377,7 @@ export function VendorInventoryManager({ store }: Props) {
                   <div className="min-w-0">
                     <p className="truncate text-xs font-bold text-slate-900">
                       {master.name?.en}{' '}
-                      <span className="font-normal text-slate-500">({master.unit})</span>
+                      <span className="font-normal text-slate-500">({master.variantLabel?.en || master.unit})</span>
                     </p>
                     <p className="truncate text-xs text-slate-600">{master.name?.kn}</p>
                     {master.suggestedMrp ? (

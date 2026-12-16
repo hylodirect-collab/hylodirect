@@ -19,6 +19,18 @@ service cloud.firestore {
         (request.auth.uid == uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'approvalStatus', 'walletBalance']))
         || isAdmin()
       );
+
+      match /wishlist/{itemId} {
+        allow read, write: if isSignedIn() && request.auth.uid == uid;
+      }
+
+      match /addresses/{addressId} {
+        allow read, write: if isSignedIn() && request.auth.uid == uid;
+      }
+    }
+
+    match /product_reviews/{reviewId} {
+      allow read, write: if false;
     }
 
     match /cities/{cityId} {

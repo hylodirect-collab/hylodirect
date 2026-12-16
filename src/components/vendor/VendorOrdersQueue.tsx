@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
+import { useLocale } from 'next-intl';
 import {
   Check,
   X,
@@ -11,7 +12,9 @@ import {
   AlertTriangle,
   Wallet,
   RefreshCw,
+  Phone,
 } from 'lucide-react';
+import { StatusPill } from '@/components/common/BrandUI';
 import { clientAuth, clientDb } from '@/lib/firebase/client';
 import { StoreProfile } from '@/types/catalog';
 import { OrderRecord } from '@/types/order';
@@ -22,52 +25,71 @@ interface Props {
 }
 
 export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
+  const isKn = useLocale() === 'kn';
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [otpInputs, setOtpInputs] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [orderFilter, setOrderFilter] = useState<'active' | 'all' | 'completed'>('active');
+
+  const fetchOrders = async (runSweeper = true): Promise<OrderRecord[]> => {
+    if (runSweeper) {
+      await fetch('/api/v1/orders/sweep-expired', { method: 'POST' }).catch(() => {});
+    }
+
+    const uid = clientAuth.currentUser?.uid || store.ownerUid;
+    const queries = [
+      getDocs(query(collection(clientDb, 'orders'), where('storeId', '==', store.id))),
+    ];
+    if (uid) {
+      queries.push(
+        getDocs(query(collection(clientDb, 'orders'), where('storeOwnerUid', '==', uid)))
+      );
+    }
+
+    const snapshots = await Promise.all(queries);
+    const mergedMap = new Map<string, OrderRecord>();
+    for (const snap of snapshots) {
+      for (const d of snap.docs) {
+        mergedMap.set(d.id, { id: d.id, ...d.data() } as OrderRecord);
+      }
+    }
+    return Array.from(mergedMap.values()).sort((a, b) =>
+      (b.createdAt || '').localeCompare(a.createdAt || '')
+    );
+  };
 
   const loadOrders = async (runSweeper = true) => {
-    setLoading(true);
-    setErrorMsg(null);
     try {
-      if (runSweeper) {
-        await fetch('/api/v1/orders/sweep-expired', { method: 'POST' }).catch(() => {});
-      }
-
-      const uid = clientAuth.currentUser?.uid || store.ownerUid;
-      const queries = [
-        getDocs(query(collection(clientDb, 'orders'), where('storeId', '==', store.id))),
-      ];
-      if (uid) {
-        queries.push(
-          getDocs(query(collection(clientDb, 'orders'), where('storeOwnerUid', '==', uid)))
-        );
-      }
-
-      const snapshots = await Promise.all(queries);
-      const mergedMap = new Map<string, OrderRecord>();
-      for (const snap of snapshots) {
-        for (const d of snap.docs) {
-          mergedMap.set(d.id, { id: d.id, ...d.data() } as OrderRecord);
-        }
-      }
-
-      const list = Array.from(mergedMap.values()).sort((a, b) =>
-        (b.createdAt || '').localeCompare(a.createdAt || '')
-      );
+      const list = await fetchOrders(runSweeper);
+      setErrorMsg(null);
       setOrders(list);
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to load store orders.');
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Failed to load store orders.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadOrders(true);
+    let active = true;
+    void fetchOrders(true)
+      .then((list) => {
+        if (!active) return;
+        setOrders(list);
+        setErrorMsg(null);
+      })
+      .catch((error: unknown) => {
+        if (active) setErrorMsg(error instanceof Error ? error.message : 'Failed to load store orders.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.id]);
 
@@ -100,12 +122,44 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
       setFeedback(`Order ${orderId.slice(0, 8)} updated -> ${data.result?.status || action}`);
       await loadOrders(false);
       await onStoreRefresh();
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not update order.');
     } finally {
       setBusyOrderId(null);
     }
   };
 
   const duesBalance = Number(store.duesBalance || 0);
+  const activeOrders = orders.filter(
+    (order) => !['DELIVERED', 'AUTO_CANCELLED', 'REJECTED', 'CANCELLED'].includes(order.status)
+  );
+  const completedOrders = orders.filter((order) => order.status === 'DELIVERED');
+  const visibleOrders =
+    orderFilter === 'all'
+      ? orders
+      : orderFilter === 'completed'
+        ? completedOrders
+        : activeOrders;
+  const getStatusTone = (status: string) => {
+    if (status === 'DELIVERED' || status === 'READY_FOR_PICKUP') return 'success';
+    if (status === 'PENDING_ACCEPTANCE') return 'warning';
+    if (['REJECTED', 'CANCELLED', 'AUTO_CANCELLED'].includes(status)) return 'danger';
+    return 'brand';
+  };
+  const getStatusLabel = (status: string) => {
+    const labels: Record<string, { en: string; kn: string }> = {
+      PENDING_ACCEPTANCE: { en: 'Needs your response', kn: 'ನಿಮ್ಮ ಉತ್ತರ ಬೇಕು' },
+      ACCEPTED: { en: 'Accepted · UPI due', kn: 'ಒಪ್ಪಲಾಗಿದೆ · UPI ಬಾಕಿ' },
+      PREPARING: { en: 'Preparing', kn: 'ಸಿದ್ಧವಾಗುತ್ತಿದೆ' },
+      READY_FOR_PICKUP: { en: 'Ready for pickup', kn: 'ಪಿಕಪ್‌ಗೆ ಸಿದ್ಧ' },
+      OUT_FOR_DELIVERY: { en: 'Out for delivery', kn: 'ಡೆಲಿವರಿಗೆ ಹೊರಟಿದೆ' },
+      DELIVERED: { en: 'Delivered', kn: 'ತಲುಪಿಸಲಾಗಿದೆ' },
+      AUTO_CANCELLED: { en: 'Auto-cancelled', kn: 'ಸ್ವಯಂ ರದ್ದು' },
+      REJECTED: { en: 'Rejected', kn: 'ನಿರಾಕರಿಸಲಾಗಿದೆ' },
+      CANCELLED: { en: 'Cancelled', kn: 'ರದ್ದಾಗಿದೆ' },
+    };
+    return labels[status]?.[isKn ? 'kn' : 'en'] || status;
+  };
 
   return (
     <div className="space-y-5">
@@ -116,7 +170,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
               <Wallet className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-[#1E3A8A]">Platform Dues Ledger</h2>
+              <h2 className="text-sm font-bold text-[#1E3A8A]">{isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬಾಕಿ' : 'Platform dues'}</h2>
               <p className="text-xs text-slate-600">
                 Stores auto-pause at <strong>INR 500</strong> pending dues until settled.
               </p>
@@ -152,17 +206,46 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
 
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-bold text-[#1E3A8A]">Store Orders Queue ({orders.length})</h2>
-          <p className="text-[11px] text-slate-500">Store ID: {store.id}</p>
+          <div>
+            <h2 className="text-base font-bold text-[#1E3A8A]">{isKn ? `ಆರ್ಡರ್‌ಗಳು (${orders.length})` : `Store orders (${orders.length})`}</h2>
+            <p className="text-[11px] text-slate-500">
+              {isKn ? `${activeOrders.length} ಸಕ್ರಿಯ · ${completedOrders.length} ಪೂರ್ಣ` : `${activeOrders.length} active · ${completedOrders.length} completed`}
+            </p>
+          </div>
         </div>
         <button
           type="button"
-          onClick={() => loadOrders(true)}
+          onClick={() => {
+            setLoading(true);
+            void loadOrders(true);
+          }}
           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-          Sync & Sweep Expired
+          {isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ' : 'Refresh orders'}
         </button>
+      </div>
+
+      <div role="group" aria-label={isKn ? 'ಆರ್ಡರ್ ಫಿಲ್ಟರ್' : 'Order filter'} className="flex flex-wrap gap-2">
+        {([
+          ['active', isKn ? 'ಸಕ್ರಿಯ' : 'Active', activeOrders.length],
+          ['all', isKn ? 'ಎಲ್ಲಾ' : 'All orders', orders.length],
+          ['completed', isKn ? 'ಪೂರ್ಣಗೊಂಡ' : 'Completed', completedOrders.length],
+        ] as const).map(([filter, label, count]) => (
+          <button
+            key={filter}
+            type="button"
+            aria-pressed={orderFilter === filter}
+            onClick={() => setOrderFilter(filter)}
+            className={`min-h-10 rounded-xl px-3.5 text-xs font-bold ${
+              orderFilter === filter
+                ? 'bg-[#1E3A8A] text-white'
+                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            {label} <span className="ml-1 opacity-75">{count}</span>
+          </button>
+        ))}
       </div>
 
       {feedback && (
@@ -176,13 +259,17 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
 
       {loading ? (
         <p className="text-sm text-slate-500">Loading orders...</p>
-      ) : orders.length === 0 ? (
+      ) : visibleOrders.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-          No orders found for Store ID <code className="text-xs">{store.id}</code> yet. Make sure you ordered from this exact store in an Incognito window (so the Customer login does not overwrite your Store Owner session).
+          {orderFilter === 'active'
+            ? isKn ? 'ಈಗ ಯಾವುದೇ ಸಕ್ರಿಯ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.' : 'No active orders right now.'
+            : orderFilter === 'completed'
+              ? isKn ? 'ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್‌ಗಳು ಇನ್ನೂ ಇಲ್ಲ.' : 'No completed orders yet.'
+              : isKn ? 'ಇನ್ನೂ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.' : 'No orders found yet.'}
         </div>
       ) : (
         <div className="space-y-3">
-          {orders.map((ord) => {
+          {visibleOrders.map((ord) => {
             const busy = busyOrderId === ord.id;
             return (
               <div
@@ -192,8 +279,12 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="text-sm font-bold text-slate-900">
-                      Order #{ord.id.slice(0, 8)} - {ord.customerName} ({ord.customerPhone})
+                      {isKn ? 'ಆರ್ಡರ್' : 'Order'} #{ord.id.slice(0, 8)} - {ord.customerName}
                     </p>
+                    <a href={`tel:${encodeURIComponent(ord.customerPhone)}`} className="mt-1 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-[#1E3A8A]">
+                      <Phone className="h-3.5 w-3.5" />
+                      {ord.customerPhone}
+                    </a>
                     <p className="text-xs text-slate-500">
                       Mode: <strong>{ord.fulfillmentMode.replace('_', ' ')}</strong> - Payment:{' '}
                       <strong>{ord.paymentStatus}</strong>
@@ -206,9 +297,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
                   </div>
 
                   <div className="text-right">
-                    <span className="inline-block rounded-full bg-[#1E3A8A]/10 px-3 py-1 text-xs font-bold text-[#1E3A8A]">
-                      {ord.status}
-                    </span>
+                    <StatusPill tone={getStatusTone(ord.status)}>{getStatusLabel(ord.status)}</StatusPill>
                     <p className="mt-1 text-sm font-extrabold text-slate-900">
                       Total: INR {ord.grandTotal}
                     </p>

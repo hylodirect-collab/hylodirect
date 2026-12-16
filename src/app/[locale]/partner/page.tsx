@@ -9,6 +9,7 @@ import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffers
 export default function PartnerOnboardingPage() {
   const params = useParams();
   const locale: 'en' | 'kn' = params?.locale === 'kn' ? 'kn' : 'en';
+  const isKn = locale === 'kn';
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
@@ -45,45 +46,46 @@ export default function PartnerOnboardingPage() {
           pincode="581205"
         />
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-          <h1 className="text-xl font-extrabold text-slate-900">
+        <div className="hd-surface p-5 sm:p-7">
+        <span className="hd-eyebrow">{isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳಿಗಾಗಿ' : 'For neighborhood retailers'}</span>
+        <h1 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-slate-950 sm:text-3xl">
             {locale === 'kn'
               ? 'ಶಿಗ್ಗಾಂವ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಆನ್‌ಲೈನ್‌ಗೆ ತನ್ನಿ'
               : 'Bring Your Shiggaon Store Online with HyloDirect'}
           </h1>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
             {locale === 'kn'
               ? 'ನಿಮ್ಮ ಗ್ರಾಹಕರಿಂದ ನೇರ ಆರ್ಡರ್‌ಗಳನ್ನು ಸ್ವೀಕರಿಸಿ, ನೇರ UPI ಪಾವತಿ ಪಡೆಯಿರಿ ಮತ್ತು ನಿಮ್ಮದೇ ಡೆಲಿವರಿ ಅಥವಾ ಸೆಲ್ಫ್-ಪಿಕಪ್ ಆಯ್ಕೆಗಳನ್ನು ನಿರ್ವಹಿಸಿ.'
               : 'Receive local orders from Shiggaon families, get instant Direct UPI payouts, and control your own delivery fees or free self-pickup counter.'}
           </p>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl bg-blue-50/70 p-3">
+            <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4">
               <Store className="h-5 w-5 text-[#1E3A8A]" />
-              <p className="mt-1.5 text-xs font-bold text-slate-900">1-Tap Catalog</p>
-              <p className="mt-0.5 text-[11px] text-slate-600">
-                Pick products directly from the bilingual Master Library.
+              <p className="mt-2 text-sm font-bold text-slate-900">{isKn ? 'ಒಂದು-ಟ್ಯಾಪ್ ಕ್ಯಾಟಲಾಗ್' : 'One-tap catalog'}</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                {isKn ? 'ದ್ವಿಭಾಷೆಯ ಉತ್ಪನ್ನ ಪಟ್ಟಿಯಿಂದ ನಿಮ್ಮ ಅಂಗಡಿಯ ಶೆಲ್ಫ್‌ಗೆ ಉತ್ಪನ್ನಗಳನ್ನು ಸೇರಿಸಿ.' : 'Add products to your live shelf from the bilingual product library.'}
               </p>
             </div>
-            <div className="rounded-xl bg-amber-50/80 p-3">
+            <div className="rounded-2xl border border-amber-100 bg-amber-50/80 p-4">
               <TrendingUp className="h-5 w-5 text-amber-700" />
-              <p className="mt-1.5 text-xs font-bold text-slate-900">Direct UPI</p>
-              <p className="mt-0.5 text-[11px] text-slate-600">
-                Customers pay directly to your store UPI after acceptance.
+              <p className="mt-2 text-sm font-bold text-slate-900">{isKn ? 'ನೇರ UPI' : 'Direct UPI'}</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                {isKn ? 'ಆರ್ಡರ್ ಒಪ್ಪಿದ ನಂತರ ಗ್ರಾಹಕರು ನಿಮ್ಮ ಅಂಗಡಿ UPIಗೆ ನೇರವಾಗಿ ಪಾವತಿಸುತ್ತಾರೆ.' : 'Customers pay directly to your store UPI after you accept the order.'}
               </p>
             </div>
-            <div className="rounded-xl bg-emerald-50/80 p-3">
+            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/80 p-4">
               <ShieldCheck className="h-5 w-5 text-[#10B981]" />
-              <p className="mt-1.5 text-xs font-bold text-slate-900">Full Control</p>
-              <p className="mt-0.5 text-[11px] text-slate-600">
-                Set your own delivery fee, free-delivery threshold, and hours.
+              <p className="mt-2 text-sm font-bold text-slate-900">{isKn ? 'ನಿಮ್ಮ ನಿಯಂತ್ರಣ' : 'Your store, your rules'}</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                {isKn ? 'ಡೆಲಿವರಿ ಶುಲ್ಕ, ಉಚಿತ ಡೆಲಿವರಿ ಮಿತಿ ಮತ್ತು ಕೆಲಸದ ಸಮಯವನ್ನು ನೀವೇ ಹೊಂದಿಸಿ.' : 'Set your delivery fees, free-delivery threshold, and opening hours.'}
               </p>
             </div>
           </div>
 
           <Link
             href={`/${locale}/vendor`}
-            className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-xs font-extrabold text-[#F59E0B] shadow-2xs transition hover:bg-[#1E3A8A]/95"
+            className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#14295F]"
           >
             {locale === 'kn' ? 'ಈಗಲೇ ಅಂಗಡಿ ನೋಂದಾಯಿಸಿ' : 'Register Your Store Now'}
             <ArrowRight className="h-4 w-4" />

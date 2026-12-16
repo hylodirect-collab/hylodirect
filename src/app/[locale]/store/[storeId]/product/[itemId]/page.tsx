@@ -1,0 +1,524 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useLocale } from 'next-intl';
+import { useParams, useRouter } from 'next/navigation';
+import { onAuthStateChanged, User } from 'firebase/auth';
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Plus,
+  ShieldCheck,
+  ShoppingBag,
+  Star,
+  Truck,
+} from 'lucide-react';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { WishlistButton } from '@/components/customer/WishlistButton';
+import { clientAuth, clientDb } from '@/lib/firebase/client';
+import type { StoreProfile } from '@/types/catalog';
+import type { ProductReview, VariantOption } from '@/types/customer';
+import type { LocalCartState, StoreItem } from '@/types/inventory';
+
+const CART_STORAGE_KEY = 'hylodirect_cart_v1';
+
+interface ReviewResponse {
+  reviews: ProductReview[];
+  canReview: boolean;
+  reviewStatus: string | null;
+  error?: string;
+}
+
+export default function ProductPage() {
+  const locale = useLocale() as 'en' | 'kn';
+  const isKn = locale === 'kn';
+  const params = useParams<{ storeId: string; itemId: string }>();
+  const router = useRouter();
+  const { storeId, itemId } = params;
+  const [user, setUser] = useState<User | null>(null);
+  const [store, setStore] = useState<StoreProfile | null>(null);
+  const [item, setItem] = useState<StoreItem | null>(null);
+  const [variants, setVariants] = useState<StoreItem[]>([]);
+  const [cart, setCart] = useState<LocalCartState | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const saved = localStorage.getItem(CART_STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as LocalCartState) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState(true);
+  const [reviews, setReviews] = useState<ProductReview[]>([]);
+  const [canReview, setCanReview] = useState(false);
+  const [reviewStatus, setReviewStatus] = useState<string | null>(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
+  const [pageError, setPageError] = useState<string | null>(null);
+
+  useEffect(() => onAuthStateChanged(clientAuth, setUser), []);
+
+  useEffect(() => {
+    let active = true;
+    const loadProduct = async () => {
+      setLoading(true);
+      setPageError(null);
+      try {
+        const [storeSnapshot, itemSnapshot, storeItemsSnapshot] = await Promise.all([
+          getDoc(doc(clientDb, 'stores', storeId)),
+          getDoc(doc(clientDb, 'store_items', itemId)),
+          getDocs(query(collection(clientDb, 'store_items'), where('storeId', '==', storeId))),
+        ]);
+        if (
+          !storeSnapshot.exists() ||
+          !itemSnapshot.exists() ||
+          !storeSnapshot.get('isApproved') ||
+          storeSnapshot.get('isPausedForDues')
+        ) {
+          if (active) {
+            setStore(null);
+            setItem(null);
+          }
+          return;
+        }
+
+        const loadedItem = { id: itemSnapshot.id, ...itemSnapshot.data() } as StoreItem;
+        if (loadedItem.storeId !== storeId) {
+          if (active) {
+            setStore(null);
+            setItem(null);
+          }
+          return;
+        }
+        const storeData = { id: storeSnapshot.id, ...storeSnapshot.data() } as StoreProfile;
+        const matchingVariants = storeItemsSnapshot.docs
+          .map((snapshot) => ({ id: snapshot.id, ...snapshot.data() }) as StoreItem)
+          .filter(
+            (candidate) =>
+              loadedItem.variantGroupId &&
+              candidate.variantGroupId === loadedItem.variantGroupId
+          );
+        if (active) {
+          setStore(storeData);
+          setItem(loadedItem);
+          setVariants(matchingVariants);
+        }
+      } catch {
+        if (active) setPageError(isKn ? 'ಉತ್ಪನ್ನವನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not load this product.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void loadProduct();
+    return () => {
+      active = false;
+    };
+  }, [isKn, itemId, storeId]);
+
+  const fetchReviews = useCallback(async (): Promise<ReviewResponse | null> => {
+    if (!item) return null;
+    const headers: HeadersInit = {};
+    if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
+    const response = await fetch(
+      `/api/v1/customer/reviews?storeItemId=${encodeURIComponent(item.id)}`,
+      { headers }
+    );
+    const result = (await response.json()) as ReviewResponse;
+    if (!response.ok) throw new Error(result.error || 'Could not load product reviews.');
+    return result;
+  }, [item, user]);
+
+  useEffect(() => {
+    let active = true;
+    void fetchReviews()
+      .then((result) => {
+        if (!active || !result) return;
+        setReviewError(null);
+        setReviews(result.reviews || []);
+        setCanReview(result.canReview);
+        setReviewStatus(result.reviewStatus);
+      })
+      .catch((loadError: unknown) => {
+        if (!active) return;
+        setReviewError(
+          loadError instanceof Error
+            ? loadError.message
+            : isKn
+              ? 'ವಿಮರ್ಶೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
+              : 'Could not load product reviews.'
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, [fetchReviews, isKn]);
+
+  const averageRating = useMemo(
+    () =>
+      reviews.length
+        ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
+        : 0,
+    [reviews]
+  );
+
+  const updateCart = (goToCheckout: boolean) => {
+    if (!item || !store || !item.isAvailable || !store.isOpen || !store.isApproved) return;
+
+    const nextCart: LocalCartState =
+      cart && cart.storeId === store.id
+        ? { ...cart, items: [...cart.items] }
+        : {
+            storeId: store.id,
+            storeName: store.name,
+            cityId: store.cityId,
+            items: [],
+            updatedAt: new Date().toISOString(),
+          };
+
+    if (cart && cart.storeId !== store.id && cart.items.length > 0) {
+      const accepted = window.confirm(
+        isKn
+          ? 'ನಿಮ್ಮ ಬುಟ್ಟಿಯಲ್ಲಿರುವ ಬೇರೆ ಅಂಗಡಿಯ ಸಾಮಾನುಗಳನ್ನು ತೆಗೆದುಹಾಕಿ ಈ ಅಂಗಡಿಯಿಂದ ಆರಂಭಿಸಬೇಕೇ?'
+          : `Your cart has items from ${cart.storeName.en}. Clear it and start a new cart here?`
+      );
+      if (!accepted) return;
+    }
+
+    const existingIndex = nextCart.items.findIndex((entry) => entry.storeItemId === item.id);
+    if (existingIndex >= 0) {
+      nextCart.items[existingIndex] = {
+        ...nextCart.items[existingIndex],
+        qty: nextCart.items[existingIndex].qty + 1,
+      };
+    } else {
+      nextCart.items.push({
+        storeItemId: item.id,
+        masterItemId: item.masterItemId,
+        name: item.name,
+        unit: item.unit,
+        imageUrl: item.imageUrl,
+        mrp: item.mrp,
+        sellingPrice: item.sellingPrice,
+        qty: 1,
+      });
+    }
+    nextCart.updatedAt = new Date().toISOString();
+    setCart(nextCart);
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(nextCart));
+    } catch {
+      setPageError(isKn ? 'ಬುಟ್ಟಿಯನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ.' : 'Could not save your cart.');
+      return;
+    }
+    if (goToCheckout) router.push(`/${locale}/checkout`);
+  };
+
+  const submitReview = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!user || !item) return;
+    setReviewLoading(true);
+    setReviewError(null);
+    setReviewNotice(null);
+    try {
+      const response = await fetch('/api/v1/customer/reviews', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${await user.getIdToken()}`,
+        },
+        body: JSON.stringify({
+          storeItemId: item.id,
+          rating: reviewRating,
+          comment: reviewComment,
+        }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Could not submit review.');
+      setReviewComment('');
+      setReviewNotice(
+        isKn
+          ? 'ಧನ್ಯವಾದಗಳು! ನಿಮ್ಮ ವಿಮರ್ಶೆ ಪರಿಶೀಲನೆಯ ನಂತರ ಪ್ರಕಟವಾಗುತ್ತದೆ.'
+          : 'Thanks! Your review will appear after a quick moderation check.'
+      );
+      setCanReview(false);
+      setReviewStatus('pending');
+      try {
+        const result = await fetchReviews();
+        if (result) setReviews(result.reviews || []);
+      } catch (loadError) {
+        setReviewError(
+          loadError instanceof Error
+            ? loadError.message
+            : isKn
+              ? 'ವಿಮರ್ಶೆಗಳನ್ನು ಮರುಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
+              : 'Could not refresh product reviews.'
+        );
+      }
+    } catch (submitError) {
+      setReviewError(submitError instanceof Error ? submitError.message : 'Could not submit review.');
+    } finally {
+      setReviewLoading(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="flex min-h-screen items-center justify-center text-sm text-slate-600">{isKn ? 'ಉತ್ಪನ್ನ ಲೋಡ್ ಆಗುತ್ತಿದೆ...' : 'Loading product...'}</div>;
+  }
+
+  if (!store || !item) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
+        <p className="text-sm font-semibold text-slate-700">{pageError || (isKn ? 'ಉತ್ಪನ್ನ ಕಂಡುಬಂದಿಲ್ಲ.' : 'Product not found.')}</p>
+        <Link href={`/${locale}`} className="text-sm font-bold text-[#1E3A8A] underline">{isKn ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to market'}</Link>
+      </div>
+    );
+  }
+
+  const productName = (isKn ? item.name.kn : item.name.en) || item.name.en;
+  const canOrder = item.isAvailable && store.isOpen && store.isApproved && !store.isPausedForDues;
+  const cartTotal = cart?.items.reduce((sum, entry) => sum + entry.sellingPrice * entry.qty, 0) || 0;
+  const cartCount = cart?.items.reduce((sum, entry) => sum + entry.qty, 0) || 0;
+
+  return (
+    <div className="min-h-screen bg-[var(--hd-canvas)] pb-28">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5">
+          <Link href={`/${locale}/store/${store.id}`} className="inline-flex items-center gap-2 text-sm font-bold text-[#1E3A8A]">
+            <ArrowLeft className="h-4 w-4" />
+            {isKn ? 'ಅಂಗಡಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to store'}
+          </Link>
+          <div className="flex items-center gap-3">
+            {cartCount > 0 && (
+              <Link href={`/${locale}/checkout`} className="hidden min-h-10 items-center gap-2 rounded-xl bg-[#1E3A8A] px-3 text-xs font-bold text-white sm:inline-flex">
+                <ShoppingBag className="h-4 w-4" />
+                {isKn ? `ಬುಟ್ಟಿ (${cartCount}) · ₹${cartTotal}` : `Cart (${cartCount}) · ₹${cartTotal}`}
+              </Link>
+            )}
+            <LanguageSwitcher />
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6 sm:py-8">
+        {pageError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{pageError}</p>}
+
+        <section className="grid gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+          <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white">
+            <div className="aspect-square max-h-[520px] bg-slate-50">
+              {item.imageUrl ? (
+                <img src={item.imageUrl} alt={productName} className="h-full w-full object-contain p-6" />
+              ) : (
+                <div className="flex h-full items-center justify-center text-5xl font-extrabold text-slate-300">{item.unit}</div>
+              )}
+            </div>
+            <WishlistButton itemId={item.id} locale={locale} className="absolute right-4 top-4 h-11 w-11" />
+          </div>
+
+          <div className="space-y-5">
+            <div>
+              <p className="hd-eyebrow">{(isKn ? store.name.kn : store.name.en) || store.name.en}</p>
+              <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{productName}</h1>
+              <p className="mt-1 text-sm text-slate-600">
+                {(isKn ? item.name.en : item.name.kn) || item.name.en} · {item.unit}
+              </p>
+              <div className="mt-3 flex items-center gap-2 text-sm">
+                <span className="inline-flex items-center gap-1 font-bold text-amber-700">
+                  <Star className="h-4 w-4 fill-current" />
+                  {reviews.length ? averageRating.toFixed(1) : 'New'}
+                </span>
+                <a href="#reviews" className="text-slate-500 underline">
+                  {reviews.length ? `${reviews.length} ${isKn ? 'ವಿಮರ್ಶೆಗಳು' : 'reviews'}` : isKn ? 'ಇನ್ನೂ ವಿಮರ್ಶೆಗಳಿಲ್ಲ' : 'No reviews yet'}
+                </a>
+              </div>
+            </div>
+
+            <div className="hd-surface p-4">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <span className="text-2xl font-extrabold text-[#1E3A8A]">₹{item.sellingPrice}</span>
+                {item.mrp > item.sellingPrice && (
+                  <>
+                    <span className="text-sm text-slate-400 line-through">₹{item.mrp}</span>
+                    <span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700">
+                      Save ₹{item.mrp - item.sellingPrice}
+                    </span>
+                  </>
+                )}
+              </div>
+              <p className={`mt-2 text-sm font-semibold ${canOrder ? 'text-emerald-700' : 'text-slate-500'}`}>
+                {canOrder ? (isKn ? 'ಅಂಗಡಿಯಲ್ಲಿ ಲಭ್ಯವಿದೆ' : 'Available from this store') : (isKn ? 'ಈಗ ಆರ್ಡರ್ ಮಾಡಲು ಲಭ್ಯವಿಲ್ಲ' : 'Currently unavailable to order')}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {isKn ? 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ UPI ಪಾವತಿ.' : 'Pay by UPI only after the store accepts your order.'}
+              </p>
+            </div>
+
+            {variants.length > 1 && (
+              <section aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆಗಳು' : 'Product variants'}>
+                <h2 className="text-sm font-bold text-slate-900">{isKn ? 'ಗಾತ್ರ / ಆಯ್ಕೆ' : 'Size / option'}</h2>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {variants.map((variant) => {
+                    const label = (isKn ? variant.variantLabel?.kn : variant.variantLabel?.en) || variant.unit;
+                    return (
+                      <Link
+                        key={variant.id}
+                        href={`/${locale}/store/${store.id}/product/${variant.id}`}
+                        aria-current={variant.id === item.id ? 'true' : undefined}
+                        className={`rounded-xl border px-3 py-2 text-sm font-bold ${
+                          variant.id === item.id
+                            ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-[#1E3A8A]'
+                        }`}
+                      >
+                        {label}
+                      </Link>
+                    );
+                  })}
+                </div>
+                {item.variantOptions?.length ? (
+                  <p className="mt-2 text-xs text-slate-500">
+                    {item.variantOptions
+                      .map((option: VariantOption) => `${isKn ? option.name.kn : option.name.en}: ${option.value}`)
+                      .join(' · ')}
+                  </p>
+                ) : null}
+              </section>
+            )}
+
+            <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
+              <p className="flex items-start gap-2 text-sm text-slate-700">
+                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                <span>
+                  {store.hasOwnDelivery
+                    ? isKn ? `ಅಂಗಡಿ ಡೆಲಿವರಿ ₹${store.deliveryFee}${store.freeDeliveryMinCart ? ` · ₹${store.freeDeliveryMinCart} ಮೇಲ್ಪಟ್ಟರೆ ಉಚಿತ` : ''}` : `Store delivery ₹${store.deliveryFee}${store.freeDeliveryMinCart ? ` · free above ₹${store.freeDeliveryMinCart}` : ''}`
+                    : isKn ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ಡೆಲಿವರಿ ಆಯ್ಕೆ ಲಭ್ಯ' : 'HyloDirect delivery option available'}
+                </span>
+              </p>
+              <p className="flex items-start gap-2 text-sm text-slate-700">
+                <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <span>{isKn ? `ಉಚಿತ ಪಿಕಪ್ · ಸುಮಾರು ${store.pickupPrepMinutes} ನಿಮಿಷ` : `Free pickup · about ${store.pickupPrepMinutes} min`}</span>
+              </p>
+            </div>
+
+            <div className="hidden gap-2 sm:grid sm:grid-cols-2">
+              <button type="button" disabled={!canOrder} onClick={() => updateCart(false)} className="min-h-12 rounded-xl bg-[#1E3A8A] px-4 text-sm font-extrabold text-white hover:bg-[#14295F] disabled:cursor-not-allowed disabled:opacity-50">
+                {isKn ? 'ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ' : 'Add to cart'}
+              </button>
+              <button type="button" disabled={!canOrder} onClick={() => updateCart(true)} className="min-h-12 rounded-xl bg-[#F59E0B] px-4 text-sm font-extrabold text-[#172033] hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50">
+                {isKn ? 'ಈಗ ಖರೀದಿಸಿ' : 'Buy now'}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section id="reviews" className="space-y-4">
+          <div>
+            <p className="hd-eyebrow">{isKn ? 'ಗ್ರಾಹಕರ ಅಭಿಪ್ರಾಯ' : 'Customer feedback'}</p>
+            <h2 className="mt-1 text-xl font-extrabold text-slate-950">{isKn ? 'ವಿಮರ್ಶೆಗಳು' : 'Reviews'}</h2>
+          </div>
+          {reviewError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{reviewError}</p>}
+          {reviewNotice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{reviewNotice}</p>}
+
+          {user && canReview && reviewStatus !== 'pending' && reviewStatus !== 'approved' && (
+            <form onSubmit={submitReview} className="hd-surface space-y-3 p-4 sm:p-5">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  {reviewStatus === 'rejected'
+                    ? isKn ? 'ನಿಮ್ಮ ವಿಮರ್ಶೆಯನ್ನು ತಿದ್ದುಪಡಿ ಮಾಡಿ' : 'Update your review'
+                    : isKn ? 'ನಿಮ್ಮ ವಿಮರ್ಶೆ ಬರೆಯಿರಿ' : 'Write a review'}
+                </h3>
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-emerald-700">
+                  <ShieldCheck className="h-4 w-4" />
+                  {isKn ? 'ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್‌ನ ಪರಿಶೀಲಿತ ಗ್ರಾಹಕರಿಗೆ ಮಾತ್ರ' : 'Verified customers with a delivered order only'}
+                </p>
+              </div>
+              <div className="flex items-center gap-1" role="radiogroup" aria-label={isKn ? 'ನಕ್ಷತ್ರ ರೇಟಿಂಗ್' : 'Star rating'}>
+                {[1, 2, 3, 4, 5].map((rating) => (
+                  <button
+                    key={rating}
+                    type="button"
+                    role="radio"
+                    aria-checked={reviewRating === rating}
+                    aria-label={`${rating} ${isKn ? 'ನಕ್ಷತ್ರ' : 'stars'}`}
+                    onClick={() => setReviewRating(rating)}
+                    className="rounded-md p-1 text-amber-500 focus-visible:outline"
+                  >
+                    <Star className={`h-6 w-6 ${rating <= reviewRating ? 'fill-current' : ''}`} />
+                  </button>
+                ))}
+              </div>
+              <textarea
+                required
+                minLength={5}
+                maxLength={500}
+                value={reviewComment}
+                onChange={(event) => setReviewComment(event.target.value)}
+                placeholder={isKn ? 'ಈ ಉತ್ಪನ್ನದ ಬಗ್ಗೆ ನಿಮ್ಮ ಅನುಭವ...' : 'What did you think of this product?'}
+                className="hd-field min-h-24 w-full resize-y p-3 text-sm"
+              />
+              <button type="submit" disabled={reviewLoading} className="min-h-11 rounded-xl bg-[#1E3A8A] px-4 text-sm font-bold text-white disabled:opacity-50">
+                {reviewLoading ? isKn ? 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Submitting...' : isKn ? 'ವಿಮರ್ಶೆ ಕಳುಹಿಸಿ' : 'Submit review'}
+              </button>
+            </form>
+          )}
+
+          {user && reviewStatus === 'pending' && (
+            <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <CheckCircle2 className="h-4 w-4" />
+              {isKn ? 'ನಿಮ್ಮ ವಿಮರ್ಶೆ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ.' : 'Your review is awaiting moderation.'}
+            </div>
+          )}
+          {!user && (
+            <p className="rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-600">
+              {isKn ? 'ಪೂರ್ಣಗೊಂಡ ಖರೀದಿಯ ನಂತರ ಸೈನ್ ಇನ್ ಮಾಡಿ ವಿಮರ್ಶೆ ಬರೆಯಿರಿ.' : 'Sign in after a delivered purchase to write a review.'}
+            </p>
+          )}
+          {user && !canReview && !reviewStatus && (
+            <p className="rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-600">
+              {isKn ? 'ಈ ಉತ್ಪನ್ನವನ್ನು ತಲುಪಿಸಿದ ಆರ್ಡರ್‌ನಲ್ಲಿರುವ ಗ್ರಾಹಕರು ಮಾತ್ರ ವಿಮರ್ಶೆ ಬರೆಯಬಹುದು.' : 'A delivered order containing this item is required to leave a review.'}
+            </p>
+          )}
+
+          {reviews.length === 0 ? (
+            <div className="hd-surface p-6 text-center text-sm text-slate-500">{isKn ? 'ಇನ್ನೂ ಅನುಮೋದಿತ ವಿಮರ್ಶೆಗಳಿಲ್ಲ.' : 'No approved reviews yet.'}</div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {reviews.map((review) => (
+                <article key={review.id} className="hd-surface space-y-2 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-slate-900">{review.reviewerLabel}</span>
+                    <span className="inline-flex items-center gap-1 text-sm font-bold text-amber-700">
+                      <Star className="h-4 w-4 fill-current" />
+                      {review.rating}/5
+                    </span>
+                  </div>
+                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{review.comment}</p>
+                  <p className="text-[11px] text-slate-500">{new Date(review.createdAt).toLocaleDateString(isKn ? 'kn-IN' : 'en-IN')}</p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_-16px_rgba(15,23,42,0.35)] backdrop-blur sm:hidden">
+        {cartCount > 0 && (
+          <Link href={`/${locale}/checkout`} className="col-span-2 flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#1E3A8A]/15 bg-[#1E3A8A]/5 text-xs font-extrabold text-[#1E3A8A]">
+            <ShoppingBag className="h-4 w-4" />
+            {isKn ? `ಬುಟ್ಟಿಗೆ ಹೋಗಿ (${cartCount}) · ₹${cartTotal}` : `View cart (${cartCount}) · ₹${cartTotal}`}
+          </Link>
+        )}
+        <button type="button" disabled={!canOrder} onClick={() => updateCart(false)} className="min-h-12 rounded-xl bg-[#1E3A8A] px-3 text-sm font-extrabold text-white disabled:opacity-50">
+          <span className="inline-flex items-center gap-2"><Plus className="h-4 w-4" />{isKn ? 'ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ' : 'Add to cart'}</span>
+        </button>
+        <button type="button" disabled={!canOrder} onClick={() => updateCart(true)} className="min-h-12 rounded-xl bg-[#F59E0B] px-3 text-sm font-extrabold text-[#172033] disabled:opacity-50">
+          <span className="inline-flex items-center gap-2"><ShoppingBag className="h-4 w-4" />{isKn ? 'ಈಗ ಖರೀದಿಸಿ' : 'Buy now'}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
