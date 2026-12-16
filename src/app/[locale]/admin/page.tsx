@@ -151,6 +151,20 @@ export default function AdminDashboardPage() {
     plansCount: 0,
   });
 
+  // Intelligent Back handler: secondary tabs jump back to Home ('cities'); Home tab lets layout prompt Logout
+  useEffect(() => {
+    const onAdminBack = (event: Event) => {
+      if (selectedWorkspace !== 'cities') {
+        event.preventDefault();
+        setSelectedWorkspace('cities');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    window.addEventListener('hylo:admin-back', onAdminBack);
+    return () => window.removeEventListener('hylo:admin-back', onAdminBack);
+  }, [selectedWorkspace]);
+
   const refreshMetrics = useCallback(async () => {
     const results = await Promise.allSettled([
       getDocs(collection(clientDb, 'cities')),
@@ -349,7 +363,7 @@ export default function AdminDashboardPage() {
         {selectedWorkspace === 'growth' && <PlansAndReferralsManager />}
       </div>
 
-      {/* Fixed Bottom 5-Tile Horizontal Scrollable Dock (Navy Active Tile + Gold Badge) */}
+      {/* Fixed Bottom 5-Tile Horizontal Scrollable Dock */}
       <nav
         aria-label="Admin workspaces"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-xs"
