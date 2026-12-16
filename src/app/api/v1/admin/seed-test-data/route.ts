@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { getApps, initializeApp, cert } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 const TEST_PASSWORD = 'Test@1234';
 
@@ -146,52 +149,70 @@ const TEST_STORES = [
   },
 ];
 
-async function ensureAuthUserSafe(params: {
-  email: string;
-  password: string;
-  displayName: string;
-  role: 'customer' | 'vendor';
-  uidFallback: string;
-}): Promise<{ uid: string; authCreated: boolean }> {
-  try {
-    let userRecord;
-    try {
-      userRecord = await adminAuth.getUserByEmail(params.email);
-    } catch {
-      userRecord = await adminAuth.createUser({
-        email: params.email,
-        password: params.password,
-        displayName: params.displayName,
-        emailVerified: true,
-      });
-    }
-    if (userRecord.customClaims?.role !== params.role) {
-      await adminAuth.setCustomUserClaims(userRecord.uid, { role: params.role });
-    }
-    return { uid: userRecord.uid, authCreated: true };
-  } catch {
-    return { uid: params.uidFallback, authCreated: false };
+function sanitizeKey(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  let k = raw.trim();
+  if ((k.startsWith('"') && k.endsWith('"')) || (k.startsWith("'") && k.endsWith("'"))) {
+    k = k.slice(1, -1);
   }
+  return k.replace(/\\n/g, '\n');
+}
+
+function getLocalAdminServices() {
+  const appName = 'hylodirect-seeder-app';
+  const existing = getApps().find((a) => a.name === appName);
+  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
+  const privateKey = sanitizeKey(process.env.FIREBASE_PRIVATE_KEY);
+
+  if (!projectId || !clientEmail || !privateKey) {
+    return {
+      ok: false as const,
+      reason: `Missing Firebase Admin env vars on Vercel: projectId=${Boolean(
+        projectId
+      )}, clientEmail=${Boolean(clientEmail)}, privateKey=${Boolean(privateKey)}`,
+    };
+  }
+
+  const app =
+    existing ||
+    initializeApp(
+      {
+        credential: cert({ projectId, clientEmail, privateKey }),
+      },
+      appName
+    );
+
+  return {
+    ok: true as const,
+    auth: getAuth(app),
+    db: getFirestore(app),
+  };
 }
 
 export async function POST(req: NextRequest) {
   try {
+    const svc = getLocalAdminServices();
+    if (!svc.ok) {
+      return NextResponse.json({ error: svc.reason }, { status: 400 });
+    }
+
     const authHeader = req.headers.get('authorization');
     if (!authHeader?.startsWith('Bearer ')) {
       return NextResponse.json({ error: 'Unauthorized: missing Bearer token.' }, { status: 401 });
     }
-    const idToken = authHeader.split('Bearer ')[1];
 
+    const idToken = authHeader.split('Bearer ')[1].trim();
     let callerUid = 'admin';
     try {
-      const decoded = await adminAuth.verifyIdToken(idToken);
+      const decoded = await svc.auth.verifyIdToken(idToken);
       callerUid = decoded.uid;
-    } catch (tokenErr) {
+    } catch (e) {
       return NextResponse.json(
         {
-          error: `Firebase Admin token verification failed: ${
-            tokenErr instanceof Error ? tokenErr.message : String(tokenErr)
-          }. Check FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY in Vercel.`,
+          error: `Token check failed (${
+            e instanceof Error ? e.message : String(e)
+          }). Ensure Firebase Admin credentials belong to the same project as client Firebase config.`,
         },
         { status: 401 }
       );
@@ -201,7 +222,7 @@ export async function POST(req: NextRequest) {
     const action = body.action || 'seed';
 
     if (action === 'wipe') {
-      const collectionsToClean = [
+      const cols = [
         'stores',
         'store_items',
         'orders',
@@ -209,18 +230,15 @@ export async function POST(req: NextRequest) {
         'public_promotional_offers',
       ];
       let deletedCount = 0;
-      for (const colName of collectionsToClean) {
-        const snap = await adminDb
-          .collection(colName)
-          .where('isTestData', '==', true)
-          .get();
+      for (const col of cols) {
+        const snap = await svc.db.collection(col).where('isTestData', '==', true).get();
         if (!snap.empty) {
-          const batch = adminDb.batch();
+          const b = svc.db.batch();
           snap.docs.forEach((d) => {
-            batch.delete(d.ref);
+            b.delete(d.ref);
             deletedCount++;
           });
-          await batch.commit();
+          await b.commit();
         }
       }
       return NextResponse.json({
@@ -236,35 +254,51 @@ export async function POST(req: NextRequest) {
     const endIso = new Date(now.getTime() + 30 * 86400000).toISOString();
     const deadlineIso = new Date(now.getTime() + 25 * 60000).toISOString();
 
-    const [customerAuths, vendorAuths] = await Promise.all([
+    const ensureOne = async (
+      email: string,
+      password: string,
+      displayName: string,
+      role: 'customer' | 'vendor',
+      fallbackUid: string
+    ) => {
+      try {
+        let rec;
+        try {
+          rec = await svc.auth.getUserByEmail(email);
+        } catch {
+          rec = await svc.auth.createUser({
+            email,
+            password,
+            displayName,
+            emailVerified: true,
+          });
+        }
+        if (rec.customClaims?.role !== role) {
+          await svc.auth.setCustomUserClaims(rec.uid, { role });
+        }
+        return rec.uid;
+      } catch {
+        return fallbackUid;
+      }
+    };
+
+    const [customerUids, vendorUids] = await Promise.all([
       Promise.all(
         TEST_CUSTOMERS.map((c) =>
-          ensureAuthUserSafe({
-            email: c.email,
-            password: TEST_PASSWORD,
-            displayName: c.name,
-            role: 'customer',
-            uidFallback: c.uidFallback,
-          })
+          ensureOne(c.email, TEST_PASSWORD, c.name, 'customer', c.uidFallback)
         )
       ),
       Promise.all(
         TEST_STORES.map((s) =>
-          ensureAuthUserSafe({
-            email: s.ownerEmail,
-            password: TEST_PASSWORD,
-            displayName: s.ownerName,
-            role: 'vendor',
-            uidFallback: s.ownerUidFallback,
-          })
+          ensureOne(s.ownerEmail, TEST_PASSWORD, s.ownerName, 'vendor', s.ownerUidFallback)
         )
       ),
     ]);
 
-    const batch = adminDb.batch();
+    const batch = svc.db.batch();
 
     batch.set(
-      adminDb.collection('cities').doc('shiggaon'),
+      svc.db.collection('cities').doc('shiggaon'),
       {
         id: 'shiggaon',
         name: { en: 'Shiggaon', kn: 'ಶಿಗ್ಗಾಂವ್' },
@@ -278,12 +312,12 @@ export async function POST(req: NextRequest) {
       { merge: true }
     );
 
-    customerAuths.forEach((a, idx) => {
-      const c = TEST_CUSTOMERS[idx];
+    customerUids.forEach((uid, i) => {
+      const c = TEST_CUSTOMERS[i];
       batch.set(
-        adminDb.collection('users').doc(a.uid),
+        svc.db.collection('users').doc(uid),
         {
-          uid: a.uid,
+          uid,
           email: c.email,
           displayName: c.name,
           name: c.name,
@@ -299,13 +333,13 @@ export async function POST(req: NextRequest) {
       );
     });
 
-    let totalItems = 0;
-    vendorAuths.forEach((a, idx) => {
-      const s = TEST_STORES[idx];
+    let itemCount = 0;
+    vendorUids.forEach((uid, i) => {
+      const s = TEST_STORES[i];
       batch.set(
-        adminDb.collection('users').doc(a.uid),
+        svc.db.collection('users').doc(uid),
         {
-          uid: a.uid,
+          uid,
           email: s.ownerEmail,
           displayName: s.ownerName,
           name: s.ownerName,
@@ -320,10 +354,10 @@ export async function POST(req: NextRequest) {
       );
 
       batch.set(
-        adminDb.collection('stores').doc(s.storeId),
+        svc.db.collection('stores').doc(s.storeId),
         {
           id: s.storeId,
-          ownerUid: a.uid,
+          ownerUid: uid,
           ownerEmail: s.ownerEmail,
           ownerPhone: s.ownerPhone,
           name: s.name,
@@ -346,19 +380,19 @@ export async function POST(req: NextRequest) {
         { merge: true }
       );
 
-      s.items.forEach((item) => {
-        totalItems++;
+      s.items.forEach((it) => {
+        itemCount++;
         batch.set(
-          adminDb.collection('store_items').doc(item.id),
+          svc.db.collection('store_items').doc(it.id),
           {
             storeId: s.storeId,
-            masterItemId: item.id,
+            masterItemId: it.id,
             cityId: 'shiggaon',
-            name: item.name,
-            unit: item.unit,
-            mrp: item.mrp,
-            sellingPrice: item.sellingPrice,
-            categoryId: item.categoryId,
+            name: it.name,
+            unit: it.unit,
+            mrp: it.mrp,
+            sellingPrice: it.sellingPrice,
+            categoryId: it.categoryId,
             isAvailable: true,
             isTestData: true,
             updatedAt: nowIso,
@@ -368,9 +402,8 @@ export async function POST(req: NextRequest) {
       });
     });
 
-    const customerOfferId = 'test_offer_customer_50';
     batch.set(
-      adminDb.collection('promotional_offers').doc(customerOfferId),
+      svc.db.collection('promotional_offers').doc('test_offer_customer_50'),
       {
         campaignName: 'Test Customer ₹50 Off',
         audience: 'customer',
@@ -415,9 +448,9 @@ export async function POST(req: NextRequest) {
     );
 
     batch.set(
-      adminDb.collection('public_promotional_offers').doc(customerOfferId),
+      svc.db.collection('public_promotional_offers').doc('test_offer_customer_50'),
       {
-        campaignId: customerOfferId,
+        campaignId: 'test_offer_customer_50',
         audience: 'customer',
         placements: ['customer_landing_carousel'],
         status: 'live',
@@ -447,9 +480,8 @@ export async function POST(req: NextRequest) {
       { merge: true }
     );
 
-    const vendorOfferId = 'test_offer_vendor_zero';
     batch.set(
-      adminDb.collection('promotional_offers').doc(vendorOfferId),
+      svc.db.collection('promotional_offers').doc('test_offer_vendor_zero'),
       {
         campaignName: 'Test Store Owner 0% Commission',
         audience: 'store_owner',
@@ -485,9 +517,9 @@ export async function POST(req: NextRequest) {
     );
 
     batch.set(
-      adminDb.collection('public_promotional_offers').doc(vendorOfferId),
+      svc.db.collection('public_promotional_offers').doc('test_offer_vendor_zero'),
       {
-        campaignId: vendorOfferId,
+        campaignId: 'test_offer_vendor_zero',
         audience: 'store_owner',
         placements: ['store_owner_landing_carousel', 'store_owner_dashboard_banner'],
         status: 'live',
@@ -517,19 +549,18 @@ export async function POST(req: NextRequest) {
       { merge: true }
     );
 
-    const orderId = 'test_order_shiggaon_1';
     batch.set(
-      adminDb.collection('orders').doc(orderId),
+      svc.db.collection('orders').doc('test_order_shiggaon_1'),
       {
-        id: orderId,
-        customerUid: customerAuths[0].uid,
+        id: 'test_order_shiggaon_1',
+        customerUid: customerUids[0],
         customerEmail: TEST_CUSTOMERS[0].email,
         customerName: TEST_CUSTOMERS[0].name,
         customerPhone: TEST_CUSTOMERS[0].phone,
         deliveryAddress: TEST_CUSTOMERS[0].address,
         pincode: '581205',
         storeId: TEST_STORES[0].storeId,
-        storeOwnerUid: vendorAuths[0].uid,
+        storeOwnerUid: vendorUids[0],
         storeName: TEST_STORES[0].name,
         storeUpiId: TEST_STORES[0].upiId,
         cityId: 'shiggaon',
@@ -570,12 +601,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       action: 'seed',
-      summary: `Seeded 5 customers (customer1..5.test@hylodirect.in), 5 stores (store1..5.test@hylodirect.in), ${totalItems} items, 2 offers & 1 order. Password: ${TEST_PASSWORD}`,
+      summary: `Seeded 5 customers (customer1..5.test@hylodirect.in), 5 stores (store1..5.test@hylodirect.in), ${itemCount} items, 2 offers & 1 order. Password: ${TEST_PASSWORD}`,
     });
-  } catch (error) {
+  } catch (err) {
     return NextResponse.json(
       {
-        error: `Seeder exception: ${error instanceof Error ? error.message : String(error)}`,
+        error: `Seeder failed: ${err instanceof Error ? err.message : String(err)}`,
       },
       { status: 500 }
     );
