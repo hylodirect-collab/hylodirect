@@ -36,11 +36,24 @@ interface ManagedUser {
   cityId?: string;
   isFlagged?: boolean;
   flagReason?: string;
-  isSuspended?: boolean;
 }
 
 interface Props {
   onDataChanged?: () => void;
+}
+
+function getPageNumbers(current: number, total: number): Array<number | 'ellipsis'> {
+  if (total <= 5) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: Array<number | 'ellipsis'> = [1];
+  if (current > 3) pages.push('ellipsis');
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  for (let i = start; i <= end; i++) pages.push(i);
+  if (current < total - 2) pages.push('ellipsis');
+  pages.push(total);
+  return pages;
 }
 
 export function UserManagementManager({ onDataChanged }: Props) {
@@ -49,13 +62,11 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Search, filter & pagination state
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | 'customer' | 'vendor' | 'flagged'>('all');
   const [pageSize, setPageSize] = useState<PageSize>(10);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Inline edit, flag & delete confirmation state
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
@@ -116,7 +127,6 @@ export function UserManagementManager({ onDataChanged }: Props) {
     });
   }, [users, roleFilter, searchQuery]);
 
-  // Reset to page 1 when search, filter, or page size changes
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, roleFilter, pageSize]);
@@ -171,7 +181,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
       return;
     }
     setFlaggingUserId(u.id);
-    setFlagReasonInput(u.flagReason || 'Suspicious order / policy review');
+    setFlagReasonInput(u.flagReason || 'Suspicious order / verification pending');
   };
 
   const confirmFlagUser = async (u: ManagedUser) => {
@@ -215,56 +225,51 @@ export function UserManagementManager({ onDataChanged }: Props) {
         </div>
       )}
 
-      {/* Read-Only Live Registered Accounts Summary */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 right-0 h-0 w-0 border-t-[26px] border-l-[26px] border-t-[#F59E0B] border-l-transparent"
-        />
-
-        <div>
-          <h2 className="text-base font-bold text-slate-900">Registered Accounts</h2>
-          <p className="text-xs text-slate-500">
-            Live registered totals from Firestore
-          </p>
-        </div>
-
-        <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-          <div className="flex items-center gap-2.5 rounded-xl bg-blue-50/80 px-3 py-3">
-            <Users className="h-5 w-5 shrink-0 text-[#1E3A8A]" />
-            <div className="min-w-0 flex-1">
-              <span className="block truncate text-[11px] font-medium text-slate-500">
+      {/* Read-Only Registered Accounts Summary */}
+      <div>
+        <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-700 uppercase">
+          Registered Accounts Summary
+        </h2>
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="flex items-center gap-3 rounded-2xl border border-blue-200/80 bg-blue-50/70 px-3.5 py-3 shadow-2xs">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#1E3A8A] shadow-2xs">
+              <Users className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <span className="block truncate text-[11px] font-medium text-slate-600">
                 Customers
               </span>
               <span className="block text-base font-extrabold text-slate-900 tabular-nums">
-                {liveCustomersCount}
+                {liveCustomersCount} <span className="text-xs font-bold text-[#1E3A8A]">Live</span>
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 rounded-xl bg-amber-50/90 px-3 py-3">
-            <Store className="h-5 w-5 shrink-0 text-[#1E3A8A]" />
-            <div className="min-w-0 flex-1">
-              <span className="block truncate text-[11px] font-medium text-slate-500">
+          <div className="flex items-center gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/80 px-3.5 py-3 shadow-2xs">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#F59E0B] shadow-2xs">
+              <Store className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <span className="block truncate text-[11px] font-medium text-slate-600">
                 Store Owners (SO)
               </span>
               <span className="block text-base font-extrabold text-slate-900 tabular-nums">
-                {storeOwnersCount}
+                {storeOwnersCount} <span className="text-xs font-bold text-amber-700">Live</span>
               </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Search, Role Filters & Page Size Selector */}
-      <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+      {/* Search, Role Filters & Show 10/20/30 */}
+      <div className="space-y-2.5">
         <div className="relative">
-          <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+          <Search className="pointer-events-none absolute top-2.5 left-3.5 h-4 w-4 text-slate-400" />
           <input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by name, phone, email, or UID..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pr-3 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-xs text-slate-900 shadow-2xs focus:border-[#1E3A8A] focus:outline-none"
           />
         </div>
 
@@ -273,10 +278,10 @@ export function UserManagementManager({ onDataChanged }: Props) {
             <button
               type="button"
               onClick={() => setRoleFilter('all')}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'all'
                   ? 'bg-[#1E3A8A] text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
               All ({users.length})
@@ -284,10 +289,10 @@ export function UserManagementManager({ onDataChanged }: Props) {
             <button
               type="button"
               onClick={() => setRoleFilter('customer')}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'customer'
                   ? 'bg-[#1E3A8A] text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
               Customers ({liveCustomersCount})
@@ -295,10 +300,10 @@ export function UserManagementManager({ onDataChanged }: Props) {
             <button
               type="button"
               onClick={() => setRoleFilter('vendor')}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'vendor'
                   ? 'bg-[#1E3A8A] text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
               SOs ({users.filter((u) => u.role === 'vendor').length})
@@ -306,10 +311,10 @@ export function UserManagementManager({ onDataChanged }: Props) {
             <button
               type="button"
               onClick={() => setRoleFilter('flagged')}
-              className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'flagged'
                   ? 'bg-rose-600 text-white'
-                  : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                  : 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
               }`}
             >
               <Flag className="h-3 w-3" />
@@ -317,7 +322,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
             </button>
           </div>
 
-          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px]">
+          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-0.5 text-[11px] shadow-2xs">
             <span className="px-1.5 font-semibold text-slate-500">Show:</span>
             {([10, 20, 30] as PageSize[]).map((size) => (
               <button
@@ -326,8 +331,8 @@ export function UserManagementManager({ onDataChanged }: Props) {
                 onClick={() => setPageSize(size)}
                 className={`rounded-lg px-2 py-1 font-bold tabular-nums transition ${
                   pageSize === size
-                    ? 'bg-[#1E3A8A] text-white'
-                    : 'text-slate-600 hover:bg-white'
+                    ? 'bg-blue-50 text-[#1E3A8A] ring-1 ring-[#1E3A8A]/30'
+                    : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 {size}
@@ -337,7 +342,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
         </div>
       </div>
 
-      {/* User Directory */}
+      {/* User Directory Cards */}
       {loading ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
           Loading user directory...
@@ -367,7 +372,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                 <div
                   key={u.id}
                   className={`rounded-2xl border bg-white p-3.5 shadow-2xs transition ${
-                    u.isFlagged ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200'
+                    u.isFlagged ? 'border-rose-300 bg-rose-50/15' : 'border-slate-200'
                   }`}
                 >
                   {isEditing ? (
@@ -418,7 +423,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                     </div>
                   ) : (
                     <div>
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <p className="truncate text-sm font-bold text-slate-900">
@@ -433,19 +438,24 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             >
                               {roleLabel}
                             </span>
-                            {u.isFlagged && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                            {u.isFlagged ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200">
                                 <ShieldAlert className="h-3 w-3" />
                                 Flagged
                               </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                                Active
+                              </span>
                             )}
                           </div>
-                          <p className="mt-0.5 truncate text-xs text-slate-500">
-                            {[u.phone, u.email].filter(Boolean).join(' • ') || `UID: ${u.id}`}
+                          <p className="mt-1 truncate text-xs text-slate-500">
+                            {[u.phone, u.email, `UID: ${u.id.slice(0, 12)}`].filter(Boolean).join(' • ')}
                           </p>
                           {u.isFlagged && u.flagReason && (
-                            <p className="mt-1 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-800">
-                              Flag note: {u.flagReason}
+                            <p className="mt-1 text-[11px] font-medium text-rose-700">
+                              {u.flagReason}
                             </p>
                           )}
                         </div>
@@ -457,7 +467,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             onClick={() => startEditingUser(u)}
                             className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                           >
-                            <Pencil className="h-3 w-3 text-[#1E3A8A]" />
+                            <Pencil className="h-3 w-3 text-slate-500" />
                             Edit
                           </button>
 
@@ -468,7 +478,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             className={
                               u.isFlagged
                                 ? 'inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50'
-                                : 'inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50'
+                                : 'inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-900 disabled:opacity-50'
                             }
                           >
                             <Flag className="h-3 w-3" />
@@ -484,10 +494,10 @@ export function UserManagementManager({ onDataChanged }: Props) {
                                 setDeletingUserId(isDeleting ? null : u.id);
                               }}
                               aria-label={`Delete user ${u.name || u.email || u.id}`}
-                              title="Delete user profile"
-                              className="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-rose-50 p-1.5 text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-rose-700 disabled:opacity-50"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 className="h-3 w-3" />
+                              <span className="hidden sm:inline">Delete</span>
                             </button>
                           )}
                         </div>
@@ -520,11 +530,18 @@ export function UserManagementManager({ onDataChanged }: Props) {
                       )}
 
                       {isDeleting && (
-                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5">
-                          <p className="text-[11px] font-semibold text-rose-900">
-                            Remove this user profile? Past orders remain preserved for audit.
+                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+                          <p className="text-xs font-medium text-slate-700">
+                            Delete this user profile? Past orders remain preserved for audit.
                           </p>
                           <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setDeletingUserId(null)}
+                              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+                            >
+                              Cancel
+                            </button>
                             <button
                               type="button"
                               disabled={isBusy}
@@ -532,13 +549,6 @@ export function UserManagementManager({ onDataChanged }: Props) {
                               className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
                             >
                               {isBusy ? 'Deleting...' : 'Confirm Delete'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeletingUserId(null)}
-                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600"
-                            >
-                              Cancel
                             </button>
                           </div>
                         </div>
@@ -550,31 +560,50 @@ export function UserManagementManager({ onDataChanged }: Props) {
             })}
           </div>
 
-          {/* Pagination Footer */}
+          {/* Numbered Pagination Footer */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs">
             <span className="font-medium text-slate-600 tabular-nums">
               Showing {startIndex + 1}–{Math.min(startIndex + pageSize, filteredUsers.length)} of{' '}
               {filteredUsers.length}
             </span>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 disabled={safePage <= 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+                className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-40"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Prev
               </button>
-              <span className="px-2 font-bold text-slate-800 tabular-nums">
-                {safePage} / {totalPages}
-              </span>
+
+              {getPageNumbers(safePage, totalPages).map((item, i) =>
+                item === 'ellipsis' ? (
+                  <span key={`e-${i}`} className="px-1 text-slate-400">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setCurrentPage(item)}
+                    className={`min-w-[26px] rounded-lg px-2 py-1 text-xs font-bold tabular-nums transition ${
+                      item === safePage
+                        ? 'border border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                        : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {item}
+                  </button>
+                )
+              )}
+
               <button
                 type="button"
                 disabled={safePage >= totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+                className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 font-semibold text-[#1E3A8A] hover:bg-blue-50 disabled:opacity-40"
               >
                 Next
                 <ChevronRight className="h-3.5 w-3.5" />

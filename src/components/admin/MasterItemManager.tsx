@@ -2,223 +2,259 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
+  addDoc,
   collection,
   deleteDoc,
   doc,
   getDocs,
-  setDoc,
   updateDoc,
 } from 'firebase/firestore';
 import {
-  Search,
-  Plus,
-  Pencil,
-  Trash2,
   Check,
-  X,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  CheckCircle2,
+  Package,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { clientDb } from '@/lib/firebase/client';
-import { MasterItem } from '@/types/catalog';
+
+type PageSize = 10 | 20 | 30;
 
 interface CategoryOption {
   id: string;
+  en: string;
+  kn: string;
+}
+
+interface MasterItemRecord {
+  id: string;
   name?: { en?: string; kn?: string };
-  sortOrder?: number;
+  nameEn?: string;
+  nameKn?: string;
+  packSize?: string;
+  unit?: string;
+  mrp?: number;
+  price?: number;
+  categoryId?: string;
+  imageUrl?: string;
+  searchTokens?: string[];
 }
 
 interface Props {
   onDataChanged?: () => void;
 }
 
+function getPageNumbers(current: number, total: number): Array<number | 'ellipsis'> {
+  if (total <= 5) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: Array<number | 'ellipsis'> = [1];
+  if (current > 3) pages.push('ellipsis');
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  for (let i = start; i <= end; i++) pages.push(i);
+  if (current < total - 2) pages.push('ellipsis');
+  pages.push(total);
+  return pages;
+}
+
 export function MasterItemManager({ onDataChanged }: Props) {
-  const [items, setItems] = useState<MasterItem[]>([]);
+  const [items, setItems] = useState<MasterItemRecord[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Filter & Pagination States
+  // Search, category filter & pagination
   const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('all');
-  const [pageSize, setPageSize] = useState<number>(20);
-  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [pageSize, setPageSize] = useState<PageSize>(10);
+  const [currentPage, setCurrentPage] = useState(1);
 
-  // Add New SKU Form States
+  // Add new SKU form
   const [showAddForm, setShowAddForm] = useState(false);
   const [newEn, setNewEn] = useState('');
   const [newKn, setNewKn] = useState('');
-  const [newUnit, setNewUnit] = useState('');
-  const [newCategoryId, setNewCategoryId] = useState('');
-  const [newMrp, setNewMrp] = useState('');
-  const [newSelling, setNewSelling] = useState('');
-  const [newTokens, setNewTokens] = useState('');
+  const [newPack, setNewPack] = useState('');
+  const [newPrice, setNewPrice] = useState('');
+  const [newCatId, setNewCatId] = useState('');
   const [savingNew, setSavingNew] = useState(false);
 
-  // Inline Edit States
+  // Inline edit & delete confirmation
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editEn, setEditEn] = useState('');
   const [editKn, setEditKn] = useState('');
-  const [editUnit, setEditUnit] = useState('');
-  const [editMrp, setEditMrp] = useState('');
-  const [editSelling, setEditSelling] = useState('');
+  const [editPack, setEditPack] = useState('');
+  const [editPrice, setEditPrice] = useState('');
+  const [editCatId, setEditCatId] = useState('');
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadMasterData = async () => {
+  const loadCatalog = async () => {
     setLoading(true);
     try {
-      const [itemsSnap, catsSnap] = await Promise.all([
+      const [itemsRes, catsRes] = await Promise.allSettled([
         getDocs(collection(clientDb, 'master_items')),
         getDocs(collection(clientDb, 'categories')),
       ]);
 
-      const catList = catsSnap.docs
-        .map((d) => ({ id: d.id, ...d.data() } as CategoryOption))
-        .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
-      setCategories(catList);
-      if (catList.length > 0 && !newCategoryId) {
-        setNewCategoryId(catList[0].id);
+      if (catsRes.status === 'fulfilled') {
+        const catList = catsRes.value.docs
+          .map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              en: data?.name?.en || d.id,
+              kn: data?.name?.kn || '',
+              sortOrder: Number(data?.sortOrder ?? 999),
+            };
+          })
+          .sort((a, b) => a.sortOrder - b.sortOrder);
+        setCategories(catList);
+        if (!newCatId && catList.length > 0) {
+          setNewCatId(catList[0].id);
+        }
       }
 
-      const itemList = itemsSnap.docs
-        .map((d) => ({ id: d.id, ...d.data() } as MasterItem))
-        .sort((a, b) => (a.name?.en || '').localeCompare(b.name?.en || ''));
-      setItems(itemList);
+      if (itemsRes.status === 'fulfilled') {
+        const list = itemsRes.value.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<MasterItemRecord, 'id'>),
+        }));
+        setItems(list);
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadMasterData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    loadCatalog();
   }, []);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, categoryFilter, pageSize]);
-
   const categoryMap = useMemo(() => {
-    const categoryLookup = new Map<string, CategoryOption>();
-    for (const c of categories) {
-      categoryLookup.set(c.id, c);
-    }
-    return categoryLookup;
+    const map: Record<string, CategoryOption> = {};
+    for (const c of categories) map[c.id] = c;
+    return map;
   }, [categories]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of items) {
+      const cid = item.categoryId || 'uncategorized';
+      counts[cid] = (counts[cid] || 0) + 1;
+    }
+    return counts;
+  }, [items]);
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return items.filter((item) => {
-      if (categoryFilter !== 'all' && item.categoryId !== categoryFilter) {
-        return false;
-      }
+      if (selectedCategory !== 'all' && item.categoryId !== selectedCategory) return false;
       if (!q) return true;
-      const inEn = (item.name?.en || '').toLowerCase().includes(q);
-      const inKn = (item.name?.kn || '').toLowerCase().includes(q);
-      const inUnit = (item.unit || '').toLowerCase().includes(q);
-      const tokensArr: string[] = Array.isArray(item.searchTokens)
-        ? (item.searchTokens as string[])
-        : [];
-      const inTokens = tokensArr.some((t: string) => t.toLowerCase().includes(q));
-      return inEn || inKn || inUnit || inTokens;
+      const en = (item.name?.en || item.nameEn || '').toLowerCase();
+      const kn = (item.name?.kn || item.nameKn || '').toLowerCase();
+      const tokens = (item.searchTokens || []).join(' ').toLowerCase();
+      return en.includes(q) || kn.includes(q) || tokens.includes(q);
     });
-  }, [items, categoryFilter, searchQuery]);
+  }, [items, selectedCategory, searchQuery]);
 
-  const totalItems = filteredItems.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedCategory, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
   const startIndex = (safePage - 1) * pageSize;
-  const endIndex = Math.min(startIndex + pageSize, totalItems);
-  const paginatedItems = useMemo(
-    () => filteredItems.slice(startIndex, endIndex),
-    [filteredItems, startIndex, endIndex]
-  );
+  const paginatedItems = filteredItems.slice(startIndex, startIndex + pageSize);
 
-  const handleAddMasterItem = async (e: React.FormEvent) => {
+  const handleAddSku = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newEn.trim() || !newUnit.trim()) return;
+    if (!newEn.trim()) return;
     setSavingNew(true);
     setToast(null);
     try {
-      const slug = `${newEn.trim()}-${newUnit.trim()}`
+      const enVal = newEn.trim();
+      const knVal = newKn.trim() || enVal;
+      const packVal = newPack.trim() || '1 unit';
+      const priceVal = Math.max(0, Number(newPrice) || 0);
+      const tokens = `${enVal} ${knVal} ${packVal}`
         .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
+        .split(/\s+/)
+        .filter(Boolean);
 
-      const tokens = Array.from(
-        new Set(
-          `${newEn} ${newKn} ${newUnit} ${newTokens}`
-            .toLowerCase()
-            .split(/[\s,;|/()-]+/)
-            .map((s) => s.trim())
-            .filter((s) => s.length >= 2)
-        )
-      );
-
-      await setDoc(
-        doc(clientDb, 'master_items', slug),
-        {
-          name: {
-            en: newEn.trim(),
-            kn: newKn.trim() || newEn.trim(),
-          },
-          unit: newUnit.trim(),
-          categoryId: newCategoryId || categories[0]?.id || 'groceries-kirana',
-          imageUrl: '',
-          searchTokens: tokens,
-          suggestedMrp: Number(newMrp) || 0,
-          suggestedSellingPrice: Number(newSelling) || Number(newMrp) || 0,
-          isActive: true,
-          updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      );
+      await addDoc(collection(clientDb, 'master_items'), {
+        name: { en: enVal, kn: knVal },
+        packSize: packVal,
+        unit: packVal,
+        mrp: priceVal,
+        price: priceVal,
+        categoryId: newCatId || categories[0]?.id || 'groceries-kirana',
+        searchTokens: tokens,
+        isActive: true,
+        updatedAt: new Date().toISOString(),
+      });
 
       setNewEn('');
       setNewKn('');
-      setNewUnit('');
-      setNewMrp('');
-      setNewSelling('');
-      setNewTokens('');
+      setNewPack('');
+      setNewPrice('');
       setShowAddForm(false);
-      setToast(`Added "${newEn.trim()} (${newUnit.trim()})" to Master Library.`);
-      await loadMasterData();
+      setToast(`Added "${enVal}" to Master Library.`);
+      await loadCatalog();
       onDataChanged?.();
     } finally {
       setSavingNew(false);
     }
   };
 
-  const startEdit = (item: MasterItem) => {
+  const startEditing = (item: MasterItemRecord) => {
+    setDeletingId(null);
     setEditingId(item.id);
-    setEditEn(item.name?.en || '');
-    setEditKn(item.name?.kn || '');
-    setEditUnit(item.unit || '');
-    setEditMrp(String(item.suggestedMrp ?? 0));
-    setEditSelling(String(item.suggestedSellingPrice ?? 0));
+    setEditEn(item.name?.en || item.nameEn || '');
+    setEditKn(item.name?.kn || item.nameKn || '');
+    setEditPack(item.packSize || item.unit || '');
+    setEditPrice(String(item.mrp ?? item.price ?? 0));
+    setEditCatId(item.categoryId || categories[0]?.id || '');
   };
 
-  const saveEdit = async (id: string) => {
-    await updateDoc(doc(clientDb, 'master_items', id), {
-      name: { en: editEn.trim(), kn: editKn.trim() || editEn.trim() },
-      unit: editUnit.trim(),
-      suggestedMrp: Number(editMrp) || 0,
-      suggestedSellingPrice: Number(editSelling) || 0,
-      updatedAt: new Date().toISOString(),
-    });
-    setEditingId(null);
-    setToast('Master item updated.');
-    await loadMasterData();
-  };
-
-  const handleDelete = async (item: MasterItem) => {
-    if (!window.confirm(`Delete "${item.name?.en} (${item.unit})" from Master Library?`)) {
-      return;
+  const handleSaveEdit = async (id: string) => {
+    setBusyId(id);
+    try {
+      const priceVal = Math.max(0, Number(editPrice) || 0);
+      await updateDoc(doc(clientDb, 'master_items', id), {
+        name: { en: editEn.trim(), kn: editKn.trim() || editEn.trim() },
+        packSize: editPack.trim(),
+        unit: editPack.trim(),
+        mrp: priceVal,
+        price: priceVal,
+        categoryId: editCatId,
+        updatedAt: new Date().toISOString(),
+      });
+      setEditingId(null);
+      setToast('SKU updated.');
+      await loadCatalog();
+      onDataChanged?.();
+    } finally {
+      setBusyId(null);
     }
-    await deleteDoc(doc(clientDb, 'master_items', item.id));
-    setToast(`Deleted "${item.name?.en}".`);
-    await loadMasterData();
-    onDataChanged?.();
+  };
+
+  const handleConfirmDelete = async (item: MasterItemRecord) => {
+    setBusyId(item.id);
+    try {
+      await deleteDoc(doc(clientDb, 'master_items', item.id));
+      setDeletingId(null);
+      setToast(`Deleted "${item.name?.en || item.nameEn || item.id}".`);
+      await loadCatalog();
+      onDataChanged?.();
+    } finally {
+      setBusyId(null);
+    }
   };
 
   return (
@@ -230,285 +266,363 @@ export function MasterItemManager({ onDataChanged }: Props) {
         </div>
       )}
 
-      {/* Search, Category Filter & Add SKU Controls */}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+      {/* Top Action Strip: Add New SKU */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute top-2.5 left-3.5 h-4 w-4 text-slate-400" />
           <input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter items..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pr-3 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+            placeholder="Search items in English or Kannada (ನಂದಿನಿ, ಅಕ್ಕಿ)..."
+            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-xs text-slate-900 shadow-2xs focus:border-[#1E3A8A] focus:outline-none"
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <select
-            aria-label="Filter by category"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="min-w-[180px] flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800"
-          >
-            <option value="all">All Categories ({items.length})</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name?.en}
-              </option>
-            ))}
-          </select>
+        <button
+          type="button"
+          onClick={() => setShowAddForm((prev) => !prev)}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 py-2.5 text-xs font-bold text-white shadow-2xs transition hover:bg-[#1E3A8A]/95"
+        >
+          <Plus className="h-3.5 w-3.5 text-[#F59E0B]" />
+          <span>Add SKU</span>
+        </button>
+      </div>
 
-          <button
-            type="button"
-            onClick={() => setShowAddForm((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E3A8A] bg-white px-3.5 py-2 text-xs font-bold text-[#1E3A8A] transition hover:bg-[#1E3A8A]/5"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>{showAddForm ? 'Close Form' : 'Add SKU'}</span>
-          </button>
-        </div>
-
-        {showAddForm && (
-          <form
-            onSubmit={handleAddMasterItem}
-            className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5"
-          >
-            <p className="text-[11px] font-bold tracking-wider text-[#1E3A8A] uppercase">
-              New Master Catalog Item
-            </p>
-            <div className="grid gap-2.5 sm:grid-cols-3">
+      {/* Expandable Add New SKU Form */}
+      {showAddForm && (
+        <form
+          onSubmit={handleAddSku}
+          className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs"
+        >
+          <div className="h-1 w-full bg-[#F59E0B]" />
+          <div className="space-y-3 p-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">Add New Master SKU</h3>
+              <button
+                type="button"
+                onClick={() => setShowAddForm(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <input
                 required
                 value={newEn}
                 onChange={(e) => setNewEn(e.target.value)}
-                placeholder="Item Name (English) *"
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                placeholder="English Name (e.g. Nandini Full Cream Milk)"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
               />
               <input
-                required
                 value={newKn}
                 onChange={(e) => setNewKn(e.target.value)}
-                placeholder="Item Name (Kannada) *"
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                placeholder="Kannada Name (e.g. ನಂದಿನಿ ಹಾಲು)"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
               />
               <input
-                required
-                value={newUnit}
-                onChange={(e) => setNewUnit(e.target.value)}
-                placeholder="Pack / Unit (e.g. 1 kg) *"
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                value={newPack}
+                onChange={(e) => setNewPack(e.target.value)}
+                placeholder="Pack Size (e.g. 500ml, 1kg)"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              />
+              <input
+                type="number"
+                min={0}
+                value={newPrice}
+                onChange={(e) => setNewPrice(e.target.value)}
+                placeholder="MRP / Default Price (₹)"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
               />
               <select
-                value={newCategoryId}
-                onChange={(e) => setNewCategoryId(e.target.value)}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                value={newCatId}
+                onChange={(e) => setNewCatId(e.target.value)}
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:col-span-2"
               >
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name?.en}
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.en} {c.kn ? `(${c.kn})` : ''}
                   </option>
                 ))}
               </select>
-              <input
-                type="number"
-                min={0}
-                value={newMrp}
-                onChange={(e) => setNewMrp(e.target.value)}
-                placeholder="Ref MRP (INR)"
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-              />
-              <input
-                type="number"
-                min={0}
-                value={newSelling}
-                onChange={(e) => setNewSelling(e.target.value)}
-                placeholder="Suggested Selling Price (INR)"
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-              />
-              <input
-                value={newTokens}
-                onChange={(e) => setNewTokens(e.target.value)}
-                placeholder="Phonetic search keywords (e.g. togari bele, akki)"
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:col-span-2"
-              />
-              <button
-                type="submit"
-                disabled={savingNew}
-                className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-[#F59E0B] hover:bg-[#1E3A8A]/95 disabled:opacity-50"
-              >
-                {savingNew ? 'Saving...' : 'Save SKU'}
-              </button>
             </div>
-          </form>
-        )}
+            <button
+              type="submit"
+              disabled={savingNew}
+              className="w-full rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-xs font-bold text-[#F59E0B] disabled:opacity-50"
+            >
+              {savingNew ? 'Saving SKU...' : 'Save SKU to Master Library'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Horizontally Scrollable Category Pills */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <button
+          type="button"
+          onClick={() => setSelectedCategory('all')}
+          className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+            selectedCategory === 'all'
+              ? 'bg-[#1E3A8A] text-white'
+              : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          All ({items.length})
+        </button>
+        {categories.map((cat) => (
+          <button
+            key={cat.id}
+            type="button"
+            onClick={() => setSelectedCategory(cat.id)}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+              selectedCategory === cat.id
+                ? 'bg-[#1E3A8A] text-white'
+                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            {cat.en} ({categoryCounts[cat.id] || 0})
+          </button>
+        ))}
       </div>
 
-      {/* Paginated SKU Cards */}
+      {/* Page Size Selector */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-0.5 text-[11px] shadow-2xs">
+          <span className="px-1.5 font-semibold text-slate-500">Show:</span>
+          {([10, 20, 30] as PageSize[]).map((size) => (
+            <button
+              key={size}
+              type="button"
+              onClick={() => setPageSize(size)}
+              className={`rounded-lg px-2 py-1 font-bold tabular-nums transition ${
+                pageSize === size
+                  ? 'bg-blue-50 text-[#1E3A8A] ring-1 ring-[#1E3A8A]/30'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              {size}
+            </button>
+          ))}
+        </div>
+
+        <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+          {filteredItems.length} matching SKUs
+        </span>
+      </div>
+
+      {/* Bilingual SKU List */}
       {loading ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
           Loading Master Library...
         </div>
-      ) : totalItems === 0 ? (
+      ) : filteredItems.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
-          No items match your current filter.
+          No SKUs match your search.
         </div>
       ) : (
-        <div className="space-y-2.5">
-          {paginatedItems.map((item) => {
-            const isEditing = editingId === item.id;
-            const cat = categoryMap.get(item.categoryId);
+        <>
+          <div className="space-y-2.5">
+            {paginatedItems.map((item) => {
+              const isEditing = editingId === item.id;
+              const isDeleting = deletingId === item.id;
+              const isBusy = busyId === item.id;
+              const enName = item.name?.en || item.nameEn || item.id;
+              const knName = item.name?.kn || item.nameKn || '';
+              const pack = item.packSize || item.unit || '—';
+              const price = item.mrp ?? item.price;
+              const cat = item.categoryId ? categoryMap[item.categoryId] : undefined;
 
-            return (
-              <div
-                key={item.id}
-                className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs transition hover:border-slate-300"
-              >
-                {isEditing ? (
-                  <div className="space-y-2.5">
-                    <div className="grid gap-2 sm:grid-cols-3">
-                      <input
-                        value={editEn}
-                        onChange={(e) => setEditEn(e.target.value)}
-                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
-                      />
-                      <input
-                        value={editKn}
-                        onChange={(e) => setEditKn(e.target.value)}
-                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
-                      />
-                      <input
-                        value={editUnit}
-                        onChange={(e) => setEditUnit(e.target.value)}
-                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
-                      />
-                      <input
-                        type="number"
-                        value={editMrp}
-                        onChange={(e) => setEditMrp(e.target.value)}
-                        placeholder="MRP"
-                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
-                      />
-                      <input
-                        type="number"
-                        value={editSelling}
-                        onChange={(e) => setEditSelling(e.target.value)}
-                        placeholder="Suggested Price"
-                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
-                      />
-                    </div>
-                    <div className="flex justify-end gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => saveEdit(item.id)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        Save
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingId(null)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-slate-900">
-                        {item.name?.en}{' '}
-                        {item.name?.kn && (
-                          <span className="font-semibold text-slate-700">
-                            ({item.name.kn})
-                          </span>
-                        )}
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {cat?.name?.en || item.categoryId}
-                      </p>
-                      <p className="mt-1.5 text-xs text-slate-600 tabular-nums">
-                        MRP: <span className="font-bold text-slate-900">INR {item.suggestedMrp ?? 0}</span>
-                        <span className="mx-1.5 text-slate-300">|</span>
-                        Suggested:{' '}
-                        <span className="font-bold text-[#1E3A8A]">
-                          INR {item.suggestedSellingPrice ?? 0}
-                        </span>
-                      </p>
-                    </div>
-
-                    <div className="flex shrink-0 flex-col items-end gap-2">
-                      <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                        {item.unit}
-                      </span>
-
-                      <div className="flex items-center gap-1">
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs"
+                >
+                  {isEditing ? (
+                    <div className="space-y-2.5">
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <input
+                          value={editEn}
+                          onChange={(e) => setEditEn(e.target.value)}
+                          placeholder="English Name"
+                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                        />
+                        <input
+                          value={editKn}
+                          onChange={(e) => setEditKn(e.target.value)}
+                          placeholder="Kannada Name"
+                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                        />
+                        <input
+                          value={editPack}
+                          onChange={(e) => setEditPack(e.target.value)}
+                          placeholder="Pack Size"
+                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          value={editPrice}
+                          onChange={(e) => setEditPrice(e.target.value)}
+                          placeholder="Price (₹)"
+                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => startEdit(item)}
-                          aria-label="Edit item"
-                          className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 hover:text-[#1E3A8A]"
+                          disabled={isBusy}
+                          onClick={() => handleSaveEdit(item.id)}
+                          className="inline-flex items-center gap-1 rounded-xl bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          <Check className="h-3.5 w-3.5" />
+                          Save
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDelete(item)}
-                          aria-label="Delete item"
-                          className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                          onClick={() => setEditingId(null)}
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <X className="h-3.5 w-3.5" />
+                          Cancel
                         </button>
                       </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                  ) : (
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 flex-1 items-start gap-3">
+                          {item.imageUrl ? (
+                            <img
+                              src={item.imageUrl}
+                              alt={enName}
+                              className="h-12 w-12 shrink-0 rounded-xl border border-slate-100 bg-slate-50 object-contain p-1"
+                            />
+                          ) : (
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-slate-50 text-[#1E3A8A]">
+                              <Package className="h-5 w-5" />
+                            </div>
+                          )}
 
-          {/* Bottom Mobile-Friendly Pagination Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 shadow-2xs">
-            <button
-              type="button"
-              disabled={safePage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" />
-              <span>Previous</span>
-            </button>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-bold text-slate-900">{enName}</p>
+                            {knName && (
+                              <p className="truncate text-xs font-semibold text-slate-700">
+                                {knName}
+                              </p>
+                            )}
+                            <p className="mt-1 text-[11px] text-slate-500 tabular-nums">
+                              Pack: {pack}
+                              {typeof price === 'number' && price > 0 ? ` • Price: ₹${price}` : ''}
+                              {cat ? ` • ${cat.en}${cat.kn ? ` (${cat.kn})` : ''}` : ''}
+                            </p>
+                          </div>
+                        </div>
 
-            <span className="text-xs font-medium text-slate-600 tabular-nums">
-              Page <strong className="text-slate-900">{safePage}</strong> of{' '}
-              <strong className="text-slate-900">{totalPages}</strong>
+                        <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => startEditing(item)}
+                            className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            <Pencil className="h-3 w-3 text-slate-500" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => setDeletingId(isDeleting ? null : item.id)}
+                            className="inline-flex items-center justify-center gap-1 rounded-xl border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+
+                      {isDeleting && (
+                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+                          <p className="text-xs font-medium text-slate-700">
+                            Delete this SKU from Master Library?
+                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setDeletingId(null)}
+                              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleConfirmDelete(item)}
+                              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
+                            >
+                              Confirm Delete
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Numbered Pagination Footer */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs">
+            <span className="font-medium text-slate-600 tabular-nums">
+              Showing {startIndex + 1}–{Math.min(startIndex + pageSize, filteredItems.length)} of{' '}
+              {filteredItems.length}
             </span>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                Prev
+              </button>
+
+              {getPageNumbers(safePage, totalPages).map((item, i) =>
+                item === 'ellipsis' ? (
+                  <span key={`e-${i}`} className="px-1 text-slate-400">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setCurrentPage(item)}
+                    className={`min-w-[26px] rounded-lg px-2 py-1 text-xs font-bold tabular-nums transition ${
+                      item === safePage
+                        ? 'border border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                        : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {item}
+                  </button>
+                )
+              )}
+
               <button
                 type="button"
                 disabled={safePage >= totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 font-semibold text-[#1E3A8A] hover:bg-blue-50 disabled:opacity-40"
               >
-                <span>Next</span>
+                Next
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
-
-              <select
-                aria-label="Items per page"
-                value={pageSize}
-                onChange={(e) => setPageSize(Number(e.target.value))}
-                className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800"
-              >
-                <option value={20}>20 / page</option>
-                <option value={50}>50 / page</option>
-                <option value={100}>100 / page</option>
-              </select>
             </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );

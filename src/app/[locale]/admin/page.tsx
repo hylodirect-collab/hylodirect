@@ -34,28 +34,24 @@ function getSettledSnap(
 }
 
 function TownsDockIcon({ active }: { active: boolean }) {
-  const stroke = active ? '#1E3A8A' : '#334155';
+  const stroke = active ? '#FFFFFF' : '#334155';
   return (
-    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5 sm:h-6 sm:w-6">
+    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5">
       <path
         d="M13 4C8.86 4 5.5 7.22 5.5 11.2C5.5 16.45 13 23.5 13 23.5C13 23.5 20.5 16.45 20.5 11.2C20.5 7.22 17.14 4 13 4Z"
         stroke={stroke}
         strokeWidth="2"
         strokeLinejoin="round"
       />
-      <circle cx="13" cy="11" r="2.6" stroke={stroke} strokeWidth="1.9" />
-      <path
-        d="M17.5 22.8C17.5 19.6 20.2 17.5 23.5 17.8C23.6 21.1 21.3 23.4 17.5 22.8Z"
-        fill="#F59E0B"
-      />
+      <circle cx="13" cy="11" r="2.6" stroke={active ? '#F59E0B' : stroke} strokeWidth="1.9" />
     </svg>
   );
 }
 
 function StoresDockIcon({ active }: { active: boolean }) {
-  const stroke = active ? '#1E3A8A' : '#334155';
+  const stroke = active ? '#F59E0B' : '#334155';
   return (
-    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5 sm:h-6 sm:w-6">
+    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5">
       <path
         d="M5 11L7 6H21L23 11"
         stroke={stroke}
@@ -69,17 +65,9 @@ function StoresDockIcon({ active }: { active: boolean }) {
         strokeWidth="1.8"
       />
       <path
-        d="M6.5 14V22H15.5"
+        d="M6.5 14V22H21.5V14"
         stroke={stroke}
         strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="20.5" cy="19.5" r="4.5" fill="#F59E0B" />
-      <path
-        d="M18.6 19.5L19.9 20.8L22.5 18.2"
-        stroke="#FFFFFF"
-        strokeWidth="1.7"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -88,9 +76,9 @@ function StoresDockIcon({ active }: { active: boolean }) {
 }
 
 function UsersDockIcon({ active }: { active: boolean }) {
-  const stroke = active ? '#1E3A8A' : '#334155';
+  const stroke = active ? '#F59E0B' : '#334155';
   return (
-    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5 sm:h-6 sm:w-6">
+    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5">
       <circle cx="11.5" cy="10" r="3.5" stroke={stroke} strokeWidth="2" />
       <path
         d="M5.5 21.5C5.5 18.19 8.19 15.5 11.5 15.5C14.81 15.5 17.5 18.19 17.5 21.5"
@@ -99,73 +87,50 @@ function UsersDockIcon({ active }: { active: boolean }) {
         strokeLinecap="round"
       />
       <circle cx="19.5" cy="11" r="2.5" stroke={stroke} strokeWidth="1.8" />
-      <circle cx="21" cy="19.5" r="3.5" fill="#F59E0B" />
     </svg>
   );
 }
 
 function LibraryDockIcon({ active }: { active: boolean }) {
-  const stroke = active ? '#1E3A8A' : '#334155';
+  const stroke = active ? '#F59E0B' : '#334155';
   return (
-    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5 sm:h-6 sm:w-6">
-      <rect
-        x="5"
-        y="6"
-        width="18"
-        height="4.5"
-        rx="1.5"
-        stroke={stroke}
-        strokeWidth="2"
-      />
+    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5">
+      <rect x="5" y="6" width="18" height="4.5" rx="1.5" stroke={stroke} strokeWidth="2" />
       <path
         d="M6.5 10.5V21C6.5 21.83 7.17 22.5 8 22.5H20C20.83 22.5 21.5 21.83 21.5 21V10.5"
         stroke={stroke}
         strokeWidth="2"
       />
-      <rect x="11" y="13.5" width="6" height="2.4" rx="1.2" fill="#F59E0B" />
+      <rect x="11" y="13.5" width="6" height="2.4" rx="1.2" fill={active ? '#FFFFFF' : '#F59E0B'} />
     </svg>
   );
 }
 
 function CategoriesDockIcon({ active }: { active: boolean }) {
-  const stroke = active ? '#1E3A8A' : '#334155';
+  const stroke = active ? '#F59E0B' : '#334155';
   return (
-    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5 sm:h-6 sm:w-6">
+    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5">
       <path
         d="M13.5 5.5H7C6.17 5.5 5.5 6.17 5.5 7V13.5C5.5 13.9 5.66 14.28 5.94 14.56L14.44 23.06C15.03 23.65 15.97 23.65 16.56 23.06L23.06 16.56C23.65 15.97 23.65 15.03 23.06 14.44L14.56 5.94C14.28 5.66 13.9 5.5 13.5 5.5Z"
         stroke={stroke}
         strokeWidth="2"
         strokeLinejoin="round"
       />
-      <circle cx="9.8" cy="9.8" r="1.8" fill="#F59E0B" />
+      <circle cx="9.8" cy="9.8" r="1.8" fill={active ? '#FFFFFF' : '#F59E0B'} />
     </svg>
   );
 }
 
 function GrowthDockIcon({ active }: { active: boolean }) {
-  const stroke = active ? '#1E3A8A' : '#334155';
+  const stroke = active ? '#F59E0B' : '#334155';
   return (
-    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5 sm:h-6 sm:w-6">
+    <svg viewBox="0 0 28 28" fill="none" className="h-5 w-5">
       <path
         d="M9 6H19V12.5C19 15.26 16.76 17.5 14 17.5C11.24 17.5 9 15.26 9 12.5V6Z"
         stroke={stroke}
         strokeWidth="2"
       />
-      <path
-        d="M9 8.5H6C5.45 8.5 5 8.95 5 9.5V10.5C5 12.43 6.57 14 8.5 14H9"
-        stroke={stroke}
-        strokeWidth="1.8"
-      />
-      <path
-        d="M19 8.5H22C22.55 8.5 23 8.95 23 9.5V10.5C23 12.43 21.43 14 19.5 14H19"
-        stroke={stroke}
-        strokeWidth="1.8"
-      />
       <path d="M14 17.5V22M10 22H18" stroke={stroke} strokeWidth="2" strokeLinecap="round" />
-      <path
-        d="M21.5 16L22.3 17.7L24.2 17.9L22.8 19.2L23.1 21L21.5 20.1L19.9 21L20.2 19.2L18.8 17.9L20.7 17.7L21.5 16Z"
-        fill="#F59E0B"
-      />
     </svg>
   );
 }
@@ -253,24 +218,23 @@ export default function AdminDashboardPage() {
 
   const tiles: Array<{
     id: AdminWorkspace;
-    line1: string;
-    line2?: string;
+    label: string;
     title: string;
     subtitle: string;
     pillText: string;
-    pillTone: 'default' | 'amber';
+    counterLabel: string;
     headerCounter: string;
     headerBadge?: string;
+    badgeTone?: 'emerald' | 'amber';
     renderIcon: (active: boolean) => React.ReactNode;
   }> = [
     {
       id: 'cities',
-      line1: 'Towns &',
-      line2: 'Seeding',
+      label: 'Towns & Seeding',
       title: 'Towns & Seeding',
       subtitle: 'Active towns & delivery rules',
       pillText: `${metrics.activeCities}/${metrics.totalCities}`,
-      pillTone: 'default',
+      counterLabel: 'Towns',
       headerCounter: `${metrics.activeCities}/${metrics.totalCities}`,
       headerBadge:
         metrics.activeCities > 0
@@ -278,65 +242,64 @@ export default function AdminDashboardPage() {
             ? 'Active • Seeded'
             : 'Active'
           : undefined,
+      badgeTone: 'emerald',
       renderIcon: (active) => <TownsDockIcon active={active} />,
     },
     {
       id: 'stores',
-      line1: 'Stores &',
-      line2: 'Approvals',
+      label: 'Stores & Approvals',
       title: 'Stores & Approvals',
       subtitle: 'Store verification, pause & cleanup controls',
-      pillText:
-        metrics.pendingStores > 0 ? `${metrics.pendingStores} Pending` : `${metrics.totalStores}`,
-      pillTone: metrics.pendingStores > 0 ? 'amber' : 'default',
+      pillText: `${metrics.totalStores}`,
+      counterLabel: 'Stores',
       headerCounter: `${metrics.totalStores}`,
       headerBadge:
-        metrics.pendingStores > 0 ? `${metrics.pendingStores} Pending` : 'All Verified',
+        metrics.pendingStores > 0 ? `${metrics.pendingStores} Pending Review` : 'All Verified',
+      badgeTone: metrics.pendingStores > 0 ? 'amber' : 'emerald',
       renderIcon: (active) => <StoresDockIcon active={active} />,
     },
     {
       id: 'users',
-      line1: 'Users',
-      line2: '& SOs',
+      label: 'Users & SOs',
       title: 'User Management',
       subtitle: 'Customers, Store Owners & flagged accounts',
-      pillText: `${metrics.totalCustomers}/${metrics.totalSOs}`,
-      pillTone: metrics.flaggedUsers > 0 ? 'amber' : 'default',
+      pillText: `${metrics.totalCustomers + metrics.totalSOs}`,
+      counterLabel: 'Accounts',
       headerCounter: `${metrics.totalCustomers + metrics.totalSOs}`,
       headerBadge:
-        metrics.flaggedUsers > 0 ? `${metrics.flaggedUsers} Flagged` : 'Accounts Active',
+        metrics.flaggedUsers > 0 ? `${metrics.flaggedUsers} Flagged` : 'Live Directory',
+      badgeTone: metrics.flaggedUsers > 0 ? 'amber' : 'emerald',
       renderIcon: (active) => <UsersDockIcon active={active} />,
     },
     {
       id: 'master',
-      line1: 'Master',
-      line2: 'Library',
+      label: 'Master Library',
       title: 'Master Library',
       subtitle: 'Bilingual catalog SKUs & pricing',
       pillText: `${metrics.masterItemsCount}`,
-      pillTone: 'default',
+      counterLabel: 'SKUs',
       headerCounter: `${metrics.masterItemsCount}`,
       headerBadge: 'Paginated',
+      badgeTone: 'emerald',
       renderIcon: (active) => <LibraryDockIcon active={active} />,
     },
     {
       id: 'categories',
-      line1: 'Categories',
+      label: 'Categories',
       title: 'Categories',
       subtitle: 'Shelf taxonomy & display order',
       pillText: `${metrics.categoriesCount}`,
-      pillTone: 'default',
+      counterLabel: 'Categories',
       headerCounter: `${metrics.categoriesCount}`,
       renderIcon: (active) => <CategoriesDockIcon active={active} />,
     },
     {
       id: 'growth',
-      line1: 'Growth',
-      line2: 'Rules',
+      label: 'Growth Rules',
       title: 'Growth Rules',
       subtitle: 'Subscription plans & referral incentives',
       pillText: `${metrics.plansCount}`,
-      pillTone: 'default',
+      counterLabel: 'Plans',
       headerCounter: `${metrics.plansCount}`,
       renderIcon: (active) => <GrowthDockIcon active={active} />,
     },
@@ -345,7 +308,7 @@ export default function AdminDashboardPage() {
   const activeTile = tiles.find((t) => t.id === selectedWorkspace) ?? tiles[0];
 
   return (
-    <div className="w-full min-w-0 space-y-4 px-3.5 pt-4 sm:px-6 sm:pt-6">
+    <div className="w-full min-w-0 space-y-4 px-3.5 pt-4 sm:px-6 sm:pt-5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -353,7 +316,13 @@ export default function AdminDashboardPage() {
               {activeTile.title}
             </h1>
             {activeTile.headerBadge && (
-              <span className="rounded-full bg-[#10B981] px-2.5 py-0.5 text-[11px] font-bold text-white">
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  activeTile.badgeTone === 'amber'
+                    ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-300'
+                    : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                }`}
+              >
                 {activeTile.headerBadge}
               </span>
             )}
@@ -361,9 +330,14 @@ export default function AdminDashboardPage() {
           <p className="mt-0.5 text-xs text-slate-500">{activeTile.subtitle}</p>
         </div>
 
-        <span className="text-xl font-extrabold text-slate-900 tabular-nums">
-          {activeTile.headerCounter}
-        </span>
+        <div className="text-right">
+          <span className="block text-xl font-extrabold leading-none text-slate-900 tabular-nums">
+            {activeTile.headerCounter}
+          </span>
+          <span className="text-[10px] font-semibold text-slate-500">
+            {activeTile.counterLabel}
+          </span>
+        </div>
       </div>
 
       <div>
@@ -375,12 +349,12 @@ export default function AdminDashboardPage() {
         {selectedWorkspace === 'growth' && <PlansAndReferralsManager />}
       </div>
 
-      {/* Fixed Bottom Dock: 5 tiles visible per mobile viewport + smooth horizontal scroll */}
+      {/* Fixed Bottom 5-Tile Horizontal Scrollable Dock (Navy Active Tile + Gold Badge) */}
       <nav
         aria-label="Admin workspaces"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-xs"
       >
-        <div className="mx-auto flex max-w-6xl snap-x snap-mandatory overflow-x-auto px-1.5 py-1.5 [scrollbar-width:none] sm:grid sm:grid-cols-6 sm:gap-2 sm:overflow-visible sm:px-4 [&::-webkit-scrollbar]:hidden">
+        <div className="mx-auto flex max-w-6xl snap-x snap-mandatory gap-1.5 overflow-x-auto px-2 py-2 [scrollbar-width:none] sm:grid sm:grid-cols-6 sm:gap-2 sm:overflow-visible sm:px-4 [&::-webkit-scrollbar]:hidden">
           {tiles.map((tile) => {
             const isSelected = selectedWorkspace === tile.id;
             return (
@@ -388,52 +362,31 @@ export default function AdminDashboardPage() {
                 key={tile.id}
                 type="button"
                 onClick={() => setSelectedWorkspace(tile.id)}
-                className={`flex w-1/5 min-w-[20%] shrink-0 snap-start flex-col items-center justify-between rounded-xl px-1 py-1.5 text-center transition sm:w-auto sm:min-w-0 ${
+                className={`flex w-[19%] min-w-[74px] shrink-0 snap-start flex-col items-center justify-between rounded-2xl border px-1.5 py-2 text-center transition sm:w-auto sm:min-w-0 ${
                   isSelected
-                    ? 'bg-blue-50/90 text-[#1E3A8A] ring-1 ring-[#1E3A8A]/20'
-                    : 'bg-transparent text-slate-700 hover:bg-slate-50'
+                    ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white shadow-xs'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <div className="flex h-6 items-center justify-center">
+                <div className="flex items-center gap-1">
                   {tile.renderIcon(isSelected)}
-                </div>
-
-                <div className="mt-1 w-full leading-[1.15]">
                   <span
-                    className={`block truncate text-[10px] font-bold sm:text-xs ${
-                      isSelected ? 'text-[#1E3A8A]' : 'text-slate-800'
+                    className={`rounded-full px-1.5 py-0.5 text-[9px] font-extrabold tabular-nums ${
+                      isSelected
+                        ? 'bg-[#F59E0B] text-[#1E3A8A]'
+                        : 'bg-blue-50 text-[#1E3A8A]'
                     }`}
                   >
-                    {tile.line1}
+                    {tile.pillText}
                   </span>
-                  {tile.line2 ? (
-                    <span
-                      className={`block truncate text-[10px] font-bold sm:text-xs ${
-                        isSelected ? 'text-[#1E3A8A]' : 'text-slate-800'
-                      }`}
-                    >
-                      {tile.line2}
-                    </span>
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="block truncate text-[10px] font-bold text-transparent sm:text-xs"
-                    >
-                      .
-                    </span>
-                  )}
                 </div>
 
                 <span
-                  className={`mt-1 inline-block max-w-full truncate rounded-full px-1.5 py-0.5 text-[9px] font-bold tabular-nums sm:px-2 sm:text-[10px] ${
-                    isSelected
-                      ? 'bg-[#1E3A8A] text-white'
-                      : tile.pillTone === 'amber'
-                      ? 'bg-amber-100 text-amber-900'
-                      : 'bg-slate-100 text-slate-600'
+                  className={`mt-1.5 block w-full truncate text-[9.5px] font-bold sm:text-[11px] ${
+                    isSelected ? 'text-white' : 'text-slate-700'
                   }`}
                 >
-                  {tile.pillText}
+                  {tile.label}
                 </span>
               </button>
             );
