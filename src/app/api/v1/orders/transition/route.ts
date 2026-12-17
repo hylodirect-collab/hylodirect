@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
-import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
+import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/lib/api/auth';
 
 type TransitionAction =
   | 'ACCEPT'
@@ -55,9 +55,11 @@ export async function POST(req: NextRequest) {
       }
 
       const order = orderSnap.data()!;
+      const actorRoles = getIdentityRoles(decoded);
       const isVendorOwner =
-        decoded.uid === order.storeOwnerUid || decoded.role === 'admin';
-      const isCustomerOwner = decoded.uid === order.customerUid;
+        (actorRoles.includes('vendor') && decoded.uid === order.storeOwnerUid) ||
+        actorRoles.includes('admin');
+      const isCustomerOwner = actorRoles.includes('customer') && decoded.uid === order.customerUid;
 
       if (!isVendorOwner && !isCustomerOwner) {
         throw new Error('FORBIDDEN');

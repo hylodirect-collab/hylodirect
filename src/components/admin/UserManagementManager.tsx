@@ -16,6 +16,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { deleteAdminData, listAdminData, updateAdminData } from '@/lib/api/admin-client';
+import { normalizeUserRoles, pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
 
 type UserRole = 'customer' | 'vendor' | 'runner' | 'admin';
 type PageSize = 10 | 20 | 30;
@@ -26,6 +27,8 @@ interface ManagedUser {
   email?: string;
   phone?: string;
   role?: UserRole;
+  roles?: UserRole[];
+  adminRole?: string;
   cityId?: string;
   isFlagged?: boolean;
   flagReason?: string;
@@ -57,14 +60,14 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'all' | 'customer' | 'vendor' | 'flagged'>('all');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'customer' | 'vendor' | 'admin' | 'flagged'>('all');
   const [pageSize, setPageSize] = useState<PageSize>(10);
   const [currentPage, setCurrentPage] = useState(1);
 
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
-  const [editRole, setEditRole] = useState<UserRole>('customer');
+  const [editRoles, setEditRoles] = useState<UserRole[]>(['customer']);
   const [flaggingUserId, setFlaggingUserId] = useState<string | null>(null);
   const [flagReasonInput, setFlagReasonInput] = useState('');
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
@@ -80,7 +83,9 @@ export function UserManagementManager({ onDataChanged }: Props) {
       setUsers(userList);
 
       const storesCount = stores.length;
-      const vendorUsers = userList.filter((u) => u.role === 'vendor').length;
+      const vendorUsers = userList.filter((u) =>
+        normalizeUserRoles({ role: u.role, roles: u.roles, adminRole: u.adminRole }).includes('vendor')
+      ).length;
       setStoreOwnersCount(Math.max(vendorUsers, storesCount));
       setError(null);
     } catch (loadError) {
@@ -94,8 +99,15 @@ export function UserManagementManager({ onDataChanged }: Props) {
     void Promise.resolve().then(loadData);
   }, []);
 
+  const getUserRoles = (u: ManagedUser) =>
+    normalizeUserRoles({ role: u.role, roles: u.roles, adminRole: u.adminRole });
+
   const liveCustomersCount = useMemo(
-    () => users.filter((u) => (u.role || 'customer') === 'customer').length,
+    () => users.filter((u) => getUserRoles(u).includes('customer')).length,
+    [users]
+  );
+  const adminUsersCount = useMemo(
+    () => users.filter((u) => getUserRoles(u).includes('admin')).length,
     [users]
   );
   const flaggedCount = useMemo(() => users.filter((u) => Boolean(u.isFlagged)).length, [users]);
@@ -103,9 +115,11 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return users.filter((u) => {
+      const roles = getUserRoles(u);
       if (roleFilter === 'flagged' && !u.isFlagged) return false;
-      if (roleFilter === 'customer' && (u.role || 'customer') !== 'customer') return false;
-      if (roleFilter === 'vendor' && u.role !== 'vendor') return false;
+      if (roleFilter === 'customer' && !roles.includes('customer')) return false;
+      if (roleFilter === 'vendor' && !roles.includes('vendor')) return false;
+      if (roleFilter === 'admin' && !roles.includes('admin')) return false;
       if (!q) return true;
       return (
         (u.name || '').toLowerCase().includes(q) ||
@@ -140,20 +154,31 @@ export function UserManagementManager({ onDataChanged }: Props) {
     setEditingUserId(u.id);
     setEditName(u.name || '');
     setEditPhone(u.phone || '');
-    setEditRole((u.role as UserRole) || 'customer');
+    setEditRoles(getUserRoles(u));
+  };
+
+  const toggleEditRole = (role: UserRole) => {
+    setEditRoles((prev) => {
+      if (prev.includes(role)) {
+        return prev.length > 1 ? prev.filter((r) => r !== role) : prev;
+      }
+      return sortRoles([...prev, role]);
+    });
   };
 
   const saveUserEdit = async (userId: string) => {
+    if (editRoles.length === 0) return;
     setBusyUserId(userId);
     try {
       await updateAdminData('users', userId, {
         name: editName.trim(),
         phone: editPhone.trim(),
-        role: editRole,
+        role: pickPrimaryRole(editRoles),
+        roles: sortRoles(editRoles),
         updatedAt: new Date().toISOString(),
       });
       setEditingUserId(null);
-      setToast('User profile updated.');
+      setToast('User permissions & profile updated (active sessions revoked).');
       await loadData();
       onDataChanged?.();
     } catch (saveError) {
@@ -314,7 +339,18 @@ export function UserManagementManager({ onDataChanged }: Props) {
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
-              SOs ({users.filter((u) => u.role === 'vendor').length})
+              SOs ({users.filter((u) => getUserRoles(u).includes('vendor')).length})
+            </button>
+            <button
+              type="button"
+              onClick={() => updateRoleFilter('admin')}
+              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                roleFilter === 'admin'
+                  ? 'bg-[#1E3A8A] text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              Admins ({adminUsersCount})
             </button>
             <button
               type="button"
@@ -367,14 +403,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
               const isFlagging = flaggingUserId === u.id;
               const isDeleting = deletingUserId === u.id;
               const isBusy = busyUserId === u.id;
-              const roleLabel =
-                u.role === 'vendor'
-                  ? 'Store Owner (SO)'
-                  : u.role === 'admin'
-                  ? 'Admin'
-                  : u.role === 'runner'
-                  ? 'Runner'
-                  : 'Customer';
+              const userRoles = getUserRoles(u);
 
               return (
                 <div
@@ -385,7 +414,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                 >
                   {isEditing ? (
                     <div className="space-y-2.5">
-                      <div className="grid gap-2 sm:grid-cols-3">
+                      <div className="grid gap-2 sm:grid-cols-2">
                         <input
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
@@ -398,16 +427,30 @@ export function UserManagementManager({ onDataChanged }: Props) {
                           placeholder="Phone number"
                           className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
                         />
-                        <select
-                          value={editRole}
-                          onChange={(e) => setEditRole(e.target.value as UserRole)}
-                          className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold"
-                        >
-                          <option value="customer">Customer</option>
-                          <option value="vendor">Store Owner (SO)</option>
-                          <option value="runner">Runner</option>
-                          <option value="admin">Admin</option>
-                        </select>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                        <span className="text-[11px] font-bold text-slate-600">Assigned roles:</span>
+                        {(
+                          [
+                            ['customer', 'Customer'],
+                            ['vendor', 'Store Owner'],
+                            ['admin', 'Admin'],
+                            ['runner', 'Runner'],
+                          ] as Array<[UserRole, string]>
+                        ).map(([roleKey, roleTitle]) => (
+                          <label
+                            key={roleKey}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={editRoles.includes(roleKey)}
+                              onChange={() => toggleEditRole(roleKey)}
+                              className="h-3.5 w-3.5 accent-[#1E3A8A]"
+                            />
+                            <span>{roleTitle}</span>
+                          </label>
+                        ))}
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -437,15 +480,28 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             <p className="truncate text-sm font-bold text-slate-900">
                               {u.name || u.email || u.phone || u.id}
                             </p>
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                u.role === 'vendor'
-                                  ? 'bg-amber-100 text-amber-900'
-                                  : 'bg-blue-50 text-[#1E3A8A]'
-                              }`}
-                            >
-                              {roleLabel}
-                            </span>
+                            {userRoles.map((r) => (
+                              <span
+                                key={r}
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                  r === 'admin'
+                                    ? 'bg-[#1E3A8A] text-[#F59E0B]'
+                                    : r === 'vendor'
+                                      ? 'bg-amber-100 text-amber-900'
+                                      : r === 'runner'
+                                        ? 'bg-emerald-100 text-emerald-800'
+                                        : 'bg-blue-50 text-[#1E3A8A]'
+                                }`}
+                              >
+                                {r === 'vendor'
+                                  ? 'Store Owner (SO)'
+                                  : r === 'admin'
+                                    ? 'Admin'
+                                    : r === 'runner'
+                                      ? 'Runner'
+                                      : 'Customer'}
+                              </span>
+                            ))}
                             {u.isFlagged ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200">
                                 <ShieldAlert className="h-3 w-3" />

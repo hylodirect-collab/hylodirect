@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
+import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/lib/api/auth';
+import { pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
 import { getClientIp } from '@/lib/api/rate-limit';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { recordVerificationAudit } from '@/lib/verification/audit';
@@ -420,16 +421,25 @@ export async function POST(req: NextRequest) {
       };
     }
 
+    const identityRoles = getIdentityRoles(identity);
+    const storedRoles = Array.isArray(userData.roles)
+      ? userData.roles.filter((r): r is UserRole => typeof r === 'string')
+      : [];
+    const currentPrimaryRole = typeof userData.role === 'string' ? userData.role : 'customer';
     const isExistingAdmin =
-      identity.role === 'admin' ||
-      userData.role === 'admin' ||
+      identityRoles.includes('admin') ||
+      storedRoles.includes('admin') ||
+      currentPrimaryRole === 'admin' ||
       (typeof userData.adminRole === 'string' && userData.adminRole.trim().length > 0);
-    const currentRole = typeof userData.role === 'string' ? userData.role : 'customer';
-    const finalRole: UserRole = isExistingAdmin
-      ? 'admin'
-      : currentRole === 'runner'
-        ? 'runner'
-        : 'vendor';
+    const combinedRoles = sortRoles([
+      ...identityRoles,
+      ...storedRoles,
+      ...(currentPrimaryRole === 'customer' || currentPrimaryRole === 'runner' || currentPrimaryRole === 'admin'
+        ? [currentPrimaryRole as UserRole]
+        : []),
+      'vendor',
+    ]);
+    const finalRole: UserRole = pickPrimaryRole(combinedRoles);
     const finalApprovalStatus = isExistingAdmin
       ? 'APPROVED'
       : 'PENDING_APPROVAL';
@@ -535,6 +545,7 @@ export async function POST(req: NextRequest) {
         {
           uid: identity.uid,
           role: finalRole,
+          roles: combinedRoles,
           approvalStatus: finalApprovalStatus,
           phone: verifiedPhone,
           phoneVerified: true,
@@ -552,13 +563,16 @@ export async function POST(req: NextRequest) {
     await adminAuth.setCustomUserClaims(identity.uid, {
       ...fbUser.customClaims,
       role: finalRole,
+      roles: combinedRoles,
       approvalStatus: finalApprovalStatus,
     });
 
-    const needsSessionClaimRefresh = identity.role !== finalRole;
+    const needsSessionClaimRefresh =
+      !identityRoles.includes('vendor') || identity.role !== finalRole;
     const customToken = needsSessionClaimRefresh
       ? await adminAuth.createCustomToken(identity.uid, {
           role: finalRole,
+          roles: combinedRoles,
           approvalStatus: finalApprovalStatus,
         })
       : null;

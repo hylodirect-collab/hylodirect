@@ -14,7 +14,6 @@ import {
   Flame,
   Heart,
   Info,
-  LayoutDashboard,
   LogOut,
   MapPin,
   ReceiptText,
@@ -48,6 +47,7 @@ import type { PublicOfferCard } from '@/types/promotional-offers';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitcher';
 import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import {
@@ -99,7 +99,14 @@ export default function CustomerMarketHomePage() {
   const { user, ready: authReady, logout } = useAuthSession();
   const { totalCount: cartCount, subtotal: cartSubtotal } = useCart();
   const { itemIds: wishlistIds } = useWishlist();
-  const userRole = user?.role || 'customer';
+  const userExperiences = user
+    ? user.experiences ??
+      {
+        customer: Array.isArray(user.roles) ? user.roles.includes('customer') : user.role !== 'admin',
+        storeOwner: Array.isArray(user.roles) ? user.roles.includes('vendor') : user.role === 'vendor',
+        admin: Array.isArray(user.roles) ? user.roles.includes('admin') : user.role === 'admin',
+      }
+    : { customer: false, storeOwner: false, admin: false };
 
   const [cities, setCities] = useState<CityConfig[]>([]);
   const [selectedCityId, setSelectedCityId] = useState('shiggaon');
@@ -509,14 +516,11 @@ export default function CustomerMarketHomePage() {
                   >
                     {isKn ? 'ಖಾತೆ' : 'Account'}
                   </Link>
-                  {(userRole === 'vendor' || userRole === 'admin') && (
-                    <Link
-                      href={userRole === 'admin' ? `/${locale}/admin` : `/${locale}/vendor/dashboard`}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#1E3A8A] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#14295F]"
-                    >
-                      <LayoutDashboard className="h-3.5 w-3.5" />
-                      {userRole === 'admin' ? 'Admin' : isKn ? 'ಅಂಗಡಿ' : 'Store'}
-                    </Link>
+                  {(userExperiences.admin || userExperiences.storeOwner) && (
+                    <RoleExperienceSwitcher
+                      currentExperience="customer"
+                      locale={locale}
+                    />
                   )}
                   <button
                     type="button"
@@ -1056,7 +1060,7 @@ export default function CustomerMarketHomePage() {
         locale={locale}
         activeTab={queryText.trim() ? 'search' : 'home'}
         user={user}
-        userRole={userRole}
+        userRole={user?.role || 'customer'}
         onSearchTap={handleFocusSearch}
       />
     </div>

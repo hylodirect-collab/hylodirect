@@ -1,6 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { DecodedIdToken } from 'firebase-admin/auth';
-import { ApiAuthenticationError, CSRF_COOKIE_NAME, getCsrfCookieOptions, getSessionCookieOptions, issueApiSession, requireApiIdentity, requireDoubleSubmitCsrf, requireSameOrigin, revokeApiSession, SESSION_COOKIE_NAME } from '@/lib/api/auth';
+import {
+  ApiAuthenticationError,
+  CSRF_COOKIE_NAME,
+  getCsrfCookieOptions,
+  getIdentityExperiences,
+  getIdentityRoles,
+  getSessionCookieOptions,
+  issueApiSession,
+  requireApiIdentity,
+  requireDoubleSubmitCsrf,
+  requireSameOrigin,
+  revokeApiSession,
+  SESSION_COOKIE_NAME,
+} from '@/lib/api/auth';
+import { normalizeUserRoles, pickPrimaryRole, rolesEqual } from '@/lib/auth/rbac';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 
 export const runtime = 'nodejs';
@@ -23,22 +37,46 @@ function authErrorResponse(error: unknown) {
 export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
-    const profileSnapshot = await adminDb.collection('users').doc(identity.uid).get();
+    const [profileSnapshot, storeSnapshot] = await Promise.all([
+      adminDb.collection('users').doc(identity.uid).get(),
+      adminDb.collection('stores').doc(identity.uid).get(),
+    ]);
     const profile = profileSnapshot.data() || {};
+    const tokenRoles = getIdentityRoles(identity);
+    const dbRoles = normalizeUserRoles({
+      role: profile.role,
+      roles: profile.roles,
+      adminRole: profile.adminRole,
+      hasStore: storeSnapshot.exists,
+    });
 
-    if (profile.role === 'admin' && identity.role !== 'admin') {
+    if (profileSnapshot.exists && !rolesEqual(tokenRoles, dbRoles)) {
       const fbUser = await adminAuth.getUser(identity.uid);
+      const primaryRole = pickPrimaryRole(dbRoles);
+      const nextApprovalStatus = dbRoles.includes('admin')
+        ? 'APPROVED'
+        : typeof profile.approvalStatus === 'string'
+          ? profile.approvalStatus
+          : 'APPROVED';
       await adminAuth.setCustomUserClaims(identity.uid, {
         ...fbUser.customClaims,
-        role: 'admin',
-        approvalStatus: 'APPROVED',
+        role: primaryRole,
+        roles: dbRoles,
+        approvalStatus: nextApprovalStatus,
       });
+      const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+      if (sessionCookie) {
+        await revokeApiSession(sessionCookie);
+      }
       throw new ApiAuthenticationError(
-        'Your admin permissions were updated. Please sign in again to refresh your session.',
+        'Your permissions were updated. Please sign in again to continue.',
         401,
         'SESSION_CLAIMS_OUTDATED'
       );
     }
+
+    const roles = tokenRoles;
+    const experiences = getIdentityExperiences(identity);
 
     return NextResponse.json(
       {
@@ -50,7 +88,10 @@ export async function GET(req: NextRequest) {
           phone: typeof profile.phone === 'string' ? profile.phone : null,
           phoneVerified: Boolean(profile.phoneVerified),
           photoURL: typeof profile.photoURL === 'string' ? profile.photoURL : identity.picture || null,
-          role: typeof identity.role === 'string' ? identity.role : 'customer',
+          role: pickPrimaryRole(roles),
+          roles,
+          experiences,
+          hasStore: storeSnapshot.exists,
           adminRole: typeof profile.adminRole === 'string' ? profile.adminRole : null,
           approvalStatus: typeof profile.approvalStatus === 'string' ? profile.approvalStatus : null,
         },
@@ -79,8 +120,13 @@ export async function POST(req: NextRequest) {
     }
 
     const { sessionCookie, csrfToken } = await issueApiSession(idToken, identity);
-    const profileSnapshot = await adminDb.collection('users').doc(identity.uid).get();
+    const [profileSnapshot, storeSnapshot] = await Promise.all([
+      adminDb.collection('users').doc(identity.uid).get(),
+      adminDb.collection('stores').doc(identity.uid).get(),
+    ]);
     const profile = profileSnapshot.data() || {};
+    const roles = getIdentityRoles(identity);
+    const experiences = getIdentityExperiences(identity);
     const response = NextResponse.json(
       {
         csrfToken,
@@ -92,7 +138,10 @@ export async function POST(req: NextRequest) {
           phone: typeof profile.phone === 'string' ? profile.phone : null,
           phoneVerified: Boolean(profile.phoneVerified),
           photoURL: typeof profile.photoURL === 'string' ? profile.photoURL : identity.picture || null,
-          role: typeof identity.role === 'string' ? identity.role : 'customer',
+          role: pickPrimaryRole(roles),
+          roles,
+          experiences,
+          hasStore: storeSnapshot.exists,
           adminRole: typeof profile.adminRole === 'string' ? profile.adminRole : null,
           approvalStatus: typeof profile.approvalStatus === 'string' ? profile.approvalStatus : null,
         },

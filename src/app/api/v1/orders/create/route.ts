@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 import { adminDb } from '@/lib/firebase/admin';
-import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
+import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
 import { validateCouponEligibility } from '@/lib/offers/coupon-engine';
 import { FulfillmentMode, OrderLineItem, OrderRecord } from '@/types/order';
 
@@ -29,6 +29,7 @@ function getTodayIST(): string {
 export async function POST(req: NextRequest) {
   try {
     const decoded = await requireApiIdentity(req);
+    requireCustomerRole(decoded);
     const idempotencyKey = req.headers.get('idempotency-key') || '';
     if (!/^[\w.-]{16,128}$/.test(idempotencyKey)) {
       return NextResponse.json({ error: 'A valid order request key is required.' }, { status: 400 });

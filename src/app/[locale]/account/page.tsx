@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   Bell,
@@ -20,8 +20,10 @@ import {
   ReceiptText,
   Scale,
   Settings,
+  ShieldAlert,
   ShieldCheck,
   ShoppingBag,
+  Store,
   User as UserIcon,
 } from 'lucide-react';
 import { SectionHeading } from '@/components/common/BrandUI';
@@ -30,6 +32,7 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
 import { apiFetch } from '@/lib/api/client';
+import { normalizeUserRoles, resolveExperienceAccess } from '@/lib/auth/rbac';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
 
 type Tile = {
@@ -40,15 +43,27 @@ type Tile = {
   tone: 'blue' | 'amber' | 'rose' | 'emerald' | 'slate';
 };
 
-export default function CustomerAccountPage() {
+function CustomerAccountContent() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const deniedWorkspace = searchParams.get('denied');
   const { user, ready: authReady, logout } = useAuthSession();
   const [addressCount, setAddressCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const dismissLogoutConfirm = useBackDismiss(logoutConfirmOpen, () => setLogoutConfirmOpen(false));
+
+  const roles = user
+    ? normalizeUserRoles({
+        role: user.role,
+        roles: user.roles,
+        adminRole: user.adminRole,
+        hasStore: user.hasStore,
+      })
+    : [];
+  const experiences = user?.experiences ?? resolveExperienceAccess(roles);
 
   useEffect(() => {
     if (!authReady) return;
@@ -56,6 +71,8 @@ export default function CustomerAccountPage() {
       router.replace(`/${locale}/login?next=${encodeURIComponent(`/${locale}/account`)}`);
       return;
     }
+    if (!experiences.customer) return;
+
     let active = true;
     void apiFetch('/api/v1/customer/addresses')
       .then((res) => (res.ok ? res.json() : null))
@@ -68,53 +85,82 @@ export default function CustomerAccountPage() {
     return () => {
       active = false;
     };
-  }, [authReady, locale, router, user]);
+  }, [authReady, experiences.customer, locale, router, user]);
 
-  const adminTiles: Tile[] =
-    user?.role === 'admin'
+  const experienceTiles: Tile[] = [
+    ...(experiences.customer
+      ? [
+          {
+            href: `/${locale}`,
+            label: isKn ? 'ಗ್ರಾಹಕ ಮಾರುಕಟ್ಟೆ (ಶಾಪಿಂಗ್)' : 'Customer Storefront',
+            description: isKn
+              ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು, ಡೀಲ್‌ಗಳು ಮತ್ತು ಉತ್ಪನ್ನಗಳನ್ನು ಖರೀದಿಸಿ'
+              : 'Browse local stores, deals & shop without re-login',
+            icon: ShoppingBag,
+            tone: 'amber' as const,
+          },
+        ]
+      : []),
+    ...(experiences.storeOwner
+      ? [
+          {
+            href: `/${locale}/vendor/dashboard`,
+            label: isKn ? 'ಅಂಗಡಿ ಮಾಲೀಕರ ಕನ್ಸೋಲ್' : 'Store Owner Console',
+            description: isKn
+              ? 'ನಿಮ್ಮ ಅಂಗಡಿ, ಸ್ಟಾಕ್, ಆರ್ಡರ್ ಮತ್ತು ಪಾವತಿಗಳನ್ನು ನಿರ್ವಹಿಸಿ'
+              : 'Manage your store, inventory, orders & fulfillment',
+            icon: Store,
+            tone: 'emerald' as const,
+          },
+        ]
+      : []),
+    ...(experiences.admin
       ? [
           {
             href: `/${locale}/admin`,
-            label: isKn ? 'ಅಡ್ಮಿನ್ ಕನ್ಸೋಲ್' : 'Admin Console',
+            label: isKn ? 'ಅಡ್ಮಿನ್ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್' : 'Admin Dashboard',
             description: isKn
               ? 'ನಗರಗಳು, ಅಂಗಡಿಗಳು, ಬಳಕೆದಾರರು, ಆಫರ್‌ಗಳು ಮತ್ತು ವಿಮರ್ಶೆಗಳನ್ನು ನಿರ್ವಹಿಸಿ'
               : 'Manage towns, store approvals, users, catalog & offers',
             icon: LayoutDashboard,
-            tone: 'blue',
+            tone: 'blue' as const,
           },
         ]
-      : [];
-
-  const shoppingTiles: Tile[] = [
-    {
-      href: `/${locale}/orders`,
-      label: isKn ? 'ನನ್ನ ಆರ್ಡರ್‌ಗಳು' : 'My Orders',
-      description: isKn ? 'ಪ್ರಸ್ತುತ ಮತ್ತು ಹಿಂದಿನ ಆರ್ಡರ್‌ಗಳನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ' : 'Track current and previous orders',
-      icon: ReceiptText,
-      tone: 'emerald',
-    },
-    {
-      href: `/${locale}/checkout`,
-      label: isKn ? 'ನನ್ನ ಬುಟ್ಟಿ' : 'My Cart',
-      description: isKn ? 'ಉತ್ಪನ್ನಗಳು ಮತ್ತು ಮೊತ್ತವನ್ನು ಪರಿಶೀಲಿಸಿ' : 'Review products and totals',
-      icon: ShoppingBag,
-      tone: 'amber',
-    },
-    {
-      href: `/${locale}/wishlist`,
-      label: isKn ? 'ನನ್ನ ಇಚ್ಛಾಪಟ್ಟಿ' : 'My Wishlist',
-      description: isKn ? 'ಉಳಿಸಿದ ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ' : 'View saved products',
-      icon: Heart,
-      tone: 'rose',
-    },
-    {
-      href: `/${locale}/account/recently-viewed`,
-      label: isKn ? 'ಇತ್ತೀಚೆಗೆ ನೋಡಿದ್ದೆ' : 'Recently Viewed',
-      description: isKn ? 'ಇತ್ತೀಚೆಗಿನ ಉತ್ಪನ್ನಗಳ ಪಟ್ಟಿಗೆ ಹಿಂತಿರುಗಿ' : 'Return to recently viewed products',
-      icon: Clock3,
-      tone: 'blue',
-    },
+      : []),
   ];
+
+  const shoppingTiles: Tile[] = experiences.customer
+    ? [
+        {
+          href: `/${locale}/orders`,
+          label: isKn ? 'ನನ್ನ ಆರ್ಡರ್‌ಗಳು' : 'My Orders',
+          description: isKn ? 'ಪ್ರಸ್ತುತ ಮತ್ತು ಹಿಂದಿನ ಆರ್ಡರ್‌ಗಳನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ' : 'Track current and previous orders',
+          icon: ReceiptText,
+          tone: 'emerald',
+        },
+        {
+          href: `/${locale}/checkout`,
+          label: isKn ? 'ನನ್ನ ಬುಟ್ಟಿ' : 'My Cart',
+          description: isKn ? 'ಉತ್ಪನ್ನಗಳು ಮತ್ತು ಮೊತ್ತವನ್ನು ಪರಿಶೀಲಿಸಿ' : 'Review products and totals',
+          icon: ShoppingBag,
+          tone: 'amber',
+        },
+        {
+          href: `/${locale}/wishlist`,
+          label: isKn ? 'ನನ್ನ ಇಚ್ಛಾಪಟ್ಟಿ' : 'My Wishlist',
+          description: isKn ? 'ಉಳಿಸಿದ ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ' : 'View saved products',
+          icon: Heart,
+          tone: 'rose',
+        },
+        {
+          href: `/${locale}/account/recently-viewed`,
+          label: isKn ? 'ಇತ್ತೀಚೆಗೆ ನೋಡಿದ್ದೆ' : 'Recently Viewed',
+          description: isKn ? 'ಇತ್ತೀಚೆಗಿನ ಉತ್ಪನ್ನಗಳ ಪಟ್ಟಿಗೆ ಹಿಂತಿರುಗಿ' : 'Return to recently viewed products',
+          icon: Clock3,
+          tone: 'blue',
+        },
+      ]
+    : [];
 
   const managementTiles: Tile[] = [
     {
@@ -124,20 +170,24 @@ export default function CustomerAccountPage() {
       icon: UserIcon,
       tone: 'blue',
     },
-    {
-      href: `/${locale}/account/addresses`,
-      label: isKn ? 'ನನ್ನ ವಿಳಾಸಗಳು' : 'My Addresses',
-      description:
-        addressCount !== null
-          ? isKn
-            ? `${addressCount} ಉಳಿಸಿದ ವಿಳಾಸಗಳು • ನಿರ್ವಹಿಸಿ`
-            : `${addressCount} saved address${addressCount === 1 ? '' : 'es'} • Manage`
-          : isKn
-            ? 'ಡೆಲಿವರಿ ವಿಳಾಸಗಳನ್ನು ನಿರ್ವಹಿಸಿ'
-            : 'Manage delivery addresses',
-      icon: MapPin,
-      tone: 'emerald',
-    },
+    ...(experiences.customer
+      ? [
+          {
+            href: `/${locale}/account/addresses`,
+            label: isKn ? 'ನನ್ನ ವಿಳಾಸಗಳು' : 'My Addresses',
+            description:
+              addressCount !== null
+                ? isKn
+                  ? `${addressCount} ಉಳಿಸಿದ ವಿಳಾಸಗಳು • ನಿರ್ವಹಿಸಿ`
+                  : `${addressCount} saved address${addressCount === 1 ? '' : 'es'} • Manage`
+                : isKn
+                  ? 'ಡೆಲಿವರಿ ವಿಳಾಸಗಳನ್ನು ನಿರ್ವಹಿಸಿ'
+                  : 'Manage delivery addresses',
+            icon: MapPin,
+            tone: 'emerald' as const,
+          },
+        ]
+      : []),
     {
       href: `/${locale}/account/notifications`,
       label: isKn ? 'ಅಧಿಸೂಚನೆಗಳು' : 'Notifications',
@@ -229,17 +279,35 @@ export default function CustomerAccountPage() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5">
           <Link
-            href={`/${locale}`}
+            href={experiences.customer ? `/${locale}` : experiences.admin ? `/${locale}/admin` : `/${locale}/vendor/dashboard`}
             className="inline-flex items-center gap-2 text-sm font-bold text-[#1E3A8A]"
           >
             <ArrowLeft className="h-4 w-4" />
-            {isKn ? 'ಮುಖಪುಟ' : 'Back to market'}
+            {experiences.customer
+              ? isKn ? 'ಮುಖಪುಟ' : 'Back to market'
+              : experiences.admin
+                ? isKn ? 'ಅಡ್ಮಿನ್ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್' : 'Back to Admin'
+                : isKn ? 'ಅಂಗಡಿ ಕನ್ಸೋಲ್' : 'Back to Store Console'}
           </Link>
           <LanguageSwitcher />
         </div>
       </header>
 
       <main className="mx-auto max-w-5xl space-y-7 px-4 py-6 sm:px-6">
+        {deniedWorkspace && (
+          <div
+            role="alert"
+            className="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-semibold text-rose-800"
+          >
+            <ShieldAlert className="h-4 w-4 shrink-0 text-rose-600" />
+            <span>
+              {isKn
+                ? 'ಆ ಕಾರ್ಯಕ್ಷೇತ್ರವನ್ನು ತೆರೆಯಲು ನಿಮಗೆ ಅನುಮತಿ ಇಲ್ಲ.'
+                : 'You do not have permission to open that workspace.'}
+            </span>
+          </div>
+        )}
+
         <section
           id="profile"
           className="scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
@@ -252,19 +320,29 @@ export default function CustomerAccountPage() {
                 className="h-14 w-14 rounded-2xl"
               />
               <div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <p className="text-xs font-bold text-[#F59E0B]">
                     {isKn ? 'ನಿಮ್ಮ ಖಾತೆ' : 'Your account'}
                   </p>
-                  {user?.role === 'admin' && (
+                  {experiences.admin && (
                     <span className="rounded-full bg-[#1E3A8A] px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
                       {isKn ? 'ಅಡ್ಮಿನ್' : 'Admin'}
+                    </span>
+                  )}
+                  {experiences.storeOwner && (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                      {isKn ? 'ಅಂಗಡಿ ಮಾಲೀಕ' : 'Store Owner'}
+                    </span>
+                  )}
+                  {experiences.customer && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                      {isKn ? 'ಗ್ರಾಹಕ' : 'Customer'}
                     </span>
                   )}
                 </div>
                 <h1 className="mt-0.5 text-xl font-extrabold text-slate-950">
                   {isKn ? 'ನಮಸ್ಕಾರ' : 'Hello'},{' '}
-                  {user?.displayName || user?.email?.split('@')[0] || 'Shopper'}
+                  {user?.displayName || user?.email?.split('@')[0] || 'User'}
                 </h1>
               </div>
             </div>
@@ -291,23 +369,25 @@ export default function CustomerAccountPage() {
           </p>
         )}
 
-        {adminTiles.length > 0 && (
+        {experienceTiles.length > 0 && (
           <section className="space-y-3">
             <SectionHeading
-              title={isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಆಡಳಿತ' : 'Administration'}
-              eyebrow={isKn ? 'ಅಡ್ಮಿನ್ ಪ್ರವೇಶ' : 'Admin access'}
+              title={isKn ? 'ನಿಮ್ಮ ಅನುಭವಗಳು ಮತ್ತು ಪಾತ್ರಗಳು' : 'Your Hylodirect Experiences'}
+              eyebrow={isKn ? 'ಅನುಮತಿಸಲಾದ ಪೋರ್ಟಲ್‌ಗಳು' : 'Authorized workspaces'}
             />
-            {renderTiles(adminTiles)}
+            {renderTiles(experienceTiles)}
           </section>
         )}
 
-        <section className="space-y-3">
-          <SectionHeading
-            title={isKn ? 'ಷಾಪಿಂಗ್ ಮತ್ತು ಆರ್ಡರ್‌ಗಳು' : 'Shopping & Orders'}
-            eyebrow={isKn ? 'ಯಶಸ್ವಿ ಖರೀದಿ' : 'Your activity'}
-          />
-          {renderTiles(shoppingTiles)}
-        </section>
+        {shoppingTiles.length > 0 && (
+          <section className="space-y-3">
+            <SectionHeading
+              title={isKn ? 'ಷಾಪಿಂಗ್ ಮತ್ತು ಆರ್ಡರ್‌ಗಳು' : 'Shopping & Orders'}
+              eyebrow={isKn ? 'ಯಶಸ್ವಿ ಖರೀದಿ' : 'Your activity'}
+            />
+            {renderTiles(shoppingTiles)}
+          </section>
+        )}
 
         <section className="space-y-3">
           <SectionHeading
@@ -335,51 +415,57 @@ export default function CustomerAccountPage() {
         </button>
       </main>
 
-      <CustomerBottomDock
-        locale={locale}
-        activeTab="account"
-        user={user}
-        userRole={user?.role || 'customer'}
-      />
+      {experiences.customer && (
+        <CustomerBottomDock
+          locale={locale}
+          activeTab="account"
+          user={user}
+          userRole={user?.role || 'customer'}
+        />
+      )}
 
       {logoutConfirmOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 p-3 backdrop-blur-xs sm:items-center"
+          aria-labelledby="customer-logout-title"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-3 backdrop-blur-xs sm:items-center"
           onClick={dismissLogoutConfirm}
         >
           <div
             className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-5 shadow-xl"
-            onClick={(event) => event.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-base font-extrabold text-slate-900">
-              {isKn ? 'ಸೈನ್ ಔಟ್ ಮಾಡುವಿರಾ?' : 'Sign out?'}
+            <h2 id="customer-logout-title" className="text-base font-extrabold text-slate-900">
+              {isKn ? 'ಸೈನ್ ಔಟ್ ಮಾಡುವಿರಾ?' : 'Sign out of HyloDirect?'}
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              {isKn ? 'ನಿಮ್ಮ ಸುರಕ್ಷಿತ ಖಾತೆ ಸೆಷನ್ ಮುಗಿಯುತ್ತದೆ.' : 'Your secure account session will end.'}
+            <p className="mt-1 text-xs text-slate-500">
+              {isKn
+                ? 'ನಿಮ್ಮ ಸೈನ್-ಇನ್ ಸೆಷನ್ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ.'
+                : 'Your secure session will end on this device.'}
             </p>
-            <div className="mt-5 grid grid-cols-2 gap-2">
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => setLogoutConfirmOpen(false)}
-                className="min-h-11 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"
+                onClick={dismissLogoutConfirm}
+                className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700"
               >
-                {isKn ? 'ರದ್ದು' : 'Cancel'}
+                {isKn ? 'ರದ್ದುಮಾಡಿ' : 'Cancel'}
               </button>
               <button
                 type="button"
-                onClick={async () => {
-                  try {
-                    await logout();
-                    window.sessionStorage.setItem('hylodirect_logout_notice', '1');
-                    router.replace(`/${locale}`);
-                  } catch {
-                    setError(isKn ? 'ಸೈನ್ ಔಟ್ ವಿಫಲವಾಗಿದೆ.' : 'Sign out failed. Please try again.');
-                    setLogoutConfirmOpen(false);
-                  }
+                onClick={() => {
+                  setLogoutConfirmOpen(false);
+                  void logout()
+                    .then(() => {
+                      window.sessionStorage.setItem('hylodirect_logout_notice', '1');
+                      router.replace(`/${locale}`);
+                    })
+                    .catch((err: unknown) => {
+                      setError(err instanceof Error ? err.message : 'Unable to sign out.');
+                    });
                 }}
-                className="min-h-11 rounded-xl bg-rose-600 text-xs font-bold text-white"
+                className="rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white"
               >
                 {isKn ? 'ಸೈನ್ ಔಟ್' : 'Sign Out'}
               </button>
@@ -388,5 +474,13 @@ export default function CustomerAccountPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function CustomerAccountPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--hd-canvas)]" />}>
+      <CustomerAccountContent />
+    </Suspense>
   );
 }

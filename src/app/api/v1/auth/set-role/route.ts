@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireSameOrigin } from '@/lib/api/auth';
+import { normalizeUserRoles, pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
 import { UserRole } from '@/types/domain';
 
 const ALLOWED_SIGNUP_ROLES: UserRole[] = ['customer', 'vendor'];
@@ -22,45 +23,59 @@ export async function POST(req: NextRequest) {
     };
 
     const userRef = adminDb.collection('users').doc(decoded.uid);
-    const [existingSnap, userRecord] = await Promise.all([
+    const [existingSnap, userRecord, storeSnap] = await Promise.all([
       userRef.get(),
       adminAuth.getUser(decoded.uid),
+      adminDb.collection('stores').doc(decoded.uid).get(),
     ]);
     const existingData = existingSnap.exists ? existingSnap.data()! : {};
+    const hasStore = storeSnap.exists;
 
-    const isExistingAdmin =
-      existingData.role === 'admin' ||
-      userRecord.customClaims?.role === 'admin' ||
-      decoded.role === 'admin' ||
-      (typeof existingData.adminRole === 'string' && existingData.adminRole.trim().length > 0);
+    const preservedRoles = normalizeUserRoles({
+      role: existingData.role,
+      roles: existingData.roles,
+      claimRole: userRecord.customClaims?.role ?? decoded.role,
+      claimRoles: userRecord.customClaims?.roles ?? decoded.roles,
+      adminRole: existingData.adminRole,
+      hasStore,
+    });
 
-    const storedRole = isExistingAdmin ? 'admin' : existingData.role;
-    const canUpgradeCustomerToVendor =
-      !isExistingAdmin &&
-      storedRole === 'customer' &&
-      body.requestedRole === 'vendor' &&
-      body.upgradeToVendor === true;
+    const rolesSet = new Set<UserRole>(existingSnap.exists || userRecord.customClaims?.role ? preservedRoles : []);
 
-    const role: UserRole = isExistingAdmin
-      ? 'admin'
-      : canUpgradeCustomerToVendor
-        ? 'vendor'
-        : typeof storedRole === 'string' &&
-            ['customer', 'vendor', 'runner', 'admin'].includes(storedRole)
-          ? (storedRole as UserRole)
-          : body.requestedRole && ALLOWED_SIGNUP_ROLES.includes(body.requestedRole)
-            ? body.requestedRole
-            : 'customer';
-    const approvalStatus = isExistingAdmin
+    if (rolesSet.size === 0) {
+      const initialRole: UserRole =
+        body.requestedRole && ALLOWED_SIGNUP_ROLES.includes(body.requestedRole)
+          ? body.requestedRole
+          : 'customer';
+      rolesSet.add(initialRole);
+      if (initialRole === 'vendor') {
+        rolesSet.add('customer');
+      }
+    } else {
+      // Explicit Store Owner portal upgrade grants vendor permission alongside existing permissions,
+      // while preserving strict Admin-only isolation if admin explicitly opted out of customer.
+      if (body.requestedRole === 'vendor' && body.upgradeToVendor === true) {
+        rolesSet.add('vendor');
+      }
+    }
+
+    const roles = sortRoles(Array.from(rolesSet));
+    const role = pickPrimaryRole(roles);
+    const isAdmin = roles.includes('admin');
+    const isVendor = roles.includes('vendor');
+
+    const approvalStatus = isAdmin
       ? 'APPROVED'
-      : typeof existingData.approvalStatus === 'string' && !canUpgradeCustomerToVendor
+      : typeof existingData.approvalStatus === 'string' && !(isVendor && !preservedRoles.includes('vendor'))
         ? existingData.approvalStatus
-        : role === 'vendor'
+        : isVendor
           ? 'PENDING_APPROVAL'
           : 'APPROVED';
+
     await adminAuth.setCustomUserClaims(decoded.uid, {
       ...userRecord.customClaims,
       role,
+      roles,
       approvalStatus,
     });
 
@@ -87,23 +102,25 @@ export async function POST(req: NextRequest) {
     const phone = body.profile?.phone?.replace(/\D/g, '').slice(-10);
     const pincode = body.profile?.pincode?.trim();
     const nowIso = new Date().toISOString();
+    const gainedVendor = isVendor && !preservedRoles.includes('vendor');
     const profilePatch: Record<string, unknown> = {
       uid: decoded.uid,
       email: decoded.email ?? existingData.email ?? '',
       emailVerified: Boolean(decoded.email_verified || existingData.emailVerified),
       displayName,
       role,
+      roles,
       approvalStatus,
       authProviders,
       updatedAt: nowIso,
     };
-    if (isExistingAdmin && typeof existingData.adminRole !== 'string') {
+    if (isAdmin && typeof existingData.adminRole !== 'string') {
       profilePatch.adminRole = 'super_admin';
     }
     if (decoded.picture && !existingData.photoURL) {
       profilePatch.photoURL = decoded.picture;
     }
-    if (canUpgradeCustomerToVendor) {
+    if (gainedVendor) {
       profilePatch.upgradedToVendorAt = nowIso;
     }
     if (!existingSnap.exists) {

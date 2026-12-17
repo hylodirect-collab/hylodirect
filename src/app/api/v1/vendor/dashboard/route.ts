@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
+import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
 
 function failure(error: unknown) {
@@ -15,9 +15,7 @@ function failure(error: unknown) {
 
 async function requireVendorOrAdmin(req: NextRequest) {
   const identity = await requireApiIdentity(req);
-  if (identity.role !== 'vendor' && identity.role !== 'admin') {
-    throw new ApiAuthenticationError('Forbidden.', 403, 'FORBIDDEN');
-  }
+  requireStoreOwnerRole(identity);
   return identity;
 }
 

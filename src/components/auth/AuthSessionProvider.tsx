@@ -24,7 +24,7 @@ import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
 import { clientAuth } from '@/lib/firebase/client';
 import { clearAllCartStorage, clearGuestCartStorage, migrateGuestCartToUser } from '@/lib/cart/storage';
 import { getHyloMessage } from '@/lib/messages/catalog';
-import type { UserRole } from '@/types/domain';
+import type { ExperienceAccess, UserRole } from '@/types/domain';
 
 export type SessionUser = {
   uid: string;
@@ -35,6 +35,9 @@ export type SessionUser = {
   phoneVerified?: boolean;
   photoURL?: string | null;
   role: UserRole;
+  roles?: UserRole[];
+  experiences?: ExperienceAccess;
+  hasStore?: boolean;
   adminRole: string | null;
   approvalStatus: string | null;
 };

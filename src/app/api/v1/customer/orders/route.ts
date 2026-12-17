@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
+import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
 
 export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
+    requireCustomerRole(identity);
     const snapshot = await adminDb
       .collection('orders')
       .where('customerUid', '==', identity.uid)

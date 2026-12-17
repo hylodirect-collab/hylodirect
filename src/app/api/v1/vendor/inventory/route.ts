@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
+import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
 import { resolveServerProductImage } from '@/lib/media/product-images.server';
 
@@ -16,9 +16,7 @@ function failure(error: unknown) {
 
 async function getOwnerStore(req: NextRequest) {
   const identity = await requireApiIdentity(req);
-  if (identity.role !== 'vendor' && identity.role !== 'admin') {
-    throw new ApiAuthenticationError('Forbidden.', 403, 'FORBIDDEN');
-  }
+  requireStoreOwnerRole(identity);
   const storeRef = adminDb.collection('stores').doc(identity.uid);
   const storeSnapshot = await storeRef.get();
   if (!storeSnapshot.exists) {

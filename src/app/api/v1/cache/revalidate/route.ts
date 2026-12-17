@@ -1,17 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { adminDb } from '@/lib/firebase/admin';
-import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
+import { ApiAuthenticationError, getIdentityRoles, requireAnyRole, requireApiIdentity } from '@/lib/api/auth';
 
 export async function POST(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
-    if (identity.role !== 'vendor' && identity.role !== 'admin') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    requireAnyRole(identity, ['vendor', 'admin']);
+    const isAdmin = getIdentityRoles(identity).includes('admin');
 
     const { cityId } = (await req.json()) as { cityId?: string };
-    if (identity.role === 'vendor' && cityId) {
+    if (!isAdmin && cityId) {
       const store = await adminDb.collection('stores').doc(identity.uid).get();
       if (!store.exists || store.get('cityId') !== cityId) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });

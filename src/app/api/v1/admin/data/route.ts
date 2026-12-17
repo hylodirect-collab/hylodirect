@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { UserRole } from '@/types/domain';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
+import { normalizeUserRoles, pickPrimaryRole, sanitizeRoleArray, sortRoles } from '@/lib/auth/rbac';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 
 const RESOURCE_FIELDS: Record<string, Set<string>> = {
   cities: new Set(['name', 'pincodes', 'systemDeliveryFee', 'autoCancelMinutes', 'isActive', 'isSeeded', 'seededAt', 'updatedAt']),
   stores: new Set(['isApproved', 'isActive', 'approvedAt', 'updatedAt']),
-  users: new Set(['name', 'phone', 'role', 'isFlagged', 'flagReason', 'updatedAt']),
+  users: new Set(['name', 'phone', 'role', 'roles', 'adminRole', 'isFlagged', 'flagReason', 'updatedAt']),
   master_items: new Set([
     'name', 'nameEn', 'nameKn', 'packSize', 'unit', 'variantGroupId', 'variantLabel',
     'mrp', 'price', 'categoryId', 'imageUrl', 'searchTokens', 'isActive',
@@ -43,6 +44,12 @@ function getAllowedData(resource: string, value: unknown): Record<string, unknow
   }
   if (resource === 'users' && source.role !== undefined && !USER_ROLES.includes(source.role as UserRole)) {
     throw new ApiAuthenticationError('Invalid user role.', 400, 'INVALID_ROLE');
+  }
+  if (resource === 'users' && source.roles !== undefined) {
+    const cleanedRoles = sanitizeRoleArray(source.roles);
+    if (!Array.isArray(source.roles) || cleanedRoles.length === 0 || cleanedRoles.length !== source.roles.length) {
+      throw new ApiAuthenticationError('Provide a valid non-empty list of roles.', 400, 'INVALID_ROLE');
+    }
   }
 
   const data: Record<string, unknown> = {};
@@ -143,21 +150,52 @@ export async function PATCH(req: NextRequest) {
     const existing = await ref.get();
     if (!existing.exists) return NextResponse.json({ error: 'Document not found.' }, { status: 404 });
 
-    if (resource === 'users' && typeof data.role === 'string' && data.role !== existing.get('role')) {
-      if (body.id === admin.uid) {
-        return NextResponse.json({ error: 'You cannot change your own admin role.' }, { status: 409 });
+    if (resource === 'users' && (data.role !== undefined || data.roles !== undefined)) {
+      const prevRoles = normalizeUserRoles({
+        role: existing.get('role'),
+        roles: existing.get('roles'),
+        adminRole: existing.get('adminRole'),
+      });
+      const requestedRoles =
+        data.roles !== undefined
+          ? sortRoles(sanitizeRoleArray(data.roles))
+          : sortRoles([data.role as UserRole]);
+
+      if (body.id === admin.uid && !requestedRoles.includes('admin')) {
+        return NextResponse.json({ error: 'You cannot remove your own admin access.' }, { status: 409 });
       }
+
+      const nextPrimaryRole = pickPrimaryRole(requestedRoles);
+      data.roles = requestedRoles;
+      data.role = nextPrimaryRole;
+      if (requestedRoles.includes('admin') && !existing.get('adminRole') && !data.adminRole) {
+        data.adminRole = 'super_admin';
+      }
+
       const target = await adminAuth.getUser(body.id);
-      const approvalStatus = String(existing.get('approvalStatus') || 'APPROVED');
+      const approvalStatus = requestedRoles.includes('admin')
+        ? 'APPROVED'
+        : String(existing.get('approvalStatus') || (nextPrimaryRole === 'vendor' ? 'PENDING_APPROVAL' : 'APPROVED'));
+
       await adminAuth.setCustomUserClaims(body.id, {
         ...target.customClaims,
-        role: data.role,
+        role: nextPrimaryRole,
+        roles: requestedRoles,
         approvalStatus,
       });
       await adminAuth.revokeRefreshTokens(body.id);
       const sessions = await adminDb.collection('auth_sessions').where('uid', '==', body.id).get();
       const batch = adminDb.batch();
       sessions.docs.forEach((session) => batch.delete(session.ref));
+      batch.set(adminDb.collection('admin_role_audit_logs').doc(), {
+        actorUid: admin.uid,
+        actorEmail: admin.email || '',
+        targetUid: body.id,
+        targetEmail: String(existing.get('email') || ''),
+        previousRoles: prevRoles,
+        nextRoles: requestedRoles,
+        createdAt: new Date().toISOString(),
+      });
       await batch.commit();
     }
 

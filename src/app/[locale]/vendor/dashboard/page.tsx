@@ -27,8 +27,10 @@ import { VendorInventoryManager } from '@/components/vendor/VendorInventoryManag
 import { VendorOrdersQueue } from '@/components/vendor/VendorOrdersQueue';
 import { VendorPlanAndReferralCard } from '@/components/vendor/VendorPlanAndReferralCard';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitcher';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import { HyloAdminSkeleton } from '@/components/common/HyloSkeletons';
+import { normalizeUserRoles } from '@/lib/auth/rbac';
 
 export default function VendorDashboardPage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -108,8 +110,20 @@ export default function VendorDashboardPage() {
 
   useEffect(() => {
     if (!authReady) return;
-    if (!user || (user.role !== 'vendor' && user.role !== 'admin')) {
+    if (!user) {
       router.replace(`/${locale}/vendor?next=${encodeURIComponent(`/${locale}/vendor/dashboard`)}`);
+      return;
+    }
+    const hasStoreOwnerAccess =
+      user.experiences?.storeOwner ??
+      normalizeUserRoles({
+        role: user.role,
+        roles: user.roles,
+        adminRole: user.adminRole,
+        hasStore: user.hasStore,
+      }).includes('vendor');
+    if (!hasStoreOwnerAccess) {
+      router.replace(`/${locale}/account?denied=store_owner`);
       return;
     }
     void Promise.resolve().then(loadVendorData);
@@ -250,7 +264,12 @@ export default function VendorDashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <RoleExperienceSwitcher
+              currentExperience="storeOwner"
+              locale={locale}
+              className="hidden md:flex"
+            />
             {store?.isApproved && (
               <Link href={`/${locale}/store/${store.id}`} className="hidden min-h-9 items-center rounded-full bg-[#1E3A8A]/5 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/10 sm:inline-flex">
                 {isKn ? 'ಅಂಗಡಿ ನೋಡಿ' : 'View storefront'}
@@ -279,6 +298,10 @@ export default function VendorDashboardPage() {
           </div>
         </div>
       </header>
+
+      <div className="border-b border-slate-200 bg-white/80 px-4 py-2 md:hidden">
+        <RoleExperienceSwitcher currentExperience="storeOwner" locale={locale} />
+      </div>
 
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6 sm:py-7">
         <PromotionalOffersCarousel audience="store_owner" placement="store_owner_dashboard_banner" className="mb-4" />

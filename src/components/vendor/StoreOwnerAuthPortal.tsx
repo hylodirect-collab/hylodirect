@@ -181,12 +181,12 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
             String(data.onboarding?.status || '')
           );
 
-        if (user.role === 'admin' && safeNext) {
+        if (user.experiences?.admin && safeNext) {
           router.replace(safeNext);
           return;
         }
 
-        if (completed && user.role === 'vendor') {
+        if (completed && (user.experiences?.storeOwner || user.roles?.includes('vendor'))) {
           router.replace(safeNext || `/${locale}/vendor/dashboard`);
           return;
         }

@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { LogOut, X } from 'lucide-react';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitcher';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { normalizeUserRoles } from '@/lib/auth/rbac';
 import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
 
 type ActiveModal = 'none' | 'logout';
@@ -16,7 +18,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const pathname = usePathname();
   const params = useParams();
-  const locale = (params?.locale as string) || 'en';
+  const locale = ((params?.locale as string) || 'en') as 'en' | 'kn';
+
+  const hasAdminAccess = Boolean(
+    user &&
+      (user.experiences?.admin ??
+        normalizeUserRoles({
+          role: user.role,
+          roles: user.roles,
+          adminRole: user.adminRole,
+          hasStore: user.hasStore,
+        }).includes('admin'))
+  );
 
   useEffect(() => {
     if (!ready) return;
@@ -24,10 +37,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       router.replace(`/${locale}/login?next=${encodeURIComponent(pathname || `/${locale}/admin`)}`);
       return;
     }
-    if (user.role !== 'admin') {
-      router.replace(`/${locale}`);
+    if (!hasAdminAccess) {
+      router.replace(`/${locale}/account?denied=admin`);
     }
-  }, [ready, user, locale, pathname, router]);
+  }, [hasAdminAccess, ready, user, locale, pathname, router]);
 
   const dismissModal = useBackDismiss(activeModal === 'logout', () => setActiveModal('none'));
 
@@ -54,7 +67,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   };
 
-  if (!ready || signingOut || !user || user.role !== 'admin') {
+  if (!ready || signingOut || !user || !hasAdminAccess) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-xs font-medium text-slate-500">
         {signingOut ? 'Signing out...' : 'Verifying admin session...'}
@@ -84,6 +97,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <RoleExperienceSwitcher
+              currentExperience="admin"
+              locale={locale}
+              className="hidden md:flex"
+            />
             <div
               role="group"
               aria-label="Language switcher"
@@ -127,7 +145,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl pb-24">{children}</main>
+      <main className="mx-auto max-w-6xl pb-24">
+        <div className="border-b border-slate-200/70 bg-white/80 px-3.5 py-2 md:hidden">
+          <RoleExperienceSwitcher currentExperience="admin" locale={locale} />
+        </div>
+        {children}
+      </main>
 
       {/* Modal 1: Sign Out Confirmation (triggered by Sign Out button) */}
       {activeModal === 'logout' && (

@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
-import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
+import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
 
 export async function POST(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
-    if (identity.role !== 'vendor' && identity.role !== 'admin') {
-      return NextResponse.json({ error: 'Forbidden.' }, { status: 403 });
-    }
+    requireStoreOwnerRole(identity);
 
     const { planId } = (await req.json()) as { planId?: string };
     if (!planId) {

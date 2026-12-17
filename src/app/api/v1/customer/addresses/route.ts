@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
-import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
+import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
 import type { SavedAddress } from '@/types/customer';
 
 interface AddressInput {
@@ -33,6 +33,7 @@ function validAddress(input: AddressInput): boolean {
 export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
+    requireCustomerRole(identity);
     const snapshot = await adminDb
       .collection('users')
       .doc(identity.uid)
@@ -54,6 +55,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
+    requireCustomerRole(identity);
     const body: unknown = await req.json();
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json({ error: 'Provide a valid address.' }, { status: 400 });

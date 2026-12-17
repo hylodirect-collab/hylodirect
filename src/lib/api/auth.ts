@@ -2,6 +2,11 @@ import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { NextRequest } from 'next/server';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import {
+  normalizeUserRoles,
+  resolveExperienceAccess,
+} from '@/lib/auth/rbac';
+import type { ExperienceAccess, UserRole } from '@/types/domain';
 
 export const SESSION_COOKIE_NAME = 'hylo_session';
 export const CSRF_COOKIE_NAME = 'hylo_csrf';
@@ -181,8 +186,38 @@ export async function getOptionalApiIdentity(req: NextRequest): Promise<DecodedI
   }
 }
 
+export function getIdentityRoles(identity: DecodedIdToken): UserRole[] {
+  return normalizeUserRoles({
+    claimRole: identity.role,
+    claimRoles: identity.roles,
+  });
+}
+
+export function getIdentityExperiences(identity: DecodedIdToken): ExperienceAccess {
+  return resolveExperienceAccess(getIdentityRoles(identity));
+}
+
+export function requireAnyRole(identity: DecodedIdToken, allowedRoles: readonly UserRole[]): void {
+  const roles = getIdentityRoles(identity);
+  if (!allowedRoles.some((role) => roles.includes(role))) {
+    throw new ApiAuthenticationError('Forbidden.', 403, 'FORBIDDEN');
+  }
+}
+
+export function requireCustomerRole(identity: DecodedIdToken): void {
+  if (!getIdentityRoles(identity).includes('customer')) {
+    throw new ApiAuthenticationError('Customer access is required for this action.', 403, 'FORBIDDEN');
+  }
+}
+
+export function requireStoreOwnerRole(identity: DecodedIdToken): void {
+  if (!getIdentityRoles(identity).includes('vendor')) {
+    throw new ApiAuthenticationError('Store Owner permission is required for this action.', 403, 'FORBIDDEN');
+  }
+}
+
 export function requireAdminRole(identity: DecodedIdToken): void {
-  if (identity.role !== 'admin') {
+  if (!getIdentityRoles(identity).includes('admin')) {
     throw new ApiAuthenticationError('Forbidden.', 403, 'FORBIDDEN');
   }
 }

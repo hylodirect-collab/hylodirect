@@ -1,20 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
+import {
+  ApiAuthenticationError,
+  getIdentityRoles,
+  requireApiIdentity,
+  requireStoreOwnerRole,
+} from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
 
 export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
-    if (identity.role !== 'vendor' && identity.role !== 'admin') {
-      throw new ApiAuthenticationError('Forbidden.', 403, 'FORBIDDEN');
-    }
+    requireStoreOwnerRole(identity);
+    const isAdmin = getIdentityRoles(identity).includes('admin');
 
     const storeId = req.nextUrl.searchParams.get('storeId') || identity.uid;
-    if (identity.role !== 'admin' && storeId !== identity.uid) {
+    if (!isAdmin && storeId !== identity.uid) {
       throw new ApiAuthenticationError('Forbidden.', 403, 'FORBIDDEN');
     }
     const store = await adminDb.collection('stores').doc(storeId).get();
-    if (!store.exists || (identity.role !== 'admin' && store.get('ownerUid') !== identity.uid)) {
+    if (!store.exists || (!isAdmin && store.get('ownerUid') !== identity.uid)) {
       return NextResponse.json({ error: 'Store not found.' }, { status: 404 });
     }
 

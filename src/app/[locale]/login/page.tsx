@@ -158,11 +158,11 @@ function CustomerAuthContent() {
       router.replace(safeNext);
       return;
     }
-    if (user.role === 'admin') {
+    if (user.experiences?.admin || user.role === 'admin') {
       router.replace(`/${locale}/admin`);
       return;
     }
-    if (user.role === 'vendor') {
+    if ((user.experiences?.storeOwner || user.role === 'vendor') && !user.experiences?.customer) {
       router.replace(`/${locale}/vendor/dashboard`);
       return;
     }

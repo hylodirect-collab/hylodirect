@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
-import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
+import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
 import type { WishlistEntry } from '@/types/customer';
 
 const MAX_WISHLIST_ITEMS = 200;
@@ -12,6 +12,7 @@ function isDocumentId(value: unknown): value is string {
 export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
+    requireCustomerRole(identity);
     const snapshot = await adminDb
       .collection('users')
       .doc(identity.uid)
@@ -36,6 +37,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
+    requireCustomerRole(identity);
     const body: unknown = await req.json();
     const itemIds = (body as { itemIds?: unknown } | null)?.itemIds;
     if (
@@ -86,6 +88,7 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
+    requireCustomerRole(identity);
     const itemId = new URL(req.url).searchParams.get('itemId');
     if (!isDocumentId(itemId)) {
       return NextResponse.json({ error: 'A valid itemId is required.' }, { status: 400 });

@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity, requireSameOrigin } from '@/lib/api/auth';
+import { normalizeUserRoles, pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
 import { enforceRateLimit, getClientIp } from '@/lib/api/rate-limit';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { recordVerificationAudit } from '@/lib/verification/audit';
@@ -227,15 +228,19 @@ export async function POST(req: NextRequest) {
     ]);
 
     const userData = userSnap.exists ? userSnap.data()! : {};
-    const isExistingAdmin =
-      userData.role === 'admin' ||
-      fbUser.customClaims?.role === 'admin' ||
-      (typeof userData.adminRole === 'string' && userData.adminRole.trim().length > 0);
-    const existingRole = isExistingAdmin
-      ? 'admin'
-      : typeof userData.role === 'string' && ['runner', 'vendor'].includes(userData.role)
-        ? userData.role
-        : 'vendor';
+    const preserved = userSnap.exists
+      ? normalizeUserRoles({
+          role: userData.role,
+          roles: userData.roles,
+          claimRole: fbUser.customClaims?.role,
+          claimRoles: fbUser.customClaims?.roles,
+          adminRole: userData.adminRole,
+          hasStore: storeSnap.exists,
+        })
+      : [];
+    const roles = sortRoles([...preserved, 'vendor']);
+    const existingRole = pickPrimaryRole(roles);
+    const isExistingAdmin = roles.includes('admin');
     const approvalStatus = isExistingAdmin
       ? 'APPROVED'
       : typeof userData.approvalStatus === 'string'
@@ -253,6 +258,7 @@ export async function POST(req: NextRequest) {
         phoneVerified: true,
         verifiedPhoneAt: userData.verifiedPhoneAt || nowIso,
         role: existingRole,
+        roles,
         approvalStatus,
         authProviders: [...new Set([...existingProviders, 'mobile_otp'])],
         displayName: userData.displayName || `Seller ${phone10.slice(-4)}`,
@@ -274,6 +280,7 @@ export async function POST(req: NextRequest) {
     await adminAuth.setCustomUserClaims(uid, {
       ...fbUser.customClaims,
       role: existingRole,
+      roles,
       approvalStatus,
     });
 
