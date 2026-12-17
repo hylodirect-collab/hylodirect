@@ -11,6 +11,7 @@ import {
   CreditCard,
   Heart,
   HelpCircle,
+  LayoutDashboard,
   LogOut,
   Mail,
   MapPin,
@@ -68,6 +69,21 @@ export default function CustomerAccountPage() {
       active = false;
     };
   }, [authReady, locale, router, user]);
+
+  const adminTiles: Tile[] =
+    user?.role === 'admin'
+      ? [
+          {
+            href: `/${locale}/admin`,
+            label: isKn ? 'ಅಡ್ಮಿನ್ ಕನ್ಸೋಲ್' : 'Admin Console',
+            description: isKn
+              ? 'ನಗರಗಳು, ಅಂಗಡಿಗಳು, ಬಳಕೆದಾರರು, ಆಫರ್‌ಗಳು ಮತ್ತು ವಿಮರ್ಶೆಗಳನ್ನು ನಿರ್ವಹಿಸಿ'
+              : 'Manage towns, store approvals, users, catalog & offers',
+            icon: LayoutDashboard,
+            tone: 'blue',
+          },
+        ]
+      : [];
 
   const shoppingTiles: Tile[] = [
     {
@@ -236,9 +252,16 @@ export default function CustomerAccountPage() {
                 className="h-14 w-14 rounded-2xl"
               />
               <div>
-                <p className="text-xs font-bold text-[#F59E0B]">
-                  {isKn ? 'ನಿಮ್ಮ ಖಾತೆ' : 'Your account'}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs font-bold text-[#F59E0B]">
+                    {isKn ? 'ನಿಮ್ಮ ಖಾತೆ' : 'Your account'}
+                  </p>
+                  {user?.role === 'admin' && (
+                    <span className="rounded-full bg-[#1E3A8A] px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
+                      {isKn ? 'ಅಡ್ಮಿನ್' : 'Admin'}
+                    </span>
+                  )}
+                </div>
                 <h1 className="mt-0.5 text-xl font-extrabold text-slate-950">
                   {isKn ? 'ನಮಸ್ಕಾರ' : 'Hello'},{' '}
                   {user?.displayName || user?.email?.split('@')[0] || 'Shopper'}
@@ -266,6 +289,16 @@ export default function CustomerAccountPage() {
           <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
             {error}
           </p>
+        )}
+
+        {adminTiles.length > 0 && (
+          <section className="space-y-3">
+            <SectionHeading
+              title={isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಆಡಳಿತ' : 'Administration'}
+              eyebrow={isKn ? 'ಅಡ್ಮಿನ್ ಪ್ರವೇಶ' : 'Admin access'}
+            />
+            {renderTiles(adminTiles)}
+          </section>
         )}
 
         <section className="space-y-3">
