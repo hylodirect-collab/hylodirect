@@ -10,6 +10,7 @@ const RESOURCE_FIELDS: Record<string, Set<string>> = {
   stores: new Set(['isApproved', 'isActive', 'approvedAt', 'updatedAt']),
   users: new Set(['name', 'phone', 'role', 'roles', 'adminRole', 'isFlagged', 'flagReason', 'updatedAt']),
   master_items: new Set([
+    'systemSku', 'brand', 'subcategory', 'description', 'barcode', 'attributes', 'images',
     'name', 'nameEn', 'nameKn', 'packSize', 'unit', 'variantGroupId', 'variantLabel',
     'mrp', 'price', 'categoryId', 'imageUrl', 'searchTokens', 'isActive',
     'suggestedMrp', 'suggestedSellingPrice', 'source', 'updatedAt', 'createdAt',

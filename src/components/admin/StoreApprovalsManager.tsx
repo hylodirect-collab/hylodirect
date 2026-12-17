@@ -1,355 +1,784 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
-  ShieldAlert,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Eye,
   PauseCircle,
   PlayCircle,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  Store as StoreIcon,
   Trash2,
+  XCircle,
 } from 'lucide-react';
-import { deleteAdminData, listAdminData, updateAdminData } from '@/lib/api/admin-client';
+import { apiFetch } from '@/lib/api/client';
+import type { StoreApprovalHistoryEntry, StoreApprovalStatus } from '@/types/platform';
+import { TableSkeleton } from '@/components/common/HyloSkeletons';
 
-interface StoreRecord {
+interface StoreRow {
   id: string;
   name?: { en?: string; kn?: string };
   ownerName?: string;
+  ownerEmail?: string;
   phone?: string;
   upiId?: string;
+  storeCategory?: string;
   cityId?: string;
   pincodes?: string[];
+  addressLine?: string;
+  logoUrl?: string;
+  bannerUrl?: string;
   hasOwnDelivery?: boolean;
   deliveryFee?: number;
   freeDeliveryMinCart?: number;
   minOrderValue?: number;
   isApproved?: boolean;
   isActive?: boolean;
+  approvalStatus: StoreApprovalStatus;
+  submissionRef?: string;
+  requiredProductsSnapshot?: number;
+  adminFeedback?: string;
+  internalReviewNotes?: string;
+  approvalHistory?: StoreApprovalHistoryEntry[];
   duesAmount?: number;
+  bankDetails?: {
+    accountHolderName?: string;
+    accountNumberMasked?: string;
+    ifscCode?: string;
+    bankName?: string;
+  };
   kycSummary?: {
     registrationType?: 'gst_registered' | 'non_gst';
-    taxVerificationStatus?: string;
     gstinMasked?: string;
     panMasked?: string;
+    taxVerificationStatus?: string;
     eligibilityOutcome?: string;
+    legalOrRegisteredName?: string;
   };
+  productStats?: {
+    total: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    customSkus: number;
+  };
+  storeItems?: Array<{
+    id: string;
+    name?: { en?: string };
+    sellingPrice?: number;
+    mrp?: number;
+    stockQty?: number;
+    status?: string;
+    imageUrl?: string;
+    isSellerCreated?: boolean;
+  }>;
 }
 
-interface Props {
-  onDataChanged?: () => void;
-}
+type StatusFilter =
+  | 'ALL'
+  | 'NEEDS_REVIEW'
+  | 'CHANGES_REQUESTED'
+  | 'APPROVED'
+  | 'SUSPENDED'
+  | 'REJECTED'
+  | 'ONBOARDING';
 
-export function StoreApprovalsManager({ onDataChanged }: Props) {
-  const [stores, setStores] = useState<StoreRecord[]>([]);
+export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () => void } = {}) {
+  const [stores, setStores] = useState<StoreRow[]>([]);
+  const [minProductsRequired, setMinProductsRequired] = useState(10);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'pending' | 'approved'>('all');
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [deletingStoreId, setDeletingStoreId] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
 
-  const loadStores = async () => {
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const [expandedStoreId, setExpandedStoreId] = useState<string | null>(null);
+  const [detailStore, setDetailStore] = useState<StoreRow | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+
+  const [sellerFeedbackInput, setSellerFeedbackInput] = useState('');
+  const [internalNoteInput, setInternalNoteInput] = useState('');
+  const [approvePendingProducts, setApprovePendingProducts] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [deletingStoreId, setDeletingStoreId] = useState<string | null>(null);
+
+  const loadStores = useCallback(async () => {
+    setErrorMsg(null);
     try {
-      const list = await listAdminData<StoreRecord>('stores');
-      list.sort((a, b) => Number(Boolean(a.isApproved)) - Number(Boolean(b.isApproved)));
-      setStores(list);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Could not load stores.');
+      const res = await apiFetch('/api/v1/admin/stores', { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not load store applications.');
+      setStores(Array.isArray(data.stores) ? data.stores : []);
+      if (typeof data.minProductsBeforeSubmission === 'number') {
+        setMinProductsRequired(data.minProductsBeforeSubmission);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to load store owners.');
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    void Promise.resolve().then(loadStores);
   }, []);
 
-  const handleApproveStore = async (store: StoreRecord) => {
-    setUpdatingId(store.id);
-    setToast(null);
-    try {
-      await updateAdminData('stores', store.id, {
-        isApproved: true,
-        isActive: true,
-        approvedAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
-      setToast(`Approved "${store.name?.en || store.id}" for storefront orders.`);
-      await loadStores();
-      onDataChanged?.();
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not approve this store.');
-    } finally {
-      setUpdatingId(null);
-    }
-  };
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setLoading(true);
+      void loadStores();
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [loadStores]);
 
-  const handleToggleStoreActive = async (store: StoreRecord) => {
-    setUpdatingId(store.id);
-    setToast(null);
+  const openInspector = async (store: StoreRow) => {
+    if (expandedStoreId === store.id) {
+      setExpandedStoreId(null);
+      setDetailStore(null);
+      return;
+    }
+    setExpandedStoreId(store.id);
+    setSellerFeedbackInput(store.adminFeedback || '');
+    setInternalNoteInput(store.internalReviewNotes || '');
+    setLoadingDetail(true);
     try {
-      const nextActive = store.isActive === false ? true : false;
-      await updateAdminData('stores', store.id, {
-        isActive: nextActive,
-        updatedAt: new Date().toISOString(),
-      });
-      setToast(
-        nextActive
-          ? `Resumed "${store.name?.en || store.id}".`
-          : `Paused "${store.name?.en || store.id}" from receiving new orders.`
+      const res = await apiFetch(
+        `/api/v1/admin/stores?storeId=${encodeURIComponent(store.id)}`,
+        { cache: 'no-store' }
       );
-      await loadStores();
-      onDataChanged?.();
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not update store availability.');
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.stores)) {
+        const match = (data.stores as StoreRow[]).find((s) => s.id === store.id);
+        setDetailStore(match || store);
+      } else {
+        setDetailStore(store);
+      }
+    } catch {
+      setDetailStore(store);
     } finally {
-      setUpdatingId(null);
+      setLoadingDetail(false);
     }
   };
 
-  const handleConfirmDeleteStore = async (store: StoreRecord) => {
-    setUpdatingId(store.id);
-    setToast(null);
+  const runStoreAction = async (
+    targetIds: string[],
+    action: 'UNDER_REVIEW' | 'APPROVE' | 'REQUEST_CHANGES' | 'REJECT' | 'SUSPEND' | 'REACTIVATE',
+    customFeedback?: string,
+    customInternal?: string
+  ) => {
+    if (targetIds.length === 0) return;
+    setBusyId(targetIds[0]);
+    setErrorMsg(null);
+    setFeedbackBanner(null);
     try {
-      await deleteAdminData('stores', store.id);
-      setDeletingStoreId(null);
-      setToast(`Deleted store "${store.name?.en || store.id}".`);
+      const res = await apiFetch('/api/v1/admin/stores', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(targetIds.length === 1 ? { storeId: targetIds[0] } : { storeIds: targetIds }),
+          action,
+          feedback: customFeedback !== undefined ? customFeedback : sellerFeedbackInput,
+          internalNote: customInternal !== undefined ? customInternal : internalNoteInput,
+          approvePendingProducts,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not update store status.');
+
+      setFeedbackBanner(
+        `Updated ${data.updatedCount || targetIds.length} store(s) -> ${String(data.targetStatus || action).replace(/_/g, ' ')}`
+      );
+      setSelectedIds([]);
       await loadStores();
       onDataChanged?.();
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not delete this store.');
+      if (expandedStoreId && targetIds.includes(expandedStoreId)) {
+        const refreshed = await apiFetch(
+          `/api/v1/admin/stores?storeId=${encodeURIComponent(expandedStoreId)}`,
+          { cache: 'no-store' }
+        );
+        const detailData = await refreshed.json();
+        if (refreshed.ok && Array.isArray(detailData.stores)) {
+          setDetailStore(
+            (detailData.stores as StoreRow[]).find((s) => s.id === expandedStoreId) || null
+          );
+        }
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Store action failed.');
     } finally {
-      setUpdatingId(null);
+      setBusyId(null);
     }
   };
 
-  const filteredStores = stores.filter((s) => {
-    if (filter === 'pending') return !s.isApproved;
-    if (filter === 'approved') return Boolean(s.isApproved);
+  const handleConfirmDeleteStore = async (store: StoreRow) => {
+    setBusyId(store.id);
+    setErrorMsg(null);
+    try {
+      const res = await apiFetch(
+        `/api/v1/admin/data?resource=stores&id=${encodeURIComponent(store.id)}`,
+        { method: 'DELETE' }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not delete store.');
+      setDeletingStoreId(null);
+      if (expandedStoreId === store.id) setExpandedStoreId(null);
+      setFeedbackBanner(`Deleted store "${store.name?.en || store.id}".`);
+      await loadStores();
+      onDataChanged?.();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Delete failed.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const matchesFilter = (s: StoreRow) => {
+    const st = s.approvalStatus;
+    if (statusFilter === 'NEEDS_REVIEW') return st === 'SUBMITTED' || st === 'UNDER_REVIEW';
+    if (statusFilter === 'CHANGES_REQUESTED') return st === 'CHANGES_REQUESTED';
+    if (statusFilter === 'APPROVED') return st === 'APPROVED';
+    if (statusFilter === 'SUSPENDED') return st === 'SUSPENDED';
+    if (statusFilter === 'REJECTED') return st === 'REJECTED';
+    if (statusFilter === 'ONBOARDING') {
+      return st === 'DRAFT' || st === 'ONBOARDING_IN_PROGRESS' || st === 'READY_FOR_SUBMISSION';
+    }
     return true;
+  };
+
+  const q = searchTerm.trim().toLowerCase();
+  const visibleStores = stores.filter((s) => {
+    if (!matchesFilter(s)) return false;
+    if (!q) return true;
+    return (
+      String(s.name?.en || '').toLowerCase().includes(q) ||
+      String(s.name?.kn || '').toLowerCase().includes(q) ||
+      String(s.ownerName || '').toLowerCase().includes(q) ||
+      String(s.ownerEmail || '').toLowerCase().includes(q) ||
+      String(s.phone || '').toLowerCase().includes(q) ||
+      String(s.id).toLowerCase().includes(q) ||
+      String(s.submissionRef || '').toLowerCase().includes(q)
+    );
   });
 
-  const pendingCount = stores.filter((s) => !s.isApproved).length;
+  const badgeForStatus = (st: StoreApprovalStatus) => {
+    switch (st) {
+      case 'APPROVED':
+        return 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200';
+      case 'SUBMITTED':
+      case 'UNDER_REVIEW':
+        return 'bg-amber-50 text-amber-800 ring-1 ring-amber-300';
+      case 'CHANGES_REQUESTED':
+        return 'bg-orange-50 text-orange-800 ring-1 ring-orange-200';
+      case 'SUSPENDED':
+      case 'REJECTED':
+        return 'bg-rose-50 text-rose-700 ring-1 ring-rose-200';
+      default:
+        return 'bg-slate-100 text-slate-700';
+    }
+  };
 
   return (
     <div className="space-y-4">
-      {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-      {toast && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
-          <span>{toast}</span>
+      <div className="hd-surface space-y-3 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-extrabold text-[#1E3A8A]">
+              Store Owners & Approvals Management ({stores.length})
+            </h2>
+            <p className="text-xs text-slate-500">
+              Review seller onboarding submissions, inspect product catalogues (min rule: {minProductsRequired}), and manage store status.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              void loadStores();
+            }}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          </button>
+        </div>
+
+        {/* Filters & Search */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ['ALL', 'All'],
+                ['NEEDS_REVIEW', 'Needs Review'],
+                ['CHANGES_REQUESTED', 'Changes Requested'],
+                ['APPROVED', 'Approved'],
+                ['SUSPENDED', 'Suspended'],
+                ['REJECTED', 'Rejected'],
+                ['ONBOARDING', 'Draft / Onboarding'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setStatusFilter(key)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  statusFilter === key
+                    ? 'bg-[#1E3A8A] text-white'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative min-w-60 flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search store, owner, email, phone, ID..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs"
+            />
+          </div>
+        </div>
+
+        {selectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/[0.04] px-3 py-2">
+            <span className="text-xs font-bold text-[#1E3A8A]">
+              {selectedIds.length} store(s) selected
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void runStoreAction(selectedIds, 'APPROVE', '', '')}
+                className="rounded-lg bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white"
+              >
+                Approve Selected
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void runStoreAction(selectedIds, 'SUSPEND', 'Suspended by Admin bulk review', '')
+                }
+                className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700"
+              >
+                Suspend Selected
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="text-xs font-semibold text-slate-500 hover:underline"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {feedbackBanner && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
+          {feedbackBanner}
+        </div>
+      )}
+      {errorMsg && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              void loadStores();
+            }}
+            className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 shadow-xs"
+          >
+            Retry
+          </button>
         </div>
       )}
 
-      {/* Segmented 3-Column Filter Strip */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xs">
-        <button
-          type="button"
-          onClick={() => setFilter('all')}
-          className={`rounded-xl px-2 py-2 text-xs font-bold transition ${
-            filter === 'all'
-              ? 'bg-[#1E3A8A] text-white shadow-2xs'
-              : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          All Stores ({stores.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setFilter('pending')}
-          className={`rounded-xl px-2 py-2 text-xs font-bold transition ${
-            filter === 'pending'
-              ? 'bg-[#F59E0B] text-[#1E3A8A] shadow-2xs'
-              : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
-          }`}
-        >
-          Pending ({pendingCount})
-        </button>
-        <button
-          type="button"
-          onClick={() => setFilter('approved')}
-          className={`rounded-xl px-2 py-2 text-xs font-bold transition ${
-            filter === 'approved'
-              ? 'bg-[#10B981] text-white shadow-2xs'
-              : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-          }`}
-        >
-          Verified ({stores.length - pendingCount})
-        </button>
-      </div>
-
-      {/* Store Cards */}
       {loading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
-          Loading registered stores...
-        </div>
-      ) : filteredStores.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
-          No stores found in this view.
+        <TableSkeleton rows={5} />
+      ) : visibleStores.length === 0 ? (
+        <div className="hd-surface p-8 text-center text-sm text-slate-500">
+          No Store Owners match the current search and status filter.
         </div>
       ) : (
         <div className="space-y-3">
-          {filteredStores.map((store) => {
-            const isActive = store.isActive !== false;
-            const isApproved = Boolean(store.isApproved);
+          {visibleStores.map((store) => {
+            const isExpanded = expandedStoreId === store.id;
+            const checked = selectedIds.includes(store.id);
+            const isBusy = busyId === store.id;
             const isDeleting = deletingStoreId === store.id;
-            const hasDues = Number(store.duesAmount || 0) > 0;
+            const stats = store.productStats || {
+              total: 0,
+              pending: 0,
+              approved: 0,
+              rejected: 0,
+              customSkus: 0,
+            };
 
             return (
-              <div
-                key={store.id}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <h3 className="text-sm font-bold text-slate-900">
-                    {store.name?.en || store.id}
-                    {store.name?.kn ? ` (${store.name.kn})` : ''}
-                  </h3>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {isApproved ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
-                        <CheckCircle2 className="h-3 w-3" />
-                        Verified
-                      </span>
+              <div key={store.id} className="hd-surface overflow-hidden p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) =>
+                        setSelectedIds((prev) =>
+                          e.target.checked
+                            ? [...prev, store.id]
+                            : prev.filter((x) => x !== store.id)
+                        )
+                      }
+                      className="mt-1 h-4 w-4 rounded border-slate-300"
+                    />
+                    {store.logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={store.logoUrl}
+                        alt={store.name?.en || store.id}
+                        className="h-11 w-11 rounded-xl border border-slate-200 object-cover"
+                      />
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-300">
-                        <ShieldAlert className="h-3 w-3 text-amber-600" />
-                        Pending Review
-                      </span>
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-[#1E3A8A]">
+                        <StoreIcon className="h-5 w-5" />
+                      </div>
                     )}
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-extrabold text-slate-900">
+                          {store.name?.en || store.id}
+                          {store.name?.kn ? ` (${store.name.kn})` : ''}
+                        </h3>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${badgeForStatus(
+                            store.approvalStatus
+                          )}`}
+                        >
+                          {store.approvalStatus.replace(/_/g, ' ')}
+                        </span>
+                        {store.submissionRef && (
+                          <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600">
+                            {store.submissionRef}
+                          </span>
+                        )}
+                      </div>
 
-                    {isApproved && isActive && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#10B981]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                        Active
-                      </span>
-                    )}
+                      <p className="mt-1 text-xs text-slate-600">
+                        {[
+                          store.ownerName ? `Owner: ${store.ownerName}` : null,
+                          store.ownerEmail || null,
+                          store.phone || null,
+                          store.cityId || null,
+                          store.storeCategory || null,
+                        ]
+                          .filter(Boolean)
+                          .join(' • ')}
+                      </p>
 
-                    {!isActive && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200">
-                        <PauseCircle className="h-3 w-3" />
-                        Paused
-                      </span>
-                    )}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
+                          Products: {stats.total} / {store.requiredProductsSnapshot || minProductsRequired} (
+                          {stats.approved} live, {stats.pending} pending, {stats.customSkus} custom SKUs)
+                        </span>
+                        {store.kycSummary && (
+                          <span className="rounded-md bg-blue-50 px-2 py-0.5 font-bold text-[#1E3A8A]">
+                            {store.kycSummary.registrationType === 'gst_registered'
+                              ? `GSTIN: ${store.kycSummary.gstinMasked || 'Submitted'}`
+                              : `PAN: ${store.kycSummary.panMasked || 'Submitted'}`}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
 
-                {/* Metadata Lines */}
-                <p className="mt-1.5 text-xs text-slate-600">
-                  {[
-                    store.ownerName ? `Owner: ${store.ownerName}` : null,
-                    store.phone || null,
-                    store.upiId ? `UPI: ${store.upiId}` : null,
-                    store.cityId || (store.pincodes?.length ? `PIN: ${store.pincodes.join(', ')}` : null),
-                  ]
-                    .filter(Boolean)
-                    .join(' • ')}
-                </p>
-
-                {store.kycSummary && (
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span className="rounded-md bg-blue-50 px-2 py-0.5 font-bold text-[#1E3A8A]">
-                      {store.kycSummary.registrationType === 'gst_registered'
-                        ? `GSTIN: ${store.kycSummary.gstinMasked || 'Submitted'}`
-                        : `PAN (Non-GST): ${store.kycSummary.panMasked || 'Submitted'}`}
-                    </span>
-                    <span
-                      className={`rounded-md px-2 py-0.5 font-bold ${
-                        store.kycSummary.taxVerificationStatus === 'VERIFIED'
-                          ? 'bg-emerald-50 text-emerald-800'
-                          : 'bg-amber-50 text-amber-800'
-                      }`}
-                    >
-                      {store.kycSummary.eligibilityOutcome === 'NEEDS_REVIEW'
-                        ? 'Needs Eligibility Review'
-                        : store.kycSummary.taxVerificationStatus || 'Pending Review'}
-                    </span>
-                  </div>
-                )}
-
-                <p className="mt-1 text-xs text-slate-500 tabular-nums">
-                  {store.hasOwnDelivery
-                    ? `Own Delivery: ₹${store.deliveryFee ?? 0}${
-                        store.freeDeliveryMinCart
-                          ? ` • Free above ₹${store.freeDeliveryMinCart}`
-                          : ''
-                      }`
-                    : 'Pickup / System Delivery'}
-                  {' • '}Min Order: ₹{store.minOrderValue ?? 0}
-                </p>
-
-                {/* Action Row */}
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {!isApproved && (
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      disabled={updatingId === store.id}
-                      onClick={() => handleApproveStore(store)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-[#1E3A8A]/95 disabled:opacity-50"
+                      onClick={() => void openInspector(store)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#1E3A8A] bg-white px-3 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/5"
                     >
-                      Approve Store
+                      <Eye className="h-3.5 w-3.5" />
+                      {isExpanded ? 'Hide Inspector' : 'Inspect & Review'}
+                      {isExpanded ? (
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      )}
                     </button>
-                  )}
 
-                  <button
-                    type="button"
-                    disabled={updatingId === store.id}
-                    onClick={() => handleToggleStoreActive(store)}
-                    className={
-                      isActive
-                        ? 'inline-flex items-center gap-1.5 rounded-xl border border-amber-400 bg-amber-50/60 px-3.5 py-1.5 text-xs font-bold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50'
-                        : 'inline-flex items-center gap-1.5 rounded-xl bg-[#10B981] px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-600 disabled:opacity-50'
-                    }
-                  >
-                    {isActive ? (
-                      <>
-                        <PauseCircle className="h-3.5 w-3.5 text-amber-600" />
-                        Pause Store
-                      </>
-                    ) : (
-                      <>
-                        <PlayCircle className="h-3.5 w-3.5" />
-                        Resume Store
-                      </>
+                    {store.approvalStatus !== 'APPROVED' && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void runStoreAction([store.id], 'APPROVE', '', '')}
+                        className="inline-flex items-center gap-1 rounded-xl bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-600 disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Quick Approve
+                      </button>
                     )}
-                  </button>
 
-                  <button
-                    type="button"
-                    disabled={updatingId === store.id}
-                    onClick={() => setDeletingStoreId(isDeleting ? null : store.id)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Delete
-                  </button>
+                    {store.approvalStatus === 'APPROVED' ? (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() =>
+                          void runStoreAction(
+                            [store.id],
+                            'SUSPEND',
+                            'Temporarily suspended by Admin review',
+                            ''
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800"
+                      >
+                        <PauseCircle className="h-3.5 w-3.5" /> Suspend
+                      </button>
+                    ) : store.approvalStatus === 'SUSPENDED' ? (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void runStoreAction([store.id], 'REACTIVATE', '', '')}
+                        className="inline-flex items-center gap-1 rounded-xl bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white"
+                      >
+                        <PlayCircle className="h-3.5 w-3.5" /> Reactivate
+                      </button>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => setDeletingStoreId(isDeleting ? null : store.id)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Delete
+                    </button>
+                  </div>
                 </div>
 
-                {/* Inline Guarded Delete Confirmation */}
                 {isDeleting && (
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                    <p className="text-xs font-medium text-slate-700">
-                      {hasDues
-                        ? `Warning: Store has ₹${store.duesAmount} in unsettled dues. Prefer Pausing unless this is a test store.`
-                        : 'Delete this store permanently? Prefer Pause for stores with order history.'}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3">
+                    <p className="text-xs font-semibold text-rose-800">
+                      Permanently delete store <strong>{store.name?.en || store.id}</strong>? Prefer suspending stores with existing orders.
                     </p>
-                    <div className="flex items-center gap-2">
+                    <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={() => setDeletingStoreId(null)}
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                        className="rounded-lg bg-white px-3 py-1 text-xs font-bold text-slate-700"
                       >
                         Cancel
                       </button>
                       <button
                         type="button"
-                        disabled={updatingId === store.id}
-                        onClick={() => handleConfirmDeleteStore(store)}
-                        className="rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                        disabled={isBusy}
+                        onClick={() => void handleConfirmDeleteStore(store)}
+                        className="rounded-lg bg-rose-600 px-3 py-1 text-xs font-bold text-white"
                       >
-                        {updatingId === store.id ? 'Deleting...' : 'Confirm Delete'}
+                        Confirm Delete
                       </button>
                     </div>
+                  </div>
+                )}
+
+                {/* Full Review & Inspector Drawer */}
+                {isExpanded && (
+                  <div className="mt-4 space-y-4 border-t border-slate-100 pt-4">
+                    {loadingDetail ? (
+                      <TableSkeleton rows={3} />
+                    ) : (
+                      (() => {
+                        const det = detailStore || store;
+                        return (
+                          <div className="space-y-4">
+                            <div className="grid gap-4 sm:grid-cols-2">
+                              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1.5">
+                                <p className="font-bold text-[#1E3A8A]">Store & Settlement Info</p>
+                                <p>ID: <code className="font-mono">{det.id}</code></p>
+                                <p>Address: {det.addressLine || '—'} ({(det.pincodes || []).join(', ')})</p>
+                                <p>UPI: <strong>{det.upiId || '—'}</strong></p>
+                                {det.bankDetails?.accountNumberMasked && (
+                                  <p>
+                                    Bank: {det.bankDetails.bankName || '—'} • {det.bankDetails.accountNumberMasked}{' '}
+                                    ({det.bankDetails.ifscCode || '—'})
+                                  </p>
+                                )}
+                                <p>
+                                  Delivery:{' '}
+                                  {det.hasOwnDelivery
+                                    ? `Own Delivery (₹${det.deliveryFee ?? 0}, Free > ₹${det.freeDeliveryMinCart ?? 0})`
+                                    : 'Pickup / System Runner'}
+                                </p>
+                              </div>
+
+                              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1.5">
+                                <p className="font-bold text-[#1E3A8A]">KYC & Verification Status</p>
+                                <p>
+                                  Pathway:{' '}
+                                  {det.kycSummary?.registrationType === 'gst_registered'
+                                    ? 'GST Registered Business'
+                                    : det.kycSummary?.registrationType === 'non_gst'
+                                      ? 'PAN-Based Non-GST'
+                                      : 'Legacy / Not specified'}
+                                </p>
+                                <p>
+                                  Legal / Registered Name: {det.kycSummary?.legalOrRegisteredName || det.ownerName || '—'}
+                                </p>
+                                <p>Tax Status: {det.kycSummary?.taxVerificationStatus || '—'}</p>
+                                <p>Eligibility Outcome: {det.kycSummary?.eligibilityOutcome || '—'}</p>
+                              </div>
+                            </div>
+
+                            {/* Store Product Preview */}
+                            <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                              <p className="mb-2 text-xs font-bold text-[#1E3A8A]">
+                                Store Product Catalogue ({det.storeItems?.length ?? stats.total} items)
+                              </p>
+                              {det.storeItems && det.storeItems.length > 0 ? (
+                                <div className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2">
+                                  {det.storeItems.map((it) => (
+                                    <div
+                                      key={it.id}
+                                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 p-2 text-xs"
+                                    >
+                                      <div className="flex min-w-0 items-center gap-2">
+                                        {it.imageUrl ? (
+                                          // eslint-disable-next-line @next/next/no-img-element
+                                          <img
+                                            src={it.imageUrl}
+                                            alt={it.name?.en || it.id}
+                                            className="h-9 w-9 shrink-0 rounded-lg object-cover"
+                                          />
+                                        ) : (
+                                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-[9px] text-slate-500">
+                                            No img
+                                          </div>
+                                        )}
+                                        <div className="min-w-0">
+                                          <p className="truncate font-bold text-slate-900">
+                                            {it.name?.en || it.id}
+                                          </p>
+                                          <p className="text-[11px] text-slate-500">
+                                            ₹{it.sellingPrice ?? 0} • Stock: {it.stockQty ?? 0}
+                                          </p>
+                                        </div>
+                                      </div>
+                                      <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                                        {it.status || 'APPROVED'}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p className="text-xs text-slate-500">
+                                  No products added to this store yet.
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Review Controls */}
+                            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                              <div className="grid gap-3 sm:grid-cols-2">
+                                <div>
+                                  <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                                    Feedback Shown to Seller (required for Request Changes / Reject)
+                                  </label>
+                                  <textarea
+                                    rows={2}
+                                    value={sellerFeedbackInput}
+                                    onChange={(e) => setSellerFeedbackInput(e.target.value)}
+                                    placeholder="Explain what needs correction..."
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                                    Internal Admin Note (Hidden from Seller)
+                                  </label>
+                                  <textarea
+                                    rows={2}
+                                    value={internalNoteInput}
+                                    onChange={(e) => setInternalNoteInput(e.target.value)}
+                                    placeholder="KYC / ops audit note..."
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                                  />
+                                </div>
+                              </div>
+
+                              <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                                <input
+                                  type="checkbox"
+                                  checked={approvePendingProducts}
+                                  onChange={(e) => setApprovePendingProducts(e.target.checked)}
+                                />
+                                Automatically approve pending/draft store products when approving this store
+                              </label>
+
+                              <div className="flex flex-wrap gap-2">
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => void runStoreAction([store.id], 'UNDER_REVIEW')}
+                                  className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700"
+                                >
+                                  <Clock className="h-3.5 w-3.5" /> Mark Under Review
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => void runStoreAction([store.id], 'APPROVE')}
+                                  className="inline-flex items-center gap-1 rounded-xl bg-[#10B981] px-3.5 py-1.5 text-xs font-bold text-white"
+                                >
+                                  <CheckCircle2 className="h-3.5 w-3.5" /> Approve Store
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => void runStoreAction([store.id], 'REQUEST_CHANGES')}
+                                  className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900"
+                                >
+                                  <ShieldAlert className="h-3.5 w-3.5" /> Request Changes
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => void runStoreAction([store.id], 'REJECT')}
+                                  className="inline-flex items-center gap-1 rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700"
+                                >
+                                  <XCircle className="h-3.5 w-3.5" /> Reject Application
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Approval History */}
+                            {det.approvalHistory && det.approvalHistory.length > 0 && (
+                              <div className="space-y-1.5 text-xs">
+                                <p className="font-bold text-slate-600">Approval History</p>
+                                {det.approvalHistory.map((h, i) => (
+                                  <div
+                                    key={`${h.at}_${i}`}
+                                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px]"
+                                  >
+                                    <span>
+                                      <strong>{h.status}</strong> by {h.actorEmail || 'Admin'}
+                                      {h.note ? ` — "${h.note}"` : ''}
+                                      {h.internalNote ? ` (Internal: ${h.internalNote})` : ''}
+                                    </span>
+                                    <span className="text-slate-400">
+                                      {new Date(h.at).toLocaleString()}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()
+                    )}
                   </div>
                 )}
               </div>

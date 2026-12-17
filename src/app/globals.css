@@ -178,6 +178,19 @@
   animation: hd-skeleton-shimmer 1.65s ease-in-out infinite;
 }
 
+@media (prefers-color-scheme: dark) {
+  .dark .hd-skeleton,
+  .dark .hd-skeleton-brand {
+    background: linear-gradient(
+      105deg,
+      rgba(30, 41, 59, 0.9) 18%,
+      rgba(51, 65, 85, 0.85) 45%,
+      rgba(30, 41, 59, 0.9) 78%
+    );
+    background-size: 240% 100%;
+  }
+}
+
 .hd-banner-ambient {
   background-size: 160% 160%;
   animation: hd-banner-ambient 12s ease-in-out infinite alternate;

@@ -114,12 +114,35 @@ export async function PUT(req: NextRequest) {
       pickupPrepMinutes: Math.max(1, numericValues.pickupPrepMinutes),
       systemDeliveryEnabled: body.systemDeliveryEnabled,
       closedNote: typeof body.closedNote === 'string' ? body.closedNote.slice(0, 200) : '',
+      storeCategory: typeof body.storeCategory === 'string' ? body.storeCategory.slice(0, 60) : existing.get('storeCategory') || 'kirana',
+      ...(typeof body.logoUrl === 'string' && body.logoUrl.trim() ? { logoUrl: body.logoUrl.trim().slice(0, 300) } : {}),
+      ...(typeof body.bannerUrl === 'string' && body.bannerUrl.trim() ? { bannerUrl: body.bannerUrl.trim().slice(0, 300) } : {}),
+      ...(typeof body.bankDetails === 'object' && body.bankDetails !== null
+        ? (() => {
+            const b = body.bankDetails as Record<string, unknown>;
+            const holder = typeof b.accountHolderName === 'string' ? b.accountHolderName.trim().slice(0, 80) : '';
+            const acct = typeof b.accountNumber === 'string' ? b.accountNumber.replace(/\D/g, '') : '';
+            const ifsc = typeof b.ifsc === 'string' ? b.ifsc.trim().toUpperCase().slice(0, 11) : '';
+            if (holder && ifsc && acct.length >= 4) {
+              return {
+                bankDetails: {
+                  accountHolderName: holder,
+                  accountNumberMasked: `••••${acct.slice(-4)}`,
+                  ifsc,
+                  bankName: typeof b.bankName === 'string' ? b.bankName.trim().slice(0, 60) : '',
+                },
+              };
+            }
+            return {};
+          })()
+        : {}),
       place,
       updatedAt: now,
       ...(!existing.exists
         ? {
             isOpen: true,
             isApproved: false,
+            approvalStatus: 'ONBOARDING_IN_PROGRESS',
             isPausedForDues: false,
             duesBalance: 0,
             searchBoostWeight: 1,

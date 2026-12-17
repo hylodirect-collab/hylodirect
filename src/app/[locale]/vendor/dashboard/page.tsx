@@ -28,6 +28,10 @@ import { VendorOrdersQueue } from '@/components/vendor/VendorOrdersQueue';
 import { VendorPlanAndReferralCard } from '@/components/vendor/VendorPlanAndReferralCard';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitcher';
+import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDrawer';
+import { VendorOperationalOverview } from '@/components/vendor/VendorOperationalOverview';
+import { VendorStoreSettingsPanel } from '@/components/vendor/VendorStoreSettingsPanel';
+import { LayoutDashboard } from 'lucide-react';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import { HyloAdminSkeleton } from '@/components/common/HyloSkeletons';
 import { normalizeUserRoles } from '@/lib/auth/rbac';
@@ -40,7 +44,9 @@ export default function VendorDashboardPage() {
 
   const [store, setStore] = useState<StoreProfile | null>(null);
   const [cities, setCities] = useState<CityConfig[]>([]);
-  const [activeTab, setActiveTab] = useState<'orders' | 'inventory' | 'plan' | 'settings'>('orders');
+  const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'inventory' | 'plan' | 'settings'>('overview');
+  const [inventorySubTab, setInventorySubTab] = useState<'shelf' | 'master' | 'create_sku'>('shelf');
+  const [refreshSignal, setRefreshSignal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [togglingOpen, setTogglingOpen] = useState(false);
@@ -300,7 +306,10 @@ export default function VendorDashboardPage() {
       </header>
 
       <div className="border-b border-slate-200 bg-white/80 px-4 py-2 md:hidden">
-        <RoleExperienceSwitcher currentExperience="storeOwner" locale={locale} />
+        <div className="flex items-center gap-2">
+          <NotificationsBellDrawer refreshSignal={refreshSignal} />
+          <RoleExperienceSwitcher currentExperience="storeOwner" locale={locale} />
+        </div>
       </div>
 
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6 sm:py-7">
@@ -456,7 +465,19 @@ export default function VendorDashboardPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm sm:grid-cols-5">
+              <button
+                type="button"
+                aria-pressed={activeTab === 'overview'}
+                onClick={() => setActiveTab('overview')}
+                className={`rounded-xl py-2.5 text-xs font-bold transition ${
+                  activeTab === 'overview'
+                    ? 'bg-[#1E3A8A] text-white'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <span className="inline-flex items-center justify-center gap-2"><LayoutDashboard className="h-4 w-4" />{isKn ? 'ಒಳನೋಟ' : 'Overview'}</span>
+              </button>
               <button
                 type="button"
                 aria-pressed={activeTab === 'orders'}
@@ -497,7 +518,7 @@ export default function VendorDashboardPage() {
                 type="button"
                 aria-pressed={activeTab === 'settings'}
                 onClick={() => setActiveTab('settings')}
-                className={`rounded-xl py-2.5 text-xs font-bold transition ${
+                className={`col-span-2 rounded-xl py-2.5 text-xs font-bold transition sm:col-span-1 ${
                   activeTab === 'settings'
                     ? 'bg-[#1E3A8A] text-white'
                     : 'text-slate-600 hover:bg-slate-50'
@@ -509,16 +530,38 @@ export default function VendorDashboardPage() {
           </>
         )}
 
-        {store && activeTab === 'orders' && (
-          <VendorOrdersQueue
+        {store && activeTab === 'overview' && (
+          <VendorOperationalOverview
             store={store}
-            onStoreRefresh={async () => {
+            refreshSignal={refreshSignal}
+            onNavigateTab={(tab, subTab) => {
+              if (subTab) setInventorySubTab(subTab);
+              setActiveTab(tab);
+            }}
+            onRefreshAll={async () => {
+              setRefreshSignal((s) => s + 1);
               await loadVendorData();
             }}
           />
         )}
 
-        {store && activeTab === 'inventory' && <VendorInventoryManager store={store} />}
+        {store && activeTab === 'orders' && (
+          <VendorOrdersQueue
+            store={store}
+            onStoreRefresh={async () => {
+              setRefreshSignal((s) => s + 1);
+              await loadVendorData();
+            }}
+          />
+        )}
+
+        {store && activeTab === 'inventory' && (
+          <VendorInventoryManager
+            store={store}
+            initialSubTab={inventorySubTab}
+            onInventoryChanged={() => setRefreshSignal((s) => s + 1)}
+          />
+        )}
 
         {store && activeTab === 'plan' && (
           <VendorPlanAndReferralCard
@@ -530,205 +573,16 @@ export default function VendorDashboardPage() {
         )}
 
         {(!store || activeTab === 'settings') && (
-          <form
-            onSubmit={handleSaveStoreProfile}
-            className="hd-surface space-y-5 p-5 sm:p-6"
-          >
-            <h2 className="text-base font-bold text-[#1E3A8A]">
-              {store
-                ? isKn ? 'ಅಂಗಡಿ ವಿವರಗಳು ಮತ್ತು ಡೆಲಿವರಿ ನಿಯಮಗಳು' : 'Store details & fulfillment rules'
-                : isKn ? 'ಹಂತ 1: ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧಪಡಿಸಿ' : 'Step 1: Set up your store profile'}
-            </h2>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <input
-                required
-                value={nameEn}
-                onChange={(e) => setNameEn(e.target.value)}
-                placeholder="Shop Name (English) e.g. Siddharth Kirana Store"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              />
-              <input
-                required
-                value={nameKn}
-                onChange={(e) => setNameKn(e.target.value)}
-                placeholder="Shop Name (Kannada)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              />
-              <input
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="WhatsApp / Mobile Number (10 digits)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              />
-              <input
-                required
-                value={upiId}
-                onChange={(e) => setUpiId(e.target.value)}
-                placeholder="Shop UPI ID for direct customer payments (e.g. shop@ybl)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              />
-              <select
-                value={cityId}
-                onChange={(e) => setCityId(e.target.value)}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-              >
-                {cities.length === 0 && <option value="shiggaon">Shiggaon</option>}
-                {cities.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name?.en} ({c.name?.kn})
-                  </option>
-                ))}
-              </select>
-              <input
-                required
-                value={pincodesRaw}
-                onChange={(e) => setPincodesRaw(e.target.value)}
-                placeholder="Delivery Pincodes (e.g. 581205)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              />
-              <input
-                required
-                value={addressLine}
-                onChange={(e) => setAddressLine(e.target.value)}
-                placeholder="Shop Street Address (e.g. Main Market Road, Shiggaon)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
-              />
-              <input
-                value={landmark}
-                onChange={(e) => setLandmark(e.target.value)}
-                placeholder="Nearby Landmark (optional)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              />
-              <input
-                value={openingHours}
-                onChange={(e) => setOpeningHours(e.target.value)}
-                placeholder="Opening Hours (e.g. 07:30 AM - 09:30 PM)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              />
-              <input
-                value={googleMapsUrl}
-                onChange={(e) => setGoogleMapsUrl(e.target.value)}
-                placeholder="Google Maps Link (optional - auto-extracts GPS pin)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
-              />
-            </div>
-
-            <div className="space-y-3 rounded-xl bg-slate-50 p-4">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
-                {isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ಹೇಗೆ ಪೂರೈಸುತ್ತೀರಿ?' : 'How will you fulfill orders?'}
-              </h3>
-
-              <div className="grid gap-2 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => setHasOwnDelivery(true)}
-                  className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
-                    hasOwnDelivery
-                      ? 'border-[#1E3A8A] bg-white shadow-xs'
-                      : 'border-slate-200 bg-transparent text-slate-600'
-                  }`}
-                >
-                  <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
-                  <div>
-                    <p className="text-xs font-bold text-slate-900">Store-Owned Delivery + Self-Pickup</p>
-                    <p className="text-[11px] text-slate-500">
-                      You deliver with your own staff and keep 100% of your delivery fee.
-                    </p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setHasOwnDelivery(false)}
-                  className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
-                    !hasOwnDelivery
-                      ? 'border-[#10B981] bg-white shadow-xs'
-                      : 'border-slate-200 bg-transparent text-slate-600'
-                  }`}
-                >
-                  <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
-                  <div>
-                    <p className="text-xs font-bold text-slate-900">Self-Pickup + HyloDirect Runner</p>
-                    <p className="text-[11px] text-slate-500">
-                      No delivery staff needed - shoppers pick up at counter or HyloDirect assigns a runner.
-                    </p>
-                  </div>
-                </button>
-              </div>
-
-              <div className="grid gap-3 pt-2 sm:grid-cols-4">
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                    Min Order (INR)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={minOrderValue}
-                    onChange={(e) => setMinOrderValue(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-                  />
-                </div>
-
-                {hasOwnDelivery && (
-                  <>
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                        Delivery Fee (INR)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={deliveryFee}
-                        onChange={(e) => setDeliveryFee(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                        Free Delivery Above (INR)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={freeDeliveryMinCart}
-                        onChange={(e) => setFreeDeliveryMinCart(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-                      />
-                    </div>
-                  </>
-                )}
-
-                <div>
-                  <label className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-slate-600">
-                    <Clock className="h-3 w-3" /> Pickup Prep (mins)
-                  </label>
-                  <input
-                    type="number"
-                    min={5}
-                    max={60}
-                    value={pickupPrepMinutes}
-                    onChange={(e) => setPickupPrepMinutes(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full rounded-xl bg-[#F59E0B] py-3 text-sm font-bold text-[#1E3A8A] shadow-xs hover:bg-[#F59E0B]/90 disabled:opacity-50"
-            >
-              {saving
-                ? isKn ? 'ಉಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Saving store settings...'
-                : store
-                  ? isKn ? 'ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ನವೀಕರಿಸಿ' : 'Update store settings'
-                  : isKn ? 'ಅನುಮೋದನೆಗೆ ಕಳುಹಿಸಿ' : 'Submit store for approval'}
-            </button>
-          </form>
+          <VendorStoreSettingsPanel
+            key={store ? `${store.id}_${store.updatedAt || ''}` : 'new'}
+            store={store}
+            cities={cities}
+            onSaved={async () => {
+              setRefreshSignal((s) => s + 1);
+              await loadVendorData();
+              if (!store) setActiveTab('overview');
+            }}
+          />
         )}
       </main>
     </div>

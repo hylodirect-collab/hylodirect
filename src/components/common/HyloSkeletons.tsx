@@ -392,3 +392,237 @@ export function HyloWishlistSkeleton({ count = 4 }: { count?: number }) {
     </div>
   );
 }
+
+/* ─── Standardized Store Owner & Admin Portal Shimmer Components ─── */
+
+export function HyloShimmer({
+  className = '',
+  brand = true,
+  ...props
+}: HTMLAttributes<HTMLDivElement> & { brand?: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`${brand ? 'hd-skeleton-brand' : 'hd-skeleton'} rounded-xl ${className}`}
+      {...props}
+    />
+  );
+}
+
+export function DashboardCardSkeleton({
+  count = 4,
+  className = '',
+}: {
+  count?: number;
+  className?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      aria-busy="true"
+      className={`grid grid-cols-2 gap-3 lg:grid-cols-4 ${className}`}
+    >
+      {Array.from({ length: count }).map((_, index) => (
+        <div
+          key={index}
+          className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <HyloShimmer className="h-8 w-8 rounded-xl" />
+            <HyloShimmer className="h-5 w-14 rounded-full" brand={false} />
+          </div>
+          <HyloShimmer className="mt-4 h-6 w-20 rounded-lg" />
+          <HyloShimmer className="mt-2 h-3 w-3/4 rounded-md" brand={false} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ImageSkeleton({ className = '' }: { className?: string }) {
+  return <HyloShimmer className={`aspect-square w-full rounded-2xl ${className}`} />;
+}
+
+export function BannerSkeleton({ className = '' }: { className?: string }) {
+  return <HyloBannerSkeleton className={className} />;
+}
+
+export function ProfileSkeleton({ className = '' }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      aria-busy="true"
+      className={`rounded-3xl border border-slate-200 bg-white p-5 ${className}`}
+    >
+      <div className="flex items-center gap-3.5">
+        <HyloShimmer className="h-14 w-14 shrink-0 rounded-2xl" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <HyloShimmer className="h-4 w-40 rounded-md" />
+          <HyloShimmer className="h-3 w-56 rounded-md" brand={false} />
+        </div>
+        <HyloShimmer className="h-8 w-24 rounded-full" />
+      </div>
+      <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        <HyloShimmer className="h-14 rounded-2xl" brand={false} />
+        <HyloShimmer className="h-14 rounded-2xl" brand={false} />
+        <HyloShimmer className="h-14 rounded-2xl" brand={false} />
+      </div>
+    </div>
+  );
+}
+
+export function ProductCardSkeleton({ className = '' }: { className?: string }) {
+  return <HyloProductCardSkeleton className={className} />;
+}
+
+export function ProductGridSkeleton({
+  count = 8,
+  className = '',
+}: {
+  count?: number;
+  className?: string;
+}) {
+  return <HyloProductListingSkeleton count={count} className={className} />;
+}
+
+export function ProductListSkeleton({
+  count = 5,
+  className = '',
+}: {
+  count?: number;
+  className?: string;
+}) {
+  return (
+    <div aria-hidden="true" aria-busy="true" className={`space-y-2.5 ${className}`}>
+      {Array.from({ length: count }).map((_, index) => (
+        <div
+          key={index}
+          className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5"
+        >
+          <HyloShimmer className="h-14 w-14 shrink-0 rounded-xl" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <HyloShimmer className="h-3.5 w-2/3 max-w-[240px] rounded-md" />
+            <HyloShimmer className="h-3 w-1/2 max-w-[180px] rounded-md" brand={false} />
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <HyloShimmer className="h-8 w-16 rounded-xl" brand={false} />
+            <HyloShimmer className="h-8 w-20 rounded-xl" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function TableSkeleton({
+  rows = 5,
+  cols = 4,
+  className = '',
+}: {
+  rows?: number;
+  cols?: number;
+  className?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      aria-busy="true"
+      className={`overflow-hidden rounded-2xl border border-slate-200 bg-white ${className}`}
+    >
+      <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+        <HyloShimmer className="h-4 w-36 rounded-md" />
+        <HyloShimmer className="h-8 w-28 rounded-xl" brand={false} />
+      </div>
+      <div className="divide-y divide-slate-100 p-4">
+        {Array.from({ length: rows }).map((_, rIdx) => (
+          <div
+            key={rIdx}
+            className="grid gap-3 py-3"
+            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+          >
+            {Array.from({ length: cols }).map((__, cIdx) => (
+              <HyloShimmer
+                key={cIdx}
+                brand={cIdx === 0}
+                className={`h-3.5 rounded-md ${cIdx === 0 ? 'w-4/5' : 'w-2/3'}`}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function FormSkeleton({
+  fields = 6,
+  className = '',
+}: {
+  fields?: number;
+  className?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      aria-busy="true"
+      className={`space-y-4 rounded-3xl border border-slate-200 bg-white p-5 ${className}`}
+    >
+      <div className="space-y-1.5">
+        <HyloShimmer className="h-5 w-44 rounded-md" />
+        <HyloShimmer className="h-3 w-72 rounded-md" brand={false} />
+      </div>
+      <div className="grid gap-3.5 sm:grid-cols-2">
+        {Array.from({ length: fields }).map((_, idx) => (
+          <div key={idx} className="space-y-1.5">
+            <HyloShimmer className="h-3 w-24 rounded-md" brand={false} />
+            <HyloShimmer className="h-11 w-full rounded-xl" />
+          </div>
+        ))}
+      </div>
+      <div className="flex justify-end gap-2 pt-2">
+        <HyloShimmer className="h-10 w-24 rounded-xl" brand={false} />
+        <HyloShimmer className="h-10 w-36 rounded-xl" />
+      </div>
+    </div>
+  );
+}
+
+export function ChartSkeleton({ className = '' }: { className?: string }) {
+  const heights = ['42%', '68%', '55%', '84%', '62%', '92%', '74%'];
+  return (
+    <div
+      aria-hidden="true"
+      aria-busy="true"
+      className={`rounded-2xl border border-slate-200 bg-white p-5 ${className}`}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="space-y-1.5">
+          <HyloShimmer className="h-4 w-40 rounded-md" />
+          <HyloShimmer className="h-3 w-28 rounded-md" brand={false} />
+        </div>
+        <HyloShimmer className="h-8 w-24 rounded-xl" brand={false} />
+      </div>
+      <div className="mt-6 flex h-40 items-end gap-2.5 px-1">
+        {heights.map((h, i) => (
+          <HyloShimmer key={i} className="flex-1 rounded-t-xl" style={{ height: h }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function PageSectionSkeleton({ className = '' }: { className?: string }) {
+  return (
+    <div aria-hidden="true" aria-busy="true" className={`space-y-4 ${className}`}>
+      <div className="flex items-end justify-between gap-3">
+        <div className="space-y-1.5">
+          <HyloShimmer className="h-3 w-24 rounded-md" brand={false} />
+          <HyloShimmer className="h-6 w-52 rounded-lg" />
+        </div>
+        <HyloShimmer className="h-9 w-28 rounded-xl" />
+      </div>
+      <DashboardCardSkeleton count={4} />
+      <TableSkeleton rows={4} cols={4} />
+    </div>
+  );
+}

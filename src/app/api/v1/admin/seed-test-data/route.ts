@@ -406,6 +406,8 @@ export async function POST(req: NextRequest) {
           pincodes: ['581205'],
           upiId: s.upiId,
           isApproved: true,
+          approvalStatus: 'APPROVED',
+          isActive: true,
           isOpen: true,
           isPausedForDues: false,
           hasOwnDelivery: s.hasOwnDelivery,

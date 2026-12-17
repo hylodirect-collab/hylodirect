@@ -1,5 +1,7 @@
 'use client';
 
+import { ProductListSkeleton } from '@/components/common/HyloSkeletons';
+
 import { useEffect, useState } from 'react';
 import { Plus, Trash2, Upload, CheckCircle2 } from 'lucide-react';
 import { deleteAdminData, listAdminData, upsertAdminData } from '@/lib/api/admin-client';
@@ -175,7 +177,9 @@ export function CategoriesManager() {
 
       <div className="grid gap-3 sm:grid-cols-2">
         {loading ? (
-          <p className="text-sm text-slate-500">Loading categories...</p>
+          <div className="sm:col-span-2">
+            <ProductListSkeleton count={4} />
+          </div>
         ) : (
           categories.map((cat) => (
             <div

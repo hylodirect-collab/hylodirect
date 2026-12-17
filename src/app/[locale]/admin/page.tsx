@@ -1,5 +1,11 @@
 'use client';
 
+import { AdminOverviewPanel } from '@/components/admin/AdminOverviewPanel';
+import { ProductModerationAndSyncManager } from '@/components/admin/ProductModerationAndSyncManager';
+import { PlatformSettingsManager } from '@/components/admin/PlatformSettingsManager';
+import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDrawer';
+import { ClipboardCheck, LayoutDashboard, Sliders } from 'lucide-react';
+
 import { useCallback, useEffect, useState } from 'react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
@@ -16,10 +22,13 @@ import { StorefrontMerchandisingManager } from '@/components/admin/StorefrontMer
 import { HyloAdminSkeleton } from '@/components/common/HyloSkeletons';
 
 type AdminWorkspace =
-  | 'cities'
+  | 'overview'
   | 'stores'
-  | 'users'
+  | 'moderation'
   | 'master'
+  | 'settings'
+  | 'cities'
+  | 'users'
   | 'categories'
   | 'growth'
   | 'offers'
@@ -40,6 +49,9 @@ interface AdminMetrics {
   plansCount: number;
   totalOffers: number;
   liveOffers: number;
+  pendingSkuSync?: number;
+  productsPendingApproval?: number;
+  minProductsBeforeSubmission?: number;
 }
 
 function TownsDockIcon({ active }: { active: boolean }) {
@@ -172,7 +184,8 @@ function ReviewsDockIcon({ active }: { active: boolean }) {
 
 export default function AdminDashboardPage() {
   const { user, ready } = useAuthSession();
-  const [selectedWorkspace, setSelectedWorkspace] = useState<AdminWorkspace>('cities');
+  const [selectedWorkspace, setSelectedWorkspace] = useState<AdminWorkspace>('overview');
+  const [refreshSignal, setRefreshSignal] = useState(0);
   const [metrics, setMetrics] = useState<AdminMetrics>({
     totalCities: 0,
     activeCities: 0,
@@ -229,6 +242,53 @@ export default function AdminDashboardPage() {
     badgeTone?: 'emerald' | 'amber';
     renderIcon: (active: boolean) => React.ReactNode;
   }> = [
+    {
+      id: 'overview',
+      label: 'Overview',
+      title: 'Executive Dashboard',
+      subtitle: 'Live platform metrics, pending tasks, orders & seller growth',
+      pillText: `${metrics.pendingStores + (metrics.pendingSkuSync ?? 0)}`,
+      counterLabel: 'Pending Tasks',
+      headerCounter: `${metrics.pendingStores + (metrics.pendingSkuSync ?? 0)}`,
+      headerBadge:
+        metrics.pendingStores > 0 || (metrics.pendingSkuSync ?? 0) > 0
+          ? 'Action Needed'
+          : 'Healthy',
+      badgeTone:
+        metrics.pendingStores > 0 || (metrics.pendingSkuSync ?? 0) > 0 ? 'amber' : 'emerald',
+      renderIcon: (active) => (
+        <LayoutDashboard className={`h-5 w-5 ${active ? 'text-[#1E3A8A]' : 'text-slate-500'}`} />
+      ),
+    },
+    {
+      id: 'moderation',
+      label: 'SKU Sync',
+      title: 'SKU Sync & Moderation',
+      subtitle: 'Approve seller listings and match custom SKUs into Master Catalogue',
+      pillText: `${(metrics.pendingSkuSync ?? 0) + (metrics.productsPendingApproval ?? 0)}`,
+      counterLabel: 'Review Queue',
+      headerCounter: `${(metrics.pendingSkuSync ?? 0) + (metrics.productsPendingApproval ?? 0)}`,
+      headerBadge:
+        (metrics.pendingSkuSync ?? 0) > 0 ? `${metrics.pendingSkuSync} New SKUs` : 'Synced',
+      badgeTone: (metrics.pendingSkuSync ?? 0) > 0 ? 'amber' : 'emerald',
+      renderIcon: (active) => (
+        <ClipboardCheck className={`h-5 w-5 ${active ? 'text-[#1E3A8A]' : 'text-slate-500'}`} />
+      ),
+    },
+    {
+      id: 'settings',
+      label: 'Rules',
+      title: 'Platform Rules & Settings',
+      subtitle: 'Configurable onboarding minimum products, approvals & upload limits',
+      pillText: `${metrics.minProductsBeforeSubmission ?? 10}`,
+      counterLabel: 'Min SKUs Rule',
+      headerCounter: `${metrics.minProductsBeforeSubmission ?? 10}`,
+      headerBadge: 'Live Config',
+      badgeTone: 'emerald',
+      renderIcon: (active) => (
+        <Sliders className={`h-5 w-5 ${active ? 'text-[#1E3A8A]' : 'text-slate-500'}`} />
+      ),
+    },
     {
       id: 'cities',
       label: 'Towns',
@@ -376,13 +436,16 @@ export default function AdminDashboardPage() {
           <p className="mt-0.5 text-xs text-slate-500">{activeTile.subtitle}</p>
         </div>
 
-        <div className="text-right">
-          <span className="block text-xl font-extrabold leading-none text-slate-900 tabular-nums">
-            {activeTile.headerCounter}
-          </span>
-          <span className="text-[10px] font-semibold text-slate-500">
-            {activeTile.counterLabel}
-          </span>
+        <div className="flex items-center gap-3">
+          <div className="text-right">
+            <span className="block text-xl font-extrabold leading-none text-slate-900 tabular-nums">
+              {activeTile.headerCounter}
+            </span>
+            <span className="text-[10px] font-semibold text-slate-500">
+              {activeTile.counterLabel}
+            </span>
+          </div>
+          <NotificationsBellDrawer refreshSignal={refreshSignal} />
         </div>
       </div>
 
@@ -402,6 +465,28 @@ export default function AdminDashboardPage() {
         {selectedWorkspace === 'reviews' && <ProductReviewsModeration />}
         {selectedWorkspace === 'categories' && <CategoriesManager />}
         {selectedWorkspace === 'growth' && <PlansAndReferralsManager />}
+        {selectedWorkspace === 'overview' && (
+          <AdminOverviewPanel
+            onSelectWorkspace={(ws) => setSelectedWorkspace(ws)}
+            refreshSignal={refreshSignal}
+          />
+        )}
+        {selectedWorkspace === 'moderation' && (
+          <ProductModerationAndSyncManager
+            onDataChanged={() => {
+              setRefreshSignal((s) => s + 1);
+              void refreshMetrics();
+            }}
+          />
+        )}
+        {selectedWorkspace === 'settings' && (
+          <PlatformSettingsManager
+            onDataChanged={() => {
+              setRefreshSignal((s) => s + 1);
+              void refreshMetrics();
+            }}
+          />
+        )}
         {selectedWorkspace === 'merch' && <StorefrontMerchandisingManager onDataChanged={refreshMetrics} />}
       </div>
 
@@ -410,7 +495,7 @@ export default function AdminDashboardPage() {
         aria-label="Admin workspaces"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.12)] backdrop-blur-md"
       >
-        <div className="mx-auto flex max-w-6xl snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-9 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
+        <div className="mx-auto flex max-w-6xl snap-x snap-mandatory gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {tiles.map((tile) => {
             const isSelected = selectedWorkspace === tile.id;
             return (
@@ -418,7 +503,7 @@ export default function AdminDashboardPage() {
                 key={tile.id}
                 type="button"
                 onClick={() => setSelectedWorkspace(tile.id)}
-                className="group relative flex w-1/5 min-w-[20%] shrink-0 snap-start flex-col items-center justify-center px-1 pt-2.5 pb-2 text-center transition sm:w-auto sm:min-w-0"
+                className="group relative flex w-1/5 min-w-[5.25rem] shrink-0 snap-start flex-col items-center justify-center px-1.5 pt-2.5 pb-2 text-center transition sm:w-auto sm:min-w-[5.25rem] sm:flex-1"
               >
                 <span
                   aria-hidden="true"

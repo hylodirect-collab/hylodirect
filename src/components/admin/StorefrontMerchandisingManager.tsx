@@ -1,5 +1,7 @@
 'use client';
 
+import { FormSkeleton } from '@/components/common/HyloSkeletons';
+
 import { useEffect, useState } from 'react';
 import {
   ArrowDown,
@@ -108,11 +110,7 @@ export function StorefrontMerchandisingManager({
   };
 
   if (loading) {
-    return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
-        Loading storefront merchandising configuration...
-      </div>
-    );
+    return <FormSkeleton fields={5} />;
   }
 
   return (

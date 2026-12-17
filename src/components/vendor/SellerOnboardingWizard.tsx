@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { HyloButtonLoader, HyloSpinner } from '@/components/common/HyloLoaders';
+import { FormSkeleton } from '@/components/common/HyloSkeletons';
 import { GstinAssistanceDrawer } from '@/components/vendor/GstinAssistanceDrawer';
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
 import { apiFetch } from '@/lib/api/client';
@@ -661,9 +662,9 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
 
   if (loading) {
     return (
-      <div className="hd-surface flex flex-col items-center justify-center gap-3 p-10 text-center">
-        <HyloSpinner size="md" label={isKn ? 'ಪ್ರಗತಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ' : 'Restoring your progress'} />
-        <p className="text-xs font-semibold text-slate-600">
+      <div className="space-y-3">
+        <FormSkeleton fields={4} />
+        <p className="text-center text-xs font-semibold text-slate-600">
           {isKn ? 'ನಿಮ್ಮ ಉಳಿಸಿದ ನೋಂದಣಿ ವಿವರಗಳನ್ನು ತರುತ್ತಿದ್ದೇವೆ...' : 'Restoring your saved onboarding progress...'}
         </p>
       </div>
@@ -682,13 +683,9 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             : `Welcome to HyloDirect, ${completedWelcome.storeName}!`}
         </h2>
         <p className="mx-auto max-w-md text-xs leading-relaxed text-slate-600">
-          {completedWelcome.status === 'PENDING_REVIEW'
-            ? isKn
-              ? 'ನಿಮ್ಮ ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ! ದಾಸ್ತಾನು ಸೇರಿಸಲು ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಕರೆದೊಯ್ಯುತ್ತಿದ್ದೇವೆ. ತೆರಿಗೆ/ಅಂಗಡಿ ಪರಿಶೀಲನೆ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಮುಂದುವರಿಯುತ್ತದೆ.'
-              : 'Your seller profile is active! Taking you to your dashboard so you can stage products while tax & store review finishes in the background.'
-            : isKn
-              ? 'ನಿಮ್ಮ ಅಂಗಡಿ ನೋಂದಣಿ ಪೂರ್ಣಗೊಂಡಿದೆ! ನಿಮ್ಮ ಮಾರಾಟಗಾರರ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯುತ್ತಿದೆ...'
-              : 'Your seller registration is complete! Opening your Seller Portal dashboard...'}
+          {isKn
+            ? 'ನಿಮ್ಮ ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ! ಮುಂದಿನ ಹಂತಕ್ಕಾಗಿ ಮಾರಾಟಗಾರರ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಕರೆದೊಯ್ಯುತ್ತಿದ್ದೇವೆ: ಮಾಸ್ಟರ್ ಕ್ಯಾಟಲಾಗ್‌ನಿಂದ ಉತ್ಪನ್ನಗಳನ್ನು ಸೇರಿಸಿ ಅಥವಾ ಹೊಸ SKU ರಚಿಸಿ, ನಂತರ ಅನುಮೋದನೆಗೆ ಸಲ್ಲಿಸಿ.'
+            : 'Your store profile is saved! Opening your Seller Portal checklist so you can add products from the Master Catalogue or create custom SKUs and submit your store for Admin approval.'}
         </p>
         <div className="flex justify-center pt-1">
           <HyloSpinner size="sm" label={null} />
@@ -1774,6 +1771,19 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 </p>
               </div>
             </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#1E3A8A]/15 bg-[#1E3A8A]/[0.03] p-4 text-xs leading-relaxed text-slate-700">
+            <p className="font-bold text-[#1E3A8A]">
+              {isKn
+                ? 'ಮುಂದೆ ಏನಾಗುತ್ತದೆ? (ಪ್ರಗತಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಉಳಿಯುತ್ತದೆ)'
+                : 'What happens next? (Your progress is saved automatically)'}
+            </p>
+            <p className="mt-1">
+              {isKn
+                ? 'ನಿಮ್ಮ ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧವಾದ ತಕ್ಷಣ, ಮಾರಾಟಗಾರರ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಕನಿಷ್ಠ ಅಗತ್ಯವಿರುವ ಉತ್ಪನ್ನಗಳನ್ನು (ಮಾಸ್ಟರ್ ಕ್ಯಾಟಲಾಗ್ ಅಥವಾ ಹೊಸ SKU) ಸೇರಿಸಿ ಮತ್ತು ನಿರ್ವಾಹಕರ ಅನುಮೋದನೆಗೆ ಸಲ್ಲಿಸಿ. ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ವಿರಾಮ ತೆಗೆದುಕೊಂಡು ಮತ್ತೆ ಮುಂದುವರಿಸಬಹುದು.'
+                : 'After creating your store profile, your Seller Dashboard checklist will show the active minimum products required before submitting for Admin approval. You can pause and resume any time without losing data.'}
+            </p>
           </div>
 
           <button

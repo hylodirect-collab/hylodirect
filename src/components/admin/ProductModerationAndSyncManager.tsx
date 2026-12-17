@@ -1,0 +1,723 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import {
+  CheckCircle2,
+  GitMerge,
+  History,
+  PackageCheck,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  Sparkles,
+  XCircle,
+} from 'lucide-react';
+import { apiFetch } from '@/lib/api/client';
+import { TableSkeleton } from '@/components/common/HyloSkeletons';
+
+interface MasterCandidate {
+  id: string;
+  nameEn: string;
+  unit: string;
+  brand: string;
+  categoryId: string;
+  imageUrl?: string;
+  score: number;
+}
+
+interface SkuSubmissionRow {
+  id: string;
+  storeId: string;
+  storeName: string;
+  storeItemId: string;
+  sellerSku?: string;
+  name: { en: string; kn?: string };
+  brand?: string;
+  categoryId?: string;
+  unit?: string;
+  barcode?: string;
+  description?: string;
+  imageUrl?: string;
+  images?: string[];
+  status: string;
+  matchedMasterItemId?: string;
+  canonicalSystemSku?: string;
+  systemSku?: string;
+  canonicalSku?: string;
+  moderationNote?: string;
+  createdAt?: string;
+  possibleMasterMatches?: MasterCandidate[];
+}
+
+interface SellerProductRow {
+  id: string;
+  storeId: string;
+  storeName: string;
+  masterItemId?: string;
+  name?: { en: string; kn?: string };
+  brand?: string;
+  sellingPrice?: number;
+  mrp?: number;
+  stockQty?: number;
+  unit?: string;
+  imageUrl?: string;
+  isSellerCreated?: boolean;
+  status: string;
+  adminFeedback?: string;
+}
+
+interface SkuAuditRow {
+  id: string;
+  action: string;
+  masterItemId?: string;
+  canonicalSystemSku?: string;
+  systemSku?: string;
+  canonicalSku?: string;
+  submissionId?: string;
+  note?: string;
+  actorEmail?: string;
+  createdAt?: string;
+}
+
+export function ProductModerationAndSyncManager({
+  onDataChanged,
+}: {
+  onDataChanged?: () => void;
+} = {}) {
+  const [subTab, setSubTab] = useState<'sku_sync' | 'products' | 'audit'>('sku_sync');
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const [skuSubmissions, setSkuSubmissions] = useState<SkuSubmissionRow[]>([]);
+  const [sellerProducts, setSellerProducts] = useState<SellerProductRow[]>([]);
+  const [masterSummary, setMasterSummary] = useState<
+    Array<{ id: string; nameEn: string; unit: string; brand: string; categoryId: string }>
+  >([]);
+  const [auditLogs, setAuditLogs] = useState<SkuAuditRow[]>([]);
+
+  const [skuFilter, setSkuFilter] = useState<'PENDING_REVIEW' | 'ALL'>('PENDING_REVIEW');
+  const [productFilter, setProductFilter] = useState<'PENDING_APPROVAL' | 'CHANGES_REQUESTED' | 'APPROVED' | 'ALL'>('PENDING_APPROVAL');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Selected master target per submission when manually picking from full master catalog
+  const [manualMatchTarget, setManualMatchTarget] = useState<Record<string, string>>({});
+  const [notesById, setNotesById] = useState<Record<string, string>>({});
+
+  const loadQueue = useCallback(async () => {
+    setErrorMsg(null);
+    try {
+      const res = await apiFetch('/api/v1/admin/moderation', { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not load moderation queue.');
+      setSkuSubmissions(Array.isArray(data.skuSubmissions) ? data.skuSubmissions : []);
+      setSellerProducts(Array.isArray(data.sellerProducts) ? data.sellerProducts : []);
+      setMasterSummary(Array.isArray(data.masterCatalogSummary) ? data.masterCatalogSummary : []);
+      setAuditLogs(Array.isArray(data.skuAuditLogs) ? data.skuAuditLogs : []);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to load queue.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setLoading(true);
+      void loadQueue();
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [loadQueue]);
+
+  const handleSkuAction = async (
+    submission: SkuSubmissionRow,
+    action: 'MATCH_EXISTING' | 'APPROVE_NEW_MASTER' | 'REQUEST_CHANGES' | 'REJECT',
+    explicitMasterId?: string
+  ) => {
+    const masterItemId = explicitMasterId || manualMatchTarget[submission.id];
+    const moderationNote = (notesById[submission.id] || '').trim();
+    if (action === 'MATCH_EXISTING' && !masterItemId) {
+      setErrorMsg('Select an existing Master Catalogue product to match.');
+      return;
+    }
+    if ((action === 'REQUEST_CHANGES' || action === 'REJECT') && !moderationNote) {
+      setErrorMsg('Please enter a moderation note explaining why changes/rejection are required.');
+      return;
+    }
+
+    setBusyId(submission.id);
+    setErrorMsg(null);
+    setFeedback(null);
+    try {
+      const res = await apiFetch('/api/v1/admin/moderation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          submissionId: submission.id,
+          action,
+          masterItemId,
+          moderationNote,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'SKU synchronization action failed.');
+      setFeedback(
+        action === 'MATCH_EXISTING'
+          ? `Matched seller SKU to Master product (${masterItemId}). Seller price & stock were preserved.`
+          : action === 'APPROVE_NEW_MASTER'
+            ? `Approved as new Master Catalogue SKU (${data.systemSku || data.masterItemId}).`
+            : `Updated SKU submission (${action}).`
+      );
+      await loadQueue();
+      onDataChanged?.();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Action failed.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleModerateProducts = async (
+    ids: string[],
+    action: 'APPROVE' | 'REJECT' | 'REQUEST_CHANGES',
+    note?: string
+  ) => {
+    if (ids.length === 0) return;
+    if ((action === 'REJECT' || action === 'REQUEST_CHANGES') && !(note || '').trim()) {
+      setErrorMsg('Please provide a reason note before requesting changes or rejecting.');
+      return;
+    }
+    setBusyId(ids[0]);
+    setErrorMsg(null);
+    setFeedback(null);
+    try {
+      const res = await apiFetch('/api/v1/admin/moderation', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          storeItemIds: ids,
+          action,
+          moderationNote: note || '',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Moderation failed.');
+      setFeedback(`Updated ${data.updatedCount || ids.length} seller product(s) -> ${action}`);
+      setSelectedProductIds([]);
+      await loadQueue();
+      onDataChanged?.();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not moderate products.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const q = searchTerm.trim().toLowerCase();
+  const visibleSkus = skuSubmissions.filter((s) => {
+    if (skuFilter === 'PENDING_REVIEW' && s.status !== 'PENDING_REVIEW') return false;
+    if (!q) return true;
+    return (
+      String(s.name?.en || '').toLowerCase().includes(q) ||
+      String(s.storeName || '').toLowerCase().includes(q) ||
+      String(s.brand || '').toLowerCase().includes(q) ||
+      String(s.barcode || '').toLowerCase().includes(q)
+    );
+  });
+
+  const visibleProducts = sellerProducts.filter((p) => {
+    if (productFilter !== 'ALL' && p.status !== productFilter) return false;
+    if (!q) return true;
+    return (
+      String(p.name?.en || '').toLowerCase().includes(q) ||
+      String(p.storeName || '').toLowerCase().includes(q) ||
+      String(p.brand || '').toLowerCase().includes(q)
+    );
+  });
+
+  const pendingSkuCount = skuSubmissions.filter((s) => s.status === 'PENDING_REVIEW').length;
+  const pendingProdCount = sellerProducts.filter((p) => p.status === 'PENDING_APPROVAL').length;
+
+  return (
+    <div className="space-y-4">
+      {/* Header & Tabs */}
+      <div className="hd-surface space-y-3 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-extrabold text-[#1E3A8A]">
+              Product Moderation & Master SKU Synchronization
+            </h2>
+            <p className="text-xs text-slate-500">
+              Review seller-created SKUs safely (never auto-merged, seller price & stock preserved) and moderate store listings.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              void loadQueue();
+            }}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setSubTab('sku_sync')}
+              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                subTab === 'sku_sync'
+                  ? 'bg-[#1E3A8A] text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5" />
+                New SKU Sync ({pendingSkuCount} pending)
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSubTab('products')}
+              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                subTab === 'products'
+                  ? 'bg-[#1E3A8A] text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <PackageCheck className="h-3.5 w-3.5" />
+                Seller Listings ({pendingProdCount} pending)
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSubTab('audit')}
+              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                subTab === 'audit'
+                  ? 'bg-[#1E3A8A] text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <History className="h-3.5 w-3.5" />
+                Sync Audit Log ({auditLogs.length})
+              </span>
+            </button>
+          </div>
+
+          <div className="relative min-w-56 flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search product, store, brand, barcode..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs"
+            />
+          </div>
+        </div>
+      </div>
+
+      {feedback && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
+          {feedback}
+        </div>
+      )}
+      {errorMsg && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              void loadQueue();
+            }}
+            className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 shadow-xs"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {loading ? (
+        <TableSkeleton rows={5} />
+      ) : subTab === 'sku_sync' ? (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSkuFilter('PENDING_REVIEW')}
+              className={`rounded-lg px-3 py-1 text-xs font-bold ${
+                skuFilter === 'PENDING_REVIEW'
+                  ? 'bg-amber-100 text-amber-900'
+                  : 'bg-white text-slate-600'
+              }`}
+            >
+              Pending Review ({pendingSkuCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSkuFilter('ALL')}
+              className={`rounded-lg px-3 py-1 text-xs font-bold ${
+                skuFilter === 'ALL'
+                  ? 'bg-[#1E3A8A] text-white'
+                  : 'bg-white text-slate-600'
+              }`}
+            >
+              All Submissions ({skuSubmissions.length})
+            </button>
+          </div>
+
+          {visibleSkus.length === 0 ? (
+            <div className="hd-surface p-8 text-center text-sm text-slate-500">
+              No new seller SKU submissions in this filter.
+            </div>
+          ) : (
+            visibleSkus.map((sub) => {
+              const busy = busyId === sub.id;
+              const isPending = sub.status === 'PENDING_REVIEW';
+              return (
+                <div key={sub.id} className="hd-surface space-y-3 p-4 sm:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      {sub.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={sub.imageUrl}
+                          alt={sub.name?.en}
+                          className="h-16 w-16 rounded-xl border border-slate-200 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-400">
+                          No img
+                        </div>
+                      )}
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm font-extrabold text-slate-900">{sub.name?.en}</h3>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                              sub.status === 'PENDING_REVIEW'
+                                ? 'bg-amber-100 text-amber-800'
+                                : sub.status.includes('APPROVED') || sub.status.includes('MATCHED')
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-rose-100 text-rose-800'
+                            }`}
+                          >
+                            {sub.status}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-600">
+                          Seller: <strong>{sub.storeName}</strong>
+                          {sub.brand ? ` • Brand: ${sub.brand}` : ''}
+                          {sub.unit ? ` • Pack: ${sub.unit}` : ''}
+                          {sub.categoryId ? ` • Cat: ${sub.categoryId}` : ''}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-500">
+                          Seller SKU: <code className="font-mono">{sub.sellerSku || '—'}</code>
+                          {sub.barcode ? ` • Barcode: ${sub.barcode}` : ''}
+                          {sub.canonicalSystemSku || sub.canonicalSku ? ` • Canonical SKU: ${sub.canonicalSystemSku || sub.canonicalSku}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Candidate Master Catalogue Matches */}
+                  {isPending && (
+                    <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                      {sub.possibleMasterMatches && sub.possibleMasterMatches.length > 0 ? (
+                        <div className="space-y-2">
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-[#1E3A8A]">
+                            Suggested Master Catalogue Matches (Review Before Matching)
+                          </p>
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            {sub.possibleMasterMatches.map((cand) => (
+                              <div
+                                key={cand.id}
+                                className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2.5"
+                              >
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-bold text-slate-900">
+                                    {cand.nameEn}
+                                  </p>
+                                  <p className="truncate text-[11px] text-slate-500">
+                                    {cand.brand ? `${cand.brand} • ` : ''}
+                                    {cand.unit} • Match score {cand.score}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void handleSkuAction(sub, 'MATCH_EXISTING', cand.id)
+                                  }
+                                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#1E3A8A] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#1E3A8A]/90 disabled:opacity-50"
+                                >
+                                  <GitMerge className="h-3 w-3" /> Match
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-500">
+                          No automatic Master match found. You can still match manually below or approve as a new canonical Master SKU.
+                        </p>
+                      )}
+
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <div className="flex gap-2">
+                          <select
+                            value={manualMatchTarget[sub.id] || ''}
+                            onChange={(e) =>
+                              setManualMatchTarget((prev) => ({ ...prev, [sub.id]: e.target.value }))
+                            }
+                            className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                          >
+                            <option value="">Pick Master SKU manually...</option>
+                            {masterSummary.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.nameEn} ({m.unit || m.categoryId})
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            disabled={busy || !manualMatchTarget[sub.id]}
+                            onClick={() => void handleSkuAction(sub, 'MATCH_EXISTING')}
+                            className="rounded-xl border border-[#1E3A8A] bg-white px-3 py-1.5 text-xs font-bold text-[#1E3A8A] disabled:opacity-40"
+                          >
+                            Link Master
+                          </button>
+                        </div>
+
+                        <input
+                          value={notesById[sub.id] || ''}
+                          onChange={(e) =>
+                            setNotesById((prev) => ({ ...prev, [sub.id]: e.target.value }))
+                          }
+                          placeholder="Review note / feedback to seller (required for reject)"
+                          className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleSkuAction(sub, 'APPROVE_NEW_MASTER')}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#10B981] px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600 disabled:opacity-50"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Approve as New Master SKU
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleSkuAction(sub, 'REQUEST_CHANGES')}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                        >
+                          <ShieldAlert className="h-3.5 w-3.5" /> Request Changes
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleSkuAction(sub, 'REJECT')}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                        >
+                          <XCircle className="h-3.5 w-3.5" /> Reject SKU
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      ) : subTab === 'products' ? (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {(['PENDING_APPROVAL', 'CHANGES_REQUESTED', 'APPROVED', 'ALL'] as const).map(
+                (st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setProductFilter(st)}
+                    className={`rounded-lg px-3 py-1 text-xs font-bold ${
+                      productFilter === st
+                        ? 'bg-[#1E3A8A] text-white'
+                        : 'bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {st.replace(/_/g, ' ')}
+                  </button>
+                )
+              )}
+            </div>
+
+            {selectedProductIds.length > 0 && (
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-[#1E3A8A]">
+                  {selectedProductIds.length} selected
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleModerateProducts(selectedProductIds, 'APPROVE')}
+                  className="rounded-xl bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white"
+                >
+                  Approve Selected
+                </button>
+              </div>
+            )}
+          </div>
+
+          {visibleProducts.length === 0 ? (
+            <div className="hd-surface p-8 text-center text-sm text-slate-500">
+              No seller products in this moderation status.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {visibleProducts.map((item) => {
+                const checked = selectedProductIds.includes(item.id);
+                const busy = busyId === item.id;
+                return (
+                  <div key={item.id} className="hd-surface flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setSelectedProductIds((prev) =>
+                            e.target.checked
+                              ? [...prev, item.id]
+                              : prev.filter((x) => x !== item.id)
+                          )
+                        }
+                        className="mt-1 h-4 w-4 rounded border-slate-300"
+                      />
+                      {item.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.imageUrl}
+                          alt={item.name?.en || item.id}
+                          className="h-12 w-12 rounded-xl border border-slate-200 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-[10px] font-bold text-slate-400">
+                          No img
+                        </div>
+                      )}
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm font-bold text-slate-900">
+                            {item.name?.en || item.id}
+                          </h3>
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                            {item.status}
+                          </span>
+                          {item.isSellerCreated && (
+                            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#1E3A8A]">
+                              Seller SKU
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-500">
+                          Store: <strong>{item.storeName}</strong> • ₹{item.sellingPrice ?? 0}
+                          {item.mrp ? ` (MRP ₹${item.mrp})` : ''} • Stock: {item.stockQty ?? 0}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        value={notesById[item.id] || ''}
+                        onChange={(e) =>
+                          setNotesById((prev) => ({ ...prev, [item.id]: e.target.value }))
+                        }
+                        placeholder="Note (optional / reject reason)"
+                        className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs"
+                      />
+                      {item.status !== 'APPROVED' && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            void handleModerateProducts([item.id], 'APPROVE', notesById[item.id])
+                          }
+                          className="rounded-xl bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                        >
+                          Approve
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          void handleModerateProducts(
+                            [item.id],
+                            'REQUEST_CHANGES',
+                            notesById[item.id]
+                          )
+                        }
+                        className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 disabled:opacity-50"
+                      >
+                        Request Changes
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          void handleModerateProducts([item.id], 'REJECT', notesById[item.id])
+                        }
+                        className="rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 disabled:opacity-50"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="hd-surface space-y-2 p-4">
+          <h3 className="text-sm font-bold text-[#1E3A8A]">SKU Synchronization Audit Trail</h3>
+          {auditLogs.length === 0 ? (
+            <p className="py-6 text-center text-xs text-slate-500">
+              No SKU synchronization actions recorded yet.
+            </p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {auditLogs.map((log) => (
+                <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
+                  <div>
+                    <p className="font-bold text-slate-800">
+                      {log.action} • Master {log.masterItemId || '—'}{' '}
+                      {log.systemSku || log.canonicalSku ? `(${log.systemSku || log.canonicalSku})` : ''}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Actor: {log.actorEmail || 'Admin'} {log.note ? `• Note: ${log.note}` : ''}
+                    </p>
+                  </div>
+                  <span className="text-[11px] text-slate-400">
+                    {log.createdAt ? new Date(log.createdAt).toLocaleString() : ''}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

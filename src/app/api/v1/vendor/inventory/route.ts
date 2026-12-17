@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
+import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
 import { resolveServerProductImage } from '@/lib/media/product-images.server';
+import { getPlatformSettings } from '@/lib/platform/settings.server';
 
 function failure(error: unknown) {
   if (error instanceof ApiAuthenticationError) {
@@ -26,6 +27,7 @@ async function getOwnerStore(req: NextRequest) {
     identity,
     store: { id: storeSnapshot.id, ...storeSnapshot.data()! } as {
       id: string;
+      name?: { en?: string; kn?: string };
       cityId?: string;
       searchBoostWeight?: number;
       snapshotLimits?: { maxItems?: unknown };
@@ -33,19 +35,37 @@ async function getOwnerStore(req: NextRequest) {
   };
 }
 
+function slugifyId(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+    .slice(0, 72);
+}
+
 export async function GET(req: NextRequest) {
   try {
     const { store } = await getOwnerStore(req);
-    const [masterSnapshot, inventorySnapshot] = await Promise.all([
+    const [masterSnapshot, storeItemsSnapshot, categoriesSnapshot, settings] = await Promise.all([
       adminDb.collection('master_items').get(),
       adminDb.collection('store_items').where('storeId', '==', store.id).get(),
+      adminDb.collection('categories').get(),
+      getPlatformSettings(),
     ]);
+
     return NextResponse.json({
-      masterItems: masterSnapshot.docs
-        .map((item) => ({ id: item.id, ...item.data() }) as Record<string, unknown>)
-        .filter((item) => item.isActive !== false),
-      storeItems: inventorySnapshot.docs.map((item) => ({ id: item.id, ...item.data() })),
-      snapshotLimits: store.snapshotLimits || null,
+      masterItems: masterSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })),
+      storeItems: storeItemsSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })),
+      categories: categoriesSnapshot.docs
+        .map((c) => ({ id: c.id, ...c.data() }))
+        .sort((a, b) => Number((a as { sortOrder?: number }).sortOrder ?? 99) - Number((b as { sortOrder?: number }).sortOrder ?? 99)),
+      settings: {
+        minProductsBeforeSubmission: settings.minProductsBeforeSubmission,
+        maxImagesPerProduct: settings.maxImagesPerProduct,
+        maxImageSizeMb: settings.maxImageSizeMb,
+        allowedImageMimeTypes: settings.allowedImageMimeTypes,
+        requireProductApproval: settings.requireProductApproval,
+      },
     });
   } catch (error) {
     return failure(error);
@@ -55,14 +75,268 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const { identity, store } = await getOwnerStore(req);
-    const body = (await req.json()) as {
-      masterItemId?: unknown;
-      mrp?: unknown;
-      sellingPrice?: unknown;
-    };
-    const masterItemId = typeof body.masterItemId === 'string' ? body.masterItemId : '';
+    const body = (await req.json()) as Record<string, unknown>;
+    const mode = typeof body.mode === 'string' ? body.mode : 'master_add';
+    const settings = await getPlatformSettings();
+
+    // Mode 1: Suggest matching Master SKUs before creating a new custom SKU
+    if (mode === 'suggest_matches') {
+      const nameQuery = typeof body.nameEn === 'string' ? body.nameEn.trim().toLowerCase() : '';
+      const brandQuery = typeof body.brand === 'string' ? body.brand.trim().toLowerCase() : '';
+      const barcodeQuery = typeof body.barcode === 'string' ? body.barcode.trim().toLowerCase() : '';
+      const tokens = nameQuery.split(/\s+/).filter((t) => t.length >= 3);
+
+      const masterSnap = await adminDb.collection('master_items').get();
+      const scored = masterSnap.docs
+        .map((d) => {
+          const m = d.data();
+          const mName = String(m.name?.en || '').toLowerCase();
+          const mBrand = String(m.brand || '').toLowerCase();
+          const mBarcode = String(m.barcode || '').toLowerCase();
+          let score = 0;
+          if (barcodeQuery && mBarcode && mBarcode === barcodeQuery) score += 100;
+          if (brandQuery && (mBrand === brandQuery || mName.includes(brandQuery))) score += 15;
+          for (const t of tokens) {
+            if (mName.includes(t)) score += 20;
+          }
+          return {
+            id: d.id,
+            name: m.name || { en: d.id, kn: '' },
+            unit: m.unit || m.packSize || '',
+            brand: m.brand || '',
+            categoryId: m.categoryId || '',
+            imageUrl: resolveServerProductImage(d.id, typeof m.imageUrl === 'string' ? m.imageUrl : '', 'thumbnail'),
+            suggestedMrp: m.suggestedMrp || m.mrp || 0,
+            suggestedSellingPrice: m.suggestedSellingPrice || m.price || 0,
+            score,
+          };
+        })
+        .filter((x) => x.score >= 20)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
+
+      return NextResponse.json({ suggestions: scored });
+    }
+
+    // Mode 2: Bulk CSV import of existing Master SKUs or custom inventory rows
+    if (mode === 'bulk_import') {
+      const rows = Array.isArray(body.rows) ? body.rows : [];
+      if (rows.length === 0 || rows.length > 200) {
+        return NextResponse.json({ error: 'Provide between 1 and 200 CSV rows.' }, { status: 400 });
+      }
+      const [existingSnap, masterSnap] = await Promise.all([
+        adminDb.collection('store_items').where('storeId', '==', store.id).get(),
+        adminDb.collection('master_items').get(),
+      ]);
+      const masterMap = new Map(masterSnap.docs.map((d) => [d.id, d.data()]));
+      const existingMasterIds = new Set(existingSnap.docs.map((d) => String(d.get('masterItemId') || '')));
+      const maxItems = Math.max(1, Number(store.snapshotLimits?.maxItems || 350));
+
+      const errors: Array<{ row: number; message: string }> = [];
+      const batch = adminDb.batch();
+      let importedCount = 0;
+      const nowIso = new Date().toISOString();
+
+      rows.forEach((rawRow, idx) => {
+        const r = (typeof rawRow === 'object' && rawRow ? rawRow : {}) as Record<string, unknown>;
+        const rowNum = idx + 1;
+        const masterId = typeof r.masterItemId === 'string' ? r.masterItemId.trim() : '';
+        const mrp = Number(r.mrp);
+        const sellingPrice = Number(r.sellingPrice);
+        const stockQty = r.stockQty !== undefined ? Math.max(0, Math.floor(Number(r.stockQty))) : 20;
+
+        if (!masterId || !masterMap.has(masterId)) {
+          errors.push({ row: rowNum, message: `Unknown masterItemId "${masterId || 'empty'}".` });
+          return;
+        }
+        if (existingMasterIds.has(masterId)) {
+          errors.push({ row: rowNum, message: `Product "${masterId}" is already on your shelf.` });
+          return;
+        }
+        if (!Number.isFinite(sellingPrice) || sellingPrice <= 0 || !Number.isFinite(mrp) || mrp < sellingPrice) {
+          errors.push({ row: rowNum, message: 'Selling price must be > 0 and <= MRP.' });
+          return;
+        }
+        if (existingSnap.size + importedCount >= maxItems) {
+          errors.push({ row: rowNum, message: `Shelf limit (${maxItems}) reached.` });
+          return;
+        }
+
+        const master = masterMap.get(masterId)!;
+        const docRef = adminDb.collection('store_items').doc(`${store.id}_${masterId}`);
+        batch.set(
+          docRef,
+          {
+            storeId: store.id,
+            ownerUid: identity.uid,
+            cityId: store.cityId,
+            masterItemId: masterId,
+            categoryId: master.categoryId || '',
+            brand: master.brand || '',
+            name: master.name || { en: 'Item', kn: 'ಉತ್ಪನ್ನ' },
+            unit: master.unit || master.packSize || '',
+            imageUrl: resolveServerProductImage(masterId, typeof master.imageUrl === 'string' ? master.imageUrl : '', 'medium'),
+            searchTokens: Array.isArray(master.searchTokens) ? master.searchTokens : [],
+            mrp,
+            sellingPrice,
+            stockQty,
+            isAvailable: stockQty > 0,
+            status:
+              settings.requireProductApproval && (store as { isApproved?: boolean }).isApproved !== true
+                ? 'PENDING_APPROVAL'
+                : 'APPROVED',
+            skuSyncStatus: 'MASTER_LINKED',
+            searchBoostWeight: store.searchBoostWeight || 1,
+            updatedAt: nowIso,
+            createdAt: nowIso,
+          },
+          { merge: true }
+        );
+        existingMasterIds.add(masterId);
+        importedCount++;
+      });
+
+      if (importedCount > 0) await batch.commit();
+      return NextResponse.json({ importedCount, errors });
+    }
+
+    const currentItemsSnap = await adminDb.collection('store_items').where('storeId', '==', store.id).get();
+    const maxItems = Math.max(1, Number(store.snapshotLimits?.maxItems || 350));
+
+    // Mode 3: Create a new Seller SKU (Option B)
+    if (mode === 'custom_sku') {
+      const nameEn = typeof body.nameEn === 'string' ? body.nameEn.trim().slice(0, 120) : '';
+      const nameKn = typeof body.nameKn === 'string' && body.nameKn.trim() ? body.nameKn.trim().slice(0, 120) : nameEn;
+      const brand = typeof body.brand === 'string' ? body.brand.trim().slice(0, 80) : '';
+      const categoryId = typeof body.categoryId === 'string' ? body.categoryId.trim().slice(0, 80) : '';
+      const subcategory = typeof body.subcategory === 'string' ? body.subcategory.trim().slice(0, 80) : '';
+      const description = typeof body.description === 'string' ? body.description.trim().slice(0, 500) : '';
+      const unit = typeof body.unit === 'string' ? body.unit.trim().slice(0, 40) : '';
+      const sellerSku = typeof body.sellerSku === 'string' ? body.sellerSku.trim().slice(0, 50) : '';
+      const barcode = typeof body.barcode === 'string' ? body.barcode.trim().slice(0, 40) : '';
+      const mrp = Number(body.mrp);
+      const sellingPrice = Number(body.sellingPrice);
+      const stockQty = Math.max(0, Math.floor(Number(body.stockQty ?? 10)));
+      const asDraft = body.asDraft === true;
+      const images = Array.isArray(body.images)
+        ? body.images.filter((x): x is string => typeof x === 'string' && Boolean(x.trim())).slice(0, settings.maxImagesPerProduct)
+        : [];
+      const attrRaw = typeof body.attributes === 'object' && body.attributes ? (body.attributes as Record<string, unknown>) : {};
+      const attributes = {
+        ...(typeof attrRaw.size === 'string' && attrRaw.size.trim() ? { size: attrRaw.size.trim().slice(0, 40) } : {}),
+        ...(typeof attrRaw.color === 'string' && attrRaw.color.trim() ? { color: attrRaw.color.trim().slice(0, 40) } : {}),
+        ...(typeof attrRaw.material === 'string' && attrRaw.material.trim() ? { material: attrRaw.material.trim().slice(0, 40) } : {}),
+        ...(typeof attrRaw.weight === 'string' && attrRaw.weight.trim() ? { weight: attrRaw.weight.trim().slice(0, 40) } : {}),
+      };
+
+      if (!nameEn || !categoryId || !unit || !Number.isFinite(sellingPrice) || sellingPrice <= 0 || !Number.isFinite(mrp) || mrp < sellingPrice) {
+        return NextResponse.json(
+          { error: 'Provide product name, category, unit/pack size, MRP, and a valid selling price (<= MRP).' },
+          { status: 400 }
+        );
+      }
+      if (currentItemsSnap.size >= maxItems) {
+        return NextResponse.json({ error: `Shelf limit reached (${maxItems} items).` }, { status: 409 });
+      }
+
+      // Duplicate check within seller's own store shelf
+      const duplicateItem = currentItemsSnap.docs.find((d) => {
+        const existingName = String(d.get('name')?.en || '').toLowerCase();
+        const existingUnit = String(d.get('unit') || '').toLowerCase();
+        const existingSku = String(d.get('sellerSku') || '').toLowerCase();
+        if (sellerSku && existingSku && existingSku === sellerSku.toLowerCase()) return true;
+        return existingName === nameEn.toLowerCase() && existingUnit === unit.toLowerCase();
+      });
+      if (duplicateItem) {
+        return NextResponse.json(
+          { error: `"${nameEn}" (${unit}) or SKU already exists in your store.` },
+          { status: 409 }
+        );
+      }
+
+      const customSlug = `custom-${slugifyId(`${nameEn}-${unit}`)}-${Date.now().toString(36).slice(-4)}`;
+      const storeItemRef = adminDb.collection('store_items').doc(`${store.id}_${customSlug}`);
+      const nowIso = new Date().toISOString();
+      const primaryImage = images[0] || '/assets/placeholders/products/default-product.svg';
+      const itemStatus = asDraft
+        ? 'DRAFT'
+        : settings.requireProductApproval || settings.requireNewSkuReview
+          ? 'PENDING_APPROVAL'
+          : 'APPROVED';
+
+      const payload = {
+        storeId: store.id,
+        ownerUid: identity.uid,
+        cityId: store.cityId,
+        masterItemId: customSlug,
+        categoryId,
+        subcategory,
+        brand,
+        description,
+        sellerSku: sellerSku || `HYLO-${customSlug.slice(7, 15).toUpperCase()}`,
+        barcode,
+        attributes,
+        name: { en: nameEn, kn: nameKn },
+        unit,
+        imageUrl: primaryImage,
+        images,
+        searchTokens: [nameEn, nameKn, brand, categoryId, unit, sellerSku, barcode]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .split(/\s+/)
+          .filter(Boolean),
+        mrp,
+        sellingPrice,
+        stockQty,
+        isAvailable: stockQty > 0,
+        status: itemStatus,
+        skuSyncStatus: settings.requireNewSkuReview ? 'NEW_SKU_PENDING_REVIEW' : 'MASTER_LINKED',
+        isSellerCreated: true,
+        searchBoostWeight: store.searchBoostWeight || 1,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      const batch = adminDb.batch();
+      batch.set(storeItemRef, payload);
+
+      if (!asDraft && settings.requireNewSkuReview) {
+        const subRef = adminDb.collection('seller_sku_submissions').doc(storeItemRef.id);
+        batch.set(subRef, {
+          id: subRef.id,
+          storeId: store.id,
+          ownerUid: identity.uid,
+          ownerEmail: identity.email || '',
+          storeName: store.name?.en || store.id,
+          storeItemId: storeItemRef.id,
+          sellerSku: payload.sellerSku,
+          barcode,
+          name: { en: nameEn, kn: nameKn },
+          brand,
+          categoryId,
+          subcategory,
+          description,
+          unit,
+          attributes,
+          mrp,
+          sellingPrice,
+          images,
+          status: 'PENDING_REVIEW',
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        });
+      }
+
+      await batch.commit();
+      return NextResponse.json({ item: { id: storeItemRef.id, ...payload } }, { status: 201 });
+    }
+
+    // Mode 4 (Default): Add existing product from Master Catalogue (Option A)
+    const masterItemId = typeof body.masterItemId === 'string' ? body.masterItemId.trim() : '';
     const sellingPrice = Number(body.sellingPrice);
     const mrp = Number(body.mrp);
+    const stockQty = body.stockQty !== undefined ? Math.max(0, Math.floor(Number(body.stockQty))) : 25;
     if (
       !masterItemId ||
       masterItemId.includes('/') ||
@@ -82,39 +356,46 @@ export async function POST(req: NextRequest) {
 
     const inventoryRef = adminDb.collection('store_items').doc(`${store.id}_${masterItemId}`);
     const currentItem = await inventoryRef.get();
-    if (!currentItem.exists) {
-      const currentItems = await adminDb
-        .collection('store_items')
-        .where('storeId', '==', store.id)
-        .get();
-      const maxItems = Math.max(1, Number(store.snapshotLimits?.maxItems || 350));
-      if (currentItems.size >= maxItems) {
-        return NextResponse.json({ error: `Shelf limit reached (${maxItems} items).` }, { status: 409 });
-      }
+    if (currentItem.exists) {
+      return NextResponse.json(
+        { error: 'This product is already added to your store inventory.' },
+        { status: 409 }
+      );
+    }
+    if (currentItemsSnap.size >= maxItems) {
+      return NextResponse.json({ error: `Shelf limit reached (${maxItems} items).` }, { status: 409 });
     }
 
     const master = masterSnapshot.data()!;
+    const resolvedImage = resolveServerProductImage(
+      masterItemId,
+      typeof master.imageUrl === 'string' ? master.imageUrl : '',
+      'medium'
+    );
+    const nowIso = new Date().toISOString();
     const payload = {
       storeId: store.id,
       ownerUid: identity.uid,
       cityId: store.cityId,
       masterItemId,
       categoryId: master.categoryId || '',
+      brand: master.brand || '',
       name: master.name || { en: 'Item', kn: 'ಉತ್ಪನ್ನ' },
       unit: master.unit || master.packSize || '',
       ...(master.variantGroupId ? { variantGroupId: master.variantGroupId } : {}),
       ...(master.variantLabel ? { variantLabel: master.variantLabel } : {}),
-      imageUrl: resolveServerProductImage(
-        masterItemId,
-        typeof master.imageUrl === 'string' ? master.imageUrl : '',
-        'medium'
-      ),
+      imageUrl: resolvedImage,
+      images: Array.isArray(master.images) && master.images.length > 0 ? master.images : [resolvedImage],
       searchTokens: Array.isArray(master.searchTokens) ? master.searchTokens : [],
       mrp,
       sellingPrice,
-      isAvailable: true,
+      stockQty,
+      isAvailable: stockQty > 0,
+      status: body.asDraft === true ? 'DRAFT' : 'APPROVED',
+      skuSyncStatus: 'MASTER_LINKED',
       searchBoostWeight: store.searchBoostWeight || 1,
-      updatedAt: new Date().toISOString(),
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
     await inventoryRef.set(payload, { merge: true });
     return NextResponse.json({
@@ -125,23 +406,139 @@ export async function POST(req: NextRequest) {
   }
 }
 
+export async function PUT(req: NextRequest) {
+  try {
+    const { store, identity } = await getOwnerStore(req);
+    const body = (await req.json()) as Record<string, unknown>;
+    const storeItemId = typeof body.storeItemId === 'string' ? body.storeItemId : '';
+    if (!storeItemId || storeItemId.includes('/')) {
+      return NextResponse.json({ error: 'A valid storeItemId is required.' }, { status: 400 });
+    }
+
+    const itemRef = adminDb.collection('store_items').doc(storeItemId);
+    const itemSnap = await itemRef.get();
+    if (!itemSnap.exists || itemSnap.get('storeId') !== store.id) {
+      return NextResponse.json({ error: 'Inventory item not found.' }, { status: 404 });
+    }
+
+    const existing = itemSnap.data()!;
+    const settings = await getPlatformSettings();
+    const mrp = body.mrp !== undefined ? Number(body.mrp) : Number(existing.mrp);
+    const sellingPrice = body.sellingPrice !== undefined ? Number(body.sellingPrice) : Number(existing.sellingPrice);
+    const stockQty =
+      body.stockQty !== undefined
+        ? Math.max(0, Math.floor(Number(body.stockQty)))
+        : typeof existing.stockQty === 'number'
+          ? existing.stockQty
+          : 25;
+
+    if (!Number.isFinite(sellingPrice) || sellingPrice <= 0 || !Number.isFinite(mrp) || mrp < sellingPrice) {
+      return NextResponse.json({ error: 'Selling price must be > 0 and <= MRP.' }, { status: 400 });
+    }
+
+    const nowIso = new Date().toISOString();
+    const patch: Record<string, unknown> = {
+      mrp,
+      sellingPrice,
+      stockQty,
+      isAvailable: body.isAvailable !== undefined ? Boolean(body.isAvailable) : stockQty > 0,
+      updatedAt: nowIso,
+    };
+
+    if (typeof body.description === 'string') patch.description = body.description.trim().slice(0, 500);
+    if (typeof body.sellerSku === 'string') patch.sellerSku = body.sellerSku.trim().slice(0, 50);
+    if (typeof body.barcode === 'string') patch.barcode = body.barcode.trim().slice(0, 40);
+    if (typeof body.brand === 'string') patch.brand = body.brand.trim().slice(0, 80);
+    if (Array.isArray(body.images)) {
+      const cleaned = body.images
+        .filter((x): x is string => typeof x === 'string' && Boolean(x.trim()))
+        .slice(0, settings.maxImagesPerProduct);
+      if (cleaned.length > 0) {
+        patch.images = cleaned;
+        patch.imageUrl = cleaned[0];
+      }
+    }
+    if (body.resubmit === true || (existing.status === 'DRAFT' && body.publish === true)) {
+      patch.status =
+        settings.requireProductApproval && (existing.isSellerCreated || store.id)
+          ? 'PENDING_APPROVAL'
+          : 'APPROVED';
+      patch.moderationNote = '';
+      if (existing.isSellerCreated && settings.requireNewSkuReview) {
+        await adminDb
+          .collection('seller_sku_submissions')
+          .doc(storeItemId)
+          .set(
+            {
+              id: storeItemId,
+              storeId: store.id,
+              ownerUid: identity.uid,
+              storeName: store.name?.en || store.id,
+              storeItemId,
+              name: existing.name,
+              brand: patch.brand ?? existing.brand ?? '',
+              categoryId: existing.categoryId || '',
+              description: patch.description ?? existing.description ?? '',
+              unit: existing.unit || '',
+              mrp,
+              sellingPrice,
+              images: patch.images ?? existing.images ?? [],
+              status: 'PENDING_REVIEW',
+              updatedAt: nowIso,
+            },
+            { merge: true }
+          );
+      }
+    }
+
+    await itemRef.update(patch);
+    const updated = await itemRef.get();
+    return NextResponse.json({ item: { id: updated.id, ...updated.data() } });
+  } catch (error) {
+    return failure(error);
+  }
+}
+
 export async function PATCH(req: NextRequest) {
   try {
     const { store } = await getOwnerStore(req);
-    const body = (await req.json()) as { storeItemId?: unknown; isAvailable?: unknown };
-    if (
-      typeof body.storeItemId !== 'string' ||
-      body.storeItemId.includes('/') ||
-      typeof body.isAvailable !== 'boolean'
-    ) {
-      return NextResponse.json({ error: 'Provide a valid inventory item and availability.' }, { status: 400 });
+    const body = (await req.json()) as {
+      storeItemId?: unknown;
+      isAvailable?: unknown;
+      stockQty?: unknown;
+      sellingPrice?: unknown;
+      mrp?: unknown;
+    };
+    if (typeof body.storeItemId !== 'string' || body.storeItemId.includes('/')) {
+      return NextResponse.json({ error: 'Provide a valid inventory item.' }, { status: 400 });
     }
     const itemRef = adminDb.collection('store_items').doc(body.storeItemId);
     const item = await itemRef.get();
     if (!item.exists || item.get('storeId') !== store.id) {
       return NextResponse.json({ error: 'Inventory item not found.' }, { status: 404 });
     }
-    await itemRef.update({ isAvailable: body.isAvailable, updatedAt: new Date().toISOString() });
+
+    const patch: Record<string, unknown> = { updatedAt: new Date().toISOString() };
+    if (typeof body.isAvailable === 'boolean') patch.isAvailable = body.isAvailable;
+    if (body.stockQty !== undefined) {
+      const qty = Math.max(0, Math.floor(Number(body.stockQty)));
+      if (!Number.isFinite(qty)) {
+        return NextResponse.json({ error: 'Invalid stock quantity.' }, { status: 400 });
+      }
+      patch.stockQty = qty;
+      if (body.isAvailable === undefined) patch.isAvailable = qty > 0;
+    }
+    if (body.sellingPrice !== undefined) {
+      const selling = Number(body.sellingPrice);
+      const mrp = body.mrp !== undefined ? Number(body.mrp) : Number(item.get('mrp') || selling);
+      if (!Number.isFinite(selling) || selling <= 0 || mrp < selling) {
+        return NextResponse.json({ error: 'Selling price must be > 0 and <= MRP.' }, { status: 400 });
+      }
+      patch.sellingPrice = selling;
+      patch.mrp = mrp;
+    }
+
+    await itemRef.update(patch);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return failure(error);
@@ -161,6 +558,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Inventory item not found.' }, { status: 404 });
     }
     await itemRef.delete();
+    await adminDb.collection('seller_sku_submissions').doc(itemId).delete().catch(() => undefined);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return failure(error);

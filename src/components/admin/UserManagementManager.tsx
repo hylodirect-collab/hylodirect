@@ -1,5 +1,7 @@
 'use client';
 
+import { TableSkeleton } from '@/components/common/HyloSkeletons';
+
 import { useEffect, useMemo, useState } from 'react';
 import {
   Users,
@@ -388,9 +390,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
 
       {/* User Directory Cards */}
       {loading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
-          Loading user directory...
-        </div>
+        <TableSkeleton rows={5} />
       ) : filteredUsers.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
           No users match your filter.

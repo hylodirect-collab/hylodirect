@@ -1,5 +1,7 @@
 'use client';
 
+import { TableSkeleton } from '@/components/common/HyloSkeletons';
+
 import { useEffect, useState } from 'react';
 import {
   Check,
@@ -257,9 +259,7 @@ export function CitiesManager({ onDataChanged }: Props) {
         </h2>
 
         {loading ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-500">
-            Loading towns...
-          </div>
+          <TableSkeleton rows={3} />
         ) : cities.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-xs text-slate-500">
             No towns configured yet. Tap &ldquo;Add New Town&rdquo; below to configure your first pilot town.

@@ -129,7 +129,7 @@ const getCachedCityCatalog = unstable_cache(
 
     for (const d of storesSnap.docs) {
       const data = d.data();
-      if (data.isPausedForDues) continue;
+      if (data.isPausedForDues || data.isActive === false) continue;
 
       const summary: PublicStoreSummary = {
         id: d.id,
@@ -169,6 +169,8 @@ const getCachedCityCatalog = unstable_cache(
 
     for (const d of itemsSnap.docs) {
       const data = d.data();
+      const itemStatus = typeof data.status === 'string' ? data.status : '';
+      if (itemStatus && itemStatus !== 'APPROVED') continue;
       const parentStore = storeMap.get(data.storeId);
       if (!parentStore) continue;
 

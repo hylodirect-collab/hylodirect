@@ -1,6 +1,7 @@
 import { BilingualText, CategoryConfig } from './admin';
 import type { VariantOption } from './customer';
 import type { ProductDiscoveryBadge, StorefrontMerchandisingConfig } from './merchandising';
+import type { SellerProductStatus, SkuSyncStatus } from './platform';
 
 export interface StoreItem {
   id: string; // `${storeId}_${masterItemId}`
@@ -9,16 +10,33 @@ export interface StoreItem {
   cityId: string;
   masterItemId: string;
   categoryId: string;
+  subcategory?: string;
+  brand?: string;
+  description?: string;
+  sellerSku?: string;
+  barcode?: string;
+  attributes?: {
+    size?: string;
+    color?: string;
+    material?: string;
+    weight?: string;
+  };
   name: BilingualText;
   unit: string;
   variantGroupId?: string;
   variantLabel?: BilingualText;
   variantOptions?: VariantOption[];
   imageUrl: string;
+  images?: string[];
   searchTokens: string[];
   mrp: number;
   sellingPrice: number;
+  stockQty?: number;
   isAvailable: boolean;
+  status?: SellerProductStatus;
+  skuSyncStatus?: SkuSyncStatus;
+  isSellerCreated?: boolean;
+  moderationNote?: string;
   searchBoostWeight: number;
   updatedAt: string;
   createdAt?: string;

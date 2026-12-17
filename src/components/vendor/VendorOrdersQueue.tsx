@@ -1,5 +1,7 @@
 'use client';
 
+import { HyloOrderSkeleton } from '@/components/common/HyloSkeletons';
+
 import { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import {
@@ -240,14 +242,23 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
         </p>
       )}
       {errorMsg && (
-        <p className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">{errorMsg}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              void loadOrders(true);
+            }}
+            className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 shadow-xs"
+          >
+            Retry
+          </button>
+        </div>
       )}
 
       {loading ? (
-        <div role="status" aria-live="polite" aria-busy="true" className="flex items-center gap-2 text-sm text-slate-600">
-          <HyloSpinner size="sm" label={null} />
-          <span>{isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇವೆ...' : 'Finding your orders...'}</span>
-        </div>
+        <HyloOrderSkeleton count={3} />
       ) : visibleOrders.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
           {orderFilter === 'active'

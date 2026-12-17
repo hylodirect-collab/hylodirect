@@ -1,140 +1,310 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Edit3,
+  FileSpreadsheet,
   Package,
   Plus,
+  RefreshCw,
   Search,
-  Trash2,
-  CheckCircle2,
+  Sparkles,
   ToggleLeft,
   ToggleRight,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
+import {
+  HyloShimmerImage,
+  ProductListSkeleton,
+} from '@/components/common/HyloSkeletons';
+import { ProductImageUploader } from '@/components/common/ProductImageUploader';
+import { CategoryConfig } from '@/types/admin';
 import { MasterItem, StoreProfile } from '@/types/catalog';
 import { StoreItem } from '@/types/inventory';
 
 interface Props {
   store: StoreProfile;
+  initialSubTab?: 'shelf' | 'master' | 'create_sku';
+  onInventoryChanged?: () => void;
 }
 
-export function VendorInventoryManager({ store }: Props) {
+interface SuggestedMaster {
+  id: string;
+  name: { en: string; kn?: string };
+  unit: string;
+  brand?: string;
+  categoryId: string;
+  imageUrl: string;
+  suggestedMrp: number;
+  suggestedSellingPrice: number;
+}
+
+type ShelfStatusFilter = 'all' | 'approved' | 'pending' | 'draft' | 'changes' | 'out_of_stock';
+type PageSize = 10 | 20 | 30;
+
+const PRODUCT_STATUS_BADGE: Record<string, { label: string; cls: string }> = {
+  DRAFT: { label: 'Draft', cls: 'bg-slate-100 text-slate-700' },
+  PENDING_APPROVAL: { label: 'Pending Review', cls: 'bg-amber-100 text-amber-900' },
+  APPROVED: { label: 'Approved', cls: 'bg-emerald-100 text-emerald-800' },
+  CHANGES_REQUESTED: { label: 'Changes Needed', cls: 'bg-rose-100 text-rose-800' },
+  REJECTED: { label: 'Rejected', cls: 'bg-rose-600 text-white' },
+};
+
+export function VendorInventoryManager({
+  store,
+  initialSubTab = 'shelf',
+  onInventoryChanged,
+}: Props) {
+  const [subTab, setSubTab] = useState<'shelf' | 'master' | 'create_sku'>(initialSubTab);
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [storeItems, setStoreItems] = useState<StoreItem[]>([]);
+  const [categories, setCategories] = useState<CategoryConfig[]>([]);
+  const [maxImages, setMaxImages] = useState(5);
+  const [maxSizeMb, setMaxSizeMb] = useState(5);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [addingId, setAddingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [busyItemId, setBusyItemId] = useState<string | null>(null);
 
+  // My Shelf state
+  const [shelfSearch, setShelfSearch] = useState('');
+  const [shelfCategory, setShelfCategory] = useState('all');
+  const [shelfStatus, setShelfStatus] = useState<ShelfStatusFilter>('all');
+  const [shelfPage, setShelfPage] = useState(1);
+  const [shelfPageSize, setShelfPageSize] = useState<PageSize>(10);
+  const [busyItemId, setBusyItemId] = useState<string | null>(null);
+  const [inlineStock, setInlineStock] = useState<Record<string, string>>({});
+  const [inlinePrice, setInlinePrice] = useState<Record<string, string>>({});
+
+  // Master Catalogue selection state
+  const [masterSearch, setMasterSearch] = useState('');
+  const [masterCategory, setMasterCategory] = useState('all');
+  const [masterPage, setMasterPage] = useState(1);
+  const [addingId, setAddingId] = useState<string | null>(null);
   const [draftMrp, setDraftMrp] = useState<Record<string, string>>({});
   const [draftPrice, setDraftPrice] = useState<Record<string, string>>({});
+  const [draftQty, setDraftQty] = useState<Record<string, string>>({});
+
+  // Create New SKU (Option B) state
+  const [skuNameEn, setSkuNameEn] = useState('');
+  const [skuNameKn, setSkuNameKn] = useState('');
+  const [skuBrand, setSkuBrand] = useState('');
+  const [skuCategoryId, setSkuCategoryId] = useState('');
+  const [skuSubcategory, setSkuSubcategory] = useState('');
+  const [skuDescription, setSkuDescription] = useState('');
+  const [skuUnit, setSkuUnit] = useState('');
+  const [skuSellerCode, setSkuSellerCode] = useState('');
+  const [skuBarcode, setSkuBarcode] = useState('');
+  const [skuAttrSize, setSkuAttrSize] = useState('');
+  const [skuAttrColor, setSkuAttrColor] = useState('');
+  const [skuAttrMaterial, setSkuAttrMaterial] = useState('');
+  const [skuAttrWeight, setSkuAttrWeight] = useState('');
+  const [skuMrp, setSkuMrp] = useState('');
+  const [skuSellingPrice, setSkuSellingPrice] = useState('');
+  const [skuStockQty, setSkuStockQty] = useState('25');
+  const [skuImages, setSkuImages] = useState<string[]>([]);
+  const [creatingSku, setCreatingSku] = useState(false);
+  const [suggestions, setSuggestions] = useState<SuggestedMaster[]>([]);
+
+  // Edit store item modal
+  const [editingItem, setEditingItem] = useState<StoreItem | null>(null);
+  const [editPrice, setEditPrice] = useState('');
+  const [editMrp, setEditMrp] = useState('');
+  const [editStock, setEditStock] = useState('');
+  const [editDesc, setEditDesc] = useState('');
+  const [editImages, setEditImages] = useState<string[]>([]);
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  // Bulk CSV modal
+  const [csvOpen, setCsvOpen] = useState(false);
+  const [csvText, setCsvText] = useState('');
+  const [csvBusy, setCsvBusy] = useState(false);
+  const [csvErrors, setCsvErrors] = useState<Array<{ row: number; message: string }>>([]);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setSubTab(initialSubTab);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [initialSubTab]);
 
   const revalidateStoreCatalog = async () => {
-    const response = await apiFetch('/api/v1/cache/revalidate', {
+    await apiFetch('/api/v1/cache/revalidate', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cityId: store.cityId }),
-    });
-    if (!response.ok) {
-      const result = (await response.json()) as { error?: string };
-      throw new Error(result.error || 'Could not refresh the public store catalog.');
-    }
+    }).catch(() => undefined);
   };
 
-  const fetchAll = async () => {
-    const response = await apiFetch('/api/v1/vendor/inventory');
-    const result = (await response.json()) as {
-      masterItems?: MasterItem[];
-      storeItems?: StoreItem[];
-      error?: string;
-    };
-    if (!response.ok) throw new Error(result.error || 'Could not load store inventory.');
-
-    const masters = (result.masterItems || [])
-        .filter((m) => m.isActive !== false)
-        .sort((a, b) => {
-          if (a.source === 'curated-ka' && b.source !== 'curated-ka') return -1;
-          if (b.source === 'curated-ka' && a.source !== 'curated-ka') return 1;
-          return (a.name?.en || '').localeCompare(b.name?.en || '');
-        });
-
-    const initialMrp: Record<string, string> = {};
-    const initialPrice: Record<string, string> = {};
-    for (const m of masters) {
-      if (m.suggestedMrp && m.suggestedMrp > 0) {
-        initialMrp[m.id] = String(m.suggestedMrp);
-      }
-      if (m.suggestedSellingPrice && m.suggestedSellingPrice > 0) {
-        initialPrice[m.id] = String(m.suggestedSellingPrice);
-      } else if (m.suggestedMrp && m.suggestedMrp > 0) {
-        initialPrice[m.id] = String(m.suggestedMrp);
-      }
-    }
-
-    const mine = (result.storeItems || [])
-      .sort((a, b) => (a.name?.en || '').localeCompare(b.name?.en || ''));
-    return { masters, mine, initialMrp, initialPrice };
-  };
-
-  const applyFetchedData = (data: Awaited<ReturnType<typeof fetchAll>>) => {
-    const { masters, mine, initialMrp, initialPrice } = data;
-    setErrorMsg(null);
-    setMasterItems(masters);
-    setDraftMrp((prev) => ({ ...initialMrp, ...prev }));
-    setDraftPrice((prev) => ({ ...initialPrice, ...prev }));
-    setStoreItems(mine);
-  };
-
-  const loadAll = async () => {
+  const loadAll = useCallback(async () => {
     try {
-      const data = await fetchAll();
-      applyFetchedData(data);
+      const response = await apiFetch('/api/v1/vendor/inventory');
+      const result = (await response.json()) as {
+        masterItems?: MasterItem[];
+        storeItems?: StoreItem[];
+        categories?: CategoryConfig[];
+        settings?: { maxImagesPerProduct?: number; maxImageSizeMb?: number };
+        error?: string;
+      };
+      if (!response.ok) throw new Error(result.error || 'Could not load store inventory.');
+
+      const masters = (result.masterItems || [])
+        .filter((m) => m.isActive !== false)
+        .sort((a, b) => (a.name?.en || '').localeCompare(b.name?.en || ''));
+
+      const initialMrp: Record<string, string> = {};
+      const initialPrice: Record<string, string> = {};
+      const initialQty: Record<string, string> = {};
+      for (const m of masters) {
+        if (m.suggestedMrp && m.suggestedMrp > 0) initialMrp[m.id] = String(m.suggestedMrp);
+        if (m.suggestedSellingPrice && m.suggestedSellingPrice > 0) {
+          initialPrice[m.id] = String(m.suggestedSellingPrice);
+        } else if (m.suggestedMrp && m.suggestedMrp > 0) {
+          initialPrice[m.id] = String(m.suggestedMrp);
+        }
+        initialQty[m.id] = '25';
+      }
+
+      const mine = (result.storeItems || []).sort((a, b) =>
+        (a.name?.en || '').localeCompare(b.name?.en || '')
+      );
+      const stockDraft: Record<string, string> = {};
+      const priceDraft: Record<string, string> = {};
+      for (const item of mine) {
+        stockDraft[item.id] = String(item.stockQty ?? (item.isAvailable ? 25 : 0));
+        priceDraft[item.id] = String(item.sellingPrice);
+      }
+
+      setMasterItems(masters);
+      setStoreItems(mine);
+      setCategories(result.categories || []);
+      if (result.categories?.[0] && !skuCategoryId) {
+        setSkuCategoryId(result.categories[0].id);
+      }
+      if (result.settings?.maxImagesPerProduct) setMaxImages(result.settings.maxImagesPerProduct);
+      if (result.settings?.maxImageSizeMb) setMaxSizeMb(result.settings.maxImageSizeMb);
+      setDraftMrp((prev) => ({ ...initialMrp, ...prev }));
+      setDraftPrice((prev) => ({ ...initialPrice, ...prev }));
+      setDraftQty((prev) => ({ ...initialQty, ...prev }));
+      setInlineStock(stockDraft);
+      setInlinePrice(priceDraft);
+      setErrorMsg(null);
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'Could not load store inventory.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [skuCategoryId]);
 
   useEffect(() => {
-    let active = true;
-    void fetchAll()
-      .then((data) => {
-        if (active) applyFetchedData(data);
-      })
-      .catch((error: unknown) => {
-        if (active) setErrorMsg(error instanceof Error ? error.message : 'Could not load store inventory.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store.id]);
+    const id = window.setTimeout(() => {
+      void loadAll();
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [loadAll, store.id]);
 
-  const addedMasterIds = new Set(storeItems.map((si) => si.masterItemId));
+  // Debounced similar Master SKU check while seller enters a new SKU
+  useEffect(() => {
+    if (subTab !== 'create_sku') return;
+    if (skuNameEn.trim().length < 3 && skuBarcode.trim().length < 4) {
+      const clearId = window.setTimeout(() => {
+        setSuggestions([]);
+      }, 0);
+      return () => window.clearTimeout(clearId);
+    }
+    const timer = window.setTimeout(() => {
+      void apiFetch('/api/v1/vendor/inventory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'suggest_matches',
+          nameEn: skuNameEn,
+          brand: skuBrand,
+          barcode: skuBarcode,
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { suggestions?: SuggestedMaster[] } | null) => {
+          if (d?.suggestions) setSuggestions(d.suggestions);
+        })
+        .catch(() => undefined);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [subTab, skuNameEn, skuBrand, skuBarcode]);
 
-  const handleOneTapAdd = async (master: MasterItem) => {
-    const maxItemsCap = Number(store.snapshotLimits?.maxItems || 350);
-    if (storeItems.length >= maxItemsCap) {
-      setToast(`Shelf limit reached (${maxItemsCap} items). Upgrade your plan under Plan & Referrals.`);
+  const addedMasterIds = useMemo(
+    () => new Set(storeItems.map((si) => si.masterItemId)),
+    [storeItems]
+  );
+
+  const filteredShelf = useMemo(() => {
+    const q = shelfSearch.trim().toLowerCase();
+    return storeItems.filter((item) => {
+      const st = item.status || 'APPROVED';
+      if (shelfCategory !== 'all' && item.categoryId !== shelfCategory) return false;
+      if (shelfStatus === 'approved' && st !== 'APPROVED') return false;
+      if (shelfStatus === 'pending' && st !== 'PENDING_APPROVAL') return false;
+      if (shelfStatus === 'draft' && st !== 'DRAFT') return false;
+      if (shelfStatus === 'changes' && st !== 'CHANGES_REQUESTED' && st !== 'REJECTED') return false;
+      if (
+        shelfStatus === 'out_of_stock' &&
+        item.isAvailable &&
+        (item.stockQty === undefined || item.stockQty > 0)
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        item.name?.en?.toLowerCase().includes(q) ||
+        item.name?.kn?.toLowerCase().includes(q) ||
+        (item.sellerSku || '').toLowerCase().includes(q) ||
+        (item.brand || '').toLowerCase().includes(q) ||
+        (item.barcode || '').toLowerCase().includes(q)
+      );
+    });
+  }, [storeItems, shelfSearch, shelfCategory, shelfStatus]);
+
+  const totalShelfPages = Math.max(1, Math.ceil(filteredShelf.length / shelfPageSize));
+  const paginatedShelf = filteredShelf.slice(
+    (shelfPage - 1) * shelfPageSize,
+    shelfPage * shelfPageSize
+  );
+
+  const filteredMasters = useMemo(() => {
+    const q = masterSearch.trim().toLowerCase();
+    return masterItems.filter((m) => {
+      if (masterCategory !== 'all' && m.categoryId !== masterCategory) return false;
+      if (!q) return true;
+      return (
+        m.name?.en?.toLowerCase().includes(q) ||
+        m.name?.kn?.toLowerCase().includes(q) ||
+        (m.brand || '').toLowerCase().includes(q) ||
+        (m.systemSku || m.id).toLowerCase().includes(q) ||
+        (m.barcode || '').toLowerCase().includes(q) ||
+        m.searchTokens?.some((t) => t.toLowerCase().includes(q))
+      );
+    });
+  }, [masterItems, masterSearch, masterCategory]);
+
+  const totalMasterPages = Math.max(1, Math.ceil(filteredMasters.length / 12));
+  const paginatedMasters = filteredMasters.slice((masterPage - 1) * 12, masterPage * 12);
+
+  const handleAddMasterProduct = async (masterId: string, labelEn: string, fallbackMrp = 0, fallbackPrice = 0) => {
+    const selling = Number(draftPrice[masterId] ?? fallbackPrice ?? fallbackMrp);
+    const mrp = Number(draftMrp[masterId] ?? fallbackMrp ?? selling) || selling;
+    const qty = Math.max(0, Math.floor(Number(draftQty[masterId] ?? 25)));
+    if (!selling || selling <= 0 || mrp < selling) {
+      setErrorMsg('Enter a valid selling price (> 0 and <= MRP) before adding.');
       return;
     }
-    const selling = Number(draftPrice[master.id] ?? master.suggestedSellingPrice ?? master.suggestedMrp);
-    const mrp = Number(draftMrp[master.id] ?? master.suggestedMrp) || selling;
 
-    if (!selling || selling <= 0) {
-      setToast('Enter a valid Selling Price (INR) before adding.');
-      return;
-    }
-
-    setAddingId(master.id);
+    setAddingId(masterId);
     setToast(null);
     setErrorMsg(null);
     try {
@@ -142,283 +312,1181 @@ export function VendorInventoryManager({ store }: Props) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          masterItemId: master.id,
+          masterItemId: masterId,
           mrp: Math.max(mrp, selling),
           sellingPrice: selling,
+          stockQty: qty,
         }),
       });
       const result = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(result.error || 'Could not add this product.');
-
+      if (!response.ok) throw new Error(result.error || 'Could not add product.');
       await revalidateStoreCatalog();
-      setToast(`Added "${master.name.en}" at INR ${selling} to your live shop shelf!`);
+      setToast(`Added "${labelEn}" to your store shelf.`);
       await loadAll();
-    } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : 'Could not add this product.');
+      onInventoryChanged?.();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not add product.');
     } finally {
       setAddingId(null);
     }
   };
 
-  const toggleItemStock = async (item: StoreItem) => {
-    const nextAvail = !item.isAvailable;
+  const handleCreateCustomSku = async (asDraft: boolean) => {
+    setErrorMsg(null);
+    setToast(null);
+    const mrp = Number(skuMrp);
+    const selling = Number(skuSellingPrice);
+    const qty = Math.max(0, Math.floor(Number(skuStockQty || '0')));
+
+    if (!skuNameEn.trim() || !skuCategoryId || !skuUnit.trim() || !selling || !mrp || mrp < selling) {
+      setErrorMsg('Fill in Product Name, Category, Pack Size/Unit, MRP, and Selling Price (<= MRP).');
+      return;
+    }
+
+    setCreatingSku(true);
+    try {
+      const res = await apiFetch('/api/v1/vendor/inventory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'custom_sku',
+          nameEn: skuNameEn,
+          nameKn: skuNameKn,
+          brand: skuBrand,
+          categoryId: skuCategoryId,
+          subcategory: skuSubcategory,
+          description: skuDescription,
+          unit: skuUnit,
+          sellerSku: skuSellerCode,
+          barcode: skuBarcode,
+          attributes: {
+            size: skuAttrSize,
+            color: skuAttrColor,
+            material: skuAttrMaterial,
+            weight: skuAttrWeight,
+          },
+          mrp,
+          sellingPrice: selling,
+          stockQty: qty,
+          images: skuImages,
+          asDraft,
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error || 'Could not create SKU.');
+
+      setSkuNameEn('');
+      setSkuNameKn('');
+      setSkuBrand('');
+      setSkuSubcategory('');
+      setSkuDescription('');
+      setSkuUnit('');
+      setSkuSellerCode('');
+      setSkuBarcode('');
+      setSkuAttrSize('');
+      setSkuAttrColor('');
+      setSkuAttrMaterial('');
+      setSkuAttrWeight('');
+      setSkuMrp('');
+      setSkuSellingPrice('');
+      setSkuImages([]);
+      setSuggestions([]);
+      setToast(
+        asDraft
+          ? 'Saved new product as Draft.'
+          : 'New SKU created and queued for Admin Master Catalogue review!'
+      );
+      await loadAll();
+      onInventoryChanged?.();
+      setSubTab('shelf');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not create SKU.');
+    } finally {
+      setCreatingSku(false);
+    }
+  };
+
+  const handleQuickPatch = async (item: StoreItem) => {
+    const qty = Math.max(0, Math.floor(Number(inlineStock[item.id] ?? item.stockQty ?? 0)));
+    const price = Number(inlinePrice[item.id] ?? item.sellingPrice);
+    if (!price || price <= 0 || price > item.mrp) {
+      setErrorMsg(`Selling price for "${item.name?.en}" must be > 0 and <= MRP (INR ${item.mrp}).`);
+      return;
+    }
     setBusyItemId(item.id);
     setErrorMsg(null);
     try {
-      const response = await apiFetch('/api/v1/vendor/inventory', {
+      const res = await apiFetch('/api/v1/vendor/inventory', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          storeItemId: item.id,
+          stockQty: qty,
+          sellingPrice: price,
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error || 'Could not update product.');
+      await revalidateStoreCatalog();
+      setToast(`Updated stock & price for "${item.name?.en}".`);
+      await loadAll();
+      onInventoryChanged?.();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Update failed.');
+    } finally {
+      setBusyItemId(null);
+    }
+  };
+
+  const toggleAvailability = async (item: StoreItem) => {
+    const nextAvail = !item.isAvailable;
+    setBusyItemId(item.id);
+    try {
+      const res = await apiFetch('/api/v1/vendor/inventory', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ storeItemId: item.id, isAvailable: nextAvail }),
       });
-      const result = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(result.error || 'Could not update stock status.');
+      if (!res.ok) throw new Error('Could not toggle availability.');
       await revalidateStoreCatalog();
       setStoreItems((prev) =>
-        prev.map((si) => (si.id === item.id ? { ...si, isAvailable: nextAvail } : si))
+        prev.map((x) => (x.id === item.id ? { ...x, isAvailable: nextAvail } : x))
       );
-    } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : 'Could not update stock status.');
+      onInventoryChanged?.();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Update failed.');
     } finally {
       setBusyItemId(null);
     }
   };
 
-  const removeStoreItem = async (id: string) => {
+  const removeItem = async (id: string) => {
     if (!window.confirm('Remove this product from your store shelf?')) return;
     setBusyItemId(id);
-    setErrorMsg(null);
     try {
-      const response = await apiFetch(`/api/v1/vendor/inventory?storeItemId=${encodeURIComponent(id)}`, {
+      const res = await apiFetch(`/api/v1/vendor/inventory?storeItemId=${encodeURIComponent(id)}`, {
         method: 'DELETE',
       });
-      const result = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(result.error || 'Could not remove this product.');
+      if (!res.ok) throw new Error('Could not delete product.');
       await revalidateStoreCatalog();
-      setStoreItems((prev) => prev.filter((si) => si.id !== id));
-    } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : 'Could not remove this product.');
+      setStoreItems((prev) => prev.filter((x) => x.id !== id));
+      onInventoryChanged?.();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Remove failed.');
     } finally {
       setBusyItemId(null);
     }
   };
 
-  const filteredMasters = masterItems
-    .filter((m) => {
-      if (!searchQuery.trim()) return true;
-      const q = searchQuery.toLowerCase();
-      return (
-        m.name?.en?.toLowerCase().includes(q) ||
-        m.name?.kn?.toLowerCase().includes(q) ||
-        m.searchTokens?.some((t) => t.includes(q))
-      );
-    })
-    .slice(0, 60);
+  const openEditModal = (item: StoreItem) => {
+    setEditingItem(item);
+    setEditPrice(String(item.sellingPrice));
+    setEditMrp(String(item.mrp));
+    setEditStock(String(item.stockQty ?? (item.isAvailable ? 25 : 0)));
+    setEditDesc(item.description || '');
+    setEditImages(
+      Array.isArray(item.images) && item.images.length > 0
+        ? item.images
+        : item.imageUrl
+          ? [item.imageUrl]
+          : []
+    );
+  };
 
-  if (loading) {
-    return <p className="text-sm text-slate-500">Loading Master Library & your shop shelf...</p>;
-  }
+  const saveEditModal = async (resubmit = false) => {
+    if (!editingItem) return;
+    setSavingEdit(true);
+    setErrorMsg(null);
+    try {
+      const res = await apiFetch('/api/v1/vendor/inventory', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          storeItemId: editingItem.id,
+          mrp: Number(editMrp),
+          sellingPrice: Number(editPrice),
+          stockQty: Math.max(0, Math.floor(Number(editStock || '0'))),
+          description: editDesc,
+          images: editImages,
+          resubmit,
+          publish: resubmit,
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error || 'Could not save product edits.');
+      await revalidateStoreCatalog();
+      setEditingItem(null);
+      setToast(resubmit ? 'Product updated and submitted for review!' : 'Product details updated.');
+      await loadAll();
+      onInventoryChanged?.();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Save failed.');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const exportCsv = () => {
+    const header = 'masterItemId,nameEn,unit,mrp,sellingPrice,stockQty,status,available\n';
+    const lines = storeItems.map((i) =>
+      [
+        i.masterItemId,
+        `"${String(i.name?.en || '').replace(/"/g, '""')}"`,
+        `"${i.unit}"`,
+        i.mrp,
+        i.sellingPrice,
+        i.stockQty ?? 25,
+        i.status || 'APPROVED',
+        i.isAvailable ? 'true' : 'false',
+      ].join(',')
+    );
+    const blob = new Blob([header + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${store.id}-inventory.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleBulkCsvImport = async () => {
+    setCsvBusy(true);
+    setCsvErrors([]);
+    try {
+      const lines = csvText
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const dataLines = lines[0]?.toLowerCase().startsWith('masteritemid') ? lines.slice(1) : lines;
+      const rows = dataLines.map((line) => {
+        const [masterItemId = '', mrp = '', sellingPrice = '', stockQty = '25'] = line
+          .split(',')
+          .map((c) => c.trim());
+        return { masterItemId, mrp: Number(mrp), sellingPrice: Number(sellingPrice), stockQty: Number(stockQty) };
+      });
+      const res = await apiFetch('/api/v1/vendor/inventory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'bulk_import', rows }),
+      });
+      const json = (await res.json()) as {
+        importedCount?: number;
+        errors?: Array<{ row: number; message: string }>;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(json.error || 'Import failed.');
+      setCsvErrors(json.errors || []);
+      if (json.importedCount && json.importedCount > 0) {
+        setToast(`Imported ${json.importedCount} product(s) from CSV!`);
+        await loadAll();
+        onInventoryChanged?.();
+        if (!json.errors || json.errors.length === 0) setCsvOpen(false);
+      }
+    } catch (err) {
+      setCsvErrors([{ row: 0, message: err instanceof Error ? err.message : 'Bulk import failed.' }]);
+    } finally {
+      setCsvBusy(false);
+    }
+  };
+
+  const showTextileAttributes = /care|personal|home|pooja/i.test(skuCategoryId);
 
   return (
-    <div className="space-y-6">
-      {toast && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3 text-xs font-semibold text-[#10B981]">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          {toast}
-        </div>
-      )}
+    <div className="space-y-4">
       {errorMsg && (
-        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-800">
-          {errorMsg}
-        </p>
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => void loadAll()}
+            className="inline-flex items-center gap-1 rounded-lg bg-rose-700 px-2.5 py-1 text-white"
+          >
+            <RefreshCw className="h-3 w-3" />
+            Retry
+          </button>
+        </div>
+      )}
+      {toast && (
+        <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
+          <span>{toast}</span>
+        </div>
       )}
 
-      {/* Current Live Shop Shelf */}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
-        <div>
-          <h2 className="text-base font-bold text-[#1E3A8A]">
-            Your Live Store Shelf ({storeItems.length} items)
-          </h2>
-          <p className="text-xs text-slate-600">
-            Toggle items out of stock anytime when a shelf runs dry.
-          </p>
+      {/* Sub-navigation Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xs">
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSubTab('shelf')}
+            className={`rounded-xl px-3 py-2 text-xs font-extrabold transition ${
+              subTab === 'shelf' ? 'bg-[#1E3A8A] text-white' : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            My Shelf ({storeItems.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('master')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
+              subTab === 'master' ? 'bg-[#1E3A8A] text-white' : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Master Catalogue ({masterItems.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('create_sku')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
+              subTab === 'create_sku' ? 'bg-[#F59E0B] text-[#1E3A8A]' : 'bg-amber-50 text-amber-900 hover:bg-amber-100'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Create New SKU
+          </button>
         </div>
 
-        {storeItems.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">
-            Your shelf is empty. Pick items from the Master Library below to list them in 1 tap.
-          </p>
-        ) : (
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {storeItems.map((item) => (
-              <div
-                key={item.id}
-                className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${
-                  item.isAvailable
-                    ? 'border-slate-200 bg-white'
-                    : 'border-slate-200 bg-slate-50 opacity-70'
-                }`}
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-slate-900">
-                    {item.name?.en}{' '}
-                    <span className="font-normal text-slate-500">({item.variantLabel?.en || item.unit})</span>
-                  </p>
-                  <p className="truncate text-xs text-slate-600">{item.name?.kn}</p>
-                  <p className="mt-1 text-xs font-bold text-[#1E3A8A]">
-                    INR {item.sellingPrice}
-                    {item.mrp > item.sellingPrice && (
-                      <span className="ml-1.5 font-normal text-slate-400 line-through">
-                        INR {item.mrp}
-                      </span>
-                    )}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={busyItemId === item.id}
-                    onClick={() => toggleItemStock(item)}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                      item.isAvailable
-                        ? 'bg-[#10B981]/15 text-[#10B981]'
-                        : 'bg-slate-200 text-slate-600'
-                    }`}
-                  >
-                    {item.isAvailable ? (
-                      <>
-                        <ToggleRight className="h-3.5 w-3.5" /> In Stock
-                      </>
-                    ) : (
-                      <>
-                        <ToggleLeft className="h-3.5 w-3.5" /> Out
-                      </>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyItemId === item.id}
-                    onClick={() => removeStoreItem(item.id)}
-                    aria-label="Remove item"
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={exportCsv}
+            disabled={storeItems.length === 0}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-45"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => setCsvOpen(true)}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 text-[#10B981]" />
+            Bulk CSV
+          </button>
+        </div>
       </div>
 
-      {/* One-Tap Add from Master Item Library */}
-      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Package className="h-5 w-5 text-[#F59E0B]" />
+      {loading ? (
+        <ProductListSkeleton count={5} />
+      ) : subTab === 'shelf' ? (
+        <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[200px] flex-1">
+              <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+              <input
+                value={shelfSearch}
+                onChange={(e) => {
+                  setShelfSearch(e.target.value);
+                  setShelfPage(1);
+                }}
+                placeholder="Search by product name, SKU, brand, barcode..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-xs focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+              />
+            </div>
+            <select
+              value={shelfCategory}
+              onChange={(e) => {
+                setShelfCategory(e.target.value);
+                setShelfPage(1);
+              }}
+              className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700"
+            >
+              <option value="all">All Categories</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name?.en || c.id}
+                </option>
+              ))}
+            </select>
+            <select
+              value={shelfStatus}
+              onChange={(e) => {
+                setShelfStatus(e.target.value as ShelfStatusFilter);
+                setShelfPage(1);
+              }}
+              className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700"
+            >
+              <option value="all">All Status</option>
+              <option value="approved">Approved</option>
+              <option value="pending">Pending Review</option>
+              <option value="draft">Drafts</option>
+              <option value="changes">Changes Needed / Rejected</option>
+              <option value="out_of_stock">Out of Stock</option>
+            </select>
+            <select
+              value={shelfPageSize}
+              onChange={(e) => {
+                setShelfPageSize(Number(e.target.value) as PageSize);
+                setShelfPage(1);
+              }}
+              className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700"
+            >
+              <option value={10}>10 / page</option>
+              <option value={20}>20 / page</option>
+              <option value={30}>30 / page</option>
+            </select>
+          </div>
+
+          {paginatedShelf.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
+              <Package className="mx-auto h-8 w-8 text-slate-300" />
+              <p className="mt-2 text-sm font-bold text-slate-800">No products match this view</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Add items from the Master Catalogue or create a new SKU to start building your store.
+              </p>
+              <div className="mt-4 flex justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSubTab('master')}
+                  className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-white"
+                >
+                  Browse Master Catalogue
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSubTab('create_sku')}
+                  className="rounded-xl bg-[#F59E0B] px-4 py-2 text-xs font-bold text-[#1E3A8A]"
+                >
+                  Create New SKU
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {paginatedShelf.map((item) => {
+                const stKey = item.status || 'APPROVED';
+                const badge = PRODUCT_STATUS_BADGE[stKey] || PRODUCT_STATUS_BADGE.APPROVED;
+                return (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/40 p-3"
+                  >
+                    <div className="flex min-w-[220px] flex-1 items-center gap-3">
+                      <HyloShimmerImage
+                        src={item.imageUrl}
+                        alt={item.name?.en || 'Product'}
+                        className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 bg-white"
+                        imgClassName="object-contain p-1"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="truncate text-sm font-extrabold text-slate-900">
+                            {item.name?.en}
+                          </p>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badge.cls}`}>
+                            {badge.label}
+                          </span>
+                          {item.skuSyncStatus === 'NEW_SKU_PENDING_REVIEW' && (
+                            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                              SKU Sync Pending
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {item.unit} {item.brand ? `• ${item.brand}` : ''} • MRP INR {item.mrp}
+                          {item.sellerSku ? ` • SKU: ${item.sellerSku}` : ''}
+                        </p>
+                        {item.moderationNote && (
+                          <p className="mt-1 text-[11px] font-semibold text-rose-700">
+                            Admin note: {item.moderationNote}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Price
+                        <input
+                          type="number"
+                          value={inlinePrice[item.id] ?? String(item.sellingPrice)}
+                          onChange={(e) =>
+                            setInlinePrice((prev) => ({ ...prev, [item.id]: e.target.value }))
+                          }
+                          className="ml-1 w-18 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold"
+                        />
+                      </label>
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Stock
+                        <input
+                          type="number"
+                          min={0}
+                          value={inlineStock[item.id] ?? String(item.stockQty ?? 25)}
+                          onChange={(e) =>
+                            setInlineStock((prev) => ({ ...prev, [item.id]: e.target.value }))
+                          }
+                          className="ml-1 w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        disabled={busyItemId === item.id}
+                        onClick={() => void handleQuickPatch(item)}
+                        className="rounded-lg bg-[#1E3A8A] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#14295F] disabled:opacity-50"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyItemId === item.id}
+                        onClick={() => void toggleAvailability(item)}
+                        className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold ${
+                          item.isAvailable
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {item.isAvailable ? (
+                          <ToggleRight className="h-4 w-4 text-emerald-600" />
+                        ) : (
+                          <ToggleLeft className="h-4 w-4" />
+                        )}
+                        {item.isAvailable ? 'Active' : 'Paused'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(item)}
+                        aria-label="Edit product"
+                        className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:text-[#1E3A8A]"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyItemId === item.id}
+                        onClick={() => void removeItem(item.id)}
+                        aria-label="Remove product"
+                        className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {totalShelfPages > 1 && (
+            <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
+              <span>
+                Page {shelfPage} of {totalShelfPages} ({filteredShelf.length} items)
+              </span>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  disabled={shelfPage <= 1}
+                  onClick={() => setShelfPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  disabled={shelfPage >= totalShelfPages}
+                  onClick={() => setShelfPage((p) => Math.min(totalShelfPages, p + 1))}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40"
+                >
+                  Next
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : subTab === 'master' ? (
+        <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-[#1E3A8A]">
-                One-Tap Add from Master Library ({masterItems.length} SKUs available)
-              </h2>
-              <p className="text-xs text-slate-600">
-                Reference market prices are pre-filled - adjust if needed and tap Add.
+              <h3 className="text-sm font-extrabold text-[#1E3A8A]">
+                Select Products from Master Catalogue
+              </h3>
+              <p className="text-xs text-slate-500">
+                Search by name, brand, barcode, or SKU. Auto-fills product details — just set your selling price and quantity.
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => setSubTab('create_sku')}
+              className="rounded-xl bg-[#F59E0B] px-3 py-1.5 text-xs font-extrabold text-[#1E3A8A]"
+            >
+              Product missing? Create New SKU →
+            </button>
           </div>
 
-          <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Toor Dal, Nandini, togari, oil..."
-              className="w-full rounded-xl border border-slate-300 py-2 pr-3 pl-9 text-xs"
-            />
+          <div className="flex flex-wrap gap-2">
+            <div className="relative min-w-[220px] flex-1">
+              <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+              <input
+                value={masterSearch}
+                onChange={(e) => {
+                  setMasterSearch(e.target.value);
+                  setMasterPage(1);
+                }}
+                placeholder="Search rice, oil, brand, SKU, or barcode..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-xs focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+              />
+            </div>
+            <select
+              value={masterCategory}
+              onChange={(e) => {
+                setMasterCategory(e.target.value);
+                setMasterPage(1);
+              }}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+            >
+              <option value="all">All Categories</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name?.en || c.id}
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          {filteredMasters.map((master) => {
-            const alreadyAdded = addedMasterIds.has(master.id);
-            return (
-              <div
-                key={master.id}
-                className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 p-3.5"
+          {paginatedMasters.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center">
+              <p className="text-sm font-bold text-slate-800">No matching Master products found</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Create this product as a new SKU and our Admin team will review & add it to the Master Catalogue.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSkuNameEn(masterSearch);
+                  setSubTab('create_sku');
+                }}
+                className="mt-3 rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-white"
               >
-                <div className="flex items-center gap-3">
-                  {master.imageUrl ? (
-                    <img
-                      src={master.imageUrl}
-                      alt={master.name?.en}
-                      className="h-12 w-12 shrink-0 rounded-lg border border-slate-100 object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[11px] font-bold text-slate-500">
-                      {master.unit}
+                Create &ldquo;{masterSearch || 'New Product'}&rdquo; as SKU
+              </button>
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {paginatedMasters.map((m) => {
+                const isAdded = addedMasterIds.has(m.id);
+                return (
+                  <div
+                    key={m.id}
+                    className={`flex flex-col justify-between gap-3 rounded-2xl border p-3.5 ${
+                      isAdded ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200 bg-slate-50/40'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <HyloShimmerImage
+                        src={m.imageUrl}
+                        alt={m.name?.en || 'Master product'}
+                        className="h-16 w-16 shrink-0 rounded-xl border border-slate-200 bg-white"
+                        imgClassName="object-contain p-1"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-extrabold text-slate-900">{m.name?.en}</p>
+                        <p className="text-xs text-slate-500">
+                          {m.unit} {m.brand ? `• ${m.brand}` : ''} • {m.categoryId}
+                        </p>
+                        <p className="mt-0.5 font-mono text-[10px] text-slate-400">
+                          SKU: {m.systemSku || m.id}
+                        </p>
+                      </div>
                     </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-slate-900">
-                      {master.name?.en}{' '}
-                      <span className="font-normal text-slate-500">({master.variantLabel?.en || master.unit})</span>
-                    </p>
-                    <p className="truncate text-xs text-slate-600">{master.name?.kn}</p>
-                    {master.suggestedMrp ? (
-                      <p className="mt-0.5 text-[10px] font-medium text-slate-500">
-                        Ref MRP: INR {master.suggestedMrp}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
 
-                {alreadyAdded ? (
-                  <span className="inline-flex items-center justify-center rounded-lg bg-[#10B981]/10 py-1.5 text-xs font-bold text-[#10B981]">
-                    Already on Your Shelf
-                  </span>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <div className="w-20">
-                      <span className="block text-[9px] font-semibold text-slate-400">MRP</span>
-                      <input
-                        type="number"
-                        min={1}
-                        placeholder="MRP"
-                        value={draftMrp[master.id] || ''}
-                        onChange={(e) =>
-                          setDraftMrp((prev) => ({ ...prev, [master.id]: e.target.value }))
-                        }
-                        className="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs"
-                      />
-                    </div>
-                    <div className="w-24">
-                      <span className="block text-[9px] font-semibold text-slate-400">Your Price</span>
-                      <input
-                        type="number"
-                        min={1}
-                        placeholder="Price *"
-                        value={draftPrice[master.id] || ''}
-                        onChange={(e) =>
-                          setDraftPrice((prev) => ({ ...prev, [master.id]: e.target.value }))
-                        }
-                        className="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-[#1E3A8A]"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      disabled={addingId === master.id}
-                      onClick={() => handleOneTapAdd(master)}
-                      className="mt-3.5 inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#F59E0B] py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-[#F59E0B]/90 disabled:opacity-50"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      Add
-                    </button>
+                    {isAdded ? (
+                      <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-100 py-2 text-xs font-extrabold text-emerald-800">
+                        <CheckCircle2 className="h-4 w-4" />
+                        Already Added to Your Shelf
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-end gap-2">
+                        <label className="text-[10px] font-bold text-slate-600">
+                          MRP
+                          <input
+                            type="number"
+                            value={draftMrp[m.id] ?? ''}
+                            onChange={(e) => setDraftMrp((p) => ({ ...p, [m.id]: e.target.value }))}
+                            className="mt-0.5 block w-18 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
+                          />
+                        </label>
+                        <label className="text-[10px] font-bold text-slate-600">
+                          Selling Price *
+                          <input
+                            type="number"
+                            value={draftPrice[m.id] ?? ''}
+                            onChange={(e) => setDraftPrice((p) => ({ ...p, [m.id]: e.target.value }))}
+                            className="mt-0.5 block w-20 rounded-lg border border-[#1E3A8A]/35 bg-white px-2 py-1.5 text-xs font-bold"
+                          />
+                        </label>
+                        <label className="text-[10px] font-bold text-slate-600">
+                          Qty
+                          <input
+                            type="number"
+                            min={0}
+                            value={draftQty[m.id] ?? '25'}
+                            onChange={(e) => setDraftQty((p) => ({ ...p, [m.id]: e.target.value }))}
+                            className="mt-0.5 block w-16 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          disabled={addingId === m.id}
+                          onClick={() =>
+                            void handleAddMasterProduct(
+                              m.id,
+                              m.name?.en || m.id,
+                              m.suggestedMrp,
+                              m.suggestedSellingPrice
+                            )
+                          }
+                          className="ml-auto inline-flex items-center gap-1 rounded-xl bg-[#10B981] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-emerald-600 disabled:opacity-50"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          {addingId === m.id ? 'Adding...' : 'Add'}
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
+                );
+              })}
+            </div>
+          )}
+
+          {totalMasterPages > 1 && (
+            <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
+              <span>
+                Page {masterPage} of {totalMasterPages} ({filteredMasters.length} SKUs)
+              </span>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  disabled={masterPage <= 1}
+                  onClick={() => setMasterPage((p) => Math.max(1, p - 1))}
+                  className="rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40"
+                >
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  disabled={masterPage >= totalMasterPages}
+                  onClick={() => setMasterPage((p) => Math.min(totalMasterPages, p + 1))}
+                  className="rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40"
+                >
+                  Next
+                </button>
               </div>
-            );
-          })}
+            </div>
+          )}
         </div>
-      </div>
+      ) : (
+        /* Option B: Create a New SKU */
+        <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-6">
+          <div>
+            <p className="hd-eyebrow">Option B • Custom Product</p>
+            <h3 className="mt-1 text-base font-extrabold text-slate-950">Create a New Store SKU</h3>
+            <p className="text-xs text-slate-500">
+              Can&apos;t find an item in Master Catalogue? Add it here. Our Admin team will review and sync it cleanly without altering your price or stock.
+            </p>
+          </div>
+
+          {/* Live Duplicate / Master Match Suggestion Banner */}
+          {suggestions.length > 0 && (
+            <div className="space-y-2 rounded-2xl border border-amber-300 bg-amber-50/75 p-3.5">
+              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
+                <AlertTriangle className="h-4 w-4 text-[#F59E0B]" />
+                Similar products already exist in Master Catalogue
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {suggestions.map((s) => (
+                  <div
+                    key={s.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white p-2"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <HyloShimmerImage
+                        src={s.imageUrl}
+                        alt={s.name.en}
+                        className="h-10 w-10 shrink-0 rounded-lg"
+                        imgClassName="object-contain"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-slate-900">{s.name.en}</p>
+                        <p className="text-[10px] text-slate-500">{s.unit}</p>
+                      </div>
+                    </div>
+                    {addedMasterIds.has(s.id) ? (
+                      <span className="text-[10px] font-bold text-emerald-700">On Shelf</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMasterSearch(s.name.en);
+                          setSubTab('master');
+                        }}
+                        className="shrink-0 rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-[10px] font-bold text-white"
+                      >
+                        Use This
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-bold text-slate-700">
+              Product Name (English) *
+              <input
+                value={skuNameEn}
+                onChange={(e) => setSkuNameEn(e.target.value)}
+                placeholder="e.g. Organic Jaggery Powder"
+                className="hd-field mt-1 w-full px-3 text-xs"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-700">
+              Product Name (Kannada - optional)
+              <input
+                value={skuNameKn}
+                onChange={(e) => setSkuNameKn(e.target.value)}
+                placeholder="ಉದಾ: ಸಾವಯವ ಬೆಲ್ಲದ ಪುಡಿ"
+                className="hd-field mt-1 w-full px-3 text-xs"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-700">
+              Brand
+              <input
+                value={skuBrand}
+                onChange={(e) => setSkuBrand(e.target.value)}
+                placeholder="e.g. Local Harvest / Brand Name"
+                className="hd-field mt-1 w-full px-3 text-xs"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-700">
+              Category *
+              <select
+                value={skuCategoryId}
+                onChange={(e) => setSkuCategoryId(e.target.value)}
+                className="hd-field mt-1 w-full px-3 text-xs"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name?.en || c.id}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-xs font-bold text-slate-700">
+              Subcategory
+              <input
+                value={skuSubcategory}
+                onChange={(e) => setSkuSubcategory(e.target.value)}
+                placeholder="e.g. Sweeteners / Whole Spices"
+                className="hd-field mt-1 w-full px-3 text-xs"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-700">
+              Unit / Pack Size *
+              <input
+                value={skuUnit}
+                onChange={(e) => setSkuUnit(e.target.value)}
+                placeholder="e.g. 500 g, 1 L, 1 Pack"
+                className="hd-field mt-1 w-full px-3 text-xs"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-700">
+              Seller SKU Code (optional)
+              <input
+                value={skuSellerCode}
+                onChange={(e) => setSkuSellerCode(e.target.value)}
+                placeholder="Auto-generated if left blank"
+                className="hd-field mt-1 w-full px-3 text-xs"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-700">
+              Barcode / EAN / UPC (optional)
+              <input
+                value={skuBarcode}
+                onChange={(e) => setSkuBarcode(e.target.value)}
+                placeholder="890..."
+                className="hd-field mt-1 w-full px-3 text-xs"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-700 sm:col-span-2">
+              Product Description
+              <textarea
+                rows={2}
+                value={skuDescription}
+                onChange={(e) => setSkuDescription(e.target.value)}
+                placeholder="Key highlights, origin, or pack contents for shoppers..."
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#1E3A8A] focus:outline-none"
+              />
+            </label>
+          </div>
+
+          {/* Dynamic Category Attributes */}
+          <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 sm:grid-cols-4">
+            <label className="block text-[11px] font-bold text-slate-700">
+              Weight / Volume
+              <input
+                value={skuAttrWeight}
+                onChange={(e) => setSkuAttrWeight(e.target.value)}
+                placeholder="500 g"
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+              />
+            </label>
+            <label className="block text-[11px] font-bold text-slate-700">
+              Size / Variant
+              <input
+                value={skuAttrSize}
+                onChange={(e) => setSkuAttrSize(e.target.value)}
+                placeholder="Standard / Family Pack"
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+              />
+            </label>
+            {showTextileAttributes && (
+              <>
+                <label className="block text-[11px] font-bold text-slate-700">
+                  Color / Fragrance
+                  <input
+                    value={skuAttrColor}
+                    onChange={(e) => setSkuAttrColor(e.target.value)}
+                    placeholder="Sandal / Herbal"
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="block text-[11px] font-bold text-slate-700">
+                  Material / Type
+                  <input
+                    value={skuAttrMaterial}
+                    onChange={(e) => setSkuAttrMaterial(e.target.value)}
+                    placeholder="Natural / Liquid"
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </label>
+              </>
+            )}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="block text-xs font-bold text-slate-700">
+              MRP (INR) *
+              <input
+                type="number"
+                value={skuMrp}
+                onChange={(e) => setSkuMrp(e.target.value)}
+                placeholder="120"
+                className="hd-field mt-1 w-full px-3 text-xs"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-700">
+              Selling Price (INR) *
+              <input
+                type="number"
+                value={skuSellingPrice}
+                onChange={(e) => setSkuSellingPrice(e.target.value)}
+                placeholder="105"
+                className="hd-field mt-1 w-full px-3 text-xs"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-700">
+              Available Stock Qty *
+              <input
+                type="number"
+                min={0}
+                value={skuStockQty}
+                onChange={(e) => setSkuStockQty(e.target.value)}
+                className="hd-field mt-1 w-full px-3 text-xs"
+              />
+            </label>
+          </div>
+
+          <ProductImageUploader
+            images={skuImages}
+            onChange={setSkuImages}
+            maxImages={maxImages}
+            maxSizeMb={maxSizeMb}
+          />
+
+          <div className="flex flex-wrap justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              disabled={creatingSku}
+              onClick={() => void handleCreateCustomSku(true)}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              Save as Draft
+            </button>
+            <button
+              type="button"
+              disabled={creatingSku}
+              onClick={() => void handleCreateCustomSku(false)}
+              className="rounded-xl bg-[#1E3A8A] px-5 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-[#14295F] disabled:opacity-50"
+            >
+              {creatingSku ? 'Submitting...' : 'Save & Submit SKU for Review'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Full Edit Modal */}
+      {editingItem && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
+          onClick={() => setEditingItem(null)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-base font-extrabold text-slate-950">
+                  Edit {editingItem.name?.en}
+                </h3>
+                <p className="text-xs text-slate-500">{editingItem.unit}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                className="rounded-xl p-1 text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="text-xs font-bold text-slate-700">
+                MRP
+                <input
+                  type="number"
+                  value={editMrp}
+                  onChange={(e) => setEditMrp(e.target.value)}
+                  className="hd-field mt-1 w-full px-3 text-xs"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                Selling Price
+                <input
+                  type="number"
+                  value={editPrice}
+                  onChange={(e) => setEditPrice(e.target.value)}
+                  className="hd-field mt-1 w-full px-3 text-xs"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                Stock Qty
+                <input
+                  type="number"
+                  value={editStock}
+                  onChange={(e) => setEditStock(e.target.value)}
+                  className="hd-field mt-1 w-full px-3 text-xs"
+                />
+              </label>
+            </div>
+            <label className="block text-xs font-bold text-slate-700">
+              Description
+              <textarea
+                rows={2}
+                value={editDesc}
+                onChange={(e) => setEditDesc(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+              />
+            </label>
+            <ProductImageUploader
+              images={editImages}
+              onChange={setEditImages}
+              maxImages={maxImages}
+              maxSizeMb={maxSizeMb}
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={() =>
+                  void saveEditModal(
+                    editingItem.status === 'DRAFT' ||
+                      editingItem.status === 'CHANGES_REQUESTED' ||
+                      editingItem.status === 'REJECTED'
+                  )
+                }
+                className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50"
+              >
+                {savingEdit ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk CSV Import Modal */}
+      {csvOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
+          onClick={() => setCsvOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg space-y-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-base font-extrabold text-[#1E3A8A]">Bulk Import Inventory CSV</h3>
+                <p className="text-xs text-slate-500">
+                  Format: <code>masterItemId,mrp,sellingPrice,stockQty</code> (one per line)
+                </p>
+              </div>
+              <button type="button" onClick={() => setCsvOpen(false)} className="rounded-xl p-1 text-slate-400">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <textarea
+              rows={6}
+              value={csvText}
+              onChange={(e) => setCsvText(e.target.value)}
+              placeholder={'masterItemId,mrp,sellingPrice,stockQty\nchana-dal-1-kg,110,98,30'}
+              className="w-full rounded-xl border border-slate-200 p-3 font-mono text-xs"
+            />
+            {csvErrors.length > 0 && (
+              <div className="max-h-32 space-y-1 overflow-y-auto rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800">
+                {csvErrors.map((e, i) => (
+                  <p key={i}>
+                    {e.row > 0 ? `Row ${e.row}: ` : ''}
+                    {e.message}
+                  </p>
+                ))}
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setCsvOpen(false)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                disabled={csvBusy || !csvText.trim()}
+                onClick={() => void handleBulkCsvImport()}
+                className="rounded-xl bg-[#10B981] px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50"
+              >
+                {csvBusy ? 'Importing...' : 'Run Import'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

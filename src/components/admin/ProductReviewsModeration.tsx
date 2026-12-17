@@ -1,5 +1,7 @@
 'use client';
 
+import { TableSkeleton } from '@/components/common/HyloSkeletons';
+
 import { useCallback, useEffect, useState } from 'react';
 import { Check, LoaderCircle, Star, X } from 'lucide-react';
 import { Surface } from '@/components/common/BrandUI';
@@ -83,10 +85,7 @@ export function ProductReviewsModeration() {
       {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
       {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       {loading ? (
-        <Surface className="flex items-center gap-2 p-6 text-sm text-slate-600">
-          <LoaderCircle className="h-4 w-4 animate-spin" />
-          Loading review queue...
-        </Surface>
+        <TableSkeleton rows={4} />
       ) : reviews.length === 0 ? (
         <Surface className="p-8 text-center">
           <Check className="mx-auto h-8 w-8 text-emerald-600" />

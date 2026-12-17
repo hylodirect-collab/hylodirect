@@ -530,6 +530,7 @@ export async function POST(req: NextRequest) {
             ? {
                 isOpen: true,
                 isApproved: false,
+                approvalStatus: 'ONBOARDING_IN_PROGRESS',
                 isPausedForDues: false,
                 duesBalance: 0,
                 searchBoostWeight: 1,

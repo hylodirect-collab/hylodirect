@@ -1,18 +1,27 @@
 import { ActiveSubscriptionSnapshot } from './growth';
 import { BilingualText } from './admin';
+import type { StoreApprovalHistoryEntry, StoreApprovalStatus } from './platform';
 
 export interface MasterItem {
   id: string;
+  systemSku?: string;
+  brand?: string;
+  subcategory?: string;
+  description?: string;
+  barcode?: string;
+  attributes?: Record<string, string>;
   name: BilingualText;
   unit: string;
   variantGroupId?: string;
   variantLabel?: BilingualText;
   categoryId: string;
   imageUrl: string;
+  images?: string[];
   searchTokens: string[];
   suggestedMrp?: number;
   suggestedSellingPrice?: number;
-  source?: 'curated-ka' | 'openfoodfacts-in' | 'admin';
+  source?: 'curated-ka' | 'openfoodfacts-in' | 'admin' | 'seller-sync';
+  createdFromSellerUid?: string;
   isActive: boolean;
   updatedAt: string;
 }
@@ -60,6 +69,23 @@ export interface StoreProfile {
   pickupPrepMinutes: number;
   systemDeliveryEnabled: boolean;
   isApproved: boolean;
+  approvalStatus?: StoreApprovalStatus;
+  isActive?: boolean;
+  storeCategory?: string;
+  logoUrl?: string;
+  bannerUrl?: string;
+  bankDetails?: {
+    accountHolderName: string;
+    accountNumberMasked: string;
+    ifsc: string;
+    bankName?: string;
+  };
+  submissionRef?: string;
+  submittedAt?: string;
+  reviewedAt?: string;
+  adminFeedback?: string;
+  requiredProductsSnapshot?: number;
+  approvalHistory?: StoreApprovalHistoryEntry[];
   isPausedForDues: boolean;
   duesBalance: number;
   searchBoostWeight: number;

@@ -1,5 +1,8 @@
 'use client';
 
+import { ProductImageUploader } from '@/components/common/ProductImageUploader';
+import { ProductListSkeleton } from '@/components/common/HyloSkeletons';
+
 import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -103,6 +106,14 @@ export function MasterItemManager({ onDataChanged }: Props) {
   const [newPrice, setNewPrice] = useState('');
   const [newCatId, setNewCatId] = useState('');
   const [savingNew, setSavingNew] = useState(false);
+  const [newBrand, setNewBrand] = useState('');
+  const [newBarcode, setNewBarcode] = useState('');
+  const [newSystemSku, setNewSystemSku] = useState('');
+  const [newDescription, setNewDescription] = useState('');
+  const [newImages, setNewImages] = useState<string[]>([]);
+  const [editBrand, setEditBrand] = useState('');
+  const [editBarcode, setEditBarcode] = useState('');
+  const [editImages, setEditImages] = useState<string[]>([]);
 
   // Inline edit & delete confirmation
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -197,7 +208,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
       const knVal = newKn.trim() || enVal;
       const packVal = newPack.trim() || '1 unit';
       const priceVal = Math.max(0, Number(newPrice) || 0);
-      const tokens = `${enVal} ${knVal} ${packVal}`
+      const tokens = `${enVal} ${knVal} ${packVal} ${newBrand} ${newBarcode}`
         .toLowerCase()
         .split(/\s+/)
         .filter(Boolean);
@@ -206,6 +217,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
         name: { en: enVal, kn: knVal },
         packSize: packVal,
         unit: packVal,
+        ...(newBrand.trim() ? { brand: newBrand.trim() } : {}),
+        ...(newBarcode.trim() ? { barcode: newBarcode.trim() } : {}),
+        ...(newSystemSku.trim() ? { systemSku: newSystemSku.trim() } : {}),
+        ...(newDescription.trim() ? { description: newDescription.trim() } : {}),
+        ...(newImages.length > 0 ? { imageUrl: newImages[0], images: newImages } : {}),
         ...(newVariantGroup.trim() ? { variantGroupId: newVariantGroup.trim() } : {}),
         ...(newVariantLabelEn.trim() || newVariantLabelKn.trim()
           ? {
@@ -226,6 +242,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
       setNewEn('');
       setNewKn('');
       setNewPack('');
+      setNewBrand('');
+      setNewBarcode('');
+      setNewSystemSku('');
+      setNewDescription('');
+      setNewImages([]);
       setNewVariantGroup('');
       setNewVariantLabelEn('');
       setNewVariantLabelKn('');
@@ -252,6 +273,20 @@ export function MasterItemManager({ onDataChanged }: Props) {
     setEditVariantLabelKn(item.variantLabel?.kn || '');
     setEditPrice(String(item.mrp ?? item.price ?? 0));
     setEditCatId(item.categoryId || categories[0]?.id || '');
+    const ext = item as unknown as {
+      brand?: string;
+      barcode?: string;
+      images?: string[];
+    };
+    setEditBrand(ext.brand || '');
+    setEditBarcode(ext.barcode || '');
+    setEditImages(
+      Array.isArray(ext.images) && ext.images.length > 0
+        ? ext.images
+        : item.imageUrl
+          ? [item.imageUrl]
+          : []
+    );
   };
 
   const handleSaveEdit = async (id: string) => {
@@ -262,6 +297,9 @@ export function MasterItemManager({ onDataChanged }: Props) {
         name: { en: editEn.trim(), kn: editKn.trim() || editEn.trim() },
         packSize: editPack.trim(),
         unit: editPack.trim(),
+        brand: editBrand.trim(),
+        barcode: editBarcode.trim(),
+        ...(editImages.length > 0 ? { imageUrl: editImages[0], images: editImages } : {}),
         variantGroupId: editVariantGroup.trim(),
         variantLabel:
           editVariantLabelEn.trim() || editVariantLabelKn.trim()
@@ -329,6 +367,39 @@ export function MasterItemManager({ onDataChanged }: Props) {
             className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-xs text-slate-900 shadow-2xs focus:border-[#1E3A8A] focus:outline-none"
           />
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            const rows = [
+              ['id', 'name_en', 'name_kn', 'brand', 'barcode', 'pack', 'mrp', 'categoryId'],
+              ...filteredItems.map((it) => {
+                const ext = it as unknown as { brand?: string; barcode?: string };
+                return [
+                  it.id,
+                  it.name?.en || it.nameEn || '',
+                  it.name?.kn || it.nameKn || '',
+                  ext.brand || '',
+                  ext.barcode || '',
+                  it.packSize || it.unit || '',
+                  String(it.mrp ?? it.price ?? 0),
+                  it.categoryId || '',
+                ];
+              }),
+            ];
+            const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'hylodirect-master-catalogue.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+          }}
+          className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+        >
+          Export CSV
+        </button>
 
         <button
           type="button"
@@ -415,7 +486,54 @@ export function MasterItemManager({ onDataChanged }: Props) {
                   </option>
                 ))}
               </select>
+              <input
+                value={newBrand}
+                onChange={(e) => setNewBrand(e.target.value)}
+                placeholder="Brand (optional, e.g. Nandini)"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              />
+              <input
+                value={newBarcode}
+                onChange={(e) => setNewBarcode(e.target.value)}
+                placeholder="Barcode / EAN (optional)"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              />
+              <input
+                value={newSystemSku}
+                onChange={(e) => setNewSystemSku(e.target.value)}
+                placeholder="Canonical SKU Code (optional)"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              />
+              <input
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+                placeholder="Short description (optional)"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              />
             </div>
+
+            {((newEn.trim().length >= 3 &&
+              items.some((it) =>
+                (it.name?.en || it.nameEn || '').toLowerCase().includes(newEn.trim().toLowerCase())
+              )) ||
+              (newBarcode.trim() &&
+                items.some(
+                  (it) =>
+                    ((it as unknown as { barcode?: string }).barcode || '').toLowerCase() ===
+                    newBarcode.trim().toLowerCase()
+                ))) && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs font-semibold text-amber-800">
+                Possible duplicate detected in Master Catalogue — verify before creating a duplicate SKU.
+              </div>
+            )}
+
+            <ProductImageUploader
+              images={newImages}
+              onChange={setNewImages}
+              maxImages={3}
+              label="Master Product Images"
+              helperText="Optimized WebP stored in HyloDirect self-hosted media assets."
+            />
             <button
               type="submit"
               disabled={savingNew}
@@ -492,8 +610,17 @@ export function MasterItemManager({ onDataChanged }: Props) {
 
       {/* Bilingual SKU List */}
       {loading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
-          Loading Master Library...
+        <ProductListSkeleton count={5} />
+      ) : errorMsg ? (
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-xs font-semibold text-rose-700">
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => void loadCatalog()}
+            className="rounded-lg bg-white px-3 py-1.5 font-bold text-rose-700 shadow-xs"
+          >
+            Retry
+          </button>
         </div>
       ) : filteredItems.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
@@ -564,7 +691,25 @@ export function MasterItemManager({ onDataChanged }: Props) {
                           placeholder="Price (₹)"
                           className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
                         />
+                        <input
+                          value={editBrand}
+                          onChange={(e) => setEditBrand(e.target.value)}
+                          placeholder="Brand"
+                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                        />
+                        <input
+                          value={editBarcode}
+                          onChange={(e) => setEditBarcode(e.target.value)}
+                          placeholder="Barcode / EAN"
+                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                        />
                       </div>
+                      <ProductImageUploader
+                        images={editImages}
+                        onChange={setEditImages}
+                        maxImages={3}
+                        label="Product Images"
+                      />
                       <div className="flex items-center gap-2">
                         <button
                           type="button"

@@ -1,5 +1,7 @@
 'use client';
 
+import { TableSkeleton } from '@/components/common/HyloSkeletons';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -426,9 +428,7 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
           </div>
 
           {loading ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
-              Loading promotional offers...
-            </div>
+            <TableSkeleton rows={4} />
           ) : filteredOffers.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">
               No offers found. Tap &ldquo;Create Offer&rdquo; to launch your first campaign.

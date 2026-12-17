@@ -1,0 +1,117 @@
+export type StoreApprovalStatus =
+  | 'DRAFT'
+  | 'ONBOARDING_IN_PROGRESS'
+  | 'READY_FOR_SUBMISSION'
+  | 'SUBMITTED'
+  | 'UNDER_REVIEW'
+  | 'CHANGES_REQUESTED'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'SUSPENDED';
+
+export type SellerProductStatus =
+  | 'DRAFT'
+  | 'PENDING_APPROVAL'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'CHANGES_REQUESTED';
+
+export type SkuSyncStatus =
+  | 'MASTER_LINKED'
+  | 'NEW_SKU_PENDING_REVIEW'
+  | 'MATCHED_TO_MASTER'
+  | 'APPROVED_AS_MASTER'
+  | 'REJECTED'
+  | 'CHANGES_REQUESTED';
+
+export interface PlatformSettings {
+  minProductsBeforeSubmission: number;
+  requireStoreLogoAndBanner: boolean;
+  requireBankDetails: boolean;
+  requireProductApproval: boolean;
+  requireNewSkuReview: boolean;
+  autoSyncMasterUpdatesToSeller: boolean;
+  allowedImageMimeTypes: string[];
+  maxImageSizeMb: number;
+  maxImagesPerProduct: number;
+  storeSuspensionRules: {
+    maxPendingDuesInr: number;
+    autoPauseOnHighCancellations: number;
+  };
+  notificationTemplates: {
+    storeSubmittedTitle: string;
+    storeApprovedTitle: string;
+    storeChangesTitle: string;
+    skuApprovedTitle: string;
+    skuMatchedTitle: string;
+  };
+  updatedAt: string;
+  updatedByUid?: string;
+  updatedByEmail?: string;
+}
+
+export interface PlatformSettingsAuditLog {
+  id: string;
+  actorUid: string;
+  actorEmail: string;
+  settingKey: string;
+  previousValue: unknown;
+  nextValue: unknown;
+  createdAt: string;
+}
+
+export interface StoreApprovalHistoryEntry {
+  status: StoreApprovalStatus;
+  actorUid: string;
+  actorEmail: string;
+  note?: string;
+  internalNote?: string;
+  at: string;
+}
+
+export interface SellerSkuSubmission {
+  id: string;
+  storeId: string;
+  ownerUid: string;
+  ownerEmail?: string;
+  storeName?: string;
+  storeItemId: string;
+  sellerSku?: string;
+  barcode?: string;
+  name: { en: string; kn: string };
+  brand: string;
+  categoryId: string;
+  subcategory?: string;
+  description?: string;
+  unit: string;
+  attributes?: {
+    size?: string;
+    color?: string;
+    material?: string;
+    weight?: string;
+  };
+  mrp: number;
+  sellingPrice: number;
+  images: string[];
+  status: 'PENDING_REVIEW' | 'MATCHED_EXISTING' | 'APPROVED_NEW_MASTER' | 'REJECTED' | 'CHANGES_REQUESTED';
+  matchedMasterItemId?: string;
+  canonicalSystemSku?: string;
+  moderationNote?: string;
+  reviewedByUid?: string;
+  reviewedByEmail?: string;
+  reviewedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserNotificationRecord {
+  id: string;
+  uid: string;
+  title: string;
+  message: string;
+  category: 'store_approval' | 'product_moderation' | 'sku_sync' | 'orders' | 'system';
+  referenceId?: string;
+  actionHref?: string;
+  read: boolean;
+  createdAt: string;
+}
