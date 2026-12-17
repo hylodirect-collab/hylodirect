@@ -46,7 +46,16 @@ export function getCsrfCookieOptions() {
 
 export function requireSameOrigin(req: NextRequest): void {
   const origin = req.headers.get('origin');
-  if (!origin || origin !== req.nextUrl.origin) {
+  if (!origin) {
+    throw new ApiAuthenticationError('Cross-origin request rejected.', 403, 'CSRF_REJECTED');
+  }
+  const allowedOrigins = new Set<string>([req.nextUrl.origin]);
+  const forwardedHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const forwardedProto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
+  if (forwardedHost && /^[a-z0-9.-]+(:\d+)?$/i.test(forwardedHost)) {
+    allowedOrigins.add(`${forwardedProto}://${forwardedHost}`);
+  }
+  if (!allowedOrigins.has(origin)) {
     throw new ApiAuthenticationError('Cross-origin request rejected.', 403, 'CSRF_REJECTED');
   }
 }

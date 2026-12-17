@@ -25,6 +25,13 @@ interface StoreRecord {
   isApproved?: boolean;
   isActive?: boolean;
   duesAmount?: number;
+  kycSummary?: {
+    registrationType?: 'gst_registered' | 'non_gst';
+    taxVerificationStatus?: string;
+    gstinMasked?: string;
+    panMasked?: string;
+    eligibilityOutcome?: string;
+  };
 }
 
 interface Props {
@@ -238,6 +245,27 @@ export function StoreApprovalsManager({ onDataChanged }: Props) {
                     .filter(Boolean)
                     .join(' • ')}
                 </p>
+
+                {store.kycSummary && (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="rounded-md bg-blue-50 px-2 py-0.5 font-bold text-[#1E3A8A]">
+                      {store.kycSummary.registrationType === 'gst_registered'
+                        ? `GSTIN: ${store.kycSummary.gstinMasked || 'Submitted'}`
+                        : `PAN (Non-GST): ${store.kycSummary.panMasked || 'Submitted'}`}
+                    </span>
+                    <span
+                      className={`rounded-md px-2 py-0.5 font-bold ${
+                        store.kycSummary.taxVerificationStatus === 'VERIFIED'
+                          ? 'bg-emerald-50 text-emerald-800'
+                          : 'bg-amber-50 text-amber-800'
+                      }`}
+                    >
+                      {store.kycSummary.eligibilityOutcome === 'NEEDS_REVIEW'
+                        ? 'Needs Eligibility Review'
+                        : store.kycSummary.taxVerificationStatus || 'Pending Review'}
+                    </span>
+                  </div>
+                )}
 
                 <p className="mt-1 text-xs text-slate-500 tabular-nums">
                   {store.hasOwnDelivery

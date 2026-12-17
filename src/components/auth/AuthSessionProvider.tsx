@@ -14,6 +14,7 @@ import {
   inMemoryPersistence,
   onAuthStateChanged,
   setPersistence,
+  signInWithCustomToken,
   signOut,
   User,
 } from 'firebase/auth';
@@ -28,7 +29,11 @@ import type { UserRole } from '@/types/domain';
 export type SessionUser = {
   uid: string;
   email: string | null;
+  emailVerified?: boolean;
   displayName: string | null;
+  phone?: string | null;
+  phoneVerified?: boolean;
+  photoURL?: string | null;
   role: UserRole;
   adminRole: string | null;
   approvalStatus: string | null;
@@ -36,13 +41,23 @@ export type SessionUser = {
 
 type ProfileInput = { fullName?: string; phone?: string; pincode?: string };
 
+type SignInOptions = {
+  requestedRole?: 'customer' | 'vendor';
+  upgradeToVendor?: boolean;
+  profile?: ProfileInput;
+};
+
 type AuthSessionContextValue = {
   user: SessionUser | null;
   ready: boolean;
   error: string | null;
   completeFirebaseSignIn: (
     firebaseUser: User,
-    options?: { requestedRole?: 'customer' | 'vendor'; profile?: ProfileInput }
+    options?: SignInOptions
+  ) => Promise<SessionUser>;
+  completeCustomTokenSignIn: (
+    customToken: string,
+    options?: SignInOptions
   ) => Promise<SessionUser>;
   refreshSession: () => Promise<SessionUser | null>;
   logout: () => Promise<void>;
@@ -107,7 +122,7 @@ async function fetchCurrentSession(): Promise<SessionUser | null> {
 
 async function createServerSession(
   firebaseUser: User,
-  options: { requestedRole?: 'customer' | 'vendor'; profile?: ProfileInput } = {}
+  options: SignInOptions = {}
 ): Promise<SessionUser> {
   const idToken = await firebaseUser.getIdToken();
   const profileResponse = await fetchWithTimeout('/api/v1/auth/set-role', {
@@ -119,6 +134,7 @@ async function createServerSession(
     },
     body: JSON.stringify({
       requestedRole: options.requestedRole,
+      upgradeToVendor: options.upgradeToVendor,
       profile: options.profile,
     }),
   });
@@ -155,7 +171,11 @@ function getCsrfToken(): string {
 }
 
 function isProtectedPath(pathname: string): boolean {
-  return /^\/[a-z]{2}\/(account|orders|checkout|admin|vendor)(\/|$)/.test(pathname);
+  return /^\/[a-z]{2}\/(account|orders|checkout|admin|vendor\/dashboard)(\/|$)/.test(pathname);
+}
+
+function getAuthRedirectBase(locale: 'en' | 'kn', pathname: string): string {
+  return /^\/[a-z]{2}\/vendor(\/|$)/.test(pathname) ? `/${locale}/vendor` : `/${locale}/login`;
 }
 
 function getCurrentDestination(pathname: string): string {
@@ -189,10 +209,22 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const completeFirebaseSignIn = useCallback(
     async (
       firebaseUser: User,
-      options: { requestedRole?: 'customer' | 'vendor'; profile?: ProfileInput } = {}
+      options: SignInOptions = {}
     ) => {
       setError(null);
       const currentSession = await createServerSession(firebaseUser, options);
+      migrateGuestCartToUser(currentSession.uid);
+      setCurrentUser(currentSession);
+      return currentSession;
+    },
+    [setCurrentUser]
+  );
+
+  const completeCustomTokenSignIn = useCallback(
+    async (customToken: string, options: SignInOptions = {}) => {
+      setError(null);
+      const cred = await signInWithCustomToken(clientAuth, customToken);
+      const currentSession = await createServerSession(cred.user, options);
       migrateGuestCartToUser(currentSession.uid);
       setCurrentUser(currentSession);
       return currentSession;
@@ -301,7 +333,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         });
         if (isProtectedPath(pathname)) {
           router.replace(
-            `/${locale}/login?next=${encodeURIComponent(getCurrentDestination(pathname))}`
+            `${getAuthRedirectBase(locale, pathname)}?next=${encodeURIComponent(getCurrentDestination(pathname))}`
           );
         }
       }
@@ -362,7 +394,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       }
 
       if (isProtectedPath(pathname)) {
-        const destination = `/${locale}/login?next=${encodeURIComponent(getCurrentDestination(pathname))}`;
+        const destination = `${getAuthRedirectBase(locale, pathname)}?next=${encodeURIComponent(getCurrentDestination(pathname))}`;
         router.replace(destination);
       }
       window.setTimeout(() => {
@@ -376,8 +408,17 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 
   const clearError = useCallback(() => setError(null), []);
   const contextValue = useMemo(
-    () => ({ user, ready, error, completeFirebaseSignIn, refreshSession, logout, clearError }),
-    [user, ready, error, completeFirebaseSignIn, refreshSession, logout, clearError]
+    () => ({
+      user,
+      ready,
+      error,
+      completeFirebaseSignIn,
+      completeCustomTokenSignIn,
+      refreshSession,
+      logout,
+      clearError,
+    }),
+    [user, ready, error, completeFirebaseSignIn, completeCustomTokenSignIn, refreshSession, logout, clearError]
   );
 
   if (!ready) {

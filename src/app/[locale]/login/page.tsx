@@ -551,16 +551,22 @@ function CustomerAuthContent() {
         </div>
 
         {/* Store Owner Partner Link */}
-        <div className="mt-5 text-center">
+        <div className="mt-5 flex flex-col items-center gap-1.5 text-center">
           <Link
-            href={`/${locale}/partner`}
+            href={`/${locale}/vendor`}
             className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 transition hover:text-[#1E3A8A]"
           >
-            <span>{isKn ? 'ಅಂಗಡಿ ಮಾಲೀಕರೇ? ' : 'Store Owner? '}</span>
+            <span>{isKn ? 'ಅಂಗಡಿ ಮಾಲೀಕರೇ? ' : 'Store Owner or Seller? '}</span>
             <span className="font-bold text-[#1E3A8A]">
-              {isKn ? 'ಪಾರ್ಟ್ನರ್ ಪೋರ್ಟಲ್‌ಗೆ ಹೋಗಿ' : 'Login to Partner Portal'}
+              {isKn ? 'ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್‌ಗೆ ಹೋಗಿ' : 'Open Seller Portal'}
             </span>
             <ArrowRight className="h-3.5 w-3.5 text-[#1E3A8A]" />
+          </Link>
+          <Link
+            href={`/${locale}/partner`}
+            className="text-[11px] font-medium text-slate-400 hover:text-[#1E3A8A]"
+          >
+            {isKn ? 'ಪಾರ್ಟ್ನರ್ ಮಾಹಿತಿ ನೋಡಿ' : 'Learn about becoming a store partner'}
           </Link>
         </div>
       </main>

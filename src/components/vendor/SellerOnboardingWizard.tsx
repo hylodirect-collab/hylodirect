@@ -1,0 +1,1823 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
+  Building2,
+  CheckCircle2,
+  Clock3,
+  Edit3,
+  FileCheck2,
+  HelpCircle,
+  MapPin,
+  ShieldAlert,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Store,
+  Truck,
+} from 'lucide-react';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { HyloButtonLoader, HyloSpinner } from '@/components/common/HyloLoaders';
+import { GstinAssistanceDrawer } from '@/components/vendor/GstinAssistanceDrawer';
+import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
+import { apiFetch } from '@/lib/api/client';
+import {
+  evaluateNonGstEligibility,
+  extractPincodeFromAddress,
+  isValidUpiId,
+  maskMobile,
+  normalizeGstin,
+  normalizePan,
+  validateGstin,
+  validatePan,
+} from '@/lib/verification/indian-tax';
+import type { CityConfig } from '@/types/admin';
+import type {
+  EligibilityDeclarationDraft,
+  GstDetailsDraft,
+  NonGstBusinessType,
+  OnboardingStep,
+  PanDetailsDraft,
+  SellerOnboardingDraft,
+  SellerRegistrationType,
+  SellerStoreSetupDraft,
+} from '@/types/seller-onboarding';
+
+interface Props {
+  locale: 'en' | 'kn';
+  onCompleted?: () => void;
+}
+
+const DEFAULT_STORE_SETUP: SellerStoreSetupDraft = {
+  storeNameEn: '',
+  storeNameKn: '',
+  upiId: '',
+  cityId: 'shiggaon',
+  pincode: '581205',
+  openingHours: '07:30 AM - 09:30 PM',
+  hasOwnDelivery: true,
+  deliveryFee: 20,
+  freeDeliveryMinCart: 299,
+  minOrderValue: 99,
+  pickupPrepMinutes: 15,
+};
+
+const DEFAULT_ELIGIBILITY: EligibilityDeclarationDraft = {
+  turnoverBand: 'under_limit',
+  supplyScope: 'intra_state',
+  notCompulsoryCategory: true,
+  eligibilityOutcome: 'ELIGIBLE_NON_GST',
+  declarationAccepted: false,
+};
+
+const BUSINESS_TYPES: Array<{ id: NonGstBusinessType; en: string; kn: string }> = [
+  { id: 'kirana_retail', en: 'Kirana / General Store', kn: 'ಕಿರಾಣಿ / ಜನರಲ್ ಸ್ಟೋರ್' },
+  { id: 'sole_proprietor', en: 'Sole Proprietorship', kn: 'ಏಕ ಮಾಲೀಕತ್ವದ ವ್ಯಾಪಾರ' },
+  { id: 'fresh_produce', en: 'Fruits, Vegetables & Dairy', kn: 'ಹಣ್ಣು, ತರಕಾರಿ ಮತ್ತು ಹಾಲು' },
+  { id: 'bakery_dairy', en: 'Bakery & Snacks', kn: 'ಬೇಕರಿ ಮತ್ತು ತಿಂಡಿಗಳು' },
+  { id: 'home_business', en: 'Home-based Seller', kn: 'ಮನೆಯಿಂದಲೇ ವ್ಯಾಪಾರ' },
+  { id: 'partnership', en: 'Partnership Firm', kn: 'ಪಾಲುದಾರಿಕೆ ಸಂಸ್ಥೆ' },
+];
+
+export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
+  const isKn = locale === 'kn';
+  const router = useRouter();
+  const { user, completeCustomTokenSignIn, refreshSession } = useAuthSession();
+
+  const [loading, setLoading] = useState(true);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [verifyingTax, setVerifyingTax] = useState(false);
+  const [assistOpen, setAssistOpen] = useState(false);
+  const [showWhyMobile, setShowWhyMobile] = useState(false);
+  const [showWhyTax, setShowWhyTax] = useState(false);
+  const [showWhyUpi, setShowWhyUpi] = useState(false);
+
+  const [cities, setCities] = useState<CityConfig[]>([]);
+  const [step, setStep] = useState<OnboardingStep>(1);
+  const [verifiedPhone, setVerifiedPhone] = useState('');
+  const [ownerName, setOwnerName] = useState('');
+  const [ownerEmail, setOwnerEmail] = useState('');
+  const [registrationType, setRegistrationType] = useState<SellerRegistrationType | undefined>(undefined);
+
+  const [gstinInput, setGstinInput] = useState('');
+  const [gstData, setGstData] = useState<GstDetailsDraft | null>(null);
+
+  const [panInput, setPanInput] = useState('');
+  const [panData, setPanData] = useState<PanDetailsDraft | null>(null);
+  const [businessType, setBusinessType] = useState<NonGstBusinessType>('kirana_retail');
+  const [registeredName, setRegisteredName] = useState('');
+  const [businessAddress, setBusinessAddress] = useState('');
+  const [landmark, setLandmark] = useState('');
+  const [panPincode, setPanPincode] = useState('581205');
+  const [eligibility, setEligibility] = useState<EligibilityDeclarationDraft>(DEFAULT_ELIGIBILITY);
+
+  const [storeSetup, setStoreSetup] = useState<SellerStoreSetupDraft>(DEFAULT_STORE_SETUP);
+
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
+  const [completedWelcome, setCompletedWelcome] = useState<{
+    storeName: string;
+    status: string;
+  } | null>(null);
+
+  const draftStorageKey = user ? `hylodirect_seller_draft_${user.uid}` : null;
+  const hydratedRef = useRef(false);
+
+  const buildCurrentDraftPayload = useCallback(
+    (overrideStep?: OnboardingStep): Partial<SellerOnboardingDraft> => ({
+      currentStep: overrideStep ?? step,
+      ownerName,
+      ownerEmail,
+      registrationType,
+      gstData: gstData ?? undefined,
+      panData:
+        panData || panInput
+          ? {
+              pan: normalizePan(panInput),
+              verificationStatus: panData?.verificationStatus || 'UNVERIFIED',
+              verificationSource: panData?.verificationSource,
+              registeredName: registeredName.trim(),
+              panEntityType: panData?.panEntityType || '',
+              businessType,
+              businessAddress: businessAddress.trim(),
+              landmark: landmark.trim(),
+              pincode: panPincode,
+              eligibility: {
+                ...eligibility,
+                eligibilityOutcome: evaluateNonGstEligibility({
+                  turnoverBand: eligibility.turnoverBand,
+                  supplyScope: eligibility.supplyScope,
+                  notCompulsoryCategory: eligibility.notCompulsoryCategory,
+                }),
+              },
+              confirmedBySeller: Boolean(panData?.confirmedBySeller),
+              notice: panData?.notice,
+            }
+          : undefined,
+      storeSetup,
+    }),
+    [
+      businessAddress,
+      businessType,
+      eligibility,
+      gstData,
+      landmark,
+      ownerEmail,
+      ownerName,
+      panData,
+      panInput,
+      panPincode,
+      registrationType,
+      registeredName,
+      step,
+      storeSetup,
+    ]
+  );
+
+  const saveDraftToServer = useCallback(
+    async (overrideStep?: OnboardingStep) => {
+      if (!user) return;
+      const payload = buildCurrentDraftPayload(overrideStep);
+      if (draftStorageKey && typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(draftStorageKey, JSON.stringify(payload));
+        } catch {
+          // Ignore storage quota issues.
+        }
+      }
+      setSavingDraft(true);
+      try {
+        await apiFetch('/api/v1/seller/onboarding', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      } catch {
+        // Non-blocking background auto-save.
+      } finally {
+        setSavingDraft(false);
+      }
+    },
+    [buildCurrentDraftPayload, draftStorageKey, user]
+  );
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+
+    const hydrate = async () => {
+      setLoading(true);
+      try {
+        const res = await apiFetch('/api/v1/seller/onboarding');
+        const data = (await res.json()) as {
+          onboarding?: SellerOnboardingDraft;
+          cities?: CityConfig[];
+          error?: string;
+        };
+        if (!res.ok) throw new Error(data.error || 'Could not load onboarding progress.');
+        if (!active) return;
+
+        setCities(data.cities || []);
+        const remote = data.onboarding;
+
+        let localBackup: Partial<SellerOnboardingDraft> | null = null;
+        if (draftStorageKey && typeof window !== 'undefined') {
+          try {
+            const raw = window.localStorage.getItem(draftStorageKey);
+            if (raw) localBackup = JSON.parse(raw) as Partial<SellerOnboardingDraft>;
+          } catch {
+            localBackup = null;
+          }
+        }
+
+        const verified = remote?.verifiedPhone || (user.phoneVerified ? user.phone || '' : '');
+        setVerifiedPhone(verified);
+        setOwnerName(remote?.ownerName || localBackup?.ownerName || user.displayName || '');
+        setOwnerEmail(remote?.ownerEmail || localBackup?.ownerEmail || user.email || '');
+
+        const chosenType = remote?.registrationType || localBackup?.registrationType;
+        if (chosenType) setRegistrationType(chosenType);
+
+        const gData = remote?.gstData || localBackup?.gstData;
+        if (gData) {
+          setGstData(gData);
+          setGstinInput(gData.gstin || '');
+        }
+
+        const pData = remote?.panData || localBackup?.panData;
+        if (pData) {
+          setPanData(pData);
+          setPanInput(pData.pan || '');
+          setRegisteredName(pData.registeredName || '');
+          if (pData.businessType) setBusinessType(pData.businessType);
+          setBusinessAddress(pData.businessAddress || '');
+          setLandmark(pData.landmark || '');
+          setPanPincode(pData.pincode || '581205');
+          if (pData.eligibility) setEligibility(pData.eligibility);
+        }
+
+        const sSetup = remote?.storeSetup || localBackup?.storeSetup;
+        if (sSetup) {
+          setStoreSetup({ ...DEFAULT_STORE_SETUP, ...sSetup });
+        } else if (data.cities && data.cities.length > 0) {
+          setStoreSetup((prev) => ({ ...prev, cityId: data.cities![0].id }));
+        }
+
+        const restoredStep = (remote?.currentStep || localBackup?.currentStep || (verified ? 2 : 1)) as OnboardingStep;
+        setStep(verified && restoredStep === 1 ? 2 : restoredStep);
+        hydratedRef.current = true;
+      } catch (err) {
+        if (active) {
+          setErrorMsg(err instanceof Error ? err.message : 'Unable to load your saved progress.');
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void hydrate();
+    return () => {
+      active = false;
+    };
+  }, [draftStorageKey, user]);
+
+  // Pre-fill Step 4 Store Setup smartly whenever verified GST/PAN info becomes available.
+  const applySmartDefaultsToStoreSetup = useCallback(
+    (typeOverride?: SellerRegistrationType) => {
+      const activeType = typeOverride || registrationType;
+      setStoreSetup((prev) => {
+        const next = { ...prev };
+        if (activeType === 'gst_registered' && gstData) {
+          if (!next.storeNameEn.trim()) {
+            next.storeNameEn = (gstData.tradeName || gstData.legalName || '').trim();
+          }
+          const pin = gstData.detectedPincode || extractPincodeFromAddress(gstData.registeredAddress || '');
+          if (pin && (!next.pincode || next.pincode === '581205')) {
+            next.pincode = pin;
+          }
+        } else if (activeType === 'non_gst') {
+          if (!next.storeNameEn.trim() && registeredName.trim()) {
+            next.storeNameEn = registeredName.trim();
+          }
+          if (panPincode && (!next.pincode || next.pincode === '581205')) {
+            next.pincode = panPincode;
+          }
+        }
+        return next;
+      });
+    },
+    [gstData, panPincode, registeredName, registrationType]
+  );
+
+  const gstFormatHint = useMemo(() => {
+    if (!gstinInput) return null;
+    return validateGstin(gstinInput);
+  }, [gstinInput]);
+
+  const panFormatHint = useMemo(() => {
+    if (!panInput) return null;
+    return validatePan(panInput);
+  }, [panInput]);
+
+  const currentEligibilityOutcome = useMemo(
+    () =>
+      evaluateNonGstEligibility({
+        turnoverBand: eligibility.turnoverBand,
+        supplyScope: eligibility.supplyScope,
+        notCompulsoryCategory: eligibility.notCompulsoryCategory,
+      }),
+    [eligibility.notCompulsoryCategory, eligibility.supplyScope, eligibility.turnoverBand]
+  );
+
+  const handleStep1PhoneLinked = async (payload: OtpVerifiedPayload) => {
+    setVerifiedPhone(payload.verifiedPhone);
+    setErrorMsg(null);
+    setNoticeMsg(
+      isKn
+        ? `ಮೊಬೈಲ್ ಸಂಖ್ಯೆ +91 ${payload.verifiedPhone} ಯಶಸ್ವಿಯಾಗಿ ಪರಿಶೀಲಿಸಲಾಗಿದೆ.`
+        : `Mobile number +91 ${payload.verifiedPhone} verified!`
+    );
+    await refreshSession();
+    setStep(2);
+    await saveDraftToServer(2);
+  };
+
+  const handleSelectRegistrationType = async (type: SellerRegistrationType) => {
+    setRegistrationType(type);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    // Preserve reusable info when switching between GST and Non-GST!
+    if (type === 'non_gst' && !panInput && gstData?.embeddedPan) {
+      setPanInput(gstData.embeddedPan);
+    }
+    if (type === 'non_gst' && !registeredName && (gstData?.legalName || ownerName)) {
+      setRegisteredName(gstData?.legalName || ownerName);
+    }
+    setStep(3);
+    await saveDraftToServer(3);
+  };
+
+  const handleVerifyGstin = async (overrideGstin?: string) => {
+    const candidate = normalizeGstin(overrideGstin ?? gstinInput);
+    setGstinInput(candidate);
+    setVerifyingTax(true);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const res = await apiFetch('/api/v1/seller/verification/gstin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gstin: candidate }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        result?: GstDetailsDraft;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.result) {
+        throw new Error(data?.error || 'Could not verify GSTIN.');
+      }
+      setGstData(data.result);
+      setNoticeMsg(
+        data.result.verificationStatus === 'VERIFIED'
+          ? isKn
+            ? 'GSTIN ಪರಿಶೀಲಿಸಲಾಗಿದೆ ಮತ್ತು ವ್ಯಾಪಾರ ವಿವರಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಭರ್ತಿ ಮಾಡಲಾಗಿದೆ!'
+            : 'GSTIN verified and business details fetched automatically!'
+          : isKn
+            ? 'GSTIN ಸ್ವರೂಪ ಮತ್ತು ಚೆಕ್ ಡಿಜಿಟ್ ಸರಿಯಾಗಿದೆ. ದಯವಿಟ್ಟು ಕೆಳಗಿನ ವಿವರಗಳನ್ನು ದೃಢೀಕರಿಸಿ.'
+            : 'GSTIN format & checksum verified. Please review and confirm your business details below.'
+      );
+      await saveDraftToServer(3);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to verify GSTIN.');
+    } finally {
+      setVerifyingTax(false);
+    }
+  };
+
+  const handleVerifyPan = async () => {
+    const candidate = normalizePan(panInput);
+    setPanInput(candidate);
+    setVerifyingTax(true);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const res = await apiFetch('/api/v1/seller/verification/pan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pan: candidate }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        result?: Partial<PanDetailsDraft>;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.result) {
+        throw new Error(data?.error || 'Could not verify PAN.');
+      }
+
+      const nextPanDraft: PanDetailsDraft = {
+        pan: data.result.pan || candidate,
+        panMasked: data.result.panMasked,
+        verificationStatus: data.result.verificationStatus || 'PENDING_PROVIDER',
+        verificationSource: data.result.verificationSource,
+        registeredName: data.result.registeredName || registeredName || ownerName,
+        panEntityType: data.result.panEntityType || '',
+        businessType:
+          candidate[3] === 'F'
+            ? 'partnership'
+            : businessType,
+        businessAddress,
+        landmark,
+        pincode: panPincode,
+        eligibility: {
+          ...eligibility,
+          eligibilityOutcome: currentEligibilityOutcome,
+        },
+        confirmedBySeller: false,
+        verifiedAt: data.result.verifiedAt,
+        notice: data.result.notice,
+      };
+      setPanData(nextPanDraft);
+      if (data.result.registeredName) {
+        setRegisteredName(data.result.registeredName);
+      } else if (!registeredName && ownerName) {
+        setRegisteredName(ownerName);
+      }
+      if (candidate[3] === 'F') setBusinessType('partnership');
+
+      setNoticeMsg(
+        data.result.verificationStatus === 'VERIFIED'
+          ? isKn
+            ? 'PAN ಪರಿಶೀಲಿಸಲಾಗಿದೆ! ಹೆಸರನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತರಲಾಗಿದೆ.'
+            : 'PAN verified! Registered name retrieved automatically.'
+          : isKn
+            ? 'PAN ಸ್ವರೂಪ ಪರಿಶೀಲಿಸಲಾಗಿದೆ. ದಯವಿಟ್ಟು PAN ಕಾರ್ಡ್ ಮೇಲಿರುವ ಹೆಸರನ್ನು ದೃಢೀಕರಿಸಿ.'
+            : 'PAN structure verified. Confirm the name printed on your PAN card below.'
+      );
+      await saveDraftToServer(3);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to verify PAN.');
+    } finally {
+      setVerifyingTax(false);
+    }
+  };
+
+  const handleContinueFromStep3 = async () => {
+    setErrorMsg(null);
+    if (registrationType === 'gst_registered') {
+      if (!gstData || !validateGstin(gstData.gstin).valid) {
+        setErrorMsg(
+          isKn
+            ? 'ದಯವಿಟ್ಟು ಮೊದಲು ಮಾನ್ಯವಾದ 15-ಅಂಕಿಯ GSTIN ಅನ್ನು ಪರಿಶೀಲಿಸಿ.'
+            : 'Please enter and verify a valid 15-digit GSTIN first.'
+        );
+        return;
+      }
+      if (!gstData.legalName.trim() && !gstData.tradeName.trim()) {
+        setErrorMsg(
+          isKn
+            ? 'ದಯವಿಟ್ಟು ಕಾನೂನುಬದ್ಧ ಅಥವಾ ವ್ಯಾಪಾರದ ಹೆಸರನ್ನು ದೃಢೀಕರಿಸಿ.'
+            : 'Please confirm your legal or trade business name.'
+        );
+        return;
+      }
+      if (!gstData.registeredAddress.trim()) {
+        setErrorMsg(
+          isKn
+            ? 'ದಯವಿಟ್ಟು ನೋಂದಾಯಿತ ವ್ಯಾಪಾರ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.'
+            : 'Please confirm your registered business address.'
+        );
+        return;
+      }
+      setGstData({ ...gstData, confirmedBySeller: true });
+      applySmartDefaultsToStoreSetup('gst_registered');
+      setStep(4);
+      await saveDraftToServer(4);
+      return;
+    }
+
+    const panCheck = validatePan(panInput);
+    if (!panCheck.valid) {
+      setErrorMsg(
+        isKn
+          ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ PAN ನಮೂದಿಸಿ.'
+          : 'Please enter a valid 10-character PAN.'
+      );
+      return;
+    }
+    if (!registeredName.trim()) {
+      setErrorMsg(
+        isKn
+          ? 'ದಯವಿಟ್ಟು PAN ನಲ್ಲಿರುವ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.'
+          : 'Please enter the business or individual name as on your PAN.'
+      );
+      return;
+    }
+    if (!businessAddress.trim()) {
+      setErrorMsg(
+        isKn
+          ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಅಂಗಡಿ ಅಥವಾ ವ್ಯಾಪಾರದ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.'
+          : 'Please enter your store or business address.'
+      );
+      return;
+    }
+    if (!/^\d{6}$/.test(panPincode)) {
+      setErrorMsg(
+        isKn ? 'ಮಾನ್ಯವಾದ 6-ಅಂಕಿಯ ಪಿನ್‌ಕೋಡ್ ನಮೂದಿಸಿ.' : 'Please enter a valid 6-digit pincode.'
+      );
+      return;
+    }
+    if (currentEligibilityOutcome === 'GST_REQUIRED') {
+      setErrorMsg(
+        isKn
+          ? 'ಭಾರತೀಯ GST ನಿಯಮಗಳ ಪ್ರಕಾರ ನಿಮ್ಮ ವ್ಯಾಪಾರಕ್ಕೆ GSTIN ಅಗತ್ಯವಿದೆ. ದಯವಿಟ್ಟು GST ನೋಂದಾಯಿತ ಆಯ್ಕೆಗೆ ಬದಲಿಸಿ.'
+          : 'Based on Indian GST rules for your turnover or inter-state supply, a GSTIN is required. Switch to GST Registered Business above.'
+      );
+      return;
+    }
+    if (!eligibility.declarationAccepted) {
+      setErrorMsg(
+        isKn
+          ? 'ದಯವಿಟ್ಟು GST ಅರ್ಹತಾ ಘೋಷಣೆಯನ್ನು ದೃಢೀಕರಿಸಿ.'
+          : 'Please tick the GST eligibility confirmation box to proceed.'
+      );
+      return;
+    }
+
+    setPanData((prev) => ({
+      pan: panCheck.pan,
+      panMasked: prev?.panMasked,
+      verificationStatus: prev?.verificationStatus || 'FORMAT_VALID',
+      verificationSource: prev?.verificationSource || 'checksum_and_review',
+      registeredName: registeredName.trim(),
+      panEntityType: prev?.panEntityType || panCheck.entityType || '',
+      businessType,
+      businessAddress: businessAddress.trim(),
+      landmark: landmark.trim(),
+      pincode: panPincode,
+      eligibility: {
+        ...eligibility,
+        eligibilityOutcome: currentEligibilityOutcome,
+      },
+      confirmedBySeller: true,
+      notice: prev?.notice,
+    }));
+
+    applySmartDefaultsToStoreSetup('non_gst');
+    setStep(4);
+    await saveDraftToServer(4);
+  };
+
+  const handleContinueFromStep4 = async () => {
+    setErrorMsg(null);
+    if (!storeSetup.storeNameEn.trim()) {
+      setErrorMsg(
+        isKn ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಅಂಗಡಿಯ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.' : 'Please enter your store display name.'
+      );
+      return;
+    }
+    if (!isValidUpiId(storeSetup.upiId)) {
+      setErrorMsg(
+        isKn
+          ? 'ಮಾನ್ಯವಾದ UPI ID ನಮೂದಿಸಿ (ಉದಾ: myshop@ybl ಅಥವಾ 9845012345@okicici).'
+          : 'Please enter a valid UPI ID (e.g., myshop@ybl or 9845012345@okicici).'
+      );
+      return;
+    }
+    if (!/^\d{6}$/.test(storeSetup.pincode)) {
+      setErrorMsg(
+        isKn ? 'ಮಾನ್ಯವಾದ 6-ಅಂಕಿಯ ಪಿನ್‌ಕೋಡ್ ನಮೂದಿಸಿ.' : 'Please enter a valid 6-digit delivery pincode.'
+      );
+      return;
+    }
+    setStep(5);
+    await saveDraftToServer(5);
+  };
+
+  const handleCompleteRegistration = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      const payload = buildCurrentDraftPayload(5);
+      const res = await apiFetch('/api/v1/seller/onboarding', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        status?: string;
+        customToken?: string | null;
+        store?: { name?: { en?: string } };
+        error?: string;
+      } | null;
+
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || 'Could not complete seller registration.');
+      }
+
+      if (data.customToken) {
+        await completeCustomTokenSignIn(data.customToken, { requestedRole: 'vendor' });
+      } else {
+        await refreshSession();
+      }
+
+      if (draftStorageKey && typeof window !== 'undefined') {
+        window.localStorage.removeItem(draftStorageKey);
+      }
+
+      setCompletedWelcome({
+        storeName: data.store?.name?.en || storeSetup.storeNameEn,
+        status: data.status || 'SUBMITTED',
+      });
+
+      window.setTimeout(() => {
+        if (onCompleted) {
+          onCompleted();
+        } else {
+          router.replace(`/${locale}/vendor/dashboard`);
+        }
+      }, 1100);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Could not finish registration. Please review your details.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const stepLabels = isKn
+    ? ['ಮೊಬೈಲ್', 'ವ್ಯಾಪಾರ ವಿಧ', 'GST / PAN', 'ಅಂಗಡಿ ವಿವರ', 'ಸಾರಾಂಶ']
+    : ['Mobile', 'Business Type', 'GST / PAN', 'Store Setup', 'Complete'];
+
+  if (loading) {
+    return (
+      <div className="hd-surface flex flex-col items-center justify-center gap-3 p-10 text-center">
+        <HyloSpinner size="md" label={isKn ? 'ಪ್ರಗತಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ' : 'Restoring your progress'} />
+        <p className="text-xs font-semibold text-slate-600">
+          {isKn ? 'ನಿಮ್ಮ ಉಳಿಸಿದ ನೋಂದಣಿ ವಿವರಗಳನ್ನು ತರುತ್ತಿದ್ದೇವೆ...' : 'Restoring your saved onboarding progress...'}
+        </p>
+      </div>
+    );
+  }
+
+  if (completedWelcome) {
+    return (
+      <div className="hd-surface space-y-4 p-6 text-center sm:p-8">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-[#10B981]">
+          <CheckCircle2 className="h-8 w-8" />
+        </div>
+        <h2 className="text-xl font-extrabold text-[#1E3A8A]">
+          {isKn
+            ? `ಸ್ವಾಗತ, ${completedWelcome.storeName}!`
+            : `Welcome to HyloDirect, ${completedWelcome.storeName}!`}
+        </h2>
+        <p className="mx-auto max-w-md text-xs leading-relaxed text-slate-600">
+          {completedWelcome.status === 'PENDING_REVIEW'
+            ? isKn
+              ? 'ನಿಮ್ಮ ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ! ದಾಸ್ತಾನು ಸೇರಿಸಲು ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಕರೆದೊಯ್ಯುತ್ತಿದ್ದೇವೆ. ತೆರಿಗೆ/ಅಂಗಡಿ ಪರಿಶೀಲನೆ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಮುಂದುವರಿಯುತ್ತದೆ.'
+              : 'Your seller profile is active! Taking you to your dashboard so you can stage products while tax & store review finishes in the background.'
+            : isKn
+              ? 'ನಿಮ್ಮ ಅಂಗಡಿ ನೋಂದಣಿ ಪೂರ್ಣಗೊಂಡಿದೆ! ನಿಮ್ಮ ಮಾರಾಟಗಾರರ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯುತ್ತಿದೆ...'
+              : 'Your seller registration is complete! Opening your Seller Portal dashboard...'}
+        </p>
+        <div className="flex justify-center pt-1">
+          <HyloSpinner size="sm" label={null} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Progress & Auto-Save Header */}
+      <div className="hd-surface p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="hd-eyebrow">
+              {isKn ? `ಹಂತ ${step} / 5` : `Step ${step} of 5`}
+            </span>
+            <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
+              {stepLabels[step - 1]}
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {verifiedPhone && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200">
+                <BadgeCheck className="h-3.5 w-3.5 text-[#10B981]" />
+                +91 {maskMobile(verifiedPhone)}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+              {savingDraft ? (
+                <>
+                  <Clock3 className="h-3 w-3 animate-spin" />
+                  {isKn ? 'ಉಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Saving...'}
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="h-3 w-3 text-[#10B981]" />
+                  {lastSavedAt
+                    ? isKn
+                      ? `ಉಳಿಸಲಾಗಿದೆ ${lastSavedAt}`
+                      : `Saved ${lastSavedAt}`
+                    : isKn
+                      ? 'ಸ್ವಯಂ-ಉಳಿತಾಯ ಸಕ್ರಿಯ'
+                      : 'Auto-save on'}
+                </>
+              )}
+            </span>
+          </div>
+        </div>
+
+        {/* 5-step progress track */}
+        <div className="mt-3.5 grid grid-cols-5 gap-1.5">
+          {stepLabels.map((label, idx) => {
+            const stepNum = (idx + 1) as OnboardingStep;
+            const isDone = stepNum < step || (stepNum === 1 && Boolean(verifiedPhone));
+            const isCurrent = stepNum === step;
+            return (
+              <button
+                key={label}
+                type="button"
+                disabled={stepNum > step || (stepNum === 1 && Boolean(verifiedPhone))}
+                onClick={() => {
+                  if (stepNum < step && !(stepNum === 1 && verifiedPhone)) {
+                    setStep(stepNum);
+                    setErrorMsg(null);
+                  }
+                }}
+                className="group text-left disabled:cursor-default"
+              >
+                <div
+                  className={`h-1.5 w-full rounded-full transition ${
+                    isCurrent
+                      ? 'bg-[#F59E0B]'
+                      : isDone
+                        ? 'bg-[#10B981]'
+                        : 'bg-slate-200'
+                  }`}
+                />
+                <span
+                  className={`mt-1 block truncate text-[10px] font-bold ${
+                    isCurrent
+                      ? 'text-[#1E3A8A]'
+                      : isDone
+                        ? 'text-emerald-700'
+                        : 'text-slate-400'
+                  }`}
+                >
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {noticeMsg && (
+        <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
+          <span>{noticeMsg}</span>
+        </div>
+      )}
+
+      {/* STEP 1: Verify Mobile Number (Skipped automatically if already OTP verified) */}
+      {step === 1 && (
+        <div className="hd-surface space-y-4 p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900">
+                {isKn ? 'ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ದೃಢೀಕರಿಸಿ' : 'Verify Your Mobile Number'}
+              </h3>
+              <p className="mt-1 text-xs text-slate-600">
+                {isKn
+                  ? 'ನೀವು ಮುಂದುವರಿಯುವ ಮೊದಲು ಒಮ್ಮೆ ಮಾತ್ರ OTP ಮೂಲಕ ಪರಿಶೀಲಿಸಿ.'
+                  : 'Quick one-time OTP verification so you can manage orders seamlessly.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowWhyMobile((prev) => !prev)}
+              className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-[#F59E0B]" />
+              {isKn ? 'ಏಕೆ?' : 'Why?'}
+            </button>
+          </div>
+
+          {showWhyMobile && (
+            <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-xs leading-relaxed text-[#1E3A8A]">
+              {isKn
+                ? 'ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯು ನಕಲಿ ಅಂಗಡಿಗಳನ್ನು ತಡೆಯುತ್ತದೆ, ಆರ್ಡರ್ ಎಚ್ಚರಿಕೆಗಳನ್ನು ಕಳುಹಿಸುತ್ತದೆ ಮತ್ತು ಮುಂದೆ OTP ಮೂಲಕ ತ್ವರಿತ ಲಾಗಿನ್ ನೀಡುತ್ತದೆ.'
+                : 'Your mobile number protects your store from duplicate listings, receives instant customer order alerts, and enables 1-tap OTP login later.'}
+            </div>
+          )}
+
+          <MobileOtpWidget
+            locale={locale}
+            mode="link"
+            onVerified={handleStep1PhoneLinked}
+          />
+        </div>
+      )}
+
+      {/* STEP 2: Select Business Registration Type */}
+      {step === 2 && (
+        <div className="hd-surface space-y-4 p-5 sm:p-6">
+          <div>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              {isKn ? 'ನಿಮ್ಮ ವ್ಯಾಪಾರದ GST ಸ್ಥಿತಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ' : 'How is your business registered?'}
+            </h3>
+            <p className="mt-1 text-xs text-slate-600">
+              {isKn
+                ? 'ನೀವು ಆಯ್ಕೆ ಮಾಡಿದ ವಿಧಕ್ಕೆ ತಕ್ಕಂತೆ ನಾವು ಮುಂದಿನ ಹಂತವನ್ನು ಸರಳಗೊಳಿಸುತ್ತೇವೆ.'
+                : 'Pick the option that matches your store — we will tailor the next step and auto-fill what we can.'}
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => void handleSelectRegistrationType('gst_registered')}
+              className={`group flex flex-col justify-between rounded-2xl border p-4 text-left transition hover:border-[#1E3A8A] hover:shadow-sm ${
+                registrationType === 'gst_registered'
+                  ? 'border-[#1E3A8A] bg-blue-50/50 ring-2 ring-[#1E3A8A]/15'
+                  : 'border-slate-200 bg-white'
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
+                    <Building2 className="h-5 w-5" />
+                  </span>
+                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#1E3A8A]">
+                    {isKn ? 'ಸ್ವಯಂ-ಭರ್ತಿ' : 'Auto-fills details'}
+                  </span>
+                </div>
+                <h4 className="mt-3 text-sm font-extrabold text-slate-900">
+                  {isKn ? 'GST ನೋಂದಾಯಿತ ವ್ಯಾಪಾರ' : 'GST Registered Business'}
+                </h4>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  {isKn
+                    ? 'ನಿಮ್ಮ 15-ಅಂಕಿಯ GSTIN ನಮೂದಿಸಿ. ವ್ಯಾಪಾರದ ಹೆಸರು, ರಾಜ್ಯ ಮತ್ತು ವಿಳಾಸ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಭರ್ತಿಯಾಗುತ್ತದೆ.'
+                    : 'Enter just your 15-digit GSTIN and we will fetch your business name, state, and address.'}
+                </p>
+              </div>
+              <span className="mt-4 inline-flex items-center gap-1 text-xs font-extrabold text-[#1E3A8A]">
+                {isKn ? 'GSTIN ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ' : 'Continue with GSTIN'}
+                <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleSelectRegistrationType('non_gst')}
+              className={`group flex flex-col justify-between rounded-2xl border p-4 text-left transition hover:border-[#10B981] hover:shadow-sm ${
+                registrationType === 'non_gst'
+                  ? 'border-[#10B981] bg-emerald-50/50 ring-2 ring-[#10B981]/15'
+                  : 'border-slate-200 bg-white'
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-[#10B981]">
+                    <FileCheck2 className="h-5 w-5" />
+                  </span>
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                    {isKn ? 'ಸಣ್ಣ ವ್ಯಾಪಾರಗಳಿಗೆ' : 'For eligible small sellers'}
+                  </span>
+                </div>
+                <h4 className="mt-3 text-sm font-extrabold text-slate-900">
+                  {isKn
+                    ? 'GST ನೋಂದಣಿ ಇಲ್ಲದ ವ್ಯಾಪಾರ'
+                    : 'Business without GST Registration'}
+                </h4>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  {isKn
+                    ? 'GST ವಿನಾಯಿತಿ ಮಿತಿಯಲ್ಲಿರುವ ಸ್ಥಳೀಯ ವ್ಯಾಪಾರಗಳು PAN ಮೂಲಕ ಸುಲಭವಾಗಿ ನೋಂದಾಯಿಸಬಹುದು.'
+                    : 'Eligible local businesses under GST exemption thresholds can register smoothly using PAN.'}
+                </p>
+              </div>
+              <span className="mt-4 inline-flex items-center gap-1 text-xs font-extrabold text-[#10B981]">
+                {isKn ? 'PAN ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ' : 'Continue with PAN'}
+                <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 3A: GSTIN Verification & Auto-Populate */}
+      {step === 3 && registrationType === 'gst_registered' && (
+        <div className="hd-surface space-y-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900">
+                {isKn ? 'ನಿಮ್ಮ GSTIN ಪರಿಶೀಲಿಸಿ' : 'Verify Your GSTIN'}
+              </h3>
+              <p className="mt-1 text-xs text-slate-600">
+                {isKn
+                  ? 'ಕೇವಲ ಒಂದು ಸಂಖ್ಯೆ — ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಮಾಹಿತಿಯನ್ನು ನಾವು ಪಡೆಯುತ್ತೇವೆ.'
+                  : 'Just one input — we validate and retrieve your business details for confirmation.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStep(2)}
+              className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-[#1E3A8A]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {isKn ? 'ವಿಧ ಬದಲಿಸಿ' : 'Change type'}
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="gstin-input" className="block text-xs font-bold text-slate-700">
+              {isKn ? '15-ಅಂಕಿಯ GSTIN ಸಂಖ್ಯೆ' : '15-Character GSTIN Number'}
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="gstin-input"
+                type="text"
+                maxLength={15}
+                value={gstinInput}
+                onChange={(e) => {
+                  setGstinInput(normalizeGstin(e.target.value));
+                  setErrorMsg(null);
+                }}
+                placeholder="29ABCDE1234F1Z5"
+                className="flex-1 rounded-xl border border-slate-300 px-3.5 py-3 font-mono text-sm font-extrabold uppercase tracking-wider text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+              />
+              <button
+                type="button"
+                disabled={verifyingTax || !gstFormatHint?.valid}
+                onClick={() => void handleVerifyGstin()}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-5 py-3 text-xs font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] disabled:opacity-50"
+              >
+                {verifyingTax ? (
+                  <HyloButtonLoader label={isKn ? 'ಪರಿಶೀಲಿಸುತ್ತಿದೆ...' : 'Fetching...'} />
+                ) : (
+                  <span>{isKn ? 'ಪರಿಶೀಲಿಸಿ & ವಿವರ ಪಡೆಯಿರಿ' : 'Verify & Fetch Details'}</span>
+                )}
+              </button>
+            </div>
+
+            {gstFormatHint && (
+              <div className="text-[11px] font-semibold">
+                {gstFormatHint.valid ? (
+                  <span className="inline-flex items-center gap-1.5 text-[#10B981]">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {isKn
+                      ? `ಮಾನ್ಯ ಸ್ವರೂಪ · ${gstFormatHint.stateName} · ${gstFormatHint.constitution}`
+                      : `Valid checksum · ${gstFormatHint.stateName} · ${gstFormatHint.constitution}`}
+                  </span>
+                ) : (
+                  <span className="text-amber-700">
+                    {gstFormatHint.errorCode === 'LENGTH'
+                      ? isKn
+                        ? `${gstinInput.length}/15 ಅಕ್ಷರಗಳು`
+                        : `${gstinInput.length}/15 characters entered`
+                      : gstFormatHint.errorCode === 'CHECKSUM'
+                        ? isKn
+                          ? 'ಕೊನೆಯ ಅಕ್ಷರ (15ನೇ ಚೆಕ್ ಡಿಜಿಟ್) ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ — ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ.'
+                          : 'The 15th check digit does not match — double-check for a typo.'
+                        : isKn
+                          ? 'ಉದಾ: 29ABCDE1234F1Z5 (ಮೊದಲ 2 ಅಂಕಿ ರಾಜ್ಯ ಕೋಡ್)'
+                          : 'Format: 2 state digits + 10-char PAN + entity + Z + check digit'}
+                  </span>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setAssistOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 ring-1 ring-amber-200 transition hover:bg-amber-100"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-[#F59E0B]" />
+              {isKn
+                ? 'ನಿಮ್ಮ GSTIN ಗೊತ್ತಿಲ್ಲವೇ? ಚಿಂತಿಸಬೇಡಿ, ಹುಡುಕಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ!'
+                : "Don't know your GSTIN? No worries, we'll help you find it!"}
+            </button>
+          </div>
+
+          {gstData && (
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-[#10B981]" />
+                  <span className="text-xs font-extrabold text-slate-900">
+                    {isKn ? 'GST ವ್ಯಾಪಾರ ದೃಢೀಕರಣ ಕಾರ್ಡ್' : 'Business Confirmation Card'}
+                  </span>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                    gstData.verificationStatus === 'VERIFIED'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-amber-100 text-amber-900'
+                  }`}
+                >
+                  {gstData.verificationStatus === 'VERIFIED'
+                    ? isKn
+                      ? 'ಅಧಿಕೃತವಾಗಿ ಪರಿಶೀಲಿಸಲಾಗಿದೆ'
+                      : 'Verified via GST Registry'
+                    : isKn
+                      ? 'ಸ್ವರೂಪ ಪರಿಶೀಲಿತ · ವಿಮರ್ಶೆಗೆ ಬಾಕಿ'
+                      : 'Checksum Verified · Pending Portal Sync'}
+                </span>
+              </div>
+
+              {gstData.notice && (
+                <p className="rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-[11px] leading-relaxed text-[#1E3A8A]">
+                  {gstData.notice}
+                </p>
+              )}
+
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <div className="rounded-xl bg-white p-2.5 ring-1 ring-slate-200/80">
+                  <span className="block text-[10px] font-bold text-slate-500 uppercase">
+                    {isKn ? 'ರಾಜ್ಯ' : 'State'}
+                  </span>
+                  <span className="text-xs font-bold text-slate-900">
+                    {gstData.stateName} ({gstData.stateCode})
+                  </span>
+                </div>
+                <div className="rounded-xl bg-white p-2.5 ring-1 ring-slate-200/80">
+                  <span className="block text-[10px] font-bold text-slate-500 uppercase">
+                    {isKn ? 'ವ್ಯಾಪಾರ ರಚನೆ' : 'Business Constitution'}
+                  </span>
+                  <span className="text-xs font-bold text-slate-900">{gstData.constitution}</span>
+                </div>
+              </div>
+
+              {gstData.verificationStatus === 'VERIFIED' ? (
+                <div className="space-y-2 rounded-xl bg-white p-3 ring-1 ring-emerald-200">
+                  <div>
+                    <span className="block text-[10px] font-bold text-slate-500 uppercase">
+                      {isKn ? 'ಕಾನೂನುಬದ್ಧ ವ್ಯಾಪಾರದ ಹೆಸರು' : 'Legal Business Name'}
+                    </span>
+                    <span className="text-sm font-extrabold text-slate-900">{gstData.legalName}</span>
+                  </div>
+                  {gstData.tradeName && (
+                    <div>
+                      <span className="block text-[10px] font-bold text-slate-500 uppercase">
+                        {isKn ? 'ವ್ಯಾಪಾರದ ಹೆಸರು (Trade Name)' : 'Trade Name'}
+                      </span>
+                      <span className="text-xs font-bold text-slate-800">{gstData.tradeName}</span>
+                    </div>
+                  )}
+                  <div>
+                    <span className="block text-[10px] font-bold text-slate-500 uppercase">
+                      {isKn ? 'ನೋಂದಾಯಿತ ವಿಳಾಸ' : 'Registered Business Address'}
+                    </span>
+                    <span className="text-xs text-slate-700">{gstData.registeredAddress}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      {isKn ? 'ಕಾನೂನುಬದ್ಧ ವ್ಯಾಪಾರದ ಹೆಸರು' : 'Legal Business Name (as on GST Certificate)'}
+                    </label>
+                    <input
+                      value={gstData.legalName}
+                      onChange={(e) => setGstData({ ...gstData, legalName: e.target.value })}
+                      placeholder={isKn ? 'ಉದಾ: ಶ್ರೀ ಸಿದ್ಧಾರ್ಥ ಕಿರಾಣಿ ಸ್ಟೋರ್' : 'e.g. Sri Siddharth Enterprises'}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      {isKn ? 'ವ್ಯಾಪಾರದ ಹೆಸರು (Trade Name)' : 'Trade Name (optional if same)'}
+                    </label>
+                    <input
+                      value={gstData.tradeName}
+                      onChange={(e) => setGstData({ ...gstData, tradeName: e.target.value })}
+                      placeholder={isKn ? 'ಗ್ರಾಹಕರಿಗೆ ಕಾಣಿಸುವ ಹೆಸರು' : 'Storefront / trade name'}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      {isKn ? 'ನೋಂದಾಯಿತ ವ್ಯಾಪಾರ ವಿಳಾಸ' : 'Registered Business Address'}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={gstData.registeredAddress}
+                      onChange={(e) =>
+                        setGstData({
+                          ...gstData,
+                          registeredAddress: e.target.value,
+                          detectedPincode: extractPincodeFromAddress(e.target.value) || gstData.detectedPincode,
+                        })
+                      }
+                      placeholder={isKn ? 'ರಸ್ತೆ, ಪ್ರದೇಶ, ನಗರ, ಪಿನ್‌ಕೋಡ್' : 'Street, Area, City, Pincode'}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void handleContinueFromStep3()}
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-3 text-sm font-extrabold text-white shadow-xs transition hover:bg-emerald-600"
+              >
+                <span>{isKn ? 'ದೃಢೀಕರಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ' : 'Confirm & Continue'}</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STEP 3B: Non-GST PAN & Eligibility Flow */}
+      {step === 3 && registrationType === 'non_gst' && (
+        <div className="hd-surface space-y-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900">
+                {isKn ? 'PAN ಪರಿಶೀಲನೆ ಮತ್ತು GST ಅರ್ಹತೆ' : 'PAN Verification & GST Eligibility'}
+              </h3>
+              <p className="mt-1 text-xs text-slate-600">
+                {isKn
+                  ? 'ನಾವು PAN ಮೂಲಕ ನಿಮ್ಮ ಗುರುತನ್ನು ಪರಿಶೀಲಿಸುತ್ತೇವೆ ಮತ್ತು GST ನಿಯಮದ ಅರ್ಹತೆಯನ್ನು ಖಚಿತಪಡಿಸುತ್ತೇವೆ.'
+                  : 'We verify your PAN identity and confirm whether your business qualifies without GST.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStep(2)}
+              className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-[#1E3A8A]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {isKn ? 'ವಿಧ ಬದಲಿಸಿ' : 'Change type'}
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="pan-input" className="block text-xs font-bold text-slate-700">
+              {isKn ? '10-ಅಂಕಿಯ PAN ಸಂಖ್ಯೆ' : '10-Character PAN Number'}
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="pan-input"
+                type="text"
+                maxLength={10}
+                value={panInput}
+                onChange={(e) => {
+                  setPanInput(normalizePan(e.target.value));
+                  setErrorMsg(null);
+                }}
+                placeholder="ABCDE1234F"
+                className="flex-1 rounded-xl border border-slate-300 px-3.5 py-3 font-mono text-sm font-extrabold uppercase tracking-wider text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+              />
+              <button
+                type="button"
+                disabled={verifyingTax || !panFormatHint?.valid}
+                onClick={() => void handleVerifyPan()}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-5 py-3 text-xs font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] disabled:opacity-50"
+              >
+                {verifyingTax ? (
+                  <HyloButtonLoader label={isKn ? 'ಪರಿಶೀಲಿಸುತ್ತಿದೆ...' : 'Verifying...'} />
+                ) : (
+                  <span>{isKn ? 'PAN ಪರಿಶೀಲಿಸಿ' : 'Verify PAN'}</span>
+                )}
+              </button>
+            </div>
+
+            {panFormatHint && (
+              <p className={`text-[11px] font-semibold ${panFormatHint.valid ? 'text-[#10B981]' : 'text-amber-700'}`}>
+                {panFormatHint.valid
+                  ? isKn
+                    ? `ಮಾನ್ಯ PAN · ${panFormatHint.entityType}`
+                    : `Valid PAN · ${panFormatHint.entityType}`
+                  : isKn
+                    ? '5 ಅಕ್ಷರಗಳು + 4 ಅಂಕಿಗಳು + 1 ಅಕ್ಷರ (ಉದಾ: ABCDE1234F)'
+                    : 'Format: 5 letters + 4 digits + 1 letter (e.g., ABCDE1234F)'}
+              </p>
+            )}
+          </div>
+
+          {panData?.notice && (
+            <p className="rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-[11px] leading-relaxed text-[#1E3A8A]">
+              {panData.notice}
+            </p>
+          )}
+
+          <div className="space-y-3 border-t border-slate-100 pt-3">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                {isKn ? 'ವ್ಯಾಪಾರ / ಮಾಲೀಕರ ಹೆಸರು (PAN ನಲ್ಲಿರುವಂತೆ)' : 'Business / Individual Name (as per PAN)'}
+              </label>
+              <input
+                value={registeredName}
+                readOnly={panData?.verificationStatus === 'VERIFIED' && Boolean(panData.registeredName)}
+                onChange={(e) => setRegisteredName(e.target.value)}
+                placeholder={isKn ? 'PAN ಕಾರ್ಡ್‌ನಲ್ಲಿರುವ ಪೂರ್ಣ ಹೆಸರು' : 'Full name as printed on PAN card'}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 read-only:bg-emerald-50/40 read-only:font-bold"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">
+                {isKn ? 'ವ್ಯಾಪಾರದ ಪ್ರಕಾರ' : 'Business Type'}
+              </label>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {BUSINESS_TYPES.map((bt) => (
+                  <button
+                    key={bt.id}
+                    type="button"
+                    onClick={() => setBusinessType(bt.id)}
+                    className={`rounded-xl border px-3 py-2 text-left text-xs font-bold transition ${
+                      businessType === bt.id
+                        ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {isKn ? bt.kn : bt.en}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {isKn ? 'ಅಂಗಡಿ / ವ್ಯಾಪಾರದ ವಿಳಾಸ' : 'Business / Shop Address'}
+                </label>
+                <input
+                  value={businessAddress}
+                  onChange={(e) => setBusinessAddress(e.target.value)}
+                  placeholder={isKn ? 'ಮುಖ್ಯ ರಸ್ತೆ, ಮಾರುಕಟ್ಟೆ, ಶಿಗ್ಗಾಂವ್' : 'Main Market Road, Shiggaon'}
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  {isKn ? 'ಪಿನ್‌ಕೋಡ್' : 'Pincode'}
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={panPincode}
+                  onChange={(e) => setPanPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="581205"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-900"
+                />
+              </div>
+            </div>
+
+            {/* GST Eligibility Quick Check */}
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-extrabold text-slate-900">
+                    {isKn ? 'ತ್ವರಿತ GST ಅರ್ಹತಾ ಪರಿಶೀಲನೆ' : 'Quick GST Exemption Check'}
+                  </h4>
+                  <p className="text-[11px] text-slate-600">
+                    {isKn
+                      ? 'ಭಾರತೀಯ GST ನಿಯಮಗಳಿಗೆ ಅನುಸಾರವಾಗಿರಲು 3 ಸರಳ ಪ್ರಶ್ನೆಗಳು.'
+                      : '3 simple questions to keep your store compliant with Indian GST rules.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowWhyTax((p) => !p)}
+                  className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200"
+                >
+                  <HelpCircle className="h-3 w-3 text-[#F59E0B]" />
+                  {isKn ? 'ಏಕೆ?' : 'Why?'}
+                </button>
+              </div>
+
+              {showWhyTax && (
+                <p className="rounded-xl bg-white p-2.5 text-[11px] leading-relaxed text-slate-600 ring-1 ring-slate-200">
+                  {isKn
+                    ? 'GST ಇಲ್ಲದಿರುವುದರಿಂದಲೇ ವಿನಾಯಿತಿ ಸಿಗುವುದಿಲ್ಲ — ವಾರ್ಷಿಕ ವಹಿವಾಟು ಮತ್ತು ಅಂತರ-ರಾಜ್ಯ ಪೂರೈಕೆಗೆ ಅನುಗುಣವಾಗಿ ಅರ್ಹತೆ ನಿರ್ಧರಿಸಲಾಗುತ್ತದೆ.'
+                    : 'Not having a GSTIN does not automatically make a business GST-exempt. Thresholds (generally ₹40L goods / ₹20L services) and intra-state rules apply.'}
+                </p>
+              )}
+
+              <div>
+                <p className="mb-1.5 text-xs font-bold text-slate-700">
+                  {isKn ? '1. ನಿಮ್ಮ ವಾರ್ಷಿಕ ವಹಿವಾಟು (Turnover)?' : '1. Estimated annual business turnover?'}
+                </p>
+                <div className="grid gap-1.5 sm:grid-cols-3">
+                  {[
+                    { id: 'under_limit' as const, en: 'Within GST limit (≤ ₹40L)', kn: 'ಮಿತಿಯ ಒಳಗೆ (≤ ₹40L)' },
+                    { id: 'unsure' as const, en: 'Not sure right now', kn: 'ಖಚಿತವಾಗಿಲ್ಲ' },
+                    { id: 'above_limit' as const, en: 'Above GST threshold', kn: 'ಮಿತಿಗಿಂತ ಹೆಚ್ಚು' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setEligibility({ ...eligibility, turnoverBand: opt.id })}
+                      className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                        eligibility.turnoverBand === opt.id
+                          ? 'border-[#1E3A8A] bg-white text-[#1E3A8A] shadow-2xs'
+                          : 'border-slate-200 bg-white/70 text-slate-600'
+                      }`}
+                    >
+                      {isKn ? opt.kn : opt.en}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-1.5 text-xs font-bold text-slate-700">
+                  {isKn ? '2. ನೀವು ಎಲ್ಲಿ ಮಾರಾಟ ಮಾಡುತ್ತೀರಿ?' : '2. Where do you sell & ship orders?'}
+                </p>
+                <div className="grid gap-1.5 sm:grid-cols-3">
+                  {[
+                    { id: 'intra_state' as const, en: 'Within my state only', kn: 'ನನ್ನ ರಾಜ್ಯದೊಳಗೆ ಮಾತ್ರ' },
+                    { id: 'unsure' as const, en: 'Not sure', kn: 'ಖಚಿತವಾಗಿಲ್ಲ' },
+                    { id: 'inter_state' as const, en: 'Across other states', kn: 'ಇತರ ರಾಜ್ಯಗಳಿಗೂ' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setEligibility({ ...eligibility, supplyScope: opt.id })}
+                      className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                        eligibility.supplyScope === opt.id
+                          ? 'border-[#1E3A8A] bg-white text-[#1E3A8A] shadow-2xs'
+                          : 'border-slate-200 bg-white/70 text-slate-600'
+                      }`}
+                    >
+                      {isKn ? opt.kn : opt.en}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2.5 rounded-xl bg-white p-3 text-xs text-slate-700 ring-1 ring-slate-200">
+                <input
+                  type="checkbox"
+                  checked={eligibility.notCompulsoryCategory}
+                  onChange={(e) =>
+                    setEligibility({ ...eligibility, notCompulsoryCategory: e.target.checked })
+                  }
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1E3A8A]"
+                />
+                <span>
+                  {isKn
+                    ? 'ನನ್ನ ವ್ಯಾಪಾರವು ಕಡ್ಡಾಯ GST ನೋಂದಣಿ ವರ್ಗದ ಅಡಿಯಲ್ಲಿ ಬರುವುದಿಲ್ಲ ಎಂದು ದೃಢೀಕರಿಸುತ್ತೇನೆ.'
+                    : 'I confirm my business is not in a category requiring compulsory GST registration regardless of turnover.'}
+                </span>
+              </label>
+
+              {currentEligibilityOutcome === 'GST_REQUIRED' ? (
+                <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                  <div className="flex items-start gap-2 font-bold">
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                    <span>
+                      {isKn
+                        ? 'ನಿಮ್ಮ ಆಯ್ಕೆಗಳ ಪ್ರಕಾರ GSTIN ನೋಂದಣಿ ಅಗತ್ಯವಿದೆ.'
+                        : 'Based on your answers, Indian GST rules require a valid GSTIN.'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRegistrationType('gst_registered');
+                      setAssistOpen(true);
+                    }}
+                    className="rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-[11px] font-bold text-white"
+                  >
+                    {isKn ? 'GST ನೋಂದಾಯಿತ ಆಯ್ಕೆಗೆ ಬದಲಿಸಿ →' : 'Switch to GST Registered & Find GSTIN →'}
+                  </button>
+                </div>
+              ) : currentEligibilityOutcome === 'NEEDS_REVIEW' ? (
+                <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />
+                  <span>
+                    {isKn
+                      ? 'ಚಿಂತಿಸಬೇಡಿ — ನೀವು ನೋಂದಣಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಬಹುದು. ನಮ್ಮ ತಂಡವು ನಿಮ್ಮ ಅರ್ಹತೆಯನ್ನು ಪರಿಶೀಲಿಸಿ ಸಹಾಯ ಮಾಡುತ್ತದೆ.'
+                      : 'No problem — you can finish setup now and our compliance team will review your GST eligibility with you.'}
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
+                  <span>
+                    {isKn
+                      ? 'PAN ಆಧಾರಿತ ನೋಂದಣಿಗೆ ಅರ್ಹವಾಗಿದೆ.'
+                      : 'Eligible for simplified PAN-based registration.'}
+                  </span>
+                </div>
+              )}
+
+              {currentEligibilityOutcome !== 'GST_REQUIRED' && (
+                <label className="flex items-start gap-2.5 rounded-xl bg-white p-3 text-xs font-semibold text-slate-800 ring-1 ring-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={eligibility.declarationAccepted}
+                    onChange={(e) =>
+                      setEligibility({ ...eligibility, declarationAccepted: e.target.checked })
+                    }
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#10B981]"
+                  />
+                  <span>
+                    {isKn
+                      ? 'ನೀಡಿರುವ ವ್ಯಾಪಾರ ಮತ್ತು PAN ವಿವರಗಳು ನಿಜವಾಗಿವೆ ಎಂದು ನಾನು ಘೋಷಿಸುತ್ತೇನೆ. ಭವಿಷ್ಯದಲ್ಲಿ GST ಮಿತಿ ದಾಟಿದರೆ GSTIN ಅಪ್‌ಡೇಟ್ ಮಾಡುತ್ತೇನೆ.'
+                      : 'I declare that the business details provided are true, and I will update a GSTIN if my business becomes liable under GST law.'}
+                  </span>
+                </label>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleContinueFromStep3()}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-3 text-sm font-extrabold text-white shadow-xs transition hover:bg-emerald-600"
+          >
+            <span>{isKn ? 'ದೃಢೀಕರಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ' : 'Confirm & Continue'}</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* STEP 4: Confirm Storefront Essentials */}
+      {step === 4 && (
+        <div className="hd-surface space-y-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900">
+                {isKn ? 'ಅಂಗಡಿ ವಿವರಗಳನ್ನು ದೃಢೀಕರಿಸಿ' : 'Confirm Your Storefront Details'}
+              </h3>
+              <p className="mt-1 text-xs text-slate-600">
+                {isKn
+                  ? 'ನಿಮ್ಮ ಪರಿಶೀಲಿಸಿದ ಮಾಹಿತಿಯಿಂದ ಹೆಚ್ಚಿನ ವಿವರಗಳನ್ನು ಈಗಾಗಲೇ ಭರ್ತಿ ಮಾಡಲಾಗಿದೆ.'
+                  : 'We pre-filled everything we could from your verified details — just confirm your store name and payout UPI.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStep(3)}
+              className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-[#1E3A8A]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {isKn ? 'ಹಿಂದೆ' : 'Back'}
+            </button>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                {isKn ? 'ಅಂಗಡಿಯ ಹೆಸರು (English)' : 'Store Display Name (English)'}
+              </label>
+              <input
+                value={storeSetup.storeNameEn}
+                onChange={(e) => setStoreSetup({ ...storeSetup, storeNameEn: e.target.value })}
+                placeholder="e.g. Siddharth Kirana Store"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                {isKn ? 'ಅಂಗಡಿಯ ಹೆಸರು (ಕನ್ನಡ - ಐಚ್ಛಿಕ)' : 'Store Name in Kannada (Optional)'}
+              </label>
+              <input
+                value={storeSetup.storeNameKn}
+                onChange={(e) => setStoreSetup({ ...storeSetup, storeNameKn: e.target.value })}
+                placeholder={isKn ? 'ಉದಾ: ಸಿದ್ಧಾರ್ಥ್ ಕಿರಾಣಿ ಅಂಗಡಿ' : 'Auto-uses English name if left blank'}
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <div className="mb-1 flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-700">
+                  {isKn ? 'ನೇರ ಪಾವತಿಗೆ ಅಂಗಡಿ UPI ID' : 'Store UPI ID for Direct Customer Payments'}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowWhyUpi((p) => !p)}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1E3A8A] hover:underline"
+                >
+                  <HelpCircle className="h-3 w-3 text-[#F59E0B]" />
+                  {isKn ? 'ಏಕೆ?' : 'Why we ask?'}
+                </button>
+              </div>
+              <input
+                value={storeSetup.upiId}
+                onChange={(e) => setStoreSetup({ ...storeSetup, upiId: e.target.value.trim() })}
+                placeholder="shopname@ybl or 9845012345@okicici"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
+              />
+              {showWhyUpi && (
+                <p className="mt-1.5 rounded-xl bg-blue-50 px-3 py-2 text-[11px] text-[#1E3A8A]">
+                  {isKn
+                    ? 'ನೀವು ಆರ್ಡರ್ ಒಪ್ಪಿಕೊಂಡ ನಂತರ ಗ್ರಾಹಕರು ನೇರವಾಗಿ ಈ UPI ID ಗೆ ಪಾವತಿಸುತ್ತಾರೆ — ಮಧ್ಯವರ್ತಿ ವಿಳಂಬವಿಲ್ಲ.'
+                    : 'Customers pay straight to this UPI ID once you accept their order — instant direct settlement.'}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                {isKn ? 'ನಗರ' : 'City'}
+              </label>
+              <select
+                value={storeSetup.cityId}
+                onChange={(e) => setStoreSetup({ ...storeSetup, cityId: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900"
+              >
+                {cities.length === 0 && <option value="shiggaon">Shiggaon (ಶಿಗ್ಗಾಂವ್)</option>}
+                {cities.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name?.en} ({c.name?.kn})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                {isKn ? 'ಡೆಲಿವರಿ ಪಿನ್‌ಕೋಡ್' : 'Delivery Pincode'}
+              </label>
+              <div className="relative">
+                <MapPin className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={storeSetup.pincode}
+                  onChange={(e) =>
+                    setStoreSetup({
+                      ...storeSetup,
+                      pincode: e.target.value.replace(/\D/g, '').slice(0, 6),
+                    })
+                  }
+                  placeholder="581205"
+                  className="w-full rounded-xl border border-slate-300 py-2.5 pr-3.5 pl-9 text-sm font-bold text-slate-900"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 rounded-2xl bg-slate-50 p-3.5">
+            <p className="text-xs font-extrabold text-[#1E3A8A]">
+              {isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ಹೇಗೆ ಪೂರೈಸುತ್ತೀರಿ?' : 'How will you fulfill orders?'}
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setStoreSetup({ ...storeSetup, hasOwnDelivery: true })}
+                className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
+                  storeSetup.hasOwnDelivery
+                    ? 'border-[#1E3A8A] bg-white shadow-2xs'
+                    : 'border-slate-200 bg-transparent text-slate-600'
+                }`}
+              >
+                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                <div>
+                  <p className="text-xs font-bold text-slate-900">
+                    {isKn ? 'ಅಂಗಡಿ ಡೆಲಿವರಿ + ಸೆಲ್ಫ್-ಪಿಕಪ್' : 'Store Delivery + Self-Pickup'}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    {isKn
+                      ? 'ನಿಮ್ಮ ಸಿಬ್ಬಂದಿಯಿಂದ ಡೆಲಿವರಿ ಮಾಡಿ ಮತ್ತು ಡೆಲಿವರಿ ಶುಲ್ಕವನ್ನು ಉಳಿಸಿಕೊಳ್ಳಿ.'
+                      : 'Deliver with your staff and keep 100% of delivery fees.'}
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStoreSetup({ ...storeSetup, hasOwnDelivery: false })}
+                className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
+                  !storeSetup.hasOwnDelivery
+                    ? 'border-[#10B981] bg-white shadow-2xs'
+                    : 'border-slate-200 bg-transparent text-slate-600'
+                }`}
+              >
+                <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
+                <div>
+                  <p className="text-xs font-bold text-slate-900">
+                    {isKn ? 'ಸೆಲ್ಫ್-ಪಿಕಪ್ + ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್' : 'Self-Pickup + HyloDirect Runner'}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    {isKn
+                      ? 'ಕೌಂಟರ್ ಪಿಕಪ್ ಅಥವಾ ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್ ಮೂಲಕ ಡೆಲಿವರಿ.'
+                      : 'Shoppers pick up at store or HyloDirect assigns a runner.'}
+                  </p>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleContinueFromStep4()}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F]"
+          >
+            <span>{isKn ? 'ಸಾರಾಂಶ ಪರಿಶೀಲಿಸಿ' : 'Review Registration Summary'}</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* STEP 5: Registration Summary & Complete */}
+      {step === 5 && (
+        <div className="hd-surface space-y-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900">
+                {isKn ? 'ಸಲ್ಲಿಸುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ' : 'Review & Complete Registration'}
+              </h3>
+              <p className="mt-1 text-xs text-slate-600">
+                {isKn
+                  ? 'ಯಾವುದೇ ವಿವರ ತಪ್ಪಾಗಿದ್ದರೆ ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ ತಿದ್ದುಪಡಿ ಮಾಡಿ.'
+                  : 'Check your details below — tap Edit on any section if you need to adjust something.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStep(4)}
+              className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-[#1E3A8A]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {isKn ? 'ಹಿಂದೆ' : 'Back'}
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            {/* Identity Summary */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-[#1E3A8A]">
+                  {isKn ? 'ಮಾಲೀಕರ ಗುರುತು & ಸಂಪರ್ಕ' : 'Account & Verified Contact'}
+                </span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#10B981]">
+                  <BadgeCheck className="h-3.5 w-3.5" />
+                  {isKn ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿತ' : 'Mobile Verified'}
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs text-slate-700">
+                <strong>+91 {verifiedPhone}</strong>
+                {ownerName ? ` • ${ownerName}` : ''}
+                {ownerEmail ? ` • ${ownerEmail}` : ''}
+              </p>
+            </div>
+
+            {/* Tax Summary */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-[#1E3A8A]">
+                  {registrationType === 'gst_registered'
+                    ? isKn
+                      ? 'GST ನೋಂದಾಯಿತ ವ್ಯಾಪಾರ'
+                      : 'GST Registered Business'
+                    : isKn
+                      ? 'PAN ಆಧಾರಿತ ವ್ಯಾಪಾರ (Non-GST)'
+                      : 'PAN-Based Business (Non-GST)'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStep(3)}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1E3A8A] hover:underline"
+                >
+                  <Edit3 className="h-3 w-3" />
+                  {isKn ? 'ತಿದ್ದುಪಡಿ' : 'Edit'}
+                </button>
+              </div>
+              {registrationType === 'gst_registered' && gstData ? (
+                <div className="mt-1.5 space-y-0.5 text-xs text-slate-700">
+                  <p>
+                    GSTIN: <strong className="font-mono">{gstData.gstin}</strong> ({gstData.stateName})
+                  </p>
+                  <p>
+                    {gstData.legalName}
+                    {gstData.tradeName && gstData.tradeName !== gstData.legalName
+                      ? ` (${gstData.tradeName})`
+                      : ''}
+                  </p>
+                  <p className="text-slate-500">{gstData.registeredAddress}</p>
+                </div>
+              ) : (
+                <div className="mt-1.5 space-y-0.5 text-xs text-slate-700">
+                  <p>
+                    PAN: <strong className="font-mono">{normalizePan(panInput)}</strong> •{' '}
+                    {registeredName}
+                  </p>
+                  <p className="text-slate-500">
+                    {businessAddress} ({panPincode})
+                  </p>
+                  <p className="text-[11px] font-semibold text-amber-800">
+                    {currentEligibilityOutcome === 'NEEDS_REVIEW'
+                      ? isKn
+                        ? 'GST ಅರ್ಹತೆ: ವಿಮರ್ಶೆಗೆ ಬಾಕಿ'
+                        : 'GST Eligibility: Flagged for quick review'
+                      : isKn
+                        ? 'GST ಅರ್ಹತೆ: PAN ನೋಂದಣಿಗೆ ಅರ್ಹ'
+                        : 'GST Eligibility: Eligible (Declaration accepted)'}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Storefront Summary */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1E3A8A]">
+                  <Store className="h-3.5 w-3.5" />
+                  {isKn ? 'ಅಂಗಡಿ ಮತ್ತು ಪಾವತಿ' : 'Storefront & Payout'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStep(4)}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1E3A8A] hover:underline"
+                >
+                  <Edit3 className="h-3 w-3" />
+                  {isKn ? 'ತಿದ್ದುಪಡಿ' : 'Edit'}
+                </button>
+              </div>
+              <div className="mt-1.5 space-y-0.5 text-xs text-slate-700">
+                <p>
+                  <strong>{storeSetup.storeNameEn}</strong> • UPI: <strong>{storeSetup.upiId}</strong>
+                </p>
+                <p className="text-slate-500">
+                  {storeSetup.cityId} ({storeSetup.pincode}) •{' '}
+                  {storeSetup.hasOwnDelivery
+                    ? isKn
+                      ? 'ಅಂಗಡಿ ಡೆಲಿವರಿ + ಸೆಲ್ಫ್-ಪಿಕಪ್'
+                      : 'Store Delivery + Self-Pickup'
+                    : isKn
+                      ? 'ಸೆಲ್ಫ್-ಪಿಕಪ್ + ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್'
+                      : 'Self-Pickup + HyloDirect Runner'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => void handleCompleteRegistration()}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-sm transition hover:bg-[#14295F] disabled:opacity-50"
+          >
+            {submitting ? (
+              <HyloButtonLoader
+                label={isKn ? 'ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇವೆ...' : 'Creating your seller store...'}
+              />
+            ) : (
+              <>
+                <span>
+                  {isKn
+                    ? 'ನೋಂದಣಿ ಪೂರ್ಣಗೊಳಿಸಿ & ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಹೋಗಿ'
+                    : 'Complete Registration & Go to Dashboard'}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </>
+            )}
+          </button>
+        </div>
+      )}
+
+      <GstinAssistanceDrawer
+        locale={locale}
+        open={assistOpen}
+        onClose={() => setAssistOpen(false)}
+        verifiedPhone={verifiedPhone}
+        initialPan={panInput || gstData?.embeddedPan || ''}
+        onSelectGstin={(foundGstin) => {
+          setRegistrationType('gst_registered');
+          setStep(3);
+          void handleVerifyGstin(foundGstin);
+        }}
+        onSwitchToNonGst={(prefillPan) => {
+          setRegistrationType('non_gst');
+          if (prefillPan) setPanInput(prefillPan);
+          setStep(3);
+          void saveDraftToServer(3);
+        }}
+      />
+    </div>
+  );
+}

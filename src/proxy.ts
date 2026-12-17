@@ -14,12 +14,47 @@ export function proxy(request: NextRequest) {
     destination.pathname = `/${preferredLocale}`;
     return NextResponse.redirect(destination);
   }
+  const aliasRedirect = request.nextUrl.pathname.match(
+    /^\/(en|kn)\/(signup|seller|vendor\/(?:login|register|signup))\/?$/
+  );
+  if (aliasRedirect) {
+    const loc = aliasRedirect[1];
+    const target = aliasRedirect[2];
+    const destination = request.nextUrl.clone();
+    const role = request.nextUrl.searchParams.get('role');
+    const portal = request.nextUrl.searchParams.get('portal');
+
+    if (
+      target === 'signup' &&
+      role !== 'vendor' &&
+      role !== 'seller' &&
+      portal !== 'vendor' &&
+      portal !== 'seller'
+    ) {
+      destination.pathname = `/${loc}/login`;
+      destination.searchParams.set('mode', 'signup');
+    } else {
+      destination.pathname = `/${loc}/vendor`;
+      if (target === 'seller') {
+        destination.searchParams.set('entry', 'seller');
+      } else if (target === 'vendor/login') {
+        destination.searchParams.set('mode', 'signin');
+      } else {
+        destination.searchParams.set('mode', 'signup');
+      }
+    }
+    return NextResponse.redirect(destination);
+  }
+
   const protectedRoute = request.nextUrl.pathname.match(
-    /^\/(en|kn)\/(account|orders|admin|vendor)(?:\/|$)/
+    /^\/(en|kn)\/(account|orders|admin|vendor\/dashboard)(?:\/|$)/
   );
   if (protectedRoute && !request.cookies.get('hylo_session')?.value) {
     const destination = request.nextUrl.clone();
-    destination.pathname = `/${protectedRoute[1]}/login`;
+    destination.pathname =
+      protectedRoute[2] === 'vendor/dashboard'
+        ? `/${protectedRoute[1]}/vendor`
+        : `/${protectedRoute[1]}/login`;
     destination.search = '';
     destination.searchParams.set(
       'next',

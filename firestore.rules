@@ -91,5 +91,25 @@ service cloud.firestore {
     match /platform_settings/{settingId} {
       allow read, write: if false;
     }
+
+    match /seller_onboarding/{uid} {
+      allow read, write: if false;
+    }
+
+    match /seller_otp_challenges/{challengeId} {
+      allow read, write: if false;
+    }
+
+    match /seller_tax_registry/{entryId} {
+      allow read, write: if false;
+    }
+
+    match /verification_audit_logs/{logId} {
+      allow read, write: if false;
+    }
+
+    match /rate_limits/{limitId} {
+      allow read, write: if false;
+    }
   }
 }

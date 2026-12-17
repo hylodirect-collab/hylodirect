@@ -17,6 +17,7 @@ export async function POST(req: NextRequest) {
     const decoded = await adminAuth.verifyIdToken(idToken, true);
     const body = (await req.json()) as {
       requestedRole?: UserRole;
+      upgradeToVendor?: boolean;
       profile?: { fullName?: string; phone?: string; pincode?: string };
     };
 
@@ -25,19 +26,26 @@ export async function POST(req: NextRequest) {
     const existingData = existingSnap.exists ? existingSnap.data()! : {};
 
     const storedRole = existingData.role;
+    const canUpgradeCustomerToVendor =
+      storedRole === 'customer' &&
+      body.requestedRole === 'vendor' &&
+      body.upgradeToVendor === true;
+
     const role: UserRole =
-      typeof storedRole === 'string' &&
-      ['customer', 'vendor', 'runner', 'admin'].includes(storedRole)
-        ? storedRole as UserRole
-        : body.requestedRole && ALLOWED_SIGNUP_ROLES.includes(body.requestedRole)
-        ? body.requestedRole
-        : 'customer';
+      canUpgradeCustomerToVendor
+        ? 'vendor'
+        : typeof storedRole === 'string' &&
+            ['customer', 'vendor', 'runner', 'admin'].includes(storedRole)
+          ? (storedRole as UserRole)
+          : body.requestedRole && ALLOWED_SIGNUP_ROLES.includes(body.requestedRole)
+            ? body.requestedRole
+            : 'customer';
     const approvalStatus =
-      typeof existingData.approvalStatus === 'string'
+      typeof existingData.approvalStatus === 'string' && !canUpgradeCustomerToVendor
         ? existingData.approvalStatus
         : role === 'vendor'
-        ? 'PENDING_APPROVAL'
-        : 'APPROVED';
+          ? 'PENDING_APPROVAL'
+          : 'APPROVED';
     const userRecord = await adminAuth.getUser(decoded.uid);
     await adminAuth.setCustomUserClaims(decoded.uid, {
       ...userRecord.customClaims,
@@ -45,25 +53,48 @@ export async function POST(req: NextRequest) {
       approvalStatus,
     });
 
+    const signInProvider = decoded.firebase?.sign_in_provider;
+    const normalizedProvider =
+      signInProvider === 'google.com'
+        ? 'google'
+        : signInProvider === 'password'
+          ? 'email'
+          : signInProvider === 'custom'
+            ? 'mobile_otp'
+            : signInProvider || 'firebase';
+    const existingProviders = Array.isArray(existingData.authProviders)
+      ? existingData.authProviders.filter((p): p is string => typeof p === 'string')
+      : [];
+    const authProviders = [...new Set([...existingProviders, normalizedProvider])];
+
     const displayName =
       body.profile?.fullName?.trim() ||
       decoded.name ||
       existingData.displayName ||
       decoded.email?.split('@')[0] ||
-      'User';
+      (typeof existingData.phone === 'string' ? `Seller ${existingData.phone.slice(-4)}` : 'User');
     const phone = body.profile?.phone?.replace(/\D/g, '').slice(-10);
     const pincode = body.profile?.pincode?.trim();
+    const nowIso = new Date().toISOString();
     const profilePatch: Record<string, unknown> = {
       uid: decoded.uid,
-      email: decoded.email ?? '',
+      email: decoded.email ?? existingData.email ?? '',
+      emailVerified: Boolean(decoded.email_verified || existingData.emailVerified),
       displayName,
       role,
       approvalStatus,
-      updatedAt: new Date().toISOString(),
+      authProviders,
+      updatedAt: nowIso,
     };
+    if (decoded.picture && !existingData.photoURL) {
+      profilePatch.photoURL = decoded.picture;
+    }
+    if (canUpgradeCustomerToVendor) {
+      profilePatch.upgradedToVendorAt = nowIso;
+    }
     if (!existingSnap.exists) {
       profilePatch.cityId = 'shiggaon';
-      profilePatch.createdAt = new Date().toISOString();
+      profilePatch.createdAt = nowIso;
       profilePatch.lateCancelCount = 0;
       profilePatch.codRestricted = false;
       profilePatch.walletBalance = 0;

@@ -28,10 +28,10 @@ export default function PartnerOnboardingPage() {
           </Link>
 
           <Link
-            href={`/${locale}/vendor`}
+            href={`/${locale}/vendor?entry=seller`}
             className="inline-flex items-center gap-1 rounded-xl bg-[#1E3A8A] px-3.5 py-2 text-xs font-bold text-[#F59E0B]"
           >
-            {locale === 'kn' ? 'ಲಾಗಿನ್ / ನೋಂದಣಿ' : 'Store Login'}
+            {locale === 'kn' ? 'ಲಾಗಿನ್ / ನೋಂದಣಿ' : 'Seller Login'}
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -83,13 +83,22 @@ export default function PartnerOnboardingPage() {
             </div>
           </div>
 
-          <Link
-            href={`/${locale}/vendor`}
-            className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#14295F]"
-          >
-            {locale === 'kn' ? 'ಈಗಲೇ ಅಂಗಡಿ ನೋಂದಾಯಿಸಿ' : 'Register Your Store Now'}
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+            <Link
+              href={`/${locale}/vendor?entry=seller`}
+              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#14295F]"
+            >
+              {locale === 'kn' ? 'ಮೊಬೈಲ್ OTP ಮೂಲಕ ಪ್ರಾರಂಭಿಸಿ' : 'Start with Mobile OTP'}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href={`/${locale}/vendor?entry=owner&mode=signup`}
+              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/5 px-4 py-3 text-sm font-extrabold text-[#1E3A8A] transition hover:bg-[#1E3A8A]/10"
+            >
+              {locale === 'kn' ? 'Store Owner ಖಾತೆ ತೆರೆಯಿರಿ' : 'Store Owner Email / Google'}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </main>
     </div>

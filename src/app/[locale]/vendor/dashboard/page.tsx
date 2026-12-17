@@ -109,7 +109,7 @@ export default function VendorDashboardPage() {
   useEffect(() => {
     if (!authReady) return;
     if (!user || (user.role !== 'vendor' && user.role !== 'admin')) {
-      router.replace(`/${locale}/login?next=${encodeURIComponent(`/${locale}/vendor/dashboard`)}`);
+      router.replace(`/${locale}/vendor?next=${encodeURIComponent(`/${locale}/vendor/dashboard`)}`);
       return;
     }
     void Promise.resolve().then(loadVendorData);
@@ -294,9 +294,74 @@ export default function VendorDashboardPage() {
           </div>
         )}
 
+        {!store && (
+          <div className="hd-surface flex flex-wrap items-center justify-between gap-3 border-[#1E3A8A]/20 bg-blue-50/50 p-4">
+            <div>
+              <p className="text-sm font-extrabold text-[#1E3A8A]">
+                {isKn ? 'ನಿಮ್ಮ ಅಂಗಡಿ ನೋಂದಣಿ ಇನ್ನೂ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ' : 'Finish your guided seller onboarding'}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-600">
+                {isKn
+                  ? 'GSTIN ಅಥವಾ PAN ಪರಿಶೀಲನೆ ಮತ್ತು ಸ್ವಯಂ-ಭರ್ತಿ ವಿವರಗಳೊಂದಿಗೆ 2 ನಿಮಿಷಗಳಲ್ಲಿ ಪೂರ್ಣಗೊಳಿಸಿ.'
+                  : 'Complete mobile, GSTIN/PAN verification, and auto-filled store setup in just a few steps.'}
+              </p>
+            </div>
+            <Link
+              href={`/${locale}/vendor/onboarding`}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+            >
+              {isKn ? 'ಮಾರ್ಗದರ್ಶಿತ ನೋಂದಣಿ ತೆರೆಯಿರಿ →' : 'Open Guided Onboarding →'}
+            </Link>
+          </div>
+        )}
+
         {store && (
           <>
             <div className="hd-surface space-y-4 p-5 sm:p-6">
+              {store.kycSummary && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-slate-800">
+                      {store.kycSummary.registrationType === 'gst_registered'
+                        ? isKn
+                          ? 'GST ನೋಂದಾಯಿತ:'
+                          : 'GST Registered:'
+                        : isKn
+                          ? 'PAN ಆಧಾರಿತ (Non-GST):'
+                          : 'PAN-Based (Non-GST):'}
+                    </span>
+                    <span className="font-mono font-bold text-[#1E3A8A]">
+                      {store.kycSummary.gstinMasked || store.kycSummary.panMasked}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                        store.kycSummary.taxVerificationStatus === 'VERIFIED'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-amber-100 text-amber-900'
+                      }`}
+                    >
+                      {store.kycSummary.taxVerificationStatus === 'VERIFIED'
+                        ? isKn
+                          ? 'ಪರಿಶೀಲಿತ'
+                          : 'Verified'
+                        : store.kycSummary.eligibilityOutcome === 'NEEDS_REVIEW'
+                          ? isKn
+                            ? 'ಅರ್ಹತೆ ವಿಮರ್ಶೆಗೆ ಬಾಕಿ'
+                            : 'Eligibility Review Pending'
+                          : isKn
+                            ? 'ಪರಿಶೀಲನೆ ಬಾಕಿ'
+                            : 'Verification Pending'}
+                    </span>
+                  </div>
+                  <Link
+                    href={`/${locale}/vendor/onboarding`}
+                    className="font-bold text-[#1E3A8A] hover:underline"
+                  >
+                    {isKn ? 'KYC ನೋಡಿ / ನವೀಕರಿಸಿ' : 'View / Update KYC'}
+                  </Link>
+                </div>
+              )}
+
               {!store.isApproved && (
                 <div className="rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/15 p-3.5 text-xs text-[#1E3A8A]">
                   <strong>{isKn ? 'ಪರಿಶೀಲನೆ ಬಾಕಿಯಿದೆ:' : 'Verification pending:'}</strong>{' '}

@@ -26,6 +26,21 @@ export interface StorePlaceMetadata {
   openingHours: string;
 }
 
+export interface StoreKycSummary {
+  registrationType: 'gst_registered' | 'non_gst';
+  taxVerificationStatus: 'VERIFIED' | 'PENDING_REVIEW' | 'PENDING_PROVIDER' | 'FORMAT_VALID' | 'MISMATCH';
+  verificationSource: 'authorized_api' | 'checksum_and_review' | 'sandbox_test';
+  gstinMasked?: string;
+  panMasked?: string;
+  legalName?: string;
+  tradeName?: string;
+  gstStatus?: string;
+  stateName?: string;
+  constitution?: string;
+  eligibilityOutcome?: 'ELIGIBLE_NON_GST' | 'NEEDS_REVIEW' | 'GST_REQUIRED';
+  submittedAt: string;
+}
+
 export interface StoreProfile {
   id: string;
   ownerUid: string;
@@ -50,6 +65,7 @@ export interface StoreProfile {
   searchBoostWeight: number;
   subscriptionPlanId?: string;
   snapshotLimits?: ActiveSubscriptionSnapshot;
+  kycSummary?: StoreKycSummary;
   place: StorePlaceMetadata;
   createdAt: string;
   updatedAt: string;
