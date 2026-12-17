@@ -371,7 +371,14 @@ export default function ProductPage() {
           <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white">
             <div className="aspect-square max-h-[520px] bg-slate-50">
               {item.imageUrl ? (
-                <img src={item.imageUrl} alt={productName} className="h-full w-full object-contain p-6" />
+                <img
+                  src={item.imageUrl || '/assets/placeholders/products/default-product.svg'}
+                  alt={productName}
+                  className="h-full w-full object-contain p-6"
+                  onError={(event) => {
+                    event.currentTarget.src = '/assets/placeholders/products/default-product.svg';
+                  }}
+                />
               ) : (
                 <div className="flex h-full items-center justify-center text-5xl font-extrabold text-slate-300">{item.unit}</div>
               )}

@@ -14,6 +14,7 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { clientDb } from '@/lib/firebase/client';
 import type { StoreItem } from '@/types/inventory';
 import { getHyloMessage } from '@/lib/messages/catalog';
+import { HyloAsset } from '@/components/common/HyloBrandAssets';
 
 interface WishlistProduct {
   id: string;
@@ -98,7 +99,7 @@ export default function WishlistPage() {
           </div>
         ) : products.length === 0 ? (
           <div className="hd-surface flex flex-col items-center px-6 py-12 text-center">
-            <Heart className="h-9 w-9 text-slate-300" />
+            <HyloAsset kind="empty-wishlist" alt={isKn ? 'ಇಚ್ಛಾಪಟ್ಟಿ ಖಾಲಿ' : 'Empty wishlist'} className="h-36 w-44" />
             <h2 className="mt-3 text-lg font-bold text-slate-900">
               {getHyloMessage('wishlist', 'empty', locale)}
             </h2>
@@ -115,7 +116,14 @@ export default function WishlistPage() {
             {products.map(({ id, item }) => (
               <article key={id} className="hd-surface flex min-w-0 items-center gap-3 p-3">
                 {item?.imageUrl ? (
-                  <img src={item.imageUrl} alt={item.name.en} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+                  <img
+                    src={item.imageUrl || '/assets/placeholders/products/default-product.svg'}
+                    alt={item.name.en}
+                    className="h-16 w-16 shrink-0 rounded-xl object-cover"
+                    onError={(event) => {
+                      event.currentTarget.src = '/assets/placeholders/products/default-product.svg';
+                    }}
+                  />
                 ) : (
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-500">
                     {item?.unit || '—'}

@@ -35,6 +35,7 @@ import { apiFetch } from '@/lib/api/client';
 import { clientDb } from '@/lib/firebase/client';
 import type { SavedAddress } from '@/types/customer';
 import type { CityConfig } from '@/types/admin';
+import { HyloAsset } from '@/components/common/HyloBrandAssets';
 
 type Tile = {
   href: string;
@@ -267,9 +268,7 @@ export default function CustomerAccountPage() {
         <section id="profile" className="scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1E3A8A] text-lg font-extrabold text-white">
-                {(user?.displayName || user?.email || 'H').charAt(0).toUpperCase()}
-              </div>
+              <HyloAsset kind="default-avatar" alt={isKn ? 'ಪ್ರೊಫೈಲ್ ಚಿತ್ರ' : 'Profile'} className="h-14 w-14 rounded-2xl" />
               <div>
                 <p className="text-xs font-bold text-[#F59E0B]">{isKn ? 'ನಿಮ್ಮ ಖಾತೆ' : 'Your account'}</p>
                 <h1 className="mt-0.5 text-xl font-extrabold text-slate-950">

@@ -10,6 +10,13 @@ export const metadata: Metadata = {
   title: 'HyloDirect â€” Local Market â€¢ Direct to Home',
   description: 'Shop directly from trusted neighborhood stores in Shiggaon.',
   manifest: '/manifest.json',
+  icons: {
+    icon: [
+      { url: '/assets/branding/favicon/favicon.svg', type: 'image/svg+xml' },
+      { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+    ],
+    apple: '/apple-touch-icon.png',
+  },
 };
 
 export default async function LocaleLayout({

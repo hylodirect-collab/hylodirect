@@ -27,6 +27,7 @@ import { CouponApplyBox } from '@/components/offers/CouponApplyBox';
 import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 import { readCart, writeCart } from '@/lib/cart/storage';
 import { getHyloMessage } from '@/lib/messages/catalog';
+import { HyloAsset } from '@/components/common/HyloBrandAssets';
 
 export default function CheckoutPage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -144,6 +145,7 @@ export default function CheckoutPage() {
   if (!cart || cart.items.length === 0) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center">
+        <HyloAsset kind="empty-cart" alt={isKn ? 'ಖಾಲಿ ಬುಟ್ಟಿ' : 'Empty cart'} className="h-44 w-56" />
         <p className="text-base font-bold text-[#1E3A8A]">
           {getHyloMessage('cart', 'empty', locale)}
         </p>

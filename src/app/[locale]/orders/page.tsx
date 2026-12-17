@@ -11,6 +11,7 @@ import { OrderRecord } from '@/types/order';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { getHyloMessage } from '@/lib/messages/catalog';
+import { HyloAsset } from '@/components/common/HyloBrandAssets';
 
 function getLocalizedStatusLabel(status: string, isKn: boolean): string {
   switch (status) {
@@ -145,6 +146,7 @@ export default function CustomerOrdersPage() {
           </div>
         ) : orders.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+            <HyloAsset kind="empty-orders" alt={isKn ? 'ಆರ್ಡರ್‌ಗಳಿಲ್ಲ' : 'No orders'} className="mx-auto h-32 w-44" />
             {getHyloMessage('order', 'empty', locale)}
           </div>
         ) : (

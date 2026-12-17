@@ -302,11 +302,16 @@ export default function StorefrontPage() {
                         src={item.imageUrl}
                         alt={item.name?.en}
                         className="h-14 w-14 shrink-0 rounded-xl border border-slate-100 object-cover"
+                        onError={(event) => {
+                          event.currentTarget.src = '/assets/placeholders/products/default-product.svg';
+                        }}
                       />
                     ) : (
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-500">
-                        {item.unit}
-                      </div>
+                      <img
+                        src="/assets/placeholders/products/default-product.svg"
+                        alt={item.name?.en || 'Product'}
+                        className="h-14 w-14 shrink-0 rounded-xl border border-slate-100 object-cover"
+                      />
                     )}
                     <div className="min-w-0">
                       <Link
