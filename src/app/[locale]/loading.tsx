@@ -5,5 +5,5 @@ import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
 
 export default function Loading() {
   const locale = useLocale() === 'kn' ? 'kn' : 'en';
-  return <HyloFullPageLoader locale={locale} />;
+  return <HyloFullPageLoader locale={locale} operation="app" />;
 }

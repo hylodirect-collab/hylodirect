@@ -23,6 +23,8 @@ import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { readCart, writeCart } from '@/lib/cart/storage';
+import { HyloToast } from '@/components/common/HyloMessaging';
+import { getHyloMessage } from '@/lib/messages/catalog';
 
 export default function StorefrontPage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -39,6 +41,7 @@ export default function StorefrontPage() {
   const [cart, setCart] = useState<LocalCartState | null>(() => {
     return readCart(null);
   });
+  const [cartNotice, setCartNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authReady) return;
@@ -72,6 +75,9 @@ export default function StorefrontPage() {
   const saveCart = (nextCart: LocalCartState | null) => {
     setCart(nextCart);
     writeCart(user?.uid, nextCart);
+    if (nextCart?.items.length) {
+      setCartNotice(getHyloMessage('cart', 'success', locale));
+    }
   };
 
   const getItemQty = (storeItemId: string): number => {
@@ -159,7 +165,7 @@ export default function StorefrontPage() {
     return (
       <HyloFullPageLoader
         locale={locale}
-        message={locale === 'kn' ? 'ಅಂಗಡಿಯ ಉತ್ಪನ್ನಗಳನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇವೆ...' : 'Finding products in this store...'}
+        operation="listing"
       />
     );
   }
@@ -386,6 +392,9 @@ export default function StorefrontPage() {
             </Link>
           </div>
         </div>
+      )}
+      {cartNotice && (
+        <HyloToast tone="success" message={cartNotice} onDismiss={() => setCartNotice(null)} />
       )}
     </div>
   );

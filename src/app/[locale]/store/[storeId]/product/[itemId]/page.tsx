@@ -324,7 +324,7 @@ export default function ProductPage() {
     return (
       <HyloFullPageLoader
         locale={locale}
-        message={isKn ? 'ನಿಮ್ಮ ಉತ್ಪನ್ನವನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇವೆ...' : 'Finding your product...'}
+        operation="product"
       />
     );
   }

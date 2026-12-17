@@ -1,4 +1,6 @@
+import { useEffect, useMemo, useState } from 'react';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import { getHyloMessage, HyloOperation } from '@/lib/messages/catalog';
 
 type LoaderSize = 'sm' | 'md' | 'lg';
 type LoaderTone = 'light' | 'dark';
@@ -152,10 +154,12 @@ export function HyloFullPageLoader({
   locale = 'en',
   message,
   progress,
+  operation = 'app',
 }: {
   locale?: 'en' | 'kn';
   message?: string;
   progress?: number;
+  operation?: HyloOperation;
 }) {
   const copy =
     locale === 'kn'
@@ -168,12 +172,23 @@ export function HyloFullPageLoader({
           progress: 'Loading progress',
         };
 
+  const [seed, setSeed] = useState(() => Date.now());
+  useEffect(() => {
+    if (message) return;
+    const timer = window.setInterval(() => setSeed(Date.now()), 4_500);
+    return () => window.clearInterval(timer);
+  }, [message]);
+  const selectedMessage = useMemo(
+    () => message || getHyloMessage(operation, 'loading', locale, seed),
+    [message, operation, locale, seed]
+  );
+
   return (
     <main className="hd-full-loader">
       <div aria-hidden="true" className="hd-full-loader__glow" />
       <section className="hd-full-loader__card">
         <HyloLogoLoader
-          message={message || copy.message}
+          message={selectedMessage}
           size="lg"
         />
         <HyloProgressBar

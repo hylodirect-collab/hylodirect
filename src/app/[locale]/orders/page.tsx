@@ -10,6 +10,7 @@ import { apiFetch } from '@/lib/api/client';
 import { OrderRecord } from '@/types/order';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
+import { getHyloMessage } from '@/lib/messages/catalog';
 
 function getLocalizedStatusLabel(status: string, isKn: boolean): string {
   switch (status) {
@@ -144,9 +145,7 @@ export default function CustomerOrdersPage() {
           </div>
         ) : orders.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-            {isKn
-              ? '\u0C87\u0CA8\u0CCD\u0CA8\u0CC2 \u0CAF\u0CBE\u0CB5\u0CC1\u0CA6\u0CC7 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0CAE\u0CBE\u0CA1\u0CBF\u0CB2\u0CCD\u0CB2.'
-              : 'No orders placed yet.'}
+            {getHyloMessage('order', 'empty', locale)}
           </div>
         ) : (
           orders.map((ord) => {

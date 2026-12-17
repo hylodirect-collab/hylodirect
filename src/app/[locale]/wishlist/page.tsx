@@ -13,6 +13,7 @@ import { useWishlist } from '@/components/customer/WishlistProvider';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { clientDb } from '@/lib/firebase/client';
 import type { StoreItem } from '@/types/inventory';
+import { getHyloMessage } from '@/lib/messages/catalog';
 
 interface WishlistProduct {
   id: string;
@@ -93,16 +94,16 @@ export default function WishlistPage() {
         {loading ? (
           <div role="status" aria-live="polite" aria-busy="true" className="hd-surface flex min-h-24 items-center justify-center gap-3 p-6 text-sm text-slate-600">
             <HyloSpinner size="md" label={null} />
-            <span>{isKn ? 'ನಿಮ್ಮ ಇಚ್ಛಾಪಟ್ಟಿಯನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇವೆ...' : 'Finding your saved items...'}</span>
+            <span>{getHyloMessage('wishlist', 'loading', locale)}</span>
           </div>
         ) : products.length === 0 ? (
           <div className="hd-surface flex flex-col items-center px-6 py-12 text-center">
             <Heart className="h-9 w-9 text-slate-300" />
             <h2 className="mt-3 text-lg font-bold text-slate-900">
-              {isKn ? 'ಇನ್ನೂ ಯಾವುದೇ ಉತ್ಪನ್ನಗಳಿಲ್ಲ' : 'Nothing saved yet'}
+              {getHyloMessage('wishlist', 'empty', locale)}
             </h2>
             <p className="mt-1 max-w-sm text-sm text-slate-600">
-              {isKn ? 'ಅಂಗಡಿಯ ಉತ್ಪನ್ನಗಳ ಹೃದಯ ಚಿಹ್ನೆ ಒತ್ತಿ ನಂತರಕ್ಕೆ ಉಳಿಸಿ.' : 'Tap the heart on a store product to keep it here for later.'}
+              {isKn ? 'ನಿಮ್ಮ ಮೆಚ್ಚಿನವುಗಳನ್ನು ಕಂಡು ಹೃದಯ ಚಿಹ್ನೆಯನ್ನು ಒತ್ತಿ.' : 'Find a favourite and tap the heart to save it.'}
             </p>
             <Link href={`/${locale}`} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-sm font-bold text-white">
               <ShoppingBag className="h-4 w-4" />

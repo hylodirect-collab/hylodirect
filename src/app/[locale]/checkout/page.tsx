@@ -26,6 +26,7 @@ import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import { CouponApplyBox } from '@/components/offers/CouponApplyBox';
 import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 import { readCart, writeCart } from '@/lib/cart/storage';
+import { getHyloMessage } from '@/lib/messages/catalog';
 
 export default function CheckoutPage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -144,7 +145,7 @@ export default function CheckoutPage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center">
         <p className="text-base font-bold text-[#1E3A8A]">
-          {isKn ? 'ನಿಮ್ಮ ಬುಟ್ಟಿ ಖಾಲಿಯಾಗಿದೆ.' : 'Your HyloDirect cart is empty.'}
+          {getHyloMessage('cart', 'empty', locale)}
         </p>
         <Link
           href={`/${locale}`}

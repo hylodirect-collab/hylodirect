@@ -24,6 +24,7 @@ import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { SessionUser, useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
+import { getHyloMessage } from '@/lib/messages/catalog';
 
 type AuthMode = 'signin' | 'signup';
 
@@ -179,7 +180,7 @@ function CustomerAuthContent() {
     setErrorMsg(null);
     setInfoMsg(null);
     setGoogleBusy(true);
-    setAuthStage(isKn ? 'Google ಗೆ ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...' : 'Connecting to Google...');
+    setAuthStage(getHyloMessage('google', 'loading', locale));
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
@@ -188,7 +189,7 @@ function CustomerAuthContent() {
         45_000,
         isKn ? 'Google ಸೈನ್-ಇನ್ ಸಮಯ ಮೀರಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.' : 'Google sign-in timed out. Please try again.'
       );
-      setAuthStage(isKn ? 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ದೃಢೀಕರಿಸಲಾಗುತ್ತಿದೆ...' : 'Authenticating your account...');
+      setAuthStage(getHyloMessage('auth', 'loading', locale));
       const session = await withTimeout(
         completeFirebaseSignIn(cred.user, {
           requestedRole: mode === 'signup' ? 'customer' : undefined,
@@ -199,7 +200,7 @@ function CustomerAuthContent() {
           ? 'ಸುರಕ್ಷಿತ ಸೆಷನ್ ಸ್ಥಾಪಿಸಲು ಸಮಯ ಮೀರಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
           : 'Secure session setup timed out. Please try again.'
       );
-      setAuthStage(isKn ? 'ನಿಮ್ಮ ಶಾಪಿಂಗ್ ಅನುಭವವನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತಿದೆ...' : 'Preparing your shopping experience...');
+      setAuthStage(getHyloMessage('session', 'loading', locale));
       redirectAfterAuth(session);
     } catch (err) {
       setErrorMsg(mapFirebaseError(err, isKn));

@@ -11,6 +11,9 @@ import {
 } from 'react';
 import { apiFetch } from '@/lib/api/client';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { useLocale } from 'next-intl';
+import { HyloToast } from '@/components/common/HyloMessaging';
+import { getHyloMessage } from '@/lib/messages/catalog';
 
 const GUEST_WISHLIST_KEY = 'hylodirect_wishlist_guest_v1';
 
@@ -69,9 +72,11 @@ async function fetchWishlist(method: 'GET' | 'POST' | 'DELETE', itemIds?: string
 }
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
+  const locale = useLocale() as 'en' | 'kn';
   const { user, ready: authReady } = useAuthSession();
   const [itemIds, setItemIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [dataUserKey, setDataUserKey] = useState<string | null>(null);
   const [hasLoaded, setHasLoaded] = useState(false);
   const userKey = user?.uid || 'guest';
@@ -134,6 +139,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       }
       setItemIds(next);
       setError(null);
+      setSuccess(null);
 
       try {
         if (!user) {
@@ -144,12 +150,13 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           const result = await fetchWishlist('POST', [itemId]);
           if (result.skippedItemCount > 0) throw new Error('This product is no longer available.');
         }
+        setSuccess(getHyloMessage('wishlist', 'success', locale));
       } catch (toggleError) {
         setItemIds(previous);
         setError(toggleError instanceof Error ? toggleError.message : 'Could not update your wishlist.');
       }
     },
-    [ready, user, visibleItemIds]
+    [locale, ready, user, visibleItemIds]
   );
 
   const value = useMemo(
@@ -167,19 +174,10 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     <WishlistContext.Provider value={value}>
       {children}
       {error && (
-        <div
-          role="alert"
-          className="fixed inset-x-4 bottom-20 z-50 mx-auto max-w-md rounded-xl border border-rose-200 bg-white px-4 py-3 text-sm font-semibold text-rose-700 shadow-xl sm:bottom-5"
-        >
-          {error}
-          <button
-            type="button"
-            className="ml-3 underline"
-            onClick={() => setError(null)}
-          >
-            Dismiss
-          </button>
-        </div>
+        <HyloToast tone="error" message={error} onDismiss={() => setError(null)} />
+      )}
+      {success && (
+        <HyloToast tone="success" message={success} onDismiss={() => setSuccess(null)} />
       )}
     </WishlistContext.Provider>
   );

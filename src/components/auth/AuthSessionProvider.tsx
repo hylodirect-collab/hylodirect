@@ -21,7 +21,8 @@ import { useLocale } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
 import { clientAuth } from '@/lib/firebase/client';
-import { clearGuestCartStorage, migrateGuestCartToUser } from '@/lib/cart/storage';
+import { clearAllCartStorage, clearGuestCartStorage, migrateGuestCartToUser } from '@/lib/cart/storage';
+import { getHyloMessage } from '@/lib/messages/catalog';
 import type { UserRole } from '@/types/domain';
 
 export type SessionUser = {
@@ -168,9 +169,11 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
   const userRef = useRef<SessionUser | null>(null);
   const redirectingRef = useRef(false);
   const sessionCheckInFlightRef = useRef(false);
+  const logoutInFlightRef = useRef(false);
 
   const setCurrentUser = useCallback((nextUser: SessionUser | null) => {
     userRef.current = nextUser;
@@ -198,6 +201,9 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    if (logoutInFlightRef.current) return;
+    logoutInFlightRef.current = true;
+    setLoggingOut(true);
     const csrfToken = getCsrfToken();
     let logoutError: Error | null = null;
     try {
@@ -208,17 +214,29 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       });
       if (!response.ok) {
         const data = await readJson(response);
-        logoutError = new Error(getErrorMessage(data, 'Unable to end your secure session.'));
+        logoutError = new Error(
+          getErrorMessage(data, getHyloMessage('signout', 'error', locale))
+        );
       }
     } catch (caught) {
       logoutError = caught instanceof Error ? caught : new Error('Unable to end your secure session.');
-    } finally {
+    }
+
+    if (logoutError) {
+      logoutInFlightRef.current = false;
+      setLoggingOut(false);
+      setError(logoutError.message);
+      throw logoutError;
+    }
+
+    try {
       try {
         await signOut(clientAuth);
       } catch (signOutError) {
         console.error('[auth/session] Failed to clear client auth on logout:', signOutError);
-        logoutError ??= new Error('Unable to clear the local sign-in state.');
+        logoutError = new Error('Unable to clear the local sign-in state.');
       }
+      clearAllCartStorage();
       clearGuestCartStorage();
       setCurrentUser(null);
       if (typeof BroadcastChannel !== 'undefined') {
@@ -226,13 +244,11 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         channel.postMessage({ type: 'logout' });
         channel.close();
       }
+    } finally {
+      logoutInFlightRef.current = false;
+      setLoggingOut(false);
     }
-
-    if (logoutError) {
-      setError(logoutError.message);
-      throw logoutError;
-    }
-  }, [setCurrentUser]);
+  }, [locale, setCurrentUser]);
 
   useEffect(() => {
     let active = true;
@@ -365,7 +381,16 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   );
 
   if (!ready) {
-    return <HyloFullPageLoader locale={locale} message="Preparing your secure session..." />;
+    return <HyloFullPageLoader locale={locale} operation="session" />;
+  }
+
+  if (loggingOut) {
+    return (
+      <HyloFullPageLoader
+        locale={locale}
+        operation="signout"
+      />
+    );
   }
 
   return (

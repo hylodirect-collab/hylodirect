@@ -233,7 +233,7 @@ export default function VendorDashboardPage() {
     return (
       <HyloFullPageLoader
         locale={locale}
-        message={isKn ? 'ನಿಮ್ಮ ಅಂಗಡಿ ಪೋರ್ಟಲ್ ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇವೆ...' : 'Preparing your store portal...'}
+        operation="general"
       />
     );
   }
