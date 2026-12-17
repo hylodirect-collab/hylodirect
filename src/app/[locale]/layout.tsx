@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { WishlistProvider } from '@/components/customer/WishlistProvider';
+import { CartProvider } from '@/components/customer/CartProvider';
 import { AuthSessionProvider } from '@/components/auth/AuthSessionProvider';
 import { BackNavigationProvider } from '@/components/navigation/BackNavigationProvider';
 import '../globals.css';
@@ -35,7 +36,9 @@ export default async function LocaleLayout({
         <NextIntlClientProvider messages={messages}>
           <BackNavigationProvider>
             <AuthSessionProvider>
-              <WishlistProvider>{children}</WishlistProvider>
+              <CartProvider>
+                <WishlistProvider>{children}</WishlistProvider>
+              </CartProvider>
             </AuthSessionProvider>
           </BackNavigationProvider>
         </NextIntlClientProvider>

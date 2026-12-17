@@ -111,5 +111,10 @@ service cloud.firestore {
     match /rate_limits/{limitId} {
       allow read, write: if false;
     }
+
+    match /product_metrics/{itemId} {
+      allow read: if true;
+      allow write: if false;
+    }
   }
 }

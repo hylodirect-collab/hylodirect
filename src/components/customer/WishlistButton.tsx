@@ -29,7 +29,11 @@ export function WishlistButton({
       aria-pressed={saved}
       aria-busy={!ready}
       disabled={!ready}
-      onClick={() => void toggleItem(itemId)}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        void toggleItem(itemId);
+      }}
       className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-rose-200 hover:text-rose-600 disabled:cursor-wait disabled:opacity-60 ${className}`}
     >
       <Heart className={`h-4.5 w-4.5 ${saved ? 'fill-rose-500 text-rose-500' : ''}`} />

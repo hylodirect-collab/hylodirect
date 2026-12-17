@@ -32,7 +32,10 @@ export async function fetchCityCatalogWithIndexedDB(
 
   if (!forceRefresh) {
     const cached = (await db.get(STORE_NAME, cityId)) as CachedRecord | undefined;
-    if (cached && Date.now() - cached.cachedAt < CLIENT_TTL_MS) {
+    const hasEnrichedSchema =
+      Boolean(cached?.bundle?.merchandising) &&
+      (cached?.bundle?.items?.length === 0 || Array.isArray(cached?.bundle?.items?.[0]?.badges));
+    if (cached && hasEnrichedSchema && Date.now() - cached.cachedAt < CLIENT_TTL_MS) {
       return cached.bundle;
     }
   }
@@ -69,20 +72,36 @@ export function createBilingualSearchIndex(items: CatalogSearchItem[]) {
     storeFields: [
       'id',
       'storeId',
+      'masterItemId',
       'storeNameEn',
       'storeNameKn',
       'storeIsOpen',
       'hasOwnDelivery',
       'deliveryFee',
       'freeDeliveryMinCart',
+      'pickupPrepMinutes',
       'categoryId',
+      'categoryNameEn',
+      'categoryNameKn',
       'nameEn',
       'nameKn',
       'unit',
+      'variantGroupId',
+      'variantLabel',
       'imageUrl',
       'mrp',
       'sellingPrice',
+      'discountPercent',
+      'savingsInr',
       'searchBoostWeight',
+      'salesCount',
+      'recentSalesCount',
+      'viewCount',
+      'cartAddCount',
+      'averageRating',
+      'reviewCount',
+      'updatedAt',
+      'badges',
     ],
     searchOptions: {
       boost: { nameEn: 3, nameKn: 3, searchTokensText: 2.5, categoryNameEn: 1.5 },

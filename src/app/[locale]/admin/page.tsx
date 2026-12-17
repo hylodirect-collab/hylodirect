@@ -12,6 +12,7 @@ import { PlansAndReferralsManager } from '@/components/admin/PlansAndReferralsMa
 import { PromotionalOffersManager } from '@/components/admin/PromotionalOffersManager';
 import { TestDataSeederBar } from '@/components/admin/TestDataSeederBar';
 import { ProductReviewsModeration } from '@/components/admin/ProductReviewsModeration';
+import { StorefrontMerchandisingManager } from '@/components/admin/StorefrontMerchandisingManager';
 import { HyloAdminSkeleton } from '@/components/common/HyloSkeletons';
 
 type AdminWorkspace =
@@ -22,7 +23,8 @@ type AdminWorkspace =
   | 'categories'
   | 'growth'
   | 'offers'
-  | 'reviews';
+  | 'reviews'
+  | 'merch';
 
 interface AdminMetrics {
   totalCities: number;
@@ -326,6 +328,18 @@ export default function AdminDashboardPage() {
       headerCounter: `${metrics.plansCount}`,
       renderIcon: (active) => <GrowthDockIcon active={active} />,
     },
+    {
+      id: 'merch',
+      label: 'Storefront',
+      title: 'Storefront Merchandising',
+      subtitle: 'Section order, visibility & discovery rules',
+      pillText: 'Live',
+      counterLabel: 'Layout',
+      headerCounter: '10',
+      headerBadge: 'Dynamic',
+      badgeTone: 'emerald',
+      renderIcon: (active) => <OffersDockIcon active={active} />,
+    },
   ];
 
   const activeTile = tiles.find((t) => t.id === selectedWorkspace) ?? tiles[0];
@@ -388,6 +402,7 @@ export default function AdminDashboardPage() {
         {selectedWorkspace === 'reviews' && <ProductReviewsModeration />}
         {selectedWorkspace === 'categories' && <CategoriesManager />}
         {selectedWorkspace === 'growth' && <PlansAndReferralsManager />}
+        {selectedWorkspace === 'merch' && <StorefrontMerchandisingManager onDataChanged={refreshMetrics} />}
       </div>
 
       {/* Unified bottom navigation; mobile users can scroll through all workspaces. */}
@@ -395,7 +410,7 @@ export default function AdminDashboardPage() {
         aria-label="Admin workspaces"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.12)] backdrop-blur-md"
       >
-        <div className="mx-auto flex max-w-6xl snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-8 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
+        <div className="mx-auto flex max-w-6xl snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-9 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
           {tiles.map((tile) => {
             const isSelected = selectedWorkspace === tile.id;
             return (

@@ -1,0 +1,49 @@
+'use client';
+
+import Link from 'next/link';
+import { ArrowRight, ShoppingBag } from 'lucide-react';
+import { useCart } from '@/components/customer/CartProvider';
+
+export function StickyCartBar({ locale }: { locale: 'en' | 'kn' }) {
+  const isKn = locale === 'kn';
+  const { cart, totalCount, subtotal, totalSavings } = useCart();
+
+  if (!cart || totalCount <= 0) return null;
+
+  const storeLabel = (isKn ? cart.storeName.kn : cart.storeName.en) || cart.storeName.en;
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[4.35rem] z-30 px-3 sm:bottom-5 sm:left-auto sm:right-6 sm:max-w-md sm:px-0">
+      <Link
+        href={`/${locale}/checkout`}
+        className="pointer-events-auto flex items-center justify-between gap-3 rounded-2xl bg-[#1E3A8A] px-4 py-3 text-white shadow-xl ring-1 ring-white/15 transition hover:bg-[#14295F] active:scale-[0.99]"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F59E0B] text-[#14295F]">
+            <ShoppingBag className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-xs font-extrabold">
+              <span>
+                {totalCount} {isKn ? (totalCount === 1 ? 'ಸಾಮಾನು' : 'ಸಾಮಾನುಗಳು') : totalCount === 1 ? 'item' : 'items'}
+              </span>
+              <span className="text-white/50">•</span>
+              <span className="text-sm text-[#F59E0B] tabular-nums">₹{subtotal}</span>
+              {totalSavings > 0 && (
+                <span className="rounded-full bg-[#10B981] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                  {isKn ? `₹${totalSavings} ಉಳಿತಾಯ` : `Saved ₹${totalSavings}`}
+                </span>
+              )}
+            </div>
+            <p className="truncate text-[11px] text-blue-100">{storeLabel}</p>
+          </div>
+        </div>
+
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-white/12 px-3 py-2 text-xs font-extrabold text-white">
+          {isKn ? 'ಬುಟ್ಟಿ ನೋಡಿ' : 'View Cart'}
+          <ArrowRight className="h-3.5 w-3.5 text-[#F59E0B]" />
+        </span>
+      </Link>
+    </div>
+  );
+}

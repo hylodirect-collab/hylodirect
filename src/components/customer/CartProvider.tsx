@@ -1,0 +1,284 @@
+'use client';
+
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { useLocale } from 'next-intl';
+import { ShoppingBag, X } from 'lucide-react';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { HyloToast } from '@/components/common/HyloMessaging';
+import { readCart, writeCart } from '@/lib/cart/storage';
+import { getHyloMessage } from '@/lib/messages/catalog';
+import type { BilingualText } from '@/types/admin';
+import type { LocalCartItem, LocalCartState } from '@/types/inventory';
+
+export interface AddToCartInput {
+  storeItemId: string;
+  masterItemId: string;
+  storeId: string;
+  storeName: BilingualText;
+  cityId: string;
+  name: BilingualText;
+  unit: string;
+  imageUrl: string;
+  mrp: number;
+  sellingPrice: number;
+}
+
+interface CartContextValue {
+  cart: LocalCartState | null;
+  totalCount: number;
+  subtotal: number;
+  totalSavings: number;
+  getItemQty: (storeItemId: string) => number;
+  addItem: (input: AddToCartInput) => void;
+  updateQty: (storeItemId: string, delta: number) => void;
+  clearActiveCart: () => void;
+}
+
+const CartContext = createContext<CartContextValue | null>(null);
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  const locale = useLocale() as 'en' | 'kn';
+  const isKn = locale === 'kn';
+  const { user, ready: authReady } = useAuthSession();
+
+  const [cart, setCart] = useState<LocalCartState | null>(() => readCart(null));
+  const [toast, setToast] = useState<string | null>(null);
+  const [pendingSwitchItem, setPendingSwitchItem] = useState<AddToCartInput | null>(null);
+
+  useEffect(() => {
+    if (!authReady) return;
+    const sync = () => setCart(readCart(user?.uid));
+    queueMicrotask(sync);
+    window.addEventListener('storage', sync);
+    window.addEventListener('hylodirect:cart-changed', sync);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('hylodirect:cart-changed', sync);
+    };
+  }, [authReady, user?.uid]);
+
+  const commitCart = useCallback(
+    (next: LocalCartState | null, showAddedToast = false) => {
+      setCart(next);
+      writeCart(user?.uid, next);
+      if (showAddedToast && next && next.items.length > 0) {
+        setToast(getHyloMessage('cart', 'success', locale));
+      }
+    },
+    [locale, user?.uid]
+  );
+
+  const trackAddEvent = useCallback((storeItemId: string) => {
+    fetch('/api/v1/storefront/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ storeItemId, event: 'add_to_cart' }),
+      keepalive: true,
+    }).catch(() => undefined);
+  }, []);
+
+  const applyAddItem = useCallback(
+    (input: AddToCartInput, replaceExisting = false) => {
+      const current = replaceExisting ? null : readCart(user?.uid);
+      const baseCart: LocalCartState =
+        current && current.storeId === input.storeId
+          ? { ...current, items: [...current.items] }
+          : {
+              storeId: input.storeId,
+              storeName: input.storeName,
+              cityId: input.cityId,
+              items: [],
+              updatedAt: new Date().toISOString(),
+            };
+
+      const idx = baseCart.items.findIndex((i) => i.storeItemId === input.storeItemId);
+      if (idx >= 0) {
+        baseCart.items[idx] = { ...baseCart.items[idx], qty: baseCart.items[idx].qty + 1 };
+      } else {
+        const newItem: LocalCartItem = {
+          storeItemId: input.storeItemId,
+          masterItemId: input.masterItemId,
+          name: input.name,
+          unit: input.unit,
+          imageUrl: input.imageUrl,
+          mrp: input.mrp,
+          sellingPrice: input.sellingPrice,
+          qty: 1,
+        };
+        baseCart.items.push(newItem);
+        trackAddEvent(input.storeItemId);
+      }
+
+      baseCart.updatedAt = new Date().toISOString();
+      commitCart(baseCart, true);
+    },
+    [commitCart, trackAddEvent, user?.uid]
+  );
+
+  const addItem = useCallback(
+    (input: AddToCartInput) => {
+      const current = readCart(user?.uid);
+      if (current && current.items.length > 0 && current.storeId !== input.storeId) {
+        setPendingSwitchItem(input);
+        return;
+      }
+      applyAddItem(input, false);
+    },
+    [applyAddItem, user?.uid]
+  );
+
+  const updateQty = useCallback(
+    (storeItemId: string, delta: number) => {
+      const current = readCart(user?.uid);
+      if (!current) return;
+      const items = [...current.items];
+      const idx = items.findIndex((i) => i.storeItemId === storeItemId);
+      if (idx < 0) return;
+
+      const nextQty = items[idx].qty + delta;
+      if (nextQty <= 0) items.splice(idx, 1);
+      else items[idx] = { ...items[idx], qty: nextQty };
+
+      commitCart(
+        items.length > 0
+          ? { ...current, items, updatedAt: new Date().toISOString() }
+          : null,
+        false
+      );
+    },
+    [commitCart, user?.uid]
+  );
+
+  const clearActiveCart = useCallback(() => {
+    commitCart(null, false);
+  }, [commitCart]);
+
+  const getItemQty = useCallback(
+    (storeItemId: string) =>
+      cart?.items.find((i) => i.storeItemId === storeItemId)?.qty ?? 0,
+    [cart]
+  );
+
+  const totalCount = useMemo(
+    () => cart?.items.reduce((sum, i) => sum + Number(i.qty || 0), 0) ?? 0,
+    [cart]
+  );
+  const subtotal = useMemo(
+    () => cart?.items.reduce((sum, i) => sum + Number(i.sellingPrice || 0) * Number(i.qty || 0), 0) ?? 0,
+    [cart]
+  );
+  const totalSavings = useMemo(
+    () =>
+      cart?.items.reduce(
+        (sum, i) => sum + Math.max(0, Number(i.mrp || i.sellingPrice) - Number(i.sellingPrice || 0)) * Number(i.qty || 0),
+        0
+      ) ?? 0,
+    [cart]
+  );
+
+  const value = useMemo(
+    () => ({
+      cart,
+      totalCount,
+      subtotal,
+      totalSavings,
+      getItemQty,
+      addItem,
+      updateQty,
+      clearActiveCart,
+    }),
+    [cart, totalCount, subtotal, totalSavings, getItemQty, addItem, updateQty, clearActiveCart]
+  );
+
+  return (
+    <CartContext.Provider value={value}>
+      {children}
+
+      {toast && (
+        <HyloToast tone="success" message={toast} onDismiss={() => setToast(null)} />
+      )}
+
+      {pendingSwitchItem && cart && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="switch-store-cart-title"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-3 backdrop-blur-xs sm:items-center"
+          onClick={() => setPendingSwitchItem(null)}
+        >
+          <div
+            className="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-[#F59E0B]">
+                  <ShoppingBag className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 id="switch-store-cart-title" className="text-sm font-extrabold text-slate-900">
+                    {isKn ? 'ಬೇರೆ ಅಂಗಡಿಯಿಂದ ಬುಟ್ಟಿ ಪ್ರಾರಂಭಿಸುವಿರಾ?' : 'Replace items in cart?'}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    {isKn
+                      ? `ನಿಮ್ಮ ಬುಟ್ಟಿಯಲ್ಲಿ "${cart.storeName.kn || cart.storeName.en}" ಅಂಗಡಿಯ ಸಾಮಾನುಗಳಿವೆ.`
+                      : `Your cart currently has items from "${cart.storeName.en}".`}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingSwitchItem(null)}
+                aria-label="Close"
+                className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="mt-3 text-xs leading-relaxed text-slate-600">
+              {isKn
+                ? `ಹೊಸದಾಗಿ "${pendingSwitchItem.storeName.kn || pendingSwitchItem.storeName.en}" ಅಂಗಡಿಯಿಂದ ಬುಟ್ಟಿ ಪ್ರಾರಂಭಿಸಲು ಹಳೆಯ ಬುಟ್ಟಿಯನ್ನು ತೆರವುಗೊಳಿಸಲಾಗುತ್ತದೆ.`
+                : `One store per order keeps delivery and direct UPI simple. Clear current cart and add from "${pendingSwitchItem.storeName.en}"?`}
+            </p>
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setPendingSwitchItem(null)}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                {isKn ? 'ಇಲ್ಲ, ಹಳೆಯದೇ ಇರಲಿ' : 'Keep current cart'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const item = pendingSwitchItem;
+                  setPendingSwitchItem(null);
+                  applyAddItem(item, true);
+                }}
+                className="rounded-xl bg-[#1E3A8A] px-3 py-2.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+              >
+                {isKn ? 'ಹೌದು, ಹೊಸದಾಗಿ ಸೇರಿಸಿ' : 'Replace & Add'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </CartContext.Provider>
+  );
+}
+
+export function useCart(): CartContextValue {
+  const ctx = useContext(CartContext);
+  if (!ctx) throw new Error('useCart must be used within CartProvider.');
+  return ctx;
+}

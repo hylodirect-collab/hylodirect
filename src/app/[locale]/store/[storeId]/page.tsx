@@ -17,37 +17,27 @@ import {
 } from 'lucide-react';
 import { clientDb } from '@/lib/firebase/client';
 import { StoreProfile } from '@/types/catalog';
-import { LocalCartState, StoreItem } from '@/types/inventory';
+import { StoreItem } from '@/types/inventory';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloCategorySkeleton, HyloProductListingSkeleton } from '@/components/common/HyloSkeletons';
 import { WishlistButton } from '@/components/customer/WishlistButton';
-import { useAuthSession } from '@/components/auth/AuthSessionProvider';
-import { readCart, writeCart } from '@/lib/cart/storage';
-import { HyloToast } from '@/components/common/HyloMessaging';
-import { getHyloMessage } from '@/lib/messages/catalog';
+import { useCart } from '@/components/customer/CartProvider';
+import { StickyCartBar } from '@/components/storefront/StickyCartBar';
 
 export default function StorefrontPage() {
   const locale = useLocale() as 'en' | 'kn';
+  const isKn = locale === 'kn';
   const params = useParams<{ storeId: string }>();
   const storeId = params.storeId;
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, ready: authReady } = useAuthSession();
+  const { cart, getItemQty: getGlobalItemQty, addItem, updateQty } = useCart();
 
   const [store, setStore] = useState<StoreProfile | null>(null);
   const [items, setItems] = useState<StoreItem[]>([]);
   const [loading, setLoading] = useState(true);
   const filterText = searchParams.get('q') || '';
-  const [cart, setCart] = useState<LocalCartState | null>(() => {
-    return readCart(null);
-  });
-  const [cartNotice, setCartNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!authReady) return;
-    const uid = user?.uid;
-    queueMicrotask(() => setCart(readCart(uid)));
-  }, [authReady, user?.uid]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
 
   useEffect(() => {
     if (!storeId) return;
@@ -69,76 +59,56 @@ export default function StorefrontPage() {
       setLoading(false);
     };
 
-    loadStorefront();
+    void loadStorefront();
   }, [storeId]);
-
-  const saveCart = (nextCart: LocalCartState | null) => {
-    setCart(nextCart);
-    writeCart(user?.uid, nextCart);
-    if (nextCart?.items.length) {
-      setCartNotice(getHyloMessage('cart', 'success', locale));
-    }
-  };
 
   const getItemQty = (storeItemId: string): number => {
     if (!cart || cart.storeId !== storeId) return 0;
-    return cart.items.find((i) => i.storeItemId === storeItemId)?.qty ?? 0;
+    return getGlobalItemQty(storeItemId);
   };
 
   const updateItemQty = (item: StoreItem, delta: number) => {
     if (!store) return;
-
-    // Enforce single-store cart rule cleanly
-    const baseCart: LocalCartState =
-      cart && cart.storeId === store.id
-        ? { ...cart, items: [...cart.items] }
-        : {
-            storeId: store.id,
-            storeName: store.name,
-            cityId: store.cityId,
-            items: [],
-            updatedAt: new Date().toISOString(),
-          };
-
-    if (cart && cart.storeId !== store.id && cart.items.length > 0) {
-      const ok = window.confirm(
-        `Your cart currently has items from ${cart.storeName.en}. Clear it and start a new cart from ${store.name.en}?`
-      );
-      if (!ok) return;
-    }
-
-    const idx = baseCart.items.findIndex((i) => i.storeItemId === item.id);
-    if (idx >= 0) {
-      const nextQty = baseCart.items[idx].qty + delta;
-      if (nextQty <= 0) baseCart.items.splice(idx, 1);
-      else baseCart.items[idx] = { ...baseCart.items[idx], qty: nextQty };
-    } else if (delta > 0) {
-      baseCart.items.push({
+    if (delta > 0 && getItemQty(item.id) === 0) {
+      addItem({
         storeItemId: item.id,
         masterItemId: item.masterItemId,
+        storeId: store.id,
+        storeName: store.name,
+        cityId: store.cityId,
         name: item.name,
         unit: item.unit,
         imageUrl: item.imageUrl,
         mrp: item.mrp,
         sellingPrice: item.sellingPrice,
-        qty: delta,
       });
+      return;
     }
-
-    baseCart.updatedAt = new Date().toISOString();
-    saveCart(baseCart.items.length > 0 ? baseCart : null);
+    updateQty(item.id, delta);
   };
 
+  const storeCategories = useMemo(() => {
+    const ids = new Set<string>();
+    for (const item of items) {
+      if (item.categoryId) ids.add(item.categoryId);
+    }
+    return [...ids];
+  }, [items]);
+
   const visibleItems = useMemo(() => {
-    if (!filterText.trim()) return items;
+    let list = items;
+    if (selectedCategoryId !== 'all') {
+      list = list.filter((i) => i.categoryId === selectedCategoryId);
+    }
+    if (!filterText.trim()) return list;
     const q = filterText.toLowerCase();
-    return items.filter(
+    return list.filter(
       (i) =>
         i.name?.en?.toLowerCase().includes(q) ||
         i.name?.kn?.toLowerCase().includes(q) ||
-        i.searchTokens?.some((t) => t.includes(q))
+        i.searchTokens?.some((t) => t.toLowerCase().includes(q))
     );
-  }, [items, filterText]);
+  }, [items, filterText, selectedCategoryId]);
 
   const updateFilter = (value: string) => {
     const nextParams = new URLSearchParams(searchParams.toString());
@@ -156,17 +126,12 @@ export default function StorefrontPage() {
     return `/${locale}/store/${encodeURIComponent(storeId)}${query ? `?${query}` : ''}`;
   };
 
-  const activeStoreCart = cart && cart.storeId === storeId ? cart : null;
-  const totalCount = activeStoreCart?.items.reduce((sum, i) => sum + i.qty, 0) ?? 0;
-  const subtotal =
-    activeStoreCart?.items.reduce((sum, i) => sum + i.sellingPrice * i.qty, 0) ?? 0;
-
   if (loading) {
     return (
       <div className="min-h-screen bg-[var(--hd-canvas)] pb-24" aria-busy="true">
         <div className="border-b border-slate-200 bg-white">
           <div className="mx-auto max-w-5xl px-4 py-4">
-            <div className="h-14 rounded-2xl bg-slate-100 hd-skeleton" />
+            <div className="hd-skeleton h-14 rounded-2xl bg-slate-100" />
           </div>
         </div>
         <main className="mx-auto max-w-5xl space-y-5 px-4 py-5">
@@ -180,9 +145,11 @@ export default function StorefrontPage() {
   if (!store) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 p-6">
-        <p className="text-sm font-semibold text-slate-700">Store not found.</p>
+        <p className="text-sm font-semibold text-slate-700">
+          {isKn ? 'ಅಂಗಡಿ ಕಂಡುಬಂದಿಲ್ಲ.' : 'Store not found.'}
+        </p>
         <Link href={`/${locale}`} className="text-xs font-bold text-[#1E3A8A] underline">
-          Back to Market
+          {isKn ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Market'}
         </Link>
       </div>
     );
@@ -192,26 +159,28 @@ export default function StorefrontPage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 p-6 text-center">
         <p className="text-sm font-semibold text-slate-700">
-          {locale === 'kn' ? 'ಈ ಅಂಗಡಿ ಈಗ ಗ್ರಾಹಕರಿಗೆ ಲಭ್ಯವಿಲ್ಲ.' : 'This store is not currently available to shoppers.'}
+          {isKn
+            ? 'ಈ ಅಂಗಡಿ ಈಗ ಗ್ರಾಹಕರಿಗೆ ಲಭ್ಯವಿಲ್ಲ.'
+            : 'This store is not currently available to shoppers.'}
         </p>
         <Link href={`/${locale}`} className="text-xs font-bold text-[#1E3A8A] underline">
-          {locale === 'kn' ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to market'}
+          {isKn ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to market'}
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-4xl space-y-3 px-4 py-4">
+    <div className="min-h-screen bg-[#F5F7FB] pb-28">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto max-w-5xl space-y-3 px-4 py-4">
           <div className="flex items-center justify-between">
             <Link
               href={`/${locale}`}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E3A8A] hover:underline"
             >
               <ArrowLeft className="h-4 w-4" />
-              All Stores
+              {isKn ? 'ಎಲ್ಲಾ ಅಂಗಡಿಗಳು' : 'All Stores'}
             </Link>
             <LanguageSwitcher />
           </div>
@@ -219,10 +188,10 @@ export default function StorefrontPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="text-xl font-extrabold text-slate-900">
-                {locale === 'kn' ? store.name.kn : store.name.en}
+                {isKn ? store.name.kn : store.name.en}
               </h1>
               <p className="text-xs text-slate-500">
-                {locale === 'kn' ? store.name.en : store.name.kn} â€¢ {store.place?.addressLine}
+                {isKn ? store.name.en : store.name.kn} • {store.place?.addressLine}
               </p>
             </div>
 
@@ -231,7 +200,13 @@ export default function StorefrontPage() {
                 store.isOpen ? 'bg-[#10B981]/15 text-[#10B981]' : 'bg-red-100 text-red-700'
               }`}
             >
-              {store.isOpen ? 'OPEN NOW' : 'CLOSED'}
+              {store.isOpen
+                ? isKn
+                  ? 'ಈಗ ತೆರೆದಿದೆ'
+                  : 'OPEN NOW'
+                : isKn
+                  ? 'ಮುಚ್ಚಿದೆ'
+                  : 'CLOSED'}
             </span>
           </div>
 
@@ -239,124 +214,174 @@ export default function StorefrontPage() {
             <div className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>
-                This store is currently closed ({store.closedNote || 'Check back soon'}). Ordering is paused.
+                {isKn
+                  ? `ಈ ಅಂಗಡಿ ಪ್ರಸ್ತುತ ಮುಚ್ಚಿದೆ (${store.closedNote || 'ಶೀಘ್ರದಲ್ಲೇ ತೆರೆಯುತ್ತದೆ'}).`
+                  : `This store is currently closed (${store.closedNote || 'Check back soon'}). Ordering is paused.`}
               </span>
             </div>
           )}
 
           {/* 3-Way Fulfillment Summary Strip */}
-          <div className="flex flex-wrap gap-2 pt-1 text-xs font-semibold">
+          <div className="flex flex-wrap gap-2 pt-0.5 text-xs font-semibold">
             {store.hasOwnDelivery ? (
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E3A8A]/10 px-3 py-1.5 text-[#1E3A8A]">
                 <Truck className="h-3.5 w-3.5" />
-                Store Delivery: INR {store.deliveryFee}
-                {store.freeDeliveryMinCart > 0 && ` â€¢ Free above INR ${store.freeDeliveryMinCart}`}
+                {isKn ? `ಡೆಲಿವರಿ: ₹${store.deliveryFee}` : `Store Delivery: ₹${store.deliveryFee}`}
+                {store.freeDeliveryMinCart > 0 &&
+                  (isKn
+                    ? ` • ₹${store.freeDeliveryMinCart}+ ಉಚಿತ`
+                    : ` • Free above ₹${store.freeDeliveryMinCart}`)}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#F59E0B]/20 px-3 py-1.5 text-[#1E3A8A]">
                 <Truck className="h-3.5 w-3.5" />
-                HyloDirect Runner Delivery Available
+                {isKn ? 'ರನ್ನರ್ ಡೆಲಿವರಿ ಲಭ್ಯ' : 'HyloDirect Runner Delivery'}
               </span>
             )}
 
             <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#10B981]/15 px-3 py-1.5 text-[#10B981]">
               <ShoppingBag className="h-3.5 w-3.5" />
-              Free Self-Pickup (~{store.pickupPrepMinutes} mins)
+              {isKn
+                ? `ಉಚಿತ ಪಿಕಪ್ (~${store.pickupPrepMinutes} ನಿ.)`
+                : `Free Self-Pickup (~${store.pickupPrepMinutes} mins)`}
             </span>
 
             <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-slate-700">
               <Clock className="h-3.5 w-3.5" />
-              Min Order: INR {store.minOrderValue}
+              {isKn ? `ಕನಿಷ್ಠ ಆರ್ಡರ್: ₹${store.minOrderValue}` : `Min Order: ₹${store.minOrderValue}`}
             </span>
           </div>
 
-          {/* In-Store Search */}
-          <div className="relative pt-1">
-            <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-slate-400" />
-            <input
-              value={filterText}
-              onChange={(e) => updateFilter(e.target.value)}
-              placeholder="Search items in this store..."
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pr-3 pl-9 text-xs focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
-            />
+          {/* In-Store Search & Category Pills */}
+          <div className="space-y-2 pt-1">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+              <input
+                value={filterText}
+                onChange={(e) => updateFilter(e.target.value)}
+                placeholder={
+                  isKn ? 'ಈ ಅಂಗಡಿಯಲ್ಲಿ ಉತ್ಪನ್ನಗಳನ್ನು ಹುಡುಕಿ...' : 'Search items in this store...'
+                }
+                className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pr-3 pl-9 text-xs focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            {storeCategories.length > 1 && (
+              <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategoryId('all')}
+                  className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                    selectedCategoryId === 'all'
+                      ? 'bg-[#1E3A8A] text-white'
+                      : 'border border-slate-200 bg-white text-slate-600'
+                  }`}
+                >
+                  {isKn ? 'ಎಲ್ಲಾ' : 'All'} ({items.length})
+                </button>
+                {storeCategories.map((cid) => (
+                  <button
+                    key={cid}
+                    type="button"
+                    onClick={() => setSelectedCategoryId(cid)}
+                    className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold capitalize transition ${
+                      selectedCategoryId === cid
+                        ? 'bg-[#1E3A8A] text-white'
+                        : 'border border-slate-200 bg-white text-slate-600'
+                    }`}
+                  >
+                    {cid}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl p-4 sm:p-6">
+      <main className="mx-auto max-w-5xl p-4 sm:p-6">
         {visibleItems.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-            No items listed in this store yet.
+            {isKn ? 'ಈ ಅಂಗಡಿಯಲ್ಲಿ ಇನ್ನೂ ಸಾಮಾನುಗಳಿಲ್ಲ.' : 'No items match your filter in this store.'}
           </p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {visibleItems.map((item) => {
               const qty = getItemQty(item.id);
               const canOrder =
                 store.isApproved && !store.isPausedForDues && store.isOpen && item.isAvailable;
+              const discountPct =
+                item.mrp > item.sellingPrice && item.mrp > 0
+                  ? Math.round(((item.mrp - item.sellingPrice) / item.mrp) * 100)
+                  : 0;
 
               return (
                 <div
                   key={item.id}
-                  className={`flex items-center justify-between gap-3 rounded-2xl border bg-white p-3.5 ${
+                  className={`flex items-center justify-between gap-3 rounded-2xl border bg-white p-3.5 shadow-2xs transition hover:border-[#F59E0B] ${
                     canOrder ? 'border-slate-200' : 'border-slate-200 opacity-60'
                   }`}
                 >
-                  <WishlistButton itemId={item.id} locale={locale} className="shrink-0" />
-                  <div className="flex items-center gap-3 min-w-0">
-                    {item.imageUrl ? (
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="relative shrink-0">
                       <img
-                        src={item.imageUrl}
-                        alt={item.name?.en}
-                        className="h-14 w-14 shrink-0 rounded-xl border border-slate-100 object-cover"
+                        src={item.imageUrl || '/assets/placeholders/products/default-product.svg'}
+                        alt={item.name?.en || 'Product'}
+                        className="h-16 w-16 rounded-xl border border-slate-100 bg-slate-50 object-contain p-1"
                         onError={(event) => {
                           event.currentTarget.src = '/assets/placeholders/products/default-product.svg';
                         }}
                       />
-                    ) : (
-                      <img
-                        src="/assets/placeholders/products/default-product.svg"
-                        alt={item.name?.en || 'Product'}
-                        className="h-14 w-14 shrink-0 rounded-xl border border-slate-100 object-cover"
+                      <WishlistButton
+                        itemId={item.id}
+                        locale={locale}
+                        className="absolute -top-2 -left-2 h-7 w-7"
                       />
-                    )}
+                    </div>
                     <div className="min-w-0">
                       <Link
                         href={`/${locale}/store/${store.id}/product/${item.id}?returnTo=${encodeURIComponent(getStoreReturnPath())}`}
-                        className="block truncate text-sm font-bold text-slate-900 hover:text-[#1E3A8A] hover:underline"
+                        className="block truncate text-sm font-extrabold text-slate-900 hover:text-[#1E3A8A] hover:underline"
                       >
-                        {locale === 'kn' ? item.name?.kn : item.name?.en}
+                        {isKn ? item.name?.kn : item.name?.en}
                       </Link>
                       <p className="truncate text-xs text-slate-500">
-                        {locale === 'kn' ? item.name?.en : item.name?.kn} â€¢ {item.unit}
+                        {isKn ? item.name?.en : item.name?.kn} • {item.unit}
                       </p>
-                      <p className="mt-1 text-sm font-extrabold text-[#1E3A8A]">
-                        INR {item.sellingPrice}
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className="text-sm font-extrabold text-[#1E3A8A] tabular-nums">
+                          ₹{item.sellingPrice}
+                        </span>
                         {item.mrp > item.sellingPrice && (
-                          <span className="ml-1.5 text-xs font-normal text-slate-400 line-through">
-                            INR {item.mrp}
+                          <span className="text-xs text-slate-400 line-through tabular-nums">
+                            ₹{item.mrp}
                           </span>
                         )}
-                      </p>
+                        {discountPct > 0 && (
+                          <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                            {discountPct}% OFF
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
                   {!item.isAvailable ? (
                     <span className="shrink-0 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-500">
-                      Out of Stock
+                      {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of Stock'}
                     </span>
                   ) : !store.isOpen ? (
                     <span className="shrink-0 rounded-lg bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-600">
-                      Closed
+                      {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
                     </span>
                   ) : qty === 0 ? (
                     <button
                       type="button"
                       onClick={() => updateItemQty(item, 1)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#F59E0B] px-3.5 py-2 text-xs font-bold text-[#1E3A8A] hover:bg-[#F59E0B]/90"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#F59E0B] px-3.5 py-2 text-xs font-extrabold text-[#1E3A8A] hover:bg-amber-400"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      Add
+                      {isKn ? 'ಸೇರಿಸಿ' : 'Add'}
                     </button>
                   ) : (
                     <div className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#1E3A8A] px-2.5 py-1.5 text-white">
@@ -368,7 +393,9 @@ export default function StorefrontPage() {
                       >
                         <Minus className="h-3.5 w-3.5" />
                       </button>
-                      <span className="min-w-4 text-center text-xs font-bold">{qty}</span>
+                      <span className="min-w-4 text-center text-xs font-bold tabular-nums">
+                        {qty}
+                      </span>
                       <button
                         type="button"
                         onClick={() => updateItemQty(item, 1)}
@@ -386,28 +413,7 @@ export default function StorefrontPage() {
         )}
       </main>
 
-      {/* Sticky Bottom Cart Bar */}
-      {totalCount > 0 && (
-        <div className="fixed right-0 bottom-0 left-0 z-30 border-t border-slate-200 bg-white p-3 shadow-lg">
-          <div className="mx-auto flex max-w-4xl items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold text-slate-500">
-                {totalCount} {totalCount === 1 ? 'item' : 'items'} in cart
-              </p>
-              <p className="text-base font-extrabold text-[#1E3A8A]">Subtotal: INR {subtotal}</p>
-            </div>
-            <Link
-              href={`/${locale}/checkout`}
-              className="rounded-xl bg-[#10B981] px-5 py-3 text-sm font-bold text-white shadow-xs hover:bg-[#10B981]/90"
-            >
-              Proceed to Checkout (Week 6)
-            </Link>
-          </div>
-        </div>
-      )}
-      {cartNotice && (
-        <HyloToast tone="success" message={cartNotice} onDismiss={() => setCartNotice(null)} />
-      )}
+      <StickyCartBar locale={locale} />
     </div>
   );
 }

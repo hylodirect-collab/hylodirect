@@ -25,6 +25,7 @@ import type { StoreProfile } from '@/types/catalog';
 import type { ProductReview, VariantOption } from '@/types/customer';
 import type { LocalCartState, StoreItem } from '@/types/inventory';
 import { readCart, writeCart } from '@/lib/cart/storage';
+import { useCart } from '@/components/customer/CartProvider';
 
 function getSafeProductReturnPath(
   candidate: string | null,
@@ -72,9 +73,11 @@ export default function ProductPage() {
   const { user } = useAuthSession();
   const { storeId, itemId } = params;
   const returnTo = getSafeProductReturnPath(searchParams.get('returnTo'), locale, storeId);
+  const { addItem: addCartItem } = useCart();
   const [store, setStore] = useState<StoreProfile | null>(null);
   const [item, setItem] = useState<StoreItem | null>(null);
   const [variants, setVariants] = useState<StoreItem[]>([]);
+  const [relatedItems, setRelatedItems] = useState<StoreItem[]>([]);
   const [cart, setCart] = useState<LocalCartState | null>(() => {
     return readCart(null);
   });
@@ -96,6 +99,12 @@ export default function ProductPage() {
 
   useEffect(() => {
     if (!item || !store) return;
+    fetch('/api/v1/storefront/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ storeItemId: item.id, event: 'view' }),
+      keepalive: true,
+    }).catch(() => undefined);
     try {
       const key = 'hylodirect_recently_viewed_v1';
       const raw = window.localStorage.getItem(key);
@@ -155,17 +164,43 @@ export default function ProductPage() {
           return;
         }
         const storeData = { id: storeSnapshot.id, ...storeSnapshot.data() } as StoreProfile;
-        const matchingVariants = storeItemsSnapshot.docs
-          .map((snapshot) => ({ id: snapshot.id, ...snapshot.data() }) as StoreItem)
-          .filter(
-            (candidate) =>
-              loadedItem.variantGroupId &&
-              candidate.variantGroupId === loadedItem.variantGroupId
+        const allStoreItems = storeItemsSnapshot.docs.map(
+          (snapshot) => ({ id: snapshot.id, ...snapshot.data() }) as StoreItem
+        );
+        const matchingVariants = allStoreItems.filter(
+          (candidate) =>
+            loadedItem.variantGroupId &&
+            candidate.variantGroupId === loadedItem.variantGroupId
+        );
+
+        let relatedPool = allStoreItems.filter(
+          (candidate) => candidate.id !== loadedItem.id && candidate.isAvailable
+        );
+        try {
+          const recRes = await fetch(
+            `/api/v1/customer/recommendations?cityId=${encodeURIComponent(storeData.cityId)}`
           );
+          if (recRes.ok) {
+            const recData = (await recRes.json()) as {
+              frequentlyBoughtMap?: Record<string, string[]>;
+            };
+            const coIds = new Set(recData.frequentlyBoughtMap?.[loadedItem.id] || []);
+            relatedPool = [...relatedPool].sort(
+              (a, b) =>
+                (coIds.has(b.id) ? 1 : 0) - (coIds.has(a.id) ? 1 : 0) ||
+                (b.categoryId === loadedItem.categoryId ? 1 : 0) -
+                  (a.categoryId === loadedItem.categoryId ? 1 : 0)
+            );
+          }
+        } catch {
+          // fallback to same-store items
+        }
+
         if (active) {
           setStore(storeData);
           setItem(loadedItem);
           setVariants(matchingVariants);
+          setRelatedItems(relatedPool.slice(0, 4));
         }
       } catch {
         if (active) setPageError(isKn ? 'ಉತ್ಪನ್ನವನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not load this product.');
@@ -573,6 +608,88 @@ export default function ProductPage() {
             </div>
           )}
         </section>
+
+        {relatedItems.length > 0 && (
+          <section className="space-y-3">
+            <div>
+              <p className="hd-eyebrow">
+                {isKn ? 'ಈ ಅಂಗಡಿಯಿಂದ ಇನ್ನಷ್ಟು' : 'Frequently Bought & Similar'}
+              </p>
+              <h2 className="mt-1 text-lg font-extrabold text-slate-950">
+                {isKn ? 'ನಿಮಗೆ ಇಷ್ಟವಾಗಬಹುದಾದ ಇತರ ಉತ್ಪನ್ನಗಳು' : 'You May Also Like'}
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {relatedItems.map((rel) => {
+                const relName = (isKn ? rel.name?.kn : rel.name?.en) || rel.name?.en;
+                const relDiscount =
+                  rel.mrp > rel.sellingPrice && rel.mrp > 0
+                    ? Math.round(((rel.mrp - rel.sellingPrice) / rel.mrp) * 100)
+                    : 0;
+                return (
+                  <article
+                    key={rel.id}
+                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs transition hover:border-[#F59E0B]"
+                  >
+                    <Link
+                      href={`/${locale}/store/${encodeURIComponent(store.id)}/product/${encodeURIComponent(rel.id)}?returnTo=${encodeURIComponent(returnTo)}`}
+                      className="block"
+                    >
+                      <div className="relative flex aspect-[4/3] items-center justify-center rounded-xl bg-slate-50 p-2">
+                        <img
+                          src={rel.imageUrl || '/assets/placeholders/products/default-product.svg'}
+                          alt={relName}
+                          className="h-full w-full object-contain"
+                          onError={(e) => {
+                            e.currentTarget.src = '/assets/placeholders/products/default-product.svg';
+                          }}
+                        />
+                        {relDiscount > 0 && (
+                          <span className="absolute bottom-1.5 left-1.5 rounded bg-[#10B981] px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+                            {relDiscount}% OFF
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="mt-2 line-clamp-2 text-xs font-extrabold text-slate-900">
+                        {relName}
+                      </h3>
+                      <p className="mt-0.5 text-[11px] text-slate-500">{rel.unit}</p>
+                    </Link>
+
+                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                      <span className="text-sm font-extrabold text-[#1E3A8A] tabular-nums">
+                        ₹{rel.sellingPrice}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={!store.isOpen}
+                        onClick={() =>
+                          addCartItem({
+                            storeItemId: rel.id,
+                            masterItemId: rel.masterItemId,
+                            storeId: store.id,
+                            storeName: store.name,
+                            cityId: store.cityId,
+                            name: rel.name,
+                            unit: rel.unit,
+                            imageUrl: rel.imageUrl,
+                            mrp: rel.mrp,
+                            sellingPrice: rel.sellingPrice,
+                          })
+                        }
+                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1E3A8A]/8 px-2.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-[#1E3A8A] hover:text-[#F59E0B] disabled:opacity-45"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        {isKn ? 'ಸೇರಿಸಿ' : 'Add'}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_-16px_rgba(15,23,42,0.35)] backdrop-blur sm:hidden">

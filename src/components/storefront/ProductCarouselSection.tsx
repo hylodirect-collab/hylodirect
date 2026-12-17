@@ -1,0 +1,70 @@
+'use client';
+
+import type { ReactNode } from 'react';
+import { DiscoveryProductCard } from '@/components/storefront/DiscoveryProductCard';
+import type { CatalogSearchItem } from '@/types/inventory';
+import type { ProductDiscoveryBadge } from '@/types/merchandising';
+
+interface Props {
+  locale: 'en' | 'kn';
+  cityId: string;
+  returnTo: string;
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  icon?: ReactNode;
+  items: CatalogSearchItem[];
+  priorityBadge?: ProductDiscoveryBadge;
+  onQuickPreview?: (item: CatalogSearchItem) => void;
+  action?: ReactNode;
+}
+
+export function ProductCarouselSection({
+  locale,
+  cityId,
+  returnTo,
+  eyebrow,
+  title,
+  subtitle,
+  icon,
+  items,
+  priorityBadge,
+  onQuickPreview,
+  action,
+}: Props) {
+  if (items.length === 0) return null;
+
+  return (
+    <section aria-label={title} className="space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="min-w-0">
+          {eyebrow && <p className="hd-eyebrow">{eyebrow}</p>}
+          <div className="mt-0.5 flex items-center gap-2">
+            {icon}
+            <h2 className="text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl">
+              {title}
+            </h2>
+          </div>
+          {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+        </div>
+        {action}
+      </div>
+
+      {/* Mobile: horizontal snap discovery carousel; Desktop: balanced 4-col grid */}
+      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1.5 [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
+        {items.map((item) => (
+          <DiscoveryProductCard
+            key={item.id}
+            item={item}
+            locale={locale}
+            cityId={cityId}
+            returnTo={returnTo}
+            priorityBadge={priorityBadge}
+            onQuickPreview={onQuickPreview}
+            layout="carousel"
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
