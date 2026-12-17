@@ -45,6 +45,7 @@ import { CityConfig } from '@/types/admin';
 import { CatalogSearchItem, CityCatalogBundle } from '@/types/inventory';
 import type { PublicOfferCard } from '@/types/promotional-offers';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitcher';
@@ -400,7 +401,7 @@ export default function CustomerMarketHomePage() {
   const returnTo = getDiscoveryReturnPath();
 
   return (
-    <div className="min-h-screen bg-[#F5F7FB] pb-28 text-slate-900 sm:pb-14">
+    <div className="min-h-screen bg-[#F5F7FB] pb-32 text-slate-900 sm:pb-24">
       {logoutNotice && (
         <div
           role="status"
@@ -412,40 +413,47 @@ export default function CustomerMarketHomePage() {
 
       {/* Compact Conversion-Focused Sticky Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
-          <Link href={`/${locale}`} className="flex shrink-0 items-center gap-2">
-            <HyloDirectLogo className="h-9 w-9" />
-            <div className="min-w-0">
-              <span className="block text-base font-extrabold leading-tight tracking-tight text-[#1E3A8A]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-2.5 sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <Link
+              href={`/${locale}`}
+              className="flex shrink-0 items-center gap-2 rounded-xl py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B]"
+            >
+              <HyloDirectLogo className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
+              <span className="text-base font-extrabold leading-none tracking-tight text-[#1E3A8A] sm:text-lg">
                 Hylo<span className="text-[#F59E0B]">Direct</span>
               </span>
-              <div className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5">
-                <MapPin className="h-3 w-3 shrink-0 text-[#1E3A8A]" />
-                <select
-                  aria-label={isKn ? 'ನಗರ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
-                  value={selectedCityId}
-                  onChange={(e) => {
-                    setSelectedCityId(e.target.value);
-                    setLoading(true);
-                    setCatalogError(null);
-                  }}
-                  className="bg-transparent text-[10.5px] font-bold text-[#1E3A8A] focus:outline-none"
-                >
-                  {cities.length === 0 && (
-                    <option value="shiggaon">
-                      {isKn ? 'ಶಿಗ್ಗಾಂವ್ • 581205' : 'Shiggaon • 581205'}
-                    </option>
-                  )}
-                  {cities.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {(isKn ? c.name?.kn : c.name?.en) || c.name?.en} •{' '}
-                      {c.pincodes?.[0] || '581205'}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            </Link>
+
+            <div
+              title={`${activeCityName} • ${activePincode}`}
+              className="flex min-h-9 min-w-0 max-w-[8.75rem] items-center gap-1 rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-1 transition hover:border-[#1E3A8A]/40 sm:max-w-[13rem] sm:px-3"
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+              <select
+                aria-label={isKn ? 'ನಗರ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
+                value={selectedCityId}
+                onChange={(e) => {
+                  setSelectedCityId(e.target.value);
+                  setLoading(true);
+                  setCatalogError(null);
+                }}
+                className="min-w-0 w-full cursor-pointer truncate bg-transparent text-[11px] font-bold leading-none text-[#1E3A8A] focus:outline-none sm:text-xs"
+              >
+                {cities.length === 0 && (
+                  <option value="shiggaon">
+                    {isKn ? 'ಶಿಗ್ಗಾಂವ್ • 581205' : 'Shiggaon • 581205'}
+                  </option>
+                )}
+                {cities.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {(isKn ? c.name?.kn : c.name?.en) || c.name?.en} •{' '}
+                    {c.pincodes?.[0] || '581205'}
+                  </option>
+                ))}
+              </select>
             </div>
-          </Link>
+          </div>
 
           {/* Desktop Inline Search Bar */}
           <div className="hidden flex-1 px-4 md:block md:max-w-md lg:max-w-lg">
@@ -1044,6 +1052,8 @@ export default function CustomerMarketHomePage() {
               })}
           </>
         )}
+
+        <HyloTrustFooter locale={locale} variant="customer" className="mt-8" />
       </main>
 
       <QuickProductPreviewModal

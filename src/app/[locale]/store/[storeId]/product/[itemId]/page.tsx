@@ -25,6 +25,7 @@ import {
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import { HyloProductDetailSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
+import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import {
   StickyBar,
   StickyBottomBar,
@@ -791,6 +792,7 @@ export default function ProductPage() {
             </div>
           </section>
         )}
+        <HyloTrustFooter locale={locale} variant="customer" className="mt-8" />
       </main>
 
       <StickyBottomBar

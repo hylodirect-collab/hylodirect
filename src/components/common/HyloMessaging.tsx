@@ -1,6 +1,7 @@
 'use client';
 
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertCircle,
   CheckCircle2,
@@ -137,22 +138,150 @@ export function HyloEmptyState({
   );
 }
 
+export interface HyloToastAction {
+  label: string;
+  href?: string;
+  onClick?: () => void;
+}
+
+export interface HyloToastItem {
+  id: string;
+  tone: StatusTone;
+  message: string;
+  action?: HyloToastAction;
+}
+
 export function HyloToast({
   tone,
   message,
   onDismiss,
+  action,
+  position = 'top',
+  durationMs = 4_500,
 }: {
   tone: StatusTone;
   message: string;
   onDismiss: () => void;
+  action?: HyloToastAction;
+  position?: 'top' | 'bottom';
+  durationMs?: number;
 }) {
+  const [paused, setPaused] = useState(false);
+  const onDismissRef = useRef(onDismiss);
   useEffect(() => {
-    const timer = window.setTimeout(onDismiss, 4_000);
-    return () => window.clearTimeout(timer);
+    onDismissRef.current = onDismiss;
   }, [onDismiss]);
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = window.setTimeout(() => onDismissRef.current(), durationMs);
+    return () => window.clearTimeout(timer);
+  }, [paused, durationMs, message]);
+
+  const positionClass =
+    position === 'bottom'
+      ? 'fixed inset-x-4 bottom-24 z-[60] pointer-events-none mx-auto max-w-md sm:bottom-20 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm'
+      : 'fixed inset-x-4 top-[4.5rem] z-[60] pointer-events-none mx-auto max-w-md sm:top-20 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm';
+
   return (
-    <div className="fixed inset-x-4 bottom-20 z-[100] mx-auto max-w-md sm:bottom-5">
-      <HyloStatusMessage tone={tone} onDismiss={onDismiss}>{message}</HyloStatusMessage>
+    <div
+      className={positionClass}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+    >
+      <div className="pointer-events-auto hd-sticky-enter-top shadow-lg rounded-xl">
+        <HyloStatusMessage tone={tone} onDismiss={onDismiss}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{message}</span>
+            {action &&
+              (action.href ? (
+                <Link
+                  href={action.href}
+                  onClick={onDismiss}
+                  className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-xs font-extrabold text-[#F59E0B] transition hover:bg-[#14295F] focus-visible:outline-2"
+                >
+                  {action.label}
+                </Link>
+              ) : action.onClick ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    action.onClick?.();
+                    onDismiss();
+                  }}
+                  className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-xs font-extrabold text-[#F59E0B] transition hover:bg-[#14295F]"
+                >
+                  {action.label}
+                </button>
+              ) : null)}
+          </div>
+        </HyloStatusMessage>
+      </div>
+    </div>
+  );
+}
+
+export function HyloToastStack({
+  toasts,
+  onDismiss,
+  durationMs = 4_500,
+}: {
+  toasts: HyloToastItem[];
+  onDismiss: (id: string) => void;
+  durationMs?: number;
+}) {
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused || toasts.length === 0) return;
+    const latest = toasts[toasts.length - 1];
+    const timer = window.setTimeout(() => onDismiss(latest.id), durationMs);
+    return () => window.clearTimeout(timer);
+  }, [paused, toasts, onDismiss, durationMs]);
+
+  if (toasts.length === 0) return null;
+
+  return (
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-4 top-[4.5rem] z-[60] mx-auto flex max-w-md flex-col gap-2 sm:top-20 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+    >
+      {toasts.slice(-3).map((t) => (
+        <div key={t.id} className="pointer-events-auto hd-sticky-enter-top rounded-xl shadow-lg">
+          <HyloStatusMessage tone={t.tone} onDismiss={() => onDismiss(t.id)}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs sm:text-sm">{t.message}</span>
+              {t.action &&
+                (t.action.href ? (
+                  <Link
+                    href={t.action.href}
+                    onClick={() => onDismiss(t.id)}
+                    className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-xs font-extrabold text-[#F59E0B] transition hover:bg-[#14295F]"
+                  >
+                    {t.action.label}
+                  </Link>
+                ) : t.action.onClick ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      t.action?.onClick?.();
+                      onDismiss(t.id);
+                    }}
+                    className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-xs font-extrabold text-[#F59E0B]"
+                  >
+                    {t.action.label}
+                  </button>
+                ) : null)}
+            </div>
+          </HyloStatusMessage>
+        </div>
+      ))}
     </div>
   );
 }

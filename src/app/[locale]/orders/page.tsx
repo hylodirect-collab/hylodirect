@@ -16,6 +16,7 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { OrderRecord } from '@/types/order';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
 import { HyloOrderSkeleton } from '@/components/common/HyloSkeletons';
@@ -326,6 +327,7 @@ export default function CustomerOrdersPage() {
             );
           })
         )}
+        <HyloTrustFooter locale={locale} variant="customer" compact className="mt-6" />
       </main>
 
       {(placedOrderId || orders.length > 0) && (

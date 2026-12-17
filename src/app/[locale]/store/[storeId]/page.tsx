@@ -23,6 +23,7 @@ import { HyloCategorySkeleton, HyloProductListingSkeleton } from '@/components/c
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { useCart } from '@/components/customer/CartProvider';
 import { StickyCartBar } from '@/components/storefront/StickyCartBar';
+import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 
 export default function StorefrontPage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -171,7 +172,7 @@ export default function StorefrontPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F7FB] pb-28">
+    <div className="min-h-screen bg-[#F5F7FB] pb-32">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
         <div className="mx-auto max-w-5xl space-y-3 px-4 py-4">
           <div className="flex items-center justify-between">
@@ -411,6 +412,7 @@ export default function StorefrontPage() {
             })}
           </div>
         )}
+        <HyloTrustFooter locale={locale} variant="customer" className="mt-8" />
       </main>
 
       <StickyCartBar locale={locale} />

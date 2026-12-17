@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
@@ -675,6 +676,8 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
             </div>
           </div>
         )}
+
+        <HyloTrustFooter locale={locale} variant="vendor" className="mt-8 mb-20 sm:mb-14" />
       </main>
     </div>
   );

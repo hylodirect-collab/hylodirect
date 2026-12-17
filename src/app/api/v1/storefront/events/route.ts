@@ -24,7 +24,28 @@ export async function POST(req: NextRequest) {
       event?: unknown;
     };
     const storeItemId = typeof body.storeItemId === 'string' ? body.storeItemId.trim() : '';
-    const event = body.event === 'add_to_cart' ? 'add_to_cart' : body.event === 'view' ? 'view' : null;
+    const event =
+      body.event === 'add_to_cart'
+        ? 'add_to_cart'
+        : body.event === 'view'
+          ? 'view'
+          : body.event === 'guest_continue'
+            ? 'guest_continue'
+            : null;
+
+    if (event === 'guest_continue') {
+      await adminDb
+        .collection('platform_metrics')
+        .doc('guest_auth')
+        .set(
+          {
+            guestContinueCount: FieldValue.increment(1),
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+      return NextResponse.json({ ok: true });
+    }
 
     if (!storeItemId || storeItemId.length > 150 || storeItemId.includes('/') || !event) {
       return NextResponse.json({ error: 'Invalid product event.' }, { status: 400 });

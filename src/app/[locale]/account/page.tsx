@@ -29,6 +29,7 @@ import {
 import { SectionHeading } from '@/components/common/BrandUI';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
 import { apiFetch } from '@/lib/api/client';
@@ -413,6 +414,8 @@ function CustomerAccountContent() {
           <LogOut className="h-4 w-4" />
           {isKn ? 'ಸೈನ್ ಔಟ್' : 'Sign Out'}
         </button>
+
+        <HyloTrustFooter locale={locale} variant="customer" compact className="mt-4 mb-20 sm:mb-4" />
       </main>
 
       {experiences.customer && (

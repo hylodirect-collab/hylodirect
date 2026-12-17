@@ -7,6 +7,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { ArrowLeft, Check, Heart, Share2, ShoppingBag } from 'lucide-react';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { useWishlist } from '@/components/customer/WishlistProvider';
 import { useCart } from '@/components/customer/CartProvider';
@@ -118,7 +119,7 @@ export default function WishlistPage() {
   }, [itemIds, isKn, ready]);
 
   return (
-    <div className="min-h-screen bg-[var(--hd-canvas)] pb-24">
+    <div className="min-h-screen bg-[var(--hd-canvas)] pb-40 sm:pb-28">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
           <Link href={`/${locale}`} className="inline-flex items-center gap-2 text-sm font-bold text-[#1E3A8A]">
@@ -213,6 +214,7 @@ export default function WishlistPage() {
             ))}
           </div>
         )}
+        <HyloTrustFooter locale={locale} variant="customer" className="mt-6" />
       </main>
 
       {products.length > 0 && (

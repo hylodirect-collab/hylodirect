@@ -27,6 +27,7 @@ import { VendorInventoryManager } from '@/components/vendor/VendorInventoryManag
 import { VendorOrdersQueue } from '@/components/vendor/VendorOrdersQueue';
 import { VendorPlanAndReferralCard } from '@/components/vendor/VendorPlanAndReferralCard';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitcher';
 import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDrawer';
 import { VendorOperationalOverview } from '@/components/vendor/VendorOperationalOverview';
@@ -343,7 +344,7 @@ export default function VendorDashboardPage() {
         </div>
       </div>
 
-      <main className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6 sm:py-7">
+      <main className="mx-auto max-w-5xl space-y-5 px-4 py-5 pb-24 sm:px-6 sm:py-7">
         <PromotionalOffersCarousel audience="store_owner" placement="store_owner_dashboard_banner" className="mb-4" />
         {toast && (
           <div className="flex items-center gap-2 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3 text-xs font-semibold text-[#10B981]">
@@ -615,6 +616,8 @@ export default function VendorDashboardPage() {
             }}
           />
         )}
+
+        <HyloTrustFooter locale={locale} variant="vendor" className="mt-8" />
       </main>
     </div>
   );

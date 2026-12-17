@@ -12,7 +12,7 @@ import {
 import { useLocale } from 'next-intl';
 import { ShoppingBag, X } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
-import { HyloToast } from '@/components/common/HyloMessaging';
+import { HyloToastStack, type HyloToastItem } from '@/components/common/HyloMessaging';
 import { readCart, writeCart } from '@/lib/cart/storage';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import type { BilingualText } from '@/types/admin';
@@ -51,7 +51,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const { user, ready: authReady } = useAuthSession();
 
   const [cart, setCart] = useState<LocalCartState | null>(() => readCart(null));
-  const [toast, setToast] = useState<string | null>(null);
+  const [toasts, setToasts] = useState<HyloToastItem[]>([]);
   const [pendingSwitchItem, setPendingSwitchItem] = useState<AddToCartInput | null>(null);
 
   useEffect(() => {
@@ -67,14 +67,36 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [authReady, user?.uid]);
 
   const commitCart = useCallback(
-    (next: LocalCartState | null, showAddedToast = false) => {
+    (next: LocalCartState | null, showAddedToast = false, addedLabel?: string) => {
       setCart(next);
       writeCart(user?.uid, next);
       if (showAddedToast && next && next.items.length > 0) {
-        setToast(getHyloMessage('cart', 'success', locale));
+        const count = next.items.reduce((sum, i) => sum + Number(i.qty || 0), 0);
+        const sum = next.items.reduce(
+          (acc, i) => acc + Number(i.sellingPrice || 0) * Number(i.qty || 0),
+          0
+        );
+        const baseMsg = addedLabel
+          ? isKn
+            ? `${addedLabel} ಬುಟ್ಟಿಗೆ ಸೇರಿಸಲಾಗಿದೆ (${count} · ₹${sum})`
+            : `Added ${addedLabel} (${count} ${count === 1 ? 'item' : 'items'} · ₹${sum})`
+          : getHyloMessage('cart', 'success', locale);
+
+        setToasts((prev) => [
+          ...prev.slice(-1),
+          {
+            id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            tone: 'success',
+            message: baseMsg,
+            action: {
+              label: isKn ? 'ಬುಟ್ಟಿ ನೋಡಿ →' : 'View Cart →',
+              href: `/${locale}/checkout`,
+            },
+          },
+        ]);
       }
     },
-    [locale, user?.uid]
+    [isKn, locale, user?.uid]
   );
 
   const trackAddEvent = useCallback((storeItemId: string) => {
@@ -119,9 +141,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
 
       baseCart.updatedAt = new Date().toISOString();
-      commitCart(baseCart, true);
+      const itemLabel = (isKn ? input.name.kn : input.name.en) || input.name.en;
+      commitCart(baseCart, true, itemLabel);
     },
-    [commitCart, trackAddEvent, user?.uid]
+    [commitCart, isKn, trackAddEvent, user?.uid]
   );
 
   const addItem = useCallback(
@@ -221,9 +244,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     <CartContext.Provider value={value}>
       {children}
 
-      {toast && (
-        <HyloToast tone="success" message={toast} onDismiss={() => setToast(null)} />
-      )}
+      <HyloToastStack
+        toasts={toasts}
+        onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+      />
 
       {pendingSwitchItem && cart && (
         <div

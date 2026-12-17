@@ -24,6 +24,7 @@ import { LocalCartItem, LocalCartState } from '@/types/inventory';
 import { FulfillmentMode } from '@/types/order';
 import type { SavedAddress } from '@/types/customer';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import {
   StickyBar,
   StickyBottomBar,
@@ -1049,6 +1050,7 @@ export default function CheckoutPage() {
             </div>
           </StickySidebar>
         </div>
+        <HyloTrustFooter locale={locale} variant="customer" compact className="mt-6" />
       </main>
 
       <StickyBottomBar

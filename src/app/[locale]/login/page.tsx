@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale } from 'next-intl';
@@ -128,18 +128,39 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string)
   });
 }
 
+function LoginQuerySync({
+  onSync,
+}: {
+  onSync: (params: { modeParam: string | null; nextParam: string | null }) => void;
+}) {
+  const searchParams = useSearchParams();
+  const modeParam = searchParams.get('mode');
+  const nextParam = searchParams.get('next');
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      onSync({ modeParam, nextParam });
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [modeParam, nextParam, onSync]);
+  return null;
+}
+
 function CustomerAuthContent() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { user: sessionUser, completeFirebaseSignIn } = useAuthSession();
 
-  const initialMode: AuthMode =
-    searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
-  const safeNext = getSafeNextPath(searchParams.get('next'), locale);
-
-  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [mode, setMode] = useState<AuthMode>('signin');
+  const [rawNextParam, setRawNextParam] = useState<string | null>(null);
+  const safeNext = getSafeNextPath(rawNextParam, locale);
+  const handleQuerySync = useCallback(
+    ({ modeParam, nextParam }: { modeParam: string | null; nextParam: string | null }) => {
+      if (modeParam === 'signup') setMode('signup');
+      setRawNextParam(nextParam);
+    },
+    []
+  );
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [pincode, setPincode] = useState('581205');
@@ -152,6 +173,36 @@ function CustomerAuthContent() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [authStage, setAuthStage] = useState<string | null>(null);
+
+  const isProtectedRedirect = Boolean(
+    safeNext &&
+      (safeNext.includes(`/${locale}/orders`) ||
+        safeNext.includes(`/${locale}/account`) ||
+        safeNext.includes(`/${locale}/checkout`))
+  );
+
+  const handleContinueAsGuest = () => {
+    try {
+      window.sessionStorage.setItem('hylodirect_guest_mode', '1');
+      fetch('/api/v1/storefront/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: 'guest_continue' }),
+        keepalive: true,
+      }).catch(() => undefined);
+    } catch {
+      // Ignore storage failures
+    }
+
+    // Protected pages require login; keep guests safely on storefront or browsable routes
+    const guestSafeDestination =
+      safeNext &&
+      !safeNext.includes(`/${locale}/orders`) &&
+      !safeNext.includes(`/${locale}/account`)
+        ? safeNext
+        : `/${locale}`;
+    router.push(guestSafeDestination);
+  };
 
   const redirectAfterAuth = (user: SessionUser) => {
     if (safeNext) {
@@ -296,6 +347,9 @@ function CustomerAuthContent() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
+      <Suspense fallback={null}>
+        <LoginQuerySync onSync={handleQuerySync} />
+      </Suspense>
       {authStage && (
         <div className="fixed inset-0 z-[120]">
           <HyloFullPageLoader locale={locale} message={authStage} />
@@ -350,6 +404,25 @@ function CustomerAuthContent() {
               {isKn ? 'ಹೊಸ ಖಾತೆ' : 'Create Account'}
             </button>
           </div>
+
+          {/* Redirect Context Helper */}
+          {isProtectedRedirect && (
+            <div
+              role="status"
+              className="mt-4 flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs font-semibold text-[#1E3A8A]"
+            >
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
+              <span>
+                {safeNext?.includes('/checkout')
+                  ? isKn
+                    ? 'ನಿಮ್ಮ ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಲು ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ — ನಿಮ್ಮ ಬುಟ್ಟಿಯಲ್ಲಿರುವ ಸಾಮಾನುಗಳು ಸುರಕ್ಷಿತವಾಗಿವೆ.'
+                    : 'Sign in to complete your order — your cart items are saved and waiting.'
+                  : isKn
+                    ? 'ನಿಮ್ಮ ಆರ್ಡರ್‌ಗಳು ಮತ್ತು ಖಾತೆಯನ್ನು ನೋಡಲು ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ.'
+                    : 'Please sign in to access your orders and account details.'}
+              </span>
+            </div>
+          )}
 
           {/* Alerts */}
           {errorMsg && (
@@ -550,6 +623,26 @@ function CustomerAuthContent() {
           )}
         </div>
 
+        {/* Secondary Guest Option (Customer Portal Only) */}
+        <section
+          aria-label={isKn ? 'ಲಾಗಿನ್ ಇಲ್ಲದೆ ಮುಂದುವರಿಯಿರಿ' : 'Browse as a guest'}
+          className="mt-4 rounded-2xl border border-slate-200 bg-white/80 p-4 text-center shadow-2xs"
+        >
+          <button
+            type="button"
+            onClick={handleContinueAsGuest}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-xs font-extrabold text-[#1E3A8A] transition hover:border-[#1E3A8A] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B]"
+          >
+            <span>{isKn ? 'ಲಾಗಿನ್ ಇಲ್ಲದೆ ಮುಂದುವರಿಯಿರಿ' : 'Continue without login'}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-600">
+            {isKn
+              ? 'ಅತಿಥಿಯಾಗಿ ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ ಮತ್ತು ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ. ಆರ್ಡರ್ ಮಾಡಲು, ಆರ್ಡರ್ ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ಮತ್ತು ಇಚ್ಛಾಪಟ್ಟಿ ಸಿಂಕ್ ಮಾಡಲು ಸೈನ್ ಇನ್ ಅಗತ್ಯವಿದೆ.'
+              : 'Browse local stores and add items to your cart right away. Sign in is only needed at checkout to place orders, track deliveries, and sync your wishlist.'}
+          </p>
+        </section>
+
         {/* Store Owner Partner Link */}
         <div className="mt-5 flex flex-col items-center gap-1.5 text-center">
           <Link
@@ -575,15 +668,5 @@ function CustomerAuthContent() {
 }
 
 export default function LoginPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-xs font-semibold text-slate-500">
-          Loading...
-        </div>
-      }
-    >
-      <CustomerAuthContent />
-    </Suspense>
-  );
+  return <CustomerAuthContent />;
 }
