@@ -8,24 +8,49 @@ export function LanguageSwitcher() {
   const router = useRouter();
   const pathname = usePathname();
 
-  const toggleLocale = () => {
-    const nextLocale = locale === 'en' ? 'kn' : 'en';
-    const newPath = pathname.replace(`/${locale}`, `/${nextLocale}`);
-    router.push(newPath);
+  const switchLocale = (nextLocale: 'en' | 'kn') => {
+    if (nextLocale === locale) return;
+    document.cookie = `NEXT_LOCALE=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    window.localStorage.setItem('hylodirect_locale', nextLocale);
+    const segments = pathname.split('/');
+    if (segments[1] === 'en' || segments[1] === 'kn') {
+      segments[1] = nextLocale;
+    } else {
+      segments.splice(1, 0, nextLocale);
+    }
+    router.replace(`${segments.join('/')}${window.location.search}${window.location.hash}`, { scroll: false });
   };
 
   return (
-    <button
-      type="button"
-      onClick={toggleLocale}
-      aria-label="Switch language"
-      className="inline-flex items-center gap-1.5 rounded-full border border-[#1E3A8A]/20 bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1E3A8A] shadow-xs transition hover:border-[#F59E0B] hover:bg-[#F59E0B]/10"
+    <div
+      role="group"
+      aria-label={locale === 'kn' ? 'ಭಾಷೆ ಆಯ್ಕೆ' : 'Language'}
+      className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-slate-50 p-1"
     >
-      <span className={locale === 'en' ? 'text-[#1E3A8A]' : 'text-slate-400'}>EN</span>
-      <span className="text-slate-300">|</span>
-      <span className={locale === 'kn' ? 'text-[#10B981]' : 'text-slate-400'}>
-        {"\u0C95\u0CA8\u0CCD\u0CA8\u0CA1"}
-      </span>
-    </button>
+      <button
+        type="button"
+        onClick={() => switchLocale('en')}
+        aria-pressed={locale === 'en'}
+        className={`min-h-8 rounded-lg px-2.5 text-xs font-extrabold transition ${
+          locale === 'en'
+            ? 'bg-white text-[#1E3A8A] shadow-sm'
+            : 'text-slate-500 hover:text-slate-800'
+        }`}
+      >
+        English
+      </button>
+      <button
+        type="button"
+        onClick={() => switchLocale('kn')}
+        aria-pressed={locale === 'kn'}
+        className={`min-h-8 rounded-lg px-2.5 text-xs font-extrabold transition ${
+          locale === 'kn'
+            ? 'bg-white text-[#10B981] shadow-sm'
+            : 'text-slate-500 hover:text-slate-800'
+        }`}
+      >
+        ಕನ್ನಡ
+      </button>
+    </div>
   );
 }

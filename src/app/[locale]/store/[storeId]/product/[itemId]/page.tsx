@@ -94,6 +94,34 @@ export default function ProductPage() {
   }, [user?.uid]);
 
   useEffect(() => {
+    if (!item || !store) return;
+    try {
+      const key = 'hylodirect_recently_viewed_v1';
+      const raw = window.localStorage.getItem(key);
+      const parsed = raw ? (JSON.parse(raw) as Array<{
+        storeId: string;
+        itemId: string;
+        nameEn: string;
+        nameKn: string;
+        viewedAt: string;
+      }>) : [];
+      const next = [
+        {
+          storeId,
+          itemId,
+          nameEn: item.name.en,
+          nameKn: item.name.kn,
+          viewedAt: new Date().toISOString(),
+        },
+        ...parsed.filter((entry) => !(entry.storeId === storeId && entry.itemId === itemId)),
+      ].slice(0, 20);
+      window.localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // Recently viewed is optional and should never block product rendering.
+    }
+  }, [item, store, storeId, itemId]);
+
+  useEffect(() => {
     let active = true;
     const loadProduct = async () => {
       setLoading(true);

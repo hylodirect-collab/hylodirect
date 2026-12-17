@@ -5,6 +5,15 @@ import { routing } from './i18n/routing';
 const localeMiddleware = createMiddleware(routing);
 
 export function proxy(request: NextRequest) {
+  const preferredLocale = request.cookies.get('NEXT_LOCALE')?.value;
+  if (
+    request.nextUrl.pathname === '/' &&
+    (preferredLocale === 'en' || preferredLocale === 'kn')
+  ) {
+    const destination = request.nextUrl.clone();
+    destination.pathname = `/${preferredLocale}`;
+    return NextResponse.redirect(destination);
+  }
   const protectedRoute = request.nextUrl.pathname.match(
     /^\/(en|kn)\/(account|orders|admin|vendor)(?:\/|$)/
   );
