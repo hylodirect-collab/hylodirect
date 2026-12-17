@@ -33,6 +33,11 @@ import { useWishlist } from '@/components/customer/WishlistProvider';
 import { apiFetch } from '@/lib/api/client';
 import { DEFAULT_MERCHANDISING_CONFIG } from '@/lib/merchandising/defaults';
 import {
+  RECENTLY_VIEWED_EVENT,
+  readRecentlyViewed,
+  recordRecentlyViewed,
+} from '@/lib/customer/recentlyViewed';
+import {
   createBilingualSearchIndex,
   fetchCityCatalogWithIndexedDB,
   searchCatalogWithPlanBoost,
@@ -122,22 +127,22 @@ export default function CustomerMarketHomePage() {
         window.setTimeout(() => setLogoutNotice(false), 4000);
       });
     }
-    try {
-      const raw = window.localStorage.getItem('hylodirect_recently_viewed_v1');
-      if (raw) {
-        const parsed = JSON.parse(raw) as Array<{ itemId?: string }>;
-        if (Array.isArray(parsed)) {
-          const ids = parsed
-            .map((x) => String(x?.itemId || ''))
-            .filter(Boolean)
-            .slice(0, 8);
-          queueMicrotask(() => setRecentlyViewedIds(ids));
-        }
-      }
-    } catch {
-      // ignore
-    }
   }, []);
+
+  useEffect(() => {
+    if (!authReady) return;
+    const syncRecentlyViewed = () => {
+      const entries = readRecentlyViewed(user?.uid, 8);
+      setRecentlyViewedIds(entries.map((entry) => entry.itemId));
+    };
+    queueMicrotask(syncRecentlyViewed);
+    window.addEventListener(RECENTLY_VIEWED_EVENT, syncRecentlyViewed);
+    window.addEventListener('storage', syncRecentlyViewed);
+    return () => {
+      window.removeEventListener(RECENTLY_VIEWED_EVENT, syncRecentlyViewed);
+      window.removeEventListener('storage', syncRecentlyViewed);
+    };
+  }, [authReady, user?.uid]);
 
   const getDiscoveryReturnPath = () => {
     const query = searchParams.toString();
@@ -367,6 +372,16 @@ export default function CustomerMarketHomePage() {
     window.setTimeout(() => searchInputRef.current?.focus(), 180);
   };
 
+  const handleQuickPreview = (item: CatalogSearchItem) => {
+    recordRecentlyViewed(user?.uid, {
+      storeId: item.storeId,
+      itemId: item.id,
+      nameEn: item.nameEn,
+      nameKn: item.nameKn,
+    });
+    setPreviewItem(item);
+  };
+
   const categoryNameById = useMemo(() => {
     const map = new Map<string, string>();
     for (const c of bundle?.categories || []) {
@@ -429,6 +444,8 @@ export default function CustomerMarketHomePage() {
           <div className="hidden flex-1 px-4 md:block md:max-w-md lg:max-w-lg">
             <StorefrontSearchBar
               locale={locale}
+              cityId={selectedCityId}
+              returnTo={returnTo}
               queryText={queryText}
               onQueryChange={(val) => updateDiscoveryParam('q', val)}
               allItems={bundle?.items || []}
@@ -534,6 +551,8 @@ export default function CustomerMarketHomePage() {
         <div className="mx-auto max-w-6xl px-3.5 pb-2.5 md:hidden">
           <StorefrontSearchBar
             locale={locale}
+            cityId={selectedCityId}
+            returnTo={returnTo}
             queryText={queryText}
             onQueryChange={(val) => updateDiscoveryParam('q', val)}
             allItems={bundle?.items || []}
@@ -593,7 +612,7 @@ export default function CustomerMarketHomePage() {
             categories={bundle?.categories || []}
             selectedCategory={selectedCategory}
             onSelectCategory={(val) => updateDiscoveryParam('category', val)}
-            onQuickPreview={setPreviewItem}
+            onQuickPreview={handleQuickPreview}
           />
         ) : selectedCategory !== 'all' ? (
           /* Category Discovery View */
@@ -643,7 +662,7 @@ export default function CustomerMarketHomePage() {
                       locale={locale}
                       cityId={selectedCityId}
                       returnTo={returnTo}
-                      onQuickPreview={setPreviewItem}
+                      onQuickPreview={handleQuickPreview}
                     />
                   ))}
                 </div>
@@ -767,7 +786,7 @@ export default function CustomerMarketHomePage() {
                         icon={<BadgePercent className="h-5 w-5 text-[#10B981]" />}
                         items={collections.bestValue.slice(0, sec.maxItems)}
                         priorityBadge="best_value"
-                        onQuickPreview={setPreviewItem}
+                        onQuickPreview={handleQuickPreview}
                       />
                     );
 
@@ -784,7 +803,7 @@ export default function CustomerMarketHomePage() {
                         icon={<Flame className="h-5 w-5 text-[#F59E0B]" />}
                         items={collections.trendingNow.slice(0, sec.maxItems)}
                         priorityBadge="trending"
-                        onQuickPreview={setPreviewItem}
+                        onQuickPreview={handleQuickPreview}
                       />
                     );
 
@@ -799,7 +818,7 @@ export default function CustomerMarketHomePage() {
                         subtitle={sectionSubtitle}
                         offers={publicOffers}
                         discountedItems={collections.discountedDeals.slice(0, sec.maxItems)}
-                        onQuickPreview={setPreviewItem}
+                        onQuickPreview={handleQuickPreview}
                       />
                     );
 
@@ -816,7 +835,7 @@ export default function CustomerMarketHomePage() {
                         icon={<TrendingUp className="h-5 w-5 text-[#1E3A8A]" />}
                         items={collections.bestsellers.slice(0, sec.maxItems)}
                         priorityBadge="bestseller"
-                        onQuickPreview={setPreviewItem}
+                        onQuickPreview={handleQuickPreview}
                       />
                     );
 
@@ -833,7 +852,7 @@ export default function CustomerMarketHomePage() {
                         icon={<Sparkles className="h-5 w-5 text-sky-600" />}
                         items={collections.newArrivals.slice(0, sec.maxItems)}
                         priorityBadge="new_arrival"
-                        onQuickPreview={setPreviewItem}
+                        onQuickPreview={handleQuickPreview}
                       />
                     );
 
@@ -862,7 +881,7 @@ export default function CustomerMarketHomePage() {
                         }
                         subtitle={sectionSubtitle}
                         items={collections.personalized.slice(0, sec.maxItems)}
-                        onQuickPreview={setPreviewItem}
+                        onQuickPreview={handleQuickPreview}
                       />
                     );
 
@@ -877,7 +896,7 @@ export default function CustomerMarketHomePage() {
                         title={sectionTitle}
                         subtitle={sectionSubtitle}
                         items={collections.recentlyViewed.slice(0, sec.maxItems)}
-                        onQuickPreview={setPreviewItem}
+                        onQuickPreview={handleQuickPreview}
                       />
                     );
 

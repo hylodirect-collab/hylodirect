@@ -18,13 +18,15 @@ import {
 } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
-import { HyloProductDetailSkeleton } from '@/components/common/HyloSkeletons';
+import { HyloProductDetailSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
+import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { clientDb } from '@/lib/firebase/client';
 import type { StoreProfile } from '@/types/catalog';
 import type { ProductReview, VariantOption } from '@/types/customer';
 import type { LocalCartState, StoreItem } from '@/types/inventory';
 import { readCart, writeCart } from '@/lib/cart/storage';
+import { recordRecentlyViewed } from '@/lib/customer/recentlyViewed';
 import { useCart } from '@/components/customer/CartProvider';
 
 function getSafeProductReturnPath(
@@ -105,31 +107,13 @@ export default function ProductPage() {
       body: JSON.stringify({ storeItemId: item.id, event: 'view' }),
       keepalive: true,
     }).catch(() => undefined);
-    try {
-      const key = 'hylodirect_recently_viewed_v1';
-      const raw = window.localStorage.getItem(key);
-      const parsed = raw ? (JSON.parse(raw) as Array<{
-        storeId: string;
-        itemId: string;
-        nameEn: string;
-        nameKn: string;
-        viewedAt: string;
-      }>) : [];
-      const next = [
-        {
-          storeId,
-          itemId,
-          nameEn: item.name.en,
-          nameKn: item.name.kn,
-          viewedAt: new Date().toISOString(),
-        },
-        ...parsed.filter((entry) => !(entry.storeId === storeId && entry.itemId === itemId)),
-      ].slice(0, 20);
-      window.localStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      // Recently viewed is optional and should never block product rendering.
-    }
-  }, [item, store, storeId, itemId]);
+    recordRecentlyViewed(user?.uid, {
+      storeId,
+      itemId,
+      nameEn: item.name.en,
+      nameKn: item.name.kn,
+    });
+  }, [item, store, storeId, itemId, user?.uid]);
 
   useEffect(() => {
     let active = true;
@@ -400,19 +384,15 @@ export default function ProductPage() {
 
         <section className="grid gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
           <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white">
-            <div className="aspect-square max-h-[520px] bg-slate-50">
-              {item.imageUrl ? (
-                <img
-                  src={item.imageUrl || '/assets/placeholders/products/default-product.svg'}
-                  alt={productName}
-                  className="h-full w-full object-contain p-6"
-                  onError={(event) => {
-                    event.currentTarget.src = '/assets/placeholders/products/default-product.svg';
-                  }}
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-5xl font-extrabold text-slate-300">{item.unit}</div>
-              )}
+            <div className="aspect-square max-h-[520px] bg-slate-50 p-4">
+              <HyloShimmerImage
+                src={resolveProductImage(item.imageUrl, 'detail')}
+                fallbackSrc={DEFAULT_PRODUCT_PLACEHOLDER}
+                alt={productName}
+                loading="eager"
+                className="h-full w-full rounded-2xl bg-white"
+                imgClassName="object-contain p-4"
+              />
             </div>
             <WishlistButton itemId={item.id} locale={locale} className="absolute right-4 top-4 h-11 w-11" />
           </div>

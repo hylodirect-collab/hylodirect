@@ -41,6 +41,86 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
   }
 }
 
+export async function PUT(req: NextRequest, context: RouteContext) {
+  try {
+    const identity = await requireApiIdentity(req);
+    const { addressId } = await context.params;
+    if (!addressId || addressId.includes('/')) {
+      return NextResponse.json({ error: 'A valid addressId is required.' }, { status: 400 });
+    }
+
+    const body: unknown = await req.json();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Provide a valid address.' }, { status: 400 });
+    }
+    const input = body as Record<string, unknown>;
+    const clean = (val: unknown, max: number) =>
+      typeof val === 'string' ? val.trim().slice(0, max) : '';
+
+    const label = clean(input.label, 40) || 'Home';
+    const recipientName = clean(input.recipientName, 80);
+    const phone = clean(input.phone, 10);
+    const line1 = clean(input.line1, 200);
+    const landmark = clean(input.landmark, 120);
+    const pincode = clean(input.pincode, 6);
+    const cityId = clean(input.cityId, 80);
+
+    if (!recipientName || !/^\d{10}$/.test(phone) || !line1 || !/^\d{6}$/.test(pincode) || !cityId) {
+      return NextResponse.json(
+        { error: 'Enter a name, 10-digit phone, address, 6-digit pincode, and city.' },
+        { status: 400 }
+      );
+    }
+
+    const addresses = adminDb.collection('users').doc(identity.uid).collection('addresses');
+    const target = addresses.doc(addressId);
+    const targetSnapshot = await target.get();
+    if (!targetSnapshot.exists) {
+      return NextResponse.json({ error: 'Saved address not found.' }, { status: 404 });
+    }
+
+    const now = new Date().toISOString();
+    const makeDefault = input.isDefault === true;
+    const batch = adminDb.batch();
+    if (makeDefault) {
+      const all = await addresses.get();
+      for (const docSnap of all.docs) {
+        if (docSnap.id !== addressId) {
+          batch.update(docSnap.ref, { isDefault: false, updatedAt: now });
+        }
+      }
+    }
+
+    const patch = {
+      label,
+      recipientName,
+      phone,
+      line1,
+      landmark,
+      pincode,
+      cityId,
+      isDefault: makeDefault || targetSnapshot.get('isDefault') === true,
+      updatedAt: now,
+    };
+    batch.update(target, patch);
+    await batch.commit();
+
+    return NextResponse.json({
+      address: {
+        id: addressId,
+        ...patch,
+        createdAt: String(targetSnapshot.get('createdAt') || now),
+      },
+    });
+  } catch (error) {
+    if (error instanceof ApiAuthenticationError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    console.error('[customer/addresses] Failed to edit address:', error);
+    return NextResponse.json({ error: 'Could not update saved address.' }, { status: 500 });
+  }
+}
+
 export async function DELETE(req: NextRequest, context: RouteContext) {
   try {
     const identity = await requireApiIdentity(req);

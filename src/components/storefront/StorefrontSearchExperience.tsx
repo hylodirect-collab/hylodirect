@@ -1,22 +1,36 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowUpDown,
   Clock3,
+  Eye,
   Flame,
   Search,
   Sparkles,
   Tag,
   X,
 } from 'lucide-react';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { DiscoveryProductCard } from '@/components/storefront/DiscoveryProductCard';
+import {
+  clearRecentSearchesForUser,
+  clearRecentlyViewed,
+  RECENT_SEARCHES_EVENT,
+  RECENTLY_VIEWED_EVENT,
+  readRecentSearches,
+  readRecentlyViewed,
+  recordRecentSearch,
+  removeRecentlyViewed,
+  type RecentlyViewedEntry,
+} from '@/lib/customer/recentlyViewed';
+import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import type { CategoryConfig } from '@/types/admin';
 import type { CatalogSearchItem } from '@/types/inventory';
 
 type SortOption = 'relevance' | 'price_asc' | 'price_desc' | 'discount_desc';
-
-const RECENT_SEARCHES_KEY = 'hylodirect_recent_searches_v1';
 
 interface Props {
   locale: 'en' | 'kn';
@@ -35,6 +49,8 @@ interface Props {
 
 export function StorefrontSearchBar({
   locale,
+  cityId,
+  returnTo,
   queryText,
   onQueryChange,
   allItems,
@@ -42,22 +58,30 @@ export function StorefrontSearchBar({
   selectedCategory,
   onSelectCategory,
   inputRef,
-}: Omit<Props, 'cityId' | 'returnTo' | 'searchHits' | 'onQuickPreview'>) {
+}: Omit<Props, 'searchHits' | 'onQuickPreview'>) {
   const isKn = locale === 'kn';
+  const { user, ready: authReady } = useAuthSession();
+  const uid = authReady ? user?.uid : undefined;
   const [focused, setFocused] = useState(false);
-  const [recentSearches, setRecentSearches] = useState<string[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const raw = window.localStorage.getItem(RECENT_SEARCHES_KEY);
-      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-      return Array.isArray(parsed)
-        ? parsed.filter((x): x is string => typeof x === 'string').slice(0, 6)
-        : [];
-    } catch {
-      return [];
-    }
-  });
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [recentlyViewedEntries, setRecentlyViewedEntries] = useState<RecentlyViewedEntry[]>([]);
   const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const syncStorage = () => {
+      setRecentSearches(readRecentSearches(uid));
+      setRecentlyViewedEntries(readRecentlyViewed(uid));
+    };
+    queueMicrotask(syncStorage);
+    window.addEventListener(RECENTLY_VIEWED_EVENT, syncStorage);
+    window.addEventListener(RECENT_SEARCHES_EVENT, syncStorage);
+    window.addEventListener('storage', syncStorage);
+    return () => {
+      window.removeEventListener(RECENTLY_VIEWED_EVENT, syncStorage);
+      window.removeEventListener(RECENT_SEARCHES_EVENT, syncStorage);
+      window.removeEventListener('storage', syncStorage);
+    };
+  }, [uid]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -70,25 +94,39 @@ export function StorefrontSearchBar({
   }, []);
 
   const persistRecentSearch = (term: string) => {
-    const clean = term.trim();
-    if (clean.length < 2 || typeof window === 'undefined') return;
-    setRecentSearches((prev) => {
-      const next = [clean, ...prev.filter((item) => item.toLowerCase() !== clean.toLowerCase())].slice(0, 6);
-      try {
-        window.localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+    const next = recordRecentSearch(uid, term);
+    setRecentSearches(next);
   };
 
   const clearRecentSearches = () => {
+    clearRecentSearchesForUser(uid);
     setRecentSearches([]);
-    if (typeof window !== 'undefined') {
-      window.localStorage.removeItem(RECENT_SEARCHES_KEY);
-    }
   };
+
+  const itemById = useMemo(() => {
+    const map = new Map<string, CatalogSearchItem>();
+    for (const item of allItems) {
+      map.set(item.id, item);
+    }
+    return map;
+  }, [allItems]);
+
+  const resolvedRecentlyViewed = useMemo(() => {
+    return recentlyViewedEntries
+      .map((entry) => {
+        const live = itemById.get(entry.itemId);
+        return {
+          entry,
+          live,
+          name: (isKn ? live?.nameKn || entry.nameKn : live?.nameEn || entry.nameEn) || entry.nameEn,
+          imageUrl: live?.imageUrl ? resolveProductImage(live.imageUrl, 'thumbnail') : '',
+          sellingPrice: live?.sellingPrice ?? null,
+          isAvailable: live ? live.storeIsOpen : true,
+        };
+      })
+      .filter((x) => Boolean(x.name))
+      .slice(0, 8);
+  }, [itemById, isKn, recentlyViewedEntries]);
 
   // Popular searches derived strictly from real top-selling/viewed items in this city
   const popularTerms = useMemo(() => {
@@ -133,7 +171,12 @@ export function StorefrontSearchBar({
       .slice(0, 5);
   }, [allItems, queryText]);
 
-  const showSuggestions = focused && (recentSearches.length > 0 || popularTerms.length > 0 || autocompleteSuggestions.length > 0);
+  const showSuggestions =
+    focused &&
+    (recentSearches.length > 0 ||
+      resolvedRecentlyViewed.length > 0 ||
+      popularTerms.length > 0 ||
+      autocompleteSuggestions.length > 0);
 
   return (
     <div ref={containerRef} className="relative w-full">
@@ -241,6 +284,83 @@ export function StorefrontSearchBar({
                     {term}
                   </button>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {!queryText.trim() && resolvedRecentlyViewed.length > 0 && (
+            <div className="mb-3">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold tracking-wider text-slate-400 uppercase">
+                  <Eye className="h-3 w-3 text-[#1E3A8A]" />
+                  {isKn ? 'ಇತ್ತೀಚೆಗೆ ನೋಡಿದ ಉತ್ಪನ್ನಗಳು' : 'Recently Viewed'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearRecentlyViewed(uid);
+                    setRecentlyViewedEntries([]);
+                  }}
+                  className="text-[10px] font-bold text-slate-400 hover:text-rose-600"
+                >
+                  {isKn ? 'ಎಲ್ಲಾ ಅಳಿಸಿ' : 'Clear all'}
+                </button>
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {resolvedRecentlyViewed.map(({ entry, name, imageUrl, sellingPrice, isAvailable }) => {
+                  const href = `/${locale}/store/${encodeURIComponent(entry.storeId)}/product/${encodeURIComponent(entry.itemId)}?city=${encodeURIComponent(cityId)}&returnTo=${encodeURIComponent(returnTo)}`;
+                  return (
+                    <div
+                      key={`${entry.storeId}:${entry.itemId}`}
+                      className="group relative flex w-44 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2 transition hover:border-[#1E3A8A]/40 hover:bg-white"
+                    >
+                      <Link
+                        href={href}
+                        onClick={() => setFocused(false)}
+                        className="flex min-w-0 flex-1 items-center gap-2 pr-4"
+                      >
+                        <HyloShimmerImage
+                          src={imageUrl}
+                          fallbackSrc={DEFAULT_PRODUCT_PLACEHOLDER}
+                          alt={name}
+                          className="h-10 w-10 shrink-0 rounded-lg bg-white"
+                          imgClassName="object-contain p-0.5"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-[11px] font-bold text-slate-800 group-hover:text-[#1E3A8A]">
+                            {name}
+                          </p>
+                          <p className="text-[11px] font-extrabold text-[#1E3A8A] tabular-nums">
+                            {sellingPrice !== null
+                              ? `₹${sellingPrice}`
+                              : isKn
+                                ? 'ಬೆಲೆ ನೋಡಿ'
+                                : 'View item'}
+                            {!isAvailable && (
+                              <span className="ml-1 text-[9px] font-semibold text-rose-600">
+                                {isKn ? '• ಲಭ್ಯವಿಲ್ಲ' : '• Unavail'}
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                      </Link>
+                      <button
+                        type="button"
+                        aria-label={isKn ? `${name} ತೆಗೆಯಿರಿ` : `Remove ${name}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setRecentlyViewedEntries(
+                            removeRecentlyViewed(uid, entry.storeId, entry.itemId)
+                          );
+                        }}
+                        className="absolute top-1.5 right-1.5 rounded-md p-0.5 text-slate-400 hover:bg-slate-200/70 hover:text-rose-600"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

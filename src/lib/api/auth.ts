@@ -158,6 +158,29 @@ export async function requireApiIdentity(req: NextRequest): Promise<DecodedIdTok
   return identity;
 }
 
+export async function getOptionalApiIdentity(req: NextRequest): Promise<DecodedIdToken | null> {
+  const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  if (!sessionCookie) return null;
+  try {
+    const identity = await adminAuth.verifySessionCookie(sessionCookie, true);
+    const sessionRef = adminDb.collection(SESSION_COLLECTION).doc(hashSessionValue(sessionCookie));
+    const snapshot = await sessionRef.get();
+    if (!snapshot.exists) return null;
+    const session = snapshot.data()!;
+    const now = Date.now();
+    if (
+      session.uid !== identity.uid ||
+      session.absoluteExpiresAt <= now ||
+      now - session.lastActivityAt > SESSION_IDLE_TIMEOUT_MS
+    ) {
+      return null;
+    }
+    return identity;
+  } catch {
+    return null;
+  }
+}
+
 export function requireAdminRole(identity: DecodedIdToken): void {
   if (identity.role !== 'admin') {
     throw new ApiAuthenticationError('Forbidden.', 403, 'FORBIDDEN');

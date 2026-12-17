@@ -1,6 +1,7 @@
 'use client';
 
 import { LayoutGrid } from 'lucide-react';
+import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import type { CategoryConfig } from '@/types/admin';
 import type { CatalogSearchItem } from '@/types/inventory';
 
@@ -105,17 +106,15 @@ export function CategoryDiscoveryStrip({
                     : 'border-slate-200 group-hover:border-[#F59E0B] group-hover:shadow-2xs'
                 }`}
               >
-                <img
-                  src={cat.imageUrl || '/assets/placeholders/products/default-product.svg'}
+                <HyloShimmerImage
+                  src={cat.imageUrl}
+                  fallbackSrc="/assets/placeholders/categories/default-category.svg"
                   alt={catName}
-                  loading="lazy"
-                  className="h-full w-full rounded-xl object-contain transition-transform duration-200 group-hover:scale-105"
-                  onError={(e) => {
-                    e.currentTarget.src = '/assets/placeholders/products/default-product.svg';
-                  }}
+                  className="h-full w-full rounded-xl"
+                  imgClassName="object-contain transition-transform duration-200 group-hover:scale-105"
                 />
                 {count > 0 && (
-                  <span className="absolute right-1 bottom-1 rounded-md bg-slate-900/75 px-1 text-[9px] font-extrabold text-white tabular-nums">
+                  <span className="absolute right-1 bottom-1 z-10 rounded-md bg-slate-900/75 px-1 text-[9px] font-extrabold text-white tabular-nums">
                     {count}
                   </span>
                 )}

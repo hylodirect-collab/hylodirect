@@ -13,12 +13,14 @@ import {
   Plus,
   Clock,
   ShieldCheck,
+  Trash2,
+  RotateCcw,
 } from 'lucide-react';
 import { clientDb } from '@/lib/firebase/client';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { StoreProfile } from '@/types/catalog';
-import { LocalCartState } from '@/types/inventory';
+import { LocalCartItem, LocalCartState } from '@/types/inventory';
 import { FulfillmentMode } from '@/types/order';
 import type { SavedAddress } from '@/types/customer';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
@@ -49,9 +51,14 @@ export default function CheckoutPage() {
   const [addressLabel, setAddressLabel] = useState('Home');
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
-  const [savingAddress, setSavingAddress] = useState(false);
+  const [saveNewAddress, setSaveNewAddress] = useState(false);
   const [addressMessage, setAddressMessage] = useState<string | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
+  const [couponStatusNotice, setCouponStatusNotice] = useState<string | null>(null);
+  const [removedNotice, setRemovedNotice] = useState<{
+    item: LocalCartItem;
+    snapshotCart: LocalCartState;
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -149,13 +156,122 @@ export default function CheckoutPage() {
     loadCartAndStore();
   }, [authReady, user?.uid]);
 
+  const activeCouponCode = appliedCoupon?.valid ? appliedCoupon.code : undefined;
+  const cartSubtotalForCoupon = cart
+    ? cart.items.reduce((sum, item) => sum + item.sellingPrice * item.qty, 0)
+    : 0;
+  let couponDeliveryFee = 0;
+  if (store && mode === 'STORE_DELIVERY') {
+    const freeAbove = Number(store.freeDeliveryMinCart ?? 0);
+    couponDeliveryFee =
+      freeAbove > 0 && cartSubtotalForCoupon >= freeAbove ? 0 : Number(store.deliveryFee ?? 0);
+  } else if (mode === 'SYSTEM_DELIVERY') {
+    couponDeliveryFee = systemDeliveryFee;
+  }
+  const cartItemsFingerprint = cart
+    ? cart.items.map((i) => `${i.storeItemId}:${i.qty}`).join(',')
+    : '';
+
+  useEffect(() => {
+    if (!activeCouponCode || !cart || cart.items.length === 0) return;
+
+    const controller = new AbortController();
+    const revalidate = async () => {
+      try {
+        const csrfToken = document.cookie
+          .split('; ')
+          .find((cookie) => cookie.startsWith('hylo_csrf='))
+          ?.slice('hylo_csrf='.length);
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (csrfToken) headers['x-csrf-token'] = decodeURIComponent(csrfToken);
+
+        const res = await fetch('/api/v1/offers/validate-coupon', {
+          method: 'POST',
+          headers,
+          credentials: 'same-origin',
+          signal: controller.signal,
+          body: JSON.stringify({
+            code: activeCouponCode,
+            subtotal: cartSubtotalForCoupon,
+            deliveryFee: couponDeliveryFee,
+            pincode,
+            locale,
+            items: cart.items.map((item) => ({
+              storeItemId: item.storeItemId,
+              masterItemId: item.masterItemId,
+              name: item.name.en,
+              qty: item.qty,
+              sellingPrice: item.sellingPrice,
+            })),
+          }),
+        });
+        const data = (await res.json()) as CouponValidationResult;
+        if (controller.signal.aborted) return;
+        if (res.ok && data.valid) {
+          setAppliedCoupon(data);
+          setCouponStatusNotice(null);
+        } else {
+          setAppliedCoupon(null);
+          setCouponStatusNotice(
+            data.reason ||
+              (isKn
+                ? 'ಕಾರ್ಟ್ ಬದಲಾದ ಕಾರಣ ಕೂಪನ್ ತೆಗೆಯಲಾಗಿದೆ.'
+                : 'Coupon removed because your cart no longer meets the offer conditions.')
+          );
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+      }
+    };
+    void revalidate();
+
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCouponCode, cartSubtotalForCoupon, couponDeliveryFee, pincode, locale, cartItemsFingerprint]);
+
   if (checkoutLoading) {
     return <HyloCheckoutSkeleton />;
   }
 
+  const handleUndoRemove = () => {
+    if (!removedNotice) return;
+    const base = cart && cart.storeId === removedNotice.snapshotCart.storeId
+      ? cart
+      : removedNotice.snapshotCart;
+    const exists = base.items.some((i) => i.storeItemId === removedNotice.item.storeItemId);
+    const restoredItems = exists
+      ? base.items
+      : [...base.items, removedNotice.item];
+    const restoredCart: LocalCartState = {
+      ...base,
+      items: restoredItems,
+      updatedAt: new Date().toISOString(),
+    };
+    setCart(restoredCart);
+    try {
+      writeCart(user?.uid, restoredCart);
+    } catch {
+      setError(isKn ? 'ಬುಟ್ಟಿಯನ್ನು ಮರುಸ್ಥಾಪಿಸಲಾಗಲಿಲ್ಲ.' : 'Could not restore item to your cart.');
+    }
+    setRemovedNotice(null);
+  };
+
   if (!cart || cart.items.length === 0) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center">
+        {removedNotice && (
+          <div className="flex w-full max-w-md items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-left text-xs font-semibold text-emerald-900 shadow-sm">
+            <span>{isKn ? 'ನಿಮ್ಮ ಬುಟ್ಟಿಯಿಂದ ವಸ್ತುವನ್ನು ತೆಗೆಯಲಾಗಿದೆ.' : 'Item removed from your cart.'}</span>
+            <button
+              type="button"
+              onClick={handleUndoRemove}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-800"
+            >
+              <RotateCcw className="h-3 w-3" />
+              {isKn ? 'ರದ್ದುಮಾಡಿ' : 'Undo'}
+            </button>
+          </div>
+        )}
         <HyloAsset kind="empty-cart" alt={isKn ? 'ಖಾಲಿ ಬುಟ್ಟಿ' : 'Empty cart'} className="h-44 w-56" />
         <p className="text-base font-bold text-[#1E3A8A]">
           {getHyloMessage('cart', 'empty', locale)}
@@ -249,6 +365,34 @@ export default function CheckoutPage() {
         throw new Error(isKn ? 'ಆರ್ಡರ್ ಐಡಿ ಲಭ್ಯವಿಲ್ಲ.' : 'Order confirmation was not returned.');
       }
 
+      if (
+        saveNewAddress &&
+        !selectedAddressId &&
+        mode !== 'SELF_PICKUP' &&
+        store &&
+        /^\d{10}$/.test(phone.trim()) &&
+        address.trim().length >= 3 &&
+        /^\d{6}$/.test(pincode.trim())
+      ) {
+        try {
+          await apiFetch('/api/v1/customer/addresses', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              label: addressLabel.trim() || 'Home',
+              recipientName: recipientName.trim() || 'Customer',
+              phone: phone.trim(),
+              line1: address.trim(),
+              pincode: pincode.trim(),
+              cityId: store.cityId,
+              isDefault: savedAddresses.length === 0,
+            }),
+          });
+        } catch {
+          // Order succeeded; ignore optional address save failure.
+        }
+      }
+
       writeCart(user?.uid, null);
       idempotencyKeyRef.current = null;
       router.push(`/${locale}/orders?placed=1&orderId=${encodeURIComponent(data.orderId)}`);
@@ -260,54 +404,10 @@ export default function CheckoutPage() {
     }
   };
 
-  const handleSaveAddress = async () => {
-    setAddressMessage(null);
-    if (!user || !store) return;
-    if (!/^\d{10}$/.test(phone) || !address.trim() || !/^\d{6}$/.test(pincode)) {
-      setAddressMessage(
-        isKn
-          ? 'ಉಳಿಸುವ ಮೊದಲು ಹೆಸರು, ಫೋನ್, ಮನೆ ವಿಳಾಸ ಮತ್ತು 6-ಅಂಕಿಯ ಪಿನ್‌ಕೋಡ್ ನಮೂದಿಸಿ.'
-          : 'Enter a name, 10-digit phone, address, and 6-digit pincode before saving.'
-      );
-      return;
-    }
-
-    setSavingAddress(true);
-    try {
-      const response = await apiFetch('/api/v1/customer/addresses', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          label: addressLabel,
-          recipientName: recipientName.trim(),
-          phone: phone.trim(),
-          line1: address.trim(),
-          pincode: pincode.trim(),
-          cityId: store.cityId,
-          isDefault: savedAddresses.length === 0,
-        }),
-      });
-      const result = (await response.json()) as { address?: SavedAddress; error?: string };
-      const savedAddress = result.address;
-      if (!response.ok || !savedAddress) {
-        throw new Error(result.error || 'Could not save address.');
-      }
-      setSavedAddresses((previous) => [...previous, savedAddress]);
-      setSelectedAddressId(savedAddress.id);
-      setAddressMessage(isKn ? 'ವಿಳಾಸವನ್ನು ಉಳಿಸಲಾಗಿದೆ.' : 'Address saved for next time.');
-    } catch (saveError) {
-      setAddressMessage(
-        saveError instanceof Error ? saveError.message : isKn ? 'ವಿಳಾಸ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not save address.'
-      );
-    } finally {
-      setSavingAddress(false);
-    }
-  };
-
   const handleSelectAddress = (addressId: string) => {
     setSelectedAddressId(addressId);
+    if (!addressId) return;
+    setSaveNewAddress(false);
     const saved = savedAddresses.find((item) => item.id === addressId);
     if (!saved) return;
     setRecipientNameOverride(saved.recipientName);
@@ -333,6 +433,25 @@ export default function CheckoutPage() {
       writeCart(user?.uid, nextCart);
     } catch {
       setError(isKn ? 'ಬುಟ್ಟಿಯನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ.' : 'Could not save your cart.');
+    }
+  };
+
+  const handleRemoveCartItem = (storeItemId: string) => {
+    if (!cart) return;
+    const removedItem = cart.items.find((item) => item.storeItemId === storeItemId);
+    if (!removedItem) return;
+    const remaining = cart.items.filter((item) => item.storeItemId !== storeItemId);
+    const nextCart = remaining.length
+      ? { ...cart, items: remaining, updatedAt: new Date().toISOString() }
+      : null;
+    setRemovedNotice({ item: removedItem, snapshotCart: cart });
+    setCart(nextCart);
+    try {
+      writeCart(user?.uid, nextCart);
+    } catch {
+      setCart(cart);
+      setRemovedNotice(null);
+      setError(isKn ? 'ವಸ್ತುವನ್ನು ತೆಗೆಯಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.' : 'Could not remove item right now. Please try again.');
     }
   };
 
@@ -384,12 +503,25 @@ export default function CheckoutPage() {
           <h2 className="text-sm font-bold text-slate-900">
             {isKn ? `ಆಯ್ಕೆ ಮಾಡಿದ ಸಾಮಾನುಗಳು (${activeStoreName})` : `Items from ${activeStoreName}`}
           </h2>
+          {removedNotice && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
+              <span>{isKn ? 'ನಿಮ್ಮ ಬುಟ್ಟಿಯಿಂದ ವಸ್ತುವನ್ನು ತೆಗೆಯಲಾಗಿದೆ.' : 'Item removed from your cart.'}</span>
+              <button
+                type="button"
+                onClick={handleUndoRemove}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800"
+              >
+                <RotateCcw className="h-3 w-3" />
+                {isKn ? 'ರದ್ದುಮಾಡಿ' : 'Undo'}
+              </button>
+            </div>
+          )}
           {cart.items.map((item) => (
             <div key={item.storeItemId} className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="min-w-0 flex-1 text-slate-700">
                 {(isKn ? item.name.kn : item.name.en) || item.name.en} ({item.unit})
               </span>
-              <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-1.5 py-1">
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-1.5 py-1">
                 <button
                   type="button"
                   aria-label={isKn ? 'ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ' : 'Decrease quantity'}
@@ -411,18 +543,46 @@ export default function CheckoutPage() {
               <span className="min-w-[4.5rem] text-right font-bold text-slate-900">
                 INR {item.sellingPrice * item.qty}
               </span>
+              <button
+                type="button"
+                aria-label={isKn ? `${item.name.kn || item.name.en} ತೆಗೆಯಿರಿ` : `Remove ${item.name.en}`}
+                title={isKn ? 'ತೆಗೆಯಿರಿ' : 'Remove item'}
+                onClick={() => handleRemoveCartItem(item.storeItemId)}
+                className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
             </div>
           ))}
         </div>
 
         {/* Promotional Coupon Code Box */}
+        {couponStatusNotice && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">
+            {couponStatusNotice}
+          </div>
+        )}
         <CouponApplyBox
+          locale={locale}
           subtotal={subtotal}
           deliveryFee={computedDeliveryFee}
           pincode={pincode}
+          items={cart.items.map((item) => ({
+            storeItemId: item.storeItemId,
+            masterItemId: item.masterItemId,
+            name: item.name.en,
+            qty: item.qty,
+            sellingPrice: item.sellingPrice,
+          }))}
           appliedCoupon={appliedCoupon}
-          onApply={(res) => setAppliedCoupon(res)}
-          onClear={() => setAppliedCoupon(null)}
+          onApply={(res) => {
+            setCouponStatusNotice(null);
+            setAppliedCoupon(res);
+          }}
+          onClear={() => {
+            setCouponStatusNotice(null);
+            setAppliedCoupon(null);
+          }}
         />
 
         <form onSubmit={handlePlaceOrder} className="space-y-5">
@@ -641,28 +801,34 @@ export default function CheckoutPage() {
                   />
                 </div>
               )}
-              {user && mode !== 'SELF_PICKUP' && (
-                <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                    <span>{isKn ? 'ವಿಳಾಸದ ಹೆಸರು' : 'Save as'}</span>
+              {user && mode !== 'SELF_PICKUP' && !selectedAddressId && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 sm:col-span-2">
+                  <label className="flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-slate-700">
                     <input
-                      value={addressLabel}
-                      onChange={(e) => setAddressLabel(e.target.value.slice(0, 40))}
-                      maxLength={40}
-                      className="hd-field h-10 w-32 px-3 text-xs"
-                      aria-label={isKn ? 'ವಿಳಾಸದ ಹೆಸರು' : 'Address label'}
+                      type="checkbox"
+                      checked={saveNewAddress}
+                      onChange={(e) => setSaveNewAddress(e.target.checked)}
+                      className="h-4 w-4 rounded border-slate-300 accent-[#1E3A8A]"
                     />
+                    <span>
+                      {isKn
+                        ? 'ಮುಂದಿನ ಆರ್ಡರ್‌ಗಳಿಗಾಗಿ ಈ ವಿಳಾಸವನ್ನು ಉಳಿಸಿ'
+                        : 'Save this address for future orders'}
+                    </span>
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => void handleSaveAddress()}
-                    disabled={savingAddress}
-                    className="min-h-10 rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/5 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/10 disabled:opacity-50"
-                  >
-                    {savingAddress
-                      ? isKn ? 'ಉಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Saving...'
-                      : isKn ? 'ವಿಳಾಸ ಉಳಿಸಿ' : 'Save address'}
-                  </button>
+                  {saveNewAddress && (
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                      <span>{isKn ? 'ಹೆಸರು' : 'Label'}</span>
+                      <input
+                        value={addressLabel}
+                        onChange={(e) => setAddressLabel(e.target.value.slice(0, 40))}
+                        maxLength={40}
+                        placeholder="Home"
+                        className="hd-field h-9 w-28 px-2.5 text-xs"
+                        aria-label={isKn ? 'ವಿಳಾಸದ ಹೆಸರು' : 'Address label'}
+                      />
+                    </label>
+                  )}
                 </div>
               )}
               {addressMessage && (

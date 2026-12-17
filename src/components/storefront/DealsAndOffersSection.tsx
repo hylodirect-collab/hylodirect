@@ -52,8 +52,12 @@ export function DealsAndOffersSection({
   return (
     <section
       aria-label={title}
-      className="space-y-4 rounded-3xl border border-amber-200/80 bg-gradient-to-br from-amber-50/75 via-white to-emerald-50/40 p-4 shadow-2xs sm:p-5"
+      className="relative space-y-4 overflow-hidden rounded-3xl border border-amber-200/80 bg-gradient-to-br from-[#1E3A8A]/6 via-amber-50/75 to-emerald-50/55 p-4 shadow-2xs sm:p-5"
     >
+      <div
+        aria-hidden="true"
+        className="hd-banner-float-slow pointer-events-none absolute -top-12 -right-10 h-32 w-32 rounded-full bg-[#F59E0B]/15 blur-xl"
+      />
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B]/20 px-2.5 py-0.5 text-[10px] font-extrabold text-[#14295F] uppercase">
@@ -74,7 +78,7 @@ export function DealsAndOffersSection({
             return (
               <div
                 key={offer.campaignId}
-                className="flex w-[260px] shrink-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:w-[290px]"
+                className="relative flex w-[260px] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-blue-100/90 bg-gradient-to-br from-white via-blue-50/35 to-amber-50/50 p-3.5 shadow-2xs sm:w-[290px]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">

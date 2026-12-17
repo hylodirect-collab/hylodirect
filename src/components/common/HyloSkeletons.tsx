@@ -1,6 +1,6 @@
 'use client';
 
-import type { HTMLAttributes } from 'react';
+import { useEffect, useRef, useState, type HTMLAttributes } from 'react';
 
 export function HyloSkeleton({
   className = '',
@@ -44,14 +44,139 @@ export function HyloCardSkeleton({ className = '' }: { className?: string }) {
 }
 
 export function HyloBannerSkeleton({ className = '' }: { className?: string }) {
-  return <HyloSkeleton className={`aspect-[8/3] w-full rounded-3xl ${className}`} />;
+  return (
+    <div
+      aria-hidden="true"
+      className={`hd-skeleton-brand relative flex min-h-[164px] w-full flex-col justify-between overflow-hidden rounded-3xl border border-blue-100/80 p-5 sm:min-h-[184px] ${className}`}
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex-1 space-y-2.5">
+          <div className="h-5 w-24 rounded-full bg-white/70" />
+          <div className="h-6 w-3/4 max-w-[260px] rounded-xl bg-white/70" />
+          <div className="h-4 w-2/3 max-w-[220px] rounded-lg bg-white/55" />
+        </div>
+        <div className="h-20 w-20 shrink-0 rounded-2xl bg-white/65 sm:h-24 sm:w-24" />
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <div className="h-7 w-28 rounded-xl bg-white/65" />
+        <div className="h-8 w-32 rounded-xl bg-white/75" />
+      </div>
+    </div>
+  );
+}
+
+export function HyloCarouselBannerSkeleton({
+  count = 2,
+  className = '',
+}: {
+  count?: number;
+  className?: string;
+}) {
+  return (
+    <div aria-hidden="true" aria-busy="true" className={`flex gap-3 overflow-hidden ${className}`}>
+      {Array.from({ length: count }).map((_, index) => (
+        <div
+          key={index}
+          className={`shrink-0 ${count > 1 ? 'w-[86%] sm:w-[420px]' : 'w-full'}`}
+        >
+          <HyloBannerSkeleton />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function HyloShimmerImageInner({
+  initialSrc,
+  alt,
+  fallbackSrc,
+  className,
+  imgClassName,
+  loading,
+}: {
+  initialSrc: string;
+  alt: string;
+  fallbackSrc: string;
+  className: string;
+  imgClassName: string;
+  loading: 'lazy' | 'eager';
+}) {
+  const [resolvedSrc, setResolvedSrc] = useState(initialSrc);
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
+      queueMicrotask(() => setLoaded(true));
+    }
+  }, []);
+
+  return (
+    <div className={`relative overflow-hidden ${className}`}>
+      {!loaded && (
+        <div
+          aria-hidden="true"
+          className="hd-skeleton-brand absolute inset-0 rounded-[inherit]"
+        />
+      )}
+      <img
+        ref={imgRef}
+        src={resolvedSrc}
+        alt={alt}
+        loading={loading}
+        onLoad={() => setLoaded(true)}
+        onError={() => {
+          if (resolvedSrc !== fallbackSrc) {
+            setResolvedSrc(fallbackSrc);
+          } else {
+            setLoaded(true);
+          }
+        }}
+        className={`h-full w-full transition-opacity duration-300 ${
+          loaded ? 'opacity-100' : 'opacity-0'
+        } ${imgClassName}`}
+      />
+    </div>
+  );
+}
+
+export function HyloShimmerImage({
+  src,
+  alt,
+  fallbackSrc = '/assets/placeholders/products/default-product.svg',
+  className = '',
+  imgClassName = '',
+  loading = 'lazy',
+}: {
+  src?: string | null;
+  alt: string;
+  fallbackSrc?: string;
+  className?: string;
+  imgClassName?: string;
+  loading?: 'lazy' | 'eager';
+}) {
+  const initialSrc = src?.trim() || fallbackSrc;
+  return (
+    <HyloShimmerImageInner
+      key={initialSrc}
+      initialSrc={initialSrc}
+      alt={alt}
+      fallbackSrc={fallbackSrc}
+      className={className}
+      imgClassName={imgClassName}
+      loading={loading}
+    />
+  );
 }
 
 export function HyloCategorySkeleton({ count = 6 }: { count?: number }) {
   return (
-    <div aria-hidden="true" className="flex gap-2 overflow-hidden">
+    <div aria-hidden="true" className="flex gap-3 overflow-hidden sm:grid sm:grid-cols-6 lg:grid-cols-8">
       {Array.from({ length: count }).map((_, index) => (
-        <HyloSkeleton key={index} className="h-9 w-24 shrink-0 rounded-full" />
+        <div key={index} className="flex w-[74px] shrink-0 flex-col items-center gap-1.5 sm:w-auto">
+          <div className="hd-skeleton-brand h-16 w-16 rounded-2xl sm:h-18 sm:w-18" />
+          <HyloSkeleton className="h-3 w-14 rounded-md" />
+        </div>
       ))}
     </div>
   );

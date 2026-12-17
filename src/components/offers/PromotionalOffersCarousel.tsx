@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Check, Copy, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Clock, Copy, Sparkles } from 'lucide-react';
+import { HyloCarouselBannerSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import type { OfferPlacement, PublicOfferCard } from '@/types/promotional-offers';
 
 interface PromotionalOffersCarouselProps {
@@ -61,6 +62,109 @@ function recordSessionImpression(
   }
 }
 
+interface BannerVisualStyle {
+  gradient: string;
+  isLight: boolean;
+}
+
+function getBannerVisualStyle(themeColor: string, idx: number): BannerVisualStyle {
+  const normalized = (themeColor || '').trim().toLowerCase();
+  if (normalized === '#f59e0b' || normalized === '#fbbf24' || normalized === '#d97706') {
+    return {
+      gradient: 'linear-gradient(135deg, #F59E0B 0%, #FBBF24 52%, #FDE68A 100%)',
+      isLight: true,
+    };
+  }
+  if (normalized === '#10b981' || normalized === '#059669' || normalized === '#047857') {
+    return {
+      gradient: 'linear-gradient(135deg, #064E3B 0%, #059669 52%, #10B981 100%)',
+      isLight: false,
+    };
+  }
+  if (normalized && normalized !== '#1e3a8a') {
+    return {
+      gradient: `linear-gradient(135deg, ${themeColor} 0%, #1E3A8A 68%, #0F2359 100%)`,
+      isLight: false,
+    };
+  }
+  const presets: BannerVisualStyle[] = [
+    {
+      gradient: 'linear-gradient(135deg, #0F2359 0%, #1E3A8A 52%, #2563EB 100%)',
+      isLight: false,
+    },
+    {
+      gradient: 'linear-gradient(135deg, #1E1B4B 0%, #1E3A8A 54%, #0D9488 100%)',
+      isLight: false,
+    },
+    {
+      gradient: 'linear-gradient(135deg, #F59E0B 0%, #FBBF24 54%, #FDE68A 100%)',
+      isLight: true,
+    },
+  ];
+  return presets[idx % presets.length];
+}
+
+function formatOfferTiming(
+  endDate: string,
+  nowMs: number | null,
+  isKn: boolean
+): { label: string; isUrgent: boolean; expired: boolean } | null {
+  if (!endDate) return null;
+  const ts = Date.parse(endDate);
+  if (Number.isNaN(ts)) return null;
+  if (nowMs === null) {
+    const formatted = new Date(ts).toLocaleDateString(isKn ? 'kn-IN' : 'en-IN', {
+      day: 'numeric',
+      month: 'short',
+    });
+    return {
+      label: isKn ? `${formatted} ರವರೆಗೆ` : `Until ${formatted}`,
+      isUrgent: false,
+      expired: false,
+    };
+  }
+
+  const diff = ts - nowMs;
+  if (diff <= 0) {
+    return { label: '', isUrgent: false, expired: true };
+  }
+
+  const seventyTwoHoursMs = 72 * 60 * 60 * 1000;
+  if (diff <= seventyTwoHoursMs) {
+    const totalSec = Math.floor(diff / 1000);
+    const days = Math.floor(totalSec / 86400);
+    const hours = Math.floor((totalSec % 86400) / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+
+    if (days >= 1) {
+      return {
+        label: isKn ? `${days}ದಿ ${hours}ಗಂ ಬಾಕಿ` : `${days}d ${hours}h left`,
+        isUrgent: true,
+        expired: false,
+      };
+    }
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return {
+      label: isKn
+        ? `${pad(hours)}:${pad(mins)}:${pad(secs)} ಬಾಕಿ`
+        : `Ends in ${pad(hours)}:${pad(mins)}:${pad(secs)}`,
+      isUrgent: true,
+      expired: false,
+    };
+  }
+
+  const formatted = new Date(ts).toLocaleDateString(isKn ? 'kn-IN' : 'en-IN', {
+    day: 'numeric',
+    month: 'short',
+  });
+  return {
+    label: isKn ? `${formatted} ರವರೆಗೆ` : `Valid till ${formatted}`,
+    isUrgent: false,
+    expired: false,
+  };
+}
+
 export function PromotionalOffersCarousel({
   audience,
   placement,
@@ -69,18 +173,42 @@ export function PromotionalOffersCarousel({
   storeStatus = '',
   className = '',
 }: PromotionalOffersCarouselProps) {
+  const isKn = locale === 'kn';
   const [offers, setOffers] = useState<PublicOfferCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
 
   useEffect(() => {
     let cancelled = false;
+    const cacheKey = `hylo_offers_cache_${audience}_${placement}_${locale}_${pincode}_${storeStatus}`;
+
+    const hydrateCache = () => {
+      try {
+        const raw = window.sessionStorage.getItem(cacheKey);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw) as { savedAt: number; offers: PublicOfferCard[] };
+        if (Date.now() - parsed.savedAt < 120_000 && Array.isArray(parsed.offers)) {
+          const cachedEligible = parsed.offers.filter(isWithinDailyCap);
+          setOffers(cachedEligible);
+          setLoading(false);
+          if (cachedEligible[0]) {
+            recordSessionImpression(cachedEligible[0], audience, placement);
+          }
+          return true;
+        }
+      } catch {
+        // ignore cache parse issues
+      }
+      return false;
+    };
 
     const loadOffers = async () => {
-      setLoading(true);
+      const hadCache = hydrateCache();
+      if (!hadCache) setLoading(true);
       try {
         const params = new URLSearchParams({
           audience,
@@ -95,34 +223,63 @@ export function PromotionalOffersCarousel({
         const data = (await res.json()) as { offers?: PublicOfferCard[] };
         if (cancelled) return;
 
-        const eligible = (data.offers || []).filter(isWithinDailyCap);
-        setOffers(eligible);
+        const rawOffers = data.offers || [];
+        try {
+          window.sessionStorage.setItem(
+            cacheKey,
+            JSON.stringify({ savedAt: Date.now(), offers: rawOffers })
+          );
+        } catch {
+          // ignore storage quota
+        }
 
-        // Session-deduplicated impression for the first visible card
+        const eligible = rawOffers.filter(isWithinDailyCap);
+        setOffers(eligible);
         if (eligible[0]) {
           recordSessionImpression(eligible[0], audience, placement);
         }
       } catch {
-        if (!cancelled) setOffers([]);
+        if (!cancelled && !hadCache) setOffers([]);
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
 
-    loadOffers();
+    queueMicrotask(() => {
+      if (!cancelled) {
+        setNowMs(Date.now());
+        void loadOffers();
+      }
+    });
+
     return () => {
       cancelled = true;
     };
   }, [audience, placement, locale, pincode, storeStatus]);
 
+  useEffect(() => {
+    const hasCountdownTarget = offers.some((o) => {
+      const ts = Date.parse(o.endDate || '');
+      return !Number.isNaN(ts) && ts > Date.now() && ts - Date.now() <= 72 * 60 * 60 * 1000;
+    });
+    if (!hasCountdownTarget) return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [offers]);
+
+  const activeOffers = offers.filter((card) => {
+    const timing = formatOfferTiming(card.endDate, nowMs, isKn);
+    return !timing?.expired;
+  });
+
   const handleScroll = () => {
     const el = scrollerRef.current;
-    if (!el || offers.length <= 1) return;
+    if (!el || activeOffers.length <= 1) return;
     const cardWidth = el.clientWidth * 0.86;
-    const idx = Math.min(offers.length - 1, Math.max(0, Math.round(el.scrollLeft / cardWidth)));
+    const idx = Math.min(activeOffers.length - 1, Math.max(0, Math.round(el.scrollLeft / cardWidth)));
     if (idx !== activeIndex) {
       setActiveIndex(idx);
-      const visibleOffer = offers[idx];
+      const visibleOffer = activeOffers[idx];
       if (visibleOffer) {
         recordSessionImpression(visibleOffer, audience, placement);
       }
@@ -160,24 +317,23 @@ export function PromotionalOffersCarousel({
   if (loading) {
     return (
       <div className={`w-full ${className}`}>
-        <div className="h-36 w-full animate-pulse rounded-2xl bg-slate-200/70" />
+        <HyloCarouselBannerSkeleton count={2} />
       </div>
     );
   }
 
-  if (offers.length === 0) return null;
+  if (activeOffers.length === 0) return null;
 
   return (
-    <section aria-label="Promotional offers" className={`w-full ${className}`}>
+    <section aria-label={isKn ? 'ಪ್ರಚಾರ ಆಫರ್‌ಗಳು' : 'Promotional offers'} className={`w-full ${className}`}>
       <div
         ref={scrollerRef}
         onScroll={handleScroll}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {offers.map((card) => {
-          const isAmberTheme =
-            card.themeColor.toLowerCase() === '#f59e0b' ||
-            card.themeColor.toLowerCase() === '#fbbf24';
+        {activeOffers.map((card, idx) => {
+          const { gradient, isLight } = getBannerVisualStyle(card.themeColor, idx);
+          const timing = formatOfferTiming(card.endDate, nowMs, isKn);
 
           return (
             <div
@@ -191,35 +347,66 @@ export function PromotionalOffersCarousel({
                   handleCardClick(card);
                 }
               }}
-              style={{ backgroundColor: card.themeColor || '#1E3A8A' }}
-              className={`relative flex min-h-[144px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl p-4 shadow-sm transition active:scale-[0.99] ${
-                offers.length > 1 ? 'w-[86%] sm:w-[420px]' : 'w-full'
-              }`}
+              style={{ backgroundImage: gradient }}
+              className={`hd-banner-ambient group relative flex min-h-[164px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-3xl p-4.5 shadow-md ring-1 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] sm:min-h-[184px] sm:p-5 ${
+                isLight ? 'ring-amber-300/60' : 'ring-white/15'
+              } ${activeOffers.length > 1 ? 'w-[86%] sm:w-[420px]' : 'w-full'}`}
             >
-              {/* Subtle Decorative Accent */}
+              {/* Ambient Floating Orbs & Soft Radial Highlight */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full bg-white/10"
+                className={`hd-banner-float pointer-events-none absolute -top-12 -right-10 h-36 w-36 rounded-full blur-[2px] ${
+                  isLight ? 'bg-white/30' : 'bg-white/10'
+                }`}
+              />
+              <div
+                aria-hidden="true"
+                className={`hd-banner-float-slow pointer-events-none absolute -bottom-10 left-12 h-24 w-24 rounded-full ${
+                  isLight ? 'bg-[#1E3A8A]/10' : 'bg-[#F59E0B]/15'
+                }`}
+              />
+              {/* Periodic Subtle Sheen Sweep */}
+              <div
+                aria-hidden="true"
+                className="hd-banner-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent"
               />
 
               <div className="relative z-10 flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  {card.badge && (
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide ${
-                        isAmberTheme
-                          ? 'bg-[#1E3A8A] text-white'
-                          : 'bg-[#F59E0B] text-[#1E3A8A]'
-                      }`}
-                    >
-                      <Sparkles className="h-2.5 w-2.5" />
-                      {card.badge}
-                    </span>
-                  )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {card.badge && (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide shadow-2xs ${
+                          isLight
+                            ? 'bg-[#1E3A8A] text-white'
+                            : 'bg-[#F59E0B] text-[#1E3A8A]'
+                        }`}
+                      >
+                        <Sparkles className="h-2.5 w-2.5" />
+                        {card.badge}
+                      </span>
+                    )}
+                    {timing && (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold backdrop-blur-xs ${
+                          timing.isUrgent
+                            ? isLight
+                              ? 'bg-rose-600 text-white'
+                              : 'bg-white/20 text-amber-200 ring-1 ring-amber-300/40'
+                            : isLight
+                              ? 'bg-white/55 text-[#1E3A8A]'
+                              : 'bg-white/12 text-blue-100'
+                        }`}
+                      >
+                        <Clock className="h-2.5 w-2.5" />
+                        {timing.label}
+                      </span>
+                    )}
+                  </div>
 
                   <h3
-                    className={`mt-2 line-clamp-2 text-base font-extrabold leading-tight sm:text-lg ${
-                      isAmberTheme ? 'text-[#1E3A8A]' : 'text-white'
+                    className={`mt-2.5 line-clamp-2 text-base font-extrabold leading-tight sm:text-lg ${
+                      isLight ? 'text-[#1E3A8A]' : 'text-white'
                     }`}
                   >
                     {card.title}
@@ -228,7 +415,7 @@ export function PromotionalOffersCarousel({
                   {card.subtitle && (
                     <p
                       className={`mt-1 line-clamp-2 text-xs leading-snug ${
-                        isAmberTheme ? 'text-slate-900/80' : 'text-blue-100'
+                        isLight ? 'text-slate-900/85' : 'text-blue-100/95'
                       }`}
                     >
                       {card.subtitle}
@@ -236,24 +423,29 @@ export function PromotionalOffersCarousel({
                   )}
                 </div>
 
-                {card.imageUrl && card.mediaType !== 'video_url' && (
-                  <img
-                    src={card.imageUrl}
-                    alt={card.altText}
-                    className="h-20 w-20 shrink-0 rounded-xl bg-white/15 object-cover shadow-xs sm:h-24 sm:w-24"
-                  />
+                {card.mediaType !== 'video_url' && (
+                  <div className="hd-banner-float h-20 w-20 shrink-0 rounded-2xl bg-white/15 p-1 shadow-sm ring-1 ring-white/25 transition-transform duration-300 group-hover:scale-105 sm:h-24 sm:w-24">
+                    <HyloShimmerImage
+                      src={card.imageUrl || '/assets/banners/promotions/offer-template.svg'}
+                      fallbackSrc="/assets/banners/promotions/offer-template.svg"
+                      alt={card.altText || card.title}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      className="h-full w-full rounded-xl"
+                      imgClassName="object-cover"
+                    />
+                  </div>
                 )}
               </div>
 
-              <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="relative z-10 mt-3.5 flex flex-wrap items-center justify-between gap-2">
                 {card.couponCode ? (
                   <button
                     type="button"
                     onClick={(e) => handleCopyCoupon(e, card)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border border-dashed px-2.5 py-1 text-[11px] font-extrabold tracking-wider transition ${
-                      isAmberTheme
-                        ? 'border-[#1E3A8A]/50 bg-white/60 text-[#1E3A8A]'
-                        : 'border-white/50 bg-white/10 text-white hover:bg-white/20'
+                    className={`inline-flex items-center gap-1.5 rounded-xl border border-dashed px-2.5 py-1.5 text-[11px] font-extrabold tracking-wider transition ${
+                      isLight
+                        ? 'border-[#1E3A8A]/50 bg-white/70 text-[#1E3A8A] hover:bg-white'
+                        : 'border-white/50 bg-white/12 text-white hover:bg-white/20'
                     }`}
                   >
                     <span>{card.couponCode}</span>
@@ -268,14 +460,14 @@ export function PromotionalOffersCarousel({
                 )}
 
                 <span
-                  className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold shadow-2xs ${
-                    isAmberTheme
+                  className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs font-extrabold shadow-sm transition group-hover:translate-x-0.5 ${
+                    isLight
                       ? 'bg-[#1E3A8A] text-white'
                       : 'bg-[#F59E0B] text-[#1E3A8A]'
                   }`}
                 >
                   {card.ctaLabel}
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </span>
               </div>
             </div>
@@ -284,12 +476,12 @@ export function PromotionalOffersCarousel({
       </div>
 
       {/* Pagination Dots */}
-      {offers.length > 1 && (
+      {activeOffers.length > 1 && (
         <div className="mt-2 flex items-center justify-center gap-1.5">
-          {offers.map((o, idx) => (
+          {activeOffers.map((o, idx) => (
             <span
               key={o.campaignId}
-              className={`h-1.5 rounded-full transition-all ${
+              className={`h-1.5 rounded-full transition-all duration-300 ${
                 idx === activeIndex ? 'w-5 bg-[#1E3A8A]' : 'w-1.5 bg-slate-300'
               }`}
             />

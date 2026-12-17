@@ -3,17 +3,44 @@ import { adminDb } from '@/lib/firebase/admin';
 import type { PromotionalOffer } from '@/types/promotional-offers';
 import { stripUndefined } from './clean-firestore';
 
+export interface CouponCartItemInput {
+  storeItemId: string;
+  categoryId?: string;
+  lineTotal: number;
+}
+
 export interface CouponValidationInput {
   code: string;
   subtotal: number;
   deliveryFee?: number;
   userId?: string | null;
   pincode?: string | null;
+  items?: CouponCartItemInput[];
+  locale?: 'en' | 'kn';
 }
+
+export type CouponReasonCode =
+  | 'COUPON_APPLIED'
+  | 'EMPTY_CODE'
+  | 'INVALID_CODE'
+  | 'INACTIVE'
+  | 'EXPIRED'
+  | 'NOT_YET_ACTIVE'
+  | 'PINCODE_MISMATCH'
+  | 'ITEM_NOT_ELIGIBLE'
+  | 'MIN_ORDER_NOT_MET'
+  | 'USAGE_LIMIT_REACHED'
+  | 'FIRST_ORDER_ONLY'
+  | 'SIGN_IN_REQUIRED'
+  | 'USER_LIMIT_REACHED'
+  | 'ALREADY_FREE_DELIVERY';
 
 export interface CouponValidationResult {
   valid: boolean;
+  reasonCode?: CouponReasonCode;
   reason?: string;
+  shortfallInr?: number;
+  minOrderValue?: number;
   offerId?: string;
   campaignName?: string;
   code?: string;
@@ -22,6 +49,8 @@ export interface CouponValidationResult {
   waivesDelivery: boolean;
   finalPayable: number;
 }
+
+const NON_COUNTING_ORDER_STATUSES = new Set(['CANCELLED', 'REJECTED', 'EXPIRED']);
 
 function getTodayIST(): string {
   const now = new Date();
@@ -45,130 +74,169 @@ export async function findOfferByCouponCode(code: string): Promise<PromotionalOf
 
 function computeDiscount(
   offer: PromotionalOffer,
-  subtotal: number,
+  eligibleSubtotal: number,
   deliveryFee: number
 ): { discountAmount: number; waivesDelivery: boolean } {
   const dType = offer.coupon?.discountType || 'flat';
   const dVal = Math.max(0, Number(offer.coupon?.discountValue || 0));
 
   if (dType === 'free_delivery') {
-    return { discountAmount: Math.max(0, deliveryFee), waivesDelivery: true };
+    return { discountAmount: Math.max(0, deliveryFee), waivesDelivery: deliveryFee > 0 };
   }
   if (dType === 'percent') {
-    const rawPct = Math.round((subtotal * Math.min(100, dVal)) / 100);
-    return { discountAmount: Math.min(subtotal, Math.max(0, rawPct)), waivesDelivery: false };
+    const rawPct = Math.round((eligibleSubtotal * Math.min(100, dVal)) / 100);
+    return { discountAmount: Math.min(eligibleSubtotal, Math.max(0, rawPct)), waivesDelivery: false };
   }
-  return { discountAmount: Math.min(subtotal, dVal), waivesDelivery: false };
+  return { discountAmount: Math.min(eligibleSubtotal, dVal), waivesDelivery: false };
 }
 
 export async function validateCouponEligibility(
   input: CouponValidationInput
 ): Promise<CouponValidationResult> {
+  const isKn = input.locale === 'kn';
   const normalized = (input.code || '').trim().toUpperCase();
   const subtotal = Math.max(0, Number(input.subtotal || 0));
   const deliveryFee = Math.max(0, Number(input.deliveryFee || 0));
+  const baseTotal = subtotal + deliveryFee;
+
+  const fail = (
+    reasonCode: CouponReasonCode,
+    reason: string,
+    extra: Partial<CouponValidationResult> = {}
+  ): CouponValidationResult => ({
+    valid: false,
+    reasonCode,
+    reason,
+    discountAmount: 0,
+    waivesDelivery: false,
+    finalPayable: baseTotal,
+    ...extra,
+  });
 
   if (!normalized) {
-    return {
-      valid: false,
-      reason: 'Enter a coupon code.',
-      discountAmount: 0,
-      waivesDelivery: false,
-      finalPayable: subtotal + deliveryFee,
-    };
+    return fail(
+      'EMPTY_CODE',
+      isKn ? 'ದಯವಿಟ್ಟು ಕೂಪನ್ ಕೋಡ್ ನಮೂದಿಸಿ.' : 'Please enter a coupon code.'
+    );
   }
 
   const offer = await findOfferByCouponCode(normalized);
   if (!offer || !offer.coupon?.code) {
-    return {
-      valid: false,
-      reason: 'Invalid coupon code.',
-      discountAmount: 0,
-      waivesDelivery: false,
-      finalPayable: subtotal + deliveryFee,
-    };
+    return fail(
+      'INVALID_CODE',
+      isKn
+        ? 'ಈ ಕೂಪನ್ ಕಂಡುಬಂದಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೋಡ್ ಪರಿಶೀಲಿಸಿ.'
+        : "We couldn't find this coupon. Please check the code."
+    );
   }
 
   if (offer.status !== 'live') {
-    return {
-      valid: false,
-      reason: 'This promotional offer is not currently active.',
-      discountAmount: 0,
-      waivesDelivery: false,
-      finalPayable: subtotal + deliveryFee,
-    };
+    return fail(
+      'INACTIVE',
+      isKn
+        ? 'ಈ ಪ್ರೋಮೋ ಆಫರ್ ಪ್ರಸ್ತುತ ಸಕ್ರಿಯವಾಗಿಲ್ಲ.'
+        : 'This promotional offer is not currently active.'
+    );
   }
 
   const nowMs = Date.now();
   const startMs = offer.schedule?.startAt ? Date.parse(offer.schedule.startAt) : NaN;
   const endMs = offer.schedule?.endAt ? Date.parse(offer.schedule.endAt) : NaN;
-  if ((!Number.isNaN(startMs) && nowMs < startMs) || (!Number.isNaN(endMs) && nowMs > endMs)) {
-    return {
-      valid: false,
-      reason: 'This coupon has expired or is not yet active.',
-      discountAmount: 0,
-      waivesDelivery: false,
-      finalPayable: subtotal + deliveryFee,
-    };
+
+  if (!Number.isNaN(endMs) && nowMs > endMs) {
+    return fail(
+      'EXPIRED',
+      isKn
+        ? 'ಈ ಕೂಪನ್ ಅವಧಿ ಮುಗಿದಿದೆ. ಲಭ್ಯವಿರುವ ಇತರ ಆಫರ್‌ಗಳನ್ನು ನೋಡಿ.'
+        : 'This coupon has expired. Explore other available offers.'
+    );
+  }
+  if (!Number.isNaN(startMs) && nowMs < startMs) {
+    return fail(
+      'NOT_YET_ACTIVE',
+      isKn
+        ? 'ಈ ಕೂಪನ್ ಇನ್ನೂ ಪ್ರಾರಂಭವಾಗಿಲ್ಲ.'
+        : 'This coupon offer has not started yet.'
+    );
   }
 
-  const allowedPincodes = offer.targeting?.pincodes || [];
-  if (input.pincode && allowedPincodes.length > 0 && !allowedPincodes.includes(input.pincode)) {
-    return {
-      valid: false,
-      reason: `Coupon valid only for pincodes: ${allowedPincodes.join(', ')}.`,
-      discountAmount: 0,
-      waivesDelivery: false,
-      finalPayable: subtotal + deliveryFee,
-    };
+  const cleanPincode = (input.pincode || '').trim();
+  const allowedPincodes = (offer.targeting?.pincodes || []).map((p) => p.trim()).filter(Boolean);
+  if (cleanPincode && allowedPincodes.length > 0 && !allowedPincodes.includes(cleanPincode)) {
+    return fail(
+      'PINCODE_MISMATCH',
+      isKn
+        ? `ಈ ಕೂಪನ್ ${allowedPincodes.join(', ')} ಪಿನ್‌ಕೋಡ್‌ಗಳಿಗೆ ಮಾತ್ರ ಮಾನ್ಯವಾಗಿದೆ.`
+        : `This coupon is valid only for pincodes: ${allowedPincodes.join(', ')}.`
+    );
+  }
+
+  // Category / product restriction check when targeting.storeCategoryIds is specified
+  const allowedCategories = (offer.targeting?.storeCategoryIds || []).map((c) => c.trim()).filter(Boolean);
+  let eligibleSubtotal = subtotal;
+  if (allowedCategories.length > 0 && Array.isArray(input.items) && input.items.length > 0) {
+    const allowedSet = new Set(allowedCategories);
+    const eligibleItems = input.items.filter(
+      (item) => item.categoryId && allowedSet.has(item.categoryId)
+    );
+    if (eligibleItems.length === 0) {
+      return fail(
+        'ITEM_NOT_ELIGIBLE',
+        isKn
+          ? 'ಈ ಆಫರ್ ನಿಮ್ಮ ಬುಟ್ಟಿಯಲ್ಲಿರುವ ಸಾಮಾನುಗಳಿಗೆ ಅನ್ವಯಿಸುವುದಿಲ್ಲ.'
+          : "This offer doesn't apply to some items in your cart."
+      );
+    }
+    eligibleSubtotal = eligibleItems.reduce((sum, i) => sum + Math.max(0, Number(i.lineTotal || 0)), 0);
   }
 
   const minOrder = Number(offer.coupon?.minOrderValue || 0);
-  if (minOrder > 0 && subtotal < minOrder) {
-    return {
-      valid: false,
-      reason: `Minimum order value of ₹${minOrder} required for ${normalized}.`,
-      discountAmount: 0,
-      waivesDelivery: false,
-      finalPayable: subtotal + deliveryFee,
-    };
+  if (minOrder > 0 && eligibleSubtotal < minOrder) {
+    const shortfall = Math.ceil(minOrder - eligibleSubtotal);
+    return fail(
+      'MIN_ORDER_NOT_MET',
+      isKn
+        ? `ಈ ಆಫರ್ ಪಡೆಯಲು ಇನ್ನೂ ₹${shortfall} ಮೌಲ್ಯದ ಸಾಮಾನು ಸೇರಿಸಿ (ಕನಿಷ್ಠ ₹${minOrder}).`
+        : `Add ₹${shortfall} more to unlock this offer (minimum ₹${minOrder}).`,
+      { shortfallInr: shortfall, minOrderValue: minOrder }
+    );
   }
 
   const maxRed = Number(offer.coupon?.maxRedemptions || 0);
   const usedRed = Number(offer.coupon?.redemptionCount || 0);
   if (maxRed > 0 && usedRed >= maxRed) {
-    return {
-      valid: false,
-      reason: 'Coupon redemption limit reached.',
-      discountAmount: 0,
-      waivesDelivery: false,
-      finalPayable: subtotal + deliveryFee,
-    };
+    return fail(
+      'USAGE_LIMIT_REACHED',
+      isKn
+        ? 'ಈ ಕೂಪನ್ ಬಳಕೆಯ ಮಿತಿ ಪೂರ್ಣಗೊಂಡಿದೆ.'
+        : 'This coupon has reached its usage limit.'
+    );
   }
 
   if (offer.coupon?.newUserOnly) {
     if (!input.userId) {
-      return {
-        valid: false,
-        reason: 'Please sign in to verify new-user coupon eligibility.',
-        discountAmount: 0,
-        waivesDelivery: false,
-        finalPayable: subtotal + deliveryFee,
-      };
+      return fail(
+        'SIGN_IN_REQUIRED',
+        isKn
+          ? 'ಮೊದಲ ಆರ್ಡರ್ ಕೂಪನ್ ಪರಿಶೀಲಿಸಲು ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ.'
+          : 'Sign in to verify eligibility for this first-order offer.'
+      );
     }
     const existingOrders = await adminDb
       .collection('orders')
       .where('customerUid', '==', input.userId)
-      .limit(1)
+      .limit(20)
       .get();
-    if (!existingOrders.empty) {
-      return {
-        valid: false,
-        reason: 'This coupon is only valid for first-time customers.',
-        discountAmount: 0,
-        waivesDelivery: false,
-        finalPayable: subtotal + deliveryFee,
-      };
+    const hasQualifyingPriorOrder = existingOrders.docs.some(
+      (doc) => !NON_COUNTING_ORDER_STATUSES.has(String(doc.get('status') || ''))
+    );
+    if (hasQualifyingPriorOrder) {
+      return fail(
+        'FIRST_ORDER_ONLY',
+        isKn
+          ? 'ಈ ಆಫರ್ ನಿಮ್ಮ ಮೊದಲ ಆರ್ಡರ್‌ಗೆ ಮಾತ್ರ ಲಭ್ಯವಿದೆ.'
+          : 'This offer is available on your first order.'
+      );
     }
   }
 
@@ -181,26 +249,39 @@ export async function validateCouponEligibility(
     const usedByUser = redemption.exists ? Number(redemption.get('count') || 0) : 0;
 
     if (usedByUser >= perUserLimit) {
-      return {
-        valid: false,
-        reason: `You have already used ${normalized} the maximum ${perUserLimit} time(s).`,
-        discountAmount: 0,
-        waivesDelivery: false,
-        finalPayable: subtotal + deliveryFee,
-      };
+      return fail(
+        'USER_LIMIT_REACHED',
+        isKn
+          ? `ನೀವು ${normalized} ಕೂಪನ್ ಅನ್ನು ಗರಿಷ್ಠ ${perUserLimit} ಬಾರಿ ಬಳಸಿದ್ದೀರಿ.`
+          : `You have already used ${normalized} the maximum ${perUserLimit} time(s).`
+      );
     }
   }
 
-  const { discountAmount, waivesDelivery } = computeDiscount(offer, subtotal, deliveryFee);
+  if (offer.coupon?.discountType === 'free_delivery' && deliveryFee <= 0) {
+    return fail(
+      'ALREADY_FREE_DELIVERY',
+      isKn
+        ? 'ನಿಮ್ಮ ಆರ್ಡರ್‌ಗೆ ಡೆಲಿವರಿ ಈಗಾಗಲೇ ಉಚಿತವಾಗಿದೆ!'
+        : 'Delivery is already free on this order — try a discount coupon instead!'
+    );
+  }
+
+  const { discountAmount, waivesDelivery } = computeDiscount(offer, eligibleSubtotal, deliveryFee);
   const effectiveDelivery = waivesDelivery ? 0 : deliveryFee;
   const finalPayable = Math.max(0, subtotal + effectiveDelivery - discountAmount);
 
   return {
     valid: true,
+    reasonCode: 'COUPON_APPLIED',
+    reason: isKn
+      ? `ಅದ್ಭುತ! ನಿಮ್ಮ ಕೂಪನ್ ಅನ್ವಯಿಸಲಾಗಿದೆ (₹${discountAmount} ಉಳಿತಾಯ).`
+      : `Great! Your coupon has been applied.`,
     offerId: offer.id,
     campaignName: offer.campaignName,
     code: normalized,
     discountType: offer.coupon?.discountType || 'flat',
+    minOrderValue: minOrder > 0 ? minOrder : undefined,
     discountAmount,
     waivesDelivery,
     finalPayable,

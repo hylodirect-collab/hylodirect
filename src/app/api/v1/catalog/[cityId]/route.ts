@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { unstable_cache } from 'next/cache';
 import { adminDb } from '@/lib/firebase/admin';
 import { computeRealItemBadges, mergeMerchandisingConfig } from '@/lib/merchandising/defaults';
+import {
+  resolveServerCategoryImage,
+  resolveServerProductImage,
+} from '@/lib/media/product-images.server';
 import { CategoryConfig } from '@/types/admin';
 import {
   CatalogSearchItem,
@@ -67,7 +71,14 @@ const getCachedCityCatalog = unstable_cache(
       : 25;
 
     const categories: CategoryConfig[] = categoriesSnap.docs
-      .map((d) => ({ id: d.id, ...d.data() } as CategoryConfig))
+      .map((d) => {
+        const raw = d.data() as Omit<CategoryConfig, 'id'>;
+        return {
+          id: d.id,
+          ...raw,
+          imageUrl: resolveServerCategoryImage(d.id, raw.imageUrl),
+        } as CategoryConfig;
+      })
       .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
 
     const categoryMap = new Map<string, CategoryConfig>();
@@ -217,7 +228,11 @@ const getCachedCityCatalog = unstable_cache(
         variantGroupId: typeof data.variantGroupId === 'string' ? data.variantGroupId : undefined,
         variantLabel:
           data.variantLabel && typeof data.variantLabel === 'object' ? data.variantLabel : undefined,
-        imageUrl: data.imageUrl ?? '',
+        imageUrl: resolveServerProductImage(
+          typeof data.masterItemId === 'string' ? data.masterItemId : d.id,
+          typeof data.imageUrl === 'string' ? data.imageUrl : '',
+          'medium'
+        ),
         searchTokensText: tokens,
         mrp,
         sellingPrice,

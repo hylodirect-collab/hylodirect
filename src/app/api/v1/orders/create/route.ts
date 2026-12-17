@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
+import { validateCouponEligibility } from '@/lib/offers/coupon-engine';
 import { FulfillmentMode, OrderLineItem, OrderRecord } from '@/types/order';
 
 interface CreateOrderBody {
@@ -211,82 +212,37 @@ export async function POST(req: NextRequest) {
       deliveryFeeOwner = 'PLATFORM';
     }
 
-    // Optional server-validated promotional coupon
+    // Authoritative server-validated promotional coupon
     const normalizedCoupon = (body.couponCode || '').trim().toUpperCase();
     let matchedOfferId: string | null = null;
-    let matchedOfferData: FirebaseFirestore.DocumentData | null = null;
     let discountAmount = 0;
 
     if (normalizedCoupon) {
-      const offersSnap = await adminDb.collection('promotional_offers').get();
-      for (const docSnap of offersSnap.docs) {
-        const d = docSnap.data();
-        if ((d.coupon?.code || '').trim().toUpperCase() === normalizedCoupon) {
-          matchedOfferId = docSnap.id;
-          matchedOfferData = d;
-          break;
-        }
-      }
+      const couponCheck = await validateCouponEligibility({
+        code: normalizedCoupon,
+        subtotal: itemsSubtotal,
+        deliveryFee,
+        userId: decoded.uid,
+        pincode: cleanPincode,
+        items: lineItems.map((li) => ({
+          storeItemId: li.storeItemId,
+          categoryId: li.categoryId,
+          lineTotal: li.lineTotal,
+        })),
+      });
 
-      if (!matchedOfferId || !matchedOfferData) {
-        return NextResponse.json({ error: 'Invalid coupon code.' }, { status: 400 });
-      }
-
-      if (matchedOfferData.status !== 'live') {
-        return NextResponse.json({ error: 'Coupon offer is not active.' }, { status: 400 });
-      }
-
-      const nowMs = Date.now();
-      const startMs = matchedOfferData.schedule?.startAt
-        ? Date.parse(matchedOfferData.schedule.startAt)
-        : NaN;
-      const endMs = matchedOfferData.schedule?.endAt
-        ? Date.parse(matchedOfferData.schedule.endAt)
-        : NaN;
-      if ((!Number.isNaN(startMs) && nowMs < startMs) || (!Number.isNaN(endMs) && nowMs > endMs)) {
-        return NextResponse.json({ error: 'Coupon has expired.' }, { status: 400 });
-      }
-
-      const allowedPincodes: string[] = matchedOfferData.targeting?.pincodes || [];
-      if (allowedPincodes.length > 0 && !allowedPincodes.includes(cleanPincode)) {
+      if (!couponCheck.valid || !couponCheck.offerId) {
         return NextResponse.json(
-          { error: `Coupon valid only for pincodes: ${allowedPincodes.join(', ')}.` },
+          { error: couponCheck.reason || 'Coupon is not eligible for this order.' },
           { status: 400 }
         );
       }
 
-      const couponMinOrder = Number(matchedOfferData.coupon?.minOrderValue || 0);
-      if (couponMinOrder > 0 && itemsSubtotal < couponMinOrder) {
-        return NextResponse.json(
-          { error: `Minimum order value of INR ${couponMinOrder} required for ${normalizedCoupon}.` },
-          { status: 400 }
-        );
-      }
-
-      if (matchedOfferData.coupon?.newUserOnly) {
-        const priorOrders = await adminDb
-          .collection('orders')
-          .where('customerUid', '==', decoded.uid)
-          .limit(1)
-          .get();
-        if (!priorOrders.empty) {
-          return NextResponse.json(
-            { error: 'This coupon is only valid for first-time customers.' },
-            { status: 400 }
-          );
-        }
-      }
-
-      const dType = matchedOfferData.coupon?.discountType || 'flat';
-      const dVal = Math.max(0, Number(matchedOfferData.coupon?.discountValue || 0));
-      if (dType === 'free_delivery') {
-        discountAmount = deliveryFee;
+      matchedOfferId = couponCheck.offerId;
+      discountAmount = couponCheck.discountAmount;
+      if (couponCheck.waivesDelivery) {
         deliveryFee = 0;
         deliveryFeeOwner = 'NONE';
-      } else if (dType === 'percent') {
-        discountAmount = Math.min(itemsSubtotal, Math.round((itemsSubtotal * Math.min(100, dVal)) / 100));
-      } else {
-        discountAmount = Math.min(itemsSubtotal, dVal);
       }
     }
 

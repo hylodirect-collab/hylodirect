@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
+import { resolveServerProductImage } from '@/lib/media/product-images.server';
 
 function failure(error: unknown) {
   if (error instanceof ApiAuthenticationError) {
@@ -105,7 +106,11 @@ export async function POST(req: NextRequest) {
       unit: master.unit || master.packSize || '',
       ...(master.variantGroupId ? { variantGroupId: master.variantGroupId } : {}),
       ...(master.variantLabel ? { variantLabel: master.variantLabel } : {}),
-      imageUrl: typeof master.imageUrl === 'string' ? master.imageUrl : '',
+      imageUrl: resolveServerProductImage(
+        masterItemId,
+        typeof master.imageUrl === 'string' ? master.imageUrl : '',
+        'medium'
+      ),
       searchTokens: Array.isArray(master.searchTokens) ? master.searchTokens : [],
       mrp,
       sellingPrice,

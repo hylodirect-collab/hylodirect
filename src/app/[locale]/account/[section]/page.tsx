@@ -4,20 +4,20 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Clock3, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Clock3, ExternalLink, Trash2, X } from 'lucide-react';
+import { doc, getDoc } from 'firebase/firestore';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
-
-export type RecentlyViewedItem = {
-  storeId: string;
-  itemId: string;
-  nameEn: string;
-  nameKn: string;
-  viewedAt: string;
-};
-
-const RECENTLY_VIEWED_KEY = 'hylodirect_recently_viewed_v1';
+import { clientDb } from '@/lib/firebase/client';
+import {
+  clearRecentlyViewed,
+  RECENTLY_VIEWED_EVENT,
+  readRecentlyViewed,
+  removeRecentlyViewed,
+  type RecentlyViewedEntry,
+} from '@/lib/customer/recentlyViewed';
 
 const copy: Record<string, { en: string; kn: string }> = {
   notifications: { en: 'Notifications', kn: 'ಅಧಿಸೂಚನೆಗಳು' },
@@ -30,30 +30,65 @@ const copy: Record<string, { en: string; kn: string }> = {
   'recently-viewed': { en: 'Recently Viewed', kn: 'ಇತ್ತೀಚೆಗೆ ನೋಡಿದ್ದವು' },
 };
 
+interface EnrichedRecentItem extends RecentlyViewedEntry {
+  imageUrl?: string;
+  sellingPrice?: number;
+  unit?: string;
+}
+
 export default function AccountSectionPage() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const params = useParams<{ section: string }>();
   const section = params.section;
-  const { user } = useAuthSession();
-  const [recentItems, setRecentItems] = useState<RecentlyViewedItem[]>([]);
+  const { user, ready: authReady } = useAuthSession();
+  const uid = authReady ? user?.uid : undefined;
+  const [recentItems, setRecentItems] = useState<EnrichedRecentItem[]>([]);
 
   useEffect(() => {
     if (section !== 'recently-viewed') return;
-    queueMicrotask(() => {
-      try {
-        const raw = window.localStorage.getItem(RECENTLY_VIEWED_KEY);
-        if (!raw) {
-          setRecentItems([]);
-          return;
-        }
-        const parsed = JSON.parse(raw) as RecentlyViewedItem[];
-        setRecentItems(Array.isArray(parsed) ? parsed.slice(0, 20) : []);
-      } catch {
-        setRecentItems([]);
-      }
-    });
-  }, [section]);
+    let active = true;
+
+    const loadRecentWithLivePrices = async () => {
+      const entries = readRecentlyViewed(uid);
+      if (!active) return;
+      setRecentItems(entries);
+
+      const enriched = await Promise.all(
+        entries.map(async (entry): Promise<EnrichedRecentItem> => {
+          try {
+            const snap = await getDoc(doc(clientDb, 'store_items', entry.itemId));
+            if (!snap.exists()) return entry;
+            const d = snap.data() as {
+              imageUrl?: string;
+              sellingPrice?: number;
+              unit?: string;
+              name?: { en?: string; kn?: string };
+            };
+            return {
+              ...entry,
+              nameEn: d.name?.en || entry.nameEn,
+              nameKn: d.name?.kn || entry.nameKn,
+              imageUrl: d.imageUrl,
+              sellingPrice: typeof d.sellingPrice === 'number' ? d.sellingPrice : undefined,
+              unit: d.unit,
+            };
+          } catch {
+            return entry;
+          }
+        })
+      );
+      if (active) setRecentItems(enriched);
+    };
+
+    const sync = () => void loadRecentWithLivePrices();
+    queueMicrotask(sync);
+    window.addEventListener(RECENTLY_VIEWED_EVENT, sync);
+    return () => {
+      active = false;
+      window.removeEventListener(RECENTLY_VIEWED_EVENT, sync);
+    };
+  }, [section, uid]);
 
   const title = copy[section]?.[locale] || (isKn ? 'ಖಾತೆ ವಿಭಾಗ' : 'Account Section');
   const unavailable = section !== 'recently-viewed';
@@ -71,8 +106,25 @@ export default function AccountSectionPage() {
       </header>
 
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-        <p className="hd-eyebrow">{isKn ? 'ಖಾತೆ' : 'Account'}</p>
-        <h1 className="mt-1 text-2xl font-extrabold text-slate-950">{title}</h1>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="hd-eyebrow">{isKn ? 'ಖಾತೆ' : 'Account'}</p>
+            <h1 className="mt-1 text-2xl font-extrabold text-slate-950">{title}</h1>
+          </div>
+          {section === 'recently-viewed' && recentItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                clearRecentlyViewed(uid);
+                setRecentItems([]);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {isKn ? 'ಎಲ್ಲಾ ಅಳಿಸಿ' : 'Clear all'}
+            </button>
+          )}
+        </div>
 
         {section === 'recently-viewed' ? (
           recentItems.length === 0 ? (
@@ -85,16 +137,53 @@ export default function AccountSectionPage() {
             </div>
           ) : (
             <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {recentItems.map((item) => (
-                <Link
-                  key={`${item.storeId}:${item.itemId}`}
-                  href={`/${locale}/store/${encodeURIComponent(item.storeId)}/product/${encodeURIComponent(item.itemId)}`}
-                  className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 text-sm font-bold text-slate-800"
-                >
-                  <span>{isKn ? item.nameKn : item.nameEn}</span>
-                  <ExternalLink className="h-4 w-4 text-[#1E3A8A]" />
-                </Link>
-              ))}
+              {recentItems.map((item) => {
+                const label = (isKn ? item.nameKn : item.nameEn) || item.nameEn;
+                return (
+                  <div
+                    key={`${item.storeId}:${item.itemId}`}
+                    className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs"
+                  >
+                    <Link
+                      href={`/${locale}/store/${encodeURIComponent(item.storeId)}/product/${encodeURIComponent(item.itemId)}`}
+                      className="flex min-w-0 flex-1 items-center gap-3"
+                    >
+                      <HyloShimmerImage
+                        src={item.imageUrl}
+                        fallbackSrc="/assets/placeholders/products/default-product.svg"
+                        alt={label}
+                        className="h-14 w-14 shrink-0 rounded-xl bg-slate-50"
+                        imgClassName="object-contain p-1"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-slate-900">{label}</p>
+                        <div className="mt-0.5 flex items-center gap-2 text-xs">
+                          {typeof item.sellingPrice === 'number' && (
+                            <span className="font-extrabold text-[#1E3A8A] tabular-nums">
+                              ₹{item.sellingPrice}
+                            </span>
+                          )}
+                          {item.unit && <span className="text-slate-500">{item.unit}</span>}
+                        </div>
+                      </div>
+                      <ExternalLink className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                    </Link>
+                    <button
+                      type="button"
+                      aria-label={isKn ? `${label} ತೆಗೆಯಿರಿ` : `Remove ${label}`}
+                      onClick={() => {
+                        removeRecentlyViewed(uid, item.storeId, item.itemId);
+                        setRecentItems((prev) =>
+                          prev.filter((x) => !(x.storeId === item.storeId && x.itemId === item.itemId))
+                        );
+                      }}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )
         ) : (

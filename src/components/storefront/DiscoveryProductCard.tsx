@@ -13,8 +13,10 @@ import {
   Tag,
   TrendingUp,
 } from 'lucide-react';
+import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { useCart } from '@/components/customer/CartProvider';
 import { WishlistButton } from '@/components/customer/WishlistButton';
+import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import type { CatalogSearchItem } from '@/types/inventory';
 import type { ProductDiscoveryBadge } from '@/types/merchandising';
 
@@ -129,15 +131,13 @@ export function DiscoveryProductCard({
       {/* Image Stage + Badges + Actions */}
       <div className="relative">
         <Link href={productHref} className="block overflow-hidden bg-slate-50/90">
-          <div className="relative flex aspect-[4/3] w-full items-center justify-center p-3">
-            <img
-              src={item.imageUrl || '/assets/placeholders/products/default-product.svg'}
+          <div className="relative flex aspect-[4/3] w-full items-center justify-center p-2.5">
+            <HyloShimmerImage
+              src={resolveProductImage(item.imageUrl, 'medium')}
+              fallbackSrc={DEFAULT_PRODUCT_PLACEHOLDER}
               alt={displayName}
-              loading="lazy"
-              className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
-              onError={(e) => {
-                e.currentTarget.src = '/assets/placeholders/products/default-product.svg';
-              }}
+              className="h-full w-full rounded-xl"
+              imgClassName="object-contain transition-transform duration-300 group-hover:scale-105"
             />
           </div>
         </Link>

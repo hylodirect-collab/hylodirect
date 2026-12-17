@@ -1,0 +1,2435 @@
+{
+  "generatedAt": "2026-12-17T09:12:53.192Z",
+  "stats": {
+    "canonicalFamilies": 244,
+    "totalMappedSkus": 346,
+    "sourcedExternalVerified": 80,
+    "generatedStudioWebp": 164,
+    "brokenExternalReplaced": 26,
+    "totalBytes": 8735298
+  },
+  "items": {
+    "all-out-ultra-liquid-twin-pack-2-x-45-ml": {
+      "slug": "all-out-ultra-liquid",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/all-out-ultra-liquid.webp",
+      "medium": "/assets/products/medium/all-out-ultra-liquid.webp",
+      "detail": "/assets/products/detail/all-out-ultra-liquid.webp"
+    },
+    "aashirvaad-shudh-chakki-atta-1-kg": {
+      "slug": "aashirvaad-shudh-chakki-atta",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/aashirvaad-shudh-chakki-atta.webp",
+      "medium": "/assets/products/medium/aashirvaad-shudh-chakki-atta.webp",
+      "detail": "/assets/products/detail/aashirvaad-shudh-chakki-atta.webp"
+    },
+    "aashirvaad-shudh-chakki-atta-10-kg": {
+      "slug": "aashirvaad-shudh-chakki-atta",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/aashirvaad-shudh-chakki-atta.webp",
+      "medium": "/assets/products/medium/aashirvaad-shudh-chakki-atta.webp",
+      "detail": "/assets/products/detail/aashirvaad-shudh-chakki-atta.webp"
+    },
+    "aashirvaad-shudh-chakki-atta-2-kg": {
+      "slug": "aashirvaad-shudh-chakki-atta",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/aashirvaad-shudh-chakki-atta.webp",
+      "medium": "/assets/products/medium/aashirvaad-shudh-chakki-atta.webp",
+      "detail": "/assets/products/detail/aashirvaad-shudh-chakki-atta.webp"
+    },
+    "aashirvaad-shudh-chakki-atta-5-kg": {
+      "slug": "aashirvaad-shudh-chakki-atta",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/aashirvaad-shudh-chakki-atta.webp",
+      "medium": "/assets/products/medium/aashirvaad-shudh-chakki-atta.webp",
+      "detail": "/assets/products/detail/aashirvaad-shudh-chakki-atta.webp"
+    },
+    "all-out-ultra-liquid-mosquito-refill-45-ml-single": {
+      "slug": "all-out-ultra-liquid-mosquito-refill",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/all-out-ultra-liquid-mosquito-refill.webp",
+      "medium": "/assets/products/medium/all-out-ultra-liquid-mosquito-refill.webp",
+      "detail": "/assets/products/detail/all-out-ultra-liquid-mosquito-refill.webp"
+    },
+    "bambino-roasted-vermicelli-semige-450-g": {
+      "slug": "bambino-roasted-vermicelli-semige",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/bambino-roasted-vermicelli-semige.webp",
+      "medium": "/assets/products/medium/bambino-roasted-vermicelli-semige.webp",
+      "detail": "/assets/products/detail/bambino-roasted-vermicelli-semige.webp"
+    },
+    "amul-pasteurised-butter-100-g": {
+      "slug": "amul-pasteurised-butter",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/amul-pasteurised-butter.webp",
+      "medium": "/assets/products/medium/amul-pasteurised-butter.webp",
+      "detail": "/assets/products/detail/amul-pasteurised-butter.webp"
+    },
+    "amul-pasteurised-butter-500-g": {
+      "slug": "amul-pasteurised-butter",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/amul-pasteurised-butter.webp",
+      "medium": "/assets/products/medium/amul-pasteurised-butter.webp",
+      "detail": "/assets/products/detail/amul-pasteurised-butter.webp"
+    },
+    "bajaj-almond-drops-hair-oil-100-ml": {
+      "slug": "bajaj-almond-drops-hair-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/bajaj-almond-drops-hair-oil.webp",
+      "medium": "/assets/products/medium/bajaj-almond-drops-hair-oil.webp",
+      "detail": "/assets/products/detail/bajaj-almond-drops-hair-oil.webp"
+    },
+    "bajaj-almond-drops-hair-oil-200-ml": {
+      "slug": "bajaj-almond-drops-hair-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/bajaj-almond-drops-hair-oil.webp",
+      "medium": "/assets/products/medium/bajaj-almond-drops-hair-oil.webp",
+      "detail": "/assets/products/detail/bajaj-almond-drops-hair-oil.webp"
+    },
+    "bombay-rava-sooji-1-kg": {
+      "slug": "bombay-rava-sooji",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/bombay-rava-sooji.webp",
+      "medium": "/assets/products/medium/bombay-rava-sooji.webp",
+      "detail": "/assets/products/detail/bombay-rava-sooji.webp"
+    },
+    "bombay-rava-sooji-500-g": {
+      "slug": "bombay-rava-sooji",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/bombay-rava-sooji.webp",
+      "medium": "/assets/products/medium/bombay-rava-sooji.webp",
+      "detail": "/assets/products/detail/bombay-rava-sooji.webp"
+    },
+    "besan-gram-flour-1-kg": {
+      "slug": "besan-gram-flour",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/besan-gram-flour.webp",
+      "medium": "/assets/products/medium/besan-gram-flour.webp",
+      "detail": "/assets/products/detail/besan-gram-flour.webp"
+    },
+    "besan-gram-flour-500-g": {
+      "slug": "besan-gram-flour",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/besan-gram-flour.webp",
+      "medium": "/assets/products/medium/besan-gram-flour.webp",
+      "detail": "/assets/products/detail/besan-gram-flour.webp"
+    },
+    "britannia-bourbon-cream-biscuits-120-g": {
+      "slug": "britannia-bourbon-cream-biscuits",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/britannia-bourbon-cream-biscuits.webp",
+      "medium": "/assets/products/medium/britannia-bourbon-cream-biscuits.webp",
+      "detail": "/assets/products/detail/britannia-bourbon-cream-biscuits.webp"
+    },
+    "britannia-bake-rusk-182-g": {
+      "slug": "britannia-bake-rusk",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/britannia-bake-rusk.webp",
+      "medium": "/assets/products/medium/britannia-bake-rusk.webp",
+      "detail": "/assets/products/detail/britannia-bake-rusk.webp"
+    },
+    "britannia-bake-rusk-364-g": {
+      "slug": "britannia-bake-rusk",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/britannia-bake-rusk.webp",
+      "medium": "/assets/products/medium/britannia-bake-rusk.webp",
+      "detail": "/assets/products/detail/britannia-bake-rusk.webp"
+    },
+    "britannia-good-day-cashew-100-g": {
+      "slug": "britannia-good-day-cashew",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/britannia-good-day-cashew.webp",
+      "medium": "/assets/products/medium/britannia-good-day-cashew.webp",
+      "detail": "/assets/products/detail/britannia-good-day-cashew.webp"
+    },
+    "britannia-good-day-cashew-200-g": {
+      "slug": "britannia-good-day-cashew",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/britannia-good-day-cashew.webp",
+      "medium": "/assets/products/medium/britannia-good-day-cashew.webp",
+      "detail": "/assets/products/detail/britannia-good-day-cashew.webp"
+    },
+    "britannia-good-day-cashew-600-g": {
+      "slug": "britannia-good-day-cashew",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/britannia-good-day-cashew.webp",
+      "medium": "/assets/products/medium/britannia-good-day-cashew.webp",
+      "detail": "/assets/products/detail/britannia-good-day-cashew.webp"
+    },
+    "britannia-marie-gold-250-g": {
+      "slug": "britannia-marie-gold",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/britannia-marie-gold.webp",
+      "medium": "/assets/products/medium/britannia-marie-gold.webp",
+      "detail": "/assets/products/detail/britannia-marie-gold.webp"
+    },
+    "britannia-milk-bikis-biscuits-120-g": {
+      "slug": "britannia-milk-bikis-biscuits",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/britannia-milk-bikis-biscuits.webp",
+      "medium": "/assets/products/medium/britannia-milk-bikis-biscuits.webp",
+      "detail": "/assets/products/detail/britannia-milk-bikis-biscuits.webp"
+    },
+    "brooke-bond-red-label-tea-100-g": {
+      "slug": "brooke-bond-red-label-tea",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/brooke-bond-red-label-tea.webp",
+      "medium": "/assets/products/medium/brooke-bond-red-label-tea.webp",
+      "detail": "/assets/products/detail/brooke-bond-red-label-tea.webp"
+    },
+    "brooke-bond-red-label-tea-250-g": {
+      "slug": "brooke-bond-red-label-tea",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/brooke-bond-red-label-tea.webp",
+      "medium": "/assets/products/medium/brooke-bond-red-label-tea.webp",
+      "detail": "/assets/products/detail/brooke-bond-red-label-tea.webp"
+    },
+    "brooke-bond-red-label-tea-500-g": {
+      "slug": "brooke-bond-red-label-tea",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/brooke-bond-red-label-tea.webp",
+      "medium": "/assets/products/medium/brooke-bond-red-label-tea.webp",
+      "detail": "/assets/products/detail/brooke-bond-red-label-tea.webp"
+    },
+    "bru-instant-coffee-100-g": {
+      "slug": "bru-instant-coffee",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/bru-instant-coffee.webp",
+      "medium": "/assets/products/medium/bru-instant-coffee.webp",
+      "detail": "/assets/products/detail/bru-instant-coffee.webp"
+    },
+    "bru-instant-coffee-200-g": {
+      "slug": "bru-instant-coffee",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/bru-instant-coffee.webp",
+      "medium": "/assets/products/medium/bru-instant-coffee.webp",
+      "detail": "/assets/products/detail/bru-instant-coffee.webp"
+    },
+    "bru-instant-coffee-50-g": {
+      "slug": "bru-instant-coffee",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/bru-instant-coffee.webp",
+      "medium": "/assets/products/medium/bru-instant-coffee.webp",
+      "detail": "/assets/products/detail/bru-instant-coffee.webp"
+    },
+    "byadagi-whole-red-chilli-250-g": {
+      "slug": "byadagi-whole-red-chilli",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/byadagi-whole-red-chilli.webp",
+      "medium": "/assets/products/medium/byadagi-whole-red-chilli.webp",
+      "detail": "/assets/products/detail/byadagi-whole-red-chilli.webp"
+    },
+    "chana-dal-1-kg": {
+      "slug": "chana-dal",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/chana-dal.webp",
+      "medium": "/assets/products/medium/chana-dal.webp",
+      "detail": "/assets/products/detail/chana-dal.webp"
+    },
+    "chana-dal-500-g": {
+      "slug": "chana-dal",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/chana-dal.webp",
+      "medium": "/assets/products/medium/chana-dal.webp",
+      "detail": "/assets/products/detail/chana-dal.webp"
+    },
+    "chiroti-rava-500-g": {
+      "slug": "chiroti-rava",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/chiroti-rava.webp",
+      "medium": "/assets/products/medium/chiroti-rava.webp",
+      "detail": "/assets/products/detail/chiroti-rava.webp"
+    },
+    "clinic-plus-strong-long-shampoo-175-ml": {
+      "slug": "clinic-plus-strong-long-shampoo",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/clinic-plus-strong-long-shampoo.webp",
+      "medium": "/assets/products/medium/clinic-plus-strong-long-shampoo.webp",
+      "detail": "/assets/products/detail/clinic-plus-strong-long-shampoo.webp"
+    },
+    "clinic-plus-strong-long-shampoo-340-ml": {
+      "slug": "clinic-plus-strong-long-shampoo",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/clinic-plus-strong-long-shampoo.webp",
+      "medium": "/assets/products/medium/clinic-plus-strong-long-shampoo.webp",
+      "detail": "/assets/products/detail/clinic-plus-strong-long-shampoo.webp"
+    },
+    "cold-pressed-groundnut-oil-1-l": {
+      "slug": "cold-pressed-groundnut-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/cold-pressed-groundnut-oil.webp",
+      "medium": "/assets/products/medium/cold-pressed-groundnut-oil.webp",
+      "detail": "/assets/products/detail/cold-pressed-groundnut-oil.webp"
+    },
+    "colgate-strong-teeth-toothpaste-100-g": {
+      "slug": "colgate-strong-teeth-toothpaste",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/colgate-strong-teeth-toothpaste.webp",
+      "medium": "/assets/products/medium/colgate-strong-teeth-toothpaste.webp",
+      "detail": "/assets/products/detail/colgate-strong-teeth-toothpaste.webp"
+    },
+    "colgate-strong-teeth-toothpaste-200-g": {
+      "slug": "colgate-strong-teeth-toothpaste",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/colgate-strong-teeth-toothpaste.webp",
+      "medium": "/assets/products/medium/colgate-strong-teeth-toothpaste.webp",
+      "detail": "/assets/products/detail/colgate-strong-teeth-toothpaste.webp"
+    },
+    "colgate-strong-teeth-toothpaste-500-g-saver": {
+      "slug": "colgate-strong-teeth-toothpaste",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/colgate-strong-teeth-toothpaste.webp",
+      "medium": "/assets/products/medium/colgate-strong-teeth-toothpaste.webp",
+      "detail": "/assets/products/detail/colgate-strong-teeth-toothpaste.webp"
+    },
+    "crystal-rock-salt-kallu-uppu-1-kg": {
+      "slug": "crystal-rock-salt-kallu-uppu",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/crystal-rock-salt-kallu-uppu.webp",
+      "medium": "/assets/products/medium/crystal-rock-salt-kallu-uppu.webp",
+      "detail": "/assets/products/detail/crystal-rock-salt-kallu-uppu.webp"
+    },
+    "coriander-seeds-dhaniya-250-g": {
+      "slug": "coriander-seeds-dhaniya",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/coriander-seeds-dhaniya.webp",
+      "medium": "/assets/products/medium/coriander-seeds-dhaniya.webp",
+      "detail": "/assets/products/detail/coriander-seeds-dhaniya.webp"
+    },
+    "cothas-filter-coffee-powder-200-g": {
+      "slug": "cothas-filter-coffee-powder",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/cothas-filter-coffee-powder.webp",
+      "medium": "/assets/products/medium/cothas-filter-coffee-powder.webp",
+      "detail": "/assets/products/detail/cothas-filter-coffee-powder.webp"
+    },
+    "cumin-seeds-jeerige-100-g": {
+      "slug": "cumin-seeds-jeerige",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/cumin-seeds-jeerige.webp",
+      "medium": "/assets/products/medium/cumin-seeds-jeerige.webp",
+      "detail": "/assets/products/detail/cumin-seeds-jeerige.webp"
+    },
+    "cumin-seeds-jeerige-200-g": {
+      "slug": "cumin-seeds-jeerige",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/cumin-seeds-jeerige.webp",
+      "medium": "/assets/products/medium/cumin-seeds-jeerige.webp",
+      "detail": "/assets/products/detail/cumin-seeds-jeerige.webp"
+    },
+    "cumin-seeds-jeerige-250-g": {
+      "slug": "cumin-seeds-jeerige",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/cumin-seeds-jeerige.webp",
+      "medium": "/assets/products/medium/cumin-seeds-jeerige.webp",
+      "detail": "/assets/products/detail/cumin-seeds-jeerige.webp"
+    },
+    "cycle-pure-agarbatti-1-pack": {
+      "slug": "cycle-pure-agarbatti",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/cycle-pure-agarbatti.webp",
+      "medium": "/assets/products/medium/cycle-pure-agarbatti.webp",
+      "detail": "/assets/products/detail/cycle-pure-agarbatti.webp"
+    },
+    "cycle-three-in-one-agarbatti-100-sticks": {
+      "slug": "cycle-three-in-one-agarbatti",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/cycle-three-in-one-agarbatti.webp",
+      "medium": "/assets/products/medium/cycle-three-in-one-agarbatti.webp",
+      "detail": "/assets/products/detail/cycle-three-in-one-agarbatti.webp"
+    },
+    "dove-cream-beauty-bathing-bar-100-g-single": {
+      "slug": "dove-cream-beauty-bathing-bar",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/dove-cream-beauty-bathing-bar.webp",
+      "medium": "/assets/products/medium/dove-cream-beauty-bathing-bar.webp",
+      "detail": "/assets/products/detail/dove-cream-beauty-bathing-bar.webp"
+    },
+    "dove-cream-beauty-bathing-bar-3-pack-3-x-100-g": {
+      "slug": "dove-cream-beauty-bathing-bar",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/dove-cream-beauty-bathing-bar.webp",
+      "medium": "/assets/products/medium/dove-cream-beauty-bathing-bar.webp",
+      "detail": "/assets/products/detail/dove-cream-beauty-bathing-bar.webp"
+    },
+    "dove-intense-repair-shampoo-180-ml": {
+      "slug": "dove-intense-repair-shampoo",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/dove-intense-repair-shampoo.webp",
+      "medium": "/assets/products/medium/dove-intense-repair-shampoo.webp",
+      "detail": "/assets/products/detail/dove-intense-repair-shampoo.webp"
+    },
+    "dove-intense-repair-shampoo-340-ml": {
+      "slug": "dove-intense-repair-shampoo",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/dove-intense-repair-shampoo.webp",
+      "medium": "/assets/products/medium/dove-intense-repair-shampoo.webp",
+      "detail": "/assets/products/detail/dove-intense-repair-shampoo.webp"
+    },
+    "dry-coconut-copra-500-g": {
+      "slug": "dry-coconut-copra",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/dry-coconut-copra.webp",
+      "medium": "/assets/products/medium/dry-coconut-copra.webp",
+      "detail": "/assets/products/detail/dry-coconut-copra.webp"
+    },
+    "eveready-aa-alkaline-batteries-4-pcs": {
+      "slug": "eveready-aa-alkaline-batteries",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/eveready-aa-alkaline-batteries.webp",
+      "medium": "/assets/products/medium/eveready-aa-alkaline-batteries.webp",
+      "detail": "/assets/products/detail/eveready-aa-alkaline-batteries.webp"
+    },
+    "eveready-aaa-alkaline-batteries-4-pcs": {
+      "slug": "eveready-aaa-alkaline-batteries",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/eveready-aaa-alkaline-batteries.webp",
+      "medium": "/assets/products/medium/eveready-aaa-alkaline-batteries.webp",
+      "detail": "/assets/products/detail/eveready-aaa-alkaline-batteries.webp"
+    },
+    "farm-tomato-1-kg": {
+      "slug": "farm-tomato",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/farm-tomato.webp",
+      "medium": "/assets/products/medium/farm-tomato.webp",
+      "detail": "/assets/products/detail/farm-tomato.webp"
+    },
+    "farm-tomato-500-g": {
+      "slug": "farm-tomato",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/farm-tomato.webp",
+      "medium": "/assets/products/medium/farm-tomato.webp",
+      "detail": "/assets/products/detail/farm-tomato.webp"
+    },
+    "farm-fresh-eggs-12-pcs": {
+      "slug": "farm-fresh-eggs",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/farm-fresh-eggs.webp",
+      "medium": "/assets/products/medium/farm-fresh-eggs.webp",
+      "detail": "/assets/products/detail/farm-fresh-eggs.webp"
+    },
+    "farm-fresh-eggs-6-pack-6-pcs": {
+      "slug": "farm-fresh-eggs",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/farm-fresh-eggs.webp",
+      "medium": "/assets/products/medium/farm-fresh-eggs.webp",
+      "detail": "/assets/products/detail/farm-fresh-eggs.webp"
+    },
+    "farm-fresh-eggs-6-pcs": {
+      "slug": "farm-fresh-eggs",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/farm-fresh-eggs.webp",
+      "medium": "/assets/products/medium/farm-fresh-eggs.webp",
+      "detail": "/assets/products/detail/farm-fresh-eggs.webp"
+    },
+    "farm-fresh-eggs-tray-30-pcs": {
+      "slug": "farm-fresh-eggs",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/farm-fresh-eggs.webp",
+      "medium": "/assets/products/medium/farm-fresh-eggs.webp",
+      "detail": "/assets/products/detail/farm-fresh-eggs.webp"
+    },
+    "fortune-sunlite-sunflower-oil-1-l": {
+      "slug": "fortune-sunlite-sunflower-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/fortune-sunlite-sunflower-oil.webp",
+      "medium": "/assets/products/medium/fortune-sunlite-sunflower-oil.webp",
+      "detail": "/assets/products/detail/fortune-sunlite-sunflower-oil.webp"
+    },
+    "fortune-sunlite-sunflower-oil-5-l": {
+      "slug": "fortune-sunlite-sunflower-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/fortune-sunlite-sunflower-oil.webp",
+      "medium": "/assets/products/medium/fortune-sunlite-sunflower-oil.webp",
+      "detail": "/assets/products/detail/fortune-sunlite-sunflower-oil.webp"
+    },
+    "fresh-ginger-shunti-250-g": {
+      "slug": "fresh-ginger-shunti",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/fresh-ginger-shunti.webp",
+      "medium": "/assets/products/medium/fresh-ginger-shunti.webp",
+      "detail": "/assets/products/detail/fresh-ginger-shunti.webp"
+    },
+    "fresh-potato-1-kg": {
+      "slug": "fresh-potato",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/fresh-potato.webp",
+      "medium": "/assets/products/medium/fresh-potato.webp",
+      "detail": "/assets/products/detail/fresh-potato.webp"
+    },
+    "fresh-potato-2-kg": {
+      "slug": "fresh-potato",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/fresh-potato.webp",
+      "medium": "/assets/products/medium/fresh-potato.webp",
+      "detail": "/assets/products/detail/fresh-potato.webp"
+    },
+    "fresh-red-onion-1-kg": {
+      "slug": "fresh-red-onion",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/fresh-red-onion.webp",
+      "medium": "/assets/products/medium/fresh-red-onion.webp",
+      "detail": "/assets/products/detail/fresh-red-onion.webp"
+    },
+    "fresh-red-onion-2-kg": {
+      "slug": "fresh-red-onion",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/fresh-red-onion.webp",
+      "medium": "/assets/products/medium/fresh-red-onion.webp",
+      "detail": "/assets/products/detail/fresh-red-onion.webp"
+    },
+    "fresh-red-onion-5-kg": {
+      "slug": "fresh-red-onion",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/fresh-red-onion.webp",
+      "medium": "/assets/products/medium/fresh-red-onion.webp",
+      "detail": "/assets/products/detail/fresh-red-onion.webp"
+    },
+    "garlic-bellulli-250-g": {
+      "slug": "garlic-bellulli",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/garlic-bellulli.webp",
+      "medium": "/assets/products/medium/garlic-bellulli.webp",
+      "detail": "/assets/products/detail/garlic-bellulli.webp"
+    },
+    "fresh-white-sandwich-bread-400-g": {
+      "slug": "fresh-white-sandwich-bread",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/fresh-white-sandwich-bread.webp",
+      "medium": "/assets/products/medium/fresh-white-sandwich-bread.webp",
+      "detail": "/assets/products/detail/fresh-white-sandwich-bread.webp"
+    },
+    "gold-winner-sunflower-oil-1-l": {
+      "slug": "gold-winner-sunflower-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/gold-winner-sunflower-oil.webp",
+      "medium": "/assets/products/medium/gold-winner-sunflower-oil.webp",
+      "detail": "/assets/products/detail/gold-winner-sunflower-oil.webp"
+    },
+    "gold-winner-sunflower-oil-5-l": {
+      "slug": "gold-winner-sunflower-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/gold-winner-sunflower-oil.webp",
+      "medium": "/assets/products/medium/gold-winner-sunflower-oil.webp",
+      "detail": "/assets/products/detail/gold-winner-sunflower-oil.webp"
+    },
+    "good-knight-flash-machine-refill-kit-1-kit-45-ml": {
+      "slug": "good-knight-flash-machine-refill-kit-1-kit",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/good-knight-flash-machine-refill-kit-1-kit.webp",
+      "medium": "/assets/products/medium/good-knight-flash-machine-refill-kit-1-kit.webp",
+      "detail": "/assets/products/detail/good-knight-flash-machine-refill-kit-1-kit.webp"
+    },
+    "good-knight-gold-flash-liquid-refill-45-ml-single": {
+      "slug": "good-knight-gold-flash-liquid-refill",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/good-knight-gold-flash-liquid-refill.webp",
+      "medium": "/assets/products/medium/good-knight-gold-flash-liquid-refill.webp",
+      "detail": "/assets/products/detail/good-knight-gold-flash-liquid-refill.webp"
+    },
+    "good-knight-gold-flash-liquid-twin-pack-2-x-45-ml": {
+      "slug": "good-knight-gold-flash-liquid",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/good-knight-gold-flash-liquid.webp",
+      "medium": "/assets/products/medium/good-knight-gold-flash-liquid.webp",
+      "detail": "/assets/products/detail/good-knight-gold-flash-liquid.webp"
+    },
+    "good-knight-gold-flash-liquid-value-pack-4-x-45-ml": {
+      "slug": "good-knight-gold-flash-liquid-value-pack",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/good-knight-gold-flash-liquid-value-pack.webp",
+      "medium": "/assets/products/medium/good-knight-gold-flash-liquid-value-pack.webp",
+      "detail": "/assets/products/detail/good-knight-gold-flash-liquid-value-pack.webp"
+    },
+    "haldiram-aloo-bhujia-150-g": {
+      "slug": "haldiram-aloo-bhujia",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/haldiram-aloo-bhujia.webp",
+      "medium": "/assets/products/medium/haldiram-aloo-bhujia.webp",
+      "detail": "/assets/products/detail/haldiram-aloo-bhujia.webp"
+    },
+    "haldiram-aloo-bhujia-400-g": {
+      "slug": "haldiram-aloo-bhujia",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/haldiram-aloo-bhujia.webp",
+      "medium": "/assets/products/medium/haldiram-aloo-bhujia.webp",
+      "detail": "/assets/products/detail/haldiram-aloo-bhujia.webp"
+    },
+    "head-shoulders-anti-dandruff-shampoo-180-ml": {
+      "slug": "head-shoulders-anti-dandruff-shampoo",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/head-shoulders-anti-dandruff-shampoo.webp",
+      "medium": "/assets/products/medium/head-shoulders-anti-dandruff-shampoo.webp",
+      "detail": "/assets/products/detail/head-shoulders-anti-dandruff-shampoo.webp"
+    },
+    "haldiram-khatta-meetha-mixture-180-g": {
+      "slug": "haldiram-khatta-meetha-mixture",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/haldiram-khatta-meetha-mixture.webp",
+      "medium": "/assets/products/medium/haldiram-khatta-meetha-mixture.webp",
+      "detail": "/assets/products/detail/haldiram-khatta-meetha-mixture.webp"
+    },
+    "hit-mosquito-cockroach-spray-200-ml": {
+      "slug": "hit-mosquito-cockroach-spray",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/hit-mosquito-cockroach-spray.webp",
+      "medium": "/assets/products/medium/hit-mosquito-cockroach-spray.webp",
+      "detail": "/assets/products/detail/hit-mosquito-cockroach-spray.webp"
+    },
+    "hit-mosquito-cockroach-spray-400-ml": {
+      "slug": "hit-mosquito-cockroach-spray",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/hit-mosquito-cockroach-spray.webp",
+      "medium": "/assets/products/medium/hit-mosquito-cockroach-spray.webp",
+      "detail": "/assets/products/detail/hit-mosquito-cockroach-spray.webp"
+    },
+    "idli-rice-dosa-akki-1-kg": {
+      "slug": "idli-rice-dosa-akki",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/idli-rice-dosa-akki.webp",
+      "medium": "/assets/products/medium/idli-rice-dosa-akki.webp",
+      "detail": "/assets/products/detail/idli-rice-dosa-akki.webp"
+    },
+    "idli-rice-dosa-akki-5-kg": {
+      "slug": "idli-rice-dosa-akki",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/idli-rice-dosa-akki.webp",
+      "medium": "/assets/products/medium/idli-rice-dosa-akki.webp",
+      "detail": "/assets/products/detail/idli-rice-dosa-akki.webp"
+    },
+    "in-0000101403187": {
+      "slug": "in-0000101403187",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-0000101403187.webp",
+      "medium": "/assets/products/medium/in-0000101403187.webp",
+      "detail": "/assets/products/detail/in-0000101403187.webp"
+    },
+    "in-3948537078321": {
+      "slug": "in-3948537078321",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-3948537078321.webp",
+      "medium": "/assets/products/medium/in-3948537078321.webp",
+      "detail": "/assets/products/detail/in-3948537078321.webp"
+    },
+    "in-0846203004885": {
+      "slug": "in-0846203004885",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-0846203004885.webp",
+      "medium": "/assets/products/medium/in-0846203004885.webp",
+      "detail": "/assets/products/detail/in-0846203004885.webp"
+    },
+    "in-8901030980053": {
+      "slug": "in-8901030980053",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901030980053.webp",
+      "medium": "/assets/products/medium/in-8901030980053.webp",
+      "detail": "/assets/products/detail/in-8901030980053.webp"
+    },
+    "in-0716270001660": {
+      "slug": "in-0716270001660",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-0716270001660.webp",
+      "medium": "/assets/products/medium/in-0716270001660.webp",
+      "detail": "/assets/products/detail/in-0716270001660.webp"
+    },
+    "in-0840222000149": {
+      "slug": "in-0840222000149",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-0840222000149.webp",
+      "medium": "/assets/products/medium/in-0840222000149.webp",
+      "detail": "/assets/products/detail/in-0840222000149.webp"
+    },
+    "in-8901058007220": {
+      "slug": "in-8901058007220",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901058007220.webp",
+      "medium": "/assets/products/medium/in-8901058007220.webp",
+      "detail": "/assets/products/detail/in-8901058007220.webp"
+    },
+    "in-8901512141705": {
+      "slug": "in-8901512141705",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901512141705.webp",
+      "medium": "/assets/products/medium/in-8901512141705.webp",
+      "detail": "/assets/products/detail/in-8901512141705.webp"
+    },
+    "in-8901058007268": {
+      "slug": "in-8901058007268",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901058007268.webp",
+      "medium": "/assets/products/medium/in-8901058007268.webp",
+      "detail": "/assets/products/detail/in-8901058007268.webp"
+    },
+    "in-8901088034593": {
+      "slug": "in-8901088034593",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901088034593.webp",
+      "medium": "/assets/products/medium/in-8901088034593.webp",
+      "detail": "/assets/products/detail/in-8901088034593.webp"
+    },
+    "in-8901512141804": {
+      "slug": "in-8901512141804",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901512141804.webp",
+      "medium": "/assets/products/medium/in-8901512141804.webp",
+      "detail": "/assets/products/detail/in-8901512141804.webp"
+    },
+    "in-8901512144706": {
+      "slug": "in-8901512144706",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901512144706.webp",
+      "medium": "/assets/products/medium/in-8901512144706.webp",
+      "detail": "/assets/products/detail/in-8901512144706.webp"
+    },
+    "in-8901192105110": {
+      "slug": "in-8901192105110",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901192105110.webp",
+      "medium": "/assets/products/medium/in-8901192105110.webp",
+      "detail": "/assets/products/detail/in-8901192105110.webp"
+    },
+    "in-8901512881205": {
+      "slug": "in-8901512881205",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901512881205.webp",
+      "medium": "/assets/products/medium/in-8901512881205.webp",
+      "detail": "/assets/products/detail/in-8901512881205.webp"
+    },
+    "in-8901595972111": {
+      "slug": "in-8901595972111",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901595972111.webp",
+      "medium": "/assets/products/medium/in-8901595972111.webp",
+      "detail": "/assets/products/detail/in-8901595972111.webp"
+    },
+    "in-8901662003618": {
+      "slug": "in-8901662003618",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901662003618.webp",
+      "medium": "/assets/products/medium/in-8901662003618.webp",
+      "detail": "/assets/products/detail/in-8901662003618.webp"
+    },
+    "in-8901662024798": {
+      "slug": "in-8901662024798",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901662024798.webp",
+      "medium": "/assets/products/medium/in-8901662024798.webp",
+      "detail": "/assets/products/detail/in-8901662024798.webp"
+    },
+    "in-8901512144805": {
+      "slug": "in-8901512144805",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901512144805.webp",
+      "medium": "/assets/products/medium/in-8901512144805.webp",
+      "detail": "/assets/products/detail/in-8901512144805.webp"
+    },
+    "in-8901512881106": {
+      "slug": "in-8901512881106",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901512881106.webp",
+      "medium": "/assets/products/medium/in-8901512881106.webp",
+      "detail": "/assets/products/detail/in-8901512881106.webp"
+    },
+    "in-8901662042075": {
+      "slug": "in-8901662042075",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901662042075.webp",
+      "medium": "/assets/products/medium/in-8901662042075.webp",
+      "detail": "/assets/products/detail/in-8901662042075.webp"
+    },
+    "in-8901725014896": {
+      "slug": "in-8901725014896",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901725014896.webp",
+      "medium": "/assets/products/medium/in-8901725014896.webp",
+      "detail": "/assets/products/detail/in-8901725014896.webp"
+    },
+    "in-8901662040125": {
+      "slug": "in-8901662040125",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901662040125.webp",
+      "medium": "/assets/products/medium/in-8901662040125.webp",
+      "detail": "/assets/products/detail/in-8901662040125.webp"
+    },
+    "in-8901725123123": {
+      "slug": "in-8901725123123",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901725123123.webp",
+      "medium": "/assets/products/medium/in-8901725123123.webp",
+      "detail": "/assets/products/detail/in-8901725123123.webp"
+    },
+    "in-8901725112905": {
+      "slug": "in-8901725112905",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901725112905.webp",
+      "medium": "/assets/products/medium/in-8901725112905.webp",
+      "detail": "/assets/products/detail/in-8901725112905.webp"
+    },
+    "in-8901719130243": {
+      "slug": "in-8901719130243",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901719130243.webp",
+      "medium": "/assets/products/medium/in-8901719130243.webp",
+      "detail": "/assets/products/detail/in-8901719130243.webp"
+    },
+    "in-8901786060504": {
+      "slug": "in-8901786060504",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901786060504.webp",
+      "medium": "/assets/products/medium/in-8901786060504.webp",
+      "detail": "/assets/products/detail/in-8901786060504.webp"
+    },
+    "in-8901786070503": {
+      "slug": "in-8901786070503",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901786070503.webp",
+      "medium": "/assets/products/medium/in-8901786070503.webp",
+      "detail": "/assets/products/detail/in-8901786070503.webp"
+    },
+    "in-8901786080502": {
+      "slug": "in-8901786080502",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901786080502.webp",
+      "medium": "/assets/products/medium/in-8901786080502.webp",
+      "detail": "/assets/products/detail/in-8901786080502.webp"
+    },
+    "in-8901786160501": {
+      "slug": "in-8901786160501",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901786160501.webp",
+      "medium": "/assets/products/medium/in-8901786160501.webp",
+      "detail": "/assets/products/detail/in-8901786160501.webp"
+    },
+    "in-8901786380503": {
+      "slug": "in-8901786380503",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901786380503.webp",
+      "medium": "/assets/products/medium/in-8901786380503.webp",
+      "detail": "/assets/products/detail/in-8901786380503.webp"
+    },
+    "in-8901786120505": {
+      "slug": "in-8901786120505",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901786120505.webp",
+      "medium": "/assets/products/medium/in-8901786120505.webp",
+      "detail": "/assets/products/detail/in-8901786120505.webp"
+    },
+    "in-8901786411009": {
+      "slug": "in-8901786411009",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8901786411009.webp",
+      "medium": "/assets/products/medium/in-8901786411009.webp",
+      "detail": "/assets/products/detail/in-8901786411009.webp"
+    },
+    "in-8902901222777": {
+      "slug": "in-8902901222777",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8902901222777.webp",
+      "medium": "/assets/products/medium/in-8902901222777.webp",
+      "detail": "/assets/products/detail/in-8902901222777.webp"
+    },
+    "in-8902901222784": {
+      "slug": "in-8902901222784",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8902901222784.webp",
+      "medium": "/assets/products/medium/in-8902901222784.webp",
+      "detail": "/assets/products/detail/in-8902901222784.webp"
+    },
+    "in-8903023003466": {
+      "slug": "in-8903023003466",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8903023003466.webp",
+      "medium": "/assets/products/medium/in-8903023003466.webp",
+      "detail": "/assets/products/detail/in-8903023003466.webp"
+    },
+    "in-8903023281727": {
+      "slug": "in-8903023281727",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8903023281727.webp",
+      "medium": "/assets/products/medium/in-8903023281727.webp",
+      "detail": "/assets/products/detail/in-8903023281727.webp"
+    },
+    "in-8902901222654": {
+      "slug": "in-8902901222654",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8902901222654.webp",
+      "medium": "/assets/products/medium/in-8902901222654.webp",
+      "detail": "/assets/products/detail/in-8902901222654.webp"
+    },
+    "in-8903363008275": {
+      "slug": "in-8903363008275",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8903363008275.webp",
+      "medium": "/assets/products/medium/in-8903363008275.webp",
+      "detail": "/assets/products/detail/in-8903363008275.webp"
+    },
+    "in-8904004400014": {
+      "slug": "in-8904004400014",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904004400014.webp",
+      "medium": "/assets/products/medium/in-8904004400014.webp",
+      "detail": "/assets/products/detail/in-8904004400014.webp"
+    },
+    "in-8904004400069": {
+      "slug": "in-8904004400069",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904004400069.webp",
+      "medium": "/assets/products/medium/in-8904004400069.webp",
+      "detail": "/assets/products/detail/in-8904004400069.webp"
+    },
+    "in-8904004403718": {
+      "slug": "in-8904004403718",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904004403718.webp",
+      "medium": "/assets/products/medium/in-8904004403718.webp",
+      "detail": "/assets/products/detail/in-8904004403718.webp"
+    },
+    "in-8904004403725": {
+      "slug": "in-8904004403725",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904004403725.webp",
+      "medium": "/assets/products/medium/in-8904004403725.webp",
+      "detail": "/assets/products/detail/in-8904004403725.webp"
+    },
+    "in-8904004404630": {
+      "slug": "in-8904004404630",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904004404630.webp",
+      "medium": "/assets/products/medium/in-8904004404630.webp",
+      "detail": "/assets/products/detail/in-8904004404630.webp"
+    },
+    "in-8904004403732": {
+      "slug": "in-8904004403732",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904004403732.webp",
+      "medium": "/assets/products/medium/in-8904004403732.webp",
+      "detail": "/assets/products/detail/in-8904004403732.webp"
+    },
+    "in-8904063200136": {
+      "slug": "in-8904063200136",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904063200136.webp",
+      "medium": "/assets/products/medium/in-8904063200136.webp",
+      "detail": "/assets/products/detail/in-8904063200136.webp"
+    },
+    "in-8904109465826": {
+      "slug": "in-8904109465826",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904109465826.webp",
+      "medium": "/assets/products/medium/in-8904109465826.webp",
+      "detail": "/assets/products/detail/in-8904109465826.webp"
+    },
+    "in-8904320015398": {
+      "slug": "in-8904320015398",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904320015398.webp",
+      "medium": "/assets/products/medium/in-8904320015398.webp",
+      "detail": "/assets/products/detail/in-8904320015398.webp"
+    },
+    "in-8904063240149": {
+      "slug": "in-8904063240149",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904063240149.webp",
+      "medium": "/assets/products/medium/in-8904063240149.webp",
+      "detail": "/assets/products/detail/in-8904063240149.webp"
+    },
+    "in-8904320015404": {
+      "slug": "in-8904320015404",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904320015404.webp",
+      "medium": "/assets/products/medium/in-8904320015404.webp",
+      "detail": "/assets/products/detail/in-8904320015404.webp"
+    },
+    "in-8904104717050": {
+      "slug": "in-8904104717050",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904104717050.webp",
+      "medium": "/assets/products/medium/in-8904104717050.webp",
+      "detail": "/assets/products/detail/in-8904104717050.webp"
+    },
+    "in-8904320075446": {
+      "slug": "in-8904320075446",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904320075446.webp",
+      "medium": "/assets/products/medium/in-8904320075446.webp",
+      "detail": "/assets/products/detail/in-8904320075446.webp"
+    },
+    "in-8904327600351": {
+      "slug": "in-8904327600351",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904327600351.webp",
+      "medium": "/assets/products/medium/in-8904327600351.webp",
+      "detail": "/assets/products/detail/in-8904327600351.webp"
+    },
+    "in-8904327600405": {
+      "slug": "in-8904327600405",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904327600405.webp",
+      "medium": "/assets/products/medium/in-8904327600405.webp",
+      "detail": "/assets/products/detail/in-8904327600405.webp"
+    },
+    "in-8904327600436": {
+      "slug": "in-8904327600436",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904327600436.webp",
+      "medium": "/assets/products/medium/in-8904327600436.webp",
+      "detail": "/assets/products/detail/in-8904327600436.webp"
+    },
+    "in-8904327600887": {
+      "slug": "in-8904327600887",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904327600887.webp",
+      "medium": "/assets/products/medium/in-8904327600887.webp",
+      "detail": "/assets/products/detail/in-8904327600887.webp"
+    },
+    "in-8904327600924": {
+      "slug": "in-8904327600924",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904327600924.webp",
+      "medium": "/assets/products/medium/in-8904327600924.webp",
+      "detail": "/assets/products/detail/in-8904327600924.webp"
+    },
+    "in-8904327600948": {
+      "slug": "in-8904327600948",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904327600948.webp",
+      "medium": "/assets/products/medium/in-8904327600948.webp",
+      "detail": "/assets/products/detail/in-8904327600948.webp"
+    },
+    "in-8904327601969": {
+      "slug": "in-8904327601969",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904327601969.webp",
+      "medium": "/assets/products/medium/in-8904327601969.webp",
+      "detail": "/assets/products/detail/in-8904327601969.webp"
+    },
+    "in-8904327600955": {
+      "slug": "in-8904327600955",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904327600955.webp",
+      "medium": "/assets/products/medium/in-8904327600955.webp",
+      "detail": "/assets/products/detail/in-8904327600955.webp"
+    },
+    "in-8904335600695": {
+      "slug": "in-8904335600695",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8904335600695.webp",
+      "medium": "/assets/products/medium/in-8904335600695.webp",
+      "detail": "/assets/products/detail/in-8904335600695.webp"
+    },
+    "in-8906002006243": {
+      "slug": "in-8906002006243",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906002006243.webp",
+      "medium": "/assets/products/medium/in-8906002006243.webp",
+      "detail": "/assets/products/detail/in-8906002006243.webp"
+    },
+    "in-8906004561054": {
+      "slug": "in-8906004561054",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906004561054.webp",
+      "medium": "/assets/products/medium/in-8906004561054.webp",
+      "detail": "/assets/products/detail/in-8906004561054.webp"
+    },
+    "in-8906002006236": {
+      "slug": "in-8906002006236",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906002006236.webp",
+      "medium": "/assets/products/medium/in-8906002006236.webp",
+      "detail": "/assets/products/detail/in-8906002006236.webp"
+    },
+    "in-8906002008544": {
+      "slug": "in-8906002008544",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906002008544.webp",
+      "medium": "/assets/products/medium/in-8906002008544.webp",
+      "detail": "/assets/products/detail/in-8906002008544.webp"
+    },
+    "in-8906006330269": {
+      "slug": "in-8906006330269",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906006330269.webp",
+      "medium": "/assets/products/medium/in-8906006330269.webp",
+      "detail": "/assets/products/detail/in-8906006330269.webp"
+    },
+    "in-8906002080038": {
+      "slug": "in-8906002080038",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906002080038.webp",
+      "medium": "/assets/products/medium/in-8906002080038.webp",
+      "detail": "/assets/products/detail/in-8906002080038.webp"
+    },
+    "in-8906007283113": {
+      "slug": "in-8906007283113",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906007283113.webp",
+      "medium": "/assets/products/medium/in-8906007283113.webp",
+      "detail": "/assets/products/detail/in-8906007283113.webp"
+    },
+    "in-8906007285018": {
+      "slug": "in-8906007285018",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906007285018.webp",
+      "medium": "/assets/products/medium/in-8906007285018.webp",
+      "detail": "/assets/products/detail/in-8906007285018.webp"
+    },
+    "in-8906007280037": {
+      "slug": "in-8906007280037",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906007280037.webp",
+      "medium": "/assets/products/medium/in-8906007280037.webp",
+      "detail": "/assets/products/detail/in-8906007280037.webp"
+    },
+    "in-8906010502973": {
+      "slug": "in-8906010502973",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906010502973.webp",
+      "medium": "/assets/products/medium/in-8906010502973.webp",
+      "detail": "/assets/products/detail/in-8906010502973.webp"
+    },
+    "in-8906007283144": {
+      "slug": "in-8906007283144",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906007283144.webp",
+      "medium": "/assets/products/medium/in-8906007283144.webp",
+      "detail": "/assets/products/detail/in-8906007283144.webp"
+    },
+    "in-8906021120470": {
+      "slug": "in-8906021120470",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906021120470.webp",
+      "medium": "/assets/products/medium/in-8906021120470.webp",
+      "detail": "/assets/products/detail/in-8906021120470.webp"
+    },
+    "in-8906010500702": {
+      "slug": "in-8906010500702",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906010500702.webp",
+      "medium": "/assets/products/medium/in-8906010500702.webp",
+      "detail": "/assets/products/detail/in-8906010500702.webp"
+    },
+    "in-8906023901305": {
+      "slug": "in-8906023901305",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906023901305.webp",
+      "medium": "/assets/products/medium/in-8906023901305.webp",
+      "detail": "/assets/products/detail/in-8906023901305.webp"
+    },
+    "in-8906032018919": {
+      "slug": "in-8906032018919",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906032018919.webp",
+      "medium": "/assets/products/medium/in-8906032018919.webp",
+      "detail": "/assets/products/detail/in-8906032018919.webp"
+    },
+    "in-8906032018926": {
+      "slug": "in-8906032018926",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906032018926.webp",
+      "medium": "/assets/products/medium/in-8906032018926.webp",
+      "detail": "/assets/products/detail/in-8906032018926.webp"
+    },
+    "in-8906044920231": {
+      "slug": "in-8906044920231",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906044920231.webp",
+      "medium": "/assets/products/medium/in-8906044920231.webp",
+      "detail": "/assets/products/detail/in-8906044920231.webp"
+    },
+    "in-8906061982717": {
+      "slug": "in-8906061982717",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906061982717.webp",
+      "medium": "/assets/products/medium/in-8906061982717.webp",
+      "detail": "/assets/products/detail/in-8906061982717.webp"
+    },
+    "in-8906033530021": {
+      "slug": "in-8906033530021",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906033530021.webp",
+      "medium": "/assets/products/medium/in-8906033530021.webp",
+      "detail": "/assets/products/detail/in-8906033530021.webp"
+    },
+    "in-8906036070470": {
+      "slug": "in-8906036070470",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906036070470.webp",
+      "medium": "/assets/products/medium/in-8906036070470.webp",
+      "detail": "/assets/products/detail/in-8906036070470.webp"
+    },
+    "in-8906069401388": {
+      "slug": "in-8906069401388",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906069401388.webp",
+      "medium": "/assets/products/medium/in-8906069401388.webp",
+      "detail": "/assets/products/detail/in-8906069401388.webp"
+    },
+    "in-8906108302478": {
+      "slug": "in-8906108302478",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906108302478.webp",
+      "medium": "/assets/products/medium/in-8906108302478.webp",
+      "detail": "/assets/products/detail/in-8906108302478.webp"
+    },
+    "in-8906066202476": {
+      "slug": "in-8906066202476",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906066202476.webp",
+      "medium": "/assets/products/medium/in-8906066202476.webp",
+      "detail": "/assets/products/detail/in-8906066202476.webp"
+    },
+    "in-8906069401210": {
+      "slug": "in-8906069401210",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906069401210.webp",
+      "medium": "/assets/products/medium/in-8906069401210.webp",
+      "detail": "/assets/products/detail/in-8906069401210.webp"
+    },
+    "in-8906127550010": {
+      "slug": "in-8906127550010",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906127550010.webp",
+      "medium": "/assets/products/medium/in-8906127550010.webp",
+      "detail": "/assets/products/detail/in-8906127550010.webp"
+    },
+    "in-8906143890107": {
+      "slug": "in-8906143890107",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906143890107.webp",
+      "medium": "/assets/products/medium/in-8906143890107.webp",
+      "detail": "/assets/products/detail/in-8906143890107.webp"
+    },
+    "in-8906159660701": {
+      "slug": "in-8906159660701",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906159660701.webp",
+      "medium": "/assets/products/medium/in-8906159660701.webp",
+      "detail": "/assets/products/detail/in-8906159660701.webp"
+    },
+    "in-8906159670571": {
+      "slug": "in-8906159670571",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906159670571.webp",
+      "medium": "/assets/products/medium/in-8906159670571.webp",
+      "detail": "/assets/products/detail/in-8906159670571.webp"
+    },
+    "in-8906159670595": {
+      "slug": "in-8906159670595",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8906159670595.webp",
+      "medium": "/assets/products/medium/in-8906159670595.webp",
+      "detail": "/assets/products/detail/in-8906159670595.webp"
+    },
+    "in-8908003623122": {
+      "slug": "in-8908003623122",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908003623122.webp",
+      "medium": "/assets/products/medium/in-8908003623122.webp",
+      "detail": "/assets/products/detail/in-8908003623122.webp"
+    },
+    "in-8908008551017": {
+      "slug": "in-8908008551017",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908008551017.webp",
+      "medium": "/assets/products/medium/in-8908008551017.webp",
+      "detail": "/assets/products/detail/in-8908008551017.webp"
+    },
+    "in-8908001105347": {
+      "slug": "in-8908001105347",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908001105347.webp",
+      "medium": "/assets/products/medium/in-8908001105347.webp",
+      "detail": "/assets/products/detail/in-8908001105347.webp"
+    },
+    "in-8908010404080": {
+      "slug": "in-8908010404080",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908010404080.webp",
+      "medium": "/assets/products/medium/in-8908010404080.webp",
+      "detail": "/assets/products/detail/in-8908010404080.webp"
+    },
+    "in-8908010900056": {
+      "slug": "in-8908010900056",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908010900056.webp",
+      "medium": "/assets/products/medium/in-8908010900056.webp",
+      "detail": "/assets/products/detail/in-8908010900056.webp"
+    },
+    "in-8908010900063": {
+      "slug": "in-8908010900063",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908010900063.webp",
+      "medium": "/assets/products/medium/in-8908010900063.webp",
+      "detail": "/assets/products/detail/in-8908010900063.webp"
+    },
+    "in-8908010900070": {
+      "slug": "in-8908010900070",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908010900070.webp",
+      "medium": "/assets/products/medium/in-8908010900070.webp",
+      "detail": "/assets/products/detail/in-8908010900070.webp"
+    },
+    "in-8908010900162": {
+      "slug": "in-8908010900162",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908010900162.webp",
+      "medium": "/assets/products/medium/in-8908010900162.webp",
+      "detail": "/assets/products/detail/in-8908010900162.webp"
+    },
+    "in-8908010900209": {
+      "slug": "in-8908010900209",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908010900209.webp",
+      "medium": "/assets/products/medium/in-8908010900209.webp",
+      "detail": "/assets/products/detail/in-8908010900209.webp"
+    },
+    "in-8908010900216": {
+      "slug": "in-8908010900216",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908010900216.webp",
+      "medium": "/assets/products/medium/in-8908010900216.webp",
+      "detail": "/assets/products/detail/in-8908010900216.webp"
+    },
+    "in-8908010900247": {
+      "slug": "in-8908010900247",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908010900247.webp",
+      "medium": "/assets/products/medium/in-8908010900247.webp",
+      "detail": "/assets/products/detail/in-8908010900247.webp"
+    },
+    "in-8908010900964": {
+      "slug": "in-8908010900964",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908010900964.webp",
+      "medium": "/assets/products/medium/in-8908010900964.webp",
+      "detail": "/assets/products/detail/in-8908010900964.webp"
+    },
+    "in-8908013371198": {
+      "slug": "in-8908013371198",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908013371198.webp",
+      "medium": "/assets/products/medium/in-8908013371198.webp",
+      "detail": "/assets/products/detail/in-8908013371198.webp"
+    },
+    "in-89080153": {
+      "slug": "in-89080153",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-89080153.webp",
+      "medium": "/assets/products/medium/in-89080153.webp",
+      "detail": "/assets/products/detail/in-89080153.webp"
+    },
+    "in-8908025531023": {
+      "slug": "in-8908025531023",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908025531023.webp",
+      "medium": "/assets/products/medium/in-8908025531023.webp",
+      "detail": "/assets/products/detail/in-8908025531023.webp"
+    },
+    "jowar-flour-jolada-hittu-1-kg": {
+      "slug": "jowar-flour-jolada-hittu",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/jowar-flour-jolada-hittu.webp",
+      "medium": "/assets/products/medium/jowar-flour-jolada-hittu.webp",
+      "detail": "/assets/products/detail/jowar-flour-jolada-hittu.webp"
+    },
+    "jowar-flour-jolada-hittu-5-kg": {
+      "slug": "jowar-flour-jolada-hittu",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/jowar-flour-jolada-hittu.webp",
+      "medium": "/assets/products/medium/jowar-flour-jolada-hittu.webp",
+      "detail": "/assets/products/detail/jowar-flour-jolada-hittu.webp"
+    },
+    "in-8908010900971": {
+      "slug": "in-8908010900971",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/in-8908010900971.webp",
+      "medium": "/assets/products/medium/in-8908010900971.webp",
+      "detail": "/assets/products/detail/in-8908010900971.webp"
+    },
+    "in-89080672": {
+      "slug": "in-89080672",
+      "source": "openfoodfacts_webp",
+      "thumbnail": "/assets/products/thumbnails/in-89080672.webp",
+      "medium": "/assets/products/medium/in-89080672.webp",
+      "detail": "/assets/products/detail/in-89080672.webp"
+    },
+    "kabuli-chana-white-chickpeas-500-g": {
+      "slug": "kabuli-chana-white-chickpeas",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/kabuli-chana-white-chickpeas.webp",
+      "medium": "/assets/products/medium/kabuli-chana-white-chickpeas.webp",
+      "detail": "/assets/products/detail/kabuli-chana-white-chickpeas.webp"
+    },
+    "kala-chana-bengal-gram-1-kg": {
+      "slug": "kala-chana-bengal-gram",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/kala-chana-bengal-gram.webp",
+      "medium": "/assets/products/medium/kala-chana-bengal-gram.webp",
+      "detail": "/assets/products/detail/kala-chana-bengal-gram.webp"
+    },
+    "kissan-fresh-tomato-ketchup-200-g": {
+      "slug": "kissan-fresh-tomato-ketchup",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/kissan-fresh-tomato-ketchup.webp",
+      "medium": "/assets/products/medium/kissan-fresh-tomato-ketchup.webp",
+      "detail": "/assets/products/detail/kissan-fresh-tomato-ketchup.webp"
+    },
+    "kissan-fresh-tomato-ketchup-850-g": {
+      "slug": "kissan-fresh-tomato-ketchup",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/kissan-fresh-tomato-ketchup.webp",
+      "medium": "/assets/products/medium/kissan-fresh-tomato-ketchup.webp",
+      "detail": "/assets/products/detail/kissan-fresh-tomato-ketchup.webp"
+    },
+    "kurkure-masala-munch-75-g": {
+      "slug": "kurkure-masala-munch",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/kurkure-masala-munch.webp",
+      "medium": "/assets/products/medium/kurkure-masala-munch.webp",
+      "detail": "/assets/products/detail/kurkure-masala-munch.webp"
+    },
+    "lay-s-india-s-magic-masala-chips-50-g": {
+      "slug": "lay-s-india-s-magic-masala-chips",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/lay-s-india-s-magic-masala-chips.webp",
+      "medium": "/assets/products/medium/lay-s-india-s-magic-masala-chips.webp",
+      "detail": "/assets/products/detail/lay-s-india-s-magic-masala-chips.webp"
+    },
+    "lg-asafoetida-hing-powder-50-g": {
+      "slug": "lg-asafoetida-hing-powder",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/lg-asafoetida-hing-powder.webp",
+      "medium": "/assets/products/medium/lg-asafoetida-hing-powder.webp",
+      "detail": "/assets/products/detail/lg-asafoetida-hing-powder.webp"
+    },
+    "lifebuoy-total-10-soap-125-g-single": {
+      "slug": "lifebuoy-total-10-soap",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/lifebuoy-total-10-soap.webp",
+      "medium": "/assets/products/medium/lifebuoy-total-10-soap.webp",
+      "detail": "/assets/products/detail/lifebuoy-total-10-soap.webp"
+    },
+    "lifebuoy-total-10-soap-4-pack-4-pcs": {
+      "slug": "lifebuoy-total-10-soap",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/lifebuoy-total-10-soap.webp",
+      "medium": "/assets/products/medium/lifebuoy-total-10-soap.webp",
+      "detail": "/assets/products/detail/lifebuoy-total-10-soap.webp"
+    },
+    "lifebuoy-total-10-soap-4-x-125-g-pack-of-4": {
+      "slug": "lifebuoy-total-10-soap",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/lifebuoy-total-10-soap.webp",
+      "medium": "/assets/products/medium/lifebuoy-total-10-soap.webp",
+      "detail": "/assets/products/detail/lifebuoy-total-10-soap.webp"
+    },
+    "lizol-disinfectant-floor-cleaner-1-l": {
+      "slug": "lizol-disinfectant-floor-cleaner",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/lizol-disinfectant-floor-cleaner.webp",
+      "medium": "/assets/products/medium/lizol-disinfectant-floor-cleaner.webp",
+      "detail": "/assets/products/detail/lizol-disinfectant-floor-cleaner.webp"
+    },
+    "lizol-disinfectant-floor-cleaner-2-l": {
+      "slug": "lizol-disinfectant-floor-cleaner",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/lizol-disinfectant-floor-cleaner.webp",
+      "medium": "/assets/products/medium/lizol-disinfectant-floor-cleaner.webp",
+      "detail": "/assets/products/detail/lizol-disinfectant-floor-cleaner.webp"
+    },
+    "lizol-disinfectant-floor-cleaner-500-ml": {
+      "slug": "lizol-disinfectant-floor-cleaner",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/lizol-disinfectant-floor-cleaner.webp",
+      "medium": "/assets/products/medium/lizol-disinfectant-floor-cleaner.webp",
+      "detail": "/assets/products/detail/lizol-disinfectant-floor-cleaner.webp"
+    },
+    "maggi-2-minute-masala-noodles-280-g": {
+      "slug": "maggi-2-minute-masala-noodles",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/maggi-2-minute-masala-noodles.webp",
+      "medium": "/assets/products/medium/maggi-2-minute-masala-noodles.webp",
+      "detail": "/assets/products/detail/maggi-2-minute-masala-noodles.webp"
+    },
+    "maggi-2-minute-masala-noodles-280-g-4-pack": {
+      "slug": "maggi-2-minute-masala-noodles",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/maggi-2-minute-masala-noodles.webp",
+      "medium": "/assets/products/medium/maggi-2-minute-masala-noodles.webp",
+      "detail": "/assets/products/detail/maggi-2-minute-masala-noodles.webp"
+    },
+    "maggi-2-minute-masala-noodles-560-g-8-pack": {
+      "slug": "maggi-2-minute-masala-noodles",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/maggi-2-minute-masala-noodles.webp",
+      "medium": "/assets/products/medium/maggi-2-minute-masala-noodles.webp",
+      "detail": "/assets/products/detail/maggi-2-minute-masala-noodles.webp"
+    },
+    "maggi-2-minute-masala-noodles-70-g-1-pack": {
+      "slug": "maggi-2-minute-masala-noodles",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/maggi-2-minute-masala-noodles.webp",
+      "medium": "/assets/products/medium/maggi-2-minute-masala-noodles.webp",
+      "detail": "/assets/products/detail/maggi-2-minute-masala-noodles.webp"
+    },
+    "maida-refined-wheat-flour-1-kg": {
+      "slug": "maida-refined-wheat-flour",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/maida-refined-wheat-flour.webp",
+      "medium": "/assets/products/medium/maida-refined-wheat-flour.webp",
+      "detail": "/assets/products/detail/maida-refined-wheat-flour.webp"
+    },
+    "mangaldeep-sandal-agarbatti-108-sticks": {
+      "slug": "mangaldeep-sandal-agarbatti",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mangaldeep-sandal-agarbatti.webp",
+      "medium": "/assets/products/medium/mangaldeep-sandal-agarbatti.webp",
+      "detail": "/assets/products/detail/mangaldeep-sandal-agarbatti.webp"
+    },
+    "mango-pickle-mavinakayi-uppinakayi-400-g": {
+      "slug": "mango-pickle-mavinakayi-uppinakayi",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mango-pickle-mavinakayi-uppinakayi.webp",
+      "medium": "/assets/products/medium/mango-pickle-mavinakayi-uppinakayi.webp",
+      "detail": "/assets/products/detail/mango-pickle-mavinakayi-uppinakayi.webp"
+    },
+    "masoor-dal-red-lentil-1-kg": {
+      "slug": "masoor-dal-red-lentil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/masoor-dal-red-lentil.webp",
+      "medium": "/assets/products/medium/masoor-dal-red-lentil.webp",
+      "detail": "/assets/products/detail/masoor-dal-red-lentil.webp"
+    },
+    "medium-poha-avalakki-1-kg": {
+      "slug": "medium-poha-avalakki",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/medium-poha-avalakki.webp",
+      "medium": "/assets/products/medium/medium-poha-avalakki.webp",
+      "detail": "/assets/products/detail/medium-poha-avalakki.webp"
+    },
+    "medium-poha-avalakki-500-g": {
+      "slug": "medium-poha-avalakki",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/medium-poha-avalakki.webp",
+      "medium": "/assets/products/medium/medium-poha-avalakki.webp",
+      "detail": "/assets/products/detail/medium-poha-avalakki.webp"
+    },
+    "mixed-pickle-uppinakayi-400-g": {
+      "slug": "mixed-pickle-uppinakayi",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mixed-pickle-uppinakayi.webp",
+      "medium": "/assets/products/medium/mixed-pickle-uppinakayi.webp",
+      "detail": "/assets/products/detail/mixed-pickle-uppinakayi.webp"
+    },
+    "moong-dal-yellow-1-kg": {
+      "slug": "moong-dal-yellow",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/moong-dal-yellow.webp",
+      "medium": "/assets/products/medium/moong-dal-yellow.webp",
+      "detail": "/assets/products/detail/moong-dal-yellow.webp"
+    },
+    "moong-dal-yellow-500-g": {
+      "slug": "moong-dal-yellow",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/moong-dal-yellow.webp",
+      "medium": "/assets/products/medium/moong-dal-yellow.webp",
+      "detail": "/assets/products/detail/moong-dal-yellow.webp"
+    },
+    "mortein-liquid-combo-machine-refill-1-kit-45-ml": {
+      "slug": "mortein-liquid-combo-machine-refill-1-kit",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mortein-liquid-combo-machine-refill-1-kit.webp",
+      "medium": "/assets/products/medium/mortein-liquid-combo-machine-refill-1-kit.webp",
+      "detail": "/assets/products/detail/mortein-liquid-combo-machine-refill-1-kit.webp"
+    },
+    "mortein-liquid-vaporiser-refill-45-ml-single": {
+      "slug": "mortein-liquid-vaporiser-refill",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mortein-liquid-vaporiser-refill.webp",
+      "medium": "/assets/products/medium/mortein-liquid-vaporiser-refill.webp",
+      "detail": "/assets/products/detail/mortein-liquid-vaporiser-refill.webp"
+    },
+    "mortein-liquid-vaporiser-twin-pack-2-x-45-ml": {
+      "slug": "mortein-liquid-vaporiser",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mortein-liquid-vaporiser.webp",
+      "medium": "/assets/products/medium/mortein-liquid-vaporiser.webp",
+      "detail": "/assets/products/detail/mortein-liquid-vaporiser.webp"
+    },
+    "mortein-powerbooster-mosquito-coils-10-coils": {
+      "slug": "mortein-powerbooster-mosquito-coils-10-coils",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mortein-powerbooster-mosquito-coils-10-coils.webp",
+      "medium": "/assets/products/medium/mortein-powerbooster-mosquito-coils-10-coils.webp",
+      "detail": "/assets/products/detail/mortein-powerbooster-mosquito-coils-10-coils.webp"
+    },
+    "mortein-powerbooster-mosquito-coils-box-30-coils": {
+      "slug": "mortein-powerbooster-mosquito-coils-box-30-coils",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mortein-powerbooster-mosquito-coils-box-30-coils.webp",
+      "medium": "/assets/products/medium/mortein-powerbooster-mosquito-coils-box-30-coils.webp",
+      "detail": "/assets/products/detail/mortein-powerbooster-mosquito-coils-box-30-coils.webp"
+    },
+    "mtr-gulab-jamun-mix-165-g": {
+      "slug": "mtr-gulab-jamun-mix",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mtr-gulab-jamun-mix.webp",
+      "medium": "/assets/products/medium/mtr-gulab-jamun-mix.webp",
+      "detail": "/assets/products/detail/mtr-gulab-jamun-mix.webp"
+    },
+    "mtr-rasam-powder-100-g": {
+      "slug": "mtr-rasam-powder",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mtr-rasam-powder.webp",
+      "medium": "/assets/products/medium/mtr-rasam-powder.webp",
+      "detail": "/assets/products/detail/mtr-rasam-powder.webp"
+    },
+    "mtr-red-chilli-powder-100-g": {
+      "slug": "mtr-red-chilli-powder",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mtr-red-chilli-powder.webp",
+      "medium": "/assets/products/medium/mtr-red-chilli-powder.webp",
+      "detail": "/assets/products/detail/mtr-red-chilli-powder.webp"
+    },
+    "mtr-red-chilli-powder-200-g": {
+      "slug": "mtr-red-chilli-powder",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mtr-red-chilli-powder.webp",
+      "medium": "/assets/products/medium/mtr-red-chilli-powder.webp",
+      "detail": "/assets/products/detail/mtr-red-chilli-powder.webp"
+    },
+    "mtr-red-chilli-powder-500-g": {
+      "slug": "mtr-red-chilli-powder",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mtr-red-chilli-powder.webp",
+      "medium": "/assets/products/medium/mtr-red-chilli-powder.webp",
+      "detail": "/assets/products/detail/mtr-red-chilli-powder.webp"
+    },
+    "mtr-rava-idli-mix-500-g": {
+      "slug": "mtr-rava-idli-mix",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mtr-rava-idli-mix.webp",
+      "medium": "/assets/products/medium/mtr-rava-idli-mix.webp",
+      "detail": "/assets/products/detail/mtr-rava-idli-mix.webp"
+    },
+    "mtr-sambar-powder-100-g": {
+      "slug": "mtr-sambar-powder",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mtr-sambar-powder.webp",
+      "medium": "/assets/products/medium/mtr-sambar-powder.webp",
+      "detail": "/assets/products/detail/mtr-sambar-powder.webp"
+    },
+    "mtr-sambar-powder-200-g": {
+      "slug": "mtr-sambar-powder",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mtr-sambar-powder.webp",
+      "medium": "/assets/products/medium/mtr-sambar-powder.webp",
+      "detail": "/assets/products/detail/mtr-sambar-powder.webp"
+    },
+    "mtr-sambar-powder-500-g": {
+      "slug": "mtr-sambar-powder",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mtr-sambar-powder.webp",
+      "medium": "/assets/products/medium/mtr-sambar-powder.webp",
+      "detail": "/assets/products/detail/mtr-sambar-powder.webp"
+    },
+    "mtr-turmeric-powder-100-g": {
+      "slug": "mtr-turmeric-powder",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mtr-turmeric-powder.webp",
+      "medium": "/assets/products/medium/mtr-turmeric-powder.webp",
+      "detail": "/assets/products/detail/mtr-turmeric-powder.webp"
+    },
+    "mtr-turmeric-powder-200-g": {
+      "slug": "mtr-turmeric-powder",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mtr-turmeric-powder.webp",
+      "medium": "/assets/products/medium/mtr-turmeric-powder.webp",
+      "detail": "/assets/products/detail/mtr-turmeric-powder.webp"
+    },
+    "mustard-seeds-sasive-100-g": {
+      "slug": "mustard-seeds-sasive",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mustard-seeds-sasive.webp",
+      "medium": "/assets/products/medium/mustard-seeds-sasive.webp",
+      "detail": "/assets/products/detail/mustard-seeds-sasive.webp"
+    },
+    "mustard-seeds-sasive-200-g": {
+      "slug": "mustard-seeds-sasive",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mustard-seeds-sasive.webp",
+      "medium": "/assets/products/medium/mustard-seeds-sasive.webp",
+      "detail": "/assets/products/detail/mustard-seeds-sasive.webp"
+    },
+    "mustard-seeds-sasive-250-g": {
+      "slug": "mustard-seeds-sasive",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mustard-seeds-sasive.webp",
+      "medium": "/assets/products/medium/mustard-seeds-sasive.webp",
+      "detail": "/assets/products/detail/mustard-seeds-sasive.webp"
+    },
+    "mysore-sandal-soap-3-pack-3-x-75-g": {
+      "slug": "mysore-sandal-soap",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mysore-sandal-soap.webp",
+      "medium": "/assets/products/medium/mysore-sandal-soap.webp",
+      "detail": "/assets/products/detail/mysore-sandal-soap.webp"
+    },
+    "mysore-sandal-soap-75-g-single": {
+      "slug": "mysore-sandal-soap",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/mysore-sandal-soap.webp",
+      "medium": "/assets/products/medium/mysore-sandal-soap.webp",
+      "detail": "/assets/products/detail/mysore-sandal-soap.webp"
+    },
+    "nandini-fresh-curd-1-kg": {
+      "slug": "nandini-fresh-curd",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/nandini-fresh-curd.webp",
+      "medium": "/assets/products/medium/nandini-fresh-curd.webp",
+      "detail": "/assets/products/detail/nandini-fresh-curd.webp"
+    },
+    "nandini-fresh-curd-200-g": {
+      "slug": "nandini-fresh-curd",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/nandini-fresh-curd.webp",
+      "medium": "/assets/products/medium/nandini-fresh-curd.webp",
+      "detail": "/assets/products/detail/nandini-fresh-curd.webp"
+    },
+    "nandini-fresh-curd-500-g": {
+      "slug": "nandini-fresh-curd",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/nandini-fresh-curd.webp",
+      "medium": "/assets/products/medium/nandini-fresh-curd.webp",
+      "detail": "/assets/products/detail/nandini-fresh-curd.webp"
+    },
+    "nandini-fresh-curd-pouch-200-g": {
+      "slug": "nandini-fresh-curd-pouch",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/nandini-fresh-curd-pouch.webp",
+      "medium": "/assets/products/medium/nandini-fresh-curd-pouch.webp",
+      "detail": "/assets/products/detail/nandini-fresh-curd-pouch.webp"
+    },
+    "nandini-paneer-200-g": {
+      "slug": "nandini-paneer",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/nandini-paneer.webp",
+      "medium": "/assets/products/medium/nandini-paneer.webp",
+      "detail": "/assets/products/detail/nandini-paneer.webp"
+    },
+    "nandini-paneer-500-g": {
+      "slug": "nandini-paneer",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/nandini-paneer.webp",
+      "medium": "/assets/products/medium/nandini-paneer.webp",
+      "detail": "/assets/products/detail/nandini-paneer.webp"
+    },
+    "nandini-pure-cow-ghee-1-l": {
+      "slug": "nandini-pure-cow-ghee",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/nandini-pure-cow-ghee.webp",
+      "medium": "/assets/products/medium/nandini-pure-cow-ghee.webp",
+      "detail": "/assets/products/detail/nandini-pure-cow-ghee.webp"
+    },
+    "nandini-pure-cow-ghee-100-ml": {
+      "slug": "nandini-pure-cow-ghee",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/nandini-pure-cow-ghee.webp",
+      "medium": "/assets/products/medium/nandini-pure-cow-ghee.webp",
+      "detail": "/assets/products/detail/nandini-pure-cow-ghee.webp"
+    },
+    "nandini-pure-cow-ghee-200-ml": {
+      "slug": "nandini-pure-cow-ghee",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/nandini-pure-cow-ghee.webp",
+      "medium": "/assets/products/medium/nandini-pure-cow-ghee.webp",
+      "detail": "/assets/products/detail/nandini-pure-cow-ghee.webp"
+    },
+    "nandini-pure-cow-ghee-500-ml": {
+      "slug": "nandini-pure-cow-ghee",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/nandini-pure-cow-ghee.webp",
+      "medium": "/assets/products/medium/nandini-pure-cow-ghee.webp",
+      "detail": "/assets/products/detail/nandini-pure-cow-ghee.webp"
+    },
+    "nandini-shubham-milk-orange-1-l": {
+      "slug": "nandini-shubham-milk-orange",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/nandini-shubham-milk-orange.webp",
+      "medium": "/assets/products/medium/nandini-shubham-milk-orange.webp",
+      "detail": "/assets/products/detail/nandini-shubham-milk-orange.webp"
+    },
+    "nandini-shubham-milk-orange-500-ml": {
+      "slug": "nandini-shubham-milk-orange",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/nandini-shubham-milk-orange.webp",
+      "medium": "/assets/products/medium/nandini-shubham-milk-orange.webp",
+      "detail": "/assets/products/detail/nandini-shubham-milk-orange.webp"
+    },
+    "nandini-toned-milk-blue-1-l": {
+      "slug": "nandini-toned-milk-blue",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/nandini-toned-milk-blue.webp",
+      "medium": "/assets/products/medium/nandini-toned-milk-blue.webp",
+      "detail": "/assets/products/detail/nandini-toned-milk-blue.webp"
+    },
+    "nandini-toned-milk-blue-500-ml": {
+      "slug": "nandini-toned-milk-blue",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/nandini-toned-milk-blue.webp",
+      "medium": "/assets/products/medium/nandini-toned-milk-blue.webp",
+      "detail": "/assets/products/detail/nandini-toned-milk-blue.webp"
+    },
+    "organic-jaggery-cube-bella-1-kg": {
+      "slug": "organic-jaggery-cube-bella",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/organic-jaggery-cube-bella.webp",
+      "medium": "/assets/products/medium/organic-jaggery-cube-bella.webp",
+      "detail": "/assets/products/detail/organic-jaggery-cube-bella.webp"
+    },
+    "organic-jaggery-cube-bella-500-g": {
+      "slug": "organic-jaggery-cube-bella",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/organic-jaggery-cube-bella.webp",
+      "medium": "/assets/products/medium/organic-jaggery-cube-bella.webp",
+      "detail": "/assets/products/detail/organic-jaggery-cube-bella.webp"
+    },
+    "pampers-active-baby-diapers-large-20-diapers": {
+      "slug": "pampers-active-baby-diapers-large-20-diapers",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/pampers-active-baby-diapers-large-20-diapers.webp",
+      "medium": "/assets/products/medium/pampers-active-baby-diapers-large-20-diapers.webp",
+      "detail": "/assets/products/detail/pampers-active-baby-diapers-large-20-diapers.webp"
+    },
+    "pampers-active-baby-diapers-medium-22-diapers": {
+      "slug": "pampers-active-baby-diapers-medium-22-diapers",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/pampers-active-baby-diapers-medium-22-diapers.webp",
+      "medium": "/assets/products/medium/pampers-active-baby-diapers-medium-22-diapers.webp",
+      "detail": "/assets/products/detail/pampers-active-baby-diapers-medium-22-diapers.webp"
+    },
+    "paper-poha-thin-avalakki-500-g": {
+      "slug": "paper-poha-thin-avalakki",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/paper-poha-thin-avalakki.webp",
+      "medium": "/assets/products/medium/paper-poha-thin-avalakki.webp",
+      "detail": "/assets/products/detail/paper-poha-thin-avalakki.webp"
+    },
+    "parachute-100-pure-coconut-oil-1-l": {
+      "slug": "parachute-100-pure-coconut-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parachute-100-pure-coconut-oil.webp",
+      "medium": "/assets/products/medium/parachute-100-pure-coconut-oil.webp",
+      "detail": "/assets/products/detail/parachute-100-pure-coconut-oil.webp"
+    },
+    "parachute-100-pure-coconut-oil-100-ml": {
+      "slug": "parachute-100-pure-coconut-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parachute-100-pure-coconut-oil.webp",
+      "medium": "/assets/products/medium/parachute-100-pure-coconut-oil.webp",
+      "detail": "/assets/products/detail/parachute-100-pure-coconut-oil.webp"
+    },
+    "parachute-100-pure-coconut-oil-250-ml": {
+      "slug": "parachute-100-pure-coconut-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parachute-100-pure-coconut-oil.webp",
+      "medium": "/assets/products/medium/parachute-100-pure-coconut-oil.webp",
+      "detail": "/assets/products/detail/parachute-100-pure-coconut-oil.webp"
+    },
+    "parachute-100-pure-coconut-oil-50-ml": {
+      "slug": "parachute-100-pure-coconut-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parachute-100-pure-coconut-oil.webp",
+      "medium": "/assets/products/medium/parachute-100-pure-coconut-oil.webp",
+      "detail": "/assets/products/detail/parachute-100-pure-coconut-oil.webp"
+    },
+    "parachute-100-pure-coconut-oil-500-ml": {
+      "slug": "parachute-100-pure-coconut-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parachute-100-pure-coconut-oil.webp",
+      "medium": "/assets/products/medium/parachute-100-pure-coconut-oil.webp",
+      "detail": "/assets/products/detail/parachute-100-pure-coconut-oil.webp"
+    },
+    "parachute-advansed-aloe-vera-hair-oil-190-ml": {
+      "slug": "parachute-advansed-aloe-vera-hair-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parachute-advansed-aloe-vera-hair-oil.webp",
+      "medium": "/assets/products/medium/parachute-advansed-aloe-vera-hair-oil.webp",
+      "detail": "/assets/products/detail/parachute-advansed-aloe-vera-hair-oil.webp"
+    },
+    "parachute-advansed-ayurvedic-hair-oil-190-ml": {
+      "slug": "parachute-advansed-ayurvedic-hair-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parachute-advansed-ayurvedic-hair-oil.webp",
+      "medium": "/assets/products/medium/parachute-advansed-ayurvedic-hair-oil.webp",
+      "detail": "/assets/products/detail/parachute-advansed-ayurvedic-hair-oil.webp"
+    },
+    "parachute-advansed-jasmine-hair-oil-100-ml": {
+      "slug": "parachute-advansed-jasmine-hair-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parachute-advansed-jasmine-hair-oil.webp",
+      "medium": "/assets/products/medium/parachute-advansed-jasmine-hair-oil.webp",
+      "detail": "/assets/products/detail/parachute-advansed-jasmine-hair-oil.webp"
+    },
+    "parachute-advansed-jasmine-hair-oil-200-ml": {
+      "slug": "parachute-advansed-jasmine-hair-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parachute-advansed-jasmine-hair-oil.webp",
+      "medium": "/assets/products/medium/parachute-advansed-jasmine-hair-oil.webp",
+      "detail": "/assets/products/detail/parachute-advansed-jasmine-hair-oil.webp"
+    },
+    "parachute-advansed-jasmine-hair-oil-300-ml": {
+      "slug": "parachute-advansed-jasmine-hair-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parachute-advansed-jasmine-hair-oil.webp",
+      "medium": "/assets/products/medium/parachute-advansed-jasmine-hair-oil.webp",
+      "detail": "/assets/products/detail/parachute-advansed-jasmine-hair-oil.webp"
+    },
+    "parachute-coconut-oil-1-l": {
+      "slug": "parachute-coconut-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parachute-coconut-oil.webp",
+      "medium": "/assets/products/medium/parachute-coconut-oil.webp",
+      "detail": "/assets/products/detail/parachute-coconut-oil.webp"
+    },
+    "parachute-coconut-oil-100-ml": {
+      "slug": "parachute-coconut-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parachute-coconut-oil.webp",
+      "medium": "/assets/products/medium/parachute-coconut-oil.webp",
+      "detail": "/assets/products/detail/parachute-coconut-oil.webp"
+    },
+    "parachute-coconut-oil-250-ml": {
+      "slug": "parachute-coconut-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parachute-coconut-oil.webp",
+      "medium": "/assets/products/medium/parachute-coconut-oil.webp",
+      "detail": "/assets/products/detail/parachute-coconut-oil.webp"
+    },
+    "parachute-coconut-oil-500-ml": {
+      "slug": "parachute-coconut-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parachute-coconut-oil.webp",
+      "medium": "/assets/products/medium/parachute-coconut-oil.webp",
+      "detail": "/assets/products/detail/parachute-coconut-oil.webp"
+    },
+    "parle-g-original-gluco-biscuits-100-g": {
+      "slug": "parle-g-original-gluco-biscuits",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parle-g-original-gluco-biscuits.webp",
+      "medium": "/assets/products/medium/parle-g-original-gluco-biscuits.webp",
+      "detail": "/assets/products/detail/parle-g-original-gluco-biscuits.webp"
+    },
+    "parle-g-original-gluco-biscuits-250-g": {
+      "slug": "parle-g-original-gluco-biscuits",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parle-g-original-gluco-biscuits.webp",
+      "medium": "/assets/products/medium/parle-g-original-gluco-biscuits.webp",
+      "detail": "/assets/products/detail/parle-g-original-gluco-biscuits.webp"
+    },
+    "parle-g-original-gluco-biscuits-800-g": {
+      "slug": "parle-g-original-gluco-biscuits",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/parle-g-original-gluco-biscuits.webp",
+      "medium": "/assets/products/medium/parle-g-original-gluco-biscuits.webp",
+      "detail": "/assets/products/detail/parle-g-original-gluco-biscuits.webp"
+    },
+    "patanjali-dant-kanti-toothpaste-100-g": {
+      "slug": "patanjali-dant-kanti-toothpaste",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/patanjali-dant-kanti-toothpaste.webp",
+      "medium": "/assets/products/medium/patanjali-dant-kanti-toothpaste.webp",
+      "detail": "/assets/products/detail/patanjali-dant-kanti-toothpaste.webp"
+    },
+    "patanjali-dant-kanti-toothpaste-200-g": {
+      "slug": "patanjali-dant-kanti-toothpaste",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/patanjali-dant-kanti-toothpaste.webp",
+      "medium": "/assets/products/medium/patanjali-dant-kanti-toothpaste.webp",
+      "detail": "/assets/products/detail/patanjali-dant-kanti-toothpaste.webp"
+    },
+    "pure-camphor-tablets-kapoor-50-g": {
+      "slug": "pure-camphor-tablets-kapoor",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/pure-camphor-tablets-kapoor.webp",
+      "medium": "/assets/products/medium/pure-camphor-tablets-kapoor.webp",
+      "detail": "/assets/products/detail/pure-camphor-tablets-kapoor.webp"
+    },
+    "ragi-flour-ragi-hittu-1-kg": {
+      "slug": "ragi-flour-ragi-hittu",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/ragi-flour-ragi-hittu.webp",
+      "medium": "/assets/products/medium/ragi-flour-ragi-hittu.webp",
+      "detail": "/assets/products/detail/ragi-flour-ragi-hittu.webp"
+    },
+    "ragi-flour-ragi-hittu-5-kg": {
+      "slug": "ragi-flour-ragi-hittu",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/ragi-flour-ragi-hittu.webp",
+      "medium": "/assets/products/medium/ragi-flour-ragi-hittu.webp",
+      "detail": "/assets/products/detail/ragi-flour-ragi-hittu.webp"
+    },
+    "raw-groundnuts-peanuts-1-kg": {
+      "slug": "raw-groundnuts-peanuts",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/raw-groundnuts-peanuts.webp",
+      "medium": "/assets/products/medium/raw-groundnuts-peanuts.webp",
+      "detail": "/assets/products/detail/raw-groundnuts-peanuts.webp"
+    },
+    "raw-groundnuts-peanuts-500-g": {
+      "slug": "raw-groundnuts-peanuts",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/raw-groundnuts-peanuts.webp",
+      "medium": "/assets/products/medium/raw-groundnuts-peanuts.webp",
+      "detail": "/assets/products/detail/raw-groundnuts-peanuts.webp"
+    },
+    "rin-detergent-bar-4-pack-4-pcs": {
+      "slug": "rin-detergent-bar",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/rin-detergent-bar.webp",
+      "medium": "/assets/products/medium/rin-detergent-bar.webp",
+      "detail": "/assets/products/detail/rin-detergent-bar.webp"
+    },
+    "roasted-gram-hurigadale-250-g": {
+      "slug": "roasted-gram-hurigadale",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/roasted-gram-hurigadale.webp",
+      "medium": "/assets/products/medium/roasted-gram-hurigadale.webp",
+      "detail": "/assets/products/detail/roasted-gram-hurigadale.webp"
+    },
+    "roasted-gram-hurigadale-500-g": {
+      "slug": "roasted-gram-hurigadale",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/roasted-gram-hurigadale.webp",
+      "medium": "/assets/products/medium/roasted-gram-hurigadale.webp",
+      "detail": "/assets/products/detail/roasted-gram-hurigadale.webp"
+    },
+    "sabudana-sago-500-g": {
+      "slug": "sabudana-sago",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/sabudana-sago.webp",
+      "medium": "/assets/products/medium/sabudana-sago.webp",
+      "detail": "/assets/products/detail/sabudana-sago.webp"
+    },
+    "safety-matchboxes-10-pack-10-pcs": {
+      "slug": "safety-matchboxes",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/safety-matchboxes.webp",
+      "medium": "/assets/products/medium/safety-matchboxes.webp",
+      "detail": "/assets/products/detail/safety-matchboxes.webp"
+    },
+    "santoor-sandal-turmeric-soap-100-g-single": {
+      "slug": "santoor-sandal-turmeric-soap",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/santoor-sandal-turmeric-soap.webp",
+      "medium": "/assets/products/medium/santoor-sandal-turmeric-soap.webp",
+      "detail": "/assets/products/detail/santoor-sandal-turmeric-soap.webp"
+    },
+    "santoor-sandal-turmeric-soap-4-pack-4-pcs": {
+      "slug": "santoor-sandal-turmeric-soap",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/santoor-sandal-turmeric-soap.webp",
+      "medium": "/assets/products/medium/santoor-sandal-turmeric-soap.webp",
+      "detail": "/assets/products/detail/santoor-sandal-turmeric-soap.webp"
+    },
+    "santoor-sandal-turmeric-soap-4-x-100-g-pack-of-4": {
+      "slug": "santoor-sandal-turmeric-soap",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/santoor-sandal-turmeric-soap.webp",
+      "medium": "/assets/products/medium/santoor-sandal-turmeric-soap.webp",
+      "detail": "/assets/products/detail/santoor-sandal-turmeric-soap.webp"
+    },
+    "santoor-sandal-turmeric-soap-8-x-100-g-pack-of-8": {
+      "slug": "santoor-sandal-turmeric-soap",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/santoor-sandal-turmeric-soap.webp",
+      "medium": "/assets/products/medium/santoor-sandal-turmeric-soap.webp",
+      "detail": "/assets/products/detail/santoor-sandal-turmeric-soap.webp"
+    },
+    "seedless-tamarind-hunasehannu-500-g": {
+      "slug": "seedless-tamarind-hunasehannu",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/seedless-tamarind-hunasehannu.webp",
+      "medium": "/assets/products/medium/seedless-tamarind-hunasehannu.webp",
+      "detail": "/assets/products/detail/seedless-tamarind-hunasehannu.webp"
+    },
+    "sona-masoori-raw-rice-1-kg": {
+      "slug": "sona-masoori-raw-rice",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/sona-masoori-raw-rice.webp",
+      "medium": "/assets/products/medium/sona-masoori-raw-rice.webp",
+      "detail": "/assets/products/detail/sona-masoori-raw-rice.webp"
+    },
+    "sona-masoori-raw-rice-10-kg": {
+      "slug": "sona-masoori-raw-rice",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/sona-masoori-raw-rice.webp",
+      "medium": "/assets/products/medium/sona-masoori-raw-rice.webp",
+      "detail": "/assets/products/detail/sona-masoori-raw-rice.webp"
+    },
+    "sona-masoori-raw-rice-25-kg": {
+      "slug": "sona-masoori-raw-rice",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/sona-masoori-raw-rice.webp",
+      "medium": "/assets/products/medium/sona-masoori-raw-rice.webp",
+      "detail": "/assets/products/detail/sona-masoori-raw-rice.webp"
+    },
+    "sona-masoori-raw-rice-5-kg": {
+      "slug": "sona-masoori-raw-rice",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/sona-masoori-raw-rice.webp",
+      "medium": "/assets/products/medium/sona-masoori-raw-rice.webp",
+      "detail": "/assets/products/detail/sona-masoori-raw-rice.webp"
+    },
+    "sona-masoori-steam-rice-10-kg": {
+      "slug": "sona-masoori-steam-rice",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/sona-masoori-steam-rice.webp",
+      "medium": "/assets/products/medium/sona-masoori-steam-rice.webp",
+      "detail": "/assets/products/detail/sona-masoori-steam-rice.webp"
+    },
+    "sona-masoori-steam-rice-25-kg": {
+      "slug": "sona-masoori-steam-rice",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/sona-masoori-steam-rice.webp",
+      "medium": "/assets/products/medium/sona-masoori-steam-rice.webp",
+      "detail": "/assets/products/detail/sona-masoori-steam-rice.webp"
+    },
+    "sona-masoori-steam-rice-5-kg": {
+      "slug": "sona-masoori-steam-rice",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/sona-masoori-steam-rice.webp",
+      "medium": "/assets/products/medium/sona-masoori-steam-rice.webp",
+      "detail": "/assets/products/detail/sona-masoori-steam-rice.webp"
+    },
+    "stayfree-secure-sanitary-pads-xl-18-pads": {
+      "slug": "stayfree-secure-sanitary-pads-xl",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/stayfree-secure-sanitary-pads-xl.webp",
+      "medium": "/assets/products/medium/stayfree-secure-sanitary-pads-xl.webp",
+      "detail": "/assets/products/detail/stayfree-secure-sanitary-pads-xl.webp"
+    },
+    "sunfeast-dark-fantasy-choco-fills-150-g": {
+      "slug": "sunfeast-dark-fantasy-choco-fills",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/sunfeast-dark-fantasy-choco-fills.webp",
+      "medium": "/assets/products/medium/sunfeast-dark-fantasy-choco-fills.webp",
+      "detail": "/assets/products/detail/sunfeast-dark-fantasy-choco-fills.webp"
+    },
+    "sunpure-refined-sunflower-oil-1-l": {
+      "slug": "sunpure-refined-sunflower-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/sunpure-refined-sunflower-oil.webp",
+      "medium": "/assets/products/medium/sunpure-refined-sunflower-oil.webp",
+      "detail": "/assets/products/detail/sunpure-refined-sunflower-oil.webp"
+    },
+    "sunpure-refined-sunflower-oil-5-l": {
+      "slug": "sunpure-refined-sunflower-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/sunpure-refined-sunflower-oil.webp",
+      "medium": "/assets/products/medium/sunpure-refined-sunflower-oil.webp",
+      "detail": "/assets/products/detail/sunpure-refined-sunflower-oil.webp"
+    },
+    "sunpure-refined-sunflower-oil-500-ml": {
+      "slug": "sunpure-refined-sunflower-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/sunpure-refined-sunflower-oil.webp",
+      "medium": "/assets/products/medium/sunpure-refined-sunflower-oil.webp",
+      "detail": "/assets/products/detail/sunpure-refined-sunflower-oil.webp"
+    },
+    "surf-excel-easy-wash-detergent-1-kg": {
+      "slug": "surf-excel-easy-wash-detergent",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/surf-excel-easy-wash-detergent.webp",
+      "medium": "/assets/products/medium/surf-excel-easy-wash-detergent.webp",
+      "detail": "/assets/products/detail/surf-excel-easy-wash-detergent.webp"
+    },
+    "surf-excel-easy-wash-detergent-2-kg": {
+      "slug": "surf-excel-easy-wash-detergent",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/surf-excel-easy-wash-detergent.webp",
+      "medium": "/assets/products/medium/surf-excel-easy-wash-detergent.webp",
+      "detail": "/assets/products/detail/surf-excel-easy-wash-detergent.webp"
+    },
+    "surf-excel-easy-wash-detergent-4-kg": {
+      "slug": "surf-excel-easy-wash-detergent",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/surf-excel-easy-wash-detergent.webp",
+      "medium": "/assets/products/medium/surf-excel-easy-wash-detergent.webp",
+      "detail": "/assets/products/detail/surf-excel-easy-wash-detergent.webp"
+    },
+    "surf-excel-easy-wash-detergent-500-g": {
+      "slug": "surf-excel-easy-wash-detergent",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/surf-excel-easy-wash-detergent.webp",
+      "medium": "/assets/products/medium/surf-excel-easy-wash-detergent.webp",
+      "detail": "/assets/products/detail/surf-excel-easy-wash-detergent.webp"
+    },
+    "tata-iodized-salt-1-kg": {
+      "slug": "tata-iodized-salt",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/tata-iodized-salt.webp",
+      "medium": "/assets/products/medium/tata-iodized-salt.webp",
+      "detail": "/assets/products/detail/tata-iodized-salt.webp"
+    },
+    "tata-sampann-toor-dal-1-kg": {
+      "slug": "tata-sampann-toor-dal",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/tata-sampann-toor-dal.webp",
+      "medium": "/assets/products/medium/tata-sampann-toor-dal.webp",
+      "detail": "/assets/products/detail/tata-sampann-toor-dal.webp"
+    },
+    "tata-sampann-toor-dal-500-g": {
+      "slug": "tata-sampann-toor-dal",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/tata-sampann-toor-dal.webp",
+      "medium": "/assets/products/medium/tata-sampann-toor-dal.webp",
+      "detail": "/assets/products/detail/tata-sampann-toor-dal.webp"
+    },
+    "tata-tea-chakra-gold-100-g": {
+      "slug": "tata-tea-chakra-gold",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/tata-tea-chakra-gold.webp",
+      "medium": "/assets/products/medium/tata-tea-chakra-gold.webp",
+      "detail": "/assets/products/detail/tata-tea-chakra-gold.webp"
+    },
+    "tata-tea-chakra-gold-250-g": {
+      "slug": "tata-tea-chakra-gold",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/tata-tea-chakra-gold.webp",
+      "medium": "/assets/products/medium/tata-tea-chakra-gold.webp",
+      "detail": "/assets/products/detail/tata-tea-chakra-gold.webp"
+    },
+    "tata-tea-chakra-gold-500-g": {
+      "slug": "tata-tea-chakra-gold",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/tata-tea-chakra-gold.webp",
+      "medium": "/assets/products/medium/tata-tea-chakra-gold.webp",
+      "detail": "/assets/products/detail/tata-tea-chakra-gold.webp"
+    },
+    "toor-dal-unpolished-1-kg": {
+      "slug": "toor-dal-unpolished",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/toor-dal-unpolished.webp",
+      "medium": "/assets/products/medium/toor-dal-unpolished.webp",
+      "detail": "/assets/products/detail/toor-dal-unpolished.webp"
+    },
+    "toor-dal-unpolished-2-kg": {
+      "slug": "toor-dal-unpolished",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/toor-dal-unpolished.webp",
+      "medium": "/assets/products/medium/toor-dal-unpolished.webp",
+      "detail": "/assets/products/detail/toor-dal-unpolished.webp"
+    },
+    "toor-dal-unpolished-5-kg": {
+      "slug": "toor-dal-unpolished",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/toor-dal-unpolished.webp",
+      "medium": "/assets/products/medium/toor-dal-unpolished.webp",
+      "detail": "/assets/products/detail/toor-dal-unpolished.webp"
+    },
+    "toor-dal-unpolished-500-g": {
+      "slug": "toor-dal-unpolished",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/toor-dal-unpolished.webp",
+      "medium": "/assets/products/medium/toor-dal-unpolished.webp",
+      "detail": "/assets/products/detail/toor-dal-unpolished.webp"
+    },
+    "urad-dal-split-whole-1-kg": {
+      "slug": "urad-dal-split-whole",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/urad-dal-split-whole.webp",
+      "medium": "/assets/products/medium/urad-dal-split-whole.webp",
+      "detail": "/assets/products/detail/urad-dal-split-whole.webp"
+    },
+    "urad-dal-split-whole-500-g": {
+      "slug": "urad-dal-split-whole",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/urad-dal-split-whole.webp",
+      "medium": "/assets/products/medium/urad-dal-split-whole.webp",
+      "detail": "/assets/products/detail/urad-dal-split-whole.webp"
+    },
+    "vim-dishwash-bar-200-g": {
+      "slug": "vim-dishwash-bar",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/vim-dishwash-bar.webp",
+      "medium": "/assets/products/medium/vim-dishwash-bar.webp",
+      "detail": "/assets/products/detail/vim-dishwash-bar.webp"
+    },
+    "vim-dishwash-bar-3-pack-900-g": {
+      "slug": "vim-dishwash-bar",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/vim-dishwash-bar.webp",
+      "medium": "/assets/products/medium/vim-dishwash-bar.webp",
+      "detail": "/assets/products/detail/vim-dishwash-bar.webp"
+    },
+    "vim-dishwash-bar-300-g": {
+      "slug": "vim-dishwash-bar",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/vim-dishwash-bar.webp",
+      "medium": "/assets/products/medium/vim-dishwash-bar.webp",
+      "detail": "/assets/products/detail/vim-dishwash-bar.webp"
+    },
+    "vim-dishwash-gel-lemon-250-ml": {
+      "slug": "vim-dishwash-gel-lemon",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/vim-dishwash-gel-lemon.webp",
+      "medium": "/assets/products/medium/vim-dishwash-gel-lemon.webp",
+      "detail": "/assets/products/detail/vim-dishwash-gel-lemon.webp"
+    },
+    "vim-dishwash-gel-lemon-750-ml": {
+      "slug": "vim-dishwash-gel-lemon",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/vim-dishwash-gel-lemon.webp",
+      "medium": "/assets/products/medium/vim-dishwash-gel-lemon.webp",
+      "detail": "/assets/products/detail/vim-dishwash-gel-lemon.webp"
+    },
+    "whisper-ultra-clean-sanitary-pads-xl-15-pads": {
+      "slug": "whisper-ultra-clean-sanitary-pads-xl",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/whisper-ultra-clean-sanitary-pads-xl.webp",
+      "medium": "/assets/products/medium/whisper-ultra-clean-sanitary-pads-xl.webp",
+      "detail": "/assets/products/detail/whisper-ultra-clean-sanitary-pads-xl.webp"
+    },
+    "white-crystal-sugar-1-kg": {
+      "slug": "white-crystal-sugar",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/white-crystal-sugar.webp",
+      "medium": "/assets/products/medium/white-crystal-sugar.webp",
+      "detail": "/assets/products/detail/white-crystal-sugar.webp"
+    },
+    "white-crystal-sugar-2-kg": {
+      "slug": "white-crystal-sugar",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/white-crystal-sugar.webp",
+      "medium": "/assets/products/medium/white-crystal-sugar.webp",
+      "detail": "/assets/products/detail/white-crystal-sugar.webp"
+    },
+    "white-crystal-sugar-5-kg": {
+      "slug": "white-crystal-sugar",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/white-crystal-sugar.webp",
+      "medium": "/assets/products/medium/white-crystal-sugar.webp",
+      "detail": "/assets/products/detail/white-crystal-sugar.webp"
+    },
+    "whole-green-moong-1-kg": {
+      "slug": "whole-green-moong",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/whole-green-moong.webp",
+      "medium": "/assets/products/medium/whole-green-moong.webp",
+      "detail": "/assets/products/detail/whole-green-moong.webp"
+    },
+    "yippee-magic-masala-noodles-260-g-4-pack": {
+      "slug": "yippee-magic-masala-noodles",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/yippee-magic-masala-noodles.webp",
+      "medium": "/assets/products/medium/yippee-magic-masala-noodles.webp",
+      "detail": "/assets/products/detail/yippee-magic-masala-noodles.webp"
+    },
+    "test_item_banana": {
+      "slug": "test-banana",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-banana.webp",
+      "medium": "/assets/products/medium/test-banana.webp",
+      "detail": "/assets/products/detail/test-banana.webp"
+    },
+    "test_item_curd": {
+      "slug": "test-curd",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-curd.webp",
+      "medium": "/assets/products/medium/test-curd.webp",
+      "detail": "/assets/products/detail/test-curd.webp"
+    },
+    "test_item_bread": {
+      "slug": "test-bread",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-bread.webp",
+      "medium": "/assets/products/medium/test-bread.webp",
+      "detail": "/assets/products/detail/test-bread.webp"
+    },
+    "test_item_detergent": {
+      "slug": "test-detergent",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-detergent.webp",
+      "medium": "/assets/products/medium/test-detergent.webp",
+      "detail": "/assets/products/detail/test-detergent.webp"
+    },
+    "test_item_dishwash": {
+      "slug": "test-dishwash",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-dishwash.webp",
+      "medium": "/assets/products/medium/test-dishwash.webp",
+      "detail": "/assets/products/detail/test-dishwash.webp"
+    },
+    "test_item_mixture": {
+      "slug": "test-mixture",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-mixture.webp",
+      "medium": "/assets/products/medium/test-mixture.webp",
+      "detail": "/assets/products/detail/test-mixture.webp"
+    },
+    "test_item_nandini_milk": {
+      "slug": "test-nandini-milk",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-nandini-milk.webp",
+      "medium": "/assets/products/medium/test-nandini-milk.webp",
+      "detail": "/assets/products/detail/test-nandini-milk.webp"
+    },
+    "test_item_onion": {
+      "slug": "test-onion",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-onion.webp",
+      "medium": "/assets/products/medium/test-onion.webp",
+      "detail": "/assets/products/detail/test-onion.webp"
+    },
+    "test_item_paneer": {
+      "slug": "test-paneer",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-paneer.webp",
+      "medium": "/assets/products/medium/test-paneer.webp",
+      "detail": "/assets/products/detail/test-paneer.webp"
+    },
+    "test_item_rusk": {
+      "slug": "test-rusk",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-rusk.webp",
+      "medium": "/assets/products/medium/test-rusk.webp",
+      "detail": "/assets/products/detail/test-rusk.webp"
+    },
+    "test_item_sona_rice": {
+      "slug": "test-sona-rice",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-sona-rice.webp",
+      "medium": "/assets/products/medium/test-sona-rice.webp",
+      "detail": "/assets/products/detail/test-sona-rice.webp"
+    },
+    "test_item_tea": {
+      "slug": "test-tea",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-tea.webp",
+      "medium": "/assets/products/medium/test-tea.webp",
+      "detail": "/assets/products/detail/test-tea.webp"
+    },
+    "test_item_sunflower_oil": {
+      "slug": "test-sunflower-oil",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-sunflower-oil.webp",
+      "medium": "/assets/products/medium/test-sunflower-oil.webp",
+      "detail": "/assets/products/detail/test-sunflower-oil.webp"
+    },
+    "test_item_tomato": {
+      "slug": "test-tomato",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-tomato.webp",
+      "medium": "/assets/products/medium/test-tomato.webp",
+      "detail": "/assets/products/detail/test-tomato.webp"
+    },
+    "test_item_toor_dal": {
+      "slug": "test-toor-dal",
+      "source": "studio_webp",
+      "thumbnail": "/assets/products/thumbnails/test-toor-dal.webp",
+      "medium": "/assets/products/medium/test-toor-dal.webp",
+      "detail": "/assets/products/detail/test-toor-dal.webp"
+    }
+  }
+}

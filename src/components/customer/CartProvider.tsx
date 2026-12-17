@@ -39,6 +39,7 @@ interface CartContextValue {
   getItemQty: (storeItemId: string) => number;
   addItem: (input: AddToCartInput) => void;
   updateQty: (storeItemId: string, delta: number) => void;
+  removeItem: (storeItemId: string) => LocalCartItem | null;
   clearActiveCart: () => void;
 }
 
@@ -157,6 +158,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [commitCart, user?.uid]
   );
 
+  const removeItem = useCallback(
+    (storeItemId: string): LocalCartItem | null => {
+      const current = readCart(user?.uid);
+      if (!current) return null;
+      const target = current.items.find((i) => i.storeItemId === storeItemId) || null;
+      const items = current.items.filter((i) => i.storeItemId !== storeItemId);
+      commitCart(
+        items.length > 0
+          ? { ...current, items, updatedAt: new Date().toISOString() }
+          : null,
+        false
+      );
+      return target;
+    },
+    [commitCart, user?.uid]
+  );
+
   const clearActiveCart = useCallback(() => {
     commitCart(null, false);
   }, [commitCart]);
@@ -193,9 +211,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       getItemQty,
       addItem,
       updateQty,
+      removeItem,
       clearActiveCart,
     }),
-    [cart, totalCount, subtotal, totalSavings, getItemQty, addItem, updateQty, clearActiveCart]
+    [cart, totalCount, subtotal, totalSavings, getItemQty, addItem, updateQty, removeItem, clearActiveCart]
   );
 
   return (

@@ -4,6 +4,7 @@ import { getApps, initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
+import { resolveServerProductImage } from '@/lib/media/product-images.server';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -429,6 +430,7 @@ export async function POST(req: NextRequest) {
             cityId: 'shiggaon',
             name: it.name,
             unit: it.unit,
+            imageUrl: resolveServerProductImage(it.id, '', 'medium'),
             mrp: it.mrp,
             sellingPrice: it.sellingPrice,
             categoryId: it.categoryId,

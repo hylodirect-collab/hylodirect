@@ -166,6 +166,35 @@
   animation: hd-skeleton-shimmer 1.8s ease-in-out infinite;
 }
 
+.hd-skeleton-brand {
+  background: linear-gradient(
+    105deg,
+    rgba(241, 245, 249, 0.95) 18%,
+    rgba(219, 234, 254, 0.72) 42%,
+    rgba(254, 243, 199, 0.72) 55%,
+    rgba(241, 245, 249, 0.95) 78%
+  );
+  background-size: 240% 100%;
+  animation: hd-skeleton-shimmer 1.65s ease-in-out infinite;
+}
+
+.hd-banner-ambient {
+  background-size: 160% 160%;
+  animation: hd-banner-ambient 12s ease-in-out infinite alternate;
+}
+
+.hd-banner-float {
+  animation: hd-banner-float 5.5s ease-in-out infinite;
+}
+
+.hd-banner-float-slow {
+  animation: hd-banner-float 7.5s ease-in-out infinite reverse;
+}
+
+.hd-banner-sheen {
+  animation: hd-banner-sheen 5.5s ease-in-out infinite;
+}
+
 @keyframes hd-loader-breathe {
   0%,
   100% {
@@ -215,12 +244,52 @@
   }
 }
 
+@keyframes hd-banner-ambient {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes hd-banner-float {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.02);
+  }
+}
+
+@keyframes hd-banner-sheen {
+  0%,
+  65% {
+    transform: translateX(-140%) skewX(-18deg);
+    opacity: 0;
+  }
+  75% {
+    opacity: 0.35;
+  }
+  95%,
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hd-logo-loader__mark,
   .hd-spinner__pin,
   .hd-spinner__trail,
   .hd-progress__indeterminate,
-  .hd-skeleton {
+  .hd-skeleton,
+  .hd-skeleton-brand,
+  .hd-banner-ambient,
+  .hd-banner-float,
+  .hd-banner-float-slow,
+  .hd-banner-sheen {
     animation: none;
   }
 

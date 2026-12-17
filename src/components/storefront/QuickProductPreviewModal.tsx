@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Clock3, Minus, Plus, Star, Store, Truck, X } from 'lucide-react';
+import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { useCart } from '@/components/customer/CartProvider';
 import { WishlistButton } from '@/components/customer/WishlistButton';
+import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import type { CatalogSearchItem } from '@/types/inventory';
 
 interface Props {
@@ -66,13 +68,13 @@ export function QuickProductPreviewModal({ item, locale, cityId, returnTo, onClo
           </button>
           <WishlistButton itemId={item.id} locale={locale} className="absolute top-3 left-3 h-9 w-9" />
           <div className="mx-auto flex h-44 w-44 items-center justify-center">
-            <img
-              src={item.imageUrl || '/assets/placeholders/products/default-product.svg'}
+            <HyloShimmerImage
+              src={resolveProductImage(item.imageUrl, 'detail')}
+              fallbackSrc={DEFAULT_PRODUCT_PLACEHOLDER}
               alt={name}
-              className="h-full w-full object-contain"
-              onError={(e) => {
-                e.currentTarget.src = '/assets/placeholders/products/default-product.svg';
-              }}
+              loading="eager"
+              className="h-full w-full rounded-2xl bg-white"
+              imgClassName="object-contain p-1.5"
             />
           </div>
           {item.discountPercent > 0 && (
