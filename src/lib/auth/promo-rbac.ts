@@ -21,10 +21,22 @@ export const ADMIN_ROLE_LABELS: Record<AdminSubRole, string> = {
   super_admin: 'Super Admin',
   marketing_admin: 'Marketing Admin',
   store_ops_admin: 'Store Ops Admin',
+  moderation_admin: 'Product Moderation Admin',
+  catalog_admin: 'Master Catalog Admin',
+  settings_admin: 'Platform Settings Admin',
   content_editor: 'Content Editor',
   approver: 'Approver',
-  analyst: 'Analyst',
+  analyst: 'Analyst (Read-Only)',
 };
+
+export interface AdminModulePermissions {
+  canApproveStores: boolean;
+  canModerateProducts: boolean;
+  canManageMasterCatalog: boolean;
+  canManageSettings: boolean;
+  canManageUsers: boolean;
+  canSeedTestData: boolean;
+}
 
 export function resolveAdminSubRole(
   role?: string | null,
@@ -34,6 +46,9 @@ export function resolveAdminSubRole(
     'super_admin',
     'marketing_admin',
     'store_ops_admin',
+    'moderation_admin',
+    'catalog_admin',
+    'settings_admin',
     'content_editor',
     'approver',
     'analyst',
@@ -44,6 +59,69 @@ export function resolveAdminSubRole(
   // Any user inside the Admin Console without a restricted sub-role defaults to super_admin
   if (!role || role === 'admin' || role === 'super_admin') return 'super_admin';
   return 'super_admin';
+}
+
+export function getAdminModulePermissions(subRole: AdminSubRole): AdminModulePermissions {
+  switch (subRole) {
+    case 'super_admin':
+      return {
+        canApproveStores: true,
+        canModerateProducts: true,
+        canManageMasterCatalog: true,
+        canManageSettings: true,
+        canManageUsers: true,
+        canSeedTestData: true,
+      };
+    case 'store_ops_admin':
+      return {
+        canApproveStores: true,
+        canModerateProducts: false,
+        canManageMasterCatalog: false,
+        canManageSettings: false,
+        canManageUsers: false,
+        canSeedTestData: false,
+      };
+    case 'moderation_admin':
+    case 'approver':
+      return {
+        canApproveStores: subRole === 'approver',
+        canModerateProducts: true,
+        canManageMasterCatalog: false,
+        canManageSettings: false,
+        canManageUsers: false,
+        canSeedTestData: false,
+      };
+    case 'catalog_admin':
+    case 'content_editor':
+      return {
+        canApproveStores: false,
+        canModerateProducts: false,
+        canManageMasterCatalog: true,
+        canManageSettings: false,
+        canManageUsers: false,
+        canSeedTestData: false,
+      };
+    case 'settings_admin':
+      return {
+        canApproveStores: false,
+        canModerateProducts: false,
+        canManageMasterCatalog: false,
+        canManageSettings: true,
+        canManageUsers: false,
+        canSeedTestData: false,
+      };
+    case 'marketing_admin':
+    case 'analyst':
+    default:
+      return {
+        canApproveStores: false,
+        canModerateProducts: false,
+        canManageMasterCatalog: false,
+        canManageSettings: false,
+        canManageUsers: false,
+        canSeedTestData: false,
+      };
+  }
 }
 
 export function getPromoPermissions(subRole: AdminSubRole): PromoPermissions {
@@ -138,6 +216,9 @@ export function getPromoPermissions(subRole: AdminSubRole): PromoPermissions {
         canArchive: false,
       };
 
+    case 'moderation_admin':
+    case 'catalog_admin':
+    case 'settings_admin':
     case 'analyst':
     default:
       return {

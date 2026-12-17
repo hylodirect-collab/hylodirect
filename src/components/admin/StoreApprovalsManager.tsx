@@ -46,6 +46,7 @@ interface StoreRow {
   isApproved?: boolean;
   isActive?: boolean;
   approvalStatus: StoreApprovalStatus;
+  updatedAt?: string;
   submissionRef?: string;
   requiredProductsSnapshot?: number;
   adminFeedback?: string;
@@ -180,11 +181,19 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
     setErrorMsg(null);
     setFeedbackBanner(null);
     try {
+      const singleTarget =
+        targetIds.length === 1
+          ? detailStore?.id === targetIds[0]
+            ? detailStore
+            : stores.find((s) => s.id === targetIds[0])
+          : undefined;
       const res = await apiFetch('/api/v1/admin/stores', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...(targetIds.length === 1 ? { storeId: targetIds[0] } : { storeIds: targetIds }),
+          ...(singleTarget?.updatedAt ? { expectedUpdatedAt: singleTarget.updatedAt } : {}),
+          ...(singleTarget?.approvalStatus ? { expectedStatus: singleTarget.approvalStatus } : {}),
           action,
           feedback: customFeedback !== undefined ? customFeedback : sellerFeedbackInput,
           internalNote: customInternal !== undefined ? customInternal : internalNoteInput,
@@ -192,10 +201,19 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
         }),
       });
       const data = await res.json();
+      if (res.status === 409) {
+        await loadStores();
+        onDataChanged?.();
+        throw new Error(
+          data.error || 'Another admin updated this store just now. The queue has been refreshed.'
+        );
+      }
       if (!res.ok) throw new Error(data.error || 'Could not update store status.');
 
       setFeedbackBanner(
-        `Updated ${data.updatedCount || targetIds.length} store(s) -> ${String(data.targetStatus || action).replace(/_/g, ' ')}`
+        data.idempotent
+          ? `Already in ${String(data.targetStatus || action).replace(/_/g, ' ')} state (idempotent).`
+          : `Updated ${data.updatedCount || targetIds.length} store(s) -> ${String(data.targetStatus || action).replace(/_/g, ' ')}`
       );
       setSelectedIds([]);
       await loadStores();

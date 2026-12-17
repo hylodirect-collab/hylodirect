@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { UserRole } from '@/types/domain';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
+import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { normalizeUserRoles, pickPrimaryRole, sanitizeRoleArray, sortRoles } from '@/lib/auth/rbac';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 
@@ -100,12 +101,17 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    await requireAdmin(req);
+    const identity = await requireAdmin(req);
     const body = (await req.json()) as { resource?: unknown; data?: unknown };
     const resource = typeof body.resource === 'string' ? body.resource : '';
     if (resource !== 'master_items') {
       return NextResponse.json({ error: 'This resource cannot be created with this operation.' }, { status: 400 });
     }
+    await requireAdminModulePermission(
+      identity,
+      'canManageMasterCatalog',
+      'You need Master Catalog Admin or Super Admin permission to create master SKUs.'
+    );
     const data = getAllowedData(resource, body.data);
     const ref = await adminDb.collection(resource).add(data);
     return NextResponse.json({ id: ref.id }, { status: 201 });
@@ -116,13 +122,18 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
-    await requireAdmin(req);
+    const identity = await requireAdmin(req);
     const body = (await req.json()) as {
       resource?: unknown;
       id?: unknown;
       data?: unknown;
     };
     const resource = typeof body.resource === 'string' ? body.resource : '';
+    await requireAdminModulePermission(
+      identity,
+      resource === 'master_items' || resource === 'categories' ? 'canManageMasterCatalog' : 'canManageUsers',
+      `You do not have permission to edit ${resource || 'this resource'}.`
+    );
     if (!isValidDocumentId(body.id)) {
       return NextResponse.json({ error: 'A valid document ID is required.' }, { status: 400 });
     }
@@ -143,6 +154,11 @@ export async function PATCH(req: NextRequest) {
       data?: unknown;
     };
     const resource = typeof body.resource === 'string' ? body.resource : '';
+    await requireAdminModulePermission(
+      admin,
+      resource === 'master_items' || resource === 'categories' ? 'canManageMasterCatalog' : 'canManageUsers',
+      `You do not have permission to update ${resource || 'this resource'}.`
+    );
     if (!isValidDocumentId(body.id)) {
       return NextResponse.json({ error: 'A valid document ID is required.' }, { status: 400 });
     }
@@ -212,6 +228,11 @@ export async function DELETE(req: NextRequest) {
     const admin = await requireAdmin(req);
     const resource = req.nextUrl.searchParams.get('resource') || '';
     const id = req.nextUrl.searchParams.get('id') || '';
+    await requireAdminModulePermission(
+      admin,
+      resource === 'master_items' || resource === 'categories' ? 'canManageMasterCatalog' : 'canManageUsers',
+      `You do not have permission to delete ${resource || 'this resource'}.`
+    );
     if (!DELETABLE_RESOURCES.has(resource) || !isValidDocumentId(id)) {
       return NextResponse.json({ error: 'This admin resource cannot be deleted.' }, { status: 400 });
     }

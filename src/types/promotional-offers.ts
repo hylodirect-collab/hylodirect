@@ -2,6 +2,9 @@ export type AdminSubRole =
   | 'super_admin'
   | 'marketing_admin'
   | 'store_ops_admin'
+  | 'moderation_admin'
+  | 'catalog_admin'
+  | 'settings_admin'
   | 'content_editor'
   | 'approver'
   | 'analyst';

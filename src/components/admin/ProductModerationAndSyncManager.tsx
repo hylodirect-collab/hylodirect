@@ -169,13 +169,20 @@ export function ProductModerationAndSyncManager({
         }),
       });
       const data = await res.json();
+      if (res.status === 409) {
+        await loadQueue();
+        onDataChanged?.();
+        throw new Error(data.error || 'This SKU was already reviewed by another admin. Queue refreshed.');
+      }
       if (!res.ok) throw new Error(data.error || 'SKU synchronization action failed.');
       setFeedback(
-        action === 'MATCH_EXISTING'
-          ? `Matched seller SKU to Master product (${masterItemId}). Seller price & stock were preserved.`
-          : action === 'APPROVE_NEW_MASTER'
-            ? `Approved as new Master Catalogue SKU (${data.systemSku || data.masterItemId}).`
-            : `Updated SKU submission (${action}).`
+        data.idempotent
+          ? `SKU already synchronized (${data.status}).`
+          : action === 'MATCH_EXISTING'
+            ? `Matched seller SKU to Master product (${masterItemId}). Seller price & stock were preserved.`
+            : action === 'APPROVE_NEW_MASTER'
+              ? `Approved as new Master Catalogue SKU (${data.systemSku || data.masterItemId}).`
+              : `Updated SKU submission (${action}).`
       );
       await loadQueue();
       onDataChanged?.();

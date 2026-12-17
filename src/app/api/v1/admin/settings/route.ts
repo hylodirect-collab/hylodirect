@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
+import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { DEFAULT_PLATFORM_SETTINGS, getPlatformSettings } from '@/lib/platform/settings.server';
 import type { PlatformSettings, PlatformSettingsAuditLog } from '@/types/platform';
@@ -38,6 +39,11 @@ export async function PUT(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    await requireAdminModulePermission(
+      identity,
+      'canManageSettings',
+      'Only Settings Admin or Super Admin can modify platform settings.'
+    );
 
     const body = (await req.json()) as Partial<PlatformSettings>;
     const current = await getPlatformSettings();

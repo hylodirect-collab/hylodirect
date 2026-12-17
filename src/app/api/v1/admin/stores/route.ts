@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
+import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import {
   deriveStoreApprovalStatus,
@@ -119,6 +120,11 @@ export async function PATCH(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    await requireAdminModulePermission(
+      identity,
+      'canApproveStores',
+      'Only Store Ops Admin, Approver, or Super Admin can approve or update stores.'
+    );
 
     const body = (await req.json()) as {
       storeIds?: string[];
@@ -127,6 +133,8 @@ export async function PATCH(req: NextRequest) {
       feedback?: string;
       internalNote?: string;
       approvePendingProducts?: boolean;
+      expectedUpdatedAt?: string;
+      expectedStatus?: StoreApprovalStatus;
     };
 
     const action = body.action;
@@ -158,84 +166,134 @@ export async function PATCH(req: NextRequest) {
     const targetStatus = ACTION_TO_STATUS[action];
     const nowIso = new Date().toISOString();
     const touchedCities = new Set<string>();
+    const expectedUpdatedAt =
+      targets.length === 1 && typeof body.expectedUpdatedAt === 'string'
+        ? body.expectedUpdatedAt.trim()
+        : '';
+    const expectedStatus =
+      targets.length === 1 && typeof body.expectedStatus === 'string'
+        ? body.expectedStatus
+        : '';
+    let updatedCount = 0;
+    let skippedAlreadyTarget = 0;
 
     for (const storeId of targets) {
       const storeRef = adminDb.collection('stores').doc(storeId);
-      const storeSnap = await storeRef.get();
-      if (!storeSnap.exists) continue;
-      const store = storeSnap.data()!;
-      const ownerUid = String(store.ownerUid || storeId);
-      const cityId = String(store.cityId || 'shiggaon');
-      touchedCities.add(cityId);
+      const txResult = await adminDb.runTransaction(async (tx) => {
+        const storeSnap = await tx.get(storeRef);
+        if (!storeSnap.exists) return { found: false as const };
+        const store = storeSnap.data()!;
+        const currentStatus = deriveStoreApprovalStatus(store);
+        const currentUpdatedAt = String(store.updatedAt || '');
 
-      const history = Array.isArray(store.approvalHistory) ? store.approvalHistory : [];
-      const historyEntry = {
-        status: targetStatus,
-        actorUid: identity.uid,
-        actorEmail: identity.email || '',
-        ...(feedback ? { note: feedback } : {}),
-        ...(internalNote ? { internalNote } : {}),
-        at: nowIso,
-      };
+        if (expectedUpdatedAt && currentUpdatedAt && currentUpdatedAt !== expectedUpdatedAt) {
+          throw new ApiAuthenticationError(
+            `Store "${String(store.name?.en || storeId)}" was already updated to ${currentStatus.replace(/_/g, ' ')} by ${String(store.reviewedByEmail || 'another admin')}. Refreshing queue.`,
+            409,
+            'CONFLICT_STORE_ALREADY_UPDATED'
+          );
+        }
+        if (expectedStatus && currentStatus !== expectedStatus) {
+          throw new ApiAuthenticationError(
+            `Store "${String(store.name?.en || storeId)}" is now ${currentStatus.replace(/_/g, ' ')} (no longer ${expectedStatus.replace(/_/g, ' ')}).`,
+            409,
+            'CONFLICT_STORE_ALREADY_UPDATED'
+          );
+        }
+        if (currentStatus === targetStatus && !feedback && !internalNote) {
+          return { found: true as const, skipped: true as const };
+        }
 
-      const batch = adminDb.batch();
-      batch.update(storeRef, {
-        approvalStatus: targetStatus,
-        isApproved: targetStatus === 'APPROVED',
-        isActive: targetStatus !== 'SUSPENDED' && targetStatus !== 'REJECTED',
-        isPausedForDues: targetStatus === 'SUSPENDED' ? true : false,
-        ...(targetStatus === 'APPROVED' ? { approvedAt: nowIso } : {}),
-        reviewedAt: nowIso,
-        reviewedByEmail: identity.email || '',
-        ...(feedback ? { adminFeedback: feedback } : action === 'APPROVE' || action === 'REACTIVATE' ? { adminFeedback: '' } : {}),
-        ...(internalNote ? { internalReviewNotes: internalNote } : {}),
-        approvalHistory: [...history, historyEntry],
-        updatedAt: nowIso,
-      });
+        const ownerUid = String(store.ownerUid || storeId);
+        const cityId = String(store.cityId || 'shiggaon');
+        const history = Array.isArray(store.approvalHistory) ? store.approvalHistory : [];
+        const historyEntry = {
+          status: targetStatus,
+          actorUid: identity.uid,
+          actorEmail: identity.email || '',
+          ...(feedback ? { note: feedback } : {}),
+          ...(internalNote ? { internalNote } : {}),
+          at: nowIso,
+        };
 
-      const onboardingRef = adminDb.collection('seller_onboarding').doc(ownerUid);
-      const onboardingSnap = await onboardingRef.get();
-      if (onboardingSnap.exists) {
-        batch.update(onboardingRef, {
-          status:
-            targetStatus === 'APPROVED'
-              ? 'VERIFIED'
-              : targetStatus === 'CHANGES_REQUESTED' || targetStatus === 'REJECTED'
-                ? 'ACTION_REQUIRED'
-                : 'SUBMITTED',
+        const onboardingRef = adminDb.collection('seller_onboarding').doc(ownerUid);
+        const onboardingSnap = await tx.get(onboardingRef);
+
+        const itemDocs =
+          (action === 'APPROVE' || action === 'REACTIVATE') && body.approvePendingProducts !== false
+            ? await tx.get(adminDb.collection('store_items').where('storeId', '==', storeId))
+            : null;
+
+        tx.update(storeRef, {
+          approvalStatus: targetStatus,
+          isApproved: targetStatus === 'APPROVED',
+          isActive: targetStatus !== 'SUSPENDED' && targetStatus !== 'REJECTED',
+          isPausedForDues: targetStatus === 'SUSPENDED',
+          ...(targetStatus === 'APPROVED' ? { approvedAt: nowIso } : {}),
+          reviewedAt: nowIso,
+          reviewedByEmail: identity.email || '',
+          ...(feedback
+            ? { adminFeedback: feedback }
+            : action === 'APPROVE' || action === 'REACTIVATE'
+              ? { adminFeedback: '' }
+              : {}),
+          ...(internalNote ? { internalReviewNotes: internalNote } : {}),
+          approvalHistory: [...history, historyEntry],
           updatedAt: nowIso,
         });
-      }
 
-      if ((action === 'APPROVE' || action === 'REACTIVATE') && body.approvePendingProducts !== false) {
-        const itemsSnap = await adminDb
-          .collection('store_items')
-          .where('storeId', '==', storeId)
-          .get();
-        for (const itemDoc of itemsSnap.docs) {
-          const itemStatus = itemDoc.get('status');
-          if (itemStatus === 'PENDING_APPROVAL' || itemStatus === 'DRAFT') {
-            batch.update(itemDoc.ref, { status: 'APPROVED', updatedAt: nowIso });
+        if (onboardingSnap.exists) {
+          tx.update(onboardingRef, {
+            status:
+              targetStatus === 'APPROVED'
+                ? 'VERIFIED'
+                : targetStatus === 'CHANGES_REQUESTED' || targetStatus === 'REJECTED'
+                  ? 'ACTION_REQUIRED'
+                  : 'SUBMITTED',
+            updatedAt: nowIso,
+          });
+        }
+
+        if (itemDocs) {
+          for (const itemDoc of itemDocs.docs) {
+            const itemStatus = itemDoc.get('status');
+            if (itemStatus === 'PENDING_APPROVAL' || itemStatus === 'DRAFT') {
+              tx.update(itemDoc.ref, { status: 'APPROVED', updatedAt: nowIso });
+            }
           }
         }
-      }
 
-      batch.set(adminDb.collection('admin_audit_logs').doc(), {
-        actorUid: identity.uid,
-        actorEmail: identity.email || '',
-        module: 'store_approvals',
-        action,
-        targetId: storeId,
-        targetStatus,
-        note: feedback || internalNote,
-        createdAt: nowIso,
+        tx.set(adminDb.collection('admin_audit_logs').doc(), {
+          actorUid: identity.uid,
+          actorEmail: identity.email || '',
+          module: 'store_approvals',
+          action,
+          targetId: storeId,
+          targetStatus,
+          note: feedback || internalNote,
+          createdAt: nowIso,
+        });
+
+        return {
+          found: true as const,
+          skipped: false as const,
+          ownerUid,
+          cityId,
+          storeName: String(store.name?.en || storeId),
+        };
       });
 
-      await batch.commit();
+      if (!txResult.found) continue;
+      if (txResult.skipped) {
+        skippedAlreadyTarget++;
+        continue;
+      }
 
-      const storeName = String(store.name?.en || storeId);
+      updatedCount++;
+      touchedCities.add(txResult.cityId);
+
       await pushUserNotification({
-        uid: ownerUid,
+        uid: txResult.ownerUid,
         title:
           targetStatus === 'APPROVED'
             ? settings.notificationTemplates.storeApprovedTitle
@@ -245,8 +303,8 @@ export async function PATCH(req: NextRequest) {
         message:
           feedback ||
           (targetStatus === 'APPROVED'
-            ? `"${storeName}" is now approved and live for shoppers.`
-            : `"${storeName}" status changed to ${targetStatus.replace(/_/g, ' ')}.`),
+            ? `"${txResult.storeName}" is now approved and live for shoppers.`
+            : `"${txResult.storeName}" status changed to ${targetStatus.replace(/_/g, ' ')}.`),
         category: 'store_approval',
         referenceId: storeId,
         actionHref: '/en/vendor/dashboard',
@@ -263,7 +321,13 @@ export async function PATCH(req: NextRequest) {
       // ignore outside request cache context
     }
 
-    return NextResponse.json({ ok: true, updatedCount: targets.length, targetStatus });
+    return NextResponse.json({
+      ok: true,
+      updatedCount,
+      skippedAlreadyTarget,
+      idempotent: updatedCount === 0 && skippedAlreadyTarget > 0,
+      targetStatus,
+    });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
       return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });

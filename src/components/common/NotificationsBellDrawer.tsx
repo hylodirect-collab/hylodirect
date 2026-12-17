@@ -42,7 +42,33 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
       setLoading(true);
       void loadNotifications();
     }, 0);
-    return () => window.clearTimeout(id);
+
+    const handleRefresh = () => {
+      void loadNotifications();
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void loadNotifications();
+      }
+    };
+
+    const pollId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadNotifications();
+      }
+    }, 12_000);
+
+    window.addEventListener('focus', handleRefresh);
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('hylo:refresh-notifications', handleRefresh);
+
+    return () => {
+      window.clearTimeout(id);
+      window.clearInterval(pollId);
+      window.removeEventListener('focus', handleRefresh);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('hylo:refresh-notifications', handleRefresh);
+    };
   }, [loadNotifications, refreshSignal]);
 
   const markRead = async (notificationId?: string) => {

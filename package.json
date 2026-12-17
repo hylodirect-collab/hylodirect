@@ -6,7 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "seed:test": "node scripts/seed-comprehensive.mjs seed --preset=standard",
+    "seed:test:minimal": "node scripts/seed-comprehensive.mjs seed --preset=minimal",
+    "seed:test:large": "node scripts/seed-comprehensive.mjs seed --preset=large",
+    "seed:test:reset": "node scripts/seed-comprehensive.mjs reset --preset=standard",
+    "seed:test:wipe": "node scripts/seed-comprehensive.mjs wipe"
   },
   "dependencies": {
     "firebase": "^13.5.0",

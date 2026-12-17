@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
+import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { resolveServerProductImage } from '@/lib/media/product-images.server';
 import { getPlatformSettings, pushUserNotification } from '@/lib/platform/settings.server';
@@ -122,6 +123,11 @@ export async function PATCH(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    await requireAdminModulePermission(
+      identity,
+      'canModerateProducts',
+      'Only Product Moderation Admin, Approver, or Super Admin can moderate listings.'
+    );
 
     const body = (await req.json()) as {
       storeItemIds?: string[];
@@ -225,6 +231,11 @@ export async function POST(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    await requireAdminModulePermission(
+      identity,
+      'canModerateProducts',
+      'Only Product Moderation Admin, Approver, or Super Admin can review and sync SKUs.'
+    );
 
     const body = (await req.json()) as {
       submissionId?: string;
@@ -258,6 +269,33 @@ export async function POST(req: NextRequest) {
         throw new ApiAuthenticationError('SKU submission not found.', 404, 'NOT_FOUND');
       }
       const sub = subSnap.data()!;
+      const currentSubStatus = String(sub.status || 'PENDING_REVIEW');
+      if (currentSubStatus !== 'PENDING_REVIEW') {
+        const isIdempotentMatch =
+          action === 'MATCH_EXISTING' &&
+          currentSubStatus === 'MATCHED_EXISTING' &&
+          String(sub.matchedMasterItemId || '') === String(body.masterItemId || '').trim();
+        const isIdempotentApprove =
+          action === 'APPROVE_NEW_MASTER' && currentSubStatus === 'APPROVED_NEW_MASTER';
+        if (isIdempotentMatch || isIdempotentApprove) {
+          return {
+            idempotent: true as const,
+            status: currentSubStatus,
+            masterItemId: String(sub.matchedMasterItemId || ''),
+            systemSku: String(sub.canonicalSystemSku || ''),
+            ownerUid: String(sub.ownerUid || ''),
+            cityId: 'shiggaon',
+            title: '',
+            message: '',
+          };
+        }
+        throw new ApiAuthenticationError(
+          `This SKU submission was already reviewed (${currentSubStatus.replace(/_/g, ' ')}) by ${String(sub.reviewedByEmail || 'another admin')}.`,
+          409,
+          'CONFLICT_SKU_ALREADY_REVIEWED'
+        );
+      }
+
       const storeItemRef = adminDb.collection('store_items').doc(String(sub.storeItemId || submissionId));
       const storeItemSnap = await tx.get(storeItemRef);
 
@@ -459,14 +497,16 @@ export async function POST(req: NextRequest) {
       };
     });
 
-    await pushUserNotification({
-      uid: result.ownerUid,
-      title: result.title,
-      message: result.message,
-      category: 'sku_sync',
-      referenceId: submissionId,
-      actionHref: '/en/vendor/dashboard',
-    });
+    if (!('idempotent' in result && result.idempotent)) {
+      await pushUserNotification({
+        uid: result.ownerUid,
+        title: result.title,
+        message: result.message,
+        category: 'sku_sync',
+        referenceId: submissionId,
+        actionHref: '/en/vendor/dashboard',
+      });
+    }
 
     try {
       revalidatePath(`/api/v1/catalog/${result.cityId}`);

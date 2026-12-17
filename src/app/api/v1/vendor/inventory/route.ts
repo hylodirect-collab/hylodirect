@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
 import { resolveServerProductImage } from '@/lib/media/product-images.server';
-import { getPlatformSettings } from '@/lib/platform/settings.server';
+import { getPlatformSettings, pushUserNotification } from '@/lib/platform/settings.server';
 
 function failure(error: unknown) {
   if (error instanceof ApiAuthenticationError) {
@@ -501,7 +501,7 @@ export async function PUT(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const { store } = await getOwnerStore(req);
+    const { store, identity } = await getOwnerStore(req);
     const body = (await req.json()) as {
       storeItemId?: unknown;
       isAvailable?: unknown;
@@ -539,6 +539,31 @@ export async function PATCH(req: NextRequest) {
     }
 
     await itemRef.update(patch);
+
+    if (typeof patch.stockQty === 'number') {
+      const prevQty = typeof item.get('stockQty') === 'number' ? Number(item.get('stockQty')) : 99;
+      const itemName = String(item.get('name')?.en || item.id);
+      if (patch.stockQty === 0 && prevQty > 0) {
+        await pushUserNotification({
+          uid: identity.uid,
+          title: `Out of Stock Alert: ${itemName}`,
+          message: `"${itemName}" stock reached 0 units and has been marked unavailable on your shelf.`,
+          category: 'orders',
+          referenceId: item.id,
+          actionHref: '/en/vendor/dashboard',
+        });
+      } else if (patch.stockQty > 0 && patch.stockQty <= 5 && prevQty > 5) {
+        await pushUserNotification({
+          uid: identity.uid,
+          title: `Low Stock Warning: ${itemName}`,
+          message: `Only ${patch.stockQty} unit(s) remaining for "${itemName}". Consider restocking soon.`,
+          category: 'orders',
+          referenceId: item.id,
+          actionHref: '/en/vendor/dashboard',
+        });
+      }
+    }
+
     return NextResponse.json({ ok: true });
   } catch (error) {
     return failure(error);
