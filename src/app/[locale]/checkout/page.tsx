@@ -25,8 +25,7 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import { CouponApplyBox } from '@/components/offers/CouponApplyBox';
 import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
-
-const CART_STORAGE_KEY = 'hylodirect_cart_v1';
+import { readCart, writeCart } from '@/lib/cart/storage';
 
 export default function CheckoutPage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -114,9 +113,8 @@ export default function CheckoutPage() {
   useEffect(() => {
     const loadCartAndStore = async () => {
       try {
-        const raw = localStorage.getItem(CART_STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw) as LocalCartState;
+        const parsed = readCart(user?.uid);
+        if (!parsed) return;
         setCart(parsed);
 
         const storeSnap = await getDoc(doc(clientDb, 'stores', parsed.storeId));
@@ -140,7 +138,7 @@ export default function CheckoutPage() {
       }
     };
     loadCartAndStore();
-  }, []);
+  }, [authReady, user?.uid]);
 
   if (!cart || cart.items.length === 0) {
     return (
@@ -237,7 +235,7 @@ export default function CheckoutPage() {
         throw new Error(isKn ? 'ಆರ್ಡರ್ ಐಡಿ ಲಭ್ಯವಿಲ್ಲ.' : 'Order confirmation was not returned.');
       }
 
-      localStorage.removeItem(CART_STORAGE_KEY);
+      writeCart(user?.uid, null);
       idempotencyKeyRef.current = null;
       router.push(`/${locale}/orders?placed=1&orderId=${encodeURIComponent(data.orderId)}`);
     } catch (err: unknown) {
@@ -318,8 +316,7 @@ export default function CheckoutPage() {
     const nextCart = items.length ? { ...cart, items, updatedAt: new Date().toISOString() } : null;
     setCart(nextCart);
     try {
-      if (nextCart) localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(nextCart));
-      else localStorage.removeItem(CART_STORAGE_KEY);
+      writeCart(user?.uid, nextCart);
     } catch {
       setError(isKn ? 'ಬುಟ್ಟಿಯನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ.' : 'Could not save your cart.');
     }

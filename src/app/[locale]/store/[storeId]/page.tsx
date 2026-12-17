@@ -21,8 +21,8 @@ import { LocalCartState, StoreItem } from '@/types/inventory';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
 import { WishlistButton } from '@/components/customer/WishlistButton';
-
-const CART_STORAGE_KEY = 'hylodirect_cart_v1';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { readCart, writeCart } from '@/lib/cart/storage';
 
 export default function StorefrontPage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -30,20 +30,21 @@ export default function StorefrontPage() {
   const storeId = params.storeId;
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, ready: authReady } = useAuthSession();
 
   const [store, setStore] = useState<StoreProfile | null>(null);
   const [items, setItems] = useState<StoreItem[]>([]);
   const [loading, setLoading] = useState(true);
   const filterText = searchParams.get('q') || '';
   const [cart, setCart] = useState<LocalCartState | null>(() => {
-    if (typeof window === 'undefined') return null;
-    try {
-      const saved = localStorage.getItem(CART_STORAGE_KEY);
-      return saved ? (JSON.parse(saved) as LocalCartState) : null;
-    } catch {
-      return null;
-    }
+    return readCart(null);
   });
+
+  useEffect(() => {
+    if (!authReady) return;
+    const uid = user?.uid;
+    queueMicrotask(() => setCart(readCart(uid)));
+  }, [authReady, user?.uid]);
 
   useEffect(() => {
     if (!storeId) return;
@@ -70,11 +71,7 @@ export default function StorefrontPage() {
 
   const saveCart = (nextCart: LocalCartState | null) => {
     setCart(nextCart);
-    if (!nextCart || nextCart.items.length === 0) {
-      localStorage.removeItem(CART_STORAGE_KEY);
-    } else {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(nextCart));
-    }
+    writeCart(user?.uid, nextCart);
   };
 
   const getItemQty = (storeItemId: string): number => {

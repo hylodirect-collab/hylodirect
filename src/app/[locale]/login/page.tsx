@@ -23,6 +23,7 @@ import { clientAuth } from '@/lib/firebase/client';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { SessionUser, useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
 
 type AuthMode = 'signin' | 'signup';
 
@@ -107,6 +108,23 @@ function mapFirebaseError(err: unknown, isKn: boolean): string {
         ? 'ಲಾಗಿನ್ ವಿಫಲವಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
         : 'Authentication failed. Please try again.';
   }
+
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(message)), timeoutMs);
+    promise.then(
+      (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        window.clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
 }
 
 function CustomerAuthContent() {
@@ -132,6 +150,7 @@ function CustomerAuthContent() {
   const [googleBusy, setGoogleBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [authStage, setAuthStage] = useState<string | null>(null);
 
   const redirectAfterAuth = (user: SessionUser) => {
     if (safeNext) {
@@ -156,27 +175,43 @@ function CustomerAuthContent() {
   }, [sessionUser, busy, googleBusy, locale, safeNext]);
 
   const handleGoogleAuth = async () => {
+    if (googleBusy || busy) return;
     setErrorMsg(null);
     setInfoMsg(null);
     setGoogleBusy(true);
+    setAuthStage(isKn ? 'Google ಗೆ ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...' : 'Connecting to Google...');
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
-      const cred = await signInWithPopup(clientAuth, provider);
-      const session = await completeFirebaseSignIn(cred.user, {
-        requestedRole: mode === 'signup' ? 'customer' : undefined,
-        profile: mode === 'signup' ? { phone, pincode } : undefined,
-      });
+      const cred = await withTimeout(
+        signInWithPopup(clientAuth, provider),
+        45_000,
+        isKn ? 'Google ಸೈನ್-ಇನ್ ಸಮಯ ಮೀರಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.' : 'Google sign-in timed out. Please try again.'
+      );
+      setAuthStage(isKn ? 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ದೃಢೀಕರಿಸಲಾಗುತ್ತಿದೆ...' : 'Authenticating your account...');
+      const session = await withTimeout(
+        completeFirebaseSignIn(cred.user, {
+          requestedRole: mode === 'signup' ? 'customer' : undefined,
+          profile: mode === 'signup' ? { phone, pincode } : undefined,
+        }),
+        30_000,
+        isKn
+          ? 'ಸುರಕ್ಷಿತ ಸೆಷನ್ ಸ್ಥಾಪಿಸಲು ಸಮಯ ಮೀರಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+          : 'Secure session setup timed out. Please try again.'
+      );
+      setAuthStage(isKn ? 'ನಿಮ್ಮ ಶಾಪಿಂಗ್ ಅನುಭವವನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತಿದೆ...' : 'Preparing your shopping experience...');
       redirectAfterAuth(session);
     } catch (err) {
       setErrorMsg(mapFirebaseError(err, isKn));
     } finally {
       setGoogleBusy(false);
+      setAuthStage(null);
     }
   };
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy || googleBusy) return;
     setErrorMsg(null);
     setInfoMsg(null);
 
@@ -260,6 +295,11 @@ function CustomerAuthContent() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
+      {authStage && (
+        <div className="fixed inset-0 z-[120]">
+          <HyloFullPageLoader locale={locale} message={authStage} />
+        </div>
+      )}
       {/* Compact Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">

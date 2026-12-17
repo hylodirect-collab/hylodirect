@@ -40,6 +40,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setActiveModal('none');
     try {
       await logout();
+      window.sessionStorage.setItem('hylodirect_logout_notice', '1');
       router.replace(`/${locale}`);
     } catch {
       setSigningOut(false);

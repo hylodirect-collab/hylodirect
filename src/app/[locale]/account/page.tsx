@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { collection, getDocs } from 'firebase/firestore';
-import { ArrowLeft, Heart, MapPin, ReceiptText, Trash2 } from 'lucide-react';
+import { ArrowLeft, Heart, LogOut, MapPin, ReceiptText, ShoppingBag, Trash2, User as UserIcon } from 'lucide-react';
 import { BrandButton, SectionHeading, Surface } from '@/components/common/BrandUI';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
@@ -15,12 +15,13 @@ import { apiFetch } from '@/lib/api/client';
 import { clientDb } from '@/lib/firebase/client';
 import type { SavedAddress } from '@/types/customer';
 import type { CityConfig } from '@/types/admin';
+import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
 
 export default function CustomerAccountPage() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const router = useRouter();
-  const { user, ready: authReady } = useAuthSession();
+  const { user, ready: authReady, logout } = useAuthSession();
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [cities, setCities] = useState<CityConfig[]>([]);
   const [cityId, setCityId] = useState('shiggaon');
@@ -35,6 +36,8 @@ export default function CustomerAccountPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const dismissLogoutConfirm = useBackDismiss(logoutConfirmOpen, () => setLogoutConfirmOpen(false));
 
   useEffect(() => {
     if (!authReady) return;
@@ -174,6 +177,46 @@ export default function CustomerAccountPage() {
       </header>
 
       <main className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
+        <section className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          <Link href={`/${locale}/account`} className="flex min-h-16 items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-slate-800">
+            <UserIcon className="h-4 w-4 text-[#1E3A8A]" />{isKn ? 'ನನ್ನ ಪ್ರೊಫೈಲ್' : 'My Profile'}
+          </Link>
+          <Link href={`/${locale}/orders`} className="flex min-h-16 items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-slate-800">
+            <ReceiptText className="h-4 w-4 text-emerald-600" />{isKn ? 'ನನ್ನ ಆರ್ಡರ್‌ಗಳು' : 'My Orders'}
+          </Link>
+          <Link href={`/${locale}/wishlist`} className="flex min-h-16 items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-slate-800">
+            <Heart className="h-4 w-4 text-rose-500" />{isKn ? 'ಇಚ್ಛಾಪಟ್ಟಿ' : 'Wishlist'}
+          </Link>
+          <Link href={`/${locale}/checkout`} className="flex min-h-16 items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-slate-800">
+            <ShoppingBag className="h-4 w-4 text-[#F59E0B]" />{isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
+          </Link>
+          <button
+            type="button"
+            onClick={() => setLogoutConfirmOpen(true)}
+            className="col-span-2 flex min-h-16 items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-700 sm:col-span-1"
+          >
+            <LogOut className="h-4 w-4" />{isKn ? 'ಸೈನ್ ಔಟ್' : 'Sign Out'}
+          </button>
+        </section>
+
+        <section className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {[
+            isKn ? 'ಅಧಿಸೂಚನೆಗಳು' : 'Notifications',
+            isKn ? 'ಸಹಾಯ ಮತ್ತು ಬೆಂಬಲ' : 'Help & Support',
+            isKn ? 'ಗೌಪ್ಯತಾ ನೀತಿ' : 'Privacy Policy',
+            isKn ? 'ನಿಬಂಧನೆಗಳು' : 'Terms & Conditions',
+            isKn ? 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು' : 'Settings',
+          ].map((label) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => setNotice(isKn ? `${label} ವೈಶಿಷ್ಟ್ಯವನ್ನು ಸದ್ಯಕ್ಕೆ ನಿರ್ವಹಿಸಲಾಗುತ್ತಿದೆ.` : `${label} is coming soon.`)}
+              className="min-h-12 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            >
+              {label}
+            </button>
+          ))}
+        </section>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="hd-eyebrow">{isKn ? 'ಖಾತೆ ನಿರ್ವಹಣೆ' : 'Account management'}</p>
@@ -280,6 +323,48 @@ export default function CustomerAccountPage() {
       </main>
 
       <CustomerBottomDock locale={locale} activeTab="account" user={user} userRole="customer" />
+
+      {logoutConfirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 p-3 backdrop-blur-xs sm:items-center"
+          onClick={dismissLogoutConfirm}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-5 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 className="text-base font-extrabold text-slate-900">
+              {isKn ? 'ಸೈನ್ ಔಟ್ ಮಾಡುವಿರಾ?' : 'Sign out?'}
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              {isKn ? 'ನಿಮ್ಮ ಸುರಕ್ಷಿತ ಖಾತೆ ಸೆಷನ್ ಅನ್ನು ಮುಗಿಸಲಾಗುತ್ತದೆ.' : 'Your secure account session will end.'}
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setLogoutConfirmOpen(false)} className="min-h-11 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
+                {isKn ? 'ರದ್ದು' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await logout();
+                    window.sessionStorage.setItem('hylodirect_logout_notice', '1');
+                    router.replace(`/${locale}`);
+                  } catch {
+                    setNotice(isKn ? 'ಸೈನ್ ಔಟ್ ವಿಫಲವಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.' : 'Sign out failed. Please try again.');
+                    setLogoutConfirmOpen(false);
+                  }
+                }}
+                className="min-h-11 rounded-xl bg-rose-600 text-xs font-bold text-white"
+              >
+                {isKn ? 'ಸೈನ್ ಔಟ್' : 'Sign Out'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

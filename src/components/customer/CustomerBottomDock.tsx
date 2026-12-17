@@ -17,9 +17,7 @@ import {
 } from 'lucide-react';
 import { SessionUser, useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
-import type { LocalCartState } from '@/types/inventory';
-
-const CART_STORAGE_KEY = 'hylodirect_cart_v1';
+import { readCart } from '@/lib/cart/storage';
 
 interface CustomerBottomDockProps {
   locale: 'en' | 'kn';
@@ -41,32 +39,31 @@ export function CustomerBottomDock({
   const { logout } = useAuthSession();
   const [cartCount, setCartCount] = useState(0);
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [accountNotice, setAccountNotice] = useState<string | null>(null);
   const dismissAccountSheet = useBackDismiss(accountSheetOpen, () => setAccountSheetOpen(false));
+  const dismissLogoutConfirm = useBackDismiss(
+    logoutConfirmOpen,
+    () => setLogoutConfirmOpen(false)
+  );
 
   useEffect(() => {
     const readCartCount = () => {
-      try {
-        const raw = localStorage.getItem(CART_STORAGE_KEY);
-        if (!raw) {
-          setCartCount(0);
-          return;
-        }
-        const parsed = JSON.parse(raw) as LocalCartState;
-        const total = (parsed.items || []).reduce((sum, item) => sum + Number(item.qty || 0), 0);
-        setCartCount(total);
-      } catch {
-        setCartCount(0);
-      }
+      const parsed = readCart(user?.uid);
+      const total = (parsed?.items || []).reduce((sum, item) => sum + Number(item.qty || 0), 0);
+      setCartCount(total);
     };
 
     readCartCount();
     window.addEventListener('storage', readCartCount);
+    window.addEventListener('hylodirect:cart-changed', readCartCount);
     window.addEventListener('focus', readCartCount);
     return () => {
       window.removeEventListener('storage', readCartCount);
+      window.removeEventListener('hylodirect:cart-changed', readCartCount);
       window.removeEventListener('focus', readCartCount);
     };
-  }, []);
+  }, [user?.uid]);
 
   const handleAccountTap = () => {
     if (!user) {
@@ -292,6 +289,12 @@ export function CustomerBottomDock({
             </div>
 
             <div className="mt-4 space-y-2">
+              {accountNotice && (
+                <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+                  {accountNotice}
+                </div>
+              )}
+
               <Link
                 href={`/${locale}/wishlist`}
                 onClick={dismissAccountSheet}
@@ -308,6 +311,24 @@ export function CustomerBottomDock({
               >
                 <UserIcon className="h-4 w-4 text-[#1E3A8A]" />
                 <span>{isKn ? 'ಖಾತೆ ವಿವರಗಳು' : 'Account settings'}</span>
+              </Link>
+
+              <Link
+                href={`/${locale}/account`}
+                onClick={dismissAccountSheet}
+                className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+              >
+                <UserIcon className="h-4 w-4 text-[#1E3A8A]" />
+                <span>{isKn ? 'ನನ್ನ ವಿಳಾಸಗಳು' : 'My Addresses'}</span>
+              </Link>
+
+              <Link
+                href={`/${locale}/checkout`}
+                onClick={dismissAccountSheet}
+                className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+              >
+                <ShoppingBag className="h-4 w-4 text-[#F59E0B]" />
+                <span>{isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}</span>
               </Link>
 
               <Link
@@ -345,21 +366,86 @@ export function CustomerBottomDock({
                 <span>{isKn ? 'ಅಂಗಡಿ ಪಾರ್ಟ್ನರ್ ಪೋರ್ಟಲ್' : 'Store Owner Partner Portal'}</span>
               </Link>
 
+              {[
+                isKn ? 'ಅಧಿಸೂಚನೆಗಳು' : 'Notifications',
+                isKn ? 'ಸಹಾಯ ಮತ್ತು ಬೆಂಬಲ' : 'Help & Support',
+                isKn ? 'ಗೌಪ್ಯತಾ ನೀತಿ' : 'Privacy Policy',
+                isKn ? 'ನಿಬಂಧನೆಗಳು' : 'Terms & Conditions',
+                isKn ? 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು' : 'Settings',
+              ].map((label) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() =>
+                    setAccountNotice(
+                      isKn
+                        ? `${label} ವೈಶಿಷ್ಟ್ಯವನ್ನು ಸದ್ಯಕ್ಕೆ ನಿರ್ವಹಿಸಲಾಗುತ್ತಿದೆ.`
+                        : `${label} is coming soon.`
+                    )
+                  }
+                  className="flex w-full items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  <span className="h-4 w-4 rounded-full bg-slate-100" aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => setLogoutConfirmOpen(true)}
+                className="flex w-full items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>{isKn ? 'ಸೈನ್ ಔಟ್' : 'Sign Out'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {logoutConfirmOpen && user && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 p-3 backdrop-blur-xs sm:items-center"
+          onClick={dismissLogoutConfirm}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-5 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 className="text-base font-extrabold text-slate-900">
+              {isKn ? 'ಸೈನ್ ಔಟ್ ಮಾಡುವಿರಾ?' : 'Sign out?'}
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              {isKn
+                ? 'ನಿಮ್ಮ ಸುರಕ್ಷಿತ ಖಾತೆ ಸೆಷನ್ ಅನ್ನು ಮುಗಿಸಲಾಗುತ್ತದೆ.'
+                : 'Your secure account session will end.'}
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setLogoutConfirmOpen(false)}
+                className="min-h-11 rounded-xl border border-slate-200 text-xs font-bold text-slate-700"
+              >
+                {isKn ? 'ರದ್ದು' : 'Cancel'}
+              </button>
               <button
                 type="button"
                 onClick={async () => {
                   try {
                     await logout();
-                  } catch {
-                    // The session provider presents the logout failure.
-                  } finally {
+                    window.sessionStorage.setItem('hylodirect_logout_notice', '1');
+                    setLogoutConfirmOpen(false);
                     setAccountSheetOpen(false);
+                    router.replace(`/${locale}`);
+                  } catch {
+                    setLogoutConfirmOpen(false);
                   }
                 }}
-                className="flex w-full items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                className="min-h-11 rounded-xl bg-rose-600 text-xs font-bold text-white"
               >
-                <LogOut className="h-4 w-4" />
-                <span>{isKn ? 'ಸೈನ್ ಔಟ್' : 'Sign Out'}</span>
+                {isKn ? 'ಸೈನ್ ಔಟ್' : 'Sign Out'}
               </button>
             </div>
           </div>

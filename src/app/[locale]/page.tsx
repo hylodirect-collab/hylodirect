@@ -83,8 +83,19 @@ export default function CustomerMarketHomePage() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [recommendedCategoryIds, setRecommendedCategoryIds] = useState<string[]>([]);
   const [recommendationError, setRecommendationError] = useState<string | null>(null);
+  const [logoutNotice, setLogoutNotice] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.sessionStorage.getItem('hylodirect_logout_notice') !== '1') return;
+    window.sessionStorage.removeItem('hylodirect_logout_notice');
+    queueMicrotask(() => {
+      setLogoutNotice(true);
+      window.setTimeout(() => setLogoutNotice(false), 4000);
+    });
+  }, []);
 
   const getDiscoveryReturnPath = () => {
     const query = searchParams.toString();
@@ -220,6 +231,14 @@ export default function CustomerMarketHomePage() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-24 text-slate-900 sm:pb-10">
+      {logoutNotice && (
+        <div
+          role="status"
+          className="fixed left-1/2 top-20 z-[100] -translate-x-1/2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-xl"
+        >
+          {isKn ? 'ನೀವು ಯಶಸ್ವಿಯಾಗಿ ಸೈನ್ ಔಟ್ ಆಗಿದ್ದೀರಿ.' : 'You have been signed out successfully.'}
+        </div>
+      )}
       {/* Compact Sticky Header + Search */}
       <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
@@ -313,7 +332,15 @@ export default function CustomerMarketHomePage() {
 
                   <button
                     type="button"
-                    onClick={() => void logout().catch(() => undefined)}
+                    onClick={() => {
+                      if (!window.confirm(isKn ? 'ಸೈನ್ ಔಟ್ ಮಾಡುವಿರಾ?' : 'Sign out?')) return;
+                      void logout()
+                        .then(() => {
+                          window.sessionStorage.setItem('hylodirect_logout_notice', '1');
+                          router.replace(`/${locale}`);
+                        })
+                        .catch(() => undefined);
+                    }}
                     className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                   >
                     <LogOut className="h-3.5 w-3.5" />

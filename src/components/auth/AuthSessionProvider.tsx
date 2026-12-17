@@ -21,6 +21,7 @@ import { useLocale } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
 import { clientAuth } from '@/lib/firebase/client';
+import { clearGuestCartStorage, migrateGuestCartToUser } from '@/lib/cart/storage';
 import type { UserRole } from '@/types/domain';
 
 export type SessionUser = {
@@ -63,6 +64,16 @@ async function readJson(response: Response): Promise<unknown> {
   return response.json().catch(() => null);
 }
 
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit, timeoutMs = 15_000): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 async function waitForFirebaseAuth(): Promise<User | null> {
   return new Promise((resolve, reject) => {
     let unsubscribe = () => {};
@@ -81,7 +92,7 @@ async function waitForFirebaseAuth(): Promise<User | null> {
 }
 
 async function fetchCurrentSession(): Promise<SessionUser | null> {
-  const response = await fetch('/api/v1/auth/session', {
+  const response = await fetchWithTimeout('/api/v1/auth/session', {
     credentials: 'same-origin',
     cache: 'no-store',
   });
@@ -98,7 +109,7 @@ async function createServerSession(
   options: { requestedRole?: 'customer' | 'vendor'; profile?: ProfileInput } = {}
 ): Promise<SessionUser> {
   const idToken = await firebaseUser.getIdToken();
-  const profileResponse = await fetch('/api/v1/auth/set-role', {
+  const profileResponse = await fetchWithTimeout('/api/v1/auth/set-role', {
     method: 'POST',
     credentials: 'same-origin',
     headers: {
@@ -116,7 +127,7 @@ async function createServerSession(
   }
 
   const refreshedIdToken = await firebaseUser.getIdToken(true);
-  const sessionResponse = await fetch('/api/v1/auth/session', {
+  const sessionResponse = await fetchWithTimeout('/api/v1/auth/session', {
     method: 'POST',
     credentials: 'same-origin',
     headers: {
@@ -128,7 +139,7 @@ async function createServerSession(
     throw new Error(getErrorMessage(sessionData, 'Unable to start a secure session.'));
   }
 
-  const currentSession = await fetchCurrentSession();
+  const currentSession = (sessionData as { user?: SessionUser }).user;
   if (!currentSession) {
     throw new Error('The secure session could not be verified. Please sign in again.');
   }
@@ -179,6 +190,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     ) => {
       setError(null);
       const currentSession = await createServerSession(firebaseUser, options);
+      migrateGuestCartToUser(currentSession.uid);
       setCurrentUser(currentSession);
       return currentSession;
     },
@@ -207,6 +219,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         console.error('[auth/session] Failed to clear client auth on logout:', signOutError);
         logoutError ??= new Error('Unable to clear the local sign-in state.');
       }
+      clearGuestCartStorage();
       setCurrentUser(null);
       if (typeof BroadcastChannel !== 'undefined') {
         const channel = new BroadcastChannel(AUTH_CHANNEL_NAME);
@@ -225,15 +238,17 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     let active = true;
     const bootstrap = async () => {
       try {
-        const restoredFirebaseUser = await waitForFirebaseAuth();
         await setPersistence(clientAuth, inMemoryPersistence);
         const existingSession = await fetchCurrentSession();
         if (existingSession) {
           if (clientAuth.currentUser) await signOut(clientAuth);
           if (active) setCurrentUser(existingSession);
-        } else if (restoredFirebaseUser) {
-          const migratedSession = await createServerSession(restoredFirebaseUser);
-          if (active) setCurrentUser(migratedSession);
+        } else {
+          const restoredFirebaseUser = await waitForFirebaseAuth();
+          if (restoredFirebaseUser) {
+            const migratedSession = await createServerSession(restoredFirebaseUser);
+            if (active) setCurrentUser(migratedSession);
+          }
         }
       } catch (caught) {
         if (clientAuth.currentUser) {

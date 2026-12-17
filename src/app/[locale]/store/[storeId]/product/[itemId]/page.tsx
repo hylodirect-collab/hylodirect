@@ -23,8 +23,7 @@ import { clientDb } from '@/lib/firebase/client';
 import type { StoreProfile } from '@/types/catalog';
 import type { ProductReview, VariantOption } from '@/types/customer';
 import type { LocalCartState, StoreItem } from '@/types/inventory';
-
-const CART_STORAGE_KEY = 'hylodirect_cart_v1';
+import { readCart, writeCart } from '@/lib/cart/storage';
 
 function getSafeProductReturnPath(
   candidate: string | null,
@@ -76,13 +75,7 @@ export default function ProductPage() {
   const [item, setItem] = useState<StoreItem | null>(null);
   const [variants, setVariants] = useState<StoreItem[]>([]);
   const [cart, setCart] = useState<LocalCartState | null>(() => {
-    if (typeof window === 'undefined') return null;
-    try {
-      const saved = localStorage.getItem(CART_STORAGE_KEY);
-      return saved ? (JSON.parse(saved) as LocalCartState) : null;
-    } catch {
-      return null;
-    }
+    return readCart(null);
   });
   const [loading, setLoading] = useState(true);
   const [reviews, setReviews] = useState<ProductReview[]>([]);
@@ -94,6 +87,11 @@ export default function ProductPage() {
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const uid = user?.uid;
+    queueMicrotask(() => setCart(readCart(uid)));
+  }, [user?.uid]);
 
   useEffect(() => {
     let active = true;
@@ -239,7 +237,7 @@ export default function ProductPage() {
     nextCart.updatedAt = new Date().toISOString();
     setCart(nextCart);
     try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(nextCart));
+      writeCart(user?.uid, nextCart);
     } catch {
       setPageError(isKn ? 'ಬುಟ್ಟಿಯನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ.' : 'Could not save your cart.');
       return;

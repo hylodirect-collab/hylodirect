@@ -61,14 +61,18 @@ export async function POST(req: NextRequest) {
     }
 
     const { sessionCookie, csrfToken } = await issueApiSession(idToken, identity);
+    const profileSnapshot = await adminDb.collection('users').doc(identity.uid).get();
+    const profile = profileSnapshot.data() || {};
     const response = NextResponse.json(
       {
         csrfToken,
         user: {
           uid: identity.uid,
           email: identity.email || null,
-          displayName: identity.name || null,
+          displayName: identity.name || (typeof profile.displayName === 'string' ? profile.displayName : profile.fullName) || null,
           role: typeof identity.role === 'string' ? identity.role : 'customer',
+          adminRole: typeof profile.adminRole === 'string' ? profile.adminRole : null,
+          approvalStatus: typeof profile.approvalStatus === 'string' ? profile.approvalStatus : null,
         },
       },
       { headers: { 'Cache-Control': 'no-store' } }

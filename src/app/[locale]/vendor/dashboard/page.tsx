@@ -264,9 +264,11 @@ export default function VendorDashboardPage() {
             <button
               type="button"
               onClick={async () => {
+                if (!window.confirm(isKn ? 'ಸೈನ್ ಔಟ್ ಮಾಡುವಿರಾ?' : 'Sign out?')) return;
                 try {
                   await logout();
-                  router.replace(`/${locale}/login`);
+                  window.sessionStorage.setItem('hylodirect_logout_notice', '1');
+                  router.replace(`/${locale}`);
                 } catch (logoutError) {
                   setErrorMsg(
                     logoutError instanceof Error ? logoutError.message : 'Could not end your session.'
