@@ -38,6 +38,7 @@ import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
+import { HyloBannerSkeleton, HyloCategorySkeleton, HyloProductListingSkeleton } from '@/components/common/HyloSkeletons';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 
 const SHOPPER_GUIDE_STEPS = [
@@ -652,18 +653,13 @@ export default function CustomerMarketHomePage() {
 
           {loading ? (
             <div className="space-y-3" aria-busy="true">
+              <HyloBannerSkeleton className="mb-3" />
+              <HyloCategorySkeleton count={7} />
               <div role="status" aria-live="polite" className="flex items-center gap-2 text-xs font-semibold text-[#1E3A8A]">
                 <HyloSpinner size="sm" label={null} />
                 <span>{isKn ? 'ನಿಮ್ಮ ಹತ್ತಿರದ ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇವೆ...' : 'Finding nearby stores...'}</span>
               </div>
-              <div aria-hidden="true" className="grid gap-3 sm:grid-cols-2">
-                {[1, 2].map((n) => (
-                  <div
-                    key={n}
-                    className="hd-skeleton h-36 rounded-2xl border border-slate-200 bg-white p-4"
-                  />
-                ))}
-              </div>
+              <HyloProductListingSkeleton count={4} />
             </div>
           ) : filteredStores.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">

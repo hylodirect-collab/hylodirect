@@ -26,7 +26,6 @@ import {
   Scale,
 } from 'lucide-react';
 import { BrandButton, SectionHeading, Surface } from '@/components/common/BrandUI';
-import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
@@ -36,6 +35,7 @@ import { clientDb } from '@/lib/firebase/client';
 import type { SavedAddress } from '@/types/customer';
 import type { CityConfig } from '@/types/admin';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
+import { HyloProfileSkeleton } from '@/components/common/HyloSkeletons';
 
 type Tile = {
   href: string;
@@ -307,10 +307,7 @@ export default function CustomerAccountPage() {
         <section id="addresses" className="scroll-mt-24 space-y-3">
           <SectionHeading title={isKn ? 'ನನ್ನ ವಿಳಾಸಗಳು' : 'My Addresses'} description={isKn ? 'ಡೆಲಿವರಿ ವಿಳಾಸಗಳನ್ನು ಸೇರಿಸಿ ಅಥವಾ ನಿರ್ವಹಿಸಿ.' : 'Add, edit, or choose a default delivery address.'} />
           {loading ? (
-            <Surface className="flex items-center gap-2 p-5 text-sm text-slate-600">
-              <HyloSpinner size="sm" label={null} />
-              {isKn ? 'ವಿಳಾಸಗಳನ್ನು ಲೋಡ್ ಮಾಡುತ್ತಿದ್ದೇವೆ...' : 'Loading addresses...'}
-            </Surface>
+            <HyloProfileSkeleton />
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
               {addresses.map((address) => (

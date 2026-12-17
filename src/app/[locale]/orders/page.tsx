@@ -9,9 +9,9 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { OrderRecord } from '@/types/order';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
-import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
+import { HyloOrderSkeleton } from '@/components/common/HyloSkeletons';
 
 function getLocalizedStatusLabel(status: string, isKn: boolean): string {
   switch (status) {
@@ -140,10 +140,7 @@ export default function CustomerOrdersPage() {
         </div>
 
         {loading ? (
-          <div role="status" aria-live="polite" aria-busy="true" className="flex items-center gap-2 text-sm text-slate-600">
-            <HyloSpinner size="sm" label={null} />
-            <span>{isKn ? 'ನಿಮ್ಮ ಆರ್ಡರ್‌ಗಳನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇವೆ...' : 'Finding your orders...'}</span>
-          </div>
+          <HyloOrderSkeleton count={4} />
         ) : orders.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
             <HyloAsset kind="empty-orders" alt={isKn ? 'ಆರ್ಡರ್‌ಗಳಿಲ್ಲ' : 'No orders'} className="mx-auto h-32 w-44" />

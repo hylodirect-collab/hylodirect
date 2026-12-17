@@ -17,7 +17,8 @@ import {
   Truck,
 } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
-import { HyloButtonLoader, HyloFullPageLoader } from '@/components/common/HyloLoaders';
+import { HyloButtonLoader } from '@/components/common/HyloLoaders';
+import { HyloProductDetailSkeleton } from '@/components/common/HyloSkeletons';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { clientDb } from '@/lib/firebase/client';
 import type { StoreProfile } from '@/types/catalog';
@@ -321,12 +322,7 @@ export default function ProductPage() {
   };
 
   if (loading) {
-    return (
-      <HyloFullPageLoader
-        locale={locale}
-        operation="product"
-      />
-    );
+    return <HyloProductDetailSkeleton />;
   }
 
   if (!store || !item) {

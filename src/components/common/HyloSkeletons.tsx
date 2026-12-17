@@ -1,0 +1,269 @@
+'use client';
+
+import type { HTMLAttributes } from 'react';
+
+export function HyloSkeleton({
+  className = '',
+  ...props
+}: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`hd-skeleton rounded-xl ${className}`}
+      {...props}
+    />
+  );
+}
+
+export function HyloTextSkeleton({
+  className = '',
+  width = 'w-full',
+}: {
+  className?: string;
+  width?: string;
+}) {
+  return <HyloSkeleton className={`h-3 ${width} ${className}`} />;
+}
+
+export function HyloImageSkeleton({ className = '' }: { className?: string }) {
+  return <HyloSkeleton className={`aspect-square ${className}`} />;
+}
+
+export function HyloButtonSkeleton({ className = '' }: { className?: string }) {
+  return <HyloSkeleton className={`h-11 ${className}`} />;
+}
+
+export function HyloCardSkeleton({ className = '' }: { className?: string }) {
+  return (
+    <div aria-hidden="true" className={`rounded-2xl border border-slate-200 bg-white p-4 ${className}`}>
+      <HyloImageSkeleton className="mb-3 aspect-[4/3] w-full rounded-xl" />
+      <HyloTextSkeleton width="w-3/4" className="mb-2" />
+      <HyloTextSkeleton width="w-1/2" />
+    </div>
+  );
+}
+
+export function HyloBannerSkeleton({ className = '' }: { className?: string }) {
+  return <HyloSkeleton className={`aspect-[8/3] w-full rounded-3xl ${className}`} />;
+}
+
+export function HyloCategorySkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <div aria-hidden="true" className="flex gap-2 overflow-hidden">
+      {Array.from({ length: count }).map((_, index) => (
+        <HyloSkeleton key={index} className="h-9 w-24 shrink-0 rounded-full" />
+      ))}
+    </div>
+  );
+}
+
+export function HyloProductCardSkeleton({ className = '' }: { className?: string }) {
+  return (
+    <div aria-hidden="true" className={`rounded-2xl border border-slate-200 bg-white p-3 ${className}`}>
+      <HyloImageSkeleton className="mb-3 aspect-square w-full rounded-xl" />
+      <HyloTextSkeleton width="w-4/5" className="mb-2" />
+      <HyloTextSkeleton width="w-2/5" className="mb-3" />
+      <div className="flex items-center justify-between gap-3">
+        <HyloTextSkeleton width="w-16" />
+        <HyloSkeleton className="h-9 w-20 rounded-xl" />
+      </div>
+    </div>
+  );
+}
+
+export function HyloProductListingSkeleton({
+  count = 6,
+  className = '',
+}: {
+  count?: number;
+  className?: string;
+}) {
+  return (
+    <div aria-hidden="true" aria-busy="true" className={`grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 ${className}`}>
+      {Array.from({ length: count }).map((_, index) => (
+        <HyloProductCardSkeleton key={index} />
+      ))}
+    </div>
+  );
+}
+
+export function HyloProductDetailSkeleton() {
+  return (
+    <div aria-hidden="true" aria-busy="true" className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,.95fr)]">
+        <HyloImageSkeleton className="h-[320px] w-full rounded-3xl sm:h-[420px]" />
+        <div className="space-y-4">
+          <HyloTextSkeleton width="w-24" />
+          <HyloTextSkeleton width="w-4/5" className="h-7" />
+          <HyloTextSkeleton width="w-3/5" />
+          <HyloTextSkeleton width="w-32" className="h-6" />
+          <div className="grid grid-cols-3 gap-2">
+            <HyloSkeleton className="h-12 rounded-xl" />
+            <HyloSkeleton className="h-12 rounded-xl" />
+            <HyloSkeleton className="h-12 rounded-xl" />
+          </div>
+          <HyloTextSkeleton width="w-full" />
+          <HyloTextSkeleton width="w-11/12" />
+          <div className="grid grid-cols-2 gap-3 pt-2">
+            <HyloButtonSkeleton className="rounded-xl" />
+            <HyloButtonSkeleton className="rounded-xl" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function HyloCartSkeleton() {
+  return (
+    <div aria-hidden="true" aria-busy="true" className="space-y-3">
+      {[1, 2, 3].map((item) => (
+        <div key={item} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+          <HyloSkeleton className="h-16 w-16 shrink-0 rounded-xl" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <HyloTextSkeleton width="w-4/5" />
+            <HyloTextSkeleton width="w-2/5" />
+          </div>
+          <HyloSkeleton className="h-9 w-20 shrink-0 rounded-xl" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function HyloCheckoutSkeleton() {
+  return (
+    <div aria-hidden="true" aria-busy="true" className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
+      <HyloTextSkeleton width="w-48" className="h-6" />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <HyloTextSkeleton width="w-36" className="mb-4" />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <HyloSkeleton className="h-12 rounded-xl" />
+              <HyloSkeleton className="h-12 rounded-xl" />
+              <HyloSkeleton className="h-12 rounded-xl sm:col-span-2" />
+              <HyloSkeleton className="h-12 rounded-xl" />
+              <HyloSkeleton className="h-12 rounded-xl" />
+            </div>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <HyloTextSkeleton width="w-28" className="mb-3" />
+            <HyloCartSkeleton />
+          </div>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <HyloTextSkeleton width="w-32" className="mb-5" />
+          <HyloTextSkeleton width="w-full" className="mb-3" />
+          <HyloTextSkeleton width="w-3/4" className="mb-3" />
+          <HyloTextSkeleton width="w-4/5" className="mb-6" />
+          <HyloButtonSkeleton className="w-full rounded-xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function HyloAccountSkeleton() {
+  return (
+    <div aria-hidden="true" aria-busy="true" className="space-y-5">
+      <div className="flex items-center gap-3 rounded-3xl border border-slate-200 bg-white p-5">
+        <HyloSkeleton className="h-14 w-14 shrink-0 rounded-2xl" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <HyloTextSkeleton width="w-24" />
+          <HyloTextSkeleton width="w-3/5" className="h-5" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {Array.from({ length: 8 }).map((_, index) => (
+          <div key={index} className="h-32 rounded-2xl border border-slate-200 bg-white p-4">
+            <HyloSkeleton className="h-10 w-10 rounded-xl" />
+            <HyloTextSkeleton width="w-3/4" className="mt-4" />
+            <HyloTextSkeleton width="w-1/2" className="mt-2" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function HyloOrderSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <div aria-hidden="true" aria-busy="true" className="space-y-3">
+      {Array.from({ length: count }).map((_, index) => (
+        <div key={index} className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 flex-1 space-y-2">
+              <HyloTextSkeleton width="w-36" />
+              <HyloTextSkeleton width="w-4/5" />
+            </div>
+            <HyloSkeleton className="h-7 w-24 rounded-full" />
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            <HyloTextSkeleton />
+            <HyloTextSkeleton />
+            <HyloTextSkeleton />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function HyloProfileSkeleton() {
+  return (
+    <div aria-hidden="true" aria-busy="true" className="rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <HyloSkeleton key={index} className="h-12 rounded-xl" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function HyloAdminSkeleton() {
+  return (
+    <div aria-hidden="true" aria-busy="true" className="min-h-screen bg-[#F8FAFC] px-4 py-6">
+      <div className="mx-auto max-w-6xl space-y-5">
+        <HyloSkeleton className="h-14 w-full rounded-2xl" />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <div key={index} className="h-28 rounded-2xl border border-slate-200 bg-white p-4">
+              <HyloSkeleton className="h-7 w-7 rounded-lg" />
+              <HyloTextSkeleton width="w-3/4" className="mt-4" />
+              <HyloTextSkeleton width="w-1/2" className="mt-2" />
+            </div>
+          ))}
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <HyloTextSkeleton width="w-40" className="mb-5" />
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div key={index} className="grid grid-cols-4 gap-3 border-t border-slate-100 py-4">
+              <HyloTextSkeleton />
+              <HyloTextSkeleton />
+              <HyloTextSkeleton />
+              <HyloTextSkeleton />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function HyloWishlistSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div aria-hidden="true" aria-busy="true" className="grid gap-3 sm:grid-cols-2">
+      {Array.from({ length: count }).map((_, index) => (
+        <div key={index} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+          <HyloSkeleton className="h-16 w-16 shrink-0 rounded-xl" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <HyloTextSkeleton width="w-4/5" />
+            <HyloTextSkeleton width="w-2/5" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

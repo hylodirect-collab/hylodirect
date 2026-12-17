@@ -12,6 +12,7 @@ import { PlansAndReferralsManager } from '@/components/admin/PlansAndReferralsMa
 import { PromotionalOffersManager } from '@/components/admin/PromotionalOffersManager';
 import { TestDataSeederBar } from '@/components/admin/TestDataSeederBar';
 import { ProductReviewsModeration } from '@/components/admin/ProductReviewsModeration';
+import { HyloAdminSkeleton } from '@/components/common/HyloSkeletons';
 
 type AdminWorkspace =
   | 'cities'
@@ -186,6 +187,7 @@ export default function AdminDashboardPage() {
     liveOffers: 0,
   });
   const [metricsError, setMetricsError] = useState<string | null>(null);
+  const [metricsLoading, setMetricsLoading] = useState(true);
 
   const refreshMetrics = useCallback(async () => {
     const response = await apiFetch('/api/v1/admin/overview');
@@ -202,6 +204,8 @@ export default function AdminDashboardPage() {
       await refreshMetrics();
     } catch (error) {
       setMetricsError(error instanceof Error ? error.message : 'Could not load admin overview.');
+    } finally {
+      setMetricsLoading(false);
     }
   }, [refreshMetrics]);
 
@@ -325,6 +329,10 @@ export default function AdminDashboardPage() {
   ];
 
   const activeTile = tiles.find((t) => t.id === selectedWorkspace) ?? tiles[0];
+
+  if (metricsLoading) {
+    return <HyloAdminSkeleton />;
+  }
 
   return (
     <div className="w-full min-w-0 space-y-4 px-3.5 pt-4 sm:px-6 sm:pt-5">

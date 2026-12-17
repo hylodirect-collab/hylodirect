@@ -27,7 +27,8 @@ import { VendorInventoryManager } from '@/components/vendor/VendorInventoryManag
 import { VendorOrdersQueue } from '@/components/vendor/VendorOrdersQueue';
 import { VendorPlanAndReferralCard } from '@/components/vendor/VendorPlanAndReferralCard';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
-import { HyloButtonLoader, HyloFullPageLoader } from '@/components/common/HyloLoaders';
+import { HyloButtonLoader } from '@/components/common/HyloLoaders';
+import { HyloAdminSkeleton } from '@/components/common/HyloSkeletons';
 
 export default function VendorDashboardPage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -230,12 +231,7 @@ export default function VendorDashboardPage() {
   };
 
   if (loading) {
-    return (
-      <HyloFullPageLoader
-        locale={locale}
-        operation="general"
-      />
-    );
+    return <HyloAdminSkeleton />;
   }
 
   return (

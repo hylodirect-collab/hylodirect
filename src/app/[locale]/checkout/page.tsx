@@ -28,6 +28,7 @@ import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 import { readCart, writeCart } from '@/lib/cart/storage';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
+import { HyloCheckoutSkeleton } from '@/components/common/HyloSkeletons';
 
 export default function CheckoutPage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -52,6 +53,7 @@ export default function CheckoutPage() {
   const [addressMessage, setAddressMessage] = useState<string | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [checkoutLoading, setCheckoutLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const submittingRef = useRef(false);
   const idempotencyKeyRef = useRef<{ fingerprint: string; key: string } | null>(null);
@@ -116,7 +118,10 @@ export default function CheckoutPage() {
     const loadCartAndStore = async () => {
       try {
         const parsed = readCart(user?.uid);
-        if (!parsed) return;
+        if (!parsed) {
+          setCheckoutLoading(false);
+          return;
+        }
         setCart(parsed);
 
         const storeSnap = await getDoc(doc(clientDb, 'stores', parsed.storeId));
@@ -137,10 +142,16 @@ export default function CheckoutPage() {
         }
       } catch {
         // ignore parse error
+      } finally {
+        setCheckoutLoading(false);
       }
     };
     loadCartAndStore();
   }, [authReady, user?.uid]);
+
+  if (checkoutLoading) {
+    return <HyloCheckoutSkeleton />;
+  }
 
   if (!cart || cart.items.length === 0) {
     return (

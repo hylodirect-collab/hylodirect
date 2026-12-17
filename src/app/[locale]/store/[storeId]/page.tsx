@@ -19,7 +19,7 @@ import { clientDb } from '@/lib/firebase/client';
 import { StoreProfile } from '@/types/catalog';
 import { LocalCartState, StoreItem } from '@/types/inventory';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
-import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
+import { HyloCategorySkeleton, HyloProductListingSkeleton } from '@/components/common/HyloSkeletons';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { readCart, writeCart } from '@/lib/cart/storage';
@@ -163,10 +163,17 @@ export default function StorefrontPage() {
 
   if (loading) {
     return (
-      <HyloFullPageLoader
-        locale={locale}
-        operation="listing"
-      />
+      <div className="min-h-screen bg-[var(--hd-canvas)] pb-24" aria-busy="true">
+        <div className="border-b border-slate-200 bg-white">
+          <div className="mx-auto max-w-5xl px-4 py-4">
+            <div className="h-14 rounded-2xl bg-slate-100 hd-skeleton" />
+          </div>
+        </div>
+        <main className="mx-auto max-w-5xl space-y-5 px-4 py-5">
+          <HyloCategorySkeleton count={8} />
+          <HyloProductListingSkeleton count={8} />
+        </main>
+      </div>
     );
   }
 

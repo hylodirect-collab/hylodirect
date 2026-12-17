@@ -7,7 +7,6 @@ import { doc, getDoc } from 'firebase/firestore';
 import { ArrowLeft, Heart, ShoppingBag } from 'lucide-react';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
-import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { useWishlist } from '@/components/customer/WishlistProvider';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
@@ -15,6 +14,7 @@ import { clientDb } from '@/lib/firebase/client';
 import type { StoreItem } from '@/types/inventory';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
+import { HyloWishlistSkeleton } from '@/components/common/HyloSkeletons';
 
 interface WishlistProduct {
   id: string;
@@ -93,10 +93,7 @@ export default function WishlistPage() {
 
         {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
         {loading ? (
-          <div role="status" aria-live="polite" aria-busy="true" className="hd-surface flex min-h-24 items-center justify-center gap-3 p-6 text-sm text-slate-600">
-            <HyloSpinner size="md" label={null} />
-            <span>{getHyloMessage('wishlist', 'loading', locale)}</span>
-          </div>
+          <HyloWishlistSkeleton count={6} />
         ) : products.length === 0 ? (
           <div className="hd-surface flex flex-col items-center px-6 py-12 text-center">
             <HyloAsset kind="empty-wishlist" alt={isKn ? 'ಇಚ್ಛಾಪಟ್ಟಿ ಖಾಲಿ' : 'Empty wishlist'} className="h-36 w-44" />
