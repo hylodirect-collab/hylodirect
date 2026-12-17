@@ -16,6 +16,7 @@ import {
 import { apiFetch } from '@/lib/api/client';
 import type { CityConfig } from '@/types/admin';
 import { ChartSkeleton, DashboardCardSkeleton, PageSectionSkeleton } from '@/components/common/HyloSkeletons';
+import { StickyBar, StickyButton } from '@/components/common/StickyActionSystem';
 
 export type AdminWorkspaceId =
   | 'overview'
@@ -141,59 +142,86 @@ export function AdminOverviewPanel({
 
   return (
     <div className="space-y-5">
-      {/* Filter Controls */}
-      <div className="hd-surface flex flex-wrap items-center justify-between gap-3 p-4">
-        <div>
-          <h2 className="text-base font-extrabold text-[#1E3A8A]">Platform Executive Overview</h2>
-          <p className="text-xs text-slate-500">
-            Live multi-seller metrics, pending onboarding queues, and marketplace activity.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-xl border border-slate-200 bg-slate-50 p-1">
-            {(['7d', '30d', '90d', 'all'] as const).map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setRange(r)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
-                  range === r
-                    ? 'bg-[#1E3A8A] text-white'
-                    : 'text-slate-600 hover:bg-white'
-                }`}
-              >
-                {r === 'all' ? 'All time' : r.toUpperCase()}
-              </button>
-            ))}
+      {/* Persistent Sticky Filter & Export Bar */}
+      <StickyBar position="inline-top" ariaLabel="Executive dashboard controls">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-extrabold text-[#1E3A8A]">Platform Executive Overview</h2>
+            <p className="text-xs text-slate-500">
+              Live multi-seller metrics, pending onboarding queues, and marketplace activity.
+            </p>
           </div>
 
-          <select
-            value={cityId}
-            onChange={(e) => setCityId(e.target.value)}
-            aria-label="Filter by city"
-            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
-          >
-            <option value="all">All Cities</option>
-            {cities.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name?.en || c.id}
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+              {(['7d', '30d', '90d', 'all'] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setRange(r)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                    range === r
+                      ? 'bg-[#1E3A8A] text-white'
+                      : 'text-slate-600 hover:bg-white'
+                  }`}
+                >
+                  {r === 'all' ? 'All time' : r.toUpperCase()}
+                </button>
+              ))}
+            </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setLoading(true);
-              void loadOverview();
-            }}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh
-          </button>
+            <select
+              value={cityId}
+              onChange={(e) => setCityId(e.target.value)}
+              aria-label="Filter by city"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+            >
+              <option value="all">All Cities</option>
+              {cities.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name?.en || c.id}
+                </option>
+              ))}
+            </select>
+
+            {metrics && (
+              <StickyButton
+                variant="secondary"
+                onClick={() => {
+                  const csv = [
+                    'metric,value',
+                    ...Object.entries(metrics).map(([k, v]) => `${k},${v}`),
+                  ].join('\n');
+                  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `hylodirect-overview-${range}-${cityId}.csv`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="min-h-9 px-3 py-1.5 text-[11px]"
+              >
+                Export CSV
+              </StickyButton>
+            )}
+
+            <StickyButton
+              variant="primary"
+              loading={loading}
+              loadingLabel="Refreshing..."
+              onClick={() => {
+                setLoading(true);
+                void loadOverview();
+              }}
+              className="min-h-9 px-3 py-1.5 text-[11px]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Refresh</span>
+            </StickyButton>
+          </div>
         </div>
-      </div>
+      </StickyBar>
 
       {loading ? (
         <div className="space-y-5">

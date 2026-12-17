@@ -1,0 +1,54 @@
+# Dependencies & Package Managers
+node_modules/
+.pnpm-store/
+.yarn/
+.npm/
+
+# Next.js Build, Cache & Deployment Artifacts
+.next/
+out/
+build/
+dist/
+.vercel/
+.turbo/
+.swc/
+next-env.d.ts
+
+# Lockfiles (Massive token drains)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+bun.lockb
+
+# Testing & Linting Caches
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Static Media & Fonts (Keep public/ folder structure visible, ignore heavy binaries)
+public/**/*.png
+public/**/*.jpg
+public/**/*.jpeg
+public/**/*.gif
+public/**/*.webp
+public/**/*.ico
+public/**/*.svg
+public/**/*.mp4
+public/**/*.webm
+public/**/*.pdf
+public/**/*.woff
+public/**/*.woff2
+public/**/*.ttf
+
+# Version Control & OS/IDE Files
+.git/
+.vscode/
+.idea/
+.DS_Store
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example

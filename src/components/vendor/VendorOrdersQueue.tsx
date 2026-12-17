@@ -14,7 +14,16 @@ import {
   Wallet,
   RefreshCw,
   Phone,
+  Download,
+  Printer,
+  Search,
 } from 'lucide-react';
+import {
+  StickyBar,
+  StickyBulkActionBar,
+  StickyButton,
+  StickyContainer,
+} from '@/components/common/StickyActionSystem';
 import { StatusPill } from '@/components/common/BrandUI';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { apiFetch } from '@/lib/api/client';
@@ -35,6 +44,11 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [orderFilter, setOrderFilter] = useState<'active' | 'all' | 'completed'>('active');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [dateRange, setDateRange] = useState<'all' | 'today' | '7d'>('all');
+  const [cutoffMs, setCutoffMs] = useState(0);
+  const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
+  const [bulkAccepting, setBulkAccepting] = useState(false);
 
   const fetchOrders = async (runSweeper = true): Promise<OrderRecord[]> => {
     if (runSweeper) {
@@ -122,12 +136,78 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
     (order) => !['DELIVERED', 'AUTO_CANCELLED', 'REJECTED', 'CANCELLED'].includes(order.status)
   );
   const completedOrders = orders.filter((order) => order.status === 'DELIVERED');
-  const visibleOrders =
+  const qLower = searchTerm.trim().toLowerCase();
+
+  const visibleOrders = (
     orderFilter === 'all'
       ? orders
       : orderFilter === 'completed'
         ? completedOrders
-        : activeOrders;
+        : activeOrders
+  ).filter((ord) => {
+    if (cutoffMs > 0 && ord.createdAt) {
+      const ts = Date.parse(ord.createdAt);
+      if (!Number.isNaN(ts) && ts < cutoffMs) return false;
+    }
+    if (!qLower) return true;
+    return (
+      ord.id.toLowerCase().includes(qLower) ||
+      String(ord.customerName || '').toLowerCase().includes(qLower) ||
+      String(ord.customerPhone || '').toLowerCase().includes(qLower)
+    );
+  });
+
+  const exportOrdersCsv = (subset?: OrderRecord[]) => {
+    const src = subset && subset.length > 0 ? subset : visibleOrders;
+    const rows = [
+      ['orderId', 'customerName', 'customerPhone', 'mode', 'status', 'grandTotal', 'createdAt'],
+      ...src.map((o) => [
+        o.id,
+        o.customerName || '',
+        o.customerPhone || '',
+        o.fulfillmentMode,
+        o.status,
+        String(o.grandTotal),
+        o.createdAt || '',
+      ]),
+    ];
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${store.id}-orders.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleBulkAccept = async () => {
+    const pendingTargets = orders.filter(
+      (o) => selectedOrderIds.includes(o.id) && o.status === 'PENDING_ACCEPTANCE'
+    );
+    if (pendingTargets.length === 0) return;
+    setBulkAccepting(true);
+    setErrorMsg(null);
+    try {
+      await Promise.all(
+        pendingTargets.map((o) =>
+          apiFetch('/api/v1/orders/transition', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId: o.id, action: 'ACCEPT', pickupOtp: '' }),
+          })
+        )
+      );
+      setFeedback(`Accepted ${pendingTargets.length} pending order(s).`);
+      setSelectedOrderIds([]);
+      await loadOrders(false);
+      await onStoreRefresh();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Bulk accept failed.');
+    } finally {
+      setBulkAccepting(false);
+    }
+  };
   const getStatusTone = (status: string) => {
     if (status === 'DELIVERED' || status === 'READY_FOR_PICKUP') return 'success';
     if (status === 'PENDING_ACCEPTANCE') return 'warning';
@@ -150,7 +230,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
   };
 
   return (
-    <div className="space-y-5">
+    <StickyContainer hasBottomBar={selectedOrderIds.length > 0} className="space-y-5">
       <div className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -192,49 +272,91 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
         )}
       </div>
 
-      <div className="flex items-center justify-between">
-        <div>
+      <StickyBar position="inline-top" ariaLabel="Order filters and export" className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-bold text-[#1E3A8A]">{isKn ? `ಆರ್ಡರ್‌ಗಳು (${orders.length})` : `Store orders (${orders.length})`}</h2>
             <p className="text-[11px] text-slate-500">
               {isKn ? `${activeOrders.length} ಸಕ್ರಿಯ · ${completedOrders.length} ಪೂರ್ಣ` : `${activeOrders.length} active · ${completedOrders.length} completed`}
             </p>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={visibleOrders.length === 0}
+              onClick={() => exportOrdersCsv()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-45"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                void loadOrders(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              {isKn ? 'ರಿಫ್ರೆಶ್' : 'Refresh'}
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setLoading(true);
-            void loadOrders(true);
-          }}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          {isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ' : 'Refresh orders'}
-        </button>
-      </div>
 
-      <div role="group" aria-label={isKn ? 'ಆರ್ಡರ್ ಫಿಲ್ಟರ್' : 'Order filter'} className="flex flex-wrap gap-2">
-        {([
-          ['active', isKn ? 'ಸಕ್ರಿಯ' : 'Active', activeOrders.length],
-          ['all', isKn ? 'ಎಲ್ಲಾ' : 'All orders', orders.length],
-          ['completed', isKn ? 'ಪೂರ್ಣಗೊಂಡ' : 'Completed', completedOrders.length],
-        ] as const).map(([filter, label, count]) => (
-          <button
-            key={filter}
-            type="button"
-            aria-pressed={orderFilter === filter}
-            onClick={() => setOrderFilter(filter)}
-            className={`min-h-10 rounded-xl px-3.5 text-xs font-bold ${
-              orderFilter === filter
-                ? 'bg-[#1E3A8A] text-white'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-            }`}
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label={isKn ? 'ಆರ್ಡರ್ ಫಿಲ್ಟರ್' : 'Order filter'} className="flex flex-wrap gap-1.5">
+            {([
+              ['active', isKn ? 'ಸಕ್ರಿಯ' : 'Active', activeOrders.length],
+              ['all', isKn ? 'ಎಲ್ಲಾ' : 'All', orders.length],
+              ['completed', isKn ? 'ಪೂರ್ಣಗೊಂಡ' : 'Completed', completedOrders.length],
+            ] as const).map(([filter, label, count]) => (
+              <button
+                key={filter}
+                type="button"
+                aria-pressed={orderFilter === filter}
+                onClick={() => setOrderFilter(filter)}
+                className={`min-h-9 rounded-xl px-3 text-xs font-bold ${
+                  orderFilter === filter
+                    ? 'bg-[#1E3A8A] text-white'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                {label} <span className="ml-1 opacity-75">{count}</span>
+              </button>
+            ))}
+          </div>
+          <div className="relative min-w-44 flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search customer, phone, order ID..."
+              className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-xs"
+            />
+          </div>
+          <select
+            value={dateRange}
+            onChange={(e) => {
+              const next = e.target.value as 'all' | 'today' | '7d';
+              setDateRange(next);
+              setCutoffMs(
+                next === 'today'
+                  ? Date.now() - 86400000
+                  : next === '7d'
+                    ? Date.now() - 7 * 86400000
+                    : 0
+              );
+            }}
+            aria-label="Filter orders by date"
+            className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700"
           >
-            {label} <span className="ml-1 opacity-75">{count}</span>
-          </button>
-        ))}
-      </div>
+            <option value="all">All dates</option>
+            <option value="today">Last 24h</option>
+            <option value="7d">Last 7 days</option>
+          </select>
+        </div>
+      </StickyBar>
 
       {feedback && (
         <p className="rounded-xl bg-[#10B981]/10 p-3 text-xs font-semibold text-[#10B981]">
@@ -283,23 +405,48 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
                   </div>
                 )}
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-bold text-slate-900">
-                      {isKn ? 'ಆರ್ಡರ್' : 'Order'} #{ord.id.slice(0, 8)} - {ord.customerName}
-                    </p>
-                    <a href={`tel:${encodeURIComponent(ord.customerPhone)}`} className="mt-1 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-[#1E3A8A]">
-                      <Phone className="h-3.5 w-3.5" />
-                      {ord.customerPhone}
-                    </a>
-                    <p className="text-xs text-slate-500">
-                      Mode: <strong>{ord.fulfillmentMode.replace('_', ' ')}</strong> - Payment:{' '}
-                      <strong>{ord.paymentStatus}</strong>
-                    </p>
-                    {ord.deliveryAddress && (
-                      <p className="mt-0.5 text-xs text-slate-600">
-                        Address: {ord.deliveryAddress} ({ord.pincode})
+                  <div className="flex items-start gap-2.5">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select order ${ord.id.slice(0, 8)}`}
+                      checked={selectedOrderIds.includes(ord.id)}
+                      onChange={(e) =>
+                        setSelectedOrderIds((prev) =>
+                          e.target.checked
+                            ? [...prev, ord.id]
+                            : prev.filter((id) => id !== ord.id)
+                        )
+                      }
+                      className="mt-1 h-4 w-4 rounded border-slate-300 accent-[#1E3A8A]"
+                    />
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">
+                        {isKn ? 'ಆರ್ಡರ್' : 'Order'} #{ord.id.slice(0, 8)} - {ord.customerName}
                       </p>
-                    )}
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <a href={`tel:${encodeURIComponent(ord.customerPhone)}`} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-[#1E3A8A]">
+                          <Phone className="h-3.5 w-3.5" />
+                          {ord.customerPhone}
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => window.print()}
+                          className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                        >
+                          <Printer className="h-3.5 w-3.5" />
+                          Print Invoice
+                        </button>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Mode: <strong>{ord.fulfillmentMode.replace('_', ' ')}</strong> - Payment:{' '}
+                        <strong>{ord.paymentStatus}</strong>
+                      </p>
+                      {ord.deliveryAddress && (
+                        <p className="mt-0.5 text-xs text-slate-600">
+                          Address: {ord.deliveryAddress} ({ord.pincode})
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <div className="text-right">
@@ -404,6 +551,31 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
           })}
         </div>
       )}
-    </div>
+
+      <StickyBulkActionBar
+        selectedCount={selectedOrderIds.length}
+        itemLabel="orders selected"
+        onClear={() => setSelectedOrderIds([])}
+      >
+        {orders.some((o) => selectedOrderIds.includes(o.id) && o.status === 'PENDING_ACCEPTANCE') && (
+          <StickyButton
+            variant="success"
+            loading={bulkAccepting}
+            loadingLabel="Accepting..."
+            onClick={() => void handleBulkAccept()}
+            className="min-h-9 px-3 py-1.5 text-[11px]"
+          >
+            Accept Pending
+          </StickyButton>
+        )}
+        <StickyButton
+          variant="secondary"
+          onClick={() => exportOrdersCsv(orders.filter((o) => selectedOrderIds.includes(o.id)))}
+          className="min-h-9 px-3 py-1.5 text-[11px]"
+        >
+          Export Selected
+        </StickyButton>
+      </StickyBulkActionBar>
+    </StickyContainer>
   );
 }

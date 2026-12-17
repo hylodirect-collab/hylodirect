@@ -5,6 +5,12 @@ import { History, RefreshCw, Save, ShieldCheck, Sliders } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import type { PlatformSettings, PlatformSettingsAuditLog } from '@/types/platform';
 import { FormSkeleton } from '@/components/common/HyloSkeletons';
+import {
+  StickyBar,
+  StickyBottomBar,
+  StickyButton,
+  StickyContainer,
+} from '@/components/common/StickyActionSystem';
 
 export function PlatformSettingsManager({
   onDataChanged,
@@ -16,7 +22,9 @@ export function PlatformSettingsManager({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [settings, setSettings] = useState<PlatformSettings | null>(null);
+  const [savedSnapshot, setSavedSnapshot] = useState<string>('');
   const [auditLogs, setAuditLogs] = useState<PlatformSettingsAuditLog[]>([]);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const loadSettings = useCallback(async () => {
     setErrorMsg(null);
@@ -25,6 +33,7 @@ export function PlatformSettingsManager({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not load platform settings.');
       setSettings(data.settings || null);
+      if (data.settings) setSavedSnapshot(JSON.stringify(data.settings));
       setAuditLogs(Array.isArray(data.auditLogs) ? data.auditLogs : []);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to load settings.');
@@ -56,6 +65,7 @@ export function PlatformSettingsManager({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not update platform settings.');
       setSettings(data.settings);
+      setSavedSnapshot(JSON.stringify(data.settings));
       setFeedback('Platform rules saved and applied immediately across Seller Onboarding & Admin portals.');
       await loadSettings();
       onDataChanged?.();
@@ -65,6 +75,18 @@ export function PlatformSettingsManager({
       setSaving(false);
     }
   };
+
+  const isDirty = Boolean(settings && savedSnapshot && JSON.stringify(settings) !== savedSnapshot);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [isDirty]);
 
   if (loading) {
     return <FormSkeleton fields={6} />;
@@ -91,8 +113,59 @@ export function PlatformSettingsManager({
   if (!settings) return null;
 
   return (
-    <div className="space-y-5">
-      <form onSubmit={handleSave} className="hd-surface space-y-5 p-5 sm:p-6">
+    <StickyContainer hasBottomBar className="space-y-5">
+      <StickyBar position="inline-top" ariaLabel="Platform settings navigation">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 font-bold text-slate-600">
+            <a href="#rules-onboarding" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Onboarding</a>
+            <a href="#rules-policies" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Policies</a>
+            <a href="#rules-suspension" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Suspension</a>
+            <a href="#rules-templates" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Templates</a>
+            <a href="#rules-audit" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Audit Log</a>
+          </div>
+          {!confirmReset ? (
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-50"
+            >
+              Reset Defaults
+            </button>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSettings({
+                    ...settings,
+                    minProductsBeforeSubmission: 10,
+                    requireStoreLogoAndBanner: false,
+                    requireBankDetails: false,
+                    requireProductApproval: true,
+                    requireNewSkuReview: true,
+                    autoSyncMasterUpdatesToSeller: true,
+                    maxImageSizeMb: 5,
+                    maxImagesPerProduct: 5,
+                  });
+                  setConfirmReset(false);
+                }}
+                className="rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white"
+              >
+                Confirm Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                className="text-[11px] font-semibold text-slate-500"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+        </div>
+      </StickyBar>
+
+      <form id="platform-settings-form" onSubmit={handleSave} className="hd-surface space-y-5 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1E3A8A]">
@@ -126,7 +199,7 @@ export function PlatformSettingsManager({
         )}
 
         {/* Onboarding & Minimum Products */}
-        <div className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
+        <div id="rules-onboarding" className="scroll-mt-24 grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-800">
               Minimum Products Before Store Submission (Default: 10)
@@ -190,7 +263,7 @@ export function PlatformSettingsManager({
         </div>
 
         {/* Approval & Sync Toggles */}
-        <div className="space-y-2.5">
+        <div id="rules-policies" className="scroll-mt-24 space-y-2.5">
           <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
             <ShieldCheck className="h-4 w-4" /> Approval, Onboarding & SKU Synchronization Policies
           </h3>
@@ -236,7 +309,7 @@ export function PlatformSettingsManager({
         </div>
 
         {/* Suspension & Risk Thresholds */}
-        <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
+        <div id="rules-suspension" className="scroll-mt-24 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-800">
               Auto-Pause Dues Threshold (INR)
@@ -280,7 +353,7 @@ export function PlatformSettingsManager({
         </div>
 
         {/* Notification Templates */}
-        <div className="space-y-3">
+        <div id="rules-templates" className="scroll-mt-24 space-y-3">
           <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
             Seller Notification Templates
           </h3>
@@ -315,18 +388,10 @@ export function PlatformSettingsManager({
           </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#1E3A8A] px-5 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-[#1E3A8A]/90 disabled:opacity-50"
-        >
-          <Save className="h-4 w-4" />
-          {saving ? 'Saving Platform Settings...' : 'Save Platform Rules'}
-        </button>
       </form>
 
       {/* Audit History */}
-      <div className="hd-surface space-y-3 p-5">
+      <div id="rules-audit" className="scroll-mt-24 hd-surface space-y-3 p-5">
         <h3 className="flex items-center gap-2 text-sm font-bold text-[#1E3A8A]">
           <History className="h-4 w-4" /> Settings Change Audit Log
         </h3>
@@ -354,6 +419,46 @@ export function PlatformSettingsManager({
           </div>
         )}
       </div>
-    </div>
+
+      <StickyBottomBar visible aboveDock ariaLabel="Save platform settings">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="text-xs">
+            {isDirty ? (
+              <span className="inline-flex items-center gap-1.5 font-bold text-amber-800">
+                <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+                Unsaved configuration changes
+              </span>
+            ) : (
+              <span className="font-semibold text-emerald-700">
+                All rules synced with live platform
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {isDirty && savedSnapshot && (
+              <StickyButton
+                variant="secondary"
+                onClick={() => setSettings(JSON.parse(savedSnapshot) as PlatformSettings)}
+                className="min-h-10 px-3 py-1.5 text-xs"
+              >
+                Discard
+              </StickyButton>
+            )}
+            <StickyButton
+              type="submit"
+              form="platform-settings-form"
+              variant="primary"
+              loading={saving}
+              loadingLabel="Saving..."
+              disabled={!isDirty}
+              disabledReason="Modify a setting above to save"
+            >
+              <Save className="h-4 w-4" />
+              <span>Save Platform Rules</span>
+            </StickyButton>
+          </div>
+        </div>
+      </StickyBottomBar>
+    </StickyContainer>
   );
 }

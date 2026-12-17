@@ -4,7 +4,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, CheckCircle2, KeyRound, Lock, Clock, Wallet } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, Copy, KeyRound, Lock, Clock, ShieldCheck, Wallet } from 'lucide-react';
+import {
+  StickyBar,
+  StickyBottomBar,
+  StickyButton,
+  StickyContainer,
+  StickySummary,
+} from '@/components/common/StickyActionSystem';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { OrderRecord } from '@/types/order';
@@ -63,6 +70,9 @@ export default function CustomerOrdersPage() {
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [copiedRef, setCopiedRef] = useState(false);
+
+  const pendingPayOrder = orders.find((o) => o.status === 'ACCEPTED' && Boolean(o.storeUpiId));
 
   useEffect(() => {
     if (!ready) return;
@@ -90,7 +100,7 @@ export default function CustomerOrdersPage() {
   }, [locale, ready, router, user]);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <StickyContainer hasBottomBar className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
           <Link
@@ -100,11 +110,32 @@ export default function CustomerOrdersPage() {
             <ArrowLeft className="h-4 w-4" />
             {isKn
               ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3\u0CBF\u0C97\u0CC6 \u0CB9\u0CBF\u0C82\u0CA4\u0CBF\u0CB0\u0CC1\u0C97\u0CBF'
-              : 'Back to Market'}
+              : 'Continue Shopping'}
           </Link>
           <LanguageSwitcher />
         </div>
       </header>
+
+      {pendingPayOrder && (
+        <StickyBar position="top" maxWidthClass="max-w-4xl" ariaLabel="Pending UPI Payment">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#1E3A8A]">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" />
+              <span>
+                {isKn
+                  ? `ಪಾವತಿ ಬಾಕಿ: INR ${pendingPayOrder.grandTotal} (${pendingPayOrder.storeUpiId})`
+                  : `Store accepted! Pay INR ${pendingPayOrder.grandTotal} via UPI (${pendingPayOrder.storeUpiId})`}
+              </span>
+            </div>
+            <a
+              href={`#order-${pendingPayOrder.id}`}
+              className="rounded-xl bg-[#10B981] px-3 py-1.5 text-xs font-extrabold text-white"
+            >
+              {isKn ? 'ಈಗ ಪಾವತಿಸಿ' : 'Pay Now'}
+            </a>
+          </div>
+        </StickyBar>
+      )}
 
       <main className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
         {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
@@ -152,7 +183,8 @@ export default function CustomerOrdersPage() {
             return (
               <div
                 key={ord.id}
-                className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"
+                id={`order-${ord.id}`}
+                className="scroll-mt-24 space-y-3 rounded-2xl border border-slate-200 bg-white p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -295,6 +327,57 @@ export default function CustomerOrdersPage() {
           })
         )}
       </main>
-    </div>
+
+      {(placedOrderId || orders.length > 0) && (
+        <StickyBottomBar
+          visible
+          ariaLabel={isKn ? 'ಆರ್ಡರ್ ಕ್ರಿಯೆಗಳು' : 'Order quick actions'}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            {placedOrderId ? (
+              <StickySummary
+                primaryText={`Order #${placedOrderId.slice(0, 8)}`}
+                secondaryText={isKn ? 'ನಿಮ್ಮ ಆರ್ಡರ್ ರೆಫರೆನ್ಸ್' : 'Tap Copy to save reference'}
+              />
+            ) : (
+              <StickySummary
+                primaryText={`${orders.length} ${isKn ? 'ಆರ್ಡರ್‌ಗಳು' : orders.length === 1 ? 'order' : 'orders'}`}
+                secondaryText={pendingPayOrder ? `UPI due: INR ${pendingPayOrder.grandTotal}` : 'HyloDirect Shopper Protection'}
+              />
+            )}
+
+            <div className="flex items-center gap-2">
+              {placedOrderId && (
+                <StickyButton
+                  variant="secondary"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(placedOrderId).catch(() => {});
+                    setCopiedRef(true);
+                    window.setTimeout(() => setCopiedRef(false), 1800);
+                  }}
+                >
+                  {copiedRef ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Copy className="h-3.5 w-3.5" />}
+                  <span>{copiedRef ? (isKn ? 'ನಕಲಿಸಲಾಗಿದೆ' : 'Copied') : (isKn ? 'ರೆಫರೆನ್ಸ್ ನಕಲಿಸಿ' : 'Copy Ref')}</span>
+                </StickyButton>
+              )}
+              {placedOrderId && (
+                <a
+                  href={`#order-${placedOrderId}`}
+                  className="inline-flex min-h-11 items-center rounded-xl border border-[#1E3A8A] bg-white px-3.5 text-xs font-bold text-[#1E3A8A]"
+                >
+                  {isKn ? 'ಆರ್ಡರ್ ವಿವರ ನೋಡಿ' : 'View Order Details'}
+                </a>
+              )}
+              <Link
+                href={`/${locale}`}
+                className="inline-flex min-h-11 items-center rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B]"
+              >
+                {isKn ? 'ಖರೀದಿ ಮುಂದುವರಿಸಿ' : 'Continue Shopping'}
+              </Link>
+            </div>
+          </div>
+        </StickyBottomBar>
+      )}
+    </StickyContainer>
   );
 }

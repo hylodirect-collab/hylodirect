@@ -1,6 +1,7 @@
 'use client';
 
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
+import { StickyBar } from '@/components/common/StickyActionSystem';
 
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -296,16 +297,46 @@ export function UserManagementManager({ onDataChanged }: Props) {
         </div>
       </div>
 
-      {/* Search, Role Filters & Show 10/20/30 */}
-      <div className="space-y-2.5">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-2.5 left-3.5 h-4 w-4 text-slate-400" />
-          <input
-            value={searchQuery}
-            onChange={(e) => updateSearchQuery(e.target.value)}
-            placeholder="Search by name, phone, email, or UID..."
-            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-xs text-slate-900 shadow-2xs focus:border-[#1E3A8A] focus:outline-none"
-          />
+      {/* Sticky Search, Role Filters & Export */}
+      <StickyBar position="inline-top" ariaLabel="User directory search and filters" className="space-y-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-52 flex-1">
+            <Search className="pointer-events-none absolute top-2.5 left-3.5 h-4 w-4 text-slate-400" />
+            <input
+              value={searchQuery}
+              onChange={(e) => updateSearchQuery(e.target.value)}
+              placeholder="Search by name, phone, email, or UID..."
+              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-xs text-slate-900 shadow-2xs focus:border-[#1E3A8A] focus:outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={filteredUsers.length === 0}
+            onClick={() => {
+              const rows = [
+                ['uid', 'name', 'email', 'phone', 'roles', 'flagged'],
+                ...filteredUsers.map((u) => [
+                  u.id,
+                  u.name || '',
+                  u.email || '',
+                  u.phone || '',
+                  getUserRoles(u).join('|'),
+                  u.isFlagged ? 'true' : 'false',
+                ]),
+              ];
+              const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'hylodirect-users.csv';
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+            className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-45"
+          >
+            Export CSV
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -386,7 +417,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
             ))}
           </div>
         </div>
-      </div>
+      </StickyBar>
 
       {/* User Directory Cards */}
       {loading ? (

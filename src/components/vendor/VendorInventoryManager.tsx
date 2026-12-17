@@ -25,6 +25,12 @@ import {
   ProductListSkeleton,
 } from '@/components/common/HyloSkeletons';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
+import {
+  StickyBar,
+  StickyBulkActionBar,
+  StickyButton,
+  StickyContainer,
+} from '@/components/common/StickyActionSystem';
 import { CategoryConfig } from '@/types/admin';
 import { MasterItem, StoreProfile } from '@/types/catalog';
 import { StoreItem } from '@/types/inventory';
@@ -81,6 +87,9 @@ export function VendorInventoryManager({
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const [inlineStock, setInlineStock] = useState<Record<string, string>>({});
   const [inlinePrice, setInlinePrice] = useState<Record<string, string>>({});
+  const [selectedShelfIds, setSelectedShelfIds] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
   // Master Catalogue selection state
   const [masterSearch, setMasterSearch] = useState('');
@@ -526,9 +535,10 @@ export function VendorInventoryManager({
     }
   };
 
-  const exportCsv = () => {
+  const exportCsv = (subset?: StoreItem[]) => {
+    const source = subset && subset.length > 0 ? subset : storeItems;
     const header = 'masterItemId,nameEn,unit,mrp,sellingPrice,stockQty,status,available\n';
-    const lines = storeItems.map((i) =>
+    const lines = source.map((i) =>
       [
         i.masterItemId,
         `"${String(i.name?.en || '').replace(/"/g, '""')}"`,
@@ -547,6 +557,59 @@ export function VendorInventoryManager({
     a.download = `${store.id}-inventory.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleBulkAvailability = async (isAvailable: boolean) => {
+    if (selectedShelfIds.length === 0) return;
+    setBulkBusy(true);
+    setErrorMsg(null);
+    try {
+      await Promise.all(
+        selectedShelfIds.map((id) =>
+          apiFetch('/api/v1/vendor/inventory', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ storeItemId: id, isAvailable }),
+          })
+        )
+      );
+      await revalidateStoreCatalog();
+      setToast(
+        `${isAvailable ? 'Activated' : 'Deactivated'} ${selectedShelfIds.length} selected product(s).`
+      );
+      setSelectedShelfIds([]);
+      await loadAll();
+      onInventoryChanged?.();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Bulk update failed.');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedShelfIds.length === 0) return;
+    setBulkBusy(true);
+    setErrorMsg(null);
+    try {
+      await Promise.all(
+        selectedShelfIds.map((id) =>
+          apiFetch(`/api/v1/vendor/inventory?storeItemId=${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+          })
+        )
+      );
+      await revalidateStoreCatalog();
+      setToast(`Deleted ${selectedShelfIds.length} selected product(s).`);
+      setSelectedShelfIds([]);
+      setConfirmBulkDelete(false);
+      await loadAll();
+      onInventoryChanged?.();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Bulk delete failed.');
+    } finally {
+      setBulkBusy(false);
+    }
   };
 
   const handleBulkCsvImport = async () => {
@@ -592,7 +655,7 @@ export function VendorInventoryManager({
   const showTextileAttributes = /care|personal|home|pooja/i.test(skuCategoryId);
 
   return (
-    <div className="space-y-4">
+    <StickyContainer hasBottomBar={selectedShelfIds.length > 0} className="space-y-4">
       {errorMsg && (
         <div role="alert" className="flex items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
           <span>{errorMsg}</span>
@@ -613,8 +676,9 @@ export function VendorInventoryManager({
         </div>
       )}
 
-      {/* Sub-navigation Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xs">
+      {/* Sticky Sub-navigation & Export Controls */}
+      <StickyBar position="inline-top" ariaLabel="Inventory workspace tools">
+        <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
@@ -650,7 +714,7 @@ export function VendorInventoryManager({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={exportCsv}
+            onClick={() => exportCsv()}
             disabled={storeItems.length === 0}
             className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-45"
           >
@@ -666,7 +730,8 @@ export function VendorInventoryManager({
             Bulk CSV
           </button>
         </div>
-      </div>
+        </div>
+      </StickyBar>
 
       {loading ? (
         <ProductListSkeleton count={5} />
@@ -764,6 +829,19 @@ export function VendorInventoryManager({
                     className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/40 p-3"
                   >
                     <div className="flex min-w-[220px] flex-1 items-center gap-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${item.name?.en || item.id}`}
+                        checked={selectedShelfIds.includes(item.id)}
+                        onChange={(e) =>
+                          setSelectedShelfIds((prev) =>
+                            e.target.checked
+                              ? [...prev, item.id]
+                              : prev.filter((id) => id !== item.id)
+                          )
+                        }
+                        className="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#1E3A8A]"
+                      />
                       <HyloShimmerImage
                         src={item.imageUrl}
                         alt={item.name?.en || 'Product'}
@@ -1308,24 +1386,31 @@ export function VendorInventoryManager({
             maxSizeMb={maxSizeMb}
           />
 
-          <div className="flex flex-wrap justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              disabled={creatingSku}
-              onClick={() => void handleCreateCustomSku(true)}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-            >
-              Save as Draft
-            </button>
-            <button
-              type="button"
-              disabled={creatingSku}
-              onClick={() => void handleCreateCustomSku(false)}
-              className="rounded-xl bg-[#1E3A8A] px-5 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-[#14295F] disabled:opacity-50"
-            >
-              {creatingSku ? 'Submitting...' : 'Save & Submit SKU for Review'}
-            </button>
-          </div>
+          <StickyBar position="inline-top" ariaLabel="SKU save controls" className="mt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-600">
+                Save progress anytime or submit for Master SKU review.
+              </span>
+              <div className="flex flex-wrap gap-2">
+                <StickyButton
+                  variant="secondary"
+                  loading={creatingSku}
+                  loadingLabel="Saving..."
+                  onClick={() => void handleCreateCustomSku(true)}
+                >
+                  Save as Draft
+                </StickyButton>
+                <StickyButton
+                  variant="primary"
+                  loading={creatingSku}
+                  loadingLabel="Submitting..."
+                  onClick={() => void handleCreateCustomSku(false)}
+                >
+                  Save &amp; Submit SKU for Review
+                </StickyButton>
+              </div>
+            </div>
+          </StickyBar>
         </div>
       )}
 
@@ -1487,6 +1572,57 @@ export function VendorInventoryManager({
           </div>
         </div>
       )}
-    </div>
+      <StickyBulkActionBar
+        selectedCount={selectedShelfIds.length}
+        onClear={() => {
+          setSelectedShelfIds([]);
+          setConfirmBulkDelete(false);
+        }}
+      >
+        <StickyButton
+          variant="success"
+          loading={bulkBusy}
+          onClick={() => void handleBulkAvailability(true)}
+          className="min-h-9 px-3 py-1.5 text-[11px]"
+        >
+          Activate
+        </StickyButton>
+        <StickyButton
+          variant="secondary"
+          loading={bulkBusy}
+          onClick={() => void handleBulkAvailability(false)}
+          className="min-h-9 px-3 py-1.5 text-[11px]"
+        >
+          Deactivate
+        </StickyButton>
+        <StickyButton
+          variant="secondary"
+          onClick={() =>
+            exportCsv(storeItems.filter((it) => selectedShelfIds.includes(it.id)))
+          }
+          className="min-h-9 px-3 py-1.5 text-[11px]"
+        >
+          Export Selected
+        </StickyButton>
+        {!confirmBulkDelete ? (
+          <StickyButton
+            variant="danger"
+            onClick={() => setConfirmBulkDelete(true)}
+            className="min-h-9 px-3 py-1.5 text-[11px]"
+          >
+            Delete
+          </StickyButton>
+        ) : (
+          <StickyButton
+            variant="danger"
+            loading={bulkBusy}
+            onClick={() => void handleBulkDelete()}
+            className="min-h-9 px-3 py-1.5 text-[11px]"
+          >
+            Confirm Delete ({selectedShelfIds.length})
+          </StickyButton>
+        )}
+      </StickyBulkActionBar>
+    </StickyContainer>
   );
 }

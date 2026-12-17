@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
-import { Building2, Clock, Landmark, ShoppingBag, Truck } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Building2, Clock, ExternalLink, Landmark, ShoppingBag, Truck } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { useLocale } from 'next-intl';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
+import { StickyBar, StickyBottomBar, StickyButton, StickyContainer } from '@/components/common/StickyActionSystem';
 import type { CityConfig } from '@/types/admin';
 import type { StoreProfile } from '@/types/catalog';
 
@@ -30,7 +32,8 @@ export function VendorStoreSettingsPanel({
   cities,
   onSaved,
 }: VendorStoreSettingsPanelProps) {
-  const isKn = useLocale() === 'kn';
+  const locale = useLocale();
+  const isKn = locale === 'kn';
 
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -59,6 +62,72 @@ export function VendorStoreSettingsPanel({
   const [bankAccountNumber, setBankAccountNumber] = useState(store?.bankDetails?.accountNumberMasked || '');
   const [bankIfsc, setBankIfsc] = useState(store?.bankDetails?.ifsc || '');
   const [bankName, setBankName] = useState(store?.bankDetails?.bankName || '');
+
+  const initialFingerprint = useMemo(
+    () =>
+      JSON.stringify({
+        nameEn: store?.name?.en || '',
+        nameKn: store?.name?.kn || '',
+        storeCategory: store?.storeCategory || 'Grocery & Kirana',
+        phone: store?.phone || '',
+        upiId: store?.upiId || '',
+        cityId: store?.cityId || 'shiggaon',
+        pincodesRaw: (store?.pincodes || ['581205']).join(', '),
+        addressLine: store?.place?.addressLine || '',
+        landmark: store?.place?.landmark || '',
+        openingHours: store?.place?.openingHours || '07:30 AM - 09:30 PM',
+        googleMapsUrl: store?.place?.googleMapsUrl || '',
+        hasOwnDelivery: store ? Boolean(store.hasOwnDelivery) : true,
+        minOrderValue: String(store?.minOrderValue ?? 0),
+        deliveryFee: String(store?.deliveryFee ?? 25),
+        freeDeliveryMinCart: String(store?.freeDeliveryMinCart ?? 499),
+        pickupPrepMinutes: String(store?.pickupPrepMinutes ?? 15),
+        logoUrl: store?.logoUrl || '',
+        bannerUrl: store?.bannerUrl || '',
+        bankHolderName: store?.bankDetails?.accountHolderName || '',
+        bankAccountNumber: store?.bankDetails?.accountNumberMasked || '',
+        bankIfsc: store?.bankDetails?.ifsc || '',
+        bankName: store?.bankDetails?.bankName || '',
+      }),
+    [store]
+  );
+
+  const currentFingerprint = JSON.stringify({
+    nameEn,
+    nameKn,
+    storeCategory,
+    phone,
+    upiId,
+    cityId,
+    pincodesRaw,
+    addressLine,
+    landmark,
+    openingHours,
+    googleMapsUrl,
+    hasOwnDelivery,
+    minOrderValue,
+    deliveryFee,
+    freeDeliveryMinCart,
+    pickupPrepMinutes,
+    logoUrl: logoUrls[0] || '',
+    bannerUrl: bannerUrls[0] || '',
+    bankHolderName,
+    bankAccountNumber,
+    bankIfsc,
+    bankName,
+  });
+
+  const isDirty = !store || currentFingerprint !== initialFingerprint;
+
+  useEffect(() => {
+    if (!isDirty || !store) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [isDirty, store]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -144,9 +213,30 @@ export function VendorStoreSettingsPanel({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="hd-surface space-y-6 p-5 sm:p-6">
-      <div>
-        <h2 className="text-base font-bold text-[#1E3A8A]">
+    <StickyContainer hasBottomBar>
+      <form id="vendor-store-settings-form" onSubmit={handleSubmit} className="hd-surface space-y-6 p-5 sm:p-6">
+        <StickyBar position="inline-top" ariaLabel="Settings sections" className="hidden sm:block">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 font-bold text-slate-600">
+              <a href="#settings-branding" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Branding</a>
+              <a href="#settings-details" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Details</a>
+              <a href="#settings-bank" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Bank & UPI</a>
+              <a href="#settings-delivery" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Delivery</a>
+            </div>
+            {store && (
+              <Link
+                href={`/${locale}/store/${store.id}`}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A8A]/8 px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A]"
+              >
+                <ExternalLink className="h-3 w-3" />
+                Preview Store
+              </Link>
+            )}
+          </div>
+        </StickyBar>
+
+        <div id="settings-branding" className="scroll-mt-24">
+          <h2 className="text-base font-bold text-[#1E3A8A]">
           {store
             ? isKn
               ? 'ಅಂಗಡಿ ವಿವರಗಳು ಮತ್ತು ಡೆಲಿವರಿ ನಿಯಮಗಳು'
@@ -194,7 +284,7 @@ export function VendorStoreSettingsPanel({
       </div>
 
       {/* Core Store Details */}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div id="settings-details" className="scroll-mt-24 grid gap-3 sm:grid-cols-2">
         <div>
           <label className="mb-1 block text-[11px] font-bold text-slate-600">
             Shop Name (English) *
@@ -336,7 +426,7 @@ export function VendorStoreSettingsPanel({
       </div>
 
       {/* Bank & Settlement Details */}
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <div id="settings-bank" className="scroll-mt-24 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
         <div className="flex items-center gap-2">
           <Landmark className="h-4 w-4 text-[#1E3A8A]" />
           <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
@@ -375,7 +465,7 @@ export function VendorStoreSettingsPanel({
       </div>
 
       {/* Fulfillment Rules */}
-      <div className="space-y-3 rounded-xl bg-slate-50 p-4">
+      <div id="settings-delivery" className="scroll-mt-24 space-y-3 rounded-xl bg-slate-50 p-4">
         <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
           {isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ಹೇಗೆ ಪೂರೈಸುತ್ತೀರಿ?' : 'How will you fulfill orders?'}
         </h3>
@@ -477,23 +567,58 @@ export function VendorStoreSettingsPanel({
         </div>
       </div>
 
-      <button
-        type="submit"
-        disabled={saving}
-        className="w-full rounded-xl bg-[#F59E0B] py-3 text-sm font-bold text-[#1E3A8A] shadow-xs hover:bg-[#F59E0B]/90 disabled:opacity-50"
+      <div className="hidden" />
+      </form>
+
+      <StickyBottomBar
+        visible={isDirty || Boolean(store)}
+        maxWidthClass="max-w-5xl"
+        ariaLabel="Store settings actions"
       >
-        {saving
-          ? isKn
-            ? 'ಉಳಿಸಲಾಗುತ್ತಿದೆ...'
-            : 'Saving store settings...'
-          : store
-            ? isKn
-              ? 'ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ನವೀಕರಿಸಿ'
-              : 'Update store settings'
-            : isKn
-              ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಉಳಿಸಿ'
-              : 'Create store profile'}
-      </button>
-    </form>
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="text-xs">
+            {isDirty ? (
+              <span className="inline-flex items-center gap-1.5 font-bold text-amber-800">
+                <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+                {isKn ? 'ಉಳಿಸದ ಬದಲಾವಣೆಗಳಿವೆ' : 'Unsaved changes'}
+              </span>
+            ) : (
+              <span className="font-semibold text-emerald-700">
+                {isKn ? 'ಎಲ್ಲಾ ವಿವರಗಳು ಉಳಿಸಲ್ಪಟ್ಟಿವೆ' : 'All store settings saved'}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {store && (
+              <Link
+                href={`/${locale}/store/${store.id}`}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>{isKn ? 'ಅಂಗಡಿ ನೋಡಿ' : 'Preview Store'}</span>
+              </Link>
+            )}
+            <StickyButton
+              type="submit"
+              form="vendor-store-settings-form"
+              variant="accent"
+              loading={saving}
+              loadingLabel={isKn ? 'ಉಳಿಸುತ್ತಿದೆ...' : 'Saving...'}
+              disabled={!isDirty}
+              disabledReason="No changes to save yet"
+            >
+              {store
+                ? isKn
+                  ? 'ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿ'
+                  : 'Save Changes'
+                : isKn
+                  ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಉಳಿಸಿ'
+                  : 'Complete Profile'}
+            </StickyButton>
+          </div>
+        </div>
+      </StickyBottomBar>
+    </StickyContainer>
   );
 }

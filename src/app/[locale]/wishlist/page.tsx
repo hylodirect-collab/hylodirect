@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { doc, getDoc } from 'firebase/firestore';
-import { ArrowLeft, Heart, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, Check, Heart, Share2, ShoppingBag } from 'lucide-react';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { useWishlist } from '@/components/customer/WishlistProvider';
+import { useCart } from '@/components/customer/CartProvider';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { StickyBottomBar, StickyButton, StickySummary } from '@/components/common/StickyActionSystem';
 import { clientDb } from '@/lib/firebase/client';
 import type { StoreItem } from '@/types/inventory';
 import { getHyloMessage } from '@/lib/messages/catalog';
@@ -25,10 +27,64 @@ export default function WishlistPage() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const { itemIds, ready } = useWishlist();
+  const { addItem } = useCart();
   const { user } = useAuthSession();
   const [products, setProducts] = useState<WishlistProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [sharedOk, setSharedOk] = useState(false);
+
+  const availableItems = products.filter((p) => p.item && p.item.isAvailable !== false);
+
+  const handleMoveAllToCart = () => {
+    if (availableItems.length === 0) return;
+    const targetStoreId = availableItems[0].item!.storeId;
+    const sameStoreItems = availableItems.filter((p) => p.item!.storeId === targetStoreId);
+    for (const entry of sameStoreItems) {
+      const it = entry.item!;
+      addItem({
+        storeItemId: it.id,
+        masterItemId: it.masterItemId,
+        storeId: it.storeId,
+        storeName: { en: it.storeId, kn: it.storeId },
+        cityId: it.cityId || 'shiggaon',
+        name: it.name,
+        unit: it.unit,
+        imageUrl: it.imageUrl,
+        mrp: it.mrp,
+        sellingPrice: it.sellingPrice,
+      });
+    }
+    const skippedCount = availableItems.length - sameStoreItems.length;
+    setActionNotice(
+      skippedCount > 0
+        ? isKn
+          ? `${sameStoreItems.length} ವಸ್ತುಗಳನ್ನು ಬುಟ್ಟಿಗೆ ಸೇರಿಸಲಾಗಿದೆ (${skippedCount} ಬೇರೆ ಅಂಗಡಿಯವು).`
+          : `Moved ${sameStoreItems.length} item(s) to cart (${skippedCount} from another store skipped).`
+        : isKn
+          ? `${sameStoreItems.length} ವಸ್ತುಗಳನ್ನು ಬುಟ್ಟಿಗೆ ಸೇರಿಸಲಾಗಿದೆ!`
+          : `Moved ${sameStoreItems.length} wishlist item(s) to cart!`
+    );
+  };
+
+  const handleShareWishlist = async () => {
+    const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
+    const text = isKn
+      ? `HyloDirect ನನ್ನ ಇಚ್ಛಾಪಟ್ಟಿ (${products.length} ವಸ್ತುಗಳು)`
+      : `My HyloDirect Wishlist (${products.length} items)`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'HyloDirect Wishlist', text, url: shareUrl });
+      } else {
+        await navigator.clipboard?.writeText(shareUrl);
+      }
+      setSharedOk(true);
+      window.setTimeout(() => setSharedOk(false), 2000);
+    } catch {
+      // ignore user cancel
+    }
+  };
 
   useEffect(() => {
     if (!ready) return;
@@ -92,6 +148,14 @@ export default function WishlistPage() {
         </div>
 
         {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+        {actionNotice && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+            <span>{actionNotice}</span>
+            <Link href={`/${locale}/checkout`} className="font-extrabold text-[#1E3A8A] underline">
+              {isKn ? 'ಬುಟ್ಟಿ ನೋಡಿ' : 'Go to Checkout'}
+            </Link>
+          </div>
+        )}
         {loading ? (
           <HyloWishlistSkeleton count={6} />
         ) : products.length === 0 ? (
@@ -150,6 +214,41 @@ export default function WishlistPage() {
           </div>
         )}
       </main>
+
+      {products.length > 0 && (
+        <StickyBottomBar
+          visible
+          aboveDock
+          maxWidthClass="max-w-4xl"
+          ariaLabel={isKn ? 'ಇಚ್ಛಾಪಟ್ಟಿ ಕ್ರಿಯೆಗಳು' : 'Wishlist bulk actions'}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <StickySummary
+              primaryText={`${products.length} ${isKn ? 'ವಸ್ತುಗಳು' : products.length === 1 ? 'saved item' : 'saved items'}`}
+              secondaryText={
+                availableItems.length > 0
+                  ? isKn ? `${availableItems.length} ಆರ್ಡರ್‌ಗೆ ಲಭ್ಯ` : `${availableItems.length} ready to add`
+                  : isKn ? 'ಪ್ರಸ್ತುತ ಲಭ್ಯವಿಲ್ಲ' : 'Currently unavailable'
+              }
+            />
+            <div className="flex items-center gap-2">
+              <StickyButton variant="secondary" onClick={() => void handleShareWishlist()}>
+                {sharedOk ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Share2 className="h-3.5 w-3.5" />}
+                <span>{sharedOk ? (isKn ? 'ನಕಲಿಸಲಾಗಿದೆ' : 'Shared') : (isKn ? 'ಹಂಚಿಕೊಳ್ಳಿ' : 'Share')}</span>
+              </StickyButton>
+              <StickyButton
+                variant="primary"
+                disabled={availableItems.length === 0}
+                disabledReason="No available items to move"
+                onClick={handleMoveAllToCart}
+              >
+                <ShoppingBag className="h-3.5 w-3.5 text-[#F59E0B]" />
+                <span>{isKn ? 'ಎಲ್ಲವನ್ನೂ ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ' : 'Move All to Cart'}</span>
+              </StickyButton>
+            </div>
+          </div>
+        </StickyBottomBar>
+      )}
 
       <CustomerBottomDock
         locale={locale}

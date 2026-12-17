@@ -13,6 +13,10 @@
   --hd-surface: #ffffff;
   --hd-radius-card: 1.25rem;
   --hd-shadow-card: 0 12px 32px -24px rgb(15 23 42 / 35%);
+  --hd-z-sticky-top: 25;
+  --hd-z-sticky-bar: 30;
+  --hd-z-dock: 40;
+  --hd-z-modal-sticky: 50;
 }
 
 @layer base {
@@ -208,6 +212,46 @@
   animation: hd-banner-sheen 5.5s ease-in-out infinite;
 }
 
+.hd-sticky-surface {
+  background: rgb(255 255 255 / 92%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.hd-safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.hd-sticky-enter-bottom {
+  animation: hd-sticky-slide-up 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hd-sticky-enter-top {
+  animation: hd-sticky-slide-down 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes hd-sticky-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hd-sticky-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes hd-loader-breathe {
   0%,
   100% {
@@ -302,7 +346,9 @@
   .hd-banner-ambient,
   .hd-banner-float,
   .hd-banner-float-slow,
-  .hd-banner-sheen {
+  .hd-banner-sheen,
+  .hd-sticky-enter-bottom,
+  .hd-sticky-enter-top {
     animation: none;
   }
 

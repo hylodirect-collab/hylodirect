@@ -2,6 +2,7 @@
 
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
 import { ProductListSkeleton } from '@/components/common/HyloSkeletons';
+import { StickyBar, StickyButton } from '@/components/common/StickyActionSystem';
 
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -353,63 +354,65 @@ export function MasterItemManager({ onDataChanged }: Props) {
         </p>
       )}
 
-      {/* Top Action Strip: Add New SKU */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-2.5 left-3.5 h-4 w-4 text-slate-400" />
-          <input
-            value={searchQuery}
-            onChange={(e) => {
-              setCurrentPage(1);
-              setSearchQuery(e.target.value);
+      {/* Persistent Sticky Action Strip: Search, Export, Add SKU */}
+      <StickyBar position="inline-top" ariaLabel="Master catalogue tools">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="relative min-w-52 flex-1">
+            <Search className="pointer-events-none absolute top-2.5 left-3.5 h-4 w-4 text-slate-400" />
+            <input
+              value={searchQuery}
+              onChange={(e) => {
+                setCurrentPage(1);
+                setSearchQuery(e.target.value);
+              }}
+              placeholder="Search items in English or Kannada (ನಂದಿನಿ, ಅಕ್ಕಿ)..."
+              className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-3 pl-10 text-xs text-slate-900 shadow-2xs focus:border-[#1E3A8A] focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              const rows = [
+                ['id', 'name_en', 'name_kn', 'brand', 'barcode', 'pack', 'mrp', 'categoryId'],
+                ...filteredItems.map((it) => {
+                  const ext = it as unknown as { brand?: string; barcode?: string };
+                  return [
+                    it.id,
+                    it.name?.en || it.nameEn || '',
+                    it.name?.kn || it.nameKn || '',
+                    ext.brand || '',
+                    ext.barcode || '',
+                    it.packSize || it.unit || '',
+                    String(it.mrp ?? it.price ?? 0),
+                    it.categoryId || '',
+                  ];
+                }),
+              ];
+              const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'hylodirect-master-catalogue.csv';
+              a.click();
+              URL.revokeObjectURL(url);
             }}
-            placeholder="Search items in English or Kannada (ನಂದಿನಿ, ಅಕ್ಕಿ)..."
-            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-xs text-slate-900 shadow-2xs focus:border-[#1E3A8A] focus:outline-none"
-          />
+            className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          >
+            Export CSV
+          </button>
+
+          <StickyButton
+            variant="primary"
+            onClick={() => setShowAddForm((prev) => !prev)}
+            className="min-h-10 px-3.5 py-2 text-xs"
+          >
+            <Plus className="h-3.5 w-3.5 text-[#F59E0B]" />
+            <span>{showAddForm ? 'Close Form' : 'Add Master SKU'}</span>
+          </StickyButton>
         </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            const rows = [
-              ['id', 'name_en', 'name_kn', 'brand', 'barcode', 'pack', 'mrp', 'categoryId'],
-              ...filteredItems.map((it) => {
-                const ext = it as unknown as { brand?: string; barcode?: string };
-                return [
-                  it.id,
-                  it.name?.en || it.nameEn || '',
-                  it.name?.kn || it.nameKn || '',
-                  ext.brand || '',
-                  ext.barcode || '',
-                  it.packSize || it.unit || '',
-                  String(it.mrp ?? it.price ?? 0),
-                  it.categoryId || '',
-                ];
-              }),
-            ];
-            const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'hylodirect-master-catalogue.csv';
-            a.click();
-            URL.revokeObjectURL(url);
-          }}
-          className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-        >
-          Export CSV
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setShowAddForm((prev) => !prev)}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 py-2.5 text-xs font-bold text-white shadow-2xs transition hover:bg-[#1E3A8A]/95"
-        >
-          <Plus className="h-3.5 w-3.5 text-[#F59E0B]" />
-          <span>Add SKU</span>
-        </button>
-      </div>
+      </StickyBar>
 
       {/* Expandable Add New SKU Form */}
       {showAddForm && (

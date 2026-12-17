@@ -7,16 +7,16 @@ import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import {
   Power,
-  Clock,
-  Truck,
-  ShoppingBag,
+  Plus,
   LogOut,
   CheckCircle2,
   ClipboardList,
   Boxes,
   BadgePercent,
   Settings2,
+  LayoutDashboard,
 } from 'lucide-react';
+import { StickyButton } from '@/components/common/StickyActionSystem';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { buildStorePlaceMetadata } from '@/services/placesService';
@@ -31,7 +31,6 @@ import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitch
 import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDrawer';
 import { VendorOperationalOverview } from '@/components/vendor/VendorOperationalOverview';
 import { VendorStoreSettingsPanel } from '@/components/vendor/VendorStoreSettingsPanel';
-import { LayoutDashboard } from 'lucide-react';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import { HyloAdminSkeleton } from '@/components/common/HyloSkeletons';
 import { normalizeUserRoles } from '@/lib/auth/rbac';
@@ -271,6 +270,38 @@ export default function VendorDashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {store && (
+              <>
+                <span
+                  className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold sm:inline-flex ${
+                    store.isOpen && !store.isPausedForDues
+                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                      : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      store.isOpen && !store.isPausedForDues ? 'bg-[#10B981]' : 'bg-rose-500'
+                    }`}
+                  />
+                  {store.isOpen && !store.isPausedForDues ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed')}
+                </span>
+                <StickyButton
+                  variant="accent"
+                  onClick={() => {
+                    setInventorySubTab('master');
+                    setActiveTab('inventory');
+                  }}
+                  className="hidden min-h-9 px-3 py-1.5 text-[11px] sm:inline-flex"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{isKn ? 'ಉತ್ಪನ್ನ ಸೇರಿಸಿ' : 'Add Product'}</span>
+                </StickyButton>
+              </>
+            )}
+            <div className="hidden md:block">
+              <NotificationsBellDrawer refreshSignal={refreshSignal} />
+            </div>
             <RoleExperienceSwitcher
               currentExperience="storeOwner"
               locale={locale}

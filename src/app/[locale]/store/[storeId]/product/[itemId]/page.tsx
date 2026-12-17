@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -9,16 +9,30 @@ import { apiFetch } from '@/lib/api/client';
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Minus,
   Plus,
+  Share2,
   ShieldCheck,
   ShoppingBag,
   Star,
+  Store,
   Truck,
 } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import { HyloProductDetailSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
+import {
+  StickyBar,
+  StickyBottomBar,
+  StickyButton,
+  StickyContainer,
+  StickySummary,
+} from '@/components/common/StickyActionSystem';
+import { useStickyBehavior } from '@/hooks/useStickyBehavior';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { clientDb } from '@/lib/firebase/client';
@@ -79,6 +93,12 @@ export default function ProductPage() {
   const [store, setStore] = useState<StoreProfile | null>(null);
   const [item, setItem] = useState<StoreItem | null>(null);
   const [variants, setVariants] = useState<StoreItem[]>([]);
+  const heroActionRef = useRef<HTMLDivElement | null>(null);
+  const stickyState = useStickyBehavior({ triggerRef: heroActionRef, threshold: 260 });
+  const [qtyToAdd, setQtyToAdd] = useState(1);
+  const [mobileTrayOpen, setMobileTrayOpen] = useState(false);
+  const [sharedOk, setSharedOk] = useState(false);
+  const [addedFeedback, setAddedFeedback] = useState(false);
   const [relatedItems, setRelatedItems] = useState<StoreItem[]>([]);
   const [cart, setCart] = useState<LocalCartState | null>(() => {
     return readCart(null);
@@ -268,7 +288,7 @@ export default function ProductPage() {
     if (existingIndex >= 0) {
       nextCart.items[existingIndex] = {
         ...nextCart.items[existingIndex],
-        qty: nextCart.items[existingIndex].qty + 1,
+        qty: nextCart.items[existingIndex].qty + qtyToAdd,
       };
     } else {
       nextCart.items.push({
@@ -279,7 +299,7 @@ export default function ProductPage() {
         imageUrl: item.imageUrl,
         mrp: item.mrp,
         sellingPrice: item.sellingPrice,
-        qty: 1,
+        qty: qtyToAdd,
       });
     }
     nextCart.updatedAt = new Date().toISOString();
@@ -358,16 +378,40 @@ export default function ProductPage() {
   const canOrder = item.isAvailable && store.isOpen && store.isApproved && !store.isPausedForDues;
   const cartTotal = cart?.items.reduce((sum, entry) => sum + entry.sellingPrice * entry.qty, 0) || 0;
   const cartCount = cart?.items.reduce((sum, entry) => sum + entry.qty, 0) || 0;
+  const maxStock = typeof item.stockQty === 'number' && item.stockQty > 0 ? item.stockQty : 99;
+
+  const handleShareProduct = async () => {
+    const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: productName, text: `${productName} - ₹${item.sellingPrice}`, url: shareUrl });
+      } else {
+        await navigator.clipboard?.writeText(shareUrl);
+      }
+      setSharedOk(true);
+      window.setTimeout(() => setSharedOk(false), 1800);
+    } catch {
+      // ignore cancelled share
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-[var(--hd-canvas)] pb-28">
+    <StickyContainer hasBottomBar className="min-h-screen bg-[var(--hd-canvas)]">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5">
           <Link href={productReturnPath} className="inline-flex items-center gap-2 text-sm font-bold text-[#1E3A8A]">
             <ArrowLeft className="h-4 w-4" />
             {isKn ? 'ಅಂಗಡಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to store'}
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => void handleShareProduct()}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            >
+              {sharedOk ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Share2 className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{sharedOk ? (isKn ? 'ನಕಲಿಸಲಾಗಿದೆ' : 'Shared') : (isKn ? 'ಹಂಚಿಕೊಳ್ಳಿ' : 'Share')}</span>
+            </button>
             {cartCount > 0 && (
               <Link href={`/${locale}/checkout`} className="hidden min-h-10 items-center gap-2 rounded-xl bg-[#1E3A8A] px-3 text-xs font-bold text-white sm:inline-flex">
                 <ShoppingBag className="h-4 w-4" />
@@ -378,6 +422,47 @@ export default function ProductPage() {
           </div>
         </div>
       </header>
+
+      {/* Contextual Sticky Header Bar on Scroll */}
+      <StickyBar
+        position="top"
+        visible={stickyState.isVisible}
+        maxWidthClass="max-w-5xl"
+        ariaLabel={productName}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-extrabold text-slate-900">{productName}</p>
+            <p className="text-[11px] font-bold text-[#1E3A8A] tabular-nums">
+              ₹{item.sellingPrice} · {item.unit} · {canOrder ? (isKn ? 'ಲಭ್ಯವಿದೆ' : 'In stock') : (isKn ? 'ಲಭ್ಯವಿಲ್ಲ' : 'Unavailable')}
+            </p>
+          </div>
+          <div className="hidden items-center gap-2 sm:flex">
+            <WishlistButton itemId={item.id} locale={locale} className="h-10 w-10" />
+            <StickyButton
+              variant="primary"
+              disabled={!canOrder}
+              success={addedFeedback}
+              successLabel={isKn ? 'ಸೇರಿಸಲಾಗಿದೆ' : 'Added'}
+              onClick={() => {
+                updateCart(false);
+                setAddedFeedback(true);
+                window.setTimeout(() => setAddedFeedback(false), 1500);
+              }}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{isKn ? 'ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ' : 'Add to cart'}</span>
+            </StickyButton>
+            <StickyButton
+              variant="accent"
+              disabled={!canOrder}
+              onClick={() => updateCart(true)}
+            >
+              {isKn ? 'ಈಗ ಖರೀದಿಸಿ' : 'Buy now'}
+            </StickyButton>
+          </div>
+        </div>
+      </StickyBar>
 
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6 sm:py-8">
         {pageError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{pageError}</p>}
@@ -482,13 +567,49 @@ export default function ProductPage() {
               </p>
             </div>
 
-            <div className="hidden gap-2 sm:grid sm:grid-cols-2">
-              <button type="button" disabled={!canOrder} onClick={() => updateCart(false)} className="min-h-12 rounded-xl bg-[#1E3A8A] px-4 text-sm font-extrabold text-white hover:bg-[#14295F] disabled:cursor-not-allowed disabled:opacity-50">
-                {isKn ? 'ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ' : 'Add to cart'}
-              </button>
-              <button type="button" disabled={!canOrder} onClick={() => updateCart(true)} className="min-h-12 rounded-xl bg-[#F59E0B] px-4 text-sm font-extrabold text-[#172033] hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50">
-                {isKn ? 'ಈಗ ಖರೀದಿಸಿ' : 'Buy now'}
-              </button>
+            <div ref={heroActionRef} className="hidden space-y-3 sm:block">
+              <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2">
+                <span className="text-xs font-bold text-slate-700">{isKn ? 'ಪ್ರಮಾಣ' : 'Quantity'}</span>
+                <div className="inline-flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label="Decrease quantity"
+                    onClick={() => setQtyToAdd((q) => Math.max(1, q - 1))}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-50"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="min-w-6 text-center text-sm font-extrabold tabular-nums">{qtyToAdd}</span>
+                  <button
+                    type="button"
+                    aria-label="Increase quantity"
+                    onClick={() => setQtyToAdd((q) => Math.min(maxStock, q + 1))}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <StickyButton
+                  variant="primary"
+                  disabled={!canOrder}
+                  success={addedFeedback}
+                  successLabel={isKn ? 'ಸೇರಿಸಲಾಗಿದೆ' : 'Added!'}
+                  onClick={() => {
+                    updateCart(false);
+                    setAddedFeedback(true);
+                    window.setTimeout(() => setAddedFeedback(false), 1500);
+                  }}
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>{isKn ? 'ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ' : 'Add to cart'}</span>
+                </StickyButton>
+                <StickyButton variant="accent" disabled={!canOrder} onClick={() => updateCart(true)}>
+                  <ShoppingBag className="h-4 w-4" />
+                  <span>{isKn ? 'ಈಗ ಖರೀದಿಸಿ' : 'Buy now'}</span>
+                </StickyButton>
+              </div>
             </div>
           </div>
         </section>
@@ -672,20 +793,103 @@ export default function ProductPage() {
         )}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_-16px_rgba(15,23,42,0.35)] backdrop-blur sm:hidden">
-        {cartCount > 0 && (
-          <Link href={`/${locale}/checkout`} className="col-span-2 flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#1E3A8A]/15 bg-[#1E3A8A]/5 text-xs font-extrabold text-[#1E3A8A]">
-            <ShoppingBag className="h-4 w-4" />
-            {isKn ? `ಬುಟ್ಟಿಗೆ ಹೋಗಿ (${cartCount}) · ₹${cartTotal}` : `View cart (${cartCount}) · ₹${cartTotal}`}
-          </Link>
-        )}
-        <button type="button" disabled={!canOrder} onClick={() => updateCart(false)} className="min-h-12 rounded-xl bg-[#1E3A8A] px-3 text-sm font-extrabold text-white disabled:opacity-50">
-          <span className="inline-flex items-center gap-2"><Plus className="h-4 w-4" />{isKn ? 'ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ' : 'Add to cart'}</span>
-        </button>
-        <button type="button" disabled={!canOrder} onClick={() => updateCart(true)} className="min-h-12 rounded-xl bg-[#F59E0B] px-3 text-sm font-extrabold text-[#172033] disabled:opacity-50">
-          <span className="inline-flex items-center gap-2"><ShoppingBag className="h-4 w-4" />{isKn ? 'ಈಗ ಖರೀದಿಸಿ' : 'Buy now'}</span>
-        </button>
-      </div>
-    </div>
+      <StickyBottomBar
+        visible
+        mobileOnly
+        ariaLabel={isKn ? 'ಉತ್ಪನ್ನ ಖರೀದಿ ಕ್ರಿಯೆಗಳು' : 'Product purchase actions'}
+      >
+        <div className="space-y-2.5">
+          {mobileTrayOpen && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+              <div className="inline-flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Decrease quantity"
+                  onClick={() => setQtyToAdd((q) => Math.max(1, q - 1))}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <span className="min-w-6 text-center text-sm font-extrabold tabular-nums">{qtyToAdd}</span>
+                <button
+                  type="button"
+                  aria-label="Increase quantity"
+                  onClick={() => setQtyToAdd((q) => Math.min(maxStock, q + 1))}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <WishlistButton itemId={item.id} locale={locale} className="h-9 w-9" />
+                <button
+                  type="button"
+                  onClick={() => void handleShareProduct()}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>{sharedOk ? 'Copied' : 'Share'}</span>
+                </button>
+                <Link
+                  href={`/${locale}/store/${store.id}`}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A]"
+                >
+                  <Store className="h-3.5 w-3.5" />
+                  <span>{isKn ? 'ಅಂಗಡಿ' : 'Store'}</span>
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {cartCount > 0 && (
+            <Link href={`/${locale}/checkout`} className="flex min-h-9 items-center justify-center gap-2 rounded-xl border border-[#1E3A8A]/15 bg-[#1E3A8A]/5 text-xs font-extrabold text-[#1E3A8A]">
+              <ShoppingBag className="h-3.5 w-3.5" />
+              {isKn ? `ಬುಟ್ಟಿಗೆ ಹೋಗಿ (${cartCount}) · ₹${cartTotal}` : `View cart (${cartCount}) · ₹${cartTotal}`}
+            </Link>
+          )}
+
+          <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <StickySummary
+                primaryText={`₹${item.sellingPrice * qtyToAdd}`}
+                secondaryText={`${qtyToAdd} × ${item.unit}`}
+              />
+            </div>
+            <button
+              type="button"
+              aria-expanded={mobileTrayOpen}
+              aria-label={isKn ? 'ಹೆಚ್ಚಿನ ಆಯ್ಕೆಗಳು' : 'More quantity & share options'}
+              onClick={() => setMobileTrayOpen((o) => !o)}
+              className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700"
+            >
+              {mobileTrayOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+            </button>
+            <StickyButton
+              variant="primary"
+              disabled={!canOrder}
+              success={addedFeedback}
+              successLabel={isKn ? 'ಸೇರಿದೆ' : 'Added'}
+              onClick={() => {
+                updateCart(false);
+                setAddedFeedback(true);
+                window.setTimeout(() => setAddedFeedback(false), 1500);
+              }}
+              className="flex-1"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{isKn ? 'ಸೇರಿಸಿ' : 'Add'}</span>
+            </StickyButton>
+            <StickyButton
+              variant="accent"
+              disabled={!canOrder}
+              onClick={() => updateCart(true)}
+              className="flex-1"
+            >
+              <span>{isKn ? 'ಖರೀದಿಸಿ' : 'Buy Now'}</span>
+            </StickyButton>
+          </div>
+        </div>
+      </StickyBottomBar>
+    </StickyContainer>
   );
 }

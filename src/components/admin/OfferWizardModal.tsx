@@ -329,14 +329,21 @@ export function OfferWizardModal({
               {existingOffer ? 'Edit Promotional Offer' : 'Create Promotional Offer'}
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={dismiss}
-            className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100"
-            aria-label="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            {warnings.length > 0 && (
+              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-900">
+                {warnings.length} validation note{warnings.length === 1 ? '' : 's'}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={dismiss}
+              className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100"
+              aria-label="Close"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* 6-Step Progress Bar */}
@@ -1075,12 +1082,12 @@ export function OfferWizardModal({
         </div>
 
         {/* Sticky Footer Actions */}
-        <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3">
           {step > 1 ? (
             <button
               type="button"
               onClick={() => setStep((s) => s - 1)}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               Back
             </button>
@@ -1089,7 +1096,7 @@ export function OfferWizardModal({
               type="button"
               disabled={saving}
               onClick={() => handleSubmit('draft')}
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              className="min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               {saving ? 'Saving...' : 'Save Draft'}
             </button>
@@ -1099,7 +1106,7 @@ export function OfferWizardModal({
             <button
               type="button"
               onClick={() => setStep((s) => s + 1)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#1E3A8A]/95"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#1E3A8A]/95"
             >
               Next: {STEPS[step].label}
               <ArrowRight className="h-3.5 w-3.5" />
@@ -1111,7 +1118,7 @@ export function OfferWizardModal({
                   type="button"
                   disabled={saving || warnings.length > 0}
                   onClick={() => handleSubmit('pending_approval')}
-                  className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-40"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-40"
                 >
                   <Send className="h-3.5 w-3.5" />
                   {saving ? 'Saving...' : 'Submit'}
@@ -1122,7 +1129,7 @@ export function OfferWizardModal({
                   type="button"
                   disabled={saving || warnings.length > 0}
                   onClick={() => handleSubmit('live')}
-                  className="inline-flex items-center gap-1 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-emerald-600 disabled:opacity-40"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-emerald-600 disabled:opacity-40"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {saving ? 'Publishing...' : 'Approve & Publish'}

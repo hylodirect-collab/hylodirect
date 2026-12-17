@@ -24,7 +24,15 @@ import { LocalCartItem, LocalCartState } from '@/types/inventory';
 import { FulfillmentMode } from '@/types/order';
 import type { SavedAddress } from '@/types/customer';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
-import { HyloButtonLoader } from '@/components/common/HyloLoaders';
+import {
+  StickyBar,
+  StickyBottomBar,
+  StickyButton,
+  StickyContainer,
+  StickyProgress,
+  StickySidebar,
+  StickySummary,
+} from '@/components/common/StickyActionSystem';
 import { CouponApplyBox } from '@/components/offers/CouponApplyBox';
 import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 import { readCart, writeCart } from '@/lib/cart/storage';
@@ -60,6 +68,7 @@ export default function CheckoutPage() {
     snapshotCart: LocalCartState;
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmClearCart, setConfirmClearCart] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const submittingRef = useRef(false);
@@ -290,6 +299,10 @@ export default function CheckoutPage() {
     (isKn ? cart.storeName.kn : cart.storeName.en) || cart.storeName.en;
 
   const subtotal = cart.items.reduce((sum, item) => sum + item.sellingPrice * item.qty, 0);
+  const totalCount = cart.items.reduce((sum, item) => sum + item.qty, 0);
+  const step2Ready = mode === 'SELF_PICKUP' || (/^\d{10}$/.test(phone.trim()) && address.trim().length >= 3 && /^\d{6}$/.test(pincode.trim()));
+  const checkoutStep = step2Ready ? 3 : 2;
+  const checkoutPercent = step2Ready ? 90 : 55;
 
   let computedDeliveryFee = 0;
   if (store && mode === 'STORE_DELIVERY') {
@@ -456,22 +469,64 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <StickyContainer hasBottomBar className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3.5">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link
             href={`/${locale}/store/${cart.storeId}`}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E3A8A] hover:underline"
+            className="inline-flex min-h-10 items-center gap-1.5 text-xs font-bold text-[#1E3A8A] hover:underline"
           >
             <ArrowLeft className="h-4 w-4" />
-            {isKn ? `ಹಿಂದಕ್ಕೆ: ${activeStoreName}` : `Back to ${activeStoreName}`}
+            {isKn ? `ಹಿಂದಕ್ಕೆ: ${activeStoreName}` : `Continue shopping · ${activeStoreName}`}
           </Link>
-          <LanguageSwitcher />
+          <div className="flex items-center gap-3">
+            <span className="hidden rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 sm:inline-flex">
+              {totalCount} {isKn ? 'ಸಾಮಾನುಗಳು' : totalCount === 1 ? 'item' : 'items'}
+            </span>
+            <LanguageSwitcher />
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
-        <div>
+      <StickyBar position="top" maxWidthClass="max-w-5xl" ariaLabel={isKn ? 'ಚೆಕ್‌ಔಟ್ ಹಂತಗಳು' : 'Checkout progress'}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-[14rem] flex-1">
+            <StickyProgress
+              currentStep={checkoutStep}
+              totalSteps={3}
+              label={
+                checkoutStep === 3
+                  ? isKn ? 'ಹಂತ 3: ಪರಿಶೀಲಿಸಿ & ಆರ್ಡರ್ ಮಾಡಿ' : 'Step 3: Review & Place Order'
+                  : isKn ? 'ಹಂತ 2: ವಿಳಾಸ ನಮೂದಿಸಿ' : 'Step 2: Contact & Delivery Address'
+              }
+              percent={checkoutPercent}
+            />
+          </div>
+          <nav aria-label="Checkout sections" className="hidden items-center gap-1.5 sm:flex">
+            <a
+              href="#step-fulfillment"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#1E3A8A] hover:text-[#1E3A8A]"
+            >
+              {isKn ? '1. ಡೆಲಿವರಿ' : '1. Delivery'}
+            </a>
+            <a
+              href="#step-address"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#1E3A8A] hover:text-[#1E3A8A]"
+            >
+              {isKn ? '2. ವಿಳಾಸ' : '2. Address'}
+            </a>
+            <a
+              href="#step-summary"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#1E3A8A] hover:text-[#1E3A8A]"
+            >
+              {isKn ? '3. ಪಾವತಿ' : '3. Total'}
+            </a>
+          </nav>
+        </div>
+      </StickyBar>
+
+      <main className="mx-auto max-w-5xl p-4 sm:p-6">
+        <div className="mb-4">
           <h1 className="text-xl font-extrabold text-[#1E3A8A]">
             {isKn ? 'ಆರ್ಡರ್ ದೃಢೀಕರಿಸಿ' : 'Confirm Your Order'}
           </h1>
@@ -481,6 +536,9 @@ export default function CheckoutPage() {
               : 'Complete the 3 simple steps below to send your order to the store.'}
           </p>
         </div>
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <div className="space-y-5">
 
         {freeDeliveryGap > 0 && (
           <div className="rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3 text-xs font-semibold text-[#10B981]">
@@ -500,9 +558,41 @@ export default function CheckoutPage() {
 
         {/* Items Summary */}
         <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="text-sm font-bold text-slate-900">
-            {isKn ? `ಆಯ್ಕೆ ಮಾಡಿದ ಸಾಮಾನುಗಳು (${activeStoreName})` : `Items from ${activeStoreName}`}
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-slate-900">
+              {isKn ? `ಆಯ್ಕೆ ಮಾಡಿದ ಸಾಮಾನುಗಳು (${activeStoreName})` : `Items from ${activeStoreName}`}
+            </h2>
+            {!confirmClearCart ? (
+              <button
+                type="button"
+                onClick={() => setConfirmClearCart(true)}
+                className="text-[11px] font-bold text-rose-600 hover:underline"
+              >
+                {isKn ? 'ಬುಟ್ಟಿ ಖಾಲಿ ಮಾಡಿ' : 'Clear cart'}
+              </button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    writeCart(user?.uid, null);
+                    setCart(null);
+                    setConfirmClearCart(false);
+                  }}
+                  className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white"
+                >
+                  {isKn ? 'ಖಚಿತಪಡಿಸಿ' : 'Confirm clear'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearCart(false)}
+                  className="text-[11px] font-semibold text-slate-500"
+                >
+                  {isKn ? 'ರದ್ದು' : 'Cancel'}
+                </button>
+              </div>
+            )}
+          </div>
           {removedNotice && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
               <span>{isKn ? 'ನಿಮ್ಮ ಬುಟ್ಟಿಯಿಂದ ವಸ್ತುವನ್ನು ತೆಗೆಯಲಾಗಿದೆ.' : 'Item removed from your cart.'}</span>
@@ -585,9 +675,9 @@ export default function CheckoutPage() {
           }}
         />
 
-        <form onSubmit={handlePlaceOrder} className="space-y-5">
+        <form id="checkout-order-form" onSubmit={handlePlaceOrder} className="space-y-5">
           {/* Step 1: 3-Way Fulfillment Selector */}
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+          <div id="step-fulfillment" className="scroll-mt-24 space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
             <div>
               <h2 className="text-sm font-bold text-[#1E3A8A]">
                 {isKn ? 'ಹಂತ 1: ಸಾಮಾನು ಹೇಗೆ ತಲುಪಬೇಕು?' : 'Step 1: Choose Delivery or Pickup'}
@@ -700,7 +790,7 @@ export default function CheckoutPage() {
           </div>
 
           {/* Step 2: Contact & Address */}
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+          <div id="step-address" className="scroll-mt-24 space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
             <div>
               <h2 className="text-sm font-bold text-[#1E3A8A]">
                 {isKn ? 'ಹಂತ 2: ಫೋನ್ ನಂಬರ್ & ವಿಳಾಸ' : 'Step 2: Contact & Address'}
@@ -859,8 +949,8 @@ export default function CheckoutPage() {
             </p>
           </div>
 
-          {/* Total Breakdown & Submit */}
-          <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-5">
+          {/* Mobile Inline Total Breakdown (desktop uses StickySidebar) */}
+          <div id="step-summary" className="scroll-mt-24 space-y-2 rounded-2xl border border-slate-200 bg-white p-5 lg:hidden">
             <div className="flex justify-between text-xs text-slate-600">
               <span>{isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ' : 'Items Subtotal'}</span>
               <span className="font-bold text-slate-900">INR {subtotal}</span>
@@ -888,27 +978,108 @@ export default function CheckoutPage() {
               <span>INR {grandTotal}</span>
             </div>
 
-            {error && <p className="pt-1 text-xs font-semibold text-rose-600">{error}</p>}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              aria-busy={submitting}
-              className="mt-3 w-full rounded-xl bg-[#1E3A8A] px-4 py-3 text-xs font-extrabold text-[#F59E0B] shadow-2xs transition hover:bg-[#1E3A8A]/95 disabled:opacity-50"
-            >
-              {submitting
-                ? <HyloButtonLoader label={isKn ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Placing Order...'} />
-                : !user
-                ? isKn
-                  ? 'ಸೈನ್ ಇನ್ ಮಾಡಿ ಆರ್ಡರ್ ಕಳುಹಿಸಿ'
-                  : 'Sign In to Place Order'
-                : isKn
-                ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಿ'
-                : 'Place Order'}
-            </button>
+            {error && <p role="alert" className="pt-1 text-xs font-semibold text-rose-600">{error}</p>}
           </div>
         </form>
+          </div>
+
+          <StickySidebar topOffsetClass="lg:top-20" className="hidden lg:block">
+            <div className="hd-surface space-y-4 p-5">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h2 className="text-sm font-extrabold text-[#1E3A8A]">
+                  {isKn ? 'ಆರ್ಡರ್ ಸಾರಾಂಶ' : 'Order Summary'}
+                </h2>
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+                  {totalCount} {isKn ? 'ಸಾಮಾನು' : totalCount === 1 ? 'item' : 'items'}
+                </span>
+              </div>
+
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between text-slate-600">
+                  <span>{isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ' : 'Items Subtotal'}</span>
+                  <span className="font-bold text-slate-900">INR {subtotal}</span>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>{isKn ? 'ಡೆಲಿವರಿ ಶುಲ್ಕ' : 'Delivery Fee'}</span>
+                  <span className="font-bold text-slate-900">
+                    {effectiveDeliveryFee === 0 ? (isKn ? 'ಉಚಿತ' : 'FREE') : `INR ${effectiveDeliveryFee}`}
+                  </span>
+                </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-[#10B981]">
+                    <span>{appliedCoupon?.code || 'Discount'}</span>
+                    <span className="font-extrabold">- INR {discountAmount}</span>
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-slate-100 pt-2.5 text-base font-extrabold text-[#1E3A8A]">
+                  <span>{isKn ? 'ಒಟ್ಟು ಮೊತ್ತ' : 'Grand Total'}</span>
+                  <span className="tabular-nums">INR {grandTotal}</span>
+                </div>
+              </div>
+
+              {error && (
+                <p role="alert" className="rounded-xl bg-rose-50 p-2.5 text-xs font-semibold text-rose-600">
+                  {error}
+                </p>
+              )}
+
+              <StickyButton
+                type="submit"
+                form="checkout-order-form"
+                variant="primary"
+                loading={submitting}
+                loadingLabel={isKn ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Placing Order...'}
+                className="w-full text-sm text-[#F59E0B]"
+              >
+                {!user
+                  ? isKn
+                    ? 'ಸೈನ್ ಇನ್ ಮಾಡಿ ಆರ್ಡರ್ ಕಳುಹಿಸಿ'
+                    : 'Sign In to Place Order'
+                  : isKn
+                    ? `ಆರ್ಡರ್ ಕಳುಹಿಸಿ · INR ${grandTotal}`
+                    : `Place Order · INR ${grandTotal}`}
+              </StickyButton>
+
+              <Link
+                href={`/${locale}/store/${cart.storeId}`}
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                {isKn ? 'ಖರೀದಿ ಮುಂದುವರಿಸಿ' : 'Continue Shopping'}
+              </Link>
+            </div>
+          </StickySidebar>
+        </div>
       </main>
-    </div>
+
+      <StickyBottomBar
+        visible
+        className="lg:hidden"
+        ariaLabel={isKn ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಿ' : 'Place order action bar'}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <StickySummary
+            primaryText={`INR ${grandTotal}`}
+            secondaryText={`${totalCount} ${isKn ? 'ಸಾಮಾನುಗಳು' : totalCount === 1 ? 'item' : 'items'} · ${mode === 'SELF_PICKUP' ? 'Pickup' : 'Delivery'}`}
+            badge={discountAmount > 0 ? `-₹${discountAmount}` : undefined}
+          />
+          <StickyButton
+            type="submit"
+            form="checkout-order-form"
+            variant="accent"
+            loading={submitting}
+            loadingLabel={isKn ? 'ಕಳುಹಿಸುತ್ತಿದೆ...' : 'Placing...'}
+            className="min-w-40"
+          >
+            {!user
+              ? isKn
+                ? 'ಸೈನ್ ಇನ್ & ಆರ್ಡರ್'
+                : 'Sign In & Order'
+              : isKn
+                ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಿ'
+                : 'Place Order'}
+          </StickyButton>
+        </div>
+      </StickyBottomBar>
+    </StickyContainer>
   );
 }

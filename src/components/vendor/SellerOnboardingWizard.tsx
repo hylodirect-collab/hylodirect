@@ -24,6 +24,13 @@ import {
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { HyloButtonLoader, HyloSpinner } from '@/components/common/HyloLoaders';
 import { FormSkeleton } from '@/components/common/HyloSkeletons';
+import {
+  StickyBar,
+  StickyBottomBar,
+  StickyButton,
+  StickyContainer,
+  StickyProgress,
+} from '@/components/common/StickyActionSystem';
 import { GstinAssistanceDrawer } from '@/components/vendor/GstinAssistanceDrawer';
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
 import { apiFetch } from '@/lib/api/client';
@@ -695,7 +702,60 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
   }
 
   return (
-    <div className="space-y-4">
+    <StickyContainer hasBottomBar className="space-y-4">
+      <StickyBar
+        position="top"
+        maxWidthClass="max-w-4xl"
+        ariaLabel={isKn ? 'ನೋಂದಣಿ ಪ್ರಗತಿ' : 'Onboarding progress'}
+      >
+        <div className="space-y-2">
+          <StickyProgress
+            currentStep={step}
+            totalSteps={5}
+            label={`${isKn ? 'ಹಂತ' : 'Step'} ${step}: ${stepLabels[step - 1]}`}
+            percent={Math.round((step / 5) * 100)}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-2">
+              {verifiedPhone && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-800 ring-1 ring-emerald-200">
+                  <BadgeCheck className="h-3 w-3 text-[#10B981]" />
+                  +91 {maskMobile(verifiedPhone)}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-600">
+                {savingDraft ? (
+                  <>
+                    <Clock3 className="h-3 w-3 animate-spin" />
+                    {isKn ? 'ಉಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Saving...'}
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-3 w-3 text-[#10B981]" />
+                    {lastSavedAt
+                      ? isKn
+                        ? `ಉಳಿಸಲಾಗಿದೆ ${lastSavedAt}`
+                        : `Saved ${lastSavedAt}`
+                      : isKn
+                        ? 'ಸ್ವಯಂ-ಉಳಿತಾಯ ಸಕ್ರಿಯ'
+                        : 'Auto-save on'}
+                  </>
+                )}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setAssistOpen(true)}
+              className="inline-flex items-center gap-1 font-bold text-[#1E3A8A] hover:underline"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-[#F59E0B]" />
+              <span>{isKn ? 'GSTIN ಸಹಾಯ' : 'Need GSTIN help?'}</span>
+            </button>
+          </div>
+        </div>
+      </StickyBar>
+
       {/* Progress & Auto-Save Header */}
       <div className="hd-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -706,34 +766,6 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
               {stepLabels[step - 1]}
             </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {verifiedPhone && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200">
-                <BadgeCheck className="h-3.5 w-3.5 text-[#10B981]" />
-                +91 {maskMobile(verifiedPhone)}
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
-              {savingDraft ? (
-                <>
-                  <Clock3 className="h-3 w-3 animate-spin" />
-                  {isKn ? 'ಉಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Saving...'}
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="h-3 w-3 text-[#10B981]" />
-                  {lastSavedAt
-                    ? isKn
-                      ? `ಉಳಿಸಲಾಗಿದೆ ${lastSavedAt}`
-                      : `Saved ${lastSavedAt}`
-                    : isKn
-                      ? 'ಸ್ವಯಂ-ಉಳಿತಾಯ ಸಕ್ರಿಯ'
-                      : 'Auto-save on'}
-                </>
-              )}
-            </span>
           </div>
         </div>
 
@@ -1828,6 +1860,65 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
           void saveDraftToServer(3);
         }}
       />
-    </div>
+
+      {step >= 2 && (
+        <StickyBottomBar
+          visible
+          maxWidthClass="max-w-4xl"
+          ariaLabel={isKn ? 'ನೋಂದಣಿ ಹಂತ ನಿಯಂತ್ರಣಗಳು' : 'Registration step controls'}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              {step > 2 || !verifiedPhone ? (
+                <StickyButton
+                  variant="secondary"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setStep((s) => Math.max(verifiedPhone ? 2 : 1, s - 1) as OnboardingStep);
+                  }}
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>{isKn ? 'ಹಿಂದೆ' : 'Back'}</span>
+                </StickyButton>
+              ) : null}
+
+              <StickyButton
+                variant="ghost"
+                loading={savingDraft}
+                loadingLabel={isKn ? 'ಉಳಿಸುತ್ತಿದೆ...' : 'Saving...'}
+                onClick={() => void saveDraftToServer(step)}
+              >
+                <span>{isKn ? 'ಡ್ರಾಫ್ಟ್ ಉಳಿಸಿ' : 'Save Draft'}</span>
+              </StickyButton>
+            </div>
+
+            {step === 3 && (
+              <StickyButton variant="success" onClick={() => void handleContinueFromStep3()}>
+                <span>{isKn ? 'ದೃಢೀಕರಿಸಿ & ಮುಂದುವರಿಯಿರಿ' : 'Save & Continue'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </StickyButton>
+            )}
+            {step === 4 && (
+              <StickyButton variant="primary" onClick={() => void handleContinueFromStep4()}>
+                <span>{isKn ? 'ಸಾರಾಂಶ ಪರಿಶೀಲಿಸಿ' : 'Save & Review Summary'}</span>
+                <ArrowRight className="h-3.5 w-3.5 text-[#F59E0B]" />
+              </StickyButton>
+            )}
+            {step === 5 && (
+              <StickyButton
+                variant="primary"
+                loading={submitting}
+                loadingLabel={isKn ? 'ಸಿದ್ಧಪಡಿಸುತ್ತಿದೆ...' : 'Creating Store...'}
+                onClick={() => void handleCompleteRegistration()}
+                className="text-[#F59E0B]"
+              >
+                <span>{isKn ? 'ನೋಂದಣಿ ಪೂರ್ಣಗೊಳಿಸಿ' : 'Complete Registration'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </StickyButton>
+            )}
+          </div>
+        </StickyBottomBar>
+      )}
+    </StickyContainer>
   );
 }

@@ -14,6 +14,12 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
+import {
+  StickyBar,
+  StickyBulkActionBar,
+  StickyButton,
+  StickyContainer,
+} from '@/components/common/StickyActionSystem';
 
 interface MasterCandidate {
   id: string;
@@ -240,11 +246,12 @@ export function ProductModerationAndSyncManager({
 
   const pendingSkuCount = skuSubmissions.filter((s) => s.status === 'PENDING_REVIEW').length;
   const pendingProdCount = sellerProducts.filter((p) => p.status === 'PENDING_APPROVAL').length;
+  const firstPendingSku = skuSubmissions.find((s) => s.status === 'PENDING_REVIEW');
 
   return (
-    <div className="space-y-4">
-      {/* Header & Tabs */}
-      <div className="hd-surface space-y-3 p-4 sm:p-5">
+    <StickyContainer hasBottomBar={selectedProductIds.length > 0} className="space-y-4">
+      {/* Persistent Sticky Header & Tabs */}
+      <StickyBar position="inline-top" ariaLabel="Product moderation and SKU sync controls" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold text-[#1E3A8A]">
@@ -254,16 +261,31 @@ export function ProductModerationAndSyncManager({
               Review seller-created SKUs safely (never auto-merged, seller price & stock preserved) and moderate store listings.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setLoading(true);
-              void loadQueue();
-            }}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {firstPendingSku && (
+              <a
+                href={`#sku-${firstPendingSku.id}`}
+                onClick={() => {
+                  setSubTab('sku_sync');
+                  setSkuFilter('PENDING_REVIEW');
+                }}
+                className="inline-flex min-h-9 items-center rounded-xl bg-[#F59E0B] px-3 py-1.5 text-[11px] font-extrabold text-[#172033]"
+              >
+                Process Next SKU ({pendingSkuCount})
+              </a>
+            )}
+            <StickyButton
+              variant="secondary"
+              loading={loading}
+              onClick={() => {
+                setLoading(true);
+                void loadQueue();
+              }}
+              className="min-h-9 px-3 py-1.5 text-[11px]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Refresh
+            </StickyButton>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -324,7 +346,7 @@ export function ProductModerationAndSyncManager({
             />
           </div>
         </div>
-      </div>
+      </StickyBar>
 
       {feedback && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
@@ -385,7 +407,7 @@ export function ProductModerationAndSyncManager({
               const busy = busyId === sub.id;
               const isPending = sub.status === 'PENDING_REVIEW';
               return (
-                <div key={sub.id} className="hd-surface space-y-3 p-4 sm:p-5">
+                <div key={sub.id} id={`sku-${sub.id}`} className="scroll-mt-24 hd-surface space-y-3 p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
                       {sub.imageUrl ? (
@@ -718,6 +740,21 @@ export function ProductModerationAndSyncManager({
           )}
         </div>
       )}
-    </div>
+      <StickyBulkActionBar
+        selectedCount={selectedProductIds.length}
+        itemLabel="listings selected"
+        aboveDock
+        onClear={() => setSelectedProductIds([])}
+      >
+        <StickyButton
+          variant="success"
+          loading={Boolean(busyId)}
+          onClick={() => void handleModerateProducts(selectedProductIds, 'APPROVE')}
+          className="min-h-9 px-3 py-1.5 text-[11px]"
+        >
+          Approve Selected
+        </StickyButton>
+      </StickyBulkActionBar>
+    </StickyContainer>
   );
 }

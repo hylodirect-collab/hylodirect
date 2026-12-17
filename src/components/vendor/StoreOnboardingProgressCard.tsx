@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { PageSectionSkeleton } from '@/components/common/HyloSkeletons';
+import { StickyBar, StickyButton } from '@/components/common/StickyActionSystem';
 import type { StoreApprovalStatus } from '@/types/platform';
 
 export interface OnboardingProgressSnapshot {
@@ -164,6 +165,46 @@ export function StoreOnboardingProgressCard({
 
   return (
     <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+      {snapshot.approvalStatus !== 'APPROVED' && (
+        <StickyBar
+          position="inline-top"
+          ariaLabel="Product onboarding progress"
+          className="border-[#1E3A8A]/15 bg-[#1E3A8A]/[0.03]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold text-[#1E3A8A] tabular-nums">
+                {snapshot.productsCount} / {snapshot.minProductsRequired} products added ({pct}%)
+              </p>
+              <p className="text-[11px] text-slate-600">
+                {remaining > 0
+                  ? `${remaining} more needed before submission`
+                  : snapshot.approvalStatus === 'SUBMITTED' || snapshot.approvalStatus === 'UNDER_REVIEW'
+                    ? 'Submitted — under Admin review'
+                    : 'Minimum reached — ready to submit'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <StickyButton variant="secondary" onClick={onGoToProducts} className="min-h-9 px-3 py-1.5 text-[11px]">
+                <Package className="h-3.5 w-3.5" />
+                <span>Add Product</span>
+              </StickyButton>
+              {snapshot.approvalStatus !== 'SUBMITTED' && snapshot.approvalStatus !== 'UNDER_REVIEW' && (
+                <StickyButton
+                  variant="success"
+                  disabled={!snapshot.canSubmit}
+                  disabledReason={`Add ${remaining} more product(s) and complete Store Profile`}
+                  onClick={() => setReviewOpen(true)}
+                  className="min-h-9 px-3 py-1.5 text-[11px]"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>{snapshot.approvalStatus === 'CHANGES_REQUESTED' ? 'Resubmit' : 'Submit for Approval'}</span>
+                </StickyButton>
+              )}
+            </div>
+          </div>
+        </StickyBar>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${badge.cls}`}>

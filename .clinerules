@@ -1,0 +1,27 @@
+# Project Stack & Coding Standards
+- Framework: Next.js (App Router) with TypeScript and Tailwind CSS.
+- Prefer React Server Components (RSC) by default; add `"use client"` only when state, browser APIs, or event handlers are strictly required.
+- Keep components modular, small, and strictly typed (avoid `any`).
+
+# Mobile-First UX Rules (Mandatory)
+- **Mobile-First Layout:** Always style for a `375px` mobile viewport first, then scale up with `sm:`, `md:`, and `lg:` breakpoints. Never allow horizontal overflow (`overflow-x-hidden`).
+- **Thumb-Zone Ergonomics:** Place primary navigation in a fixed bottom bar (3–5 items max) on mobile and position primary CTAs in the lower third of the viewport.
+- **Safe Areas & Dynamic Viewport:**
+  - Always use `min-h-dvh` / `h-dvh` instead of `100vh` so mobile browser bars do not clip layouts.
+  - Add `pb-[env(safe-area-inset-bottom)]` to fixed bottom bars, drawers, and sticky footers.
+- **Tap Targets & Touch Feedback:**
+  - Every interactive button, link, icon button, and form control must have a minimum tap target of `44px × 44px` (`min-h-[44px] min-w-[44px]`) with at least `8px` (`gap-2`) spacing between adjacent targets.
+  - Add tactile feedback (`active:scale-[0.98] transition-transform touch-manipulation`) to interactive cards and buttons.
+- **Forms & Mobile Keyboards:**
+  - Always use at least `text-base` (`16px`) font size on `<input>`, `<select>`, and `<textarea>` elements on mobile to prevent iOS Safari auto-zoom.
+  - Always set appropriate `type` and `inputMode` attributes (e.g., `inputMode="numeric"`, `inputMode="decimal"`, `type="tel"`, `type="email"`).
+- **Modals & Data Display:**
+  - Prefer slide-up bottom sheets/drawers over centered modals on mobile viewports so inputs stay visible above the virtual keyboard.
+  - Never render wide multi-column HTML tables on mobile; collapse rows into stacked, scannable cards below `md:`.
+- **Perceived Speed:**
+  - Include layout-matched `loading.tsx` skeleton states for data-fetching routes instead of blank full-screen spinners.
+  - Use optimistic UI updates (`useOptimistic`) for toggles, quick edits, and mutations.
+
+# Agent Efficiency Rules
+- Inspect existing components and Tailwind patterns before creating new abstractions.
+- Run `npx tsc --noEmit` to verify TypeScript types after edits instead of full `npm run build` unless requested.
