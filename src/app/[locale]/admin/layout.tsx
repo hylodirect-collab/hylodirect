@@ -19,8 +19,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const locale = (params?.locale as string) || 'en';
 
   useEffect(() => {
-    if (ready && (!user || user.role !== 'admin')) router.replace(`/${locale}`);
-  }, [ready, user, locale, router]);
+    if (!ready) return;
+    if (!user) {
+      router.replace(`/${locale}/login?next=${encodeURIComponent(pathname || `/${locale}/admin`)}`);
+      return;
+    }
+    if (user.role !== 'admin') {
+      router.replace(`/${locale}`);
+    }
+  }, [ready, user, locale, pathname, router]);
 
   const dismissModal = useBackDismiss(activeModal === 'logout', () => setActiveModal('none'));
 

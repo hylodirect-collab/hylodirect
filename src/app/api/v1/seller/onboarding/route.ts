@@ -420,15 +420,19 @@ export async function POST(req: NextRequest) {
       };
     }
 
+    const isExistingAdmin =
+      identity.role === 'admin' ||
+      userData.role === 'admin' ||
+      (typeof userData.adminRole === 'string' && userData.adminRole.trim().length > 0);
     const currentRole = typeof userData.role === 'string' ? userData.role : 'customer';
-    const finalRole: UserRole =
-      currentRole === 'admin' || currentRole === 'runner'
-        ? (currentRole as UserRole)
+    const finalRole: UserRole = isExistingAdmin
+      ? 'admin'
+      : currentRole === 'runner'
+        ? 'runner'
         : 'vendor';
-    const finalApprovalStatus =
-      typeof userData.approvalStatus === 'string' && finalRole === 'admin'
-        ? userData.approvalStatus
-        : 'PENDING_APPROVAL';
+    const finalApprovalStatus = isExistingAdmin
+      ? 'APPROVED'
+      : 'PENDING_APPROVAL';
 
     const onboardingRef = adminDb.collection('seller_onboarding').doc(identity.uid);
     const storeRef = adminDb.collection('stores').doc(identity.uid);

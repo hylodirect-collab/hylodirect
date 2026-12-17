@@ -219,24 +219,28 @@ export async function POST(req: NextRequest) {
     }
 
     const userRef = adminDb.collection('users').doc(uid);
-    const [userSnap, onboardingSnap, storeSnap] = await Promise.all([
+    const [userSnap, onboardingSnap, storeSnap, fbUser] = await Promise.all([
       userRef.get(),
       adminDb.collection('seller_onboarding').doc(uid).get(),
       adminDb.collection('stores').doc(uid).get(),
+      adminAuth.getUser(uid),
     ]);
 
     const userData = userSnap.exists ? userSnap.data()! : {};
-    const existingRole =
-      typeof userData.role === 'string' &&
-      ['admin', 'runner', 'vendor'].includes(userData.role)
+    const isExistingAdmin =
+      userData.role === 'admin' ||
+      fbUser.customClaims?.role === 'admin' ||
+      (typeof userData.adminRole === 'string' && userData.adminRole.trim().length > 0);
+    const existingRole = isExistingAdmin
+      ? 'admin'
+      : typeof userData.role === 'string' && ['runner', 'vendor'].includes(userData.role)
         ? userData.role
         : 'vendor';
-    const approvalStatus =
-      typeof userData.approvalStatus === 'string'
+    const approvalStatus = isExistingAdmin
+      ? 'APPROVED'
+      : typeof userData.approvalStatus === 'string'
         ? userData.approvalStatus
-        : existingRole === 'admin'
-          ? 'APPROVED'
-          : 'PENDING_APPROVAL';
+        : 'PENDING_APPROVAL';
 
     const existingProviders = Array.isArray(userData.authProviders)
       ? userData.authProviders.filter((p): p is string => typeof p === 'string')
@@ -267,7 +271,6 @@ export async function POST(req: NextRequest) {
       { merge: true }
     );
 
-    const fbUser = await adminAuth.getUser(uid);
     await adminAuth.setCustomUserClaims(uid, {
       ...fbUser.customClaims,
       role: existingRole,

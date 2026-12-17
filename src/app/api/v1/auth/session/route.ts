@@ -26,6 +26,20 @@ export async function GET(req: NextRequest) {
     const profileSnapshot = await adminDb.collection('users').doc(identity.uid).get();
     const profile = profileSnapshot.data() || {};
 
+    if (profile.role === 'admin' && identity.role !== 'admin') {
+      const fbUser = await adminAuth.getUser(identity.uid);
+      await adminAuth.setCustomUserClaims(identity.uid, {
+        ...fbUser.customClaims,
+        role: 'admin',
+        approvalStatus: 'APPROVED',
+      });
+      throw new ApiAuthenticationError(
+        'Your admin permissions were updated. Please sign in again to refresh your session.',
+        401,
+        'SESSION_CLAIMS_OUTDATED'
+      );
+    }
+
     return NextResponse.json(
       {
         user: {

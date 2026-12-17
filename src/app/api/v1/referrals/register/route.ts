@@ -8,9 +8,6 @@ export async function POST(req: NextRequest) {
     const { referrerUid } = (await req.json()) as { referrerUid?: string };
 
     const cleanReferrer = (referrerUid || '').trim();
-    const refereeRole: 'customer' | 'vendor' =
-      decoded.role === 'vendor' ? 'vendor' : 'customer';
-
     if (!cleanReferrer) {
       return NextResponse.json({ ok: true, skipped: 'NO_REFERRER' });
     }
@@ -25,6 +22,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, skipped: 'ALREADY_REFERRED' });
     }
 
+    const currentStoredRole = existingUser.exists ? existingUser.data()?.role : undefined;
+    if (
+      decoded.role === 'admin' ||
+      decoded.role === 'runner' ||
+      currentStoredRole === 'admin' ||
+      currentStoredRole === 'runner' ||
+      typeof existingUser.data()?.adminRole === 'string'
+    ) {
+      return NextResponse.json({ ok: true, skipped: 'PRIVILEGED_ROLE' });
+    }
+
+    const refereeRole: 'customer' | 'vendor' =
+      decoded.role === 'vendor' || currentStoredRole === 'vendor' ? 'vendor' : 'customer';
+
     const ruleSnap = await adminDb.collection('referral_rules').doc('default').get();
     const rule = ruleSnap.exists
       ? ruleSnap.data()!
@@ -36,15 +47,15 @@ export async function POST(req: NextRequest) {
         : Number(rule.customerRewardInr || 25);
 
     const nowIso = new Date().toISOString();
-    await userRef.set(
-      {
-        referredByUid: cleanReferrer,
-        role: refereeRole,
-        walletBalance: Number(existingUser.data()?.walletBalance || 0),
-        updatedAt: nowIso,
-      },
-      { merge: true }
-    );
+    const userPatch: Record<string, unknown> = {
+      referredByUid: cleanReferrer,
+      walletBalance: Number(existingUser.data()?.walletBalance || 0),
+      updatedAt: nowIso,
+    };
+    if (!existingUser.exists || !currentStoredRole) {
+      userPatch.role = refereeRole;
+    }
+    await userRef.set(userPatch, { merge: true });
 
     const refDocId = `${cleanReferrer}_${decoded.uid}`;
     await adminDb.collection('referrals').doc(refDocId).set(

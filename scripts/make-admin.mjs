@@ -25,13 +25,28 @@ initializeApp({
 });
 
 const email = process.argv[2];
+if (!email) {
+  console.error('Usage: node scripts/make-admin.mjs <email>');
+  process.exit(1);
+}
 const auth = getAuth();
 const db = getFirestore();
 
 const user = await auth.getUserByEmail(email);
-await auth.setCustomUserClaims(user.uid, { role: 'admin', approvalStatus: 'APPROVED' });
+await auth.setCustomUserClaims(user.uid, {
+  ...(user.customClaims || {}),
+  role: 'admin',
+  approvalStatus: 'APPROVED',
+});
 await db.collection('users').doc(user.uid).set(
-  { role: 'admin', approvalStatus: 'APPROVED' },
+  {
+    uid: user.uid,
+    email: user.email || email,
+    role: 'admin',
+    adminRole: 'super_admin',
+    approvalStatus: 'APPROVED',
+    updatedAt: new Date().toISOString(),
+  },
   { merge: true }
 );
 

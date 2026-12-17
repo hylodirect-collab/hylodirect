@@ -22,17 +22,28 @@ export async function POST(req: NextRequest) {
     };
 
     const userRef = adminDb.collection('users').doc(decoded.uid);
-    const existingSnap = await userRef.get();
+    const [existingSnap, userRecord] = await Promise.all([
+      userRef.get(),
+      adminAuth.getUser(decoded.uid),
+    ]);
     const existingData = existingSnap.exists ? existingSnap.data()! : {};
 
-    const storedRole = existingData.role;
+    const isExistingAdmin =
+      existingData.role === 'admin' ||
+      userRecord.customClaims?.role === 'admin' ||
+      decoded.role === 'admin' ||
+      (typeof existingData.adminRole === 'string' && existingData.adminRole.trim().length > 0);
+
+    const storedRole = isExistingAdmin ? 'admin' : existingData.role;
     const canUpgradeCustomerToVendor =
+      !isExistingAdmin &&
       storedRole === 'customer' &&
       body.requestedRole === 'vendor' &&
       body.upgradeToVendor === true;
 
-    const role: UserRole =
-      canUpgradeCustomerToVendor
+    const role: UserRole = isExistingAdmin
+      ? 'admin'
+      : canUpgradeCustomerToVendor
         ? 'vendor'
         : typeof storedRole === 'string' &&
             ['customer', 'vendor', 'runner', 'admin'].includes(storedRole)
@@ -40,13 +51,13 @@ export async function POST(req: NextRequest) {
           : body.requestedRole && ALLOWED_SIGNUP_ROLES.includes(body.requestedRole)
             ? body.requestedRole
             : 'customer';
-    const approvalStatus =
-      typeof existingData.approvalStatus === 'string' && !canUpgradeCustomerToVendor
+    const approvalStatus = isExistingAdmin
+      ? 'APPROVED'
+      : typeof existingData.approvalStatus === 'string' && !canUpgradeCustomerToVendor
         ? existingData.approvalStatus
         : role === 'vendor'
           ? 'PENDING_APPROVAL'
           : 'APPROVED';
-    const userRecord = await adminAuth.getUser(decoded.uid);
     await adminAuth.setCustomUserClaims(decoded.uid, {
       ...userRecord.customClaims,
       role,
@@ -86,6 +97,9 @@ export async function POST(req: NextRequest) {
       authProviders,
       updatedAt: nowIso,
     };
+    if (isExistingAdmin && typeof existingData.adminRole !== 'string') {
+      profilePatch.adminRole = 'super_admin';
+    }
     if (decoded.picture && !existingData.photoURL) {
       profilePatch.photoURL = decoded.picture;
     }
