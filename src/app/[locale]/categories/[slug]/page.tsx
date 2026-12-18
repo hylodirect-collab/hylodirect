@@ -1,5 +1,11 @@
 import type { Metadata } from 'next';
-import { CategoriesExplorerView } from '@/components/storefront/CategoriesExplorerView';
+import {
+  CategoriesExplorerView,
+  type CategoriesApiResponse,
+} from '@/components/storefront/CategoriesExplorerView';
+import { getCachedDirectoryByCity } from '@/lib/cache/firestore-cache.server';
+
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -20,5 +26,34 @@ export default async function CategorySlugPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  return <CategoriesExplorerView initialSlug={decodeURIComponent(slug)} />;
+  const cleanSlug = decodeURIComponent(slug).trim().toLowerCase();
+
+  let initialData: CategoriesApiResponse | null = null;
+  try {
+    const dir = await getCachedDirectoryByCity('shiggaon');
+    const activeCat = dir.categories.find((c) => c.id.toLowerCase() === cleanSlug) || null;
+    const filtered = dir.items
+      .filter((i) => i.categoryId.toLowerCase() === cleanSlug)
+      .sort(
+        (a, b) =>
+          Number(b.storeIsOpen) - Number(a.storeIsOpen) ||
+          b.discountPercent - a.discountPercent ||
+          a.sellingPrice - b.sellingPrice
+      );
+    const slice = filtered.slice(0, 24);
+    initialData = {
+      cityId: 'shiggaon',
+      categories: dir.categories,
+      activeCategory: activeCat,
+      items: slice,
+      totalCount: filtered.length,
+      nextCursor: filtered.length > 24 ? slice[slice.length - 1]?.id || null : null,
+      hasMore: filtered.length > 24,
+      storesCount: dir.stores.length,
+    };
+  } catch {
+    initialData = null;
+  }
+
+  return <CategoriesExplorerView initialSlug={cleanSlug} initialData={initialData} />;
 }

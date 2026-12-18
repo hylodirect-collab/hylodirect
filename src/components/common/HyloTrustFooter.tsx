@@ -28,7 +28,7 @@ export function HyloTrustFooter({
   return (
     <footer
       aria-label={locale === 'kn' ? 'HyloDirect ವಿಶ್ವಾಸಾರ್ಹತೆ ಮಾಹಿತಿ' : 'HyloDirect trust & platform assurance'}
-      className={`rounded-3xl border border-slate-200/90 bg-white/95 shadow-[0_8px_24px_-18px_rgba(15,23,42,0.22)] dark:border-slate-800 dark:bg-slate-900/95 ${
+      className={`rounded-3xl border border-slate-200/90 bg-white shadow-[0_8px_24px_-18px_rgba(15,23,42,0.18)] ${
         compact ? 'p-4' : 'p-5 sm:p-6'
       } ${className}`}
     >
@@ -37,16 +37,16 @@ export function HyloTrustFooter({
           <div className="flex items-center gap-2.5">
             <HyloDirectLogo className={compact ? 'h-8 w-8 shrink-0' : 'h-9 w-9 shrink-0'} />
             <div className="flex items-baseline gap-1.5">
-              <span className="text-base font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300">
+              <span className="text-base font-extrabold tracking-tight text-[#1E3A8A]">
                 Hylo<span className="text-[#F59E0B]">Direct</span>
               </span>
-              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-[#10B981] dark:bg-emerald-950/60">
+              <span className="rounded-full bg-emerald-100/90 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
                 {locale === 'kn' ? 'ಪರಿಶೀಲಿತ' : 'Verified'}
               </span>
             </div>
           </div>
 
-          <p className="max-w-2xl text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+          <p className="max-w-2xl text-xs leading-relaxed text-slate-700">
             {message}
           </p>
         </div>
@@ -54,7 +54,7 @@ export function HyloTrustFooter({
         {!compact && (
           <nav
             aria-label={locale === 'kn' ? 'ಸಹಾಯ ಮತ್ತು ನೀತಿ ಲಿಂಕ್‌ಗಳು' : 'Support and policy links'}
-            className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-bold text-slate-600 dark:text-slate-300"
+            className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-bold text-slate-700"
           >
             <Link
               href={`/${locale}/how-it-works`}
@@ -102,25 +102,25 @@ export function HyloTrustFooter({
         )}
       </div>
 
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-3 dark:border-slate-800">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-700 dark:text-slate-300">
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 ring-1 ring-slate-200/80 dark:bg-slate-800 dark:ring-slate-700">
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-3">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-700">
+          <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 ring-1 ring-slate-200/80">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
             <span>{copy.badges[0]}</span>
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 ring-1 ring-slate-200/80 dark:bg-slate-800 dark:ring-slate-700">
-            <Lock className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A] dark:text-blue-400" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 ring-1 ring-slate-200/80">
+            <Lock className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
             <span>{copy.badges[1]}</span>
           </span>
           {!compact && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 ring-1 ring-slate-200/80 dark:bg-slate-800 dark:ring-slate-700">
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 ring-1 ring-slate-200/80">
               <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" aria-hidden="true" />
               <span>{copy.badges[2]}</span>
             </span>
           )}
         </div>
 
-        <p className="text-[10.5px] font-semibold text-slate-400 dark:text-slate-500">
+        <p className="text-[10.5px] font-semibold text-slate-500">
           {copy.rights}
         </p>
       </div>

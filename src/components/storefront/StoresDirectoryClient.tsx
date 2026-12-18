@@ -1,0 +1,515 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useLocale } from 'next-intl';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BadgePercent,
+  Clock,
+  LayoutGrid,
+  MapPin,
+  RefreshCw,
+  Search,
+  ShoppingBag,
+  Store,
+  Truck,
+  X,
+} from 'lucide-react';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
+import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
+import { GlowBadge, GlowCard, GlowSection } from '@/components/common/GlowSystem';
+import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import { HyloProductListingSkeleton } from '@/components/common/HyloSkeletons';
+import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { getSwrCache, setSwrCache } from '@/lib/cache/client-swr-cache';
+import type { CategoryConfig } from '@/types/admin';
+import type { PublicStoreSummary } from '@/types/inventory';
+
+export interface StoresDirectoryResponse {
+  cityId: string;
+  stores: PublicStoreSummary[];
+  totalCount: number;
+  nextCursor: string | null;
+  hasMore: boolean;
+  categories: Array<CategoryConfig & { itemCount?: number }>;
+}
+
+export function StoresDirectoryClient({
+  initialData = null,
+}: {
+  initialData?: StoresDirectoryResponse | null;
+}) {
+  const locale = (useLocale() === 'kn' ? 'kn' : 'en') as 'en' | 'kn';
+  const isKn = locale === 'kn';
+  const { user } = useAuthSession();
+  const { config } = usePublicConfig();
+
+  const [cityId, setCityId] = useState(initialData?.cityId || 'shiggaon');
+  const [categoryId, setCategoryId] = useState('all');
+  const [openOnly, setOpenOnly] = useState(false);
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  const [stores, setStores] = useState<PublicStoreSummary[]>(() => initialData?.stores || []);
+  const [categories, setCategories] = useState<Array<CategoryConfig & { itemCount?: number }>>(
+    () => initialData?.categories || []
+  );
+  const [totalCount, setTotalCount] = useState<number>(() => initialData?.totalCount || 0);
+  const [nextCursor, setNextCursor] = useState<string | null>(() => initialData?.nextCursor || null);
+  const [hasMore, setHasMore] = useState<boolean>(() => Boolean(initialData?.hasMore));
+  const [loading, setLoading] = useState(!initialData);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, 250);
+    return () => window.clearTimeout(t);
+  }, [searchInput]);
+
+  useEffect(() => {
+    fetch('/api/v1/storefront/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'stores_directory' }),
+      keepalive: true,
+    }).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (initialData) {
+      setSwrCache(`stores:${initialData.cityId}:all:0:`, initialData);
+    }
+  }, [initialData]);
+
+  const loadStoresPage = useCallback(
+    async (cursor?: string | null, append = false) => {
+      const cacheKey = `stores:${cityId}:${categoryId}:${openOnly ? '1' : '0'}:${debouncedSearch}`;
+      if (!append && !cursor) {
+        const cached = getSwrCache<StoresDirectoryResponse>(cacheKey);
+        if (cached.data) {
+          setCategories(cached.data.categories || []);
+          setTotalCount(cached.data.totalCount || 0);
+          setNextCursor(cached.data.nextCursor || null);
+          setHasMore(Boolean(cached.data.hasMore));
+          setStores(cached.data.stores || []);
+          setLoading(false);
+          if (!cached.isStale) return;
+        }
+      }
+
+      if (append) setLoadingMore(true);
+      else if (stores.length === 0) setLoading(true);
+      setErrorMsg(null);
+      try {
+        const qs = new URLSearchParams({
+          cityId,
+          categoryId,
+          limit: '24',
+        });
+        if (openOnly) qs.set('openOnly', '1');
+        if (debouncedSearch) qs.set('search', debouncedSearch);
+        if (cursor) qs.set('cursor', cursor);
+
+        const res = await fetch(`/api/v1/stores/public?${qs.toString()}`);
+        const data = (await res.json()) as StoresDirectoryResponse & { error?: string };
+        if (!res.ok) throw new Error(data.error || 'Could not load stores.');
+
+        setCategories(data.categories || []);
+        setTotalCount(data.totalCount || 0);
+        setNextCursor(data.nextCursor || null);
+        setHasMore(Boolean(data.hasMore));
+        setStores((prev) => {
+          if (!append) return data.stores || [];
+          const seen = new Set(prev.map((s) => s.id));
+          return [...prev, ...(data.stores || []).filter((s) => !seen.has(s.id))];
+        });
+
+        if (!append && !cursor) {
+          setSwrCache(cacheKey, data);
+        }
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to load neighborhood shops.');
+      } finally {
+        setLoading(false);
+        setLoadingMore(false);
+      }
+    },
+    [cityId, categoryId, openOnly, debouncedSearch, stores.length]
+  );
+
+  useEffect(() => {
+    const isInitialDefault =
+      Boolean(initialData) &&
+      cityId === (initialData?.cityId || 'shiggaon') &&
+      categoryId === 'all' &&
+      !openOnly &&
+      debouncedSearch === '';
+    if (isInitialDefault) return;
+
+    const id = window.setTimeout(() => {
+      void loadStoresPage(null, false);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [loadStoresPage, initialData, cityId, categoryId, openOnly, debouncedSearch]);
+
+  const catNameById = new Map(
+    categories.map((c) => [c.id, (isKn ? c.name?.kn : c.name?.en) || c.name?.en || c.id])
+  );
+  const citiesList = Object.values(config.cities || {}).filter((c) => c.isActive);
+
+  return (
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[var(--hd-canvas)] pb-32 text-slate-900 sm:pb-14">
+      <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <Link
+              href={`/${locale}`}
+              prefetch
+              aria-label={isKn ? 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Back to Home'}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">{isKn ? 'ಮುಖಪುಟ' : 'Home'}</span>
+            </Link>
+            <Link href={`/${locale}`} prefetch className="flex min-w-0 items-center gap-2">
+              <HyloDirectLogo className="h-8 w-8 shrink-0" />
+              <span className="truncate text-sm font-extrabold tracking-tight text-[#1E3A8A] sm:text-base">
+                Hylo<span className="text-[#F59E0B]">Direct</span>
+              </span>
+            </Link>
+          </div>
+
+          <div className="relative hidden flex-1 md:block md:max-w-md">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಅಥವಾ ಪ್ರದೇಶ ಹುಡುಕಿ...' : 'Search stores by name or area...'}
+              aria-label={isKn ? 'ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕಿ' : 'Search stores'}
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
+                onClick={() => setSearchInput('')}
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href={`/${locale}/categories`}
+              prefetch
+              className="hidden min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 md:inline-flex"
+            >
+              <LayoutGrid className="h-3.5 w-3.5 text-[#F59E0B]" />
+              <span>{isKn ? 'ವರ್ಗಗಳು' : 'Categories'}</span>
+            </Link>
+            <LanguageSwitcher />
+          </div>
+        </div>
+
+        {/* Mobile Full-Width Search Row */}
+        <div className="mx-auto max-w-6xl px-3.5 pb-2.5 md:hidden">
+          <div className="relative w-full">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಅಥವಾ ಪ್ರದೇಶ ಹುಡುಕಿ...' : 'Search stores by name or area...'}
+              aria-label={isKn ? 'ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕಿ' : 'Search stores'}
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
+                onClick={() => setSearchInput('')}
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl space-y-5 px-3.5 pt-4 sm:px-6">
+        <GlowSection variant="prominent" className="p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <GlowBadge tone="amber" prominent>
+                <Store className="h-3.5 w-3.5" aria-hidden="true" />
+                {isKn ? 'ನಂಬಿಕೆಯ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು' : 'Shop by Stores'}
+              </GlowBadge>
+              <h1 className="mt-2 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">
+                {isKn ? 'ನಿಮ್ಮ ಊರಿನ ಎಲ್ಲಾ ಅಂಗಡಿಗಳು' : 'All Neighbourhood Shops'}
+              </h1>
+              <p className="mt-0.5 text-xs font-medium text-slate-700">
+                {isKn
+                  ? `${totalCount} ಪರಿಶೀಲಿತ ಅಂಗಡಿಗಳು — ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ UPI ಪಾವತಿ`
+                  : `${totalCount} verified stores · pay directly via UPI only after the shop accepts`}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {citiesList.length > 1 && (
+                <select
+                  aria-label={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Filter by town'}
+                  value={cityId}
+                  onChange={(e) => setCityId(e.target.value)}
+                  className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
+                >
+                  {citiesList.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {(isKn ? c.name.kn : c.name.en) || c.name.en}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <button
+                type="button"
+                aria-pressed={openOnly}
+                onClick={() => setOpenOnly((prev) => !prev)}
+                className={`min-h-10 rounded-xl border px-3 text-xs font-bold transition ${
+                  openOnly
+                    ? 'border-[#10B981] bg-[#10B981] text-white'
+                    : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                }`}
+              >
+                {isKn ? 'ಈಗ ತೆರೆದಿರುವವು ಮಾತ್ರ' : 'Open Now Only'}
+              </button>
+            </div>
+          </div>
+
+          {categories.length > 0 && (
+            <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <button
+                type="button"
+                onClick={() => setCategoryId('all')}
+                className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-bold transition ${
+                  categoryId === 'all'
+                    ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
+                    : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                }`}
+              >
+                {isKn ? 'ಎಲ್ಲಾ ಅಂಗಡಿಗಳು' : 'All Categories'}
+              </button>
+              {categories.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCategoryId(categoryId === c.id ? 'all' : c.id)}
+                  className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-bold transition ${
+                    categoryId === c.id
+                      ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
+                      : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                  }`}
+                >
+                  {(isKn ? c.name?.kn : c.name?.en) || c.name?.en}
+                </button>
+              ))}
+            </div>
+          )}
+        </GlowSection>
+
+        {loading ? (
+          <HyloProductListingSkeleton count={6} />
+        ) : errorMsg ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800"
+          >
+            <div>
+              <p className="font-bold">{isKn ? 'ಅಂಗಡಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ' : 'Could not load stores'}</p>
+              <p className="mt-0.5 text-xs">{errorMsg}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadStoresPage(null, false)}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-bold text-rose-700 shadow-xs"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>{isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry'}</span>
+            </button>
+          </div>
+        ) : stores.length === 0 ? (
+          <GlowSection variant="subtle" className="p-8 text-center">
+            <p className="text-sm font-extrabold text-slate-900">
+              {isKn ? 'ಯಾವುದೇ ಅಂಗಡಿಗಳು ಕಂಡುಬಂದಿಲ್ಲ' : 'No stores match these filters'}
+            </p>
+            <p className="mt-1 text-xs text-slate-600">
+              {isKn
+                ? 'ಫಿಲ್ಟರ್‌ಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ ಮತ್ತೆ ನೋಡಿ.'
+                : 'Reset search or filters to view all active neighbourhood shops.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchInput('');
+                setCategoryId('all');
+                setOpenOnly(false);
+              }}
+              className="mt-4 min-h-10 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B]"
+            >
+              {isKn ? 'ಎಲ್ಲಾ ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ' : 'Clear all filters'}
+            </button>
+          </GlowSection>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+              {stores.map((store) => {
+                const storeName = (isKn ? store.name.kn : store.name.en) || store.name.en;
+                return (
+                  <Link
+                    key={store.id}
+                    href={`/${locale}/store/${store.id}`}
+                    prefetch
+                    className="group block w-full min-w-0 focus-visible:outline-none"
+                  >
+                    <GlowCard
+                      variant="interactive"
+                      tone={store.isOpen ? 'brand' : 'amber'}
+                      className="flex h-full flex-col justify-between p-4"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
+                              <Store className="h-5 w-5" aria-hidden="true" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <h2
+                                title={storeName}
+                                className="line-clamp-2 break-words text-sm font-extrabold leading-snug text-slate-950 group-hover:text-[#1E3A8A] sm:text-base"
+                              >
+                                {storeName}
+                              </h2>
+                              <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium text-slate-600">
+                                <MapPin className="h-3 w-3 shrink-0 text-slate-500" aria-hidden="true" />
+                                <span className="truncate">
+                                  {store.addressLine || store.cityId} · {store.itemCount || 0}{' '}
+                                  {isKn ? 'ಉತ್ಪನ್ನಗಳು' : 'items'}
+                                </span>
+                              </p>
+                            </div>
+                          </div>
+
+                          <GlowBadge tone={store.isOpen ? 'emerald' : 'amber'}>
+                            {store.isOpen
+                              ? isKn
+                                ? 'ತೆರೆದಿದೆ'
+                                : 'Open'
+                              : isKn
+                                ? 'ಮುಚ್ಚಿದೆ'
+                                : 'Closed'}
+                          </GlowBadge>
+                        </div>
+
+                        {(store.maxDiscountPercent || 0) > 0 && (
+                          <div className="mt-2.5 inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800">
+                            <BadgePercent className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+                            {isKn
+                              ? `${store.maxDiscountPercent}% ವರೆಗೆ ಉಳಿತಾಯ`
+                              : `Up to ${store.maxDiscountPercent}% OFF`}
+                          </div>
+                        )}
+
+                        {store.topCategoryIds && store.topCategoryIds.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {store.topCategoryIds.map((cid) => (
+                              <span
+                                key={cid}
+                                className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700"
+                              >
+                                {catNameById.get(cid) || cid}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-700">
+                          {store.hasOwnDelivery && (
+                            <span className="inline-flex items-center gap-1">
+                              <Truck className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                              {store.freeDeliveryMinCart > 0
+                                ? isKn
+                                  ? `₹${store.freeDeliveryMinCart}+ ಉಚಿತ ಡೆಲಿವರಿ`
+                                  : `Free delivery ₹${store.freeDeliveryMinCart}+`
+                                : isKn
+                                  ? `ಡೆಲಿವರಿ ₹${store.deliveryFee}`
+                                  : `Delivery ₹${store.deliveryFee}`}
+                            </span>
+                          )}
+                          <span className="inline-flex items-center gap-1">
+                            <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+                            {isKn
+                              ? `ಪಿಕಪ್ ~${store.pickupPrepMinutes ?? 15} ನಿ.`
+                              : `Pickup ~${store.pickupPrepMinutes ?? 15}m`}
+                          </span>
+                          {store.minOrderValue > 0 && (
+                            <span className="inline-flex items-center gap-1 text-slate-600">
+                              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              {isKn ? `ಕನಿಷ್ಠ ₹${store.minOrderValue}` : `Min ₹${store.minOrderValue}`}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mt-3.5 flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-extrabold text-[#1E3A8A] transition group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-[#F59E0B]">
+                        <span>{isKn ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Shop Store'}</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </div>
+                    </GlowCard>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {hasMore && nextCursor && (
+              <div className="flex justify-center pt-2">
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={() => void loadStoresPage(nextCursor, true)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1E3A8A]/25 bg-white px-5 py-2 text-xs font-extrabold text-[#1E3A8A] shadow-2xs transition hover:bg-blue-50 disabled:opacity-50"
+                >
+                  {loadingMore
+                    ? isKn
+                      ? 'ಲೋಡ್ ಆಗುತ್ತಿದೆ...'
+                      : 'Loading more stores...'
+                    : isKn
+                      ? 'ಇನ್ನಷ್ಟು ಅಂಗಡಿಗಳನ್ನು ತೋರಿಸಿ'
+                      : 'Load More Stores'}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
+        <HyloTrustFooter locale={locale} variant="customer" className="mt-8" />
+      </main>
+
+      <CustomerBottomDock locale={locale} activeTab="home" user={user} userRole={user?.role || 'customer'} />
+    </div>
+  );
+}

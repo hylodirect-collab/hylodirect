@@ -72,12 +72,12 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
             </GlowBadge>
             <h2
               id="how-it-works-heading"
-              className="text-sm font-extrabold tracking-tight text-slate-950 sm:text-base dark:text-slate-100"
+              className="text-sm font-extrabold tracking-tight text-slate-950 sm:text-base"
             >
               {isKn ? 'HyloDirect ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?' : 'How HyloDirect Works'}
             </h2>
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-300">
+          <p className="text-xs text-slate-700">
             {isKn
               ? 'ಆಯ್ಕೆ ಮಾಡಿ → ಡೆಲಿವರಿ ಅಥವಾ ಪಿಕಪ್ ಆರಿಸಿ → ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ UPI ಪಾವತಿ.'
               : 'Browse local stores → Choose delivery or free pickup → Pay UPI only after acceptance.'}
@@ -90,7 +90,7 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
             aria-expanded={expanded}
             aria-controls="how-it-works-steps"
             onClick={handleToggle}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 focus-visible:outline-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 focus-visible:outline-2"
           >
             <span>{expanded ? (isKn ? 'ಕಡಿಮೆ ನೋಡಿ' : 'Hide steps') : isKn ? 'ಹಂತಗಳನ್ನು ನೋಡಿ' : 'See steps'}</span>
             {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -125,11 +125,11 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
                     {st.stepNumber}
                   </span>
                   <StepIcon className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
-                  <h3 className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                  <h3 className="text-xs font-extrabold text-slate-950">
                     {isKn ? st.titleKn : st.titleEn}
                   </h3>
                 </div>
-                <p className="mt-2 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+                <p className="mt-2 text-[11.5px] leading-relaxed text-slate-700">
                   {isKn ? st.hintKn : st.hintEn}
                 </p>
               </GlowCard>

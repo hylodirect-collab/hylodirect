@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light;
@@ -791,20 +792,20 @@
 }
 
 /* ==========================================================================
-   HyloDirect Luminous Thin Border & Elevation System
+   HyloDirect Running Shimmer Gradient Border & Luminous System
    ========================================================================== */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --glow-border-color: rgb(96 165 250 / 28%);
-    --glow-border-amber: rgb(251 191 36 / 42%);
-    --glow-border-emerald: rgb(52 211 153 / 38%);
-    --glow-shadow-sm: 0 0 0 1px rgb(96 165 250 / 12%), 0 8px 20px -14px rgb(0 0 0 / 55%);
-    --glow-shadow-md: 0 0 0 1px rgb(96 165 250 / 18%), 0 14px 30px -16px rgb(0 0 0 / 65%), 0 0 16px -6px rgb(251 191 36 / 20%);
-    --glow-shadow-lg: 0 0 0 1px rgb(251 191 36 / 26%), 0 18px 38px -18px rgb(0 0 0 / 70%), 0 0 22px -6px rgb(96 165 250 / 24%);
-    --glow-gradient: linear-gradient(135deg, rgb(96 165 250 / 34%) 0%, rgb(251 191 36 / 38%) 52%, rgb(52 211 153 / 30%) 100%);
-    --glow-hover: 0 0 0 1px rgb(251 191 36 / 48%), 0 14px 30px -16px rgb(0 0 0 / 70%);
-    --glow-focus: 0 0 0 3px rgb(251 191 36 / 52%);
-    --glow-active: 0 0 0 2px rgb(96 165 250 / 42%);
+@property --hd-glow-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes hdBorderOrbit {
+  from {
+    --hd-glow-angle: 0deg;
+  }
+  to {
+    --hd-glow-angle: 360deg;
   }
 }
 
@@ -812,51 +813,89 @@
   --hd-surface: #0f172a;
   --hd-ink: #f8fafc;
   --hd-canvas: #020617;
-  --glow-border-color: rgb(96 165 250 / 28%);
-  --glow-border-amber: rgb(251 191 36 / 42%);
-  --glow-border-emerald: rgb(52 211 153 / 38%);
-  --glow-shadow-sm: 0 0 0 1px rgb(96 165 250 / 12%), 0 8px 20px -14px rgb(0 0 0 / 55%);
-  --glow-shadow-md: 0 0 0 1px rgb(96 165 250 / 18%), 0 14px 30px -16px rgb(0 0 0 / 65%), 0 0 16px -6px rgb(251 191 36 / 20%);
-  --glow-shadow-lg: 0 0 0 1px rgb(251 191 36 / 26%), 0 18px 38px -18px rgb(0 0 0 / 70%), 0 0 22px -6px rgb(96 165 250 / 24%);
-  --glow-gradient: linear-gradient(135deg, rgb(96 165 250 / 34%) 0%, rgb(251 191 36 / 38%) 52%, rgb(52 211 153 / 30%) 100%);
-  --glow-hover: 0 0 0 1px rgb(251 191 36 / 48%), 0 14px 30px -16px rgb(0 0 0 / 70%);
-  --glow-focus: 0 0 0 3px rgb(251 191 36 / 52%);
-  --glow-active: 0 0 0 2px rgb(96 165 250 / 42%);
+  --glow-border-color: rgb(96 165 250 / 32%);
+  --glow-border-amber: rgb(251 191 36 / 45%);
+  --glow-border-emerald: rgb(52 211 153 / 40%);
+  --glow-shadow-sm: 0 2px 10px -4px rgb(0 0 0 / 50%);
+  --glow-shadow-md: 0 6px 20px -8px rgb(0 0 0 / 60%);
+  --glow-shadow-lg: 0 10px 28px -10px rgb(0 0 0 / 65%);
+  --glow-hover: 0 6px 18px -6px rgb(0 0 0 / 60%);
+  --glow-focus: 0 0 0 3px rgb(251 191 36 / 58%);
+  --glow-active: 0 0 0 2px rgb(96 165 250 / 48%);
 }
 
 .hd-glow-shell {
   position: relative;
-  border: var(--glow-border-width) solid var(--glow-border-color);
-  box-shadow: var(--glow-shadow-sm);
+  border: 1px solid rgb(30 58 138 / 15%);
+  box-shadow: 0 6px 20px -14px rgb(15 23 42 / 18%);
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
+/* Crisp 1.5px continuously orbiting multi-stop brand gradient perimeter (no blurry halo) */
 .hd-glow-shell--prominent {
   border-color: transparent;
-  background-image: linear-gradient(var(--hd-surface), var(--hd-surface)), var(--glow-gradient);
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-  box-shadow: var(--glow-shadow-md);
+  box-shadow: 0 8px 22px -16px rgb(15 23 42 / 18%);
 }
 
-.hd-glow-shell--amber {
-  border-color: var(--glow-border-amber);
-  box-shadow: var(--glow-shadow-md);
+.hd-glow-shell--prominent::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: var(--glow-border-width, 1.5px);
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--hd-glow-angle),
+    #1e3a8a 0deg,
+    #38bdf8 70deg,
+    #f59e0b 150deg,
+    #10b981 240deg,
+    #1e3a8a 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+  animation: hdBorderOrbit 4.5s linear infinite;
 }
 
-.hd-glow-shell--emerald {
-  border-color: var(--glow-border-emerald);
-  box-shadow: var(--glow-shadow-sm);
+.hd-glow-shell--amber.hd-glow-shell--prominent::before {
+  background: conic-gradient(
+    from var(--hd-glow-angle),
+    #f59e0b 0deg,
+    #fde047 85deg,
+    #1e3a8a 180deg,
+    #fb923c 270deg,
+    #f59e0b 360deg
+  );
+}
+
+.hd-glow-shell--emerald.hd-glow-shell--prominent::before {
+  background: conic-gradient(
+    from var(--hd-glow-angle),
+    #10b981 0deg,
+    #38bdf8 95deg,
+    #1e3a8a 195deg,
+    #34d399 280deg,
+    #10b981 360deg
+  );
+}
+
+.hd-glow-shell--amber:not(.hd-glow-shell--prominent) {
+  border-color: rgb(245 158 11 / 42%);
+}
+
+.hd-glow-shell--emerald:not(.hd-glow-shell--prominent) {
+  border-color: rgb(16 185 129 / 36%);
 }
 
 .hd-glow-shell--interactive:hover:not([aria-disabled="true"]):not(:disabled) {
-  border-color: var(--glow-border-amber);
-  box-shadow: var(--glow-hover);
+  border-color: #f59e0b;
+  box-shadow: 0 10px 24px -14px rgb(30 58 138 / 24%);
   transform: translateY(-1px);
 }
 
 .hd-glow-shell--interactive:active:not([aria-disabled="true"]):not(:disabled) {
-  box-shadow: var(--glow-active);
   transform: translateY(0);
 }
 
@@ -866,18 +905,8 @@
   outline: none;
 }
 
-.hd-glow-focal-pulse {
-  animation: hdGlowPulse 4s ease-in-out infinite;
-}
-
-@keyframes hdGlowPulse {
-  0%,
-  100% {
-    box-shadow: var(--glow-shadow-md);
-  }
-  50% {
-    box-shadow: var(--glow-shadow-lg);
-  }
+.hd-glow-focal-pulse::before {
+  animation-duration: 3.4s;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -887,7 +916,8 @@
     transform: none;
   }
 
-  .hd-glow-focal-pulse {
+  .hd-glow-shell--prominent::before,
+  .hd-glow-focal-pulse::before {
     animation: none !important;
   }
 }

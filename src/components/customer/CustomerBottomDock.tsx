@@ -51,7 +51,7 @@ export function CustomerBottomDock({
 
   const itemClass = (active: boolean) =>
     `relative flex min-h-12 flex-col items-center justify-center py-2 text-center focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F59E0B] ${
-      active ? 'text-[#1E3A8A]' : 'text-slate-500 hover:text-slate-800'
+      active ? 'text-[#1E3A8A]' : 'text-slate-600 hover:text-slate-900'
     }`;
 
   const indicatorClass = (active: boolean) =>
@@ -67,6 +67,7 @@ export function CustomerBottomDock({
       <div className="mx-auto grid max-w-xl grid-cols-6">
         <Link
           href={`/${locale}`}
+          prefetch
           aria-current={activeTab === 'home' ? 'page' : undefined}
           className={itemClass(activeTab === 'home')}
         >
@@ -77,6 +78,7 @@ export function CustomerBottomDock({
 
         <Link
           href={`/${locale}/categories`}
+          prefetch
           aria-current={activeTab === 'categories' ? 'page' : undefined}
           className={itemClass(activeTab === 'categories')}
         >
@@ -87,6 +89,7 @@ export function CustomerBottomDock({
 
         <Link
           href={`/${locale}/checkout`}
+          prefetch
           aria-current={activeTab === 'cart' ? 'page' : undefined}
           className={itemClass(activeTab === 'cart')}
         >

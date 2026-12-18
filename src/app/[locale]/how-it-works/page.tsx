@@ -78,10 +78,10 @@ export default function HowItWorksPage() {
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             {isKn ? 'ಪಾರದರ್ಶಕ ಸ್ಥಳೀಯ ವಾಣಿಜ್ಯ' : 'Local Commerce, Simplified'}
           </GlowBadge>
-          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl dark:text-slate-100">
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
             {isKn ? 'HyloDirect ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ' : 'How HyloDirect Works'}
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-700">
             {isKn
               ? 'ನಿಮ್ಮ ಊರಿನ ವಿಶ್ವಾಸಾರ್ಹ ಕಿರಾಣಿ, ಬೇಕರಿ, ಮೆಡಿಕಲ್ ಮತ್ತು ದಿನಸಿ ಅಂಗಡಿಗಳಿಂದ ನೇರವಾಗಿ ಆರ್ಡರ್ ಮಾಡಿ — ಮುಂಗಡ ಪಾವತಿ ಅಪಾಯವಿಲ್ಲದೆ.'
               : 'Order directly from trusted neighbourhood stores in your town with zero hidden markups and zero advance-payment risk.'}
@@ -124,10 +124,10 @@ export default function HowItWorksPage() {
                     </span>
                     <Icon className="h-5 w-5 text-[#10B981]" aria-hidden="true" />
                   </div>
-                  <h3 className="mt-3 text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                  <h3 className="mt-3 text-sm font-extrabold text-slate-950">
                     {isKn ? st.titleKn : st.titleEn}
                   </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
                     {isKn ? st.hintKn : st.hintEn}
                   </p>
                 </GlowCard>
@@ -162,10 +162,10 @@ export default function HowItWorksPage() {
                     {isKn ? `ಹಂತ ${st.step}` : `Step ${st.step}`}
                   </span>
                 </div>
-                <h3 className="mt-2.5 text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                <h3 className="mt-2.5 text-sm font-extrabold text-slate-950">
                   {isKn ? st.titleKn : st.titleEn}
                 </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
                   {isKn ? st.descKn : st.descEn}
                 </p>
               </GlowCard>

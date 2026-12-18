@@ -6,9 +6,30 @@ import { CatalogSearchItem, CityCatalogBundle } from '@/types/inventory';
 
 const DB_NAME = 'hylodirect-catalog-cache';
 const STORE_NAME = 'city_bundles';
-const CLIENT_TTL_MS = 30 * 1000; // 30 seconds max before revalidating config/catalog
+const CLIENT_TTL_MS = 180 * 1000; // 3 minutes client TTL with instant configVersion invalidation
+const MEMORY_CATALOG_CACHE = new Map<string, CachedRecord>();
+
+export function peekSyncCityCatalog(
+  cityId: string,
+  expectedConfigVersion?: string
+): CityCatalogBundle | null {
+  const mem = MEMORY_CATALOG_CACHE.get(cityId);
+  if (!mem) return null;
+  const versionMatches =
+    !expectedConfigVersion ||
+    expectedConfigVersion === '0' ||
+    mem.bundle.configVersion === expectedConfigVersion;
+  if (!versionMatches || Date.now() - mem.cachedAt > CLIENT_TTL_MS) return null;
+  return mem.bundle;
+}
+
+export function seedCityCatalogMemoryCache(cityId: string, bundle: CityCatalogBundle): void {
+  MEMORY_CATALOG_CACHE.set(cityId, { cityId, cachedAt: Date.now(), bundle });
+}
 
 export async function invalidateCityCatalogCache(cityId?: string): Promise<void> {
+  if (cityId) MEMORY_CATALOG_CACHE.delete(cityId);
+  else MEMORY_CATALOG_CACHE.clear();
   try {
     const db = await getCatalogDb();
     if (cityId) {
@@ -42,6 +63,11 @@ export async function fetchCityCatalogWithIndexedDB(
   forceRefresh = false,
   expectedConfigVersion?: string
 ): Promise<CityCatalogBundle> {
+  if (!forceRefresh) {
+    const syncHit = peekSyncCityCatalog(cityId, expectedConfigVersion);
+    if (syncHit) return syncHit;
+  }
+
   const db = await getCatalogDb();
 
   if (!forceRefresh) {
@@ -54,6 +80,7 @@ export async function fetchCityCatalogWithIndexedDB(
       expectedConfigVersion === '0' ||
       cached?.bundle?.configVersion === expectedConfigVersion;
     if (cached && hasEnrichedSchema && versionMatches && Date.now() - cached.cachedAt < CLIENT_TTL_MS) {
+      MEMORY_CATALOG_CACHE.set(cityId, cached);
       return cached.bundle;
     }
   }
@@ -63,18 +90,15 @@ export async function fetchCityCatalogWithIndexedDB(
     { cache: forceRefresh ? 'no-store' : 'default' }
   );
   if (!res.ok) {
-    // Fallback to stale IndexedDB cache if offline/poor 4G
     const stale = (await db.get(STORE_NAME, cityId)) as CachedRecord | undefined;
     if (stale) return stale.bundle;
     throw new Error('Unable to load town catalog.');
   }
 
   const bundle = (await res.json()) as CityCatalogBundle;
-  await db.put(STORE_NAME, {
-    cityId,
-    cachedAt: Date.now(),
-    bundle,
-  } satisfies CachedRecord);
+  const record: CachedRecord = { cityId, cachedAt: Date.now(), bundle };
+  MEMORY_CATALOG_CACHE.set(cityId, record);
+  await db.put(STORE_NAME, record);
 
   return bundle;
 }

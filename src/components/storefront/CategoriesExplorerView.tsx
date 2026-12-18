@@ -27,6 +27,7 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { DiscoveryProductCard } from '@/components/storefront/DiscoveryProductCard';
 import { QuickProductPreviewModal } from '@/components/storefront/QuickProductPreviewModal';
 import { StickyCartBar } from '@/components/storefront/StickyCartBar';
+import { getSwrCache, setSwrCache } from '@/lib/cache/client-swr-cache';
 import { DEFAULT_CATEGORY_PLACEHOLDER } from '@/lib/media/product-images';
 import type { CategoryConfig } from '@/types/admin';
 import type { CatalogSearchItem } from '@/types/inventory';
@@ -34,7 +35,7 @@ import type { CatalogSearchItem } from '@/types/inventory';
 type CategoryWithCount = CategoryConfig & { itemCount?: number };
 type SortMode = 'relevance' | 'discount' | 'price_asc' | 'price_desc';
 
-interface CategoriesApiResponse {
+export interface CategoriesApiResponse {
   cityId: string;
   categories: CategoryWithCount[];
   activeCategory: CategoryWithCount | null;
@@ -45,7 +46,13 @@ interface CategoriesApiResponse {
   storesCount: number;
 }
 
-export function CategoriesExplorerView({ initialSlug = 'all' }: { initialSlug?: string }) {
+export function CategoriesExplorerView({
+  initialSlug = 'all',
+  initialData = null,
+}: {
+  initialSlug?: string;
+  initialData?: CategoriesApiResponse | null;
+}) {
   const locale = (useLocale() === 'kn' ? 'kn' : 'en') as 'en' | 'kn';
   const isKn = locale === 'kn';
   const router = useRouter();
@@ -53,26 +60,36 @@ export function CategoriesExplorerView({ initialSlug = 'all' }: { initialSlug?: 
   const { config } = usePublicConfig();
   const { totalCount: cartCount, subtotal: cartSubtotal } = useCart();
 
-  const [cityId, setCityId] = useState('shiggaon');
+  const [cityId, setCityId] = useState(initialData?.cityId || 'shiggaon');
   const [sort, setSort] = useState<SortMode>('relevance');
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
-  const [categories, setCategories] = useState<CategoryWithCount[]>([]);
-  const [activeCategory, setActiveCategory] = useState<CategoryWithCount | null>(null);
-  const [items, setItems] = useState<CatalogSearchItem[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [hasMore, setHasMore] = useState(false);
-  const [storesCount, setStoresCount] = useState(0);
+  const [categories, setCategories] = useState<CategoryWithCount[]>(
+    () => initialData?.categories || []
+  );
+  const [activeCategory, setActiveCategory] = useState<CategoryWithCount | null>(
+    () => initialData?.activeCategory || null
+  );
+  const [items, setItems] = useState<CatalogSearchItem[]>(() => initialData?.items || []);
+  const [totalCount, setTotalCount] = useState<number>(() => initialData?.totalCount || 0);
+  const [nextCursor, setNextCursor] = useState<string | null>(() => initialData?.nextCursor || null);
+  const [hasMore, setHasMore] = useState<boolean>(() => Boolean(initialData?.hasMore));
+  const [storesCount, setStoresCount] = useState<number>(() => initialData?.storesCount || 0);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialData);
   const [loadingMore, setLoadingMore] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<CatalogSearchItem | null>(null);
 
   const slug = (initialSlug || 'all').trim().toLowerCase();
+
+  useEffect(() => {
+    if (initialData) {
+      setSwrCache(`cats:${initialData.cityId}:${slug}:relevance:`, initialData);
+    }
+  }, [initialData, slug]);
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -92,8 +109,24 @@ export function CategoriesExplorerView({ initialSlug = 'all' }: { initialSlug?: 
 
   const fetchCategoryPage = useCallback(
     async (cursor?: string | null, append = false) => {
+      const cacheKey = `cats:${cityId}:${slug}:${sort}:${debouncedSearch}`;
+      if (!append && !cursor) {
+        const cached = getSwrCache<CategoriesApiResponse>(cacheKey);
+        if (cached.data) {
+          setCategories(cached.data.categories || []);
+          setActiveCategory(cached.data.activeCategory || null);
+          setTotalCount(cached.data.totalCount || 0);
+          setNextCursor(cached.data.nextCursor || null);
+          setHasMore(Boolean(cached.data.hasMore));
+          setStoresCount(cached.data.storesCount || 0);
+          setItems(cached.data.items || []);
+          setLoading(false);
+          if (!cached.isStale) return;
+        }
+      }
+
       if (append) setLoadingMore(true);
-      else setLoading(true);
+      else if (items.length === 0) setLoading(true);
       setErrorMsg(null);
       try {
         const qs = new URLSearchParams({
@@ -120,6 +153,10 @@ export function CategoriesExplorerView({ initialSlug = 'all' }: { initialSlug?: 
           const seen = new Set(prev.map((p) => p.id));
           return [...prev, ...(data.items || []).filter((i) => !seen.has(i.id))];
         });
+
+        if (!append && !cursor) {
+          setSwrCache(cacheKey, data);
+        }
       } catch (err) {
         setErrorMsg(err instanceof Error ? err.message : 'Unable to load category items.');
       } finally {
@@ -127,15 +164,22 @@ export function CategoriesExplorerView({ initialSlug = 'all' }: { initialSlug?: 
         setLoadingMore(false);
       }
     },
-    [cityId, slug, sort, debouncedSearch]
+    [cityId, slug, sort, debouncedSearch, items.length]
   );
 
   useEffect(() => {
+    const isInitialDefault =
+      Boolean(initialData) &&
+      cityId === (initialData?.cityId || 'shiggaon') &&
+      sort === 'relevance' &&
+      debouncedSearch === '';
+    if (isInitialDefault) return;
+
     const id = window.setTimeout(() => {
       void fetchCategoryPage(null, false);
     }, 0);
     return () => window.clearTimeout(id);
-  }, [fetchCategoryPage]);
+  }, [fetchCategoryPage, initialData, cityId, sort, debouncedSearch]);
 
   const returnTo = slug === 'all' ? `/${locale}/categories` : `/${locale}/categories/${encodeURIComponent(slug)}`;
   const activeTitle =
@@ -159,30 +203,31 @@ export function CategoriesExplorerView({ initialSlug = 'all' }: { initialSlug?: 
   };
 
   return (
-    <div className="min-h-screen bg-[var(--hd-canvas)] pb-28 sm:pb-12">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[var(--hd-canvas)] pb-32 text-slate-900 sm:pb-14">
       {/* Top Header with Search Access */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2.5 px-3.5 py-2.5 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <Link
               href={`/${locale}`}
+              prefetch
               aria-label={isKn ? 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Back to home'}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
             >
               <ArrowLeft className="h-4 w-4" />
               <span className="hidden sm:inline">{isKn ? 'ಮುಖಪುಟ' : 'Home'}</span>
             </Link>
-            <Link href={`/${locale}`} className="flex items-center gap-2">
+            <Link href={`/${locale}`} prefetch className="flex min-w-0 items-center gap-2">
               <HyloDirectLogo className="h-8 w-8 shrink-0" />
-              <span className="hidden text-base font-extrabold tracking-tight text-[#1E3A8A] sm:inline">
+              <span className="truncate text-sm font-extrabold tracking-tight text-[#1E3A8A] sm:text-base">
                 Hylo<span className="text-[#F59E0B]">Direct</span>
               </span>
             </Link>
           </div>
 
-          <div className="relative min-w-0 flex-1 max-w-md">
+          <div className="relative hidden flex-1 md:block md:max-w-md">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500"
               aria-hidden="true"
             />
             <input
@@ -191,14 +236,14 @@ export function CategoriesExplorerView({ initialSlug = 'all' }: { initialSlug?: 
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ...' : 'Search items across categories...'}
               aria-label={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search items across categories'}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
             />
             {searchInput && (
               <button
                 type="button"
                 aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
                 onClick={() => setSearchInput('')}
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -208,6 +253,7 @@ export function CategoriesExplorerView({ initialSlug = 'all' }: { initialSlug?: 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Link
               href={`/${locale}/stores`}
+              prefetch
               className="hidden min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 md:inline-flex"
             >
               <Store className="h-3.5 w-3.5 text-[#F59E0B]" />
@@ -224,6 +270,34 @@ export function CategoriesExplorerView({ initialSlug = 'all' }: { initialSlug?: 
               </span>
             </Link>
             <LanguageSwitcher />
+          </div>
+        </div>
+
+        {/* Mobile Full-Width Search Row */}
+        <div className="mx-auto max-w-6xl px-3.5 pb-2.5 md:hidden">
+          <div className="relative w-full">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ...' : 'Search items across categories...'}
+              aria-label={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search items across categories'}
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
+                onClick={() => setSearchInput('')}
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -414,10 +488,10 @@ export function CategoriesExplorerView({ initialSlug = 'all' }: { initialSlug?: 
                   <GlowBadge tone="brand">
                     {storesCount} {isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು' : 'local stores'}
                   </GlowBadge>
-                  <h1 className="mt-2 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl dark:text-slate-100">
+                  <h1 className="mt-2 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">
                     {activeTitle}
                   </h1>
-                  <p className="mt-0.5 text-xs text-slate-600">
+                  <p className="mt-0.5 text-xs font-medium text-slate-700">
                     {isKn
                       ? `${totalCount} ಉತ್ಪನ್ನಗಳು ಲಭ್ಯವಿವೆ`
                       : `${totalCount} available items across verified neighbourhood stores`}

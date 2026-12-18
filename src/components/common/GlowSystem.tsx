@@ -166,15 +166,15 @@ export function GlowBadge({
 }: GlowBadgeProps) {
   const toneStyles =
     tone === 'amber'
-      ? 'border-[var(--glow-border-amber)] bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200'
+      ? 'border-amber-400/70 bg-amber-100/90 text-[#78350F]'
       : tone === 'emerald'
-        ? 'border-[var(--glow-border-emerald)] bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200'
-        : 'border-[var(--glow-border-color)] bg-blue-50 text-[#1E3A8A] dark:bg-blue-950/50 dark:text-blue-200';
+        ? 'border-emerald-500/60 bg-emerald-100/90 text-[#065F46]'
+        : 'border-blue-400/60 bg-blue-100/85 text-[#1E3A8A]';
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border-[1.5px] px-2.5 py-0.5 text-[11px] font-extrabold ${toneStyles} ${
-        prominent ? 'shadow-[var(--glow-shadow-sm)]' : ''
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border-[1.5px] px-2.5 py-0.5 text-[11px] font-extrabold ${toneStyles} ${
+        prominent ? 'shadow-2xs' : ''
       } ${className}`}
       {...props}
     >
