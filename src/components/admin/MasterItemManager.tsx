@@ -1,6 +1,7 @@
 'use client';
 
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { ProductListSkeleton } from '@/components/common/HyloSkeletons';
 import { StickyBar, StickyButton } from '@/components/common/StickyActionSystem';
 
@@ -126,7 +127,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
   const [editVariantLabelKn, setEditVariantLabelKn] = useState('');
   const [editPrice, setEditPrice] = useState('');
   const [editCatId, setEditCatId] = useState('');
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deletingTarget, setDeletingTarget] = useState<MasterItemRecord | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const applyCatalog = (result: Awaited<ReturnType<typeof fetchMasterCatalog>>) => {
@@ -264,7 +265,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
   };
 
   const startEditing = (item: MasterItemRecord) => {
-    setDeletingId(null);
+    setDeletingTarget(null);
     setEditingId(item.id);
     setEditEn(item.name?.en || item.nameEn || '');
     setEditKn(item.name?.kn || item.nameKn || '');
@@ -325,12 +326,14 @@ export function MasterItemManager({ onDataChanged }: Props) {
     }
   };
 
-  const handleConfirmDelete = async (item: MasterItemRecord) => {
+  const handleConfirmDelete = async (item: MasterItemRecord, reason?: string) => {
     setBusyId(item.id);
     try {
-      await deleteAdminData('master_items', item.id);
-      setDeletingId(null);
-      setToast(`Deleted "${item.name?.en || item.nameEn || item.id}".`);
+      const res = await deleteAdminData('master_items', item.id, reason);
+      setDeletingTarget(null);
+      setToast(
+        `Moved "${item.name?.en || item.nameEn || item.id}" to Trash (${res.linkedCount ?? 0} linked listing(s) preserved).`
+      );
       await loadCatalog();
       onDataChanged?.();
     } catch (error) {
@@ -634,7 +637,6 @@ export function MasterItemManager({ onDataChanged }: Props) {
           <div className="space-y-2.5">
             {paginatedItems.map((item) => {
               const isEditing = editingId === item.id;
-              const isDeleting = deletingId === item.id;
               const isBusy = busyId === item.id;
               const enName = item.name?.en || item.nameEn || item.id;
               const knName = item.name?.kn || item.nameKn || '';
@@ -777,7 +779,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
                           <button
                             type="button"
                             disabled={isBusy}
-                            onClick={() => setDeletingId(isDeleting ? null : item.id)}
+                            onClick={() => setDeletingTarget(item)}
                             className="inline-flex items-center justify-center gap-1 rounded-xl border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
                           >
                             <Trash2 className="h-3 w-3" />
@@ -785,37 +787,28 @@ export function MasterItemManager({ onDataChanged }: Props) {
                           </button>
                         </div>
                       </div>
-
-                      {isDeleting && (
-                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
-                          <p className="text-xs font-medium text-slate-700">
-                            Delete this SKU from Master Library?
-                          </p>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setDeletingId(null)}
-                              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => handleConfirmDelete(item)}
-                              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
-                            >
-                              Confirm Delete
-                            </button>
-                          </div>
-                        </div>
-                      )}
                     </div>
                   )}
                 </div>
               );
             })}
           </div>
+
+          <ConfirmModal
+            open={Boolean(deletingTarget)}
+            onClose={() => setDeletingTarget(null)}
+            onConfirm={(extra) => {
+              if (deletingTarget) return handleConfirmDelete(deletingTarget, extra?.reason);
+            }}
+            busy={Boolean(deletingTarget && busyId === deletingTarget.id)}
+            severity="danger"
+            title={`Move "${deletingTarget?.name?.en || deletingTarget?.nameEn || ''}" to Trash?`}
+            entityName={deletingTarget?.packSize || deletingTarget?.unit || deletingTarget?.id}
+            description="Soft-deleting removes this Master SKU from seller catalog selection while keeping all historical orders intact."
+            recoveryHint="Recoverable from Admin Trash within your retention window."
+            showReasonInput
+            confirmLabel="Move to Trash"
+          />
 
           {/* Numbered Pagination Footer */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs">

@@ -31,7 +31,9 @@ import {
   Eye,
   X,
   Tag,
+  Trash2,
 } from 'lucide-react';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { apiFetch } from '@/lib/api/client';
 import type {
   AdminSubRole,
@@ -82,6 +84,29 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
   const [previewOffer, setPreviewOffer] = useState<PromotionalOffer | null>(null);
   const [previewDevice, setPreviewDevice] = useState<'mobile' | 'tablet' | 'desktop'>('mobile');
   const [previewLinkCopied, setPreviewLinkCopied] = useState(false);
+  const [deleteOfferTarget, setDeleteOfferTarget] = useState<PromotionalOffer | null>(null);
+  const [deletingOffer, setDeletingOffer] = useState(false);
+
+  const confirmDeleteOffer = async (extra?: { reason?: string }) => {
+    if (!deleteOfferTarget) return;
+    setDeletingOffer(true);
+    setErrorMsg(null);
+    try {
+      const qs = new URLSearchParams({ id: deleteOfferTarget.id });
+      if (extra?.reason) qs.set('reason', extra.reason);
+      const res = await apiFetch(`/api/v1/admin/offers?${qs.toString()}`, { method: 'DELETE' });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error || 'Could not move offer to Trash.');
+      setToast(`Moved "${deleteOfferTarget.campaignName}" to Admin Trash.`);
+      setDeleteOfferTarget(null);
+      await loadAll();
+      onDataChanged?.();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Delete failed.');
+    } finally {
+      setDeletingOffer(false);
+    }
+  };
 
   const perms = useMemo(() => getPromoPermissions(subRole), [subRole]);
 
@@ -607,6 +632,16 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
                           Archive
                         </button>
                       )}
+                      {perms.canArchive && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteOfferTarget(offer)}
+                          className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Trash
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -961,6 +996,24 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
           onSave={handleSaveWizard}
         />
       )}
+
+      <ConfirmModal
+        open={Boolean(deleteOfferTarget)}
+        onClose={() => setDeleteOfferTarget(null)}
+        onConfirm={confirmDeleteOffer}
+        busy={deletingOffer}
+        severity="danger"
+        title={`Move offer "${deleteOfferTarget?.campaignName || ''}" to Trash?`}
+        entityName={
+          deleteOfferTarget?.coupon?.code
+            ? `Coupon: ${deleteOfferTarget.coupon.code}`
+            : deleteOfferTarget?.audience
+        }
+        description="Soft-deleting removes this promotional campaign and any linked coupon from live customer & seller surfaces."
+        recoveryHint="Recoverable from Admin Trash within your retention window."
+        showReasonInput
+        confirmLabel="Move to Trash"
+      />
     </div>
   );
 }

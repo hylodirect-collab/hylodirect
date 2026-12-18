@@ -17,6 +17,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import type { StoreApprovalHistoryEntry, StoreApprovalStatus } from '@/types/platform';
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
 import {
@@ -115,6 +116,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
   const [approvePendingProducts, setApprovePendingProducts] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deletingStoreId, setDeletingStoreId] = useState<string | null>(null);
+  const [bulkConfirmAction, setBulkConfirmAction] = useState<'APPROVE' | 'SUSPEND' | null>(null);
 
   const loadStores = useCallback(async () => {
     setErrorMsg(null);
@@ -607,31 +609,6 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                   </div>
                 </div>
 
-                {isDeleting && (
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3">
-                    <p className="text-xs font-semibold text-rose-800">
-                      Permanently delete store <strong>{store.name?.en || store.id}</strong>? Prefer suspending stores with existing orders.
-                    </p>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setDeletingStoreId(null)}
-                        className="rounded-lg bg-white px-3 py-1 text-xs font-bold text-slate-700"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => void handleConfirmDeleteStore(store)}
-                        className="rounded-lg bg-rose-600 px-3 py-1 text-xs font-bold text-white"
-                      >
-                        Confirm Delete
-                      </button>
-                    </div>
-                  </div>
-                )}
-
                 {/* Full Review & Inspector Drawer */}
                 {isExpanded && (
                   <div className="mt-4 space-y-4 border-t border-slate-100 pt-4">
@@ -855,7 +832,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
         <StickyButton
           variant="success"
           loading={Boolean(busyId)}
-          onClick={() => void runStoreAction(selectedIds, 'APPROVE', '', '')}
+          onClick={() => setBulkConfirmAction('APPROVE')}
           className="min-h-9 px-3 py-1.5 text-[11px]"
         >
           Approve Selected
@@ -863,9 +840,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
         <StickyButton
           variant="danger"
           loading={Boolean(busyId)}
-          onClick={() =>
-            void runStoreAction(selectedIds, 'SUSPEND', 'Suspended by Admin bulk review', '')
-          }
+          onClick={() => setBulkConfirmAction('SUSPEND')}
           className="min-h-9 px-3 py-1.5 text-[11px]"
         >
           Suspend Selected
@@ -878,6 +853,58 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
           Export Selected
         </StickyButton>
       </StickyBulkActionBar>
+
+      <ConfirmModal
+        open={Boolean(deletingStoreId)}
+        onClose={() => setDeletingStoreId(null)}
+        onConfirm={() => {
+          const target = stores.find((s) => s.id === deletingStoreId);
+          if (target) return handleConfirmDeleteStore(target);
+        }}
+        busy={Boolean(deletingStoreId && busyId === deletingStoreId)}
+        severity="danger"
+        title={`Move store "${stores.find((s) => s.id === deletingStoreId)?.name?.en || deletingStoreId || ''}" to Trash?`}
+        entityName={deletingStoreId || undefined}
+        description="Soft-deleting pauses and hides this store and its products from customers."
+        impactSummary={`Store currently has ${
+          stores.find((s) => s.id === deletingStoreId)?.productStats?.total ?? 0
+        } product listing(s). Prefer Suspend for overdue dues.`}
+        recoveryHint="Recoverable from Admin Trash within your retention window."
+        confirmLabel="Move Store to Trash"
+      />
+
+      <ConfirmModal
+        open={Boolean(bulkConfirmAction)}
+        onClose={() => setBulkConfirmAction(null)}
+        onConfirm={async (extra) => {
+          if (!bulkConfirmAction) return;
+          await runStoreAction(
+            selectedIds,
+            bulkConfirmAction,
+            bulkConfirmAction === 'SUSPEND' ? extra?.reason || 'Suspended by Admin bulk review' : '',
+            ''
+          );
+          setBulkConfirmAction(null);
+        }}
+        busy={Boolean(busyId)}
+        severity={bulkConfirmAction === 'SUSPEND' ? 'danger' : 'info'}
+        title={
+          bulkConfirmAction === 'SUSPEND'
+            ? `Suspend ${selectedIds.length} selected store(s)?`
+            : `Approve ${selectedIds.length} selected store(s)?`
+        }
+        description={
+          bulkConfirmAction === 'SUSPEND'
+            ? 'Suspended stores will be immediately paused on Customer storefronts.'
+            : 'All selected stores will go live for customers immediately.'
+        }
+        affectedItems={stores
+          .filter((s) => selectedIds.includes(s.id))
+          .map((s) => `${s.name?.en || s.id} (${s.approvalStatus})`)}
+        showReasonInput={bulkConfirmAction === 'SUSPEND'}
+        reasonPlaceholder="Suspension feedback shown to sellers..."
+        confirmLabel={bulkConfirmAction === 'SUSPEND' ? 'Suspend Stores' : 'Approve Stores'}
+      />
     </StickyContainer>
   );
 }

@@ -1,0 +1,323 @@
+'use client';
+
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  Info,
+  Loader2,
+  RotateCcw,
+  ShieldAlert,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
+
+export type ConfirmSeverity = 'info' | 'warning' | 'danger' | 'irreversible';
+
+export interface ConfirmModalProps {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: (extra?: { reason?: string; typedText?: string }) => Promise<void> | void;
+  title: string;
+  description: string | ReactNode;
+  entityName?: string;
+  impactSummary?: string;
+  recoveryHint?: string;
+  affectedItems?: string[];
+  severity?: ConfirmSeverity;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  busy?: boolean;
+  requireTwoStep?: boolean;
+  stepTwoLabel?: string;
+  requiredTypedText?: string;
+  typedInputLabel?: string;
+  showReasonInput?: boolean;
+  reasonPlaceholder?: string;
+  reasonRequired?: boolean;
+  children?: ReactNode;
+}
+
+export function ConfirmModal({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  description,
+  entityName,
+  impactSummary,
+  recoveryHint,
+  affectedItems,
+  severity = 'warning',
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
+  busy = false,
+  requireTwoStep = false,
+  stepTwoLabel,
+  requiredTypedText,
+  typedInputLabel,
+  showReasonInput = false,
+  reasonPlaceholder = 'Optional reason or feedback note...',
+  reasonRequired = false,
+  children,
+}: ConfirmModalProps) {
+  const titleId = useId();
+  const descId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  const [step, setStep] = useState<1 | 2>(1);
+  const [typedText, setTypedText] = useState('');
+  const [reason, setReason] = useState('');
+  const [showAffected, setShowAffected] = useState(false);
+
+  const dismiss = useBackDismiss(open && !busy, onClose);
+
+  // Reset internal modal state whenever opened
+  useEffect(() => {
+    if (open) {
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
+      const timer = window.setTimeout(() => {
+        setStep(1);
+        setTypedText('');
+        setReason('');
+        setShowAffected(false);
+        const focusTarget = dialogRef.current?.querySelector<HTMLElement>(
+          'input, textarea, select, button:not([data-close-icon="true"])'
+        );
+        focusTarget?.focus();
+      }, 0);
+      return () => window.clearTimeout(timer);
+    } else if (previousFocusRef.current) {
+      previousFocusRef.current.focus?.();
+      previousFocusRef.current = null;
+    }
+  }, [open]);
+
+  // Keyboard navigation: Escape to close & Tab focus trap inside dialog
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) {
+        e.preventDefault();
+        dismiss();
+        return;
+      }
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusable = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, busy, dismiss]);
+
+  if (!open) return null;
+
+  const isStepTwoActive = !requireTwoStep || step === 2;
+  const typedMatches =
+    !requiredTypedText ||
+    typedText.trim().toLowerCase() === requiredTypedText.trim().toLowerCase();
+  const reasonValid = !reasonRequired || reason.trim().length > 0;
+  const canExecuteFinal = isStepTwoActive && typedMatches && reasonValid && !busy;
+
+  const badgeStyles: Record<ConfirmSeverity, string> = {
+    info: 'bg-blue-50 text-[#1E3A8A]',
+    warning: 'bg-amber-50 text-amber-700',
+    danger: 'bg-rose-50 text-rose-700',
+    irreversible: 'bg-red-100 text-red-700',
+  };
+
+  const confirmBtnStyles: Record<ConfirmSeverity, string> = {
+    info: 'bg-[#1E3A8A] text-[#F59E0B] hover:bg-[#1E3A8A]/95',
+    warning: 'bg-amber-600 text-white hover:bg-amber-700',
+    danger: 'bg-rose-600 text-white hover:bg-rose-700',
+    irreversible: 'bg-red-700 text-white hover:bg-red-800',
+  };
+
+  const Icon =
+    severity === 'irreversible'
+      ? ShieldAlert
+      : severity === 'danger'
+        ? Trash2
+        : severity === 'warning'
+          ? AlertTriangle
+          : Info;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs motion-reduce:transition-none"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={descId}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) dismiss();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl motion-reduce:animate-none"
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 pt-5 pb-4">
+          <div className="flex items-start gap-3">
+            <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${badgeStyles[severity]}`}>
+              <Icon className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 id={titleId} className="text-base font-extrabold leading-snug text-slate-950">
+                {title}
+              </h2>
+              {entityName && (
+                <p className="mt-1 inline-flex max-w-full items-center truncate rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">
+                  {entityName}
+                </p>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            data-close-icon="true"
+            disabled={busy}
+            onClick={dismiss}
+            aria-label="Close confirmation dialog"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div id={descId} className="space-y-3 px-5 py-4 text-xs text-slate-600">
+          <div className="leading-relaxed text-slate-700">{description}</div>
+
+          {impactSummary && (
+            <div
+              className={`rounded-xl border px-3 py-2.5 text-xs font-semibold ${
+                severity === 'irreversible' || severity === 'danger'
+                  ? 'border-rose-200 bg-rose-50 text-rose-900'
+                  : 'border-amber-200 bg-amber-50 text-amber-900'
+              }`}
+            >
+              {impactSummary}
+            </div>
+          )}
+
+          {recoveryHint && (
+            <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-900">
+              <RotateCcw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+              <span>{recoveryHint}</span>
+            </div>
+          )}
+
+          {affectedItems && affectedItems.length > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50">
+              <button
+                type="button"
+                onClick={() => setShowAffected((v) => !v)}
+                className="flex w-full items-center justify-between px-3 py-2 text-[11px] font-bold text-[#1E3A8A]"
+              >
+                <span>View affected items ({affectedItems.length})</span>
+                {showAffected ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              </button>
+              {showAffected && (
+                <ul className="max-h-28 space-y-1 overflow-y-auto border-t border-slate-200 px-3 py-2 text-[11px] text-slate-700">
+                  {affectedItems.map((item, idx) => (
+                    <li key={idx} className="truncate">
+                      • {item}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {children}
+
+          {showReasonInput && (
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                {reasonRequired ? 'Reason (required)' : 'Reason / Audit Note (optional)'}
+              </label>
+              <textarea
+                rows={2}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder={reasonPlaceholder}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#1E3A8A] focus:bg-white"
+              />
+            </div>
+          )}
+
+          {requireTwoStep && step === 2 && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-bold text-red-900">
+              Final step: This action cannot be undone once confirmed.
+            </div>
+          )}
+
+          {requiredTypedText && isStepTwoActive && (
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-800">
+                {typedInputLabel || `Type "${requiredTypedText}" to confirm:`}
+              </label>
+              <input
+                type="text"
+                value={typedText}
+                onChange={(e) => setTypedText(e.target.value)}
+                placeholder={requiredTypedText}
+                autoComplete="off"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-950 outline-none focus:border-red-600"
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3.5">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={dismiss}
+            className="min-h-10 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+          >
+            {cancelLabel}
+          </button>
+
+          {requireTwoStep && step === 1 ? (
+            <button
+              type="button"
+              disabled={busy || !reasonValid}
+              onClick={() => setStep(2)}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-xs disabled:opacity-50 ${confirmBtnStyles[severity]}`}
+            >
+              {stepTwoLabel || 'Continue to Final Confirmation'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={!canExecuteFinal}
+              onClick={() => void onConfirm({ reason: reason.trim(), typedText: typedText.trim() })}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-xs disabled:opacity-40 ${confirmBtnStyles[severity]}`}
+            >
+              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {confirmLabel}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

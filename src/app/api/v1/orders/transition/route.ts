@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/lib/api/auth';
+import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
 
 type TransitionAction =
   | 'ACCEPT'
@@ -258,6 +259,75 @@ export async function POST(req: NextRequest) {
           throw new Error('UNSUPPORTED_ACTION');
       }
     });
+
+    const preData = preOrderSnap.data();
+    const shortId = body.orderId.slice(0, 8).toUpperCase();
+    const storeTitle = String(preData?.storeName?.en || 'Store');
+    const ownerUid = String(preData?.storeOwnerUid || '');
+
+    if (preData) {
+      if (result.status === 'ACCEPTED' && customerUid) {
+        await dispatchPersonalizedNotification({
+          uid: customerUid,
+          category: 'orders',
+          title: `Order Accepted (#HD-${shortId})`,
+          message: `Hi {{customerName}}, ${storeTitle} accepted order #HD-${shortId}. Pay INR ${preData.grandTotal} via UPI to start packing.`,
+          referenceId: body.orderId,
+          actionHref: '/en/orders',
+          critical: true,
+        });
+      } else if ((result.status === 'PREPARING' || result.status === 'READY_FOR_PICKUP') && customerUid) {
+        await dispatchPersonalizedNotification({
+          uid: customerUid,
+          category: 'delivery_updates',
+          title: result.status === 'READY_FOR_PICKUP' ? `Order Ready at Counter (#HD-${shortId})` : `Packing Order (#HD-${shortId})`,
+          message: `Hi {{customerName}}, ${storeTitle} updated order #HD-${shortId} to ${result.status.replace(/_/g, ' ').toLowerCase()}.`,
+          referenceId: body.orderId,
+          actionHref: '/en/orders',
+          critical: true,
+        });
+      } else if (result.status === 'OUT_FOR_DELIVERY' && customerUid) {
+        await dispatchPersonalizedNotification({
+          uid: customerUid,
+          category: 'delivery_updates',
+          title: `Out for Delivery (#HD-${shortId})`,
+          message: `Hi {{customerName}}, your order #HD-${shortId} from ${storeTitle} is out for delivery!`,
+          referenceId: body.orderId,
+          actionHref: '/en/orders',
+          critical: true,
+        });
+      } else if (result.status === 'DELIVERED' && customerUid) {
+        await dispatchPersonalizedNotification({
+          uid: customerUid,
+          category: 'orders',
+          title: `Order Delivered (#HD-${shortId})`,
+          message: `Hi {{customerName}}, your order #HD-${shortId} from ${storeTitle} is complete. Thank you for shopping local!`,
+          referenceId: body.orderId,
+          actionHref: '/en/orders',
+          critical: true,
+        });
+      } else if (result.status === 'REJECTED' && customerUid) {
+        await dispatchPersonalizedNotification({
+          uid: customerUid,
+          category: 'orders',
+          title: `Order Rejected (#HD-${shortId})`,
+          message: `Hi {{customerName}}, ${storeTitle} could not fulfill order #HD-${shortId}. No advance payment was charged.`,
+          referenceId: body.orderId,
+          actionHref: '/en/orders',
+          critical: true,
+        });
+      } else if (result.status === 'CANCELLED' && ownerUid) {
+        await dispatchPersonalizedNotification({
+          uid: ownerUid,
+          category: 'orders',
+          title: `Order Cancelled (#HD-${shortId})`,
+          message: `Hi {{sellerName}}, customer cancelled order #HD-${shortId} before acceptance.`,
+          referenceId: body.orderId,
+          actionHref: '/en/vendor/dashboard',
+          critical: true,
+        });
+      }
+    }
 
     return NextResponse.json({ ok: true, result });
   } catch (error: unknown) {

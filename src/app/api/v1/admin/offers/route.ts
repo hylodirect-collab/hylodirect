@@ -8,6 +8,7 @@ import {
 } from '@/lib/auth/promo-rbac';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
+import { softDeleteEntity } from '@/lib/trash/soft-delete.server';
 
 const OFFER_FIELDS = new Set([
   'campaignName',
@@ -192,6 +193,7 @@ export async function GET(req: NextRequest) {
     ]);
 
     const offers = offersSnapshot.docs
+      .filter((offer) => offer.get('isDeleted') !== true)
       .map((offer) => ({ id: offer.id, ...offer.data() }) as Record<string, unknown>)
       .sort((a, b) => Number(b.priority || 0) - Number(a.priority || 0));
     const stats = statsSnapshot?.docs.map((stat) => stat.data()) || [];
@@ -412,6 +414,35 @@ export async function PATCH(req: NextRequest) {
     });
 
     return NextResponse.json({ offer: updatedOffer });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const context = await getAdminContext(req);
+    const offerId = req.nextUrl.searchParams.get('id') || '';
+    const reason = req.nextUrl.searchParams.get('reason') || '';
+    if (!offerId || offerId.includes('/')) {
+      return NextResponse.json({ error: 'A valid offer ID is required.' }, { status: 400 });
+    }
+    const snap = await adminDb.collection('promotional_offers').doc(offerId).get();
+    if (!snap.exists) {
+      return NextResponse.json({ error: 'Offer not found.' }, { status: 404 });
+    }
+    const permissions = getPromoPermissions(context.subRole);
+    if (!permissions.canArchive) {
+      throw new ApiAuthenticationError('You do not have permission to delete offers.', 403, 'FORBIDDEN');
+    }
+    const res = await softDeleteEntity({
+      collectionName: 'promotional_offers',
+      entityId: offerId,
+      actorUid: context.uid,
+      actorEmail: context.email,
+      reason: reason || 'Deleted promotional offer via Admin Offers Console',
+    });
+    return NextResponse.json({ ok: true, softDeleted: true, ...res });
   } catch (error) {
     return errorResponse(error);
   }

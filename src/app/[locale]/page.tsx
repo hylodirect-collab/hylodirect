@@ -39,12 +39,15 @@ import {
 import {
   createBilingualSearchIndex,
   fetchCityCatalogWithIndexedDB,
+  invalidateCityCatalogCache,
   searchCatalogWithPlanBoost,
 } from '@/lib/search/cityCatalogSearch';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { CityConfig } from '@/types/admin';
 import { CatalogSearchItem, CityCatalogBundle } from '@/types/inventory';
 import type { PublicOfferCard } from '@/types/promotional-offers';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
@@ -109,6 +112,7 @@ export default function CustomerMarketHomePage() {
       }
     : { customer: false, storeOwner: false, admin: false };
 
+  const { config: publicConfig } = usePublicConfig();
   const [cities, setCities] = useState<CityConfig[]>([]);
   const [selectedCityId, setSelectedCityId] = useState('shiggaon');
   const [bundle, setBundle] = useState<CityCatalogBundle | null>(null);
@@ -117,6 +121,8 @@ export default function CustomerMarketHomePage() {
   const queryText = searchParams.get('q') || '';
   const selectedCategory = searchParams.get('category') || 'all';
   const [guideOpen, setGuideOpen] = useState(false);
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [recommendedCategoryIds, setRecommendedCategoryIds] = useState<string[]>([]);
   const [isPersonalized, setIsPersonalized] = useState(false);
   const [publicOffers, setPublicOffers] = useState<PublicOfferCard[]>([]);
@@ -192,7 +198,7 @@ export default function CustomerMarketHomePage() {
 
   useEffect(() => {
     let active = true;
-    void fetchCityCatalogWithIndexedDB(selectedCityId)
+    void fetchCityCatalogWithIndexedDB(selectedCityId, false, publicConfig.configVersion)
       .then((data) => {
         if (active) {
           setBundle(data);
@@ -207,10 +213,22 @@ export default function CustomerMarketHomePage() {
       .finally(() => {
         if (active) setLoading(false);
       });
+
+    const onConfigUpdated = () => {
+      void invalidateCityCatalogCache(selectedCityId).then(() =>
+        fetchCityCatalogWithIndexedDB(selectedCityId, true, publicConfig.configVersion)
+          .then((fresh) => {
+            if (active) setBundle(fresh);
+          })
+          .catch(() => undefined)
+      );
+    };
+    window.addEventListener('hylo:config-updated', onConfigUpdated);
     return () => {
       active = false;
+      window.removeEventListener('hylo:config-updated', onConfigUpdated);
     };
-  }, [selectedCityId]);
+  }, [selectedCityId, publicConfig.configVersion]);
 
   const activeCity = cities.find((c) => c.id === selectedCityId);
   const activeCityName =
@@ -532,15 +550,7 @@ export default function CustomerMarketHomePage() {
                   )}
                   <button
                     type="button"
-                    onClick={() => {
-                      if (!window.confirm(isKn ? 'ಸೈನ್ ಔಟ್ ಮಾಡುವಿರಾ?' : 'Sign out?')) return;
-                      void logout()
-                        .then(() => {
-                          window.sessionStorage.setItem('hylodirect_logout_notice', '1');
-                          router.replace(`/${locale}`);
-                        })
-                        .catch(() => undefined);
-                    }}
+                    onClick={() => setLogoutModalOpen(true)}
                     aria-label={isKn ? 'ಹೊರಬನ್ನಿ' : 'Sign Out'}
                     className="rounded-full border border-slate-200 p-2 text-slate-600 hover:bg-slate-100"
                   >
@@ -1072,6 +1082,33 @@ export default function CustomerMarketHomePage() {
         user={user}
         userRole={user?.role || 'customer'}
         onSearchTap={handleFocusSearch}
+      />
+
+      <ConfirmModal
+        open={logoutModalOpen}
+        onClose={() => setLogoutModalOpen(false)}
+        busy={signingOut}
+        severity="warning"
+        title={isKn ? 'HyloDirect ನಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡುವಿರಾ?' : 'Sign out of HyloDirect?'}
+        entityName={user?.displayName || user?.email || undefined}
+        description={
+          isKn
+            ? 'ನಿಮ್ಮ ಬುಟ್ಟಿ ಮತ್ತು ಆರ್ಡರ್‌ಗಳಿಗೆ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಆಗಬೇಕಾಗುತ್ತದೆ.'
+            : 'Your saved wishlist and account remain intact for your next sign in.'
+        }
+        confirmLabel={isKn ? 'ಸೈನ್ ಔಟ್' : 'Sign Out'}
+        cancelLabel={isKn ? 'ರದ್ದುಮಾಡಿ' : 'Cancel'}
+        onConfirm={async () => {
+          setSigningOut(true);
+          try {
+            await logout();
+            window.sessionStorage.setItem('hylodirect_logout_notice', '1');
+            setLogoutModalOpen(false);
+            router.replace(`/${locale}`);
+          } finally {
+            setSigningOut(false);
+          }
+        }}
       />
     </div>
   );

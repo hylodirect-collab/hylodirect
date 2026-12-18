@@ -4,15 +4,21 @@ import { ProductListSkeleton } from '@/components/common/HyloSkeletons';
 
 import { useEffect, useState } from 'react';
 import { Plus, Trash2, Upload, CheckCircle2 } from 'lucide-react';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { deleteAdminData, listAdminData, upsertAdminData } from '@/lib/api/admin-client';
 import { uploadImageToCloudinary } from '@/lib/cloudinary/uploadWebP';
 import { CategoryConfig } from '@/types/admin';
 
+type CategoryRow = CategoryConfig & { linkedCount?: number; masterCount?: number; storeItemCount?: number };
+
 export function CategoriesManager() {
-  const [categories, setCategories] = useState<CategoryConfig[]>([]);
+  const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [deletingTarget, setDeletingTarget] = useState<CategoryRow | null>(null);
+  const [deletingBusy, setDeletingBusy] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
 
   const [nameEn, setNameEn] = useState('');
   const [nameKn, setNameKn] = useState('');
@@ -23,7 +29,7 @@ export function CategoriesManager() {
 
   const loadCategories = async () => {
     try {
-      const list = await listAdminData<CategoryConfig>('categories');
+      const list = await listAdminData<CategoryRow>('categories', { withCounts: true });
       setCategories(list.sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99)));
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Could not load categories.');
@@ -86,17 +92,33 @@ export function CategoriesManager() {
     }
   };
 
-  const removeCategory = async (id: string) => {
+  const confirmRemoveCategory = async (extra?: { reason?: string }) => {
+    if (!deletingTarget) return;
+    setDeletingBusy(true);
+    setError(null);
+    setToast(null);
     try {
-      await deleteAdminData('categories', id);
+      const res = await deleteAdminData('categories', deletingTarget.id, extra?.reason);
+      setDeletingTarget(null);
+      setToast(
+        `Moved "${deletingTarget.name?.en}" to Trash (${res.linkedCount ?? deletingTarget.linkedCount ?? 0} linked product(s) preserved). Recoverable from Admin Trash.`
+      );
       await loadCategories();
     } catch (removeError) {
       setError(removeError instanceof Error ? removeError.message : 'Could not remove category.');
+    } finally {
+      setDeletingBusy(false);
     }
   };
 
   return (
     <div className="space-y-6">
+      {toast && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
+          <span>{toast}</span>
+        </div>
+      )}
       <form
         onSubmit={handleSaveCategory}
         className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5"
@@ -205,8 +227,8 @@ export function CategoriesManager() {
               </div>
               <button
                 type="button"
-                onClick={() => removeCategory(cat.id)}
-                aria-label="Delete category"
+                onClick={() => setDeletingTarget(cat)}
+                aria-label={`Delete category ${cat.name?.en || cat.id}`}
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
               >
                 <Trash2 className="h-4 w-4" />
@@ -215,6 +237,26 @@ export function CategoriesManager() {
           ))
         )}
       </div>
+
+      <ConfirmModal
+        open={Boolean(deletingTarget)}
+        onClose={() => setDeletingTarget(null)}
+        onConfirm={confirmRemoveCategory}
+        busy={deletingBusy}
+        severity="danger"
+        title={`Move "${deletingTarget?.name?.en || ''}" to Trash?`}
+        entityName={deletingTarget?.id}
+        description="Soft-deleting hides this category and its linked items from customer views while keeping all foreign-key links intact."
+        impactSummary={
+          deletingTarget && (deletingTarget.linkedCount ?? 0) > 0
+            ? `This category has ${deletingTarget.masterCount ?? 0} Master SKU(s) and ${deletingTarget.storeItemCount ?? 0} Store listing(s). Deleting it will hide them from shoppers until restored.`
+            : 'No products currently reference this category.'
+        }
+        recoveryHint="You can restore this category with all products from Admin Trash within your retention window."
+        showReasonInput
+        reasonPlaceholder="Optional reason for audit trail..."
+        confirmLabel="Move to Trash"
+      />
     </div>
   );
 }

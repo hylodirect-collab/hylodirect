@@ -5,6 +5,8 @@ import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/
 import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { normalizeUserRoles, pickPrimaryRole, sanitizeRoleArray, sortRoles } from '@/lib/auth/rbac';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { bumpPublicConfigVersion } from '@/lib/platform/settings.server';
+import { softDeleteEntity } from '@/lib/trash/soft-delete.server';
 
 const RESOURCE_FIELDS: Record<string, Set<string>> = {
   cities: new Set(['name', 'pincodes', 'systemDeliveryFee', 'autoCancelMinutes', 'isActive', 'isSeeded', 'seededAt', 'updatedAt']),
@@ -89,9 +91,43 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Unsupported admin resource.' }, { status: 400 });
     }
 
+    const includeDeleted = req.nextUrl.searchParams.get('includeDeleted') === '1';
+    const withCounts = req.nextUrl.searchParams.get('withCounts') === '1';
     const snapshot = await adminDb.collection(resource).limit(1000).get();
+    const rawItems = snapshot.docs
+      .map((item) => ({ id: item.id, ...item.data() }) as Record<string, unknown>)
+      .filter((item) => includeDeleted || item.isDeleted !== true);
+
+    if (resource === 'categories' && withCounts) {
+      const [mSnap, sSnap] = await Promise.all([
+        adminDb.collection('master_items').get(),
+        adminDb.collection('store_items').get(),
+      ]);
+      const counts = new Map<string, { masterCount: number; storeItemCount: number }>();
+      for (const d of mSnap.docs) {
+        if (d.get('isDeleted') === true) continue;
+        const cid = String(d.get('categoryId') || '');
+        const c = counts.get(cid) || { masterCount: 0, storeItemCount: 0 };
+        c.masterCount++;
+        counts.set(cid, c);
+      }
+      for (const d of sSnap.docs) {
+        const cid = String(d.get('categoryId') || '');
+        const c = counts.get(cid) || { masterCount: 0, storeItemCount: 0 };
+        c.storeItemCount++;
+        counts.set(cid, c);
+      }
+      return NextResponse.json({
+        items: rawItems.map((cat) => {
+          const c = counts.get(String(cat.id)) || { masterCount: 0, storeItemCount: 0 };
+          return { ...cat, masterCount: c.masterCount, storeItemCount: c.storeItemCount, linkedCount: c.masterCount + c.storeItemCount };
+        }),
+        truncated: snapshot.size === 1000,
+      });
+    }
+
     return NextResponse.json({
-      items: snapshot.docs.map((item) => ({ id: item.id, ...item.data() })),
+      items: rawItems,
       truncated: snapshot.size === 1000,
     });
   } catch (error) {
@@ -138,7 +174,10 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'A valid document ID is required.' }, { status: 400 });
     }
     const data = getAllowedData(resource, body.data);
-    await adminDb.collection(resource).doc(body.id).set(data, { merge: true });
+    await adminDb.collection(resource).doc(body.id).set({ ...data, isDeleted: false }, { merge: true });
+    if (resource === 'cities' || resource === 'categories' || resource === 'master_items') {
+      await bumpPublicConfigVersion(`admin_upsert_${resource}`, identity.email || '');
+    }
     return NextResponse.json({ ok: true, id: body.id });
   } catch (error) {
     return errorResponse(error);
@@ -217,6 +256,9 @@ export async function PATCH(req: NextRequest) {
     }
 
     await ref.update(data);
+    if (resource === 'cities' || resource === 'categories' || resource === 'master_items' || resource === 'stores') {
+      await bumpPublicConfigVersion(`admin_patch_${resource}`, admin.email || '');
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     return errorResponse(error);
@@ -251,6 +293,18 @@ export async function DELETE(req: NextRequest) {
       await batch.commit();
       return NextResponse.json({ ok: true });
     }
+    if (resource === 'categories' || resource === 'master_items' || resource === 'stores') {
+      const reason = req.nextUrl.searchParams.get('reason') || '';
+      const result = await softDeleteEntity({
+        collectionName: resource,
+        entityId: id,
+        actorUid: admin.uid,
+        actorEmail: admin.email || '',
+        reason: reason || `Soft-deleted ${resource}/${id} via Admin Console`,
+      });
+      return NextResponse.json({ ok: true, softDeleted: true, ...result });
+    }
+
     await ref.delete();
     return NextResponse.json({ ok: true });
   } catch (error) {

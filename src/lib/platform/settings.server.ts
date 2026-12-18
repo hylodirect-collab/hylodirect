@@ -1,4 +1,7 @@
+import { revalidatePath } from 'next/cache';
 import { adminDb } from '@/lib/firebase/admin';
+import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
+import type { NotificationCategoryId } from '@/types/notifications';
 import type { PlatformSettings, StoreApprovalStatus } from '@/types/platform';
 
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
@@ -11,6 +14,14 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   allowedImageMimeTypes: ['image/webp', 'image/jpeg', 'image/png', 'image/avif'],
   maxImageSizeMb: 5,
   maxImagesPerProduct: 5,
+  trashRetentionDays: 30,
+  platformFeeInr: 0,
+  launchAnimation: {
+    enabled: true,
+    mode: 'auto',
+    minDurationMs: 1200,
+    maxDurationMs: 3200,
+  },
   storeSuspensionRules: {
     maxPendingDuesInr: 2500,
     autoPauseOnHighCancellations: 5,
@@ -48,6 +59,33 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
       Number.isFinite(Number(raw.maxImagesPerProduct)) && Number(raw.maxImagesPerProduct) >= 1 && Number(raw.maxImagesPerProduct) <= 10
         ? Math.floor(Number(raw.maxImagesPerProduct))
         : DEFAULT_PLATFORM_SETTINGS.maxImagesPerProduct,
+    trashRetentionDays:
+      Number.isFinite(Number(raw.trashRetentionDays)) && Number(raw.trashRetentionDays) >= 7 && Number(raw.trashRetentionDays) <= 365
+        ? Math.floor(Number(raw.trashRetentionDays))
+        : DEFAULT_PLATFORM_SETTINGS.trashRetentionDays,
+    platformFeeInr:
+      Number.isFinite(Number(raw.platformFeeInr)) && Number(raw.platformFeeInr) >= 0 && Number(raw.platformFeeInr) <= 100
+        ? Number(raw.platformFeeInr)
+        : DEFAULT_PLATFORM_SETTINGS.platformFeeInr,
+    launchAnimation: {
+      enabled:
+        typeof (raw.launchAnimation as { enabled?: unknown } | undefined)?.enabled === 'boolean'
+          ? Boolean((raw.launchAnimation as { enabled?: boolean }).enabled)
+          : DEFAULT_PLATFORM_SETTINGS.launchAnimation!.enabled,
+      mode: ['auto', 'full', 'reduced', 'instant'].includes(
+        String((raw.launchAnimation as { mode?: unknown } | undefined)?.mode || '')
+      )
+        ? ((raw.launchAnimation as { mode: 'auto' | 'full' | 'reduced' | 'instant' }).mode)
+        : DEFAULT_PLATFORM_SETTINGS.launchAnimation!.mode,
+      minDurationMs:
+        Number.isFinite(Number((raw.launchAnimation as { minDurationMs?: unknown } | undefined)?.minDurationMs))
+          ? Math.min(2500, Math.max(0, Math.round(Number((raw.launchAnimation as { minDurationMs?: unknown }).minDurationMs))))
+          : DEFAULT_PLATFORM_SETTINGS.launchAnimation!.minDurationMs,
+      maxDurationMs:
+        Number.isFinite(Number((raw.launchAnimation as { maxDurationMs?: unknown } | undefined)?.maxDurationMs))
+          ? Math.min(6000, Math.max(800, Math.round(Number((raw.launchAnimation as { maxDurationMs?: unknown }).maxDurationMs))))
+          : DEFAULT_PLATFORM_SETTINGS.launchAnimation!.maxDurationMs,
+    },
     storeSuspensionRules: {
       ...DEFAULT_PLATFORM_SETTINGS.storeSuspensionRules,
       ...(typeof raw.storeSuspensionRules === 'object' && raw.storeSuspensionRules ? raw.storeSuspensionRules : {}),
@@ -66,17 +104,24 @@ export async function pushUserNotification(input: {
   category: 'store_approval' | 'product_moderation' | 'sku_sync' | 'orders' | 'system';
   referenceId?: string;
   actionHref?: string;
+  critical?: boolean;
 }): Promise<void> {
   if (!input.uid) return;
-  await adminDb.collection('user_notifications').add({
+  const catMap: Record<typeof input.category, NotificationCategoryId> = {
+    store_approval: 'seller_onboarding',
+    product_moderation: 'product_approvals',
+    sku_sync: 'product_approvals',
+    orders: 'orders',
+    system: 'account_security',
+  };
+  await dispatchPersonalizedNotification({
     uid: input.uid,
+    category: catMap[input.category] || 'orders',
     title: input.title,
     message: input.message,
-    category: input.category,
-    referenceId: input.referenceId || '',
-    actionHref: input.actionHref || '',
-    read: false,
-    createdAt: new Date().toISOString(),
+    referenceId: input.referenceId,
+    actionHref: input.actionHref,
+    critical: input.critical,
   });
 }
 
@@ -100,4 +145,35 @@ export function deriveStoreApprovalStatus(store: Record<string, unknown> | null 
   if (store.isPausedForDues === true || store.isActive === false) return 'SUSPENDED';
   if (store.isApproved === true) return 'APPROVED';
   return 'ONBOARDING_IN_PROGRESS';
+}
+
+export async function bumpPublicConfigVersion(reason: string, actorEmail?: string): Promise<string> {
+  const version = String(Date.now());
+  const nowIso = new Date().toISOString();
+  (globalThis as { __hyloPublicConfigCache?: unknown }).__hyloPublicConfigCache = undefined;
+  try {
+    await adminDb
+      .collection('platform_settings')
+      .doc('public_config_meta')
+      .set(
+        {
+          version,
+          reason,
+          updatedByEmail: actorEmail || '',
+          updatedAt: nowIso,
+        },
+        { merge: true }
+      );
+  } catch (err) {
+    console.warn('[bumpPublicConfigVersion] could not write meta:', err);
+  }
+  try {
+    revalidatePath('/api/v1/config/public');
+    revalidatePath('/api/v1/catalog/shiggaon');
+    revalidatePath('/en', 'layout');
+    revalidatePath('/kn', 'layout');
+  } catch {
+    // ignore outside request cache context
+  }
+  return version;
 }

@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, CheckCheck, RefreshCw, X, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import Link from 'next/link';
+import { Bell, CheckCheck, RefreshCw, Settings, X, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/api/client';
 import { useLocale } from 'next-intl';
 import type { UserNotificationRecord } from '@/types/platform';
@@ -12,7 +14,9 @@ interface NotificationsBellDrawerProps {
 }
 
 export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBellDrawerProps) {
-  const isKn = useLocale() === 'kn';
+  const locale = useLocale();
+  const isKn = locale === 'kn';
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -225,16 +229,35 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
                             <span className="text-[10px] text-slate-400">
                               {new Date(n.createdAt).toLocaleString()}
                             </span>
-                            {!n.read && (
-                              <button
-                                type="button"
-                                disabled={busyId === n.id}
-                                onClick={() => void markRead(n.id)}
-                                className="text-[11px] font-bold text-[#1E3A8A] hover:underline disabled:opacity-50"
-                              >
-                                {busyId === n.id ? 'Marking...' : 'Mark read'}
-                              </button>
-                            )}
+                            <div className="flex items-center gap-2.5">
+                              {n.actionHref && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    void apiFetch('/api/v1/notifications/track', {
+                                      method: 'POST',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({ notificationId: n.id, event: 'clicked' }),
+                                    }).catch(() => undefined);
+                                    setOpen(false);
+                                    router.push(n.actionHref!);
+                                  }}
+                                  className="text-[11px] font-bold text-[#F59E0B] hover:underline"
+                                >
+                                  Open
+                                </button>
+                              )}
+                              {!n.read && (
+                                <button
+                                  type="button"
+                                  disabled={busyId === n.id}
+                                  onClick={() => void markRead(n.id)}
+                                  className="text-[11px] font-bold text-[#1E3A8A] hover:underline disabled:opacity-50"
+                                >
+                                  {busyId === n.id ? 'Marking...' : 'Mark read'}
+                                </button>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -242,6 +265,18 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
                   ))}
                 </div>
               )}
+            </div>
+
+            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-4 py-2.5">
+              <Link
+                href={`/${locale}/account/notifications`}
+                onClick={() => setOpen(false)}
+                className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1E3A8A] hover:underline"
+              >
+                <Settings className="h-3.5 w-3.5" />
+                {isKn ? 'ಆದ್ಯತೆಗಳನ್ನು ನಿರ್ವಹಿಸಿ' : 'Manage preferences'}
+              </Link>
+              <span className="text-[10px] font-semibold text-slate-400">Live synced</span>
             </div>
           </div>
         </>

@@ -36,6 +36,8 @@ export interface AdminModulePermissions {
   canManageSettings: boolean;
   canManageUsers: boolean;
   canSeedTestData: boolean;
+  canRestoreTrash: boolean;
+  canPermanentDeleteTrash: boolean;
 }
 
 export function resolveAdminSubRole(
@@ -71,6 +73,8 @@ export function getAdminModulePermissions(subRole: AdminSubRole): AdminModulePer
         canManageSettings: true,
         canManageUsers: true,
         canSeedTestData: true,
+        canRestoreTrash: true,
+        canPermanentDeleteTrash: true,
       };
     case 'store_ops_admin':
       return {
@@ -80,6 +84,8 @@ export function getAdminModulePermissions(subRole: AdminSubRole): AdminModulePer
         canManageSettings: false,
         canManageUsers: false,
         canSeedTestData: false,
+        canRestoreTrash: true,
+        canPermanentDeleteTrash: false,
       };
     case 'moderation_admin':
     case 'approver':
@@ -90,6 +96,8 @@ export function getAdminModulePermissions(subRole: AdminSubRole): AdminModulePer
         canManageSettings: false,
         canManageUsers: false,
         canSeedTestData: false,
+        canRestoreTrash: subRole === 'approver',
+        canPermanentDeleteTrash: false,
       };
     case 'catalog_admin':
     case 'content_editor':
@@ -100,6 +108,8 @@ export function getAdminModulePermissions(subRole: AdminSubRole): AdminModulePer
         canManageSettings: false,
         canManageUsers: false,
         canSeedTestData: false,
+        canRestoreTrash: true,
+        canPermanentDeleteTrash: false,
       };
     case 'settings_admin':
       return {
@@ -109,6 +119,8 @@ export function getAdminModulePermissions(subRole: AdminSubRole): AdminModulePer
         canManageSettings: true,
         canManageUsers: false,
         canSeedTestData: false,
+        canRestoreTrash: false,
+        canPermanentDeleteTrash: false,
       };
     case 'marketing_admin':
     case 'analyst':
@@ -120,6 +132,8 @@ export function getAdminModulePermissions(subRole: AdminSubRole): AdminModulePer
         canManageSettings: false,
         canManageUsers: false,
         canSeedTestData: false,
+        canRestoreTrash: false,
+        canPermanentDeleteTrash: false,
       };
   }
 }

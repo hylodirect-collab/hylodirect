@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
 import { validateCouponEligibility } from '@/lib/offers/coupon-engine';
+import { getPlatformSettings } from '@/lib/platform/settings.server';
+import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
 import { FulfillmentMode, OrderLineItem, OrderRecord } from '@/types/order';
 
 interface CreateOrderBody {
@@ -129,13 +131,17 @@ export async function POST(req: NextRequest) {
     }
 
     const cityId = String(storeData.cityId || 'shiggaon');
-    const citySnap = await adminDb.collection('cities').doc(cityId).get();
+    const [citySnap, platformSettings] = await Promise.all([
+      adminDb.collection('cities').doc(cityId).get(),
+      getPlatformSettings(),
+    ]);
     const cityData = citySnap.exists ? citySnap.data()! : {};
     const autoCancelMinutes = Math.min(
-      30,
-      Math.max(20, Number(cityData.autoCancelMinutes ?? 25))
+      60,
+      Math.max(5, Number(cityData.autoCancelMinutes ?? 25))
     );
-    const systemDeliveryFee = Number(cityData.systemDeliveryFee ?? 25);
+    const systemDeliveryFee = Math.max(0, Number(cityData.systemDeliveryFee ?? 25));
+    const platformFee = Math.max(0, Number(platformSettings.platformFeeInr ?? 0));
 
     const mode: FulfillmentMode = body.fulfillmentMode || 'SELF_PICKUP';
     if (mode === 'STORE_DELIVERY' && !storeData.hasOwnDelivery) {
@@ -247,7 +253,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const grandTotal = Math.max(0, itemsSubtotal + deliveryFee - discountAmount);
+    const grandTotal = Math.max(0, itemsSubtotal + deliveryFee + platformFee - discountAmount);
     const nowDate = new Date();
     const deadlineDate = new Date(nowDate.getTime() + autoCancelMinutes * 60 * 1000);
     const orderRef = adminDb.collection('orders').doc();
@@ -269,6 +275,7 @@ export async function POST(req: NextRequest) {
       items: lineItems,
       itemsSubtotal,
       deliveryFee,
+      platformFee,
       deliveryFeeOwner,
       ...(normalizedCoupon ? { couponCode: normalizedCoupon, discountAmount } : {}),
       grandTotal,
@@ -369,6 +376,34 @@ export async function POST(req: NextRequest) {
         });
         return { orderId: orderRef.id, order: orderDoc, reused: false };
       });
+
+      const storeLabel = String(orderDoc.storeName?.en || 'your store');
+      const shortOrder = orderDoc.id.slice(0, 8).toUpperCase();
+      await Promise.all([
+        dispatchPersonalizedNotification({
+          uid: decoded.uid,
+          category: 'orders',
+          title: `Order Placed (#HD-${shortOrder})`,
+          message: `Hi {{customerName}}, we sent order #HD-${shortOrder} (INR ${grandTotal}) to ${storeLabel}. Auto-cancels if unaccepted in ${autoCancelMinutes}m.`,
+          referenceId: orderDoc.id,
+          actionHref: '/en/orders',
+          critical: true,
+          dedupeKey: `order_placed_${orderDoc.id}`,
+        }),
+        orderDoc.storeOwnerUid
+          ? dispatchPersonalizedNotification({
+              uid: orderDoc.storeOwnerUid,
+              category: 'orders',
+              title: `New Order #HD-${shortOrder} (INR ${grandTotal})`,
+              message: `Hi {{sellerName}}, ${orderDoc.customerName} placed a ${mode.replace(/_/g, ' ').toLowerCase()} order. Accept within ${autoCancelMinutes} mins.`,
+              referenceId: orderDoc.id,
+              actionHref: '/en/vendor/dashboard',
+              critical: true,
+              dedupeKey: `vendor_new_order_${orderDoc.id}`,
+            })
+          : Promise.resolve(),
+      ]);
+
       return NextResponse.json(transactionResult);
     } catch (txErr) {
       const msg = txErr instanceof Error ? txErr.message : 'Coupon could not be redeemed.';

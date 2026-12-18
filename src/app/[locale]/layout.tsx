@@ -5,6 +5,8 @@ import { WishlistProvider } from '@/components/customer/WishlistProvider';
 import { CartProvider } from '@/components/customer/CartProvider';
 import { AuthSessionProvider } from '@/components/auth/AuthSessionProvider';
 import { BackNavigationProvider } from '@/components/navigation/BackNavigationProvider';
+import { PublicConfigProvider } from '@/components/common/PublicConfigProvider';
+import { AppLaunchProvider } from '@/components/common/AppLaunchOrchestrator';
 import '../globals.css';
 
 export const metadata: Metadata = {
@@ -35,11 +37,15 @@ export default async function LocaleLayout({
       <body className="bg-slate-50 text-slate-900 antialiased">
         <NextIntlClientProvider messages={messages}>
           <BackNavigationProvider>
-            <AuthSessionProvider>
-              <CartProvider>
-                <WishlistProvider>{children}</WishlistProvider>
-              </CartProvider>
-            </AuthSessionProvider>
+            <PublicConfigProvider>
+              <AppLaunchProvider>
+                <AuthSessionProvider>
+                  <CartProvider>
+                    <WishlistProvider>{children}</WishlistProvider>
+                  </CartProvider>
+                </AuthSessionProvider>
+              </AppLaunchProvider>
+            </PublicConfigProvider>
           </BackNavigationProvider>
         </NextIntlClientProvider>
       </body>

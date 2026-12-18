@@ -362,3 +362,418 @@
     transition: none;
   }
 }
+
+/* ==========================================================================
+   HyloDirect App Launch Animation (GPU-composited single-pass + settle)
+   ========================================================================== */
+.hd-launch-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+  background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #ffffff 68%);
+  color: #16367d;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.hd-launch-overlay--exiting {
+  opacity: 0;
+  transform: scale(1.02);
+  pointer-events: none;
+}
+
+.hd-launch-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: clamp(0.35rem, 1.2vw, 0.5rem);
+  padding: clamp(1rem, 4vw, 2.5rem);
+  max-width: min(92vw, 34rem);
+}
+
+.hd-launch-icon {
+  width: clamp(4.75rem, 16vw, 7.3125rem);
+  height: auto;
+  aspect-ratio: 96 / 112;
+  will-change: transform, opacity;
+  animation: hdLaunchPinDrop 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hd-launch-store {
+  transform-box: view-box;
+  transform-origin: 48px 46px;
+  will-change: transform, opacity;
+  animation: hdLaunchStorePop 1.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.hd-launch-swoosh-curve {
+  stroke-dasharray: 82;
+  stroke-dashoffset: 82;
+  animation: hdLaunchCurveDraw 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hd-launch-swoosh-head {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 22;
+  animation: hdLaunchHeadDraw 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hd-launch-text-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.hd-launch-wordmark {
+  display: flex;
+  justify-content: center;
+  font-size: clamp(2.125rem, 7vw, 3.375rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+}
+
+.hd-launch-mask {
+  overflow: hidden;
+  display: inline-block;
+}
+
+.hd-launch-word-hylo {
+  display: inline-block;
+  color: #16367d;
+  will-change: transform, opacity;
+  animation: hdLaunchSlideHylo 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hd-launch-word-direct {
+  display: inline-block;
+  color: #f49f1c;
+  will-change: transform, opacity;
+  animation: hdLaunchSlideDirect 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hd-launch-tagline {
+  display: inline-block;
+  font-size: clamp(0.8125rem, 2.5vw, 1.0625rem);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #5a6782;
+  will-change: transform, opacity;
+  animation: hdLaunchTagline 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hd-launch-overlay--settled .hd-launch-icon,
+.hd-launch-overlay--settled .hd-launch-store,
+.hd-launch-overlay--settled .hd-launch-word-hylo,
+.hd-launch-overlay--settled .hd-launch-word-direct,
+.hd-launch-overlay--settled .hd-launch-tagline {
+  will-change: auto;
+}
+
+.hd-launch-overlay--holding .hd-launch-icon {
+  animation: hdLaunchHoldPulse 1.8s ease-in-out infinite;
+}
+
+.hd-launch-footer {
+  position: fixed;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #7c879d;
+  letter-spacing: 0.015em;
+}
+
+.hd-launch-skip {
+  border-radius: 9999px;
+  border: 1px solid rgb(100 116 139 / 24%);
+  background: rgb(255 255 255 / 78%);
+  padding: 0.35rem 0.9rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #334155;
+  transition: opacity 200ms ease, background-color 150ms ease;
+}
+
+.hd-launch-skip:hover {
+  background: rgb(241 245 249 / 95%);
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .hd-launch-container {
+    flex-direction: row;
+    text-align: left;
+    gap: 1.25rem;
+    padding: 0.75rem 1.5rem;
+  }
+
+  .hd-launch-text-group {
+    align-items: flex-start;
+  }
+
+  .hd-launch-icon {
+    width: 4.5rem;
+  }
+
+  .hd-launch-footer {
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .hd-launch-overlay {
+    background: radial-gradient(circle at 50% 42%, #111c38 0%, #090f20 72%);
+    color: #f8fafc;
+  }
+
+  .hd-launch-pin-bg {
+    fill: #254aa5;
+  }
+
+  .hd-launch-pin-core {
+    fill: #0f172a;
+  }
+
+  .hd-launch-store {
+    fill: #f8fafc;
+  }
+
+  .hd-launch-word-hylo {
+    color: #f8fafc;
+  }
+
+  .hd-launch-word-direct {
+    color: #fbbf24;
+  }
+
+  .hd-launch-tagline {
+    color: #cbd5e1;
+  }
+
+  .hd-launch-footer {
+    color: #94a3b8;
+  }
+
+  .hd-launch-skip {
+    border-color: rgb(148 163 184 / 30%);
+    background: rgb(15 23 42 / 75%);
+    color: #e2e8f0;
+  }
+}
+
+:is(.dark) .hd-launch-overlay {
+  background: radial-gradient(circle at 50% 42%, #111c38 0%, #090f20 72%);
+  color: #f8fafc;
+}
+
+:is(.dark) .hd-launch-pin-bg {
+  fill: #254aa5;
+}
+
+:is(.dark) .hd-launch-pin-core {
+  fill: #0f172a;
+}
+
+:is(.dark) .hd-launch-store {
+  fill: #f8fafc;
+}
+
+:is(.dark) .hd-launch-word-hylo {
+  color: #f8fafc;
+}
+
+:is(.dark) .hd-launch-word-direct {
+  color: #fbbf24;
+}
+
+:is(.dark) .hd-launch-tagline {
+  color: #cbd5e1;
+}
+
+:is(.dark) .hd-launch-footer {
+  color: #94a3b8;
+}
+
+@keyframes hdLaunchPinDrop {
+  0% {
+    transform: translateY(-28px) scale(0.86);
+    opacity: 0;
+  }
+  28% {
+    transform: translateY(3px) scale(1.02);
+    opacity: 1;
+  }
+  42%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes hdLaunchStorePop {
+  0%,
+  18% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  45%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes hdLaunchCurveDraw {
+  0%,
+  34% {
+    stroke-dashoffset: 82;
+    opacity: 0;
+  }
+  36% {
+    opacity: 1;
+  }
+  64%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes hdLaunchHeadDraw {
+  0%,
+  56% {
+    stroke-dashoffset: 22;
+    opacity: 0;
+  }
+  58% {
+    opacity: 1;
+  }
+  76%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes hdLaunchSlideHylo {
+  0%,
+  40% {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  74%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes hdLaunchSlideDirect {
+  0%,
+  48% {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  82%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes hdLaunchTagline {
+  0%,
+  60% {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+  92%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes hdLaunchHoldPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.97);
+    opacity: 0.9;
+  }
+}
+
+@keyframes hdLaunchSimpleFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.hd-launch-overlay--reduced .hd-launch-icon,
+.hd-launch-overlay--reduced .hd-launch-store,
+.hd-launch-overlay--reduced .hd-launch-swoosh-curve,
+.hd-launch-overlay--reduced .hd-launch-swoosh-head,
+.hd-launch-overlay--reduced .hd-launch-word-hylo,
+.hd-launch-overlay--reduced .hd-launch-word-direct,
+.hd-launch-overlay--reduced .hd-launch-tagline {
+  animation: none !important;
+  stroke-dashoffset: 0 !important;
+  transform: none !important;
+  opacity: 1 !important;
+  will-change: auto !important;
+}
+
+.hd-launch-overlay--reduced .hd-launch-container {
+  animation: hdLaunchSimpleFade 220ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-launch-icon,
+  .hd-launch-store,
+  .hd-launch-swoosh-curve,
+  .hd-launch-swoosh-head,
+  .hd-launch-word-hylo,
+  .hd-launch-word-direct,
+  .hd-launch-tagline {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    transform: none !important;
+    opacity: 1 !important;
+    will-change: auto !important;
+  }
+
+  .hd-launch-overlay {
+    transition: opacity 150ms linear;
+    transform: none !important;
+  }
+
+  .hd-launch-container {
+    animation: hdLaunchSimpleFade 150ms ease-out forwards;
+  }
+}

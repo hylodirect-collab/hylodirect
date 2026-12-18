@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
 import { resolveServerProductImage } from '@/lib/media/product-images.server';
-import { getPlatformSettings, pushUserNotification } from '@/lib/platform/settings.server';
+import { getPlatformSettings } from '@/lib/platform/settings.server';
+import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
 
 function failure(error: unknown) {
   if (error instanceof ApiAuthenticationError) {
@@ -544,20 +545,20 @@ export async function PATCH(req: NextRequest) {
       const prevQty = typeof item.get('stockQty') === 'number' ? Number(item.get('stockQty')) : 99;
       const itemName = String(item.get('name')?.en || item.id);
       if (patch.stockQty === 0 && prevQty > 0) {
-        await pushUserNotification({
+        await dispatchPersonalizedNotification({
           uid: identity.uid,
+          category: 'inventory_alerts',
           title: `Out of Stock Alert: ${itemName}`,
-          message: `"${itemName}" stock reached 0 units and has been marked unavailable on your shelf.`,
-          category: 'orders',
+          message: `Hi {{sellerName}}, "${itemName}" stock reached 0 units and has been marked unavailable on your shelf.`,
           referenceId: item.id,
           actionHref: '/en/vendor/dashboard',
         });
       } else if (patch.stockQty > 0 && patch.stockQty <= 5 && prevQty > 5) {
-        await pushUserNotification({
+        await dispatchPersonalizedNotification({
           uid: identity.uid,
+          category: 'inventory_alerts',
           title: `Low Stock Warning: ${itemName}`,
-          message: `Only ${patch.stockQty} unit(s) remaining for "${itemName}". Consider restocking soon.`,
-          category: 'orders',
+          message: `Hi {{sellerName}}, only ${patch.stockQty} unit(s) remaining for "${itemName}". Consider restocking soon.`,
           referenceId: item.id,
           actionHref: '/en/vendor/dashboard',
         });

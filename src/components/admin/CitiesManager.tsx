@@ -18,6 +18,7 @@ import {
   PackageCheck,
 } from 'lucide-react';
 import { listAdminData, updateAdminData, upsertAdminData } from '@/lib/api/admin-client';
+import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
 
 interface ExtendedCity {
   id: string;
@@ -103,7 +104,8 @@ export function CitiesManager({ onDataChanged }: Props) {
       });
 
       setEditingCityId(null);
-      setToast('Updated delivery fee and auto-cancel window.');
+      setToast('Updated delivery fee and auto-cancel window (synced live to Customer Portal).');
+      broadcastPublicConfigChange('city_rules_updated');
       await loadCities();
       onDataChanged?.();
     } catch (error) {
@@ -137,7 +139,7 @@ export function CitiesManager({ onDataChanged }: Props) {
           },
           pincodes: pincodes.length > 0 ? pincodes : ['581205'],
           systemDeliveryFee: Number(systemDeliveryFee) || 25,
-          autoCancelMinutes: Math.min(30, Math.max(20, Number(autoCancelMinutes) || 25)),
+          autoCancelMinutes: Math.min(60, Math.max(5, Number(autoCancelMinutes) || 25)),
           isActive: true,
           isSeeded: false,
           updatedAt: new Date().toISOString(),
@@ -149,6 +151,7 @@ export function CitiesManager({ onDataChanged }: Props) {
       setPincodesRaw('');
       setShowAddForm(false);
       setToast(`Town "${nameEn.trim()}" added.`);
+      broadcastPublicConfigChange('city_added');
       await loadCities();
       onDataChanged?.();
     } catch (error) {

@@ -105,6 +105,7 @@ export interface CatalogSearchItem {
 export interface CityCatalogBundle {
   cityId: string;
   systemDeliveryFee: number;
+  configVersion?: string;
   generatedAt: string;
   stores: PublicStoreSummary[];
   categories: CategoryConfig[];

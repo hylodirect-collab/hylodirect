@@ -25,6 +25,7 @@ import {
   ProductListSkeleton,
 } from '@/components/common/HyloSkeletons';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import {
   StickyBar,
   StickyBulkActionBar,
@@ -85,6 +86,8 @@ export function VendorInventoryManager({
   const [shelfPage, setShelfPage] = useState(1);
   const [shelfPageSize, setShelfPageSize] = useState<PageSize>(10);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
+  const [removingItemTarget, setRemovingItemTarget] = useState<StoreItem | null>(null);
+  const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false);
   const [inlineStock, setInlineStock] = useState<Record<string, string>>({});
   const [inlinePrice, setInlinePrice] = useState<Record<string, string>>({});
   const [selectedShelfIds, setSelectedShelfIds] = useState<string[]>([]);
@@ -469,8 +472,9 @@ export function VendorInventoryManager({
     }
   };
 
-  const removeItem = async (id: string) => {
-    if (!window.confirm('Remove this product from your store shelf?')) return;
+  const confirmRemoveItem = async () => {
+    if (!removingItemTarget) return;
+    const id = removingItemTarget.id;
     setBusyItemId(id);
     try {
       const res = await apiFetch(`/api/v1/vendor/inventory?storeItemId=${encodeURIComponent(id)}`, {
@@ -479,6 +483,8 @@ export function VendorInventoryManager({
       if (!res.ok) throw new Error('Could not delete product.');
       await revalidateStoreCatalog();
       setStoreItems((prev) => prev.filter((x) => x.id !== id));
+      setToast(`Removed "${removingItemTarget.name?.en}" from your store shelf.`);
+      setRemovingItemTarget(null);
       onInventoryChanged?.();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Remove failed.');
@@ -934,8 +940,8 @@ export function VendorInventoryManager({
                       <button
                         type="button"
                         disabled={busyItemId === item.id}
-                        onClick={() => void removeItem(item.id)}
-                        aria-label="Remove product"
+                        onClick={() => setRemovingItemTarget(item)}
+                        aria-label={`Remove product ${item.name?.en || item.id}`}
                         className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1604,25 +1610,43 @@ export function VendorInventoryManager({
         >
           Export Selected
         </StickyButton>
-        {!confirmBulkDelete ? (
-          <StickyButton
-            variant="danger"
-            onClick={() => setConfirmBulkDelete(true)}
-            className="min-h-9 px-3 py-1.5 text-[11px]"
-          >
-            Delete
-          </StickyButton>
-        ) : (
-          <StickyButton
-            variant="danger"
-            loading={bulkBusy}
-            onClick={() => void handleBulkDelete()}
-            className="min-h-9 px-3 py-1.5 text-[11px]"
-          >
-            Confirm Delete ({selectedShelfIds.length})
-          </StickyButton>
-        )}
+        <StickyButton
+          variant="danger"
+          onClick={() => setBulkDeleteModalOpen(true)}
+          className="min-h-9 px-3 py-1.5 text-[11px]"
+        >
+          Delete
+        </StickyButton>
       </StickyBulkActionBar>
+
+      <ConfirmModal
+        open={Boolean(removingItemTarget)}
+        onClose={() => setRemovingItemTarget(null)}
+        onConfirm={confirmRemoveItem}
+        busy={Boolean(removingItemTarget && busyItemId === removingItemTarget.id)}
+        severity="danger"
+        title={`Remove "${removingItemTarget?.name?.en || ''}" from your shelf?`}
+        entityName={removingItemTarget?.unit}
+        description="Customers will no longer see or order this product from your store."
+        confirmLabel="Remove Product"
+      />
+
+      <ConfirmModal
+        open={bulkDeleteModalOpen}
+        onClose={() => setBulkDeleteModalOpen(false)}
+        onConfirm={async () => {
+          await handleBulkDelete();
+          setBulkDeleteModalOpen(false);
+        }}
+        busy={bulkBusy}
+        severity="danger"
+        title={`Remove ${selectedShelfIds.length} products from your shelf?`}
+        description="All selected products will be deleted from your store inventory."
+        affectedItems={storeItems
+          .filter((i) => selectedShelfIds.includes(i.id))
+          .map((i) => `${i.name?.en || i.id} (${i.unit})`)}
+        confirmLabel={`Remove ${selectedShelfIds.length} Products`}
+      />
     </StickyContainer>
   );
 }

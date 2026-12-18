@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
 import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
-import { DEFAULT_PLATFORM_SETTINGS, getPlatformSettings } from '@/lib/platform/settings.server';
+import {
+  bumpPublicConfigVersion,
+  DEFAULT_PLATFORM_SETTINGS,
+  getPlatformSettings,
+} from '@/lib/platform/settings.server';
 import type { PlatformSettings, PlatformSettingsAuditLog } from '@/types/platform';
 
 export async function GET(req: NextRequest) {
@@ -74,6 +78,43 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    const trashRetentionDays = Number(body.trashRetentionDays ?? current.trashRetentionDays ?? 30);
+    if (!Number.isInteger(trashRetentionDays) || trashRetentionDays < 7 || trashRetentionDays > 365) {
+      return NextResponse.json(
+        { error: 'Trash retention period must be between 7 and 365 days.' },
+        { status: 400 }
+      );
+    }
+
+    const platformFeeInr = Number(body.platformFeeInr ?? current.platformFeeInr ?? 0);
+    if (!Number.isFinite(platformFeeInr) || platformFeeInr < 0 || platformFeeInr > 100) {
+      return NextResponse.json(
+        { error: 'Platform fee must be between INR 0 and INR 100.' },
+        { status: 400 }
+      );
+    }
+
+    const currLaunch = current.launchAnimation || DEFAULT_PLATFORM_SETTINGS.launchAnimation!;
+    const rawLaunch = body.launchAnimation;
+    const launchMinMs = Math.min(
+      2500,
+      Math.max(0, Math.round(Number(rawLaunch?.minDurationMs ?? currLaunch.minDurationMs)))
+    );
+    const launchMaxMs = Math.min(
+      6000,
+      Math.max(launchMinMs, Math.round(Number(rawLaunch?.maxDurationMs ?? currLaunch.maxDurationMs)))
+    );
+    const launchMode =
+      rawLaunch?.mode && ['auto', 'full', 'reduced', 'instant'].includes(rawLaunch.mode)
+        ? rawLaunch.mode
+        : currLaunch.mode;
+    const nextLaunchAnimation = {
+      enabled: typeof rawLaunch?.enabled === 'boolean' ? rawLaunch.enabled : currLaunch.enabled,
+      mode: launchMode,
+      minDurationMs: launchMinMs,
+      maxDurationMs: launchMaxMs,
+    };
+
     const nowIso = new Date().toISOString();
     const nextSettings: PlatformSettings = {
       ...DEFAULT_PLATFORM_SETTINGS,
@@ -105,6 +146,9 @@ export async function PUT(req: NextRequest) {
           : current.allowedImageMimeTypes,
       maxImageSizeMb: maxSizeMb,
       maxImagesPerProduct: maxPerProduct,
+      trashRetentionDays,
+      platformFeeInr,
+      launchAnimation: nextLaunchAnimation,
       storeSuspensionRules: {
         maxPendingDuesInr: Math.max(
           0,
@@ -141,6 +185,9 @@ export async function PUT(req: NextRequest) {
       'autoSyncMasterUpdatesToSeller',
       'maxImageSizeMb',
       'maxImagesPerProduct',
+      'trashRetentionDays',
+      'platformFeeInr',
+      'launchAnimation',
       'allowedImageMimeTypes',
       'storeSuspensionRules',
       'notificationTemplates',
@@ -165,6 +212,7 @@ export async function PUT(req: NextRequest) {
     }
 
     await batch.commit();
+    await bumpPublicConfigVersion('platform_settings_updated', identity.email || '');
 
     return NextResponse.json({ settings: nextSettings });
   } catch (error) {

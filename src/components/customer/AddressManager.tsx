@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { collection, getDocs } from 'firebase/firestore';
 import { CheckCircle2, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { BrandButton, Surface } from '@/components/common/BrandUI';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloProfileSkeleton } from '@/components/common/HyloSkeletons';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
@@ -19,6 +20,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
   const [cities, setCities] = useState<CityConfig[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<SavedAddress | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -449,7 +451,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
                       type="button"
                       aria-label={isKn ? 'ವಿಳಾಸ ಅಳಿಸಿ' : 'Delete address'}
                       disabled={busyId === address.id}
-                      onClick={() => void handleDelete(address.id)}
+                      onClick={() => setDeleteTarget(address)}
                       className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-700"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -479,6 +481,27 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
           ))}
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        busy={Boolean(deleteTarget && busyId === deleteTarget.id)}
+        severity="danger"
+        title={isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸವನ್ನು ಅಳಿಸುವಿರಾ?' : `Delete "${deleteTarget?.label || ''}" address?`}
+        entityName={deleteTarget ? `${deleteTarget.line1} • ${deleteTarget.pincode}` : undefined}
+        description={
+          isKn
+            ? 'ಈ ವಿಳಾಸವನ್ನು ನಿಮ್ಮ ಉಳಿಸಿದ ಪಟ್ಟಿಯಿಂದ ಶಾಶ್ವತವಾಗಿ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ.'
+            : 'This address will be permanently removed from your saved delivery locations.'
+        }
+        confirmLabel={isKn ? 'ವಿಳಾಸ ಅಳಿಸಿ' : 'Delete Address'}
+        cancelLabel={isKn ? 'ರದ್ದುಮಾಡಿ' : 'Keep Address'}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          await handleDelete(deleteTarget.id);
+          setDeleteTarget(null);
+        }}
+      />
     </div>
   );
 }

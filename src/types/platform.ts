@@ -24,6 +24,15 @@ export type SkuSyncStatus =
   | 'REJECTED'
   | 'CHANGES_REQUESTED';
 
+export type LaunchAnimationMode = 'auto' | 'full' | 'reduced' | 'instant';
+
+export interface LaunchAnimationConfig {
+  enabled: boolean;
+  mode: LaunchAnimationMode;
+  minDurationMs: number;
+  maxDurationMs: number;
+}
+
 export interface PlatformSettings {
   minProductsBeforeSubmission: number;
   requireStoreLogoAndBanner: boolean;
@@ -34,6 +43,9 @@ export interface PlatformSettings {
   allowedImageMimeTypes: string[];
   maxImageSizeMb: number;
   maxImagesPerProduct: number;
+  trashRetentionDays?: number;
+  platformFeeInr?: number;
+  launchAnimation?: LaunchAnimationConfig;
   storeSuspensionRules: {
     maxPendingDuesInr: number;
     autoPauseOnHighCancellations: number;

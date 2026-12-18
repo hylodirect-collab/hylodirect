@@ -9,6 +9,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
+import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { clientDb } from '@/lib/firebase/client';
 import {
@@ -91,7 +92,8 @@ export default function AccountSectionPage() {
   }, [section, uid]);
 
   const title = copy[section]?.[locale] || (isKn ? 'ಖಾತೆ ವಿಭಾಗ' : 'Account Section');
-  const unavailable = section !== 'recently-viewed';
+  const isNotifOrSettings = section === 'notifications' || section === 'settings';
+  const unavailable = section !== 'recently-viewed' && !isNotifOrSettings;
 
   return (
     <div className="min-h-screen bg-[var(--hd-canvas)] pb-24">
@@ -186,6 +188,24 @@ export default function AccountSectionPage() {
               })}
             </div>
           )
+        ) : isNotifOrSettings ? (
+          <div className="mt-6 space-y-5">
+            {user ? (
+              <NotificationPreferencesPanel portal="customer" />
+            ) : (
+              <div className="rounded-2xl border border-slate-200 bg-white p-6">
+                <p className="text-sm font-bold text-slate-900">
+                  {isKn ? 'ಅಧಿಸೂಚನೆ ಆದ್ಯತೆಗಳನ್ನು ನಿರ್ವಹಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in to manage notification preferences'}
+                </p>
+                <Link
+                  href={`/${locale}/login?next=${encodeURIComponent(`/${locale}/account/${section}`)}`}
+                  className="mt-4 inline-flex rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-[#F59E0B]"
+                >
+                  {isKn ? 'ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign In'}
+                </Link>
+              </div>
+            )}
+          </div>
         ) : (
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
             {unavailable && (

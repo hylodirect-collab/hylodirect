@@ -6,7 +6,20 @@ import { CatalogSearchItem, CityCatalogBundle } from '@/types/inventory';
 
 const DB_NAME = 'hylodirect-catalog-cache';
 const STORE_NAME = 'city_bundles';
-const CLIENT_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const CLIENT_TTL_MS = 30 * 1000; // 30 seconds max before revalidating config/catalog
+
+export async function invalidateCityCatalogCache(cityId?: string): Promise<void> {
+  try {
+    const db = await getCatalogDb();
+    if (cityId) {
+      await db.delete(STORE_NAME, cityId);
+    } else {
+      await db.clear(STORE_NAME);
+    }
+  } catch {
+    // ignore IndexedDB unavailable
+  }
+}
 
 interface CachedRecord {
   cityId: string;
@@ -26,7 +39,8 @@ async function getCatalogDb() {
 
 export async function fetchCityCatalogWithIndexedDB(
   cityId: string,
-  forceRefresh = false
+  forceRefresh = false,
+  expectedConfigVersion?: string
 ): Promise<CityCatalogBundle> {
   const db = await getCatalogDb();
 
@@ -35,12 +49,19 @@ export async function fetchCityCatalogWithIndexedDB(
     const hasEnrichedSchema =
       Boolean(cached?.bundle?.merchandising) &&
       (cached?.bundle?.items?.length === 0 || Array.isArray(cached?.bundle?.items?.[0]?.badges));
-    if (cached && hasEnrichedSchema && Date.now() - cached.cachedAt < CLIENT_TTL_MS) {
+    const versionMatches =
+      !expectedConfigVersion ||
+      expectedConfigVersion === '0' ||
+      cached?.bundle?.configVersion === expectedConfigVersion;
+    if (cached && hasEnrichedSchema && versionMatches && Date.now() - cached.cachedAt < CLIENT_TTL_MS) {
       return cached.bundle;
     }
   }
 
-  const res = await fetch(`/api/v1/catalog/${encodeURIComponent(cityId)}`);
+  const res = await fetch(
+    `/api/v1/catalog/${encodeURIComponent(cityId)}${forceRefresh ? `?v=${Date.now()}` : ''}`,
+    { cache: forceRefresh ? 'no-store' : 'default' }
+  );
   if (!res.ok) {
     // Fallback to stale IndexedDB cache if offline/poor 4G
     const stale = (await db.get(STORE_NAME, cityId)) as CachedRecord | undefined;

@@ -19,6 +19,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { deleteAdminData, listAdminData, updateAdminData } from '@/lib/api/admin-client';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { normalizeUserRoles, pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
 
 type UserRole = 'customer' | 'vendor' | 'runner' | 'admin';
@@ -624,36 +625,34 @@ export function UserManagementManager({ onDataChanged }: Props) {
                         </div>
                       )}
 
-                      {isDeleting && (
-                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
-                          <p className="text-xs font-medium text-slate-700">
-                            Delete this user profile? Past orders remain preserved for audit.
-                          </p>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setDeletingUserId(null)}
-                              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => confirmDeleteUser(u)}
-                              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
-                            >
-                              {isBusy ? 'Deleting...' : 'Confirm Delete'}
-                            </button>
-                          </div>
-                        </div>
-                      )}
                     </div>
                   )}
                 </div>
               );
             })}
           </div>
+
+          <ConfirmModal
+            open={Boolean(deletingUserId)}
+            onClose={() => setDeletingUserId(null)}
+            onConfirm={() => {
+              const target = users.find((x) => x.id === deletingUserId);
+              if (target) return confirmDeleteUser(target);
+            }}
+            busy={Boolean(deletingUserId && busyUserId === deletingUserId)}
+            severity="irreversible"
+            requireTwoStep
+            requiredTypedText="DELETE"
+            title={`Delete user account "${
+              users.find((x) => x.id === deletingUserId)?.name ||
+              users.find((x) => x.id === deletingUserId)?.email ||
+              deletingUserId ||
+              ''
+            }"?`}
+            entityName={users.find((x) => x.id === deletingUserId)?.email}
+            description="Removing this user revokes active sessions permanently. Past orders and audit logs remain preserved."
+            confirmLabel="Delete User Account"
+          />
 
           {/* Numbered Pagination Footer */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs">

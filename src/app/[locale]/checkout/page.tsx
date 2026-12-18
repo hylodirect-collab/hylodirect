@@ -25,6 +25,8 @@ import { FulfillmentMode } from '@/types/order';
 import type { SavedAddress } from '@/types/customer';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import {
   StickyBar,
   StickyBottomBar,
@@ -49,8 +51,14 @@ export default function CheckoutPage() {
 
   const [cart, setCart] = useState<LocalCartState | null>(null);
   const [store, setStore] = useState<StoreProfile | null>(null);
-  const [systemDeliveryFee, setSystemDeliveryFee] = useState(25);
-  const [autoCancelMinutes, setAutoCancelMinutes] = useState(25);
+  const { config: publicConfig, ready: configReady, getCityRule, refreshConfig } = usePublicConfig();
+  const activeCityId = store?.cityId || cart?.cityId || 'shiggaon';
+  const liveCityRule = getCityRule(activeCityId);
+  const systemDeliveryFee = liveCityRule.systemDeliveryFee;
+  const autoCancelMinutes = liveCityRule.autoCancelMinutes;
+  const platformFeeInr = Math.max(0, Number(publicConfig.platformFeeInr ?? 0));
+  const [configSyncNotice, setConfigSyncNotice] = useState<string | null>(null);
+  const prevFeeSnapshotRef = useRef<string | null>(null);
 
   const [mode, setMode] = useState<FulfillmentMode>('SELF_PICKUP');
   const [phone, setPhone] = useState('');
@@ -147,15 +155,6 @@ export default function CheckoutPage() {
           setStore(sData);
           setPincode((prev) => prev || sData.pincodes?.[0] || '581205');
           setMode(sData.hasOwnDelivery ? 'STORE_DELIVERY' : 'SELF_PICKUP');
-
-          const citySnap = await getDoc(doc(clientDb, 'cities', sData.cityId || 'shiggaon'));
-          if (citySnap.exists()) {
-            const cData = citySnap.data();
-            setSystemDeliveryFee(Number(cData.systemDeliveryFee ?? 25));
-            setAutoCancelMinutes(
-              Math.min(30, Math.max(20, Number(cData.autoCancelMinutes ?? 25)))
-            );
-          }
         }
       } catch {
         // ignore parse error
@@ -165,6 +164,21 @@ export default function CheckoutPage() {
     };
     loadCartAndStore();
   }, [authReady, user?.uid]);
+
+  useEffect(() => {
+    if (!configReady || checkoutLoading) return;
+    const key = `${systemDeliveryFee}|${autoCancelMinutes}|${platformFeeInr}`;
+    if (prevFeeSnapshotRef.current !== null && prevFeeSnapshotRef.current !== key) {
+      queueMicrotask(() => {
+        setConfigSyncNotice(
+          isKn
+            ? `ಡೆಲಿವರಿ ಶುಲ್ಕ / ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ನಿಯಮಗಳು ನವೀಕರಿಸಲಾಗಿದೆ (ಡೆಲಿವರಿ INR ${systemDeliveryFee}, ರದ್ದು ಅವಧಿ ${autoCancelMinutes} ನಿಮಿಷ). ಒಟ್ಟು ಮೊತ್ತ ತಕ್ಷಣ ನವೀಕರಿಸಲಾಗಿದೆ.`
+            : `Updated rates applied live (Runner Delivery: INR ${systemDeliveryFee}, Auto-cancel: ${autoCancelMinutes}m). Your summary has been refreshed.`
+        );
+      });
+    }
+    prevFeeSnapshotRef.current = key;
+  }, [configReady, checkoutLoading, systemDeliveryFee, autoCancelMinutes, platformFeeInr, isKn]);
 
   const activeCouponCode = appliedCoupon?.valid ? appliedCoupon.code : undefined;
   const cartSubtotalForCoupon = cart
@@ -317,7 +331,7 @@ export default function CheckoutPage() {
   const effectiveDeliveryFee =
     appliedCoupon?.valid && appliedCoupon.waivesDelivery ? 0 : computedDeliveryFee;
   const discountAmount = appliedCoupon?.valid ? Number(appliedCoupon.discountAmount || 0) : 0;
-  const grandTotal = Math.max(0, subtotal + effectiveDeliveryFee - discountAmount);
+  const grandTotal = Math.max(0, subtotal + effectiveDeliveryFee + platformFeeInr - discountAmount);
 
   const freeDeliveryGap =
     store && store.hasOwnDelivery && store.freeDeliveryMinCart > subtotal
@@ -338,6 +352,7 @@ export default function CheckoutPage() {
     submittingRef.current = true;
     setSubmitting(true);
     try {
+      await refreshConfig();
       const fingerprint = JSON.stringify({
         storeId: cart.storeId,
         items: cart.items.map((item) => [item.storeItemId, item.qty]),
@@ -563,36 +578,13 @@ export default function CheckoutPage() {
             <h2 className="text-sm font-bold text-slate-900">
               {isKn ? `ಆಯ್ಕೆ ಮಾಡಿದ ಸಾಮಾನುಗಳು (${activeStoreName})` : `Items from ${activeStoreName}`}
             </h2>
-            {!confirmClearCart ? (
-              <button
-                type="button"
-                onClick={() => setConfirmClearCart(true)}
-                className="text-[11px] font-bold text-rose-600 hover:underline"
-              >
-                {isKn ? 'ಬುಟ್ಟಿ ಖಾಲಿ ಮಾಡಿ' : 'Clear cart'}
-              </button>
-            ) : (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    writeCart(user?.uid, null);
-                    setCart(null);
-                    setConfirmClearCart(false);
-                  }}
-                  className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white"
-                >
-                  {isKn ? 'ಖಚಿತಪಡಿಸಿ' : 'Confirm clear'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmClearCart(false)}
-                  className="text-[11px] font-semibold text-slate-500"
-                >
-                  {isKn ? 'ರದ್ದು' : 'Cancel'}
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => setConfirmClearCart(true)}
+              className="text-[11px] font-bold text-rose-600 hover:underline"
+            >
+              {isKn ? 'ಬುಟ್ಟಿ ಖಾಲಿ ಮಾಡಿ' : 'Clear cart'}
+            </button>
           </div>
           {removedNotice && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
@@ -930,6 +922,12 @@ export default function CheckoutPage() {
             </div>
           </div>
 
+          {configSyncNotice && (
+            <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-950">
+              {configSyncNotice}
+            </div>
+          )}
+
           {/* Step 3: Pay-After-Accept & Auto-Cancel Protection Notice */}
           <div className="space-y-2 rounded-2xl border border-[#1E3A8A]/15 bg-[#1E3A8A]/5 p-4 text-xs text-[#1E3A8A]">
             <div className="flex items-center gap-2 font-bold">
@@ -966,6 +964,12 @@ export default function CheckoutPage() {
                   : `INR ${effectiveDeliveryFee}`}
               </span>
             </div>
+            {platformFeeInr > 0 && (
+              <div className="flex justify-between text-xs text-slate-600">
+                <span>{isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಶುಲ್ಕ' : 'Platform Fee'}</span>
+                <span className="font-bold text-slate-900">INR {platformFeeInr}</span>
+              </div>
+            )}
             {discountAmount > 0 && (
               <div className="flex justify-between text-xs text-[#10B981]">
                 <span>
@@ -1006,6 +1010,12 @@ export default function CheckoutPage() {
                     {effectiveDeliveryFee === 0 ? (isKn ? 'ಉಚಿತ' : 'FREE') : `INR ${effectiveDeliveryFee}`}
                   </span>
                 </div>
+                {platformFeeInr > 0 && (
+                  <div className="flex justify-between text-slate-600">
+                    <span>{isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಶುಲ್ಕ' : 'Platform Fee'}</span>
+                    <span className="font-bold text-slate-900">INR {platformFeeInr}</span>
+                  </div>
+                )}
                 {discountAmount > 0 && (
                   <div className="flex justify-between text-[#10B981]">
                     <span>{appliedCoupon?.code || 'Discount'}</span>
@@ -1082,6 +1092,26 @@ export default function CheckoutPage() {
           </StickyButton>
         </div>
       </StickyBottomBar>
+
+      <ConfirmModal
+        open={confirmClearCart}
+        onClose={() => setConfirmClearCart(false)}
+        severity="danger"
+        title={isKn ? 'ಸಂಪೂರ್ಣ ಬುಟ್ಟಿ ಖಾಲಿ ಮಾಡುವಿರಾ?' : `Clear cart from ${activeStoreName}?`}
+        entityName={`${totalCount} ${totalCount === 1 ? 'item' : 'items'} • INR ${subtotal}`}
+        description={
+          isKn
+            ? 'ಬುಟ್ಟಿಯಲ್ಲಿರುವ ಎಲ್ಲಾ ಸಾಮಾನುಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ.'
+            : 'All items currently selected from this store will be removed from your cart.'
+        }
+        confirmLabel={isKn ? 'ಬುಟ್ಟಿ ಖಾಲಿ ಮಾಡಿ' : 'Clear Cart'}
+        cancelLabel={isKn ? 'ರದ್ದುಮಾಡಿ' : 'Keep Items'}
+        onConfirm={() => {
+          writeCart(user?.uid, null);
+          setCart(null);
+          setConfirmClearCart(false);
+        }}
+      />
     </StickyContainer>
   );
 }

@@ -16,6 +16,7 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { OrderRecord } from '@/types/order';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
@@ -72,6 +73,35 @@ export default function CustomerOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copiedRef, setCopiedRef] = useState(false);
+  const [cancelOrderTarget, setCancelOrderTarget] = useState<OrderRecord | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+
+  const handleConfirmCancelOrder = async () => {
+    if (!cancelOrderTarget) return;
+    setCancelling(true);
+    setError(null);
+    try {
+      const res = await apiFetch('/api/v1/orders/transition', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: cancelOrderTarget.id, action: 'CANCEL' }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error || 'Could not cancel order.');
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === cancelOrderTarget.id
+            ? { ...o, status: 'CANCELLED', paymentStatus: 'AUTO_CANCELLED', isLockedForCancel: true, isLockedForEdit: true }
+            : o
+        )
+      );
+      setCancelOrderTarget(null);
+    } catch (cancelErr) {
+      setError(cancelErr instanceof Error ? cancelErr.message : 'Could not cancel order.');
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   const pendingPayOrder = orders.find((o) => o.status === 'ACCEPTED' && Boolean(o.storeUpiId));
 
@@ -247,34 +277,45 @@ export default function CustomerOrdersPage() {
                 </div>
 
                 {ord.status === 'PENDING_ACCEPTANCE' && (
-                  <p className="flex items-center gap-1.5 rounded-xl bg-[#F59E0B]/15 px-3 py-2 text-xs text-[#1E3A8A]">
-                    <Clock className="h-3.5 w-3.5 shrink-0" />
-                    <span>
-                      {isKn ? (
-                        <>
-                          {'\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF\u0CB5\u0CB0\u0CC1 \u0CAA\u0CB0\u0CBF\u0CB6\u0CC0\u0CB2\u0CBF\u0CB8\u0CC1\u0CA4\u0CCD\u0CA4\u0CBF\u0CA6\u0CCD\u0CA6\u0CBE\u0CB0\u0CC6 ('}
-                          <strong>
-                            {new Date(ord.acceptDeadlineAt).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </strong>
-                          {' \u0C92\u0CB3\u0C97\u0CC6 \u0C92\u0CAA\u0CCD\u0CAA\u0CA6\u0CBF\u0CA6\u0CCD\u0CA6\u0CB0\u0CC6 \u0CA4\u0CBE\u0CA8\u0CBE\u0C97\u0CBF\u0CAF\u0CC7 \u0CB0\u0CA6\u0CCD\u0CA6\u0CBE\u0C97\u0CC1\u0CA4\u0CCD\u0CA4\u0CA6\u0CC6).'}
-                        </>
-                      ) : (
-                        <>
-                          Waiting for store acceptance (auto-cancels if unaccepted by{' '}
-                          <strong>
-                            {new Date(ord.acceptDeadlineAt).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </strong>
-                          ).
-                        </>
-                      )}
-                    </span>
-                  </p>
+                  <div className="space-y-2">
+                    <p className="flex items-center gap-1.5 rounded-xl bg-[#F59E0B]/15 px-3 py-2 text-xs text-[#1E3A8A]">
+                      <Clock className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {isKn ? (
+                          <>
+                            {'\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF\u0CB5\u0CB0\u0CC1 \u0CAA\u0CB0\u0CBF\u0CB6\u0CC0\u0CB2\u0CBF\u0CB8\u0CC1\u0CA4\u0CCD\u0CA4\u0CBF\u0CA6\u0CCD\u0CA6\u0CBE\u0CB0\u0CC6 ('}
+                            <strong>
+                              {new Date(ord.acceptDeadlineAt).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </strong>
+                            {' \u0C92\u0CB3\u0C97\u0CC6 \u0C92\u0CAA\u0CCD\u0CAA\u0CA6\u0CBF\u0CA6\u0CCD\u0CA6\u0CB0\u0CC6 \u0CA4\u0CBE\u0CA8\u0CBE\u0C97\u0CBF\u0CAF\u0CC7 \u0CB0\u0CA6\u0CCD\u0CA6\u0CBE\u0C97\u0CC1\u0CA4\u0CCD\u0CA4\u0CA6\u0CC6).'}
+                          </>
+                        ) : (
+                          <>
+                            Waiting for store acceptance (auto-cancels if unaccepted by{' '}
+                            <strong>
+                              {new Date(ord.acceptDeadlineAt).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </strong>
+                            ).
+                          </>
+                        )}
+                      </span>
+                    </p>
+                    {!ord.isLockedForCancel && (
+                      <button
+                        type="button"
+                        onClick={() => setCancelOrderTarget(ord)}
+                        className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                      >
+                        {isKn ? 'ಆರ್ಡರ್ ರದ್ದುಮಾಡಿ' : 'Cancel Order'}
+                      </button>
+                    )}
+                  </div>
                 )}
 
                 {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(
@@ -380,6 +421,22 @@ export default function CustomerOrdersPage() {
           </div>
         </StickyBottomBar>
       )}
+      <ConfirmModal
+        open={Boolean(cancelOrderTarget)}
+        onClose={() => setCancelOrderTarget(null)}
+        onConfirm={handleConfirmCancelOrder}
+        busy={cancelling}
+        severity="danger"
+        title={isKn ? 'ಆರ್ಡರ್ ರದ್ದುಮಾಡುವಿರಾ?' : `Cancel order from "${cancelOrderTarget?.storeName?.en || ''}"?`}
+        entityName={cancelOrderTarget ? `#${cancelOrderTarget.id.slice(0, 8)} • INR ${cancelOrderTarget.grandTotal}` : undefined}
+        description={
+          isKn
+            ? 'ಒಮ್ಮೆ ರದ್ದುಗೊಳಿಸಿದರೆ ಈ ಆರ್ಡರ್ ಅನ್ನು ಪುನಃ ಸಕ್ರಿಯಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'
+            : 'Once cancelled, the store will not accept or pack this order.'
+        }
+        confirmLabel={isKn ? 'ಆರ್ಡರ್ ರದ್ದುಮಾಡಿ' : 'Yes, Cancel Order'}
+        cancelLabel={isKn ? 'ಬೇಡ, ಮುಂದುವರಿಸಿ' : 'Keep Order'}
+      />
     </StickyContainer>
   );
 }

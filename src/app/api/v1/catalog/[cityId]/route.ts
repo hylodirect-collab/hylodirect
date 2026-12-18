@@ -33,6 +33,7 @@ const getCachedCityCatalog = unstable_cache(
       reviewsSnap,
       metricsSnap,
       merchSnap,
+      configMetaSnap,
     ] = await Promise.all([
       adminDb.collection('cities').doc(cityId).get(),
       adminDb.collection('categories').where('isActive', '==', true).get(),
@@ -58,6 +59,7 @@ const getCachedCityCatalog = unstable_cache(
         .get(),
       adminDb.collection('product_metrics').limit(1000).get(),
       adminDb.collection('platform_settings').doc('storefront_merchandising').get(),
+      adminDb.collection('platform_settings').doc('public_config_meta').get(),
     ]);
 
     const nowMs = Date.now();
@@ -71,6 +73,7 @@ const getCachedCityCatalog = unstable_cache(
       : 25;
 
     const categories: CategoryConfig[] = categoriesSnap.docs
+      .filter((d) => d.get('isDeleted') !== true)
       .map((d) => {
         const raw = d.data() as Omit<CategoryConfig, 'id'>;
         return {
@@ -129,7 +132,7 @@ const getCachedCityCatalog = unstable_cache(
 
     for (const d of storesSnap.docs) {
       const data = d.data();
-      if (data.isPausedForDues || data.isActive === false) continue;
+      if (data.isDeleted === true || data.isPausedForDues || data.isActive === false) continue;
 
       const summary: PublicStoreSummary = {
         id: d.id,
@@ -169,12 +172,15 @@ const getCachedCityCatalog = unstable_cache(
 
     for (const d of itemsSnap.docs) {
       const data = d.data();
+      if (data.isDeleted === true) continue;
       const itemStatus = typeof data.status === 'string' ? data.status : '';
       if (itemStatus && itemStatus !== 'APPROVED') continue;
       const parentStore = storeMap.get(data.storeId);
       if (!parentStore) continue;
 
       const cat = categoryMap.get(data.categoryId);
+      // Hide products whose assigned category has been deleted/disabled so Trash & Restore cleanly controls visibility
+      if (data.categoryId && !cat && categories.length > 0) continue;
       const tokens = Array.isArray(data.searchTokens) ? data.searchTokens.join(' ') : '';
       const mrp = Number(data.mrp ?? data.sellingPrice ?? 0);
       const sellingPrice = Number(data.sellingPrice ?? 0);
@@ -274,6 +280,7 @@ const getCachedCityCatalog = unstable_cache(
     return {
       cityId,
       systemDeliveryFee,
+      configVersion: configMetaSnap.exists ? String(configMetaSnap.data()?.version || '1') : '1',
       generatedAt: new Date().toISOString(),
       stores,
       categories,
@@ -282,7 +289,7 @@ const getCachedCityCatalog = unstable_cache(
     };
   },
   ['hylodirect-city-catalog'],
-  { revalidate: 180 }
+  { revalidate: 15 }
 );
 
 export async function GET(
@@ -296,7 +303,7 @@ export async function GET(
 
     return NextResponse.json(bundle, {
       headers: {
-        'Cache-Control': 'public, s-maxage=180, stale-while-revalidate=360',
+        'Cache-Control': 'public, max-age=5, s-maxage=15, must-revalidate',
       },
     });
   } catch (error) {

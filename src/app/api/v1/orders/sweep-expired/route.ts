@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
+import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,6 +21,8 @@ export async function POST(req: NextRequest) {
     let cancelledCount = 0;
 
     for (const docSnap of snap.docs) {
+      let didCancel = false;
+      const d = docSnap.data();
       await adminDb.runTransaction(async (tx) => {
         const fresh = await tx.get(docSnap.ref);
         if (!fresh.exists) return;
@@ -35,7 +38,20 @@ export async function POST(req: NextRequest) {
           updatedAt: nowIso,
         });
         cancelledCount++;
+        didCancel = true;
       });
+      if (didCancel && d.customerUid) {
+        await dispatchPersonalizedNotification({
+          uid: String(d.customerUid),
+          category: 'orders',
+          title: `Order Auto-Cancelled (#HD-${docSnap.id.slice(0, 8).toUpperCase()})`,
+          message: `Hi {{customerName}}, ${String(d.storeName?.en || 'the store')} did not respond in time so order #HD-${docSnap.id.slice(0, 8).toUpperCase()} was safely auto-cancelled.`,
+          referenceId: docSnap.id,
+          actionHref: '/en/orders',
+          critical: true,
+          dedupeKey: `autocancel_${docSnap.id}`,
+        }).catch(() => undefined);
+      }
     }
 
     return NextResponse.json({ swept: true, cancelledCount, at: nowIso });

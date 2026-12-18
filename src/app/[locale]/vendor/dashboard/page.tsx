@@ -29,7 +29,9 @@ import { VendorPlanAndReferralCard } from '@/components/vendor/VendorPlanAndRefe
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitcher';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDrawer';
+import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
 import { VendorOperationalOverview } from '@/components/vendor/VendorOperationalOverview';
 import { VendorStoreSettingsPanel } from '@/components/vendor/VendorStoreSettingsPanel';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
@@ -47,6 +49,8 @@ export default function VendorDashboardPage() {
   const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'inventory' | 'plan' | 'settings'>('overview');
   const [inventorySubTab, setInventorySubTab] = useState<'shelf' | 'master' | 'create_sku'>('shelf');
   const [refreshSignal, setRefreshSignal] = useState(0);
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [togglingOpen, setTogglingOpen] = useState(false);
@@ -316,18 +320,7 @@ export default function VendorDashboardPage() {
             <LanguageSwitcher />
             <button
               type="button"
-              onClick={async () => {
-                if (!window.confirm(isKn ? 'ಸೈನ್ ಔಟ್ ಮಾಡುವಿರಾ?' : 'Sign out?')) return;
-                try {
-                  await logout();
-                  window.sessionStorage.setItem('hylodirect_logout_notice', '1');
-                  router.replace(`/${locale}`);
-                } catch (logoutError) {
-                  setErrorMsg(
-                    logoutError instanceof Error ? logoutError.message : 'Could not end your session.'
-                  );
-                }
-              }}
+              onClick={() => setLogoutModalOpen(true)}
               className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -605,20 +598,54 @@ export default function VendorDashboardPage() {
         )}
 
         {(!store || activeTab === 'settings') && (
-          <VendorStoreSettingsPanel
-            key={store ? `${store.id}_${store.updatedAt || ''}` : 'new'}
-            store={store}
-            cities={cities}
-            onSaved={async () => {
-              setRefreshSignal((s) => s + 1);
-              await loadVendorData();
-              if (!store) setActiveTab('overview');
-            }}
-          />
+          <div className="space-y-5">
+            <VendorStoreSettingsPanel
+              key={store ? `${store.id}_${store.updatedAt || ''}` : 'new'}
+              store={store}
+              cities={cities}
+              onSaved={async () => {
+                setRefreshSignal((s) => s + 1);
+                await loadVendorData();
+                if (!store) setActiveTab('overview');
+              }}
+            />
+            <NotificationPreferencesPanel portal="store_owner" />
+          </div>
         )}
 
         <HyloTrustFooter locale={locale} variant="vendor" className="mt-8" />
       </main>
+
+      <ConfirmModal
+        open={logoutModalOpen}
+        onClose={() => setLogoutModalOpen(false)}
+        busy={signingOut}
+        severity="warning"
+        title={isKn ? 'ಅಂಗಡಿ ಮಾಲೀಕರ ಕನ್ಸೋಲ್‌ನಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡುವಿರಾ?' : 'Sign out of Store Owner Console?'}
+        entityName={store?.name?.en || user?.email || undefined}
+        description={
+          isKn
+            ? 'ಸೈನ್ ಔಟ್ ಮಾಡಿದರೆ ನೀವು ಮುಖಪುಟಕ್ಕೆ ಮರಳುತ್ತೀರಿ.'
+            : 'Signing out ends your Store Owner session on this browser.'
+        }
+        confirmLabel={isKn ? 'ಸೈನ್ ಔಟ್' : 'Sign Out'}
+        cancelLabel={isKn ? 'ರದ್ದುಮಾಡಿ' : 'Stay Signed In'}
+        onConfirm={async () => {
+          setSigningOut(true);
+          try {
+            await logout();
+            window.sessionStorage.setItem('hylodirect_logout_notice', '1');
+            setLogoutModalOpen(false);
+            router.replace(`/${locale}`);
+          } catch (logoutError) {
+            setErrorMsg(
+              logoutError instanceof Error ? logoutError.message : 'Could not end your session.'
+            );
+          } finally {
+            setSigningOut(false);
+          }
+        }}
+      />
     </div>
   );
 }

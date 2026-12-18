@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { History, RefreshCw, Save, ShieldCheck, Sliders } from 'lucide-react';
+import { History, Play, RefreshCw, Save, ShieldCheck, Sliders, Sparkles } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
 import type { PlatformSettings, PlatformSettingsAuditLog } from '@/types/platform';
 import { FormSkeleton } from '@/components/common/HyloSkeletons';
 import {
@@ -25,6 +27,7 @@ export function PlatformSettingsManager({
   const [savedSnapshot, setSavedSnapshot] = useState<string>('');
   const [auditLogs, setAuditLogs] = useState<PlatformSettingsAuditLog[]>([]);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
 
   const loadSettings = useCallback(async () => {
     setErrorMsg(null);
@@ -50,8 +53,7 @@ export function PlatformSettingsManager({
     return () => window.clearTimeout(id);
   }, [loadSettings]);
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSave = async () => {
     if (!settings) return;
     setSaving(true);
     setErrorMsg(null);
@@ -66,7 +68,9 @@ export function PlatformSettingsManager({
       if (!res.ok) throw new Error(data.error || 'Could not update platform settings.');
       setSettings(data.settings);
       setSavedSnapshot(JSON.stringify(data.settings));
-      setFeedback('Platform rules saved and applied immediately across Seller Onboarding & Admin portals.');
+      setConfirmSaveOpen(false);
+      setFeedback('Platform rules saved and synced across Customer, Seller & Admin portals.');
+      broadcastPublicConfigChange('platform_settings_updated');
       await loadSettings();
       onDataChanged?.();
     } catch (err) {
@@ -74,6 +78,12 @@ export function PlatformSettingsManager({
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!settings) return;
+    setConfirmSaveOpen(true);
   };
 
   const isDirty = Boolean(settings && savedSnapshot && JSON.stringify(settings) !== savedSnapshot);
@@ -123,45 +133,13 @@ export function PlatformSettingsManager({
             <a href="#rules-templates" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Templates</a>
             <a href="#rules-audit" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Audit Log</a>
           </div>
-          {!confirmReset ? (
-            <button
-              type="button"
-              onClick={() => setConfirmReset(true)}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-50"
-            >
-              Reset Defaults
-            </button>
-          ) : (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setSettings({
-                    ...settings,
-                    minProductsBeforeSubmission: 10,
-                    requireStoreLogoAndBanner: false,
-                    requireBankDetails: false,
-                    requireProductApproval: true,
-                    requireNewSkuReview: true,
-                    autoSyncMasterUpdatesToSeller: true,
-                    maxImageSizeMb: 5,
-                    maxImagesPerProduct: 5,
-                  });
-                  setConfirmReset(false);
-                }}
-                className="rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white"
-              >
-                Confirm Reset
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmReset(false)}
-                className="text-[11px] font-semibold text-slate-500"
-              >
-                Cancel
-              </button>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={() => setConfirmReset(true)}
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-50"
+          >
+            Reset Defaults
+          </button>
         </div>
       </StickyBar>
 
@@ -260,7 +238,91 @@ export function PlatformSettingsManager({
               />
             </div>
           </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:col-span-2">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-800">
+                Trash Retention Window (Days)
+              </label>
+              <input
+                type="number"
+                min={7}
+                max={365}
+                value={settings.trashRetentionDays ?? 30}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    trashRetentionDays: Math.max(7, Math.min(365, Number(e.target.value || 30))),
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-800">
+                Customer Platform Fee (INR)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={settings.platformFeeInr ?? 0}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    platformFeeInr: Math.max(0, Math.min(100, Number(e.target.value || 0))),
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
+              />
+            </div>
+          </div>
         </div>
+
+        <ConfirmModal
+          open={confirmReset}
+          onClose={() => setConfirmReset(false)}
+          onConfirm={() => {
+            setSettings({
+              ...settings,
+              minProductsBeforeSubmission: 10,
+              requireStoreLogoAndBanner: false,
+              requireBankDetails: false,
+              requireProductApproval: true,
+              requireNewSkuReview: true,
+              autoSyncMasterUpdatesToSeller: true,
+              maxImageSizeMb: 5,
+              maxImagesPerProduct: 5,
+              trashRetentionDays: 30,
+              platformFeeInr: 0,
+              launchAnimation: {
+                enabled: true,
+                mode: 'auto',
+                minDurationMs: 1200,
+                maxDurationMs: 3200,
+              },
+            });
+            setConfirmReset(false);
+          }}
+          severity="warning"
+          title="Reset platform settings to defaults?"
+          entityName="Global Platform Settings"
+          description="This resets onboarding rules, trash retention (30 days), and platform fees back to system defaults in the form."
+          recoveryHint="Changes are not persisted until you click Save Changes."
+          confirmLabel="Reset Form Values"
+        />
+
+        <ConfirmModal
+          open={confirmSaveOpen}
+          onClose={() => setConfirmSaveOpen(false)}
+          onConfirm={() => void executeSave()}
+          busy={saving}
+          severity="warning"
+          title="Apply updated platform settings?"
+          entityName={`Min Products: ${settings.minProductsBeforeSubmission} • Retention: ${settings.trashRetentionDays ?? 30}d • Fee: INR ${settings.platformFeeInr ?? 0}`}
+          description="These rules take effect immediately across Customer checkout, Store Owner onboarding, and Admin Trash without a deployment."
+          confirmLabel="Save & Sync Settings"
+        />
 
         {/* Approval & Sync Toggles */}
         <div id="rules-policies" className="scroll-mt-24 space-y-2.5">
@@ -349,6 +411,120 @@ export function PlatformSettingsManager({
               }
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
             />
+          </div>
+        </div>
+
+        {/* App Launch Animation Controls */}
+        <div id="rules-launch-animation" className="scroll-mt-24 space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+                <Sparkles className="h-4 w-4 text-[#F59E0B]" /> App Launch Animation (Runtime Feature Flag)
+              </h3>
+              <p className="mt-0.5 text-[11px] text-slate-600">
+                Toggle cold-start splash animation across all portals or tune min/max duration without redeployment.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('hylo:replay-launch'))}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E3A8A]/20 bg-white px-3 py-1.5 text-xs font-bold text-[#1E3A8A] shadow-2xs hover:bg-blue-50"
+            >
+              <Play className="h-3.5 w-3.5" />
+              Replay Launch Animation
+            </button>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800">
+              <input
+                type="checkbox"
+                checked={settings.launchAnimation?.enabled ?? true}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    launchAnimation: {
+                      enabled: e.target.checked,
+                      mode: settings.launchAnimation?.mode || 'auto',
+                      minDurationMs: settings.launchAnimation?.minDurationMs ?? 1200,
+                      maxDurationMs: settings.launchAnimation?.maxDurationMs ?? 3200,
+                    },
+                  })
+                }
+                className="h-4 w-4 rounded border-slate-300"
+              />
+              Enable Launch Animation
+            </label>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">Motion Mode</label>
+              <select
+                value={settings.launchAnimation?.mode || 'auto'}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    launchAnimation: {
+                      enabled: settings.launchAnimation?.enabled ?? true,
+                      mode: e.target.value as 'auto' | 'full' | 'reduced' | 'instant',
+                      minDurationMs: settings.launchAnimation?.minDurationMs ?? 1200,
+                      maxDurationMs: settings.launchAnimation?.maxDurationMs ?? 3200,
+                    },
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+              >
+                <option value="auto">Auto (Device + Motion Aware)</option>
+                <option value="full">Full Choreography</option>
+                <option value="reduced">Reduced Fade Fallback</option>
+                <option value="instant">Instant Handoff (Skip)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">Min Duration (ms)</label>
+              <input
+                type="number"
+                min={0}
+                max={2500}
+                step={100}
+                value={settings.launchAnimation?.minDurationMs ?? 1200}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    launchAnimation: {
+                      enabled: settings.launchAnimation?.enabled ?? true,
+                      mode: settings.launchAnimation?.mode || 'auto',
+                      minDurationMs: Math.min(2500, Math.max(0, Number(e.target.value || 0))),
+                      maxDurationMs: settings.launchAnimation?.maxDurationMs ?? 3200,
+                    },
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">Max Duration (ms)</label>
+              <input
+                type="number"
+                min={800}
+                max={6000}
+                step={100}
+                value={settings.launchAnimation?.maxDurationMs ?? 3200}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    launchAnimation: {
+                      enabled: settings.launchAnimation?.enabled ?? true,
+                      mode: settings.launchAnimation?.mode || 'auto',
+                      minDurationMs: settings.launchAnimation?.minDurationMs ?? 1200,
+                      maxDurationMs: Math.min(6000, Math.max(800, Number(e.target.value || 3200))),
+                    },
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold"
+              />
+            </div>
           </div>
         </div>
 

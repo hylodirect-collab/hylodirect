@@ -4,7 +4,8 @@ import { AdminOverviewPanel } from '@/components/admin/AdminOverviewPanel';
 import { ProductModerationAndSyncManager } from '@/components/admin/ProductModerationAndSyncManager';
 import { PlatformSettingsManager } from '@/components/admin/PlatformSettingsManager';
 import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDrawer';
-import { ClipboardCheck, LayoutDashboard, Sliders } from 'lucide-react';
+import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
+import { BellRing, ClipboardCheck, LayoutDashboard, Sliders, Trash2 } from 'lucide-react';
 
 import { useCallback, useEffect, useState } from 'react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
@@ -19,6 +20,8 @@ import { PromotionalOffersManager } from '@/components/admin/PromotionalOffersMa
 import { TestDataSeederBar } from '@/components/admin/TestDataSeederBar';
 import { ProductReviewsModeration } from '@/components/admin/ProductReviewsModeration';
 import { StorefrontMerchandisingManager } from '@/components/admin/StorefrontMerchandisingManager';
+import { TrashManager } from '@/components/admin/TrashManager';
+import { NotificationAnalyticsManager } from '@/components/admin/NotificationAnalyticsManager';
 import { HyloAdminSkeleton } from '@/components/common/HyloSkeletons';
 
 type AdminWorkspace =
@@ -33,7 +36,9 @@ type AdminWorkspace =
   | 'growth'
   | 'offers'
   | 'reviews'
-  | 'merch';
+  | 'merch'
+  | 'notifications'
+  | 'trash';
 
 interface AdminMetrics {
   totalCities: number;
@@ -400,6 +405,34 @@ export default function AdminDashboardPage() {
       badgeTone: 'emerald',
       renderIcon: (active) => <OffersDockIcon active={active} />,
     },
+    {
+      id: 'notifications',
+      label: 'Push',
+      title: 'Push Notifications & Analytics',
+      subtitle: 'Personalized delivery rates, opt-outs, broadcast campaigns & preferences',
+      pillText: 'FCM',
+      counterLabel: 'Delivery',
+      headerCounter: 'Live',
+      headerBadge: 'Preferences',
+      badgeTone: 'emerald',
+      renderIcon: (active) => (
+        <BellRing className={`h-5 w-5 ${active ? 'text-[#1E3A8A]' : 'text-slate-500'}`} />
+      ),
+    },
+    {
+      id: 'trash',
+      label: 'Trash',
+      title: 'Recycle Bin & Recovery',
+      subtitle: 'Restore soft-deleted categories, Master SKUs, stores & offers',
+      pillText: 'Safe',
+      counterLabel: 'Recovery',
+      headerCounter: '30d',
+      headerBadge: 'Soft Delete',
+      badgeTone: 'emerald',
+      renderIcon: (active) => (
+        <Trash2 className={`h-5 w-5 ${active ? 'text-[#1E3A8A]' : 'text-slate-500'}`} />
+      ),
+    },
   ];
 
   const activeTile = tiles.find((t) => t.id === selectedWorkspace) ?? tiles[0];
@@ -488,6 +521,20 @@ export default function AdminDashboardPage() {
           />
         )}
         {selectedWorkspace === 'merch' && <StorefrontMerchandisingManager onDataChanged={refreshMetrics} />}
+        {selectedWorkspace === 'notifications' && (
+          <div className="space-y-5">
+            <NotificationAnalyticsManager />
+            <NotificationPreferencesPanel portal="admin" />
+          </div>
+        )}
+        {selectedWorkspace === 'trash' && (
+          <TrashManager
+            onDataChanged={() => {
+              setRefreshSignal((s) => s + 1);
+              void refreshMetrics();
+            }}
+          />
+        )}
       </div>
 
       {/* Unified bottom navigation; mobile users can scroll through all workspaces. */}

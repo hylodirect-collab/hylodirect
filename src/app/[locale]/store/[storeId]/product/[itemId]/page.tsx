@@ -23,6 +23,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import { HyloProductDetailSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
@@ -98,6 +99,7 @@ export default function ProductPage() {
   const stickyState = useStickyBehavior({ triggerRef: heroActionRef, threshold: 260 });
   const [qtyToAdd, setQtyToAdd] = useState(1);
   const [mobileTrayOpen, setMobileTrayOpen] = useState(false);
+  const [switchCartPending, setSwitchCartPending] = useState<{ goToCheckout: boolean } | null>(null);
   const [sharedOk, setSharedOk] = useState(false);
   const [addedFeedback, setAddedFeedback] = useState(false);
   const [relatedItems, setRelatedItems] = useState<StoreItem[]>([]);
@@ -262,8 +264,13 @@ export default function ProductPage() {
     [reviews]
   );
 
-  const updateCart = (goToCheckout: boolean) => {
+  const applyCartUpdate = (goToCheckout: boolean, allowReplace = false) => {
     if (!item || !store || !item.isAvailable || !store.isOpen || !store.isApproved) return;
+
+    if (!allowReplace && cart && cart.storeId !== store.id && cart.items.length > 0) {
+      setSwitchCartPending({ goToCheckout });
+      return;
+    }
 
     const nextCart: LocalCartState =
       cart && cart.storeId === store.id
@@ -275,15 +282,6 @@ export default function ProductPage() {
             items: [],
             updatedAt: new Date().toISOString(),
           };
-
-    if (cart && cart.storeId !== store.id && cart.items.length > 0) {
-      const accepted = window.confirm(
-        isKn
-          ? 'ನಿಮ್ಮ ಬುಟ್ಟಿಯಲ್ಲಿರುವ ಬೇರೆ ಅಂಗಡಿಯ ಸಾಮಾನುಗಳನ್ನು ತೆಗೆದುಹಾಕಿ ಈ ಅಂಗಡಿಯಿಂದ ಆರಂಭಿಸಬೇಕೇ?'
-          : `Your cart has items from ${cart.storeName.en}. Clear it and start a new cart here?`
-      );
-      if (!accepted) return;
-    }
 
     const existingIndex = nextCart.items.findIndex((entry) => entry.storeItemId === item.id);
     if (existingIndex >= 0) {
@@ -313,6 +311,8 @@ export default function ProductPage() {
     }
     if (goToCheckout) router.push(`/${locale}/checkout`);
   };
+
+  const updateCart = (goToCheckout: boolean) => applyCartUpdate(goToCheckout, false);
 
   const submitReview = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -892,6 +892,31 @@ export default function ProductPage() {
           </div>
         </div>
       </StickyBottomBar>
+
+      <ConfirmModal
+        open={Boolean(switchCartPending)}
+        onClose={() => setSwitchCartPending(null)}
+        severity="warning"
+        title={isKn ? 'ಬೇರೆ ಅಂಗಡಿಯ ಬುಟ್ಟಿಯನ್ನು ಬದಲಾಯಿಸುವಿರಾ?' : 'Switch store in cart?'}
+        entityName={cart?.storeName.en}
+        description={
+          isKn
+            ? `ನಿಮ್ಮ ಬುಟ್ಟಿಯಲ್ಲಿ ಈಗಾಗಲೇ "${cart?.storeName.en}" ಅಂಗಡಿಯ ${cart?.items.length || 0} ಸಾಮಾನುಗಳಿವೆ.`
+            : `Your cart currently has ${cart?.items.length || 0} item(s) from ${cart?.storeName.en}.`
+        }
+        impactSummary={
+          isKn
+            ? `"${store?.name.en}" ಇಂದ ಸೇರಿಸಲು ಹಳೆಯ ಬುಟ್ಟಿಯನ್ನು ತೆರವುಗೊಳಿಸಲಾಗುತ್ತದೆ.`
+            : `Adding from ${store?.name.en} will clear those previous cart items.`
+        }
+        confirmLabel={isKn ? 'ಹಳೆಯ ಬುಟ್ಟಿ ತೆರವುಗೊಳಿಸಿ ಸೇರಿಸಿ' : 'Clear Previous & Add'}
+        cancelLabel={isKn ? 'ರದ್ದುಮಾಡಿ' : 'Keep Current Cart'}
+        onConfirm={() => {
+          const pending = switchCartPending;
+          setSwitchCartPending(null);
+          if (pending) applyCartUpdate(pending.goToCheckout, true);
+        }}
+      />
     </StickyContainer>
   );
 }

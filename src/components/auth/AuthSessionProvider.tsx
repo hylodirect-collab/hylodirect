@@ -21,6 +21,7 @@ import {
 import { useLocale } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
+import { useAppLaunch } from '@/components/common/AppLaunchOrchestrator';
 import { clientAuth } from '@/lib/firebase/client';
 import { clearAllCartStorage, clearGuestCartStorage, migrateGuestCartToUser } from '@/lib/cart/storage';
 import { getHyloMessage } from '@/lib/messages/catalog';
@@ -189,6 +190,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const locale = useLocale() as 'en' | 'kn';
   const pathname = usePathname();
   const router = useRouter();
+  const { launchActive, setAuthReady, markForceNextLaunch } = useAppLaunch();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -274,6 +276,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       clearAllCartStorage();
       clearGuestCartStorage();
       setCurrentUser(null);
+      markForceNextLaunch();
       if (typeof BroadcastChannel !== 'undefined') {
         const channel = new BroadcastChannel(AUTH_CHANNEL_NAME);
         channel.postMessage({ type: 'logout' });
@@ -283,7 +286,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       logoutInFlightRef.current = false;
       setLoggingOut(false);
     }
-  }, [locale, setCurrentUser]);
+  }, [locale, setCurrentUser, markForceNextLaunch]);
 
   useEffect(() => {
     let active = true;
@@ -378,6 +381,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       if (!userRef.current || redirectingRef.current) return;
       redirectingRef.current = true;
       setCurrentUser(null);
+      markForceNextLaunch();
       void signOut(clientAuth).catch((signOutError) => {
         console.error('[auth/session] Failed to clear client auth after expiry:', signOutError);
       });
@@ -407,9 +411,13 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
 
     window.addEventListener(SESSION_EVENT, handleExpiredSession);
     return () => window.removeEventListener(SESSION_EVENT, handleExpiredSession);
-  }, [locale, pathname, router, setCurrentUser]);
+  }, [locale, pathname, router, setCurrentUser, markForceNextLaunch]);
 
   const clearError = useCallback(() => setError(null), []);
+  useEffect(() => {
+    setAuthReady(ready);
+  }, [ready, setAuthReady]);
+
   const contextValue = useMemo(
     () => ({
       user,
@@ -424,7 +432,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     [user, ready, error, completeFirebaseSignIn, completeCustomTokenSignIn, refreshSession, logout, clearError]
   );
 
-  if (!ready) {
+  if (!ready && !launchActive) {
     return <HyloFullPageLoader locale={locale} operation="session" />;
   }
 

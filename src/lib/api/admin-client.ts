@@ -25,9 +25,13 @@ async function parseResponse<T>(response: Response): Promise<T> {
 }
 
 export async function listAdminData<T extends { id: string }>(
-  resource: AdminResource
+  resource: AdminResource,
+  opts?: { withCounts?: boolean; includeDeleted?: boolean }
 ): Promise<T[]> {
-  const response = await apiFetch(`/api/v1/admin/data?resource=${encodeURIComponent(resource)}`);
+  const qs = new URLSearchParams({ resource });
+  if (opts?.withCounts) qs.set('withCounts', '1');
+  if (opts?.includeDeleted) qs.set('includeDeleted', '1');
+  const response = await apiFetch(`/api/v1/admin/data?${qs.toString()}`);
   const result = await parseResponse<{ items: T[] }>(response);
   return result.items;
 }
@@ -71,10 +75,15 @@ export async function updateAdminData(
   await parseResponse<{ ok: boolean }>(response);
 }
 
-export async function deleteAdminData(resource: AdminResource, id: string): Promise<void> {
-  const response = await apiFetch(
-    `/api/v1/admin/data?resource=${encodeURIComponent(resource)}&id=${encodeURIComponent(id)}`,
-    { method: 'DELETE' }
-  );
-  await parseResponse<{ ok: boolean }>(response);
+export async function deleteAdminData(
+  resource: AdminResource,
+  id: string,
+  reason?: string
+): Promise<{ softDeleted?: boolean; trashId?: string; linkedCount?: number; purgeAt?: string }> {
+  const qs = new URLSearchParams({ resource, id });
+  if (reason) qs.set('reason', reason);
+  const response = await apiFetch(`/api/v1/admin/data?${qs.toString()}`, {
+    method: 'DELETE',
+  });
+  return parseResponse<{ ok: boolean; softDeleted?: boolean; trashId?: string; linkedCount?: number; purgeAt?: string }>(response);
 }
