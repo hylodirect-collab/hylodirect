@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { unstable_cache } from 'next/cache';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
+import {
+  CACHE_TAGS,
+  collectCursorBatches,
+  getCachedAdminStoresSummary,
+  getCachedCategories,
+  getCachedCities,
+  getCachedMasterItemCount,
+} from '@/lib/cache/firestore-cache.server';
 import { getPromoPermissions, resolveAdminSubRole } from '@/lib/auth/promo-rbac';
 import { deriveStoreApprovalStatus, getPlatformSettings } from '@/lib/platform/settings.server';
 
@@ -13,13 +22,8 @@ const SALES_STATUSES = new Set([
   'DELIVERED',
 ]);
 
-export async function GET(req: NextRequest) {
-  try {
-    const identity = await requireApiIdentity(req);
-    requireAdminRole(identity);
-
-    const range = req.nextUrl.searchParams.get('range') || '30d';
-    const cityFilter = req.nextUrl.searchParams.get('cityId') || 'all';
+const getCachedOverviewBase = unstable_cache(
+  async (range: string, cityFilter: string, includeOffers: boolean) => {
     const nowMs = Date.now();
     const cutoffMs =
       range === '7d'
@@ -32,41 +36,61 @@ export async function GET(req: NextRequest) {
 
     const [
       cities,
-      stores,
-      users,
-      masterItems,
+      storesSummary,
+      masterItemsCount,
       categories,
-      plans,
-      profile,
-      storeItemsSnap,
-      skuSubmissionsSnap,
-      ordersSnap,
-      reviewsSnap,
+      plansAgg,
+      usersCountAgg,
+      customersAgg,
+      vendorsAgg,
+      flaggedAgg,
+      activeStoreItemsAgg,
+      pendingStoreItemsAgg,
+      pendingSkuAgg,
+      recentSkuSnaps,
+      recentOrdersSnap,
+      reviewsCountAgg,
       settings,
+      offersSnap,
     ] = await Promise.all([
-      adminDb.collection('cities').get(),
-      adminDb.collection('stores').get(),
-      adminDb.collection('users').get(),
-      adminDb.collection('master_items').get(),
-      adminDb.collection('categories').get(),
-      adminDb.collection('subscription_plans').get(),
-      adminDb.collection('users').doc(identity.uid).get(),
-      adminDb.collection('store_items').get(),
-      adminDb.collection('seller_sku_submissions').get(),
-      adminDb.collection('orders').limit(500).get(),
-      adminDb.collection('product_reviews').where('status', '==', 'pending').get(),
+      getCachedCities(),
+      getCachedAdminStoresSummary(),
+      getCachedMasterItemCount(),
+      getCachedCategories(false),
+      adminDb.collection('subscription_plans').count().get(),
+      adminDb.collection('users').count().get(),
+      adminDb.collection('users').where('role', '==', 'customer').count().get(),
+      adminDb.collection('users').where('role', '==', 'vendor').count().get(),
+      adminDb.collection('users').where('isFlagged', '==', true).count().get(),
+      adminDb
+        .collection('store_items')
+        .where('isAvailable', '==', true)
+        .count()
+        .get(),
+      adminDb
+        .collection('store_items')
+        .where('status', '==', 'PENDING_APPROVAL')
+        .count()
+        .get(),
+      adminDb
+        .collection('seller_sku_submissions')
+        .where('status', '==', 'PENDING_REVIEW')
+        .count()
+        .get(),
+      adminDb.collection('seller_sku_submissions').limit(20).get(),
+      collectCursorBatches(
+        cityFilter !== 'all'
+          ? adminDb.collection('orders').where('cityId', '==', cityFilter)
+          : adminDb.collection('orders'),
+        { batchSize: 50, maxDocs: 150 }
+      ),
+      adminDb.collection('product_reviews').where('status', '==', 'pending').count().get(),
       getPlatformSettings(),
+      includeOffers ? adminDb.collection('promotional_offers').limit(50).get() : Promise.resolve(null),
     ]);
 
-    const subRole = resolveAdminSubRole(
-      'admin',
-      typeof profile.get('adminRole') === 'string' ? profile.get('adminRole') : null
-    );
-    const canViewOffers = getPromoPermissions(subRole).canViewOffers;
-    const offers = canViewOffers ? await adminDb.collection('promotional_offers').get() : null;
-
-    const filteredStores = stores.docs.filter(
-      (s) => cityFilter === 'all' || String(s.get('cityId') || '') === cityFilter
+    const filteredStores = storesSummary.stores.filter(
+      (s) => cityFilter === 'all' || String((s as { cityId?: unknown }).cityId || '') === cityFilter
     );
     let pendingStores = 0;
     let approvedStores = 0;
@@ -75,7 +99,8 @@ export async function GET(req: NextRequest) {
     const recentActivities: Array<{ id: string; kind: string; title: string; subtitle: string; at: string }> = [];
 
     for (const s of filteredStores) {
-      const st = deriveStoreApprovalStatus(s.data());
+      const rec = s as Record<string, unknown>;
+      const st = deriveStoreApprovalStatus(rec);
       if (st === 'SUBMITTED' || st === 'UNDER_REVIEW' || st === 'CHANGES_REQUESTED') pendingStores++;
       else if (st === 'APPROVED') approvedStores++;
       else if (st === 'REJECTED') rejectedStores++;
@@ -84,27 +109,13 @@ export async function GET(req: NextRequest) {
       recentActivities.push({
         id: `store_${s.id}`,
         kind: 'store',
-        title: `${String(s.get('name')?.en || s.id)} • ${st.replace(/_/g, ' ')}`,
-        subtitle: String(s.get('ownerEmail') || s.get('cityId') || ''),
-        at: String(s.get('updatedAt') || s.get('createdAt') || ''),
+        title: `${String((rec.name as { en?: string } | undefined)?.en || s.id)} • ${st.replace(/_/g, ' ')}`,
+        subtitle: String(rec.ownerEmail || rec.cityId || ''),
+        at: String(rec.updatedAt || rec.createdAt || ''),
       });
     }
 
-    const filteredStoreItems = storeItemsSnap.docs.filter(
-      (d) => cityFilter === 'all' || String(d.get('cityId') || '') === cityFilter
-    );
-    const activeStoreProducts = filteredStoreItems.filter(
-      (d) => d.get('isAvailable') !== false && (!d.get('status') || d.get('status') === 'APPROVED')
-    ).length;
-    const productsPendingApproval = filteredStoreItems.filter(
-      (d) => d.get('status') === 'PENDING_APPROVAL'
-    ).length;
-
-    const pendingSkuSync = skuSubmissionsSnap.docs.filter(
-      (d) => d.get('status') === 'PENDING_REVIEW'
-    ).length;
-
-    for (const sk of skuSubmissionsSnap.docs.slice(0, 10)) {
+    for (const sk of recentSkuSnaps.docs.slice(0, 10)) {
       recentActivities.push({
         id: `sku_${sk.id}`,
         kind: 'sku',
@@ -114,16 +125,14 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Real orders & GMV trend across requested date range
     let totalOrdersInRange = 0;
     let totalRevenueInr = 0;
     const dailyMap = new Map<string, { date: string; orders: number; revenue: number }>();
 
-    for (const orderDoc of ordersSnap.docs) {
-      if (cityFilter !== 'all' && String(orderDoc.get('cityId') || '') !== cityFilter) continue;
+    for (const orderDoc of recentOrdersSnap) {
       const createdAt = String(orderDoc.get('createdAt') || '');
       const ts = Date.parse(createdAt);
-      if (cutoffMs > 0 && (!Number.isNaN(ts) && ts < cutoffMs)) continue;
+      if (cutoffMs > 0 && !Number.isNaN(ts) && ts < cutoffMs) continue;
 
       totalOrdersInRange++;
       const status = String(orderDoc.get('status') || '');
@@ -143,26 +152,20 @@ export async function GET(req: NextRequest) {
       .sort((a, b) => a.date.localeCompare(b.date))
       .slice(-14);
 
-    const hasMaster = !masterItems.empty;
-    const totalCustomers = users.docs.filter((user) => {
-      const roles = user.get('roles');
-      return Array.isArray(roles) ? roles.includes('customer') : (user.get('role') || 'customer') === 'customer';
-    }).length;
-    const liveVendors = users.docs.filter((user) => {
-      const roles = user.get('roles');
-      return Array.isArray(roles) ? roles.includes('vendor') : user.get('role') === 'vendor';
-    }).length;
-    const totalOffers = offers?.size ?? 0;
-    const liveOffers = offers
-      ? offers.docs.filter((offer) => offer.get('status') === 'live').length
+    const hasMaster = masterItemsCount > 0;
+    const totalCustomers = Number(customersAgg.data().count || 0) || Number(usersCountAgg.data().count || 0);
+    const liveVendors = Number(vendorsAgg.data().count || 0);
+    const totalOffers = offersSnap?.size ?? 0;
+    const liveOffers = offersSnap
+      ? offersSnap.docs.filter((offer) => offer.get('status') === 'live').length
       : 0;
 
-    return NextResponse.json({
+    return {
       metrics: {
-        totalCities: cities.size,
-        activeCities: cities.docs.filter((city) => Boolean(city.get('isActive'))).length,
-        seededCities: cities.docs.filter(
-          (city) => Boolean(city.get('isSeeded')) || (city.id === 'shiggaon' && hasMaster)
+        totalCities: cities.length,
+        activeCities: cities.filter((city) => Boolean(city.isActive)).length,
+        seededCities: cities.filter(
+          (city) => Boolean(city.isSeeded) || (city.id === 'shiggaon' && hasMaster)
         ).length,
         totalStores: filteredStores.length,
         pendingStores,
@@ -171,14 +174,14 @@ export async function GET(req: NextRequest) {
         suspendedStores,
         totalCustomers,
         totalSOs: Math.max(liveVendors, filteredStores.length),
-        flaggedUsers: users.docs.filter((user) => Boolean(user.get('isFlagged'))).length,
-        masterItemsCount: masterItems.size,
-        activeStoreProducts,
-        productsPendingApproval,
-        pendingSkuSync,
-        pendingReviewsCount: reviewsSnap.size,
-        categoriesCount: categories.size,
-        plansCount: plans.size,
+        flaggedUsers: Number(flaggedAgg.data().count || 0),
+        masterItemsCount,
+        activeStoreProducts: Number(activeStoreItemsAgg.data().count || 0),
+        productsPendingApproval: Number(pendingStoreItemsAgg.data().count || 0),
+        pendingSkuSync: Number(pendingSkuAgg.data().count || 0),
+        pendingReviewsCount: Number(reviewsCountAgg.data().count || 0),
+        categoriesCount: categories.length,
+        plansCount: Number(plansAgg.data().count || 0),
         totalOffers,
         liveOffers,
         totalOrdersInRange,
@@ -189,7 +192,37 @@ export async function GET(req: NextRequest) {
       recentActivities: recentActivities
         .sort((a, b) => b.at.localeCompare(a.at))
         .slice(0, 12),
-    });
+    };
+  },
+  ['hylo-cached-admin-overview-v1'],
+  {
+    tags: [
+      CACHE_TAGS.ADMIN_OVERVIEW,
+      CACHE_TAGS.STORES,
+      CACHE_TAGS.CATEGORIES,
+      CACHE_TAGS.MASTER_ITEMS,
+      CACHE_TAGS.STORE_ITEMS,
+    ],
+    revalidate: 120,
+  }
+);
+
+export async function GET(req: NextRequest) {
+  try {
+    const identity = await requireApiIdentity(req);
+    requireAdminRole(identity);
+
+    const range = req.nextUrl.searchParams.get('range') || '30d';
+    const cityFilter = req.nextUrl.searchParams.get('cityId') || 'all';
+    const profile = await adminDb.collection('users').doc(identity.uid).get();
+    const subRole = resolveAdminSubRole(
+      'admin',
+      typeof profile.get('adminRole') === 'string' ? profile.get('adminRole') : null
+    );
+    const canViewOffers = getPromoPermissions(subRole).canViewOffers;
+
+    const payload = await getCachedOverviewBase(range, cityFilter, canViewOffers);
+    return NextResponse.json(payload);
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
       return NextResponse.json(

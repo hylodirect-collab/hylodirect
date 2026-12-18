@@ -24,16 +24,49 @@ async function parseResponse<T>(response: Response): Promise<T> {
   return result;
 }
 
-export async function listAdminData<T extends { id: string }>(
+export interface AdminPageResult<T> {
+  items: T[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+export async function listAdminDataPage<T extends { id: string }>(
   resource: AdminResource,
-  opts?: { withCounts?: boolean; includeDeleted?: boolean }
-): Promise<T[]> {
+  opts?: {
+    withCounts?: boolean;
+    includeDeleted?: boolean;
+    cursor?: string | null;
+    limit?: number;
+    categoryId?: string;
+  }
+): Promise<AdminPageResult<T>> {
   const qs = new URLSearchParams({ resource });
   if (opts?.withCounts) qs.set('withCounts', '1');
   if (opts?.includeDeleted) qs.set('includeDeleted', '1');
+  if (opts?.cursor) qs.set('cursor', opts.cursor);
+  if (opts?.limit) qs.set('limit', String(opts.limit));
+  if (opts?.categoryId && opts.categoryId !== 'all') qs.set('categoryId', opts.categoryId);
   const response = await apiFetch(`/api/v1/admin/data?${qs.toString()}`);
-  const result = await parseResponse<{ items: T[] }>(response);
-  return result.items;
+  const result = await parseResponse<{ items: T[]; nextCursor?: string | null; hasMore?: boolean }>(response);
+  return {
+    items: result.items,
+    nextCursor: result.nextCursor ?? null,
+    hasMore: Boolean(result.hasMore),
+  };
+}
+
+export async function listAdminData<T extends { id: string }>(
+  resource: AdminResource,
+  opts?: { withCounts?: boolean; includeDeleted?: boolean; limit?: number }
+): Promise<T[]> {
+  const page = await listAdminDataPage<T>(resource, opts);
+  return page.items;
+}
+
+export async function countAdminData(resource: AdminResource): Promise<{ count: number; hasAny: boolean }> {
+  const qs = new URLSearchParams({ resource, countOnly: '1' });
+  const response = await apiFetch(`/api/v1/admin/data?${qs.toString()}`);
+  return parseResponse<{ count: number; hasAny: boolean }>(response);
 }
 
 export async function createAdminData(

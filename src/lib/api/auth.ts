@@ -12,7 +12,45 @@ export const SESSION_COOKIE_NAME = 'hylo_session';
 export const CSRF_COOKIE_NAME = 'hylo_csrf';
 export const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 export const SESSION_ABSOLUTE_TIMEOUT_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_TOUCH_INTERVAL_MS = 5 * 60 * 1000;
+const SESSION_CACHE_TTL_MS = 30 * 1000;
+const SESSION_CACHE_MAX_ENTRIES = 500;
 const SESSION_COLLECTION = 'auth_sessions';
+
+interface CachedSessionEntry {
+  uid: string;
+  createdAt: number;
+  lastActivityAt: number;
+  absoluteExpiresAt: number;
+  csrfHash: string;
+  cachedAt: number;
+}
+
+const g = globalThis as { __hyloSessionCache?: Map<string, CachedSessionEntry> };
+function getSessionCache(): Map<string, CachedSessionEntry> {
+  if (!g.__hyloSessionCache) {
+    g.__hyloSessionCache = new Map();
+  }
+  return g.__hyloSessionCache;
+}
+
+function setSessionCache(sessionHash: string, entry: CachedSessionEntry): void {
+  const cache = getSessionCache();
+  if (cache.size >= SESSION_CACHE_MAX_ENTRIES && !cache.has(sessionHash)) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey) cache.delete(oldestKey);
+  }
+  cache.set(sessionHash, entry);
+}
+
+export function evictUserSessionsFromCache(uid: string): void {
+  const cache = getSessionCache();
+  for (const [key, entry] of cache.entries()) {
+    if (entry.uid === uid) {
+      cache.delete(key);
+    }
+  }
+}
 
 export class ApiAuthenticationError extends Error {
   constructor(
@@ -88,25 +126,33 @@ export async function issueApiSession(
     expiresIn: SESSION_ABSOLUTE_TIMEOUT_MS,
   });
   const csrfToken = hashSessionValue(`${sessionCookie}:csrf`);
+  const sessionHash = hashSessionValue(sessionCookie);
+  const csrfHash = hashSessionValue(csrfToken);
   const now = Date.now();
-  const sessionRef = adminDb.collection(SESSION_COLLECTION).doc(hashSessionValue(sessionCookie));
+  const sessionRef = adminDb.collection(SESSION_COLLECTION).doc(sessionHash);
 
-  await adminDb.runTransaction(async (transaction) => {
-    const snapshot = await transaction.get(sessionRef);
-    if (snapshot.exists) {
-      if (snapshot.data()?.uid !== identity.uid) {
-        throw new ApiAuthenticationError('Session identity mismatch.', 401, 'SESSION_INVALID');
-      }
-      return;
+  const existing = await sessionRef.get();
+  if (existing.exists) {
+    if (existing.data()?.uid !== identity.uid) {
+      throw new ApiAuthenticationError('Session identity mismatch.', 401, 'SESSION_INVALID');
     }
-
-    transaction.create(sessionRef, {
+  } else {
+    await sessionRef.set({
       uid: identity.uid,
       createdAt: now,
       lastActivityAt: now,
       absoluteExpiresAt: now + SESSION_ABSOLUTE_TIMEOUT_MS,
-      csrfHash: hashSessionValue(csrfToken),
+      csrfHash,
     });
+  }
+
+  setSessionCache(sessionHash, {
+    uid: identity.uid,
+    createdAt: Number(existing.data()?.createdAt || now),
+    lastActivityAt: Number(existing.data()?.lastActivityAt || now),
+    absoluteExpiresAt: Number(existing.data()?.absoluteExpiresAt || now + SESSION_ABSOLUTE_TIMEOUT_MS),
+    csrfHash,
+    cachedAt: now,
   });
 
   return { sessionCookie, csrfToken };
@@ -114,10 +160,70 @@ export async function issueApiSession(
 
 export async function revokeApiSession(sessionCookie?: string): Promise<void> {
   if (!sessionCookie) return;
+  const sessionHash = hashSessionValue(sessionCookie);
+  getSessionCache().delete(sessionHash);
   await adminDb
     .collection(SESSION_COLLECTION)
-    .doc(hashSessionValue(sessionCookie))
-    .delete();
+    .doc(sessionHash)
+    .delete()
+    .catch(() => undefined);
+}
+
+async function resolveVerifiedSession(
+  sessionCookie: string,
+  uid: string,
+  csrfHashRequired?: string
+): Promise<boolean> {
+  const sessionHash = hashSessionValue(sessionCookie);
+  const now = Date.now();
+  const cache = getSessionCache();
+  let session = cache.get(sessionHash);
+
+  if (!session || now - session.cachedAt > SESSION_CACHE_TTL_MS) {
+    const sessionRef = adminDb.collection(SESSION_COLLECTION).doc(sessionHash);
+    const snapshot = await sessionRef.get();
+    if (!snapshot.exists) {
+      cache.delete(sessionHash);
+      return false;
+    }
+    const raw = snapshot.data()!;
+    session = {
+      uid: String(raw.uid || ''),
+      createdAt: Number(raw.createdAt || 0),
+      lastActivityAt: Number(raw.lastActivityAt || 0),
+      absoluteExpiresAt: Number(raw.absoluteExpiresAt || 0),
+      csrfHash: String(raw.csrfHash || ''),
+      cachedAt: now,
+    };
+    setSessionCache(sessionHash, session);
+  }
+
+  if (
+    session.uid !== uid ||
+    session.absoluteExpiresAt <= now ||
+    now - session.lastActivityAt > SESSION_IDLE_TIMEOUT_MS
+  ) {
+    cache.delete(sessionHash);
+    return false;
+  }
+
+  if (csrfHashRequired && session.csrfHash !== csrfHashRequired) {
+    return false;
+  }
+
+  // Throttle activity timestamp writes to at most once every 5 minutes instead of every request
+  if (now - session.lastActivityAt >= SESSION_TOUCH_INTERVAL_MS) {
+    session.lastActivityAt = now;
+    session.cachedAt = now;
+    setSessionCache(sessionHash, session);
+    void adminDb
+      .collection(SESSION_COLLECTION)
+      .doc(sessionHash)
+      .update({ lastActivityAt: now })
+      .catch(() => undefined);
+  }
+
+  return true;
 }
 
 export async function requireApiIdentity(req: NextRequest): Promise<DecodedIdToken> {
@@ -126,6 +232,9 @@ export async function requireApiIdentity(req: NextRequest): Promise<DecodedIdTok
     throw new ApiAuthenticationError('Unauthorized.', 401, 'SESSION_REQUIRED');
   }
 
+  const unsafeMethod = !['GET', 'HEAD', 'OPTIONS'].includes(req.method.toUpperCase());
+  if (unsafeMethod) requireDoubleSubmitCsrf(req);
+
   let identity: DecodedIdToken;
   try {
     identity = await adminAuth.verifySessionCookie(sessionCookie, true);
@@ -133,28 +242,12 @@ export async function requireApiIdentity(req: NextRequest): Promise<DecodedIdTok
     throw new ApiAuthenticationError('Your session has expired. Please sign in again.', 401, 'SESSION_INVALID');
   }
 
-  const sessionRef = adminDb.collection(SESSION_COLLECTION).doc(hashSessionValue(sessionCookie));
-  const now = Date.now();
   const csrfCookie = req.cookies.get(CSRF_COOKIE_NAME)?.value || '';
-  const unsafeMethod = !['GET', 'HEAD', 'OPTIONS'].includes(req.method.toUpperCase());
-  if (unsafeMethod) requireDoubleSubmitCsrf(req);
-
-  const sessionIsValid = await adminDb.runTransaction(async (transaction) => {
-    const snapshot = await transaction.get(sessionRef);
-    if (!snapshot.exists) return false;
-    const session = snapshot.data()!;
-    if (
-      session.uid !== identity.uid ||
-      session.absoluteExpiresAt <= now ||
-      now - session.lastActivityAt > SESSION_IDLE_TIMEOUT_MS ||
-      session.csrfHash !== hashSessionValue(csrfCookie)
-    ) {
-      return false;
-    }
-
-    transaction.update(sessionRef, { lastActivityAt: now });
-    return true;
-  });
+  const sessionIsValid = await resolveVerifiedSession(
+    sessionCookie,
+    identity.uid,
+    hashSessionValue(csrfCookie)
+  );
 
   if (!sessionIsValid) {
     throw new ApiAuthenticationError('Your session has expired. Please sign in again.', 401, 'SESSION_EXPIRED');
@@ -167,20 +260,9 @@ export async function getOptionalApiIdentity(req: NextRequest): Promise<DecodedI
   const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   if (!sessionCookie) return null;
   try {
-    const identity = await adminAuth.verifySessionCookie(sessionCookie, true);
-    const sessionRef = adminDb.collection(SESSION_COLLECTION).doc(hashSessionValue(sessionCookie));
-    const snapshot = await sessionRef.get();
-    if (!snapshot.exists) return null;
-    const session = snapshot.data()!;
-    const now = Date.now();
-    if (
-      session.uid !== identity.uid ||
-      session.absoluteExpiresAt <= now ||
-      now - session.lastActivityAt > SESSION_IDLE_TIMEOUT_MS
-    ) {
-      return null;
-    }
-    return identity;
+    const identity = await adminAuth.verifySessionCookie(sessionCookie, false);
+    const valid = await resolveVerifiedSession(sessionCookie, identity.uid);
+    return valid ? identity : null;
   } catch {
     return null;
   }

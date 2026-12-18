@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
 import { getCallerAdminPermissions, requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
+import { CACHE_TAGS, getCachedCategories, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 import {
   getLinkedRecordsInfo,
   permanentlyDeleteFromTrash,
@@ -18,10 +19,10 @@ export async function GET(req: NextRequest) {
 
     const statusParam = req.nextUrl.searchParams.get('status') || 'IN_TRASH';
     const typeParam = req.nextUrl.searchParams.get('entityType') || 'all';
-    const [{ permissions }, trashSnap, catsSnap] = await Promise.all([
+    const [{ permissions }, trashSnap, cachedCategories] = await Promise.all([
       getCallerAdminPermissions(identity),
-      adminDb.collection('admin_trash').get(),
-      adminDb.collection('categories').get(),
+      adminDb.collection('admin_trash').limit(100).get(),
+      getCachedCategories(false),
     ]);
 
     const items = trashSnap.docs
@@ -30,9 +31,10 @@ export async function GET(req: NextRequest) {
       .filter((item) => (typeParam === 'all' ? true : item.entityType === typeParam))
       .sort((a, b) => String(b.deletedAt || '').localeCompare(String(a.deletedAt || '')));
 
-    const activeCategories = catsSnap.docs
-      .filter((d) => d.get('isDeleted') !== true)
-      .map((d) => ({ id: d.id, name: d.get('name')?.en || d.id }));
+    const activeCategories = cachedCategories.map((c) => ({
+      id: c.id,
+      name: c.name?.en || c.id,
+    }));
 
     return NextResponse.json({
       items,
@@ -162,6 +164,14 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    revalidateCacheTags([
+      CACHE_TAGS.CATEGORIES,
+      CACHE_TAGS.MASTER_ITEMS,
+      CACHE_TAGS.STORES,
+      CACHE_TAGS.STORE_ITEMS,
+      CACHE_TAGS.CITY_CATALOG,
+      CACHE_TAGS.ADMIN_OVERVIEW,
+    ]);
     return NextResponse.json({ ok: true, restored, collisions });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
@@ -261,6 +271,14 @@ export async function DELETE(req: NextRequest) {
       }
     }
 
+    revalidateCacheTags([
+      CACHE_TAGS.CATEGORIES,
+      CACHE_TAGS.MASTER_ITEMS,
+      CACHE_TAGS.STORES,
+      CACHE_TAGS.STORE_ITEMS,
+      CACHE_TAGS.CITY_CATALOG,
+      CACHE_TAGS.ADMIN_OVERVIEW,
+    ]);
     return NextResponse.json({ ok: true, deletedCount, totalReassigned });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {

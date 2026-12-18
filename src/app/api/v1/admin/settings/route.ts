@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
 import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
+import { CACHE_TAGS, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 import {
   bumpPublicConfigVersion,
   DEFAULT_PLATFORM_SETTINGS,
@@ -213,6 +214,7 @@ export async function PUT(req: NextRequest) {
 
     await batch.commit();
     await bumpPublicConfigVersion('platform_settings_updated', identity.email || '');
+    revalidateCacheTags([CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.CITIES, CACHE_TAGS.ADMIN_OVERVIEW]);
 
     return NextResponse.json({ settings: nextSettings });
   } catch (error) {

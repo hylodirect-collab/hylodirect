@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
+import { CACHE_TAGS, collectCursorBatches, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 
 export async function GET(req: NextRequest) {
   try {
@@ -12,10 +13,13 @@ export async function GET(req: NextRequest) {
     }
 
     const nowIso = new Date().toISOString();
-    const storesSnap = await adminDb.collection('stores').get();
+    const boostedDocs = await collectCursorBatches(
+      adminDb.collection('stores').where('searchBoostWeight', '>', 1),
+      { batchSize: 50, maxDocs: 200 }
+    );
     let expiredCount = 0;
 
-    for (const docSnap of storesSnap.docs) {
+    for (const docSnap of boostedDocs) {
       const data = docSnap.data();
       const snap = data.snapshotLimits;
       if (!snap?.graceUntil) continue;
@@ -35,6 +39,10 @@ export async function GET(req: NextRequest) {
         );
         expiredCount++;
       }
+    }
+
+    if (expiredCount > 0) {
+      revalidateCacheTags([CACHE_TAGS.STORES, CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW]);
     }
 
     return NextResponse.json({ ok: true, expiredCount, checkedAt: nowIso });

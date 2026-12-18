@@ -1,5 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
+import { collectCursorBatches } from '@/lib/cache/firestore-cache.server';
 import {
   bumpPublicConfigVersion,
   getPlatformSettings,
@@ -63,19 +64,25 @@ export async function getLinkedRecordsInfo(
   sampleNames: string[];
 }> {
   if (entityType === 'category') {
-    const [mastersSnap, storeItemsSnap] = await Promise.all([
-      adminDb.collection('master_items').where('categoryId', '==', entityId).get(),
-      adminDb.collection('store_items').where('categoryId', '==', entityId).get(),
+    const [masterDocs, storeItemDocs] = await Promise.all([
+      collectCursorBatches(adminDb.collection('master_items').where('categoryId', '==', entityId), {
+        batchSize: 50,
+        maxDocs: 1500,
+      }),
+      collectCursorBatches(adminDb.collection('store_items').where('categoryId', '==', entityId), {
+        batchSize: 50,
+        maxDocs: 1500,
+      }),
     ]);
     const ownerSet = new Set<string>();
     const sampleNames: string[] = [];
-    for (const d of mastersSnap.docs) {
+    for (const d of masterDocs) {
       if (sampleNames.length < 5) {
         const n = String(d.get('name')?.en || d.get('nameEn') || d.id);
         sampleNames.push(n);
       }
     }
-    for (const d of storeItemsSnap.docs) {
+    for (const d of storeItemDocs) {
       const ownerUid = String(d.get('ownerUid') || d.get('storeId') || '');
       if (ownerUid) ownerSet.add(ownerUid);
       if (sampleNames.length < 8) {
@@ -84,47 +91,50 @@ export async function getLinkedRecordsInfo(
       }
     }
     return {
-      linkedCount: mastersSnap.size + storeItemsSnap.size,
-      linkedMasterCount: mastersSnap.size,
-      linkedStoreItemCount: storeItemsSnap.size,
+      linkedCount: masterDocs.length + storeItemDocs.length,
+      linkedMasterCount: masterDocs.length,
+      linkedStoreItemCount: storeItemDocs.length,
       affectedStoreOwnerUids: Array.from(ownerSet),
       sampleNames,
     };
   }
 
   if (entityType === 'master_item') {
-    const storeItemsSnap = await adminDb
-      .collection('store_items')
-      .where('masterItemId', '==', entityId)
-      .get();
+    const storeItemDocs = await collectCursorBatches(
+      adminDb.collection('store_items').where('masterItemId', '==', entityId),
+      { batchSize: 50, maxDocs: 1000 }
+    );
     const ownerSet = new Set<string>();
     const sampleNames: string[] = [];
-    for (const d of storeItemsSnap.docs) {
+    for (const d of storeItemDocs) {
       const ownerUid = String(d.get('ownerUid') || d.get('storeId') || '');
       if (ownerUid) ownerSet.add(ownerUid);
       if (sampleNames.length < 6) sampleNames.push(String(d.get('name')?.en || d.id));
     }
     return {
-      linkedCount: storeItemsSnap.size,
+      linkedCount: storeItemDocs.length,
       linkedMasterCount: 0,
-      linkedStoreItemCount: storeItemsSnap.size,
+      linkedStoreItemCount: storeItemDocs.length,
       affectedStoreOwnerUids: Array.from(ownerSet),
       sampleNames,
     };
   }
 
   if (entityType === 'store') {
-    const [storeItemsSnap, ordersSnap] = await Promise.all([
-      adminDb.collection('store_items').where('storeId', '==', entityId).get(),
-      adminDb.collection('orders').where('storeId', '==', entityId).limit(200).get(),
+    const [storeItemDocs, ordersSnap] = await Promise.all([
+      collectCursorBatches(adminDb.collection('store_items').where('storeId', '==', entityId), {
+        batchSize: 50,
+        maxDocs: 1000,
+      }),
+      adminDb.collection('orders').where('storeId', '==', entityId).limit(50).get(),
     ]);
     const ownerUid = String(snapshot?.ownerUid || entityId);
     return {
-      linkedCount: storeItemsSnap.size + ordersSnap.size,
+      linkedCount: storeItemDocs.length + ordersSnap.size,
       linkedMasterCount: 0,
-      linkedStoreItemCount: storeItemsSnap.size,
+      linkedStoreItemCount: storeItemDocs.length,
       affectedStoreOwnerUids: ownerUid ? [ownerUid] : [],
-      sampleNames: storeItemsSnap.docs.slice(0, 5).map((d) => String(d.get('name')?.en || d.id)),
+      sampleNames: storeItemDocs.slice(0, 5).map((d) => String(d.get('name')?.en || d.id)),
     };
   }
 
@@ -336,9 +346,12 @@ export async function restoreFromTrash(input: {
 
   let nameCollisionDoc: FirebaseFirestore.QueryDocumentSnapshot | null = null;
   if (!existingActiveSameId && collectionName === 'categories') {
-    const allCats = await adminDb.collection('categories').get();
+    const allCats = await collectCursorBatches(adminDb.collection('categories'), {
+      batchSize: 50,
+      maxDocs: 200,
+    });
     nameCollisionDoc =
-      allCats.docs.find(
+      allCats.find(
         (d) =>
           d.id !== targetId &&
           d.get('isDeleted') !== true &&

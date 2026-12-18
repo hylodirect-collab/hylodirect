@@ -2450,24 +2450,44 @@ export async function wipeComprehensiveTestData(options: WipeRunOptions = {}): P
   }
 
   for (const col of WIPE_COLLECTIONS) {
-    const snap = await db.collection(col).where('isTestData', '==', true).get();
-    deletedDocsByCollection[col] = snap.size;
-    totalDeletedDocs += snap.size;
-    await deleteRefs(snap.docs.map((d) => d.ref));
+    let colCount = 0;
+    let lastDoc: FirebaseFirestore.QueryDocumentSnapshot | null = null;
+    while (true) {
+      let q = db.collection(col).where('isTestData', '==', true).limit(50);
+      if (lastDoc) q = q.startAfter(lastDoc);
+      const snap = await q.get();
+      if (snap.empty) break;
+      colCount += snap.size;
+      totalDeletedDocs += snap.size;
+      lastDoc = snap.docs[snap.docs.length - 1];
+      await deleteRefs(snap.docs.map((d) => d.ref));
+      if (snap.size < 50) break;
+    }
+    deletedDocsByCollection[col] = colCount;
   }
 
-  // Delete synthetic user profiles + their addresses subcollections cleanly
-  const usersSnap = await db.collection('users').where('isTestData', '==', true).get();
+  // Delete synthetic user profiles + their addresses subcollections via cursor pages
   let addressDeletes = 0;
-  for (const uDoc of usersSnap.docs) {
-    const addrSnap = await uDoc.ref.collection('addresses').where('isTestData', '==', true).get();
-    addressDeletes += addrSnap.size;
-    await deleteRefs(addrSnap.docs.map((a) => a.ref));
+  let userDeletes = 0;
+  let lastUserDoc: FirebaseFirestore.QueryDocumentSnapshot | null = null;
+  while (true) {
+    let uQuery = db.collection('users').where('isTestData', '==', true).limit(50);
+    if (lastUserDoc) uQuery = uQuery.startAfter(lastUserDoc);
+    const usersSnap = await uQuery.get();
+    if (usersSnap.empty) break;
+    for (const uDoc of usersSnap.docs) {
+      const addrSnap = await uDoc.ref.collection('addresses').where('isTestData', '==', true).limit(50).get();
+      addressDeletes += addrSnap.size;
+      await deleteRefs(addrSnap.docs.map((a) => a.ref));
+    }
+    userDeletes += usersSnap.size;
+    lastUserDoc = usersSnap.docs[usersSnap.docs.length - 1];
+    await deleteRefs(usersSnap.docs.map((d) => d.ref));
+    if (usersSnap.size < 50) break;
   }
   deletedDocsByCollection['users_addresses'] = addressDeletes;
-  deletedDocsByCollection['users'] = usersSnap.size;
-  totalDeletedDocs += addressDeletes + usersSnap.size;
-  await deleteRefs(usersSnap.docs.map((d) => d.ref));
+  deletedDocsByCollection['users'] = userDeletes;
+  totalDeletedDocs += addressDeletes + userDeletes;
 
   let deletedAuthUsers = 0;
   if (options.includeAuthUsers) {

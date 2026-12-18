@@ -9,8 +9,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { collection, onSnapshot } from 'firebase/firestore';
-import { clientDb } from '@/lib/firebase/client';
 import type { LaunchAnimationConfig } from '@/types/platform';
 
 export interface PublicCityRule {
@@ -160,46 +158,7 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void fetchFullConfig();
 
-    // 1. Live Firestore listener on public `cities` rules -> instant cross-session propagation
-    let firstSnapshot = true;
-    const unsubscribeCities = onSnapshot(
-      collection(clientDb, 'cities'),
-      (snap) => {
-        const nextCities: Record<string, PublicCityRule> = {};
-        snap.forEach((doc) => {
-          const data = doc.data();
-          nextCities[doc.id] = {
-            id: doc.id,
-            name: (data.name as { en: string; kn: string }) || { en: doc.id, kn: doc.id },
-            pincodes: Array.isArray(data.pincodes) ? data.pincodes : [],
-            systemDeliveryFee: Math.max(0, Number(data.systemDeliveryFee ?? 25)),
-            autoCancelMinutes: Math.min(60, Math.max(5, Number(data.autoCancelMinutes ?? 25))),
-            isActive: data.isActive !== false,
-          };
-        });
-        if (Object.keys(nextCities).length > 0) {
-          setConfig((prev) => {
-            const next = {
-              ...prev,
-              cities: nextCities,
-              updatedAt: new Date().toISOString(),
-            };
-            configRef.current = next;
-            return next;
-          });
-          setLastSyncedAt(Date.now());
-          if (!firstSnapshot && typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('hylo:config-updated', { detail: { reason: 'firestore_cities' } }));
-          }
-          firstSnapshot = false;
-        }
-      },
-      () => {
-        // Ignore snapshot errors; HTTP polling fallback handles updates cleanly
-      }
-    );
-
-    // 2. Cross-tab instant signal via BroadcastChannel & localStorage event
+    // 1. Cross-tab instant signal via BroadcastChannel & localStorage event
     let channel: BroadcastChannel | null = null;
     if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
       channel = new BroadcastChannel(CONFIG_CHANNEL_NAME);
@@ -221,12 +180,12 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    // 3. Lightweight 60s version-check fallback (tiny ~60-byte payload) when visible
+    // 2. Lightweight 120s version-check fallback (tiny cached payload) when visible
     const pollId = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void checkVersionAndRefresh();
       }
-    }, 60_000);
+    }, 120_000);
 
     window.addEventListener('storage', onStorage);
     window.addEventListener('focus', onFocusOrOnline);
@@ -234,7 +193,6 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
-      unsubscribeCities();
       channel?.close();
       window.clearInterval(pollId);
       window.removeEventListener('storage', onStorage);

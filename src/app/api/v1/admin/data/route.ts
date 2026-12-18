@@ -5,6 +5,17 @@ import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/
 import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { normalizeUserRoles, pickPrimaryRole, sanitizeRoleArray, sortRoles } from '@/lib/auth/rbac';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { evictUserSessionsFromCache } from '@/lib/api/auth';
+import {
+  CACHE_TAGS,
+  clampPageSize,
+  getCachedCategories,
+  getCachedCategoryCounts,
+  getCachedCities,
+  getCachedMasterItemCount,
+  queryCollectionCursorPage,
+  revalidateCacheTags,
+} from '@/lib/cache/firestore-cache.server';
 import { bumpPublicConfigVersion } from '@/lib/platform/settings.server';
 import { softDeleteEntity } from '@/lib/trash/soft-delete.server';
 
@@ -93,42 +104,77 @@ export async function GET(req: NextRequest) {
 
     const includeDeleted = req.nextUrl.searchParams.get('includeDeleted') === '1';
     const withCounts = req.nextUrl.searchParams.get('withCounts') === '1';
-    const snapshot = await adminDb.collection(resource).limit(1000).get();
-    const rawItems = snapshot.docs
-      .map((item) => ({ id: item.id, ...item.data() }) as Record<string, unknown>)
-      .filter((item) => includeDeleted || item.isDeleted !== true);
+    const countOnly = req.nextUrl.searchParams.get('countOnly') === '1';
+    const categoryIdFilter = req.nextUrl.searchParams.get('categoryId')?.trim() || '';
+    const cursor = req.nextUrl.searchParams.get('cursor')?.trim() || null;
+    const pageSize = clampPageSize(req.nextUrl.searchParams.get('limit'), 50, 20, 50);
 
-    if (resource === 'categories' && withCounts) {
-      const [mSnap, sSnap] = await Promise.all([
-        adminDb.collection('master_items').get(),
-        adminDb.collection('store_items').get(),
-      ]);
-      const counts = new Map<string, { masterCount: number; storeItemCount: number }>();
-      for (const d of mSnap.docs) {
-        if (d.get('isDeleted') === true) continue;
-        const cid = String(d.get('categoryId') || '');
-        const c = counts.get(cid) || { masterCount: 0, storeItemCount: 0 };
-        c.masterCount++;
-        counts.set(cid, c);
-      }
-      for (const d of sSnap.docs) {
-        const cid = String(d.get('categoryId') || '');
-        const c = counts.get(cid) || { masterCount: 0, storeItemCount: 0 };
-        c.storeItemCount++;
-        counts.set(cid, c);
+    if (countOnly) {
+      const count =
+        resource === 'master_items'
+          ? await getCachedMasterItemCount()
+          : Number((await adminDb.collection(resource).count().get()).data().count || 0);
+      return NextResponse.json({ count, hasAny: count > 0 });
+    }
+
+    if (resource === 'categories') {
+      const categories = await getCachedCategories(includeDeleted);
+      if (withCounts) {
+        const counts = await getCachedCategoryCounts();
+        return NextResponse.json({
+          items: categories.map((cat) => {
+            const c = counts[String(cat.id)] || { masterCount: 0, storeItemCount: 0 };
+            return {
+              ...cat,
+              masterCount: c.masterCount,
+              storeItemCount: c.storeItemCount,
+              linkedCount: c.masterCount + c.storeItemCount,
+            };
+          }),
+          nextCursor: null,
+          hasMore: false,
+          truncated: false,
+        });
       }
       return NextResponse.json({
-        items: rawItems.map((cat) => {
-          const c = counts.get(String(cat.id)) || { masterCount: 0, storeItemCount: 0 };
-          return { ...cat, masterCount: c.masterCount, storeItemCount: c.storeItemCount, linkedCount: c.masterCount + c.storeItemCount };
-        }),
-        truncated: snapshot.size === 1000,
+        items: categories,
+        nextCursor: null,
+        hasMore: false,
+        truncated: false,
       });
     }
 
+    if (resource === 'cities' && !cursor) {
+      const cities = await getCachedCities();
+      return NextResponse.json({
+        items: cities.filter((c) => includeDeleted || c.isDeleted !== true),
+        nextCursor: null,
+        hasMore: false,
+        truncated: false,
+      });
+    }
+
+    let baseQuery: FirebaseFirestore.Query = adminDb.collection(resource);
+    let useDocumentIdOrder = true;
+    if (resource === 'master_items' && categoryIdFilter && categoryIdFilter !== 'all') {
+      baseQuery = baseQuery.where('categoryId', '==', categoryIdFilter);
+      useDocumentIdOrder = false;
+    }
+
+    const page = await queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
+      collectionName: resource,
+      baseQuery,
+      pageSize,
+      cursor,
+      useDocumentIdOrder,
+    });
+    const rawItems = page.items.filter((item) => includeDeleted || item.isDeleted !== true);
+
     return NextResponse.json({
       items: rawItems,
-      truncated: snapshot.size === 1000,
+      nextCursor: page.nextCursor,
+      hasMore: page.hasMore,
+      truncated: page.hasMore,
     });
   } catch (error) {
     return errorResponse(error);
@@ -150,6 +196,7 @@ export async function POST(req: NextRequest) {
     );
     const data = getAllowedData(resource, body.data);
     const ref = await adminDb.collection(resource).add(data);
+    revalidateCacheTags([CACHE_TAGS.MASTER_ITEMS, CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW]);
     return NextResponse.json({ id: ref.id }, { status: 201 });
   } catch (error) {
     return errorResponse(error);
@@ -175,6 +222,12 @@ export async function PUT(req: NextRequest) {
     }
     const data = getAllowedData(resource, body.data);
     await adminDb.collection(resource).doc(body.id).set({ ...data, isDeleted: false }, { merge: true });
+    revalidateCacheTags([
+      resource,
+      CACHE_TAGS.CITY_CATALOG,
+      CACHE_TAGS.ADMIN_OVERVIEW,
+      ...(resource === 'cities' ? [CACHE_TAGS.CITIES] : []),
+    ]);
     if (resource === 'cities' || resource === 'categories' || resource === 'master_items') {
       await bumpPublicConfigVersion(`admin_upsert_${resource}`, identity.email || '');
     }
@@ -240,7 +293,8 @@ export async function PATCH(req: NextRequest) {
         approvalStatus,
       });
       await adminAuth.revokeRefreshTokens(body.id);
-      const sessions = await adminDb.collection('auth_sessions').where('uid', '==', body.id).get();
+      evictUserSessionsFromCache(body.id);
+      const sessions = await adminDb.collection('auth_sessions').where('uid', '==', body.id).limit(50).get();
       const batch = adminDb.batch();
       sessions.docs.forEach((session) => batch.delete(session.ref));
       batch.set(adminDb.collection('admin_role_audit_logs').doc(), {
@@ -256,6 +310,12 @@ export async function PATCH(req: NextRequest) {
     }
 
     await ref.update(data);
+    revalidateCacheTags([
+      resource,
+      CACHE_TAGS.CITY_CATALOG,
+      CACHE_TAGS.ADMIN_OVERVIEW,
+      ...(resource === 'cities' ? [CACHE_TAGS.CITIES] : []),
+    ]);
     if (resource === 'cities' || resource === 'categories' || resource === 'master_items' || resource === 'stores') {
       await bumpPublicConfigVersion(`admin_patch_${resource}`, admin.email || '');
     }
@@ -286,11 +346,13 @@ export async function DELETE(req: NextRequest) {
         return NextResponse.json({ error: 'Admin accounts cannot be deleted here.' }, { status: 409 });
       }
       await adminAuth.revokeRefreshTokens(id);
-      const sessions = await adminDb.collection('auth_sessions').where('uid', '==', id).get();
+      evictUserSessionsFromCache(id);
+      const sessions = await adminDb.collection('auth_sessions').where('uid', '==', id).limit(50).get();
       const batch = adminDb.batch();
       sessions.docs.forEach((session) => batch.delete(session.ref));
       batch.delete(ref);
       await batch.commit();
+      revalidateCacheTags([CACHE_TAGS.ADMIN_OVERVIEW]);
       return NextResponse.json({ ok: true });
     }
     if (resource === 'categories' || resource === 'master_items' || resource === 'stores') {
@@ -302,10 +364,12 @@ export async function DELETE(req: NextRequest) {
         actorEmail: admin.email || '',
         reason: reason || `Soft-deleted ${resource}/${id} via Admin Console`,
       });
+      revalidateCacheTags([resource, CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW]);
       return NextResponse.json({ ok: true, softDeleted: true, ...result });
     }
 
     await ref.delete();
+    revalidateCacheTags([resource, CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW]);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return errorResponse(error);

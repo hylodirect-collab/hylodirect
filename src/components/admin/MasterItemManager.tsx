@@ -22,6 +22,7 @@ import {
   createAdminData,
   deleteAdminData,
   listAdminData,
+  listAdminDataPage,
   updateAdminData,
 } from '@/lib/api/admin-client';
 
@@ -53,9 +54,13 @@ interface Props {
   onDataChanged?: () => void;
 }
 
-async function fetchMasterCatalog() {
-  const [items, rawCategories] = await Promise.all([
-    listAdminData<MasterItemRecord>('master_items'),
+async function fetchMasterCatalog(opts?: { cursor?: string | null; categoryId?: string }) {
+  const [page, rawCategories] = await Promise.all([
+    listAdminDataPage<MasterItemRecord>('master_items', {
+      limit: 50,
+      cursor: opts?.cursor,
+      categoryId: opts?.categoryId,
+    }),
     listAdminData<CategoryOption & { sortOrder?: number; name?: { en?: string; kn?: string } }>('categories'),
   ]);
   const categories = rawCategories
@@ -67,7 +72,7 @@ async function fetchMasterCatalog() {
     }))
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map(({ id, en, kn }) => ({ id, en, kn }));
-  return { categories, items };
+  return { categories, items: page.items, nextCursor: page.nextCursor, hasMore: page.hasMore };
 }
 
 function getPageNumbers(current: number, total: number): Array<number | 'ellipsis'> {
@@ -86,6 +91,9 @@ function getPageNumbers(current: number, total: number): Array<number | 'ellipsi
 
 export function MasterItemManager({ onDataChanged }: Props) {
   const [items, setItems] = useState<MasterItemRecord[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
@@ -130,10 +138,29 @@ export function MasterItemManager({ onDataChanged }: Props) {
   const [deletingTarget, setDeletingTarget] = useState<MasterItemRecord | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const applyCatalog = (result: Awaited<ReturnType<typeof fetchMasterCatalog>>) => {
+  const applyCatalog = (result: Awaited<ReturnType<typeof fetchMasterCatalog>>, append = false) => {
     setCategories(result.categories);
-    setItems(result.items);
+    setItems((prev) => {
+      if (!append) return result.items;
+      const seen = new Set(prev.map((p) => p.id));
+      return [...prev, ...result.items.filter((i) => !seen.has(i.id))];
+    });
+    setNextCursor(result.nextCursor);
+    setHasMore(result.hasMore);
     setNewCatId((current) => current || result.categories[0]?.id || '');
+  };
+
+  const loadMoreCatalog = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const result = await fetchMasterCatalog({ cursor: nextCursor, categoryId: selectedCategory });
+      applyCatalog(result, true);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not load more SKUs.');
+    } finally {
+      setLoadingMore(false);
+    }
   };
 
   const loadCatalog = async () => {
@@ -812,10 +839,22 @@ export function MasterItemManager({ onDataChanged }: Props) {
 
           {/* Numbered Pagination Footer */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs">
-            <span className="font-medium text-slate-600 tabular-nums">
-              Showing {startIndex + 1}–{Math.min(startIndex + pageSize, filteredItems.length)} of{' '}
-              {filteredItems.length}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="font-medium text-slate-600 tabular-nums">
+                Showing {startIndex + 1}–{Math.min(startIndex + pageSize, filteredItems.length)} of{' '}
+                {filteredItems.length}
+              </span>
+              {hasMore && nextCursor && (
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={() => void loadMoreCatalog()}
+                  className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 font-bold text-[#1E3A8A] hover:bg-blue-100 disabled:opacity-50"
+                >
+                  {loadingMore ? 'Loading...' : 'Load More SKUs'}
+                </button>
+              )}
+            </div>
 
             <div className="flex items-center gap-1">
               <button

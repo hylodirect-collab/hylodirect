@@ -3,20 +3,28 @@ import { revalidatePath } from 'next/cache';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
 import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
+import {
+  CACHE_TAGS,
+  cityCatalogTag,
+  clampPageSize,
+  getCachedMasterCatalogList,
+  queryCollectionCursorPage,
+  revalidateCacheTags,
+  type CachedMasterItemSummary,
+} from '@/lib/cache/firestore-cache.server';
 import { resolveServerProductImage } from '@/lib/media/product-images.server';
 import { getPlatformSettings, pushUserNotification } from '@/lib/platform/settings.server';
 
 function scoreMasterMatch(
   submission: Record<string, unknown>,
-  masterDoc: { id: string; data: Record<string, unknown> }
+  masterDoc: CachedMasterItemSummary
 ): number {
-  const m = masterDoc.data;
   const subBarcode = String(submission.barcode || '').trim().toLowerCase();
-  const mBarcode = String(m.barcode || '').trim().toLowerCase();
+  const mBarcode = String(masterDoc.barcode || '').trim().toLowerCase();
   const subName = String((submission.name as { en?: string } | undefined)?.en || '').toLowerCase();
-  const mName = String((m.name as { en?: string } | undefined)?.en || '').toLowerCase();
+  const mName = String(masterDoc.name?.en || '').toLowerCase();
   const subBrand = String(submission.brand || '').toLowerCase();
-  const mBrand = String(m.brand || '').toLowerCase();
+  const mBrand = String(masterDoc.brand || '').toLowerCase();
 
   let score = 0;
   if (subBarcode && mBarcode && subBarcode === mBarcode) score += 100;
@@ -33,33 +41,70 @@ export async function GET(req: NextRequest) {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
 
-    const [skuSnap, storeItemsSnap, storesSnap, masterSnap, auditSnap] = await Promise.all([
-      adminDb.collection('seller_sku_submissions').get(),
-      adminDb.collection('store_items').get(),
-      adminDb.collection('stores').get(),
-      adminDb.collection('master_items').get(),
+    const searchParams = req.nextUrl.searchParams;
+    const skuCursor = searchParams.get('skuCursor')?.trim() || null;
+    const productCursor = searchParams.get('productCursor')?.trim() || null;
+    const productStatusParam = searchParams.get('productStatus')?.trim() || 'ACTIONABLE';
+    const pageSize = clampPageSize(searchParams.get('limit'), 40, 20, 50);
+
+    let productQuery: FirebaseFirestore.Query = adminDb.collection('store_items');
+    if (productStatusParam === 'ACTIONABLE') {
+      productQuery = productQuery.where('status', 'in', ['PENDING_APPROVAL', 'CHANGES_REQUESTED', 'REJECTED']);
+    } else if (productStatusParam !== 'ALL') {
+      productQuery = productQuery.where('status', '==', productStatusParam);
+    }
+
+    const [skuPage, productsPage, masters, auditSnap] = await Promise.all([
+      queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
+        collectionName: 'seller_sku_submissions',
+        pageSize,
+        cursor: skuCursor,
+        useDocumentIdOrder: true,
+      }),
+      queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
+        collectionName: 'store_items',
+        baseQuery: productQuery,
+        pageSize,
+        cursor: productCursor,
+        useDocumentIdOrder: productStatusParam === 'ALL',
+      }),
+      getCachedMasterCatalogList(),
       adminDb
         .collection('sku_sync_audit_logs')
         .orderBy('createdAt', 'desc')
-        .limit(40)
+        .limit(30)
         .get()
         .catch(() => ({ docs: [] })),
     ]);
 
-    const storeMap = new Map(storesSnap.docs.map((s) => [s.id, s.data()]));
-    const masters = masterSnap.docs.map((d) => ({ id: d.id, data: d.data() }));
+    const referencedStoreIds = Array.from(
+      new Set(
+        productsPage.items
+          .map((item) => String(item.storeId || ''))
+          .filter((sid) => Boolean(sid) && !sid.includes('/'))
+      )
+    );
+    const storeMap = new Map<string, Record<string, unknown>>();
+    for (let i = 0; i < referencedStoreIds.length; i += 50) {
+      const refs = referencedStoreIds.slice(i, i + 50).map((sid) => adminDb.collection('stores').doc(sid));
+      if (refs.length === 0) continue;
+      const snaps = await adminDb.getAll(...refs);
+      for (const s of snaps) {
+        if (s.exists) storeMap.set(s.id, s.data() || {});
+      }
+    }
 
-    const skuSubmissions = skuSnap.docs
-      .map((d) => {
-        const sub = d.data();
-        const suggestions = masters
+    const activeMasters = masters.filter((m) => m.isDeleted !== true);
+    const skuSubmissions = skuPage.items
+      .map((sub) => {
+        const suggestions = activeMasters
           .map((m) => ({
             id: m.id,
-            nameEn: String(m.data.name?.en || m.id),
-            unit: String(m.data.unit || m.data.packSize || ''),
-            brand: String(m.data.brand || ''),
-            categoryId: String(m.data.categoryId || ''),
-            imageUrl: resolveServerProductImage(m.id, String(m.data.imageUrl || ''), 'thumbnail'),
+            nameEn: String(m.name?.en || m.id),
+            unit: String(m.unit || m.packSize || ''),
+            brand: String(m.brand || ''),
+            categoryId: String(m.categoryId || ''),
+            imageUrl: m.imageUrl,
             score: scoreMasterMatch(sub, m),
           }))
           .filter((x) => x.score >= 18)
@@ -67,7 +112,6 @@ export async function GET(req: NextRequest) {
           .slice(0, 4);
 
         return {
-          id: d.id,
           ...sub,
           possibleMasterMatches: suggestions,
         };
@@ -77,15 +121,14 @@ export async function GET(req: NextRequest) {
         return order((a as { status?: unknown }).status) - order((b as { status?: unknown }).status);
       });
 
-    const sellerProducts = storeItemsSnap.docs
-      .map((d) => {
-        const item = d.data();
+    const sellerProducts = productsPage.items
+      .filter((item) => item.isDeleted !== true)
+      .map((item) => {
         const st = storeMap.get(String(item.storeId || ''));
         return {
-          id: d.id,
           ...item,
-          status: item.status || 'APPROVED',
-          storeName: String(st?.name?.en || item.storeId || ''),
+          status: String(item.status || 'APPROVED'),
+          storeName: String((st?.name as { en?: string } | undefined)?.en || item.storeId || ''),
           ownerEmail: String(st?.ownerEmail || ''),
         };
       })
@@ -97,13 +140,17 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       skuSubmissions,
+      nextSkuCursor: skuPage.nextCursor,
+      hasMoreSkus: skuPage.hasMore,
       sellerProducts,
-      masterCatalogSummary: masters.map((m) => ({
+      nextProductCursor: productsPage.nextCursor,
+      hasMoreProducts: productsPage.hasMore,
+      masterCatalogSummary: activeMasters.map((m) => ({
         id: m.id,
-        nameEn: String(m.data.name?.en || m.id),
-        unit: String(m.data.unit || m.data.packSize || ''),
-        categoryId: String(m.data.categoryId || ''),
-        brand: String(m.data.brand || ''),
+        nameEn: String(m.name?.en || m.id),
+        unit: String(m.unit || m.packSize || ''),
+        categoryId: String(m.categoryId || ''),
+        brand: String(m.brand || ''),
       })),
       skuAuditLogs: auditSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
     });
@@ -207,6 +254,13 @@ export async function PATCH(req: NextRequest) {
         actionHref: '/en/vendor/dashboard',
       });
     }
+
+    revalidateCacheTags([
+      CACHE_TAGS.STORE_ITEMS,
+      CACHE_TAGS.CITY_CATALOG,
+      CACHE_TAGS.ADMIN_OVERVIEW,
+      ...Array.from(touchedCities).map(cityCatalogTag),
+    ]);
 
     try {
       for (const c of touchedCities) revalidatePath(`/api/v1/catalog/${c}`);
@@ -507,6 +561,14 @@ export async function POST(req: NextRequest) {
         actionHref: '/en/vendor/dashboard',
       });
     }
+
+    revalidateCacheTags([
+      CACHE_TAGS.STORE_ITEMS,
+      CACHE_TAGS.MASTER_ITEMS,
+      CACHE_TAGS.CITY_CATALOG,
+      cityCatalogTag(result.cityId),
+      CACHE_TAGS.ADMIN_OVERVIEW,
+    ]);
 
     try {
       revalidatePath(`/api/v1/catalog/${result.cityId}`);

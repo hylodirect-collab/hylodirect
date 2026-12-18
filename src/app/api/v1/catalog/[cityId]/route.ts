@@ -1,17 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { unstable_cache } from 'next/cache';
 import { adminDb } from '@/lib/firebase/admin';
+import {
+  CACHE_TAGS,
+  cityCatalogTag,
+  collectCursorBatches,
+  getCachedCategories,
+  getCachedPublicStoresByCity,
+} from '@/lib/cache/firestore-cache.server';
 import { computeRealItemBadges, mergeMerchandisingConfig } from '@/lib/merchandising/defaults';
-import {
-  resolveServerCategoryImage,
-  resolveServerProductImage,
-} from '@/lib/media/product-images.server';
-import { CategoryConfig } from '@/types/admin';
-import {
-  CatalogSearchItem,
-  CityCatalogBundle,
-  PublicStoreSummary,
-} from '@/types/inventory';
+import { resolveServerProductImage } from '@/lib/media/product-images.server';
+import { CatalogSearchItem, CityCatalogBundle, PublicStoreSummary } from '@/types/inventory';
 
 const SALES_STATUSES = new Set([
   'ACCEPTED',
@@ -22,13 +21,12 @@ const SALES_STATUSES = new Set([
   'DELIVERED',
 ]);
 
-const getCachedCityCatalog = unstable_cache(
-  async (cityId: string): Promise<CityCatalogBundle> => {
+async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle> {
     const [
       citySnap,
-      categoriesSnap,
-      storesSnap,
-      itemsSnap,
+      categories,
+      baseStores,
+      itemDocs,
       ordersSnap,
       reviewsSnap,
       metricsSnap,
@@ -36,32 +34,31 @@ const getCachedCityCatalog = unstable_cache(
       configMetaSnap,
     ] = await Promise.all([
       adminDb.collection('cities').doc(cityId).get(),
-      adminDb.collection('categories').where('isActive', '==', true).get(),
-      adminDb
-        .collection('stores')
-        .where('cityId', '==', cityId)
-        .where('isApproved', '==', true)
-        .get(),
-      adminDb
-        .collection('store_items')
-        .where('cityId', '==', cityId)
-        .where('isAvailable', '==', true)
-        .get(),
+      getCachedCategories(false),
+      getCachedPublicStoresByCity(cityId),
+      collectCursorBatches(
+        adminDb
+          .collection('store_items')
+          .where('cityId', '==', cityId)
+          .where('isAvailable', '==', true),
+        { batchSize: 50, maxDocs: 600 }
+      ),
       adminDb
         .collection('orders')
         .where('cityId', '==', cityId)
-        .limit(400)
+        .limit(60)
         .get(),
       adminDb
         .collection('product_reviews')
         .where('status', '==', 'approved')
-        .limit(500)
+        .limit(60)
         .get(),
-      adminDb.collection('product_metrics').limit(1000).get(),
+      adminDb.collection('product_metrics').orderBy('viewCount', 'desc').limit(50).get(),
       adminDb.collection('platform_settings').doc('storefront_merchandising').get(),
       adminDb.collection('platform_settings').doc('public_config_meta').get(),
     ]);
 
+    const activeCategories = categories.filter((c) => c.isActive !== false);
     const nowMs = Date.now();
     const recentCutoffMs = nowMs - 14 * 24 * 60 * 60 * 1000;
     const merchandising = mergeMerchandisingConfig(
@@ -72,20 +69,7 @@ const getCachedCityCatalog = unstable_cache(
       ? Number(citySnap.data()?.systemDeliveryFee ?? 25)
       : 25;
 
-    const categories: CategoryConfig[] = categoriesSnap.docs
-      .filter((d) => d.get('isDeleted') !== true)
-      .map((d) => {
-        const raw = d.data() as Omit<CategoryConfig, 'id'>;
-        return {
-          id: d.id,
-          ...raw,
-          imageUrl: resolveServerCategoryImage(d.id, raw.imageUrl),
-        } as CategoryConfig;
-      })
-      .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
-
-    const categoryMap = new Map<string, CategoryConfig>();
-    for (const c of categories) categoryMap.set(c.id, c);
+    const categoryMap = new Map(activeCategories.map((c) => [c.id, c]));
 
     // Aggregate real order sales & recent 14-day sales velocity
     const salesByItem = new Map<string, number>();
@@ -127,40 +111,13 @@ const getCachedCityCatalog = unstable_cache(
       });
     }
 
-    const stores: PublicStoreSummary[] = [];
-    const storeMap = new Map<string, PublicStoreSummary>();
-
-    for (const d of storesSnap.docs) {
-      const data = d.data();
-      if (data.isDeleted === true || data.isPausedForDues || data.isActive === false) continue;
-
-      const summary: PublicStoreSummary = {
-        id: d.id,
-        name: data.name ?? { en: 'Local Store', kn: 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' },
-        phone: data.phone ?? '',
-        cityId: data.cityId ?? cityId,
-        pincodes: data.pincodes ?? [],
-        isOpen: Boolean(data.isOpen),
-        closedNote: data.closedNote ?? '',
-        hasOwnDelivery: Boolean(data.hasOwnDelivery),
-        deliveryFee: Number(data.deliveryFee ?? 0),
-        freeDeliveryMinCart: Number(data.freeDeliveryMinCart ?? 0),
-        minOrderValue: Number(data.minOrderValue ?? 0),
-        selfPickupEnabled: data.selfPickupEnabled !== false,
-        pickupPrepMinutes: Number(data.pickupPrepMinutes ?? 15),
-        systemDeliveryEnabled: Boolean(data.systemDeliveryEnabled),
-        searchBoostWeight: Number(data.searchBoostWeight ?? 1),
-        addressLine: data.place?.addressLine ?? '',
-        landmark: data.place?.landmark ?? '',
-        openingHours: data.place?.openingHours ?? '',
-        itemCount: 0,
-        maxDiscountPercent: 0,
-        topCategoryIds: [],
-      };
-
-      stores.push(summary);
-      storeMap.set(d.id, summary);
-    }
+    const stores: PublicStoreSummary[] = baseStores.map((s) => ({
+      ...s,
+      itemCount: 0,
+      maxDiscountPercent: 0,
+      topCategoryIds: [],
+    }));
+    const storeMap = new Map<string, PublicStoreSummary>(stores.map((s) => [s.id, s]));
 
     stores.sort((a, b) => {
       if (a.isOpen !== b.isOpen) return Number(b.isOpen) - Number(a.isOpen);
@@ -170,7 +127,7 @@ const getCachedCityCatalog = unstable_cache(
     const storeCategoryTracker = new Map<string, Map<string, number>>();
     const items: CatalogSearchItem[] = [];
 
-    for (const d of itemsSnap.docs) {
+    for (const d of itemDocs) {
       const data = d.data();
       if (data.isDeleted === true) continue;
       const itemStatus = typeof data.status === 'string' ? data.status : '';
@@ -180,7 +137,7 @@ const getCachedCityCatalog = unstable_cache(
 
       const cat = categoryMap.get(data.categoryId);
       // Hide products whose assigned category has been deleted/disabled so Trash & Restore cleanly controls visibility
-      if (data.categoryId && !cat && categories.length > 0) continue;
+      if (data.categoryId && !cat && activeCategories.length > 0) continue;
       const tokens = Array.isArray(data.searchTokens) ? data.searchTokens.join(' ') : '';
       const mrp = Number(data.mrp ?? data.sellingPrice ?? 0);
       const sellingPrice = Number(data.sellingPrice ?? 0);
@@ -283,14 +240,29 @@ const getCachedCityCatalog = unstable_cache(
       configVersion: configMetaSnap.exists ? String(configMetaSnap.data()?.version || '1') : '1',
       generatedAt: new Date().toISOString(),
       stores,
-      categories,
+      categories: activeCategories,
       items,
       merchandising,
     };
-  },
-  ['hylodirect-city-catalog'],
-  { revalidate: 15 }
-);
+}
+
+function getCachedCityCatalog(cityId: string): Promise<CityCatalogBundle> {
+  const cached = unstable_cache(
+    async () => buildCityCatalogBundle(cityId),
+    ['hylodirect-city-catalog-v2', cityId],
+    {
+      tags: [
+        CACHE_TAGS.CITY_CATALOG,
+        cityCatalogTag(cityId),
+        CACHE_TAGS.CATEGORIES,
+        CACHE_TAGS.STORES,
+        CACHE_TAGS.CITIES,
+      ],
+      revalidate: 180,
+    }
+  );
+  return cached();
+}
 
 export async function GET(
   _req: NextRequest,
@@ -303,7 +275,7 @@ export async function GET(
 
     return NextResponse.json(bundle, {
       headers: {
-        'Cache-Control': 'public, max-age=5, s-maxage=15, must-revalidate',
+        'Cache-Control': 'public, max-age=15, s-maxage=180, stale-while-revalidate=60',
       },
     });
   } catch (error) {

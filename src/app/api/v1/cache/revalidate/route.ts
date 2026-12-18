@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, getIdentityRoles, requireAnyRole, requireApiIdentity } from '@/lib/api/auth';
+import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,7 +10,16 @@ export async function POST(req: NextRequest) {
     requireAnyRole(identity, ['vendor', 'admin']);
     const isAdmin = getIdentityRoles(identity).includes('admin');
 
-    const { cityId } = (await req.json()) as { cityId?: string };
+    const raw = await req.text();
+    let body: { cityId?: unknown } = {};
+    if (raw.trim()) {
+      try {
+        body = JSON.parse(raw) as { cityId?: unknown };
+      } catch {
+        return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+      }
+    }
+    const cityId = typeof body.cityId === 'string' ? body.cityId.trim().toLowerCase() : undefined;
     if (!isAdmin && cityId) {
       const store = await adminDb.collection('stores').doc(identity.uid).get();
       if (!store.exists || store.get('cityId') !== cityId) {
@@ -17,6 +27,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    revalidateCacheTags([
+      CACHE_TAGS.CITY_CATALOG,
+      CACHE_TAGS.CATEGORIES,
+      CACHE_TAGS.STORES,
+      CACHE_TAGS.STORE_ITEMS,
+      ...(cityId ? [cityCatalogTag(cityId)] : []),
+    ]);
     revalidatePath('/en', 'layout');
     revalidatePath('/kn', 'layout');
     if (cityId) {

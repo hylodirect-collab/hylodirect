@@ -6,7 +6,7 @@ import { useLocale } from 'next-intl';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
-import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, query, where } from 'firebase/firestore';
 import {
   ArrowLeft,
   Check,
@@ -147,7 +147,7 @@ export default function ProductPage() {
         const [storeSnapshot, itemSnapshot, storeItemsSnapshot] = await Promise.all([
           getDoc(doc(clientDb, 'stores', storeId)),
           getDoc(doc(clientDb, 'store_items', itemId)),
-          getDocs(query(collection(clientDb, 'store_items'), where('storeId', '==', storeId))),
+          getDocs(query(collection(clientDb, 'store_items'), where('storeId', '==', storeId), limit(50))),
         ]);
         if (
           !storeSnapshot.exists() ||

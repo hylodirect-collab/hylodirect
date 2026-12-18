@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { collection, getDocs } from 'firebase/firestore';
 import {
   ArrowRight,
   BadgePercent,
@@ -25,7 +24,6 @@ import {
   TrendingUp,
   Truck,
 } from 'lucide-react';
-import { clientDb } from '@/lib/firebase/client';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useCart } from '@/components/customer/CartProvider';
 import { useWishlist } from '@/components/customer/WishlistProvider';
@@ -113,7 +111,21 @@ export default function CustomerMarketHomePage() {
     : { customer: false, storeOwner: false, admin: false };
 
   const { config: publicConfig } = usePublicConfig();
-  const [cities, setCities] = useState<CityConfig[]>([]);
+  const cities = useMemo<CityConfig[]>(
+    () =>
+      Object.values(publicConfig.cities || {})
+        .filter((c) => c.isActive)
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          pincodes: c.pincodes,
+          systemDeliveryFee: c.systemDeliveryFee,
+          autoCancelMinutes: c.autoCancelMinutes,
+          isActive: c.isActive,
+          updatedAt: publicConfig.updatedAt || '',
+        })),
+    [publicConfig.cities, publicConfig.updatedAt]
+  );
   const [selectedCityId, setSelectedCityId] = useState('shiggaon');
   const [bundle, setBundle] = useState<CityCatalogBundle | null>(null);
   const [loading, setLoading] = useState(true);
@@ -172,16 +184,11 @@ export default function CustomerMarketHomePage() {
   };
 
   useEffect(() => {
-    getDocs(collection(clientDb, 'cities')).then((snap) => {
-      const active = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() } as CityConfig))
-        .filter((c) => c.isActive);
-      setCities(active);
-      if (active.length > 0 && !active.some((c) => c.id === 'shiggaon')) {
-        setSelectedCityId(active[0].id);
-      }
-    });
-  }, []);
+    if (cities.length > 0 && !cities.some((c) => c.id === selectedCityId)) {
+      const fallback = cities.some((c) => c.id === 'shiggaon') ? 'shiggaon' : cities[0].id;
+      queueMicrotask(() => setSelectedCityId(fallback));
+    }
+  }, [cities, selectedCityId]);
 
   const loadCatalog = async (cityId: string, force = false) => {
     setLoading(true);

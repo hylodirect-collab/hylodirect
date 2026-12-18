@@ -17,7 +17,7 @@ import {
   Truck,
   PackageCheck,
 } from 'lucide-react';
-import { listAdminData, updateAdminData, upsertAdminData } from '@/lib/api/admin-client';
+import { countAdminData, listAdminData, updateAdminData, upsertAdminData } from '@/lib/api/admin-client';
 import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
 
 interface ExtendedCity {
@@ -61,13 +61,13 @@ export function CitiesManager({ onDataChanged }: Props) {
 
   const loadCities = async () => {
     try {
-      const [cityList, masterItems] = await Promise.all([
+      const [cityList, masterSummary] = await Promise.all([
         listAdminData<ExtendedCity>('cities'),
-        listAdminData<{ id: string }>('master_items'),
+        countAdminData('master_items'),
       ]);
 
-      const hasMasterCatalog = masterItems.length > 0;
-      setMasterCount(masterItems.length);
+      const hasMasterCatalog = masterSummary.hasAny;
+      setMasterCount(masterSummary.count);
       setCities(cityList.map((city) => ({
         ...city,
         isSeeded: Boolean(city.isSeeded) || (city.id === 'shiggaon' && hasMasterCatalog),

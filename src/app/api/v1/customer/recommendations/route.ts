@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
-import { ApiAuthenticationError, requireApiIdentity, SESSION_COOKIE_NAME } from '@/lib/api/auth';
+import { ApiAuthenticationError, getOptionalApiIdentity, SESSION_COOKIE_NAME } from '@/lib/api/auth';
+import { getCachedGuestRecommendations } from '@/lib/cache/firestore-cache.server';
 
 export async function GET(req: NextRequest) {
   try {
@@ -9,55 +10,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'A valid cityId is required.' }, { status: 400 });
     }
 
-    // Build city-wide category popularity & co-purchase affinity for both guest and signed-in users
-    const cityOrdersSnap = await adminDb
-      .collection('orders')
-      .where('cityId', '==', cityId)
-      .limit(200)
-      .get();
-
-    const cityCategoryCounts = new Map<string, number>();
-    const coPurchaseCounts = new Map<string, Map<string, number>>();
-
-    for (const order of cityOrdersSnap.docs) {
-      const status = String(order.get('status') || '');
-      if (['CANCELLED', 'REJECTED', 'EXPIRED'].includes(status)) continue;
-      const items = order.get('items');
-      if (!Array.isArray(items)) continue;
-      const itemIds: string[] = [];
-      for (const item of items) {
-        const categoryId = typeof item?.categoryId === 'string' ? item.categoryId.trim() : '';
-        if (categoryId) {
-          cityCategoryCounts.set(categoryId, (cityCategoryCounts.get(categoryId) || 0) + 1);
-        }
-        const sid = typeof item?.storeItemId === 'string' ? item.storeItemId.trim() : '';
-        if (sid) itemIds.push(sid);
-      }
-
-      if (itemIds.length > 1) {
-        for (const a of itemIds) {
-          const mapA = coPurchaseCounts.get(a) || new Map<string, number>();
-          for (const b of itemIds) {
-            if (a === b) continue;
-            mapA.set(b, (mapA.get(b) || 0) + 1);
-          }
-          coPurchaseCounts.set(a, mapA);
-        }
-      }
-    }
-
-    const guestPopularCategoryIds = [...cityCategoryCounts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6)
-      .map(([id]) => id);
-
-    const frequentlyBoughtMap: Record<string, string[]> = {};
-    for (const [sid, map] of coPurchaseCounts.entries()) {
-      frequentlyBoughtMap[sid] = [...map.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 4)
-        .map(([id]) => id);
-    }
+    const { categoryIds: guestPopularCategoryIds, frequentlyBoughtMap } =
+      await getCachedGuestRecommendations(cityId);
 
     if (!req.cookies.get(SESSION_COOKIE_NAME)?.value) {
       return NextResponse.json({
@@ -68,19 +22,14 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    let identity;
-    try {
-      identity = await requireApiIdentity(req);
-    } catch (authError) {
-      if (authError instanceof ApiAuthenticationError && authError.status === 401) {
-        return NextResponse.json({
-          personalized: false,
-          categoryIds: guestPopularCategoryIds,
-          boughtItemIds: [],
-          frequentlyBoughtMap,
-        });
-      }
-      throw authError;
+    const identity = await getOptionalApiIdentity(req);
+    if (!identity) {
+      return NextResponse.json({
+        personalized: false,
+        categoryIds: guestPopularCategoryIds,
+        boughtItemIds: [],
+        frequentlyBoughtMap,
+      });
     }
 
     const userOrders = await adminDb

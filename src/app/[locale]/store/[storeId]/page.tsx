@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { doc, getDoc, collection, getDocs, query, where } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs, limit, query, where } from 'firebase/firestore';
 import {
   ArrowLeft,
   Truck,
@@ -46,7 +46,7 @@ export default function StorefrontPage() {
       setLoading(true);
       const [storeSnap, itemsSnap] = await Promise.all([
         getDoc(doc(clientDb, 'stores', storeId)),
-        getDocs(query(collection(clientDb, 'store_items'), where('storeId', '==', storeId))),
+        getDocs(query(collection(clientDb, 'store_items'), where('storeId', '==', storeId), limit(50))),
       ]);
 
       if (storeSnap.exists()) {

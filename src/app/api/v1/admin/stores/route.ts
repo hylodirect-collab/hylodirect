@@ -4,6 +4,14 @@ import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/
 import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import {
+  CACHE_TAGS,
+  cityCatalogTag,
+  clampPageSize,
+  getCachedAdminStoresSummary,
+  queryCollectionCursorPage,
+  revalidateCacheTags,
+} from '@/lib/cache/firestore-cache.server';
+import {
   deriveStoreApprovalStatus,
   getPlatformSettings,
   pushUserNotification,
@@ -15,80 +23,71 @@ export async function GET(req: NextRequest) {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
 
-    const storeIdParam = req.nextUrl.searchParams.get('storeId');
-    const [storesSnap, itemsSnap, usersSnap, settings] = await Promise.all([
-      adminDb.collection('stores').get(),
-      storeIdParam
-        ? adminDb.collection('store_items').where('storeId', '==', storeIdParam).get()
-        : adminDb.collection('store_items').get(),
-      adminDb.collection('users').get(),
-      getPlatformSettings(),
-    ]);
+    const storeIdParam = req.nextUrl.searchParams.get('storeId')?.trim() || '';
+    const itemCursor = req.nextUrl.searchParams.get('itemCursor')?.trim() || null;
+    const itemLimit = clampPageSize(req.nextUrl.searchParams.get('limit'), 50, 20, 50);
 
-    const userMap = new Map(usersSnap.docs.map((u) => [u.id, u.data()]));
-    const itemStats = new Map<
-      string,
-      { total: number; pending: number; approved: number; rejected: number; customSkus: number }
-    >();
-    const itemsByStore = new Map<string, Array<Record<string, unknown>>>();
+    if (storeIdParam && !storeIdParam.includes('/')) {
+      const [storeSnap, itemsPage, settings] = await Promise.all([
+        adminDb.collection('stores').doc(storeIdParam).get(),
+        queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
+          collectionName: 'store_items',
+          baseQuery: adminDb.collection('store_items').where('storeId', '==', storeIdParam),
+          pageSize: itemLimit,
+          cursor: itemCursor,
+        }),
+        getPlatformSettings(),
+      ]);
 
-    for (const d of itemsSnap.docs) {
-      const data = d.data();
-      const sid = String(data.storeId || '');
-      if (!sid) continue;
-      const st = itemStats.get(sid) || {
-        total: 0,
-        pending: 0,
-        approved: 0,
-        rejected: 0,
-        customSkus: 0,
-      };
-      st.total++;
-      const status = String(data.status || 'APPROVED');
-      if (status === 'PENDING_APPROVAL') st.pending++;
-      else if (status === 'REJECTED' || status === 'CHANGES_REQUESTED') st.rejected++;
-      else if (status === 'APPROVED') st.approved++;
-      if (data.isSellerCreated) st.customSkus++;
-      itemStats.set(sid, st);
-
-      if (storeIdParam && sid === storeIdParam) {
-        const list = itemsByStore.get(sid) || [];
-        list.push({ id: d.id, ...data });
-        itemsByStore.set(sid, list);
+      if (!storeSnap.exists) {
+        return NextResponse.json({ stores: [], minProductsBeforeSubmission: settings.minProductsBeforeSubmission });
       }
+      const data = storeSnap.data()!;
+      const ownerUid = String(data.ownerUid || storeSnap.id);
+      const ownerSnap = ownerUid && !ownerUid.includes('/') ? await adminDb.collection('users').doc(ownerUid).get() : null;
+      const approvalStatus = deriveStoreApprovalStatus(data);
+      const activeItems = itemsPage.items.filter((i) => i.isDeleted !== true);
+      const stats = activeItems.reduce(
+        (acc, it) => {
+          acc.total++;
+          const st = String(it.status || 'APPROVED');
+          if (st === 'PENDING_APPROVAL') acc.pending++;
+          else if (st === 'REJECTED' || st === 'CHANGES_REQUESTED') acc.rejected++;
+          else if (st === 'APPROVED') acc.approved++;
+          if (it.isSellerCreated) acc.customSkus++;
+          return acc;
+        },
+        { total: 0, pending: 0, approved: 0, rejected: 0, customSkus: 0 }
+      );
+
+      return NextResponse.json({
+        stores: [
+          {
+            id: storeSnap.id,
+            ...data,
+            approvalStatus,
+            ownerName: String(ownerSnap?.get('displayName') || ownerSnap?.get('name') || data.ownerName || ''),
+            ownerEmail: String(data.ownerEmail || ownerSnap?.get('email') || ''),
+            productStats: stats,
+            storeItems: activeItems,
+            nextItemCursor: itemsPage.nextCursor,
+            hasMoreItems: itemsPage.hasMore,
+          },
+        ],
+        minProductsBeforeSubmission: settings.minProductsBeforeSubmission,
+      });
     }
 
-    const stores = storesSnap.docs
-      .map((d) => {
-        const data = d.data();
-        const owner = userMap.get(String(data.ownerUid || d.id));
-        const approvalStatus = deriveStoreApprovalStatus(data);
-        const stats = itemStats.get(d.id) || {
-          total: 0,
-          pending: 0,
-          approved: 0,
-          rejected: 0,
-          customSkus: 0,
-        };
-        return {
-          id: d.id,
-          ...data,
-          approvalStatus,
-          ownerName: String(owner?.displayName || owner?.name || data.ownerName || ''),
-          ownerEmail: String(data.ownerEmail || owner?.email || ''),
-          productStats: stats,
-          ...(storeIdParam === d.id ? { storeItems: itemsByStore.get(d.id) || [] } : {}),
-        };
-      })
-      .sort((a, b) => {
-        const rank = (s: StoreApprovalStatus) =>
-          s === 'SUBMITTED' ? 0 : s === 'UNDER_REVIEW' ? 1 : s === 'CHANGES_REQUESTED' ? 2 : 3;
-        return rank(a.approvalStatus) - rank(b.approvalStatus);
-      });
+    const summary = await getCachedAdminStoresSummary();
+    const stores = [...summary.stores].sort((a, b) => {
+      const rank = (s: StoreApprovalStatus) =>
+        s === 'SUBMITTED' ? 0 : s === 'UNDER_REVIEW' ? 1 : s === 'CHANGES_REQUESTED' ? 2 : 3;
+      return rank(a.approvalStatus) - rank(b.approvalStatus);
+    });
 
     return NextResponse.json({
       stores,
-      minProductsBeforeSubmission: settings.minProductsBeforeSubmission,
+      minProductsBeforeSubmission: summary.minProductsBeforeSubmission,
     });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
@@ -310,6 +309,14 @@ export async function PATCH(req: NextRequest) {
         actionHref: '/en/vendor/dashboard',
       });
     }
+
+    revalidateCacheTags([
+      CACHE_TAGS.STORES,
+      CACHE_TAGS.STORE_ITEMS,
+      CACHE_TAGS.CITY_CATALOG,
+      CACHE_TAGS.ADMIN_OVERVIEW,
+      ...Array.from(touchedCities).map(cityCatalogTag),
+    ]);
 
     try {
       revalidatePath('/en', 'layout');

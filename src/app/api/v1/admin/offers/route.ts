@@ -8,6 +8,7 @@ import {
 } from '@/lib/auth/promo-rbac';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
+import { CACHE_TAGS, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 import { softDeleteEntity } from '@/lib/trash/soft-delete.server';
 
 const OFFER_FIELDS = new Set([
@@ -183,12 +184,12 @@ export async function GET(req: NextRequest) {
     }
 
     const [offersSnapshot, statsSnapshot, auditSnapshot] = await Promise.all([
-      adminDb.collection('promotional_offers').get(),
+      adminDb.collection('promotional_offers').limit(100).get(),
       permissions.canViewAnalytics
-        ? adminDb.collection('promotional_offer_stats').limit(5000).get()
+        ? adminDb.collection('promotional_offer_stats').limit(100).get()
         : Promise.resolve(null),
       permissions.canViewAuditLog
-        ? adminDb.collection('promotional_offer_audit_logs').limit(2000).get()
+        ? adminDb.collection('promotional_offer_audit_logs').limit(50).get()
         : Promise.resolve(null),
     ]);
 
@@ -311,6 +312,7 @@ export async function POST(req: NextRequest) {
       );
     });
 
+    revalidateCacheTags([CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW]);
     return NextResponse.json({ offer: created }, { status: 201 });
   } catch (error) {
     return errorResponse(error);
@@ -413,6 +415,7 @@ export async function PATCH(req: NextRequest) {
       );
     });
 
+    revalidateCacheTags([CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW]);
     return NextResponse.json({ offer: updatedOffer });
   } catch (error) {
     return errorResponse(error);
@@ -442,6 +445,7 @@ export async function DELETE(req: NextRequest) {
       actorEmail: context.email,
       reason: reason || 'Deleted promotional offer via Admin Offers Console',
     });
+    revalidateCacheTags([CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW]);
     return NextResponse.json({ ok: true, softDeleted: true, ...res });
   } catch (error) {
     return errorResponse(error);

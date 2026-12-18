@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
+import {
+  CACHE_TAGS,
+  cityCatalogTag,
+  clampPageSize,
+  collectCursorBatches,
+  getCachedCategories,
+  getCachedMasterCatalogList,
+  queryCollectionCursorPage,
+  revalidateCacheTags,
+} from '@/lib/cache/firestore-cache.server';
 import { resolveServerProductImage } from '@/lib/media/product-images.server';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
@@ -47,19 +57,47 @@ function slugifyId(input: string): string {
 export async function GET(req: NextRequest) {
   try {
     const { store } = await getOwnerStore(req);
-    const [masterSnapshot, storeItemsSnapshot, categoriesSnapshot, settings] = await Promise.all([
-      adminDb.collection('master_items').get(),
-      adminDb.collection('store_items').where('storeId', '==', store.id).get(),
-      adminDb.collection('categories').get(),
+    const searchParams = req.nextUrl.searchParams;
+    const storeCursor = searchParams.get('storeCursor')?.trim() || null;
+    const masterCursor = searchParams.get('masterCursor')?.trim() || null;
+    const pageSize = clampPageSize(searchParams.get('limit'), 50, 20, 50);
+
+    const [cachedMasters, storeItemsPage, categories, settings] = await Promise.all([
+      getCachedMasterCatalogList(),
+      queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
+        collectionName: 'store_items',
+        baseQuery: adminDb.collection('store_items').where('storeId', '==', store.id),
+        pageSize,
+        cursor: storeCursor,
+      }),
+      getCachedCategories(false),
       getPlatformSettings(),
     ]);
 
+    const activeMasters = cachedMasters.filter((m) => m.isActive && m.isDeleted !== true);
+    let masterItemsSlice = activeMasters;
+    let nextMasterCursor: string | null = null;
+    let hasMoreMasters = false;
+    if (masterCursor || searchParams.has('paginateMasters')) {
+      const startIdx = masterCursor
+        ? Math.max(0, activeMasters.findIndex((m) => m.id === masterCursor) + 1)
+        : 0;
+      masterItemsSlice = activeMasters.slice(startIdx, startIdx + pageSize);
+      hasMoreMasters = startIdx + pageSize < activeMasters.length;
+      nextMasterCursor =
+        hasMoreMasters && masterItemsSlice.length > 0
+          ? masterItemsSlice[masterItemsSlice.length - 1].id
+          : null;
+    }
+
     return NextResponse.json({
-      masterItems: masterSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })),
-      storeItems: storeItemsSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })),
-      categories: categoriesSnapshot.docs
-        .map((c) => ({ id: c.id, ...c.data() }))
-        .sort((a, b) => Number((a as { sortOrder?: number }).sortOrder ?? 99) - Number((b as { sortOrder?: number }).sortOrder ?? 99)),
+      masterItems: masterItemsSlice,
+      nextMasterCursor,
+      hasMoreMasters,
+      storeItems: storeItemsPage.items.filter((i) => i.isDeleted !== true),
+      nextStoreCursor: storeItemsPage.nextCursor,
+      hasMoreStoreItems: storeItemsPage.hasMore,
+      categories,
       settings: {
         minProductsBeforeSubmission: settings.minProductsBeforeSubmission,
         maxImagesPerProduct: settings.maxImagesPerProduct,
@@ -80,17 +118,17 @@ export async function POST(req: NextRequest) {
     const mode = typeof body.mode === 'string' ? body.mode : 'master_add';
     const settings = await getPlatformSettings();
 
-    // Mode 1: Suggest matching Master SKUs before creating a new custom SKU
+    // Mode 1: Suggest matching Master SKUs before creating a new custom SKU (served from cached index)
     if (mode === 'suggest_matches') {
       const nameQuery = typeof body.nameEn === 'string' ? body.nameEn.trim().toLowerCase() : '';
       const brandQuery = typeof body.brand === 'string' ? body.brand.trim().toLowerCase() : '';
       const barcodeQuery = typeof body.barcode === 'string' ? body.barcode.trim().toLowerCase() : '';
       const tokens = nameQuery.split(/\s+/).filter((t) => t.length >= 3);
 
-      const masterSnap = await adminDb.collection('master_items').get();
-      const scored = masterSnap.docs
-        .map((d) => {
-          const m = d.data();
+      const cachedMasters = await getCachedMasterCatalogList();
+      const scored = cachedMasters
+        .filter((m) => m.isDeleted !== true)
+        .map((m) => {
           const mName = String(m.name?.en || '').toLowerCase();
           const mBrand = String(m.brand || '').toLowerCase();
           const mBarcode = String(m.barcode || '').toLowerCase();
@@ -101,12 +139,12 @@ export async function POST(req: NextRequest) {
             if (mName.includes(t)) score += 20;
           }
           return {
-            id: d.id,
-            name: m.name || { en: d.id, kn: '' },
+            id: m.id,
+            name: m.name || { en: m.id, kn: '' },
             unit: m.unit || m.packSize || '',
             brand: m.brand || '',
             categoryId: m.categoryId || '',
-            imageUrl: resolveServerProductImage(d.id, typeof m.imageUrl === 'string' ? m.imageUrl : '', 'thumbnail'),
+            imageUrl: m.imageUrl,
             suggestedMrp: m.suggestedMrp || m.mrp || 0,
             suggestedSellingPrice: m.suggestedSellingPrice || m.price || 0,
             score,
@@ -119,18 +157,46 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ suggestions: scored });
     }
 
-    // Mode 2: Bulk CSV import of existing Master SKUs or custom inventory rows
+    // Mode 2: Bulk CSV import using targeted getAll lookups (zero collection scans)
     if (mode === 'bulk_import') {
       const rows = Array.isArray(body.rows) ? body.rows : [];
       if (rows.length === 0 || rows.length > 200) {
         return NextResponse.json({ error: 'Provide between 1 and 200 CSV rows.' }, { status: 400 });
       }
-      const [existingSnap, masterSnap] = await Promise.all([
-        adminDb.collection('store_items').where('storeId', '==', store.id).get(),
-        adminDb.collection('master_items').get(),
-      ]);
-      const masterMap = new Map(masterSnap.docs.map((d) => [d.id, d.data()]));
-      const existingMasterIds = new Set(existingSnap.docs.map((d) => String(d.get('masterItemId') || '')));
+      const requestedMasterIds = Array.from(
+        new Set(
+          rows
+            .map((r) => (typeof (r as { masterItemId?: unknown })?.masterItemId === 'string'
+              ? String((r as { masterItemId: string }).masterItemId).trim()
+              : ''))
+            .filter((id) => Boolean(id) && !id.includes('/'))
+        )
+      );
+
+      const masterDocs: FirebaseFirestore.DocumentSnapshot[] = [];
+      const existingShelfDocs: FirebaseFirestore.DocumentSnapshot[] = [];
+      for (let i = 0; i < requestedMasterIds.length; i += 50) {
+        const chunk = requestedMasterIds.slice(i, i + 50);
+        const [mSnaps, sSnaps] = await Promise.all([
+          adminDb.getAll(...chunk.map((id) => adminDb.collection('master_items').doc(id))),
+          adminDb.getAll(...chunk.map((id) => adminDb.collection('store_items').doc(`${store.id}_${id}`))),
+        ]);
+        masterDocs.push(...mSnaps);
+        existingShelfDocs.push(...sSnaps);
+      }
+      const shelfCountAgg = await adminDb
+        .collection('store_items')
+        .where('storeId', '==', store.id)
+        .count()
+        .get();
+      const currentShelfCount = Number(shelfCountAgg.data().count || 0);
+
+      const masterMap = new Map(
+        masterDocs.filter((d) => d.exists).map((d) => [d.id, d.data()!])
+      );
+      const existingMasterIds = new Set(
+        existingShelfDocs.filter((d) => d.exists).map((d) => String(d.get('masterItemId') || ''))
+      );
       const maxItems = Math.max(1, Number(store.snapshotLimits?.maxItems || 350));
 
       const errors: Array<{ row: number; message: string }> = [];
@@ -158,7 +224,7 @@ export async function POST(req: NextRequest) {
           errors.push({ row: rowNum, message: 'Selling price must be > 0 and <= MRP.' });
           return;
         }
-        if (existingSnap.size + importedCount >= maxItems) {
+        if (currentShelfCount + importedCount >= maxItems) {
           errors.push({ row: rowNum, message: `Shelf limit (${maxItems}) reached.` });
           return;
         }
@@ -197,11 +263,24 @@ export async function POST(req: NextRequest) {
         importedCount++;
       });
 
-      if (importedCount > 0) await batch.commit();
+      if (importedCount > 0) {
+        await batch.commit();
+        revalidateCacheTags([
+          CACHE_TAGS.STORE_ITEMS,
+          CACHE_TAGS.CITY_CATALOG,
+          cityCatalogTag(store.cityId || 'shiggaon'),
+          CACHE_TAGS.ADMIN_OVERVIEW,
+        ]);
+      }
       return NextResponse.json({ importedCount, errors });
     }
 
-    const currentItemsSnap = await adminDb.collection('store_items').where('storeId', '==', store.id).get();
+    const currentCountAgg = await adminDb
+      .collection('store_items')
+      .where('storeId', '==', store.id)
+      .count()
+      .get();
+    const currentShelfCount = Number(currentCountAgg.data().count || 0);
     const maxItems = Math.max(1, Number(store.snapshotLimits?.maxItems || 350));
 
     // Mode 3: Create a new Seller SKU (Option B)
@@ -236,12 +315,19 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      if (currentItemsSnap.size >= maxItems) {
+      if (currentShelfCount >= maxItems) {
         return NextResponse.json({ error: `Shelf limit reached (${maxItems} items).` }, { status: 409 });
       }
 
-      // Duplicate check within seller's own store shelf
-      const duplicateItem = currentItemsSnap.docs.find((d) => {
+      // Duplicate check within seller's own store shelf using projected bounded cursor batches
+      const shelfDocs = await collectCursorBatches(
+        adminDb
+          .collection('store_items')
+          .where('storeId', '==', store.id)
+          .select('name', 'unit', 'sellerSku'),
+        { batchSize: 50, maxDocs: 400 }
+      );
+      const duplicateItem = shelfDocs.find((d) => {
         const existingName = String(d.get('name')?.en || '').toLowerCase();
         const existingUnit = String(d.get('unit') || '').toLowerCase();
         const existingSku = String(d.get('sellerSku') || '').toLowerCase();
@@ -330,6 +416,12 @@ export async function POST(req: NextRequest) {
       }
 
       await batch.commit();
+      revalidateCacheTags([
+        CACHE_TAGS.STORE_ITEMS,
+        CACHE_TAGS.CITY_CATALOG,
+        cityCatalogTag(store.cityId || 'shiggaon'),
+        CACHE_TAGS.ADMIN_OVERVIEW,
+      ]);
       return NextResponse.json({ item: { id: storeItemRef.id, ...payload } }, { status: 201 });
     }
 
@@ -363,7 +455,7 @@ export async function POST(req: NextRequest) {
         { status: 409 }
       );
     }
-    if (currentItemsSnap.size >= maxItems) {
+    if (currentShelfCount >= maxItems) {
       return NextResponse.json({ error: `Shelf limit reached (${maxItems} items).` }, { status: 409 });
     }
 
@@ -399,6 +491,12 @@ export async function POST(req: NextRequest) {
       updatedAt: nowIso,
     };
     await inventoryRef.set(payload, { merge: true });
+    revalidateCacheTags([
+      CACHE_TAGS.STORE_ITEMS,
+      CACHE_TAGS.CITY_CATALOG,
+      cityCatalogTag(store.cityId || 'shiggaon'),
+      CACHE_TAGS.ADMIN_OVERVIEW,
+    ]);
     return NextResponse.json({
       item: { id: inventoryRef.id, ...payload },
     });
@@ -493,6 +591,12 @@ export async function PUT(req: NextRequest) {
     }
 
     await itemRef.update(patch);
+    revalidateCacheTags([
+      CACHE_TAGS.STORE_ITEMS,
+      CACHE_TAGS.CITY_CATALOG,
+      cityCatalogTag(store.cityId || 'shiggaon'),
+      CACHE_TAGS.ADMIN_OVERVIEW,
+    ]);
     const updated = await itemRef.get();
     return NextResponse.json({ item: { id: updated.id, ...updated.data() } });
   } catch (error) {
@@ -540,6 +644,12 @@ export async function PATCH(req: NextRequest) {
     }
 
     await itemRef.update(patch);
+    revalidateCacheTags([
+      CACHE_TAGS.STORE_ITEMS,
+      CACHE_TAGS.CITY_CATALOG,
+      cityCatalogTag(store.cityId || 'shiggaon'),
+      CACHE_TAGS.ADMIN_OVERVIEW,
+    ]);
 
     if (typeof patch.stockQty === 'number') {
       const prevQty = typeof item.get('stockQty') === 'number' ? Number(item.get('stockQty')) : 99;
@@ -585,6 +695,12 @@ export async function DELETE(req: NextRequest) {
     }
     await itemRef.delete();
     await adminDb.collection('seller_sku_submissions').doc(itemId).delete().catch(() => undefined);
+    revalidateCacheTags([
+      CACHE_TAGS.STORE_ITEMS,
+      CACHE_TAGS.CITY_CATALOG,
+      cityCatalogTag(store.cityId || 'shiggaon'),
+      CACHE_TAGS.ADMIN_OVERVIEW,
+    ]);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return failure(error);
