@@ -24,6 +24,28 @@ export async function POST(req: NextRequest) {
       event?: unknown;
     };
     const storeItemId = typeof body.storeItemId === 'string' ? body.storeItemId.trim() : '';
+    const navEvent =
+      body.event === 'how_it_works_expand' ||
+      body.event === 'how_it_works_cta' ||
+      body.event === 'category_browse' ||
+      body.event === 'stores_directory'
+        ? body.event
+        : null;
+
+    if (navEvent) {
+      await adminDb
+        .collection('platform_metrics')
+        .doc('navigation_discovery')
+        .set(
+          {
+            [navEvent]: FieldValue.increment(1),
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+      return NextResponse.json({ ok: true });
+    }
+
     const event =
       body.event === 'add_to_cart'
         ? 'add_to_cart'

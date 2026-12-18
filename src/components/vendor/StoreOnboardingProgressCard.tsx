@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
+import { GlowBadge, GlowSection } from '@/components/common/GlowSystem';
 import { PageSectionSkeleton } from '@/components/common/HyloSkeletons';
 import { StickyBar, StickyButton } from '@/components/common/StickyActionSystem';
 import type { StoreApprovalStatus } from '@/types/platform';
@@ -164,7 +165,11 @@ export function StoreOnboardingProgressCard({
   const remaining = Math.max(0, snapshot.minProductsRequired - snapshot.productsCount);
 
   return (
-    <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+    <GlowSection
+      variant={snapshot.canSubmit || snapshot.approvalStatus === 'CHANGES_REQUESTED' ? 'prominent' : 'subtle'}
+      tone={snapshot.approvalStatus === 'CHANGES_REQUESTED' ? 'amber' : snapshot.canSubmit ? 'emerald' : 'brand'}
+      className="space-y-3 p-4 sm:p-5"
+    >
       {snapshot.approvalStatus !== 'APPROVED' && (
         <StickyBar
           position="inline-top"
@@ -207,10 +212,14 @@ export function StoreOnboardingProgressCard({
       )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${badge.cls}`}>
+          <GlowBadge
+            tone={snapshot.approvalStatus === 'CHANGES_REQUESTED' || snapshot.approvalStatus === 'REJECTED' ? 'amber' : snapshot.approvalStatus === 'APPROVED' ? 'emerald' : 'brand'}
+            prominent={snapshot.canSubmit || snapshot.approvalStatus === 'CHANGES_REQUESTED'}
+            className={`px-2.5 py-1 text-[11px] ${badge.cls}`}
+          >
             <Clock3 className="h-3 w-3" />
             {badge.label}
-          </span>
+          </GlowBadge>
           <h2 className="mt-2 text-base font-extrabold text-slate-950 sm:text-lg">
             {snapshot.approvalStatus === 'APPROVED'
               ? 'Store Live & Verified'
@@ -432,6 +441,6 @@ export function StoreOnboardingProgressCard({
           </div>
         </div>
       )}
-    </section>
+    </GlowSection>
   );
 }

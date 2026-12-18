@@ -57,6 +57,24 @@ export function HyloTrustFooter({
             className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-bold text-slate-600 dark:text-slate-300"
           >
             <Link
+              href={`/${locale}/how-it-works`}
+              className="inline-flex min-h-9 items-center text-[#1E3A8A] hover:underline focus-visible:outline-2"
+            >
+              {locale === 'kn' ? 'ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?' : 'How It Works'}
+            </Link>
+            <Link
+              href={`/${locale}/stores`}
+              className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
+            >
+              {locale === 'kn' ? 'ಎಲ್ಲಾ ಅಂಗಡಿಗಳು' : 'All Stores'}
+            </Link>
+            <Link
+              href={`/${locale}/categories`}
+              className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
+            >
+              {locale === 'kn' ? 'ಎಲ್ಲಾ ವರ್ಗಗಳು' : 'Categories'}
+            </Link>
+            <Link
               href={`/${locale}/account/help`}
               className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
             >

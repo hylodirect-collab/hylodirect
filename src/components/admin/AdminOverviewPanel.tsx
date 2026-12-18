@@ -16,6 +16,7 @@ import {
 import { apiFetch } from '@/lib/api/client';
 import type { CityConfig } from '@/types/admin';
 import { ChartSkeleton, DashboardCardSkeleton, PageSectionSkeleton } from '@/components/common/HyloSkeletons';
+import { GlowCard, GlowSection } from '@/components/common/GlowSystem';
 import { StickyBar, StickyButton } from '@/components/common/StickyActionSystem';
 
 export type AdminWorkspaceId =
@@ -252,24 +253,30 @@ export function AdminOverviewPanel({
         <>
           {/* KPI Grid */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <button
-              type="button"
-              onClick={() => onSelectWorkspace('stores')}
-              className="hd-surface p-4 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
+            <GlowCard
+              variant={metrics.pendingStores > 0 ? 'prominent' : 'subtle'}
+              tone={metrics.pendingStores > 0 ? 'amber' : 'brand'}
+              className="p-0"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                  Stores Pending
-                </span>
-                <AlertTriangle className="h-4 w-4 text-amber-600" />
-              </div>
-              <p className="mt-2 text-2xl font-extrabold text-amber-700">
-                {metrics.pendingStores}
-              </p>
-              <p className="mt-1 text-[11px] text-slate-500">
-                {metrics.approvedStores} live · {metrics.suspendedStores} paused
-              </p>
-            </button>
+              <button
+                type="button"
+                onClick={() => onSelectWorkspace('stores')}
+                className="block h-full w-full rounded-[inherit] p-4 text-left"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                    Stores Pending
+                  </span>
+                  <AlertTriangle className="h-4 w-4 text-amber-600" />
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-amber-700">
+                  {metrics.pendingStores}
+                </p>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {metrics.approvedStores} live · {metrics.suspendedStores} paused
+                </p>
+              </button>
+            </GlowCard>
 
             <button
               type="button"
@@ -288,24 +295,30 @@ export function AdminOverviewPanel({
               </p>
             </button>
 
-            <button
-              type="button"
-              onClick={() => onSelectWorkspace('moderation')}
-              className="hd-surface p-4 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
+            <GlowCard
+              variant={metrics.pendingSkuSync > 0 ? 'prominent' : 'subtle'}
+              tone={metrics.pendingSkuSync > 0 ? 'amber' : 'emerald'}
+              className="p-0"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                  New SKU Sync
-                </span>
-                <ClipboardCheck className="h-4 w-4 text-[#10B981]" />
-              </div>
-              <p className="mt-2 text-2xl font-extrabold text-[#1E3A8A]">
-                {metrics.pendingSkuSync}
-              </p>
-              <p className="mt-1 text-[11px] text-slate-500">
-                +{metrics.productsPendingApproval} product approvals
-              </p>
-            </button>
+              <button
+                type="button"
+                onClick={() => onSelectWorkspace('moderation')}
+                className="block h-full w-full rounded-[inherit] p-4 text-left"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                    New SKU Sync
+                  </span>
+                  <ClipboardCheck className="h-4 w-4 text-[#10B981]" />
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-[#1E3A8A]">
+                  {metrics.pendingSkuSync}
+                </p>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  +{metrics.productsPendingApproval} product approvals
+                </p>
+              </button>
+            </GlowCard>
 
             <button
               type="button"
@@ -405,7 +418,7 @@ export function AdminOverviewPanel({
             </div>
 
             {/* Actionable Tasks & Recent Activity */}
-            <div className="hd-surface space-y-4 p-5">
+            <GlowSection variant="subtle" tone="amber" className="space-y-4 p-5">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-[#1E3A8A]">Pending Admin Tasks & Activity</h3>
                 <Activity className="h-4 w-4 text-slate-400" />
@@ -477,7 +490,7 @@ export function AdminOverviewPanel({
                   </div>
                 )}
               </div>
-            </div>
+            </GlowSection>
           </div>
         </>
       )}

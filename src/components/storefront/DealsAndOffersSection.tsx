@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { CalendarClock, Check, Copy, Percent, Sparkles, Tag } from 'lucide-react';
+import { GlowSection } from '@/components/common/GlowSystem';
 import { DiscoveryProductCard } from '@/components/storefront/DiscoveryProductCard';
 import type { CatalogSearchItem } from '@/types/inventory';
 import type { PublicOfferCard } from '@/types/promotional-offers';
@@ -50,9 +51,11 @@ export function DealsAndOffersSection({
   };
 
   return (
-    <section
+    <GlowSection
+      variant="subtle"
+      tone="amber"
       aria-label={title}
-      className="relative space-y-4 overflow-hidden rounded-3xl border border-amber-200/80 bg-gradient-to-br from-[#1E3A8A]/6 via-amber-50/75 to-emerald-50/55 p-4 shadow-2xs sm:p-5"
+      className="relative space-y-4 overflow-hidden bg-gradient-to-br from-[#1E3A8A]/6 via-amber-50/75 to-emerald-50/55 p-4 sm:p-5"
     >
       <div
         aria-hidden="true"
@@ -148,6 +151,6 @@ export function DealsAndOffersSection({
           ))}
         </div>
       )}
-    </section>
+    </GlowSection>
   );
 }

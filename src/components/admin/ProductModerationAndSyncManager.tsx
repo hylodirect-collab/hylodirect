@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
+import { GlowBadge, GlowCard } from '@/components/common/GlowSystem';
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
 import {
   StickyBar,
@@ -414,7 +415,13 @@ export function ProductModerationAndSyncManager({
               const busy = busyId === sub.id;
               const isPending = sub.status === 'PENDING_REVIEW';
               return (
-                <div key={sub.id} id={`sku-${sub.id}`} className="scroll-mt-24 hd-surface space-y-3 p-4 sm:p-5">
+                <GlowCard
+                  key={sub.id}
+                  id={`sku-${sub.id}`}
+                  variant={isPending ? 'prominent' : 'subtle'}
+                  tone={isPending ? 'amber' : sub.status.includes('APPROVED') || sub.status.includes('MATCHED') ? 'emerald' : 'brand'}
+                  className="scroll-mt-24 space-y-3 p-4 sm:p-5"
+                >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
                       {sub.imageUrl ? (
@@ -432,17 +439,18 @@ export function ProductModerationAndSyncManager({
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-sm font-extrabold text-slate-900">{sub.name?.en}</h3>
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          <GlowBadge
+                            tone={
                               sub.status === 'PENDING_REVIEW'
-                                ? 'bg-amber-100 text-amber-800'
+                                ? 'amber'
                                 : sub.status.includes('APPROVED') || sub.status.includes('MATCHED')
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-rose-100 text-rose-800'
-                            }`}
+                                  ? 'emerald'
+                                  : 'brand'
+                            }
+                            prominent={isPending}
                           >
                             {sub.status}
-                          </span>
+                          </GlowBadge>
                         </div>
                         <p className="mt-1 text-xs text-slate-600">
                           Seller: <strong>{sub.storeName}</strong>
@@ -566,7 +574,7 @@ export function ProductModerationAndSyncManager({
                       </div>
                     </div>
                   )}
-                </div>
+                </GlowCard>
               );
             })
           )}

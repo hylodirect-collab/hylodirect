@@ -7,12 +7,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowRight,
   BadgePercent,
-  ChevronDown,
-  ChevronUp,
   Clock,
   Flame,
   Heart,
   Info,
+  LayoutGrid,
   LogOut,
   MapPin,
   ReceiptText,
@@ -46,6 +45,7 @@ import { CatalogSearchItem, CityCatalogBundle } from '@/types/inventory';
 import type { PublicOfferCard } from '@/types/promotional-offers';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { GlowBadge, GlowCard, GlowSection } from '@/components/common/GlowSystem';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
@@ -60,6 +60,7 @@ import {
 import { CategoryDiscoveryStrip } from '@/components/storefront/CategoryDiscoveryStrip';
 import { DealsAndOffersSection } from '@/components/storefront/DealsAndOffersSection';
 import { DiscoveryProductCard } from '@/components/storefront/DiscoveryProductCard';
+import { HowItWorksStrip } from '@/components/storefront/HowItWorksStrip';
 import { ProductCarouselSection } from '@/components/storefront/ProductCarouselSection';
 import { QuickProductPreviewModal } from '@/components/storefront/QuickProductPreviewModal';
 import { StickyCartBar } from '@/components/storefront/StickyCartBar';
@@ -67,30 +68,6 @@ import {
   StorefrontSearchBar,
   StorefrontSearchResults,
 } from '@/components/storefront/StorefrontSearchExperience';
-
-const SHOPPER_GUIDE_STEPS = [
-  {
-    stepNumber: '1',
-    titleKn: 'ಉತ್ತಮ ಡೀಲ್ ಅಥವಾ ಅಂಗಡಿ ಆರಿಸಿ',
-    titleEn: 'Discover Picks or Pick a Store',
-    hintKn: 'ಉತ್ತಮ ಮೌಲ್ಯ, ಟ್ರೆಂಡಿಂಗ್ ಉತ್ಪನ್ನಗಳು ಅಥವಾ ನಿಮ್ಮ ನೆಚ್ಚಿನ ಅಂಗಡಿಯಿಂದ ನೇರವಾಗಿ ಸೇರಿಸಿ.',
-    hintEn: 'Add Best Value items directly or browse any trusted neighborhood store below.',
-  },
-  {
-    stepNumber: '2',
-    titleKn: 'ಡೆಲಿವರಿ ಅಥವಾ ಉಚಿತ ಪಿಕಪ್ ಆರಿಸಿ',
-    titleEn: 'Delivery or Free Counter Pickup',
-    hintKn: 'ಮನೆ ಬಾಗಿಲಿಗೆ ಡೆಲಿವರಿ ಅಥವಾ ಅಂಗಡಿ ಕೌಂಟರ್‌ನಲ್ಲಿ ಉಚಿತ ಪಿಕಪ್ ಆಯ್ಕೆ ಮಾಡಿ.',
-    hintEn: 'Get local doorstep delivery or choose free self-pickup at the store counter.',
-  },
-  {
-    stepNumber: '3',
-    titleKn: 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ UPI ಪಾವತಿ',
-    titleEn: 'Pay UPI Only After Store Accepts',
-    hintKn: 'ಮೊದಲು ಹಣ ಕಟ್ಟಬೇಕಿಲ್ಲ! ಅಂಗಡಿಯವರು ಆರ್ಡರ್ ಒಪ್ಪಿದ ನಂತರವೇ ನೇರವಾಗಿ UPI ಮಾಡಿ.',
-    hintEn: 'Zero advance risk — pay directly to the shop UPI only after confirmation.',
-  },
-];
 
 export default function CustomerMarketHomePage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -132,7 +109,6 @@ export default function CustomerMarketHomePage() {
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const queryText = searchParams.get('q') || '';
   const selectedCategory = searchParams.get('category') || 'all';
-  const [guideOpen, setGuideOpen] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [recommendedCategoryIds, setRecommendedCategoryIds] = useState<string[]>([]);
@@ -400,11 +376,6 @@ export default function CustomerMarketHomePage() {
     };
   }, [bundle?.items, merchandising, recentlyViewedIds, recommendedCategoryIds]);
 
-  const handleFocusSearch = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    window.setTimeout(() => searchInputRef.current?.focus(), 180);
-  };
-
   const handleQuickPreview = (item: CatalogSearchItem) => {
     recordRecentlyViewed(user?.uid, {
       storeId: item.storeId,
@@ -509,6 +480,20 @@ export default function CustomerMarketHomePage() {
 
             {/* Desktop/Tablet Quick Actions */}
             <div className="hidden items-center gap-1.5 sm:flex">
+              <Link
+                href={`/${locale}/categories`}
+                className="hidden items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 lg:inline-flex"
+              >
+                <LayoutGrid className="h-3.5 w-3.5 text-[#F59E0B]" />
+                <span>{isKn ? 'ವರ್ಗಗಳು' : 'Categories'}</span>
+              </Link>
+              <Link
+                href={`/${locale}/stores`}
+                className="hidden items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 md:inline-flex"
+              >
+                <Store className="h-3.5 w-3.5 text-[#10B981]" />
+                <span>{isKn ? 'ಅಂಗಡಿಗಳು' : 'Stores'}</span>
+              </Link>
               <Link
                 href={`/${locale}/wishlist`}
                 aria-label={isKn ? 'ಇಚ್ಛಾಪಟ್ಟಿ' : 'Wishlist'}
@@ -718,9 +703,9 @@ export default function CustomerMarketHomePage() {
                           pincode={activePincode}
                         />
 
-                        {/* Branded Hylodirect Discovery & Trust Strip */}
-                        <div className="overflow-hidden rounded-2xl border border-[#1E3A8A]/12 bg-white shadow-2xs">
-                          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                        {/* Branded HyloDirect Value Proposition Strip */}
+                        <GlowCard variant="subtle" tone="emerald" className="px-4 py-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-bold text-slate-800">
                               <span className="inline-flex items-center gap-1.5 text-[#1E3A8A]">
                                 <ShieldCheck className="h-4 w-4 text-[#10B981]" />
@@ -744,46 +729,21 @@ export default function CustomerMarketHomePage() {
 
                             <div className="flex items-center gap-2">
                               <Link
+                                href={`/${locale}/stores`}
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A8A]/8 px-2.5 py-1 text-[11px] font-extrabold text-[#1E3A8A] hover:bg-[#1E3A8A]/14"
+                              >
+                                <Store className="h-3 w-3 text-[#F59E0B]" />
+                                {isKn ? 'ಅಂಗಡಿಗಳು →' : 'Shop by Stores →'}
+                              </Link>
+                              <Link
                                 href={`/${locale}/partner`}
                                 className="hidden rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100 sm:inline-block"
                               >
                                 {isKn ? 'ನಿಮ್ಮ ಅಂಗಡಿ ಸೇರಿಸಿ →' : 'List your store →'}
                               </Link>
-                              <button
-                                type="button"
-                                onClick={() => setGuideOpen((p) => !p)}
-                                className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200"
-                              >
-                                {isKn ? 'ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?' : 'How it works'}
-                                {guideOpen ? (
-                                  <ChevronUp className="h-3.5 w-3.5" />
-                                ) : (
-                                  <ChevronDown className="h-3.5 w-3.5" />
-                                )}
-                              </button>
                             </div>
                           </div>
-
-                          {guideOpen && (
-                            <div className="grid gap-2.5 border-t border-slate-100 bg-slate-50/70 p-3.5 sm:grid-cols-3">
-                              {SHOPPER_GUIDE_STEPS.map((st) => (
-                                <div key={st.stepNumber} className="rounded-xl bg-white p-3 shadow-2xs">
-                                  <div className="flex items-center gap-2">
-                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1E3A8A] text-[10px] font-extrabold text-[#F59E0B]">
-                                      {st.stepNumber}
-                                    </span>
-                                    <p className="text-xs font-extrabold text-slate-900">
-                                      {isKn ? st.titleKn : st.titleEn}
-                                    </p>
-                                  </div>
-                                  <p className="mt-1.5 text-[11px] leading-snug text-slate-600">
-                                    {isKn ? st.hintKn : st.hintEn}
-                                  </p>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
+                        </GlowCard>
                       </section>
                     );
 
@@ -931,136 +891,154 @@ export default function CustomerMarketHomePage() {
 
                   case 'trusted_stores':
                     return (
-                      <section
+                      <GlowSection
                         key={sec.id}
                         id="trusted-stores"
-                        className="space-y-3 scroll-mt-32"
+                        variant="prominent"
+                        aria-labelledby="shop-by-stores-heading"
+                        className="scroll-mt-32 p-4 sm:p-5"
                       >
-                        <div className="flex items-end justify-between gap-2">
+                        <div className="flex flex-wrap items-end justify-between gap-3">
                           <div>
-                            <p className="hd-eyebrow">
-                              {isKn ? 'ಸ್ಥಳೀಯ ಮಳಿಗೆಗಳು' : 'Neighborhood Stores'}
-                            </p>
-                            <h2 className="mt-0.5 text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl">
-                              {sectionTitle}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <GlowBadge tone="amber" prominent>
+                                <Store className="h-3 w-3" aria-hidden="true" />
+                                {isKn ? 'ಸ್ಥಳೀಯ ಮಳಿಗೆಗಳು' : 'Shop by Stores'}
+                              </GlowBadge>
+                              <span className="text-xs font-bold text-[#1E3A8A] tabular-nums">
+                                {filteredStores.length} {isKn ? 'ಅಂಗಡಿಗಳು' : 'verified shops'}
+                              </span>
+                            </div>
+                            <h2
+                              id="shop-by-stores-heading"
+                              className="mt-1.5 text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl dark:text-slate-100"
+                            >
+                              {isKn ? 'ಅಂಗಡಿಗಳ ಮೂಲಕ ಖರೀದಿಸಿ' : 'Shop by Stores'}
                             </h2>
-                            <p className="text-xs text-slate-500">{sectionSubtitle}</p>
+                            <p className="text-xs text-slate-600 dark:text-slate-300">
+                              {sectionSubtitle}
+                            </p>
                           </div>
-                          <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#1E3A8A] ring-1 ring-slate-200 tabular-nums">
-                            {filteredStores.length} {isKn ? 'ಅಂಗಡಿಗಳು' : 'stores'}
-                          </span>
+
+                          <Link
+                            href={`/${locale}/stores`}
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 py-2 text-xs font-extrabold text-[#F59E0B] shadow-2xs transition hover:bg-[#14295F] focus-visible:outline-2"
+                          >
+                            <span>{isKn ? 'ಎಲ್ಲಾ ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'View All Stores'}</span>
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
                         </div>
 
                         {filteredStores.length === 0 ? (
-                          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">
+                          <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white/80 p-8 text-center text-xs text-slate-500">
                             {isKn
                               ? 'ಈ ವಿಭಾಗದಲ್ಲಿ ಇನ್ನೂ ಅಂಗಡಿಗಳು ಸೇರಿಲ್ಲ.'
                               : 'No approved stores found for this filter yet.'}
                           </div>
                         ) : (
-                          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                            {filteredStores.slice(0, sec.maxItems).map((store) => (
+                          <div className="mt-4 flex gap-3 overflow-x-auto pb-1.5 [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3 [&::-webkit-scrollbar]:hidden">
+                            {filteredStores.slice(0, Math.min(sec.maxItems, 6)).map((store) => (
                               <Link
                                 key={store.id}
                                 href={`/${locale}/store/${store.id}`}
-                                className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition hover:border-[#F59E0B] hover:shadow-md"
+                                className="group block w-[275px] shrink-0 focus-visible:outline-none sm:w-auto"
                               >
-                                <div>
-                                  <div className="flex items-start justify-between gap-2">
-                                    <div className="flex min-w-0 items-center gap-2.5">
-                                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/8 text-[#1E3A8A]">
-                                        <Store className="h-5 w-5" />
+                                <GlowCard
+                                  variant="interactive"
+                                  tone={store.isOpen ? 'brand' : 'amber'}
+                                  className="flex h-full flex-col justify-between p-4"
+                                >
+                                  <div>
+                                    <div className="flex items-start justify-between gap-2">
+                                      <div className="flex min-w-0 items-center gap-2.5">
+                                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/8 text-[#1E3A8A]">
+                                          <Store className="h-5 w-5" aria-hidden="true" />
+                                        </div>
+                                        <div className="min-w-0">
+                                          <h3 className="truncate text-sm font-extrabold text-slate-900 group-hover:text-[#1E3A8A] sm:text-base dark:text-slate-100">
+                                            {(isKn ? store.name.kn : store.name.en) || store.name.en}
+                                          </h3>
+                                          <p className="truncate text-[11px] text-slate-500">
+                                            {store.itemCount
+                                              ? isKn
+                                                ? `${store.itemCount} ಉತ್ಪನ್ನಗಳು ಲಭ್ಯ`
+                                                : `${store.itemCount} items live`
+                                              : store.addressLine || activeCityName}
+                                          </p>
+                                        </div>
                                       </div>
-                                      <div className="min-w-0">
-                                        <h3 className="truncate text-sm font-extrabold text-slate-900 group-hover:text-[#1E3A8A] sm:text-base">
-                                          {(isKn ? store.name.kn : store.name.en) || store.name.en}
-                                        </h3>
-                                        <p className="truncate text-[11px] text-slate-500">
-                                          {store.itemCount
-                                            ? isKn
-                                              ? `${store.itemCount} ಉತ್ಪನ್ನಗಳು ಲಭ್ಯ`
-                                              : `${store.itemCount} items live`
-                                            : store.addressLine || activeCityName}
-                                        </p>
-                                      </div>
-                                    </div>
 
-                                    <span
-                                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold ${
-                                        store.isOpen
-                                          ? 'bg-[#10B981] text-white'
-                                          : 'bg-rose-100 text-rose-700'
-                                      }`}
-                                    >
-                                      {store.isOpen
-                                        ? isKn
-                                          ? 'ತೆರೆದಿದೆ'
-                                          : 'Open'
-                                        : isKn
-                                          ? 'ಮುಚ್ಚಿದೆ'
-                                          : 'Closed'}
-                                    </span>
-                                  </div>
-
-                                  {(store.maxDiscountPercent || 0) > 0 && (
-                                    <div className="mt-2.5 inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800">
-                                      <BadgePercent className="h-3.5 w-3.5 text-[#10B981]" />
-                                      {isKn
-                                        ? `${store.maxDiscountPercent}% ವರೆಗೆ ಉಳಿತಾಯ`
-                                        : `Up to ${store.maxDiscountPercent}% OFF on items`}
-                                    </div>
-                                  )}
-
-                                  {store.topCategoryIds && store.topCategoryIds.length > 0 && (
-                                    <div className="mt-2 flex flex-wrap gap-1">
-                                      {store.topCategoryIds.map((cid) => (
-                                        <span
-                                          key={cid}
-                                          className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600"
-                                        >
-                                          {categoryNameById.get(cid) || cid}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  )}
-
-                                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-600">
-                                    {store.hasOwnDelivery && (
-                                      <span className="inline-flex items-center gap-1">
-                                        <Truck className="h-3.5 w-3.5 text-[#1E3A8A]" />
-                                        {store.freeDeliveryMinCart > 0
+                                      <GlowBadge tone={store.isOpen ? 'emerald' : 'amber'}>
+                                        {store.isOpen
                                           ? isKn
-                                            ? `₹${store.freeDeliveryMinCart}+ ಉಚಿತ ಡೆಲಿವರಿ`
-                                            : `Free delivery ₹${store.freeDeliveryMinCart}+`
+                                            ? 'ತೆರೆದಿದೆ'
+                                            : 'Open'
                                           : isKn
-                                            ? `ಡೆಲಿವರಿ ₹${store.deliveryFee}`
-                                            : `Delivery ₹${store.deliveryFee}`}
-                                      </span>
-                                    )}
-                                    <span className="inline-flex items-center gap-1">
-                                      <ShoppingBag className="h-3.5 w-3.5 text-[#10B981]" />
-                                      {isKn
-                                        ? `ಪಿಕಪ್ ~${store.pickupPrepMinutes ?? 15} ನಿ.`
-                                        : `Pickup ~${store.pickupPrepMinutes ?? 15}m`}
-                                    </span>
-                                    {store.minOrderValue > 0 && (
-                                      <span className="inline-flex items-center gap-1 text-slate-500">
-                                        <Clock className="h-3.5 w-3.5" />
-                                        {isKn ? `ಕನಿಷ್ಠ ₹${store.minOrderValue}` : `Min ₹${store.minOrderValue}`}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
+                                            ? 'ಮುಚ್ಚಿದೆ'
+                                            : 'Closed'}
+                                      </GlowBadge>
+                                    </div>
 
-                                <div className="mt-3.5 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-extrabold text-[#1E3A8A] transition group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-[#F59E0B]">
-                                  <span>{isKn ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Shop Store'}</span>
-                                  <ArrowRight className="h-3.5 w-3.5" />
-                                </div>
+                                    {(store.maxDiscountPercent || 0) > 0 && (
+                                      <div className="mt-2.5 inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800">
+                                        <BadgePercent className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
+                                        {isKn
+                                          ? `${store.maxDiscountPercent}% ವರೆಗೆ ಉಳಿತಾಯ`
+                                          : `Up to ${store.maxDiscountPercent}% OFF on items`}
+                                      </div>
+                                    )}
+
+                                    {store.topCategoryIds && store.topCategoryIds.length > 0 && (
+                                      <div className="mt-2 flex flex-wrap gap-1">
+                                        {store.topCategoryIds.map((cid) => (
+                                          <span
+                                            key={cid}
+                                            className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600"
+                                          >
+                                            {categoryNameById.get(cid) || cid}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    )}
+
+                                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-600">
+                                      {store.hasOwnDelivery && (
+                                        <span className="inline-flex items-center gap-1">
+                                          <Truck className="h-3.5 w-3.5 text-[#1E3A8A]" aria-hidden="true" />
+                                          {store.freeDeliveryMinCart > 0
+                                            ? isKn
+                                              ? `₹${store.freeDeliveryMinCart}+ ಉಚಿತ ಡೆಲಿವರಿ`
+                                              : `Free delivery ₹${store.freeDeliveryMinCart}+`
+                                            : isKn
+                                              ? `ಡೆಲಿವರಿ ₹${store.deliveryFee}`
+                                              : `Delivery ₹${store.deliveryFee}`}
+                                        </span>
+                                      )}
+                                      <span className="inline-flex items-center gap-1">
+                                        <ShoppingBag className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
+                                        {isKn
+                                          ? `ಪಿಕಪ್ ~${store.pickupPrepMinutes ?? 15} ನಿ.`
+                                          : `Pickup ~${store.pickupPrepMinutes ?? 15}m`}
+                                      </span>
+                                      {store.minOrderValue > 0 && (
+                                        <span className="inline-flex items-center gap-1 text-slate-500">
+                                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                                          {isKn ? `ಕನಿಷ್ಠ ₹${store.minOrderValue}` : `Min ₹${store.minOrderValue}`}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <div className="mt-3.5 flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-extrabold text-[#1E3A8A] transition group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-[#F59E0B]">
+                                    <span>{isKn ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Shop Store'}</span>
+                                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </div>
+                                </GlowCard>
                               </Link>
                             ))}
                           </div>
                         )}
-                      </section>
+                      </GlowSection>
                     );
 
                   default:
@@ -1069,6 +1047,9 @@ export default function CustomerMarketHomePage() {
               })}
           </>
         )}
+
+        {/* Compact Non-Intrusive How It Works Strip (Relocated below discovery sections) */}
+        <HowItWorksStrip locale={locale} />
 
         <HyloTrustFooter locale={locale} variant="customer" className="mt-8" />
       </main>
@@ -1085,10 +1066,9 @@ export default function CustomerMarketHomePage() {
 
       <CustomerBottomDock
         locale={locale}
-        activeTab={queryText.trim() ? 'search' : 'home'}
+        activeTab={selectedCategory !== 'all' ? 'categories' : 'home'}
         user={user}
         userRole={user?.role || 'customer'}
-        onSearchTap={handleFocusSearch}
       />
 
       <ConfirmModal

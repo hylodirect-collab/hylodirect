@@ -3,23 +3,21 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Heart, Home, ReceiptText, Search, ShoppingBag, User as UserIcon } from 'lucide-react';
+import { Heart, Home, LayoutGrid, ReceiptText, ShoppingBag, User as UserIcon } from 'lucide-react';
 import { SessionUser } from '@/components/auth/AuthSessionProvider';
 import { readCart } from '@/lib/cart/storage';
 
 interface CustomerBottomDockProps {
   locale: 'en' | 'kn';
-  activeTab: 'home' | 'search' | 'cart' | 'wishlist' | 'orders' | 'account';
+  activeTab: 'home' | 'categories' | 'cart' | 'wishlist' | 'orders' | 'account';
   user: SessionUser | null;
   userRole: string;
-  onSearchTap?: () => void;
 }
 
 export function CustomerBottomDock({
   locale,
   activeTab,
   user,
-  onSearchTap,
 }: CustomerBottomDockProps) {
   const isKn = locale === 'kn';
   const router = useRouter();
@@ -52,8 +50,8 @@ export function CustomerBottomDock({
   };
 
   const itemClass = (active: boolean) =>
-    `relative flex flex-col items-center justify-center py-2 text-center ${
-      active ? 'text-[#1E3A8A]' : 'text-slate-500'
+    `relative flex min-h-12 flex-col items-center justify-center py-2 text-center focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F59E0B] ${
+      active ? 'text-[#1E3A8A]' : 'text-slate-500 hover:text-slate-800'
     }`;
 
   const indicatorClass = (active: boolean) =>
@@ -64,26 +62,34 @@ export function CustomerBottomDock({
   return (
     <nav
       aria-label={isKn ? 'ಗ್ರಾಹಕ ಸಂಚರಣೆ' : 'Customer navigation'}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.12)] backdrop-blur-md sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.12)] backdrop-blur-md sm:hidden"
     >
       <div className="mx-auto grid max-w-xl grid-cols-6">
-        <Link href={`/${locale}`} className={itemClass(activeTab === 'home')}>
+        <Link
+          href={`/${locale}`}
+          aria-current={activeTab === 'home' ? 'page' : undefined}
+          className={itemClass(activeTab === 'home')}
+        >
           <span aria-hidden="true" className={indicatorClass(activeTab === 'home')} />
           <Home className="h-5 w-5" />
           <span className="mt-1 text-[10px] font-semibold">{isKn ? 'ಮುಖಪುಟ' : 'Home'}</span>
         </Link>
 
-        <button
-          type="button"
-          onClick={() => (onSearchTap ? onSearchTap() : router.push(`/${locale}`))}
-          className={itemClass(activeTab === 'search')}
+        <Link
+          href={`/${locale}/categories`}
+          aria-current={activeTab === 'categories' ? 'page' : undefined}
+          className={itemClass(activeTab === 'categories')}
         >
-          <span aria-hidden="true" className={indicatorClass(activeTab === 'search')} />
-          <Search className="h-5 w-5" />
-          <span className="mt-1 text-[10px] font-semibold">{isKn ? 'ಹುಡುಕಿ' : 'Search'}</span>
-        </button>
+          <span aria-hidden="true" className={indicatorClass(activeTab === 'categories')} />
+          <LayoutGrid className="h-5 w-5" />
+          <span className="mt-1 text-[10px] font-semibold">{isKn ? 'ವರ್ಗಗಳು' : 'Categories'}</span>
+        </Link>
 
-        <Link href={`/${locale}/checkout`} className={itemClass(activeTab === 'cart')}>
+        <Link
+          href={`/${locale}/checkout`}
+          aria-current={activeTab === 'cart' ? 'page' : undefined}
+          className={itemClass(activeTab === 'cart')}
+        >
           <span aria-hidden="true" className={indicatorClass(activeTab === 'cart')} />
           <span className="relative">
             <ShoppingBag className="h-5 w-5" />
@@ -96,19 +102,32 @@ export function CustomerBottomDock({
           <span className="mt-1 text-[10px] font-semibold">{isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}</span>
         </Link>
 
-        <Link href={`/${locale}/wishlist`} className={itemClass(activeTab === 'wishlist')}>
+        <Link
+          href={`/${locale}/wishlist`}
+          aria-current={activeTab === 'wishlist' ? 'page' : undefined}
+          className={itemClass(activeTab === 'wishlist')}
+        >
           <span aria-hidden="true" className={indicatorClass(activeTab === 'wishlist')} />
           <Heart className="h-5 w-5" />
           <span className="mt-1 text-[10px] font-semibold">{isKn ? 'ಇಚ್ಛಾಪಟ್ಟಿ' : 'Wishlist'}</span>
         </Link>
 
-        <Link href={`/${locale}/orders`} className={itemClass(activeTab === 'orders')}>
+        <Link
+          href={`/${locale}/orders`}
+          aria-current={activeTab === 'orders' ? 'page' : undefined}
+          className={itemClass(activeTab === 'orders')}
+        >
           <span aria-hidden="true" className={indicatorClass(activeTab === 'orders')} />
           <ReceiptText className="h-5 w-5" />
           <span className="mt-1 text-[10px] font-semibold">{isKn ? 'ಆರ್ಡರ್' : 'Orders'}</span>
         </Link>
 
-        <button type="button" onClick={navigateAccount} className={itemClass(activeTab === 'account')}>
+        <button
+          type="button"
+          onClick={navigateAccount}
+          aria-current={activeTab === 'account' ? 'page' : undefined}
+          className={itemClass(activeTab === 'account')}
+        >
           <span aria-hidden="true" className={indicatorClass(activeTab === 'account')} />
           <UserIcon className="h-5 w-5" />
           <span className="mt-1 text-[10px] font-semibold">

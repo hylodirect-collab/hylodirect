@@ -25,6 +25,15 @@ export const DEFAULT_STOREFRONT_SECTIONS: StorefrontSectionRule[] = [
     maxItems: 12,
   },
   {
+    id: 'trusted_stores',
+    enabled: true,
+    titleEn: 'Shop by Stores',
+    titleKn: 'ಅಂಗಡಿಗಳ ಮೂಲಕ ಖರೀದಿಸಿ',
+    subtitleEn: 'Trusted neighbourhood shops · Pay UPI only after store acceptance',
+    subtitleKn: 'ನಂಬಿಕೆಯ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು · ಆರ್ಡರ್ ಒಪ್ಪಿದ ನಂತರವೇ UPI ಪಾವತಿ',
+    maxItems: 12,
+  },
+  {
     id: 'best_value',
     enabled: true,
     titleEn: 'Best Value Picks',
@@ -86,15 +95,6 @@ export const DEFAULT_STOREFRONT_SECTIONS: StorefrontSectionRule[] = [
     subtitleEn: 'Products you checked recently',
     subtitleKn: 'ನೀವು ಇತ್ತೀಚೆಗೆ ವೀಕ್ಷಿಸಿದ ಉತ್ಪನ್ನಗಳು',
     maxItems: 6,
-  },
-  {
-    id: 'trusted_stores',
-    enabled: true,
-    titleEn: 'Trusted Neighborhood Stores',
-    titleKn: 'ನಂಬಿಕೆಯ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು',
-    subtitleEn: 'Pay by UPI only after the store accepts your order',
-    subtitleKn: 'ಅಂಗಡಿ ಆರ್ಡರ್ ಒಪ್ಪಿದ ನಂತರವೇ ನೇರ UPI ಪಾವತಿ',
-    maxItems: 24,
   },
 ];
 

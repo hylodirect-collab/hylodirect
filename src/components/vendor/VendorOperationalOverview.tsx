@@ -17,6 +17,7 @@ import { useLocale } from 'next-intl';
 import type { StoreProfile } from '@/types/catalog';
 import type { OrderRecord } from '@/types/order';
 import { StoreOnboardingProgressCard } from '@/components/vendor/StoreOnboardingProgressCard';
+import { GlowCard } from '@/components/common/GlowSystem';
 import { DashboardCardSkeleton } from '@/components/common/HyloSkeletons';
 
 interface VendorOperationalOverviewProps {
@@ -189,7 +190,7 @@ export function VendorOperationalOverview({
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="hd-surface p-4">
+          <GlowCard variant="subtle" className="p-4">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                 {isKn ? 'ಒಟ್ಟು ಉತ್ಪನ್ನಗಳು' : 'Catalogue'}
@@ -202,9 +203,21 @@ export function VendorOperationalOverview({
             <p className="mt-1 text-[11px] text-slate-500">
               {progressStats.approvedCount} active · {progressStats.draftCount} draft
             </p>
-          </div>
+          </GlowCard>
 
-          <div className="hd-surface p-4">
+          <GlowCard
+            variant={
+              progressStats.pendingCount + progressStats.changesRequestedCount + progressStats.outOfStockCount > 0
+                ? 'prominent'
+                : 'subtle'
+            }
+            tone={
+              progressStats.pendingCount + progressStats.changesRequestedCount + progressStats.outOfStockCount > 0
+                ? 'amber'
+                : 'emerald'
+            }
+            className="p-4"
+          >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                 {isKn ? 'ಪರಿಶೀಲನೆ / ಎಚ್ಚರಿಕೆ' : 'Attention Needed'}
@@ -223,9 +236,13 @@ export function VendorOperationalOverview({
             <p className="mt-1 text-[11px] text-slate-500">
               Pending review · {progressStats.outOfStockCount} out of stock
             </p>
-          </div>
+          </GlowCard>
 
-          <div className="hd-surface p-4">
+          <GlowCard
+            variant={pendingAcceptCount > 0 ? 'prominent' : 'subtle'}
+            tone="amber"
+            className="p-4"
+          >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                 {isKn ? 'ಸಕ್ರಿಯ ಆರ್ಡರ್' : 'Active Orders'}
@@ -238,9 +255,9 @@ export function VendorOperationalOverview({
                 ? `${pendingAcceptCount} pending acceptance`
                 : 'No unaccepted orders'}
             </p>
-          </div>
+          </GlowCard>
 
-          <div className="hd-surface p-4">
+          <GlowCard variant="subtle" tone="emerald" className="p-4">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                 {isKn ? 'ಪೂರ್ಣ ಮಾರಾಟ' : 'Delivered Sales'}
@@ -253,7 +270,7 @@ export function VendorOperationalOverview({
             <p className="mt-1 text-[11px] text-slate-500">
               Across {deliveredOrders.length} completed orders
             </p>
-          </div>
+          </GlowCard>
         </div>
       )}
     </div>

@@ -27,6 +27,7 @@ import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import { HyloProductDetailSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
+import { GlowCard } from '@/components/common/GlowSystem';
 import {
   StickyBar,
   StickyBottomBar,
@@ -501,7 +502,7 @@ export default function ProductPage() {
               </div>
             </div>
 
-            <div className="hd-surface p-4">
+            <GlowCard variant="prominent" className="p-4">
               <div className="flex flex-wrap items-baseline gap-2">
                 <span className="text-2xl font-extrabold text-[#1E3A8A]">₹{item.sellingPrice}</span>
                 {item.mrp > item.sellingPrice && (
@@ -519,7 +520,7 @@ export default function ProductPage() {
               <p className="mt-1 text-xs text-slate-500">
                 {isKn ? 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ UPI ಪಾವತಿ.' : 'Pay by UPI only after the store accepts your order.'}
               </p>
-            </div>
+            </GlowCard>
 
             {variants.length > 1 && (
               <section aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆಗಳು' : 'Product variants'}>

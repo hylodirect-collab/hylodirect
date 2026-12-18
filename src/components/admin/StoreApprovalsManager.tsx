@@ -19,6 +19,7 @@ import {
 import { apiFetch } from '@/lib/api/client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import type { StoreApprovalHistoryEntry, StoreApprovalStatus } from '@/types/platform';
+import { GlowBadge, GlowSection } from '@/components/common/GlowSystem';
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
 import {
   StickyBar,
@@ -426,6 +427,32 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
           </div>
         </div>
       </StickyBar>
+
+      {pendingStoresQueue.length > 0 && (
+        <GlowSection
+          variant="prominent"
+          tone="amber"
+          className="flex flex-wrap items-center justify-between gap-3 bg-amber-50/55 p-3.5 sm:p-4"
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <GlowBadge tone="amber" prominent>
+              <Clock className="h-3 w-3" />
+              {pendingStoresQueue.length} pending verification
+            </GlowBadge>
+            <p className="text-xs font-semibold text-slate-700">
+              Submitted store profiles are waiting for KYC, UPI, and catalogue approval.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void openInspector(pendingStoresQueue[0])}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 py-1.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            Inspect Next Store
+          </button>
+        </GlowSection>
+      )}
 
       {feedbackBanner && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">

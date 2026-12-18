@@ -41,6 +41,7 @@ import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 import { readCart, writeCart } from '@/lib/cart/storage';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
+import { GlowCard } from '@/components/common/GlowSystem';
 import { HyloCheckoutSkeleton } from '@/components/common/HyloSkeletons';
 
 export default function CheckoutPage() {
@@ -949,7 +950,7 @@ export default function CheckoutPage() {
           </div>
 
           {/* Mobile Inline Total Breakdown (desktop uses StickySidebar) */}
-          <div id="step-summary" className="scroll-mt-24 space-y-2 rounded-2xl border border-slate-200 bg-white p-5 lg:hidden">
+          <GlowCard id="step-summary" variant="prominent" className="scroll-mt-24 space-y-2 p-5 lg:hidden">
             <div className="flex justify-between text-xs text-slate-600">
               <span>{isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ' : 'Items Subtotal'}</span>
               <span className="font-bold text-slate-900">INR {subtotal}</span>
@@ -984,12 +985,12 @@ export default function CheckoutPage() {
             </div>
 
             {error && <p role="alert" className="pt-1 text-xs font-semibold text-rose-600">{error}</p>}
-          </div>
+          </GlowCard>
         </form>
           </div>
 
           <StickySidebar topOffsetClass="lg:top-20" className="hidden lg:block">
-            <div className="hd-surface space-y-4 p-5">
+            <GlowCard variant="prominent" className="space-y-4 p-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h2 className="text-sm font-extrabold text-[#1E3A8A]">
                   {isKn ? 'ಆರ್ಡರ್ ಸಾರಾಂಶ' : 'Order Summary'}
@@ -1057,7 +1058,7 @@ export default function CheckoutPage() {
               >
                 {isKn ? 'ಖರೀದಿ ಮುಂದುವರಿಸಿ' : 'Continue Shopping'}
               </Link>
-            </div>
+            </GlowCard>
           </StickySidebar>
         </div>
         <HyloTrustFooter locale={locale} variant="customer" compact className="mt-6" />
