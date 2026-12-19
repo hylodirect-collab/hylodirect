@@ -349,11 +349,20 @@ export const getCachedPublicStoresByCity = unstable_cache(
         itemCount: 0,
         maxDiscountPercent: 0,
         topCategoryIds: [],
+        storeCategory: typeof data.storeCategory === 'string' ? data.storeCategory : undefined,
         logoUrl:
           typeof data.logoUrl === 'string' && data.logoUrl
             ? data.logoUrl
             : typeof data.theme?.logoUrl === 'string' && data.theme?.status === 'APPROVED'
               ? data.theme.logoUrl
+              : undefined,
+        bannerUrl:
+          typeof data.theme?.coverBannerUrl === 'string' &&
+          data.theme.coverBannerUrl &&
+          data.theme?.status === 'APPROVED'
+            ? data.theme.coverBannerUrl
+            : typeof data.bannerUrl === 'string' && data.bannerUrl
+              ? data.bannerUrl
               : undefined,
         accentHex:
           typeof data.theme?.accentHex === 'string' && data.theme?.status === 'APPROVED'
@@ -648,6 +657,16 @@ export function getCachedDirectoryByCity(cityId: string): Promise<{
         const sc = storeCatCounts.get(parentStore.id) || new Map<string, number>();
         sc.set(cid, (sc.get(cid) || 0) + 1);
         storeCatCounts.set(parentStore.id, sc);
+
+        if (!parentStore.popularItems) parentStore.popularItems = [];
+        if (parentStore.popularItems.length < 3 && inStock) {
+          parentStore.popularItems.push({
+            id: d.id,
+            nameEn: String(data.name?.en ?? ''),
+            nameKn: String(data.name?.kn ?? data.name?.en ?? ''),
+            sellingPrice,
+          });
+        }
       }
 
       for (const s of stores) {

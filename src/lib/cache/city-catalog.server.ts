@@ -119,6 +119,7 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
   });
 
   const storeCategoryTracker = new Map<string, Map<string, number>>();
+  const storeRatingAgg = new Map<string, { sum: number; count: number }>();
   const storeItemById = new Map<string, Record<string, unknown>>();
   const items: CatalogSearchItem[] = [];
 
@@ -229,6 +230,22 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
     const catId = String(data.categoryId || 'general');
     catCounts.set(catId, (catCounts.get(catId) || 0) + 1);
     storeCategoryTracker.set(parentStore.id, catCounts);
+
+    if (ratingEntry && ratingEntry.count > 0) {
+      const sAgg = storeRatingAgg.get(parentStore.id) || { sum: 0, count: 0 };
+      const sum = ratingAgg.get(d.id)?.sum || 0;
+      const cnt = ratingAgg.get(d.id)?.count || 0;
+      storeRatingAgg.set(parentStore.id, { sum: sAgg.sum + sum, count: sAgg.count + cnt });
+    }
+    if (!parentStore.popularItems) parentStore.popularItems = [];
+    if (parentStore.popularItems.length < 3 && inStock) {
+      parentStore.popularItems.push({
+        id: d.id,
+        nameEn: String(data.name?.en ?? ''),
+        nameKn: String(data.name?.kn ?? data.name?.en ?? ''),
+        sellingPrice,
+      });
+    }
   }
 
   // Append active approved multi-item Store Bundles with live constituent stock derivation
@@ -312,6 +329,11 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
         .sort((a, b) => b[1] - a[1])
         .slice(0, 3)
         .map(([id]) => id);
+    }
+    const rAgg = storeRatingAgg.get(store.id);
+    if (rAgg && rAgg.count > 0) {
+      store.averageRating = Math.round((rAgg.sum / rAgg.count) * 10) / 10;
+      store.reviewCount = rAgg.count;
     }
   }
 

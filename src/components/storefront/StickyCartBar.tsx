@@ -13,7 +13,7 @@ export function StickyCartBar({ locale }: { locale: 'en' | 'kn' }) {
   const storeLabel = (isKn ? cart.storeName.kn : cart.storeName.en) || cart.storeName.en;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[4.35rem] z-30 px-3 sm:bottom-5 sm:left-auto sm:right-6 sm:max-w-md sm:px-0">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.4rem+env(safe-area-inset-bottom))] z-40 px-3 sm:bottom-5 sm:left-auto sm:right-6 sm:max-w-md sm:px-0">
       <Link
         href={`/${locale}/checkout`}
         className="pointer-events-auto flex items-center justify-between gap-3 rounded-2xl bg-[#1E3A8A] px-4 py-3 text-white shadow-xl ring-1 ring-white/15 transition hover:bg-[#14295F] active:scale-[0.99]"

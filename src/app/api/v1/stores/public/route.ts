@@ -4,13 +4,19 @@ import {
   getCachedCities,
   getCachedDirectoryByCity,
 } from '@/lib/cache/firestore-cache.server';
+import { resolveStoreVertical } from '@/lib/store/verticals';
 
 export async function GET(req: NextRequest) {
   try {
     const sp = req.nextUrl.searchParams;
     const cityId = (sp.get('cityId') || 'shiggaon').trim().toLowerCase();
     const categoryId = (sp.get('categoryId') || 'all').trim().toLowerCase();
+    const vertical = (sp.get('vertical') || 'all').trim().toLowerCase();
     const openOnly = sp.get('openOnly') === '1';
+    const freeDelivery = sp.get('freeDelivery') === '1';
+    const fastPickup = sp.get('fastPickup') === '1';
+    const topRated = sp.get('topRated') === '1';
+    const offersOnly = sp.get('offers') === '1';
     const search = (sp.get('search') || '').trim().toLowerCase();
     const cursor = sp.get('cursor')?.trim() || null;
     const limit = clampPageSize(sp.get('limit'), 12, 10, 20);
@@ -22,6 +28,15 @@ export async function GET(req: NextRequest) {
 
     const filtered = directory.stores.filter((store) => {
       if (openOnly && !store.isOpen) return false;
+      if (freeDelivery && !(store.hasOwnDelivery && (store.deliveryFee === 0 || store.freeDeliveryMinCart > 0))) {
+        return false;
+      }
+      if (fastPickup && (store.pickupPrepMinutes ?? 15) > 20) return false;
+      if (topRated && ((store.reviewCount || 0) < 3 || (store.averageRating || 0) < 4)) return false;
+      if (offersOnly && (store.maxDiscountPercent || 0) <= 0 && !store.activeBannerBadge) return false;
+      if (vertical && vertical !== 'all' && resolveStoreVertical(store) !== vertical) {
+        return false;
+      }
       if (
         categoryId &&
         categoryId !== 'all' &&
@@ -30,7 +45,7 @@ export async function GET(req: NextRequest) {
         return false;
       }
       if (!search) return true;
-      const haystack = `${store.name.en} ${store.name.kn} ${store.addressLine || ''} ${store.landmark || ''}`.toLowerCase();
+      const haystack = `${store.name.en} ${store.name.kn} ${store.storeCategory || ''} ${store.addressLine || ''} ${store.landmark || ''}`.toLowerCase();
       return haystack.includes(search);
     });
 

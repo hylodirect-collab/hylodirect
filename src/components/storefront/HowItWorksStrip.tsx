@@ -14,10 +14,10 @@ export const HOW_IT_WORKS_CUSTOMER_STEPS = [
   {
     stepNumber: '1',
     icon: Store,
-    titleEn: 'Browse local stores or top picks',
-    titleKn: 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು ಅಥವಾ ಉತ್ತಮ ಡೀಲ್‌ಗಳನ್ನು ನೋಡಿ',
-    hintEn: 'Shop across trusted neighbourhood stores in your town with live availability.',
-    hintKn: 'ನಿಮ್ಮ ಊರಿನ ಪರಿಶೀಲಿತ ಅಂಗಡಿಗಳಿಂದ ತಾಜಾ ಉತ್ಪನ್ನಗಳನ್ನು ಆರಿಸಿ.',
+    titleEn: 'Explore local stores, hotels & menus',
+    titleKn: 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು, ಹೋಟೆಲ್ & ಮೆನುಗಳನ್ನು ನೋಡಿ',
+    hintEn: 'Shop across neighbourhood hotels, kirana, dairy, pharmacy & local shops in town.',
+    hintKn: 'ನಿಮ್ಮ ಊರಿನ ಹೋಟೆಲ್, ಕಿರಾಣಿ, ಡೈರಿ, ಮೆಡಿಕಲ್ ಮತ್ತು ಇತರ ಮಳಿಗೆಗಳಿಂದ ಖರೀದಿಸಿ.',
   },
   {
     stepNumber: '2',
@@ -79,8 +79,8 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
           </div>
           <p className="text-xs text-slate-700">
             {isKn
-              ? 'ಆಯ್ಕೆ ಮಾಡಿ → ಡೆಲಿವರಿ ಅಥವಾ ಪಿಕಪ್ ಆರಿಸಿ → ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ UPI ಪಾವತಿ.'
-              : 'Browse local stores → Choose delivery or free pickup → Pay UPI only after acceptance.'}
+              ? 'ಸ್ಥಳೀಯ ಮಳಿಗೆ ಹುಡುಕಿ → ಡೆಲಿವರಿ ಅಥವಾ ಪಿಕಪ್ ಆರಿಸಿ → ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ UPI ಪಾವತಿ.'
+              : 'Pick a local shop or hotel → Choose delivery or free pickup → Pay UPI only after acceptance.'}
           </p>
         </div>
 

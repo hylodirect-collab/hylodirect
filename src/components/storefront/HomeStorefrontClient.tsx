@@ -7,20 +7,36 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowRight,
   BadgePercent,
+  BookOpen,
   Clock,
   Flame,
   Heart,
+  HeartPulse,
+  Home,
   LayoutGrid,
   LogOut,
   MapPin,
+  Milk,
   ReceiptText,
   RefreshCw,
   ShoppingBag,
+  ShoppingBasket,
   Sparkles,
+  Sprout,
   Store,
   TrendingUp,
   Truck,
+  User as UserIcon,
+  UtensilsCrossed,
+  Wrench,
 } from 'lucide-react';
+import {
+  resolveStoreVertical,
+  STORE_VERTICALS,
+  type StoreVerticalId,
+  type StoreVerticalMeta,
+} from '@/lib/store/verticals';
+import { StoreDirectoryCard } from '@/components/storefront/StoreDirectoryCard';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useCart } from '@/components/customer/CartProvider';
 import { useWishlist } from '@/components/customer/WishlistProvider';
@@ -138,6 +154,22 @@ export function HomeStorefrontClient({
   const [previewItem, setPreviewItem] = useState<CatalogSearchItem | null>(null);
   const [logoutNotice, setLogoutNotice] = useState(false);
   const [sellerSpotlights, setSellerSpotlights] = useState<SellerOfferBanner[]>([]);
+  const [selectedVertical, setSelectedVertical] = useState<StoreVerticalId>('all');
+  const [quickFilters, setQuickFilters] = useState<{
+    openNow: boolean;
+    freeDelivery: boolean;
+    fastPickup: boolean;
+    topRated: boolean;
+    offers: boolean;
+  }>({
+    openNow: false,
+    freeDelivery: false,
+    fastPickup: false,
+    topRated: false,
+    offers: false,
+  });
+  const [visibleStoreCount, setVisibleStoreCount] = useState(12);
+  const [loadingMoreStores, setLoadingMoreStores] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -384,14 +416,102 @@ export function HomeStorefrontClient({
 
   const merchandising = bundle?.merchandising || DEFAULT_MERCHANDISING_CONFIG;
 
+  const activeVerticals = useMemo(() => {
+    const stores = bundle?.stores || [];
+    const counts = new Map<StoreVerticalId, number>();
+    for (const s of stores) {
+      const v = resolveStoreVertical(s);
+      counts.set(v, (counts.get(v) || 0) + 1);
+    }
+    return STORE_VERTICALS.filter((v) => v.id === 'all' || (counts.get(v.id) || 0) > 0).map(
+      (v) => ({
+        ...v,
+        count: v.id === 'all' ? stores.length : counts.get(v.id) || 0,
+      })
+    );
+  }, [bundle?.stores]);
+
+  const bannerBadgeByStoreId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const b of sellerSpotlights) {
+      if (b.storeId && (b.badgeText || b.title) && !map.has(b.storeId)) {
+        map.set(b.storeId, b.badgeText || b.title);
+      }
+    }
+    return map;
+  }, [sellerSpotlights]);
+
   const filteredStores = useMemo(() => {
     if (!bundle) return [];
-    if (selectedCategory === 'all') return bundle.stores;
-    const storeIdsWithCategory = new Set(
-      bundle.items.filter((i) => i.categoryId === selectedCategory).map((i) => i.storeId)
-    );
-    return bundle.stores.filter((s) => storeIdsWithCategory.has(s.id));
-  }, [bundle, selectedCategory]);
+    let list = bundle.stores;
+
+    if (selectedCategory !== 'all') {
+      const storeIdsWithCategory = new Set(
+        bundle.items.filter((i) => i.categoryId === selectedCategory).map((i) => i.storeId)
+      );
+      list = list.filter((s) => storeIdsWithCategory.has(s.id));
+    }
+
+    if (selectedVertical !== 'all') {
+      list = list.filter((s) => resolveStoreVertical(s) === selectedVertical);
+    }
+
+    if (quickFilters.openNow) {
+      list = list.filter((s) => evaluateStoreAvailability(s, locale).isOpen);
+    }
+    if (quickFilters.freeDelivery) {
+      list = list.filter(
+        (s) => s.hasOwnDelivery && (s.deliveryFee === 0 || s.freeDeliveryMinCart > 0)
+      );
+    }
+    if (quickFilters.fastPickup) {
+      list = list.filter((s) => (s.pickupPrepMinutes ?? 15) <= 20);
+    }
+    if (quickFilters.topRated) {
+      list = list.filter((s) => (s.reviewCount || 0) >= 3 && (s.averageRating || 0) >= 4);
+    }
+    if (quickFilters.offers) {
+      list = list.filter(
+        (s) => (s.maxDiscountPercent || 0) > 0 || bannerBadgeByStoreId.has(s.id)
+      );
+    }
+
+    return list;
+  }, [bundle, selectedCategory, selectedVertical, quickFilters, locale, bannerBadgeByStoreId]);
+
+  const paginatedStores = useMemo(
+    () => filteredStores.slice(0, visibleStoreCount),
+    [filteredStores, visibleStoreCount]
+  );
+
+  const toggleQuickFilter = (key: keyof typeof quickFilters) => {
+    setQuickFilters((prev) => ({ ...prev, [key]: !prev[key] }));
+    setVisibleStoreCount(12);
+  };
+
+  const renderVerticalIcon = (iconKey: StoreVerticalMeta['iconKey']) => {
+    switch (iconKey) {
+      case 'utensils':
+        return <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />;
+      case 'shopping_basket':
+        return <ShoppingBasket className="h-4 w-4" aria-hidden="true" />;
+      case 'milk':
+        return <Milk className="h-4 w-4" aria-hidden="true" />;
+      case 'sprout':
+        return <Sprout className="h-4 w-4" aria-hidden="true" />;
+      case 'heart_pulse':
+        return <HeartPulse className="h-4 w-4" aria-hidden="true" />;
+      case 'wrench':
+        return <Wrench className="h-4 w-4" aria-hidden="true" />;
+      case 'book_open':
+        return <BookOpen className="h-4 w-4" aria-hidden="true" />;
+      case 'home':
+        return <Home className="h-4 w-4" aria-hidden="true" />;
+      case 'all':
+      default:
+        return <Store className="h-4 w-4" aria-hidden="true" />;
+    }
+  };
 
   const categoryFilteredItems = useMemo(() => {
     if (consolidatedItems.length === 0 || selectedCategory === 'all') return [];
@@ -603,7 +723,23 @@ export function HomeStorefrontClient({
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
-            <LanguageSwitcher />
+            <LanguageSwitcher compact />
+            <div className="flex items-center gap-1 sm:hidden">
+              <Link
+                href={`/${locale}/orders`}
+                aria-label={isKn ? 'ಆರ್ಡರ್‌ಗಳು' : 'Orders'}
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#1E3A8A] hover:bg-slate-50"
+              >
+                <ReceiptText className="h-4 w-4" />
+              </Link>
+              <Link
+                href={authReady && user ? `/${locale}/account` : `/${locale}/login`}
+                aria-label={isKn ? 'ಖಾತೆ' : 'Profile'}
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#1E3A8A] hover:bg-slate-50"
+              >
+                <UserIcon className="h-4 w-4" />
+              </Link>
+            </div>
 
             {/* Desktop/Tablet Quick Actions */}
             <div className="hidden items-center gap-1.5 sm:flex">
@@ -750,6 +886,7 @@ export function HomeStorefrontClient({
             onQueryChange={handleSearchInputChange}
             searchHits={searchHits}
             allItems={consolidatedItems}
+            stores={bundle?.stores || []}
             categories={bundle?.categories || []}
             selectedCategory={selectedCategory}
             onSelectCategory={(val) => updateDiscoveryParam('category', val)}
@@ -810,355 +947,230 @@ export function HomeStorefrontClient({
             </section>
           </div>
         ) : (
-          <>
-            {orderedSections.map((sec) => {
-              const sectionTitle = isKn ? sec.titleKn : sec.titleEn;
-              const sectionSubtitle = isKn ? sec.subtitleKn : sec.subtitleEn;
+          <div className="space-y-5 sm:space-y-6">
+            {/* 1. Store Verticals / Categories Rail ("Explore Local Stores") */}
+            <section aria-label={isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ ವಿಭಾಗಗಳು' : 'Explore local stores'}>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-extrabold tracking-tight text-slate-950 sm:text-lg">
+                    {isKn
+                      ? `${activeCityName} ನ ಎಲ್ಲಾ ಸ್ಥಳೀಯ ಮಳಿಗೆಗಳು`
+                      : `Explore Local Stores in ${activeCityName}`}
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    {isKn
+                      ? 'ಹೋಟೆಲ್‌ಗಳು, ಕಿರಾಣಿ, ಹಾಲು & ಬೇಕರಿ, ಮೆಡಿಕಲ್ ಮತ್ತು ಇನ್ನಷ್ಟು ಒಂದೇ ಕಡೆ'
+                      : 'Hotels, kirana, bakery, pharmacy & neighbourhood shops under one roof'}
+                  </p>
+                </div>
+                <Link
+                  href={`/${locale}/stores`}
+                  prefetch
+                  className="shrink-0 text-xs font-extrabold text-[#1E3A8A] hover:underline"
+                >
+                  {isKn ? 'ಎಲ್ಲವನ್ನೂ ನೋಡಿ →' : 'Directory →'}
+                </Link>
+              </div>
 
-              switch (sec.id) {
-                case 'hero_banners':
+              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {activeVerticals.map((vertical) => {
+                  const isActive = selectedVertical === vertical.id;
                   return (
-                    <section key={sec.id} className="space-y-4">
-                      <PromotionalOffersCarousel
-                        audience="customer"
-                        placement="customer_landing_carousel"
-                        locale={locale}
-                        pincode={activePincode}
-                        initialOffers={
-                          selectedCityId === 'shiggaon' && publicOffers.length > 0
-                            ? publicOffers
-                            : undefined
-                        }
-                      />
-                      {sellerSpotlights.length > 0 && (
-                        <SellerBannersCarousel
-                          banners={sellerSpotlights}
-                          locale={locale}
-                          variant="homepage_strip"
-                        />
-                      )}
-                    </section>
-                  );
-
-                case 'best_value':
-                  return (
-                    <ProductCarouselSection
-                      key={sec.id}
-                      locale={locale}
-                      cityId={selectedCityId}
-                      returnTo={returnTo}
-                      eyebrow={isKn ? 'ಗರಿಷ್ಠ ಉಳಿತಾಯ' : 'Smart Savings'}
-                      title={sectionTitle}
-                      subtitle={sectionSubtitle}
-                      icon={<BadgePercent className="h-5 w-5 text-[#10B981]" />}
-                      items={collections.bestValue.slice(0, sec.maxItems)}
-                      priorityBadge="best_value"
-                      onQuickPreview={handleQuickPreview}
-                    />
-                  );
-
-                case 'trending_now':
-                  return (
-                    <ProductCarouselSection
-                      key={sec.id}
-                      locale={locale}
-                      cityId={selectedCityId}
-                      returnTo={returnTo}
-                      eyebrow={isKn ? 'ಸ್ಥಳೀಯ ವೇಗ' : 'Live Activity'}
-                      title={sectionTitle}
-                      subtitle={sectionSubtitle}
-                      icon={<Flame className="h-5 w-5 text-[#F59E0B]" />}
-                      items={collections.trendingNow.slice(0, sec.maxItems)}
-                      priorityBadge="trending"
-                      onQuickPreview={handleQuickPreview}
-                    />
-                  );
-
-                case 'deals_offers':
-                  return (
-                    <DealsAndOffersSection
-                      key={sec.id}
-                      locale={locale}
-                      cityId={selectedCityId}
-                      returnTo={returnTo}
-                      title={sectionTitle}
-                      subtitle={sectionSubtitle}
-                      offers={publicOffers}
-                      discountedItems={collections.discountedDeals.slice(0, sec.maxItems)}
-                      onQuickPreview={handleQuickPreview}
-                    />
-                  );
-
-                case 'bestsellers':
-                  return (
-                    <ProductCarouselSection
-                      key={sec.id}
-                      locale={locale}
-                      cityId={selectedCityId}
-                      returnTo={returnTo}
-                      eyebrow={isKn ? 'ಹೆಚ್ಚು ಆರ್ಡರ್ ಮಾಡಿದವು' : 'Top Orders'}
-                      title={sectionTitle}
-                      subtitle={sectionSubtitle}
-                      icon={<TrendingUp className="h-5 w-5 text-[#1E3A8A]" />}
-                      items={collections.bestsellers.slice(0, sec.maxItems)}
-                      priorityBadge="bestseller"
-                      onQuickPreview={handleQuickPreview}
-                    />
-                  );
-
-                case 'new_arrivals':
-                  return (
-                    <ProductCarouselSection
-                      key={sec.id}
-                      locale={locale}
-                      cityId={selectedCityId}
-                      returnTo={returnTo}
-                      eyebrow={isKn ? 'ಹೊಸ ಸಂಗ್ರಹ' : 'Fresh on Shelves'}
-                      title={sectionTitle}
-                      subtitle={sectionSubtitle}
-                      icon={<Sparkles className="h-5 w-5 text-sky-600" />}
-                      items={collections.newArrivals.slice(0, sec.maxItems)}
-                      priorityBadge="new_arrival"
-                      onQuickPreview={handleQuickPreview}
-                    />
-                  );
-
-                case 'personalized':
-                  return (
-                    <ProductCarouselSection
-                      key={sec.id}
-                      locale={locale}
-                      cityId={selectedCityId}
-                      returnTo={returnTo}
-                      eyebrow={
-                        isPersonalized
-                          ? isKn
-                            ? 'ನಿಮ್ಮ ಆರ್ಡರ್ ಇತಿಹಾಸ'
-                            : 'Tailored For You'
-                          : isKn
-                            ? `${activeCityName} ಜನಪ್ರಿಯತೆ`
-                            : `Popular in ${activeCityName}`
-                      }
-                      title={
-                        isPersonalized
-                          ? sectionTitle
-                          : isKn
-                            ? `${activeCityName} ಜನಪ್ರಿಯ ಆಯ್ಕೆಗಳು`
-                            : `Popular Picks in ${activeCityName}`
-                      }
-                      subtitle={sectionSubtitle}
-                      items={collections.personalized.slice(0, sec.maxItems)}
-                      onQuickPreview={handleQuickPreview}
-                    />
-                  );
-
-                case 'recently_viewed':
-                  return (
-                    <ProductCarouselSection
-                      key={sec.id}
-                      locale={locale}
-                      cityId={selectedCityId}
-                      returnTo={returnTo}
-                      eyebrow={isKn ? 'ನಿಮ್ಮ ವೀಕ್ಷಣೆಗಳು' : 'Recently Checked'}
-                      title={sectionTitle}
-                      subtitle={sectionSubtitle}
-                      items={collections.recentlyViewed.slice(0, sec.maxItems)}
-                      onQuickPreview={handleQuickPreview}
-                    />
-                  );
-
-                case 'trusted_stores':
-                  return (
-                    <GlowSection
-                      key={sec.id}
-                      id="trusted-stores"
-                      variant="prominent"
-                      aria-labelledby="shop-by-stores-heading"
-                      className="scroll-mt-32 p-3.5 sm:p-5"
+                    <button
+                      key={vertical.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedVertical(vertical.id);
+                        setVisibleStoreCount(12);
+                      }}
+                      className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-2xl border px-3.5 py-2 text-xs font-extrabold transition active:scale-95 ${
+                        isActive
+                          ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B] shadow-sm'
+                          : 'border-slate-200 bg-white text-slate-800 hover:border-[#1E3A8A]/40'
+                      }`}
                     >
-                      <div className="flex flex-wrap items-end justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <GlowBadge tone="amber" prominent>
-                              <Store className="h-3 w-3" aria-hidden="true" />
-                              {isKn ? 'ಸ್ಥಳೀಯ ಮಳಿಗೆಗಳು' : 'Shop by Stores'}
-                            </GlowBadge>
-                            <span className="text-xs font-bold text-[#1E3A8A] tabular-nums">
-                              {filteredStores.length} {isKn ? 'ಅಂಗಡಿಗಳು' : 'verified shops'}
-                            </span>
-                          </div>
-                          <h2
-                            id="shop-by-stores-heading"
-                            className="mt-1.5 text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl"
-                          >
-                            {isKn ? 'ಅಂಗಡಿಗಳ ಮೂಲಕ ಖರೀದಿಸಿ' : 'Shop by Stores'}
-                          </h2>
-                          <p className="text-xs text-slate-700">{sectionSubtitle}</p>
-                        </div>
-
-                        <Link
-                          href={`/${locale}/stores`}
-                          prefetch
-                          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 py-2 text-xs font-extrabold text-[#F59E0B] shadow-2xs transition hover:bg-[#14295F] focus-visible:outline-2"
-                        >
-                          <span>{isKn ? 'ಎಲ್ಲಾ ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'View All Stores'}</span>
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
-                      </div>
-
-                      {filteredStores.length === 0 ? (
-                        <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white/80 p-8 text-center text-xs text-slate-600">
-                          {isKn
-                            ? 'ಈ ವಿಭಾಗದಲ್ಲಿ ಇನ್ನೂ ಅಂಗಡಿಗಳು ಸೇರಿಲ್ಲ.'
-                            : 'No approved stores found for this filter yet.'}
-                        </div>
-                      ) : (
-                        <div className="mt-4 -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pr-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pr-0 sm:pb-0 lg:grid-cols-3 [&::-webkit-scrollbar]:hidden">
-                          {filteredStores.slice(0, Math.min(sec.maxItems, 6)).map((store) => {
-                            const storeName = (isKn ? store.name.kn : store.name.en) || store.name.en;
-                            const storeAvail = evaluateStoreAvailability(store, locale);
-                            return (
-                              <Link
-                                key={store.id}
-                                href={`/${locale}/store/${store.id}`}
-                                prefetch
-                                className="group block w-[84%] min-w-[244px] max-w-[304px] shrink-0 snap-start focus-visible:outline-none sm:w-auto sm:min-w-0 sm:max-w-none"
-                              >
-                                <GlowCard
-                                  variant="interactive"
-                                  tone={storeAvail.isOpen ? 'brand' : 'amber'}
-                                  className="flex h-full flex-col justify-between p-4"
-                                >
-                                  <div>
-                                    <div className="flex items-start justify-between gap-2">
-                                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                                        {store.logoUrl ? (
-                                          <img
-                                            src={store.logoUrl}
-                                            alt={storeName}
-                                            className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-white object-cover"
-                                          />
-                                        ) : (
-                                          <div
-                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/8 text-[#1E3A8A]"
-                                            style={
-                                              store.accentHex
-                                                ? { backgroundColor: `${store.accentHex}18`, color: store.accentHex }
-                                                : undefined
-                                            }
-                                          >
-                                            <Store className="h-5 w-5" aria-hidden="true" />
-                                          </div>
-                                        )}
-                                        <div className="min-w-0 flex-1">
-                                          <h3
-                                            title={storeName}
-                                            className="line-clamp-2 break-words text-sm font-extrabold leading-snug text-slate-950 group-hover:text-[#1E3A8A] sm:text-base"
-                                          >
-                                            {storeName}
-                                          </h3>
-                                          <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">
-                                            {!storeAvail.isOpen && storeAvail.nextEventLabel
-                                              ? storeAvail.nextEventLabel
-                                              : store.itemCount
-                                                ? isKn
-                                                  ? `${store.itemCount} ಉತ್ಪನ್ನಗಳು ಲಭ್ಯ`
-                                                  : `${store.itemCount} items live`
-                                                : store.addressLine || activeCityName}
-                                          </p>
-                                        </div>
-                                      </div>
-
-                                      <GlowBadge tone={storeAvail.isOpen ? 'emerald' : 'amber'}>
-                                        {storeAvail.isOpen
-                                          ? isKn
-                                            ? 'ತೆರೆದಿದೆ'
-                                            : 'Open'
-                                          : isKn
-                                            ? 'ಮುಚ್ಚಿದೆ'
-                                            : 'Closed'}
-                                      </GlowBadge>
-                                    </div>
-
-                                    {(store.maxDiscountPercent || 0) > 0 && (
-                                      <div className="mt-2.5 inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800">
-                                        <BadgePercent
-                                          className="h-3.5 w-3.5 shrink-0 text-[#10B981]"
-                                          aria-hidden="true"
-                                        />
-                                        {isKn
-                                          ? `${store.maxDiscountPercent}% ವರೆಗೆ ಉಳಿತಾಯ`
-                                          : `Up to ${store.maxDiscountPercent}% OFF on items`}
-                                      </div>
-                                    )}
-
-                                    {store.topCategoryIds && store.topCategoryIds.length > 0 && (
-                                      <div className="mt-2 flex flex-wrap gap-1">
-                                        {store.topCategoryIds.map((cid) => (
-                                          <span
-                                            key={cid}
-                                            className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700"
-                                          >
-                                            {categoryNameById.get(cid) || cid}
-                                          </span>
-                                        ))}
-                                      </div>
-                                    )}
-
-                                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-700">
-                                      {store.hasOwnDelivery && (
-                                        <span className="inline-flex items-center gap-1">
-                                          <Truck
-                                            className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]"
-                                            aria-hidden="true"
-                                          />
-                                          {store.freeDeliveryMinCart > 0
-                                            ? isKn
-                                              ? `₹${store.freeDeliveryMinCart}+ ಉಚಿತ ಡೆಲಿವರಿ`
-                                              : `Free delivery ₹${store.freeDeliveryMinCart}+`
-                                            : isKn
-                                              ? `ಡೆಲಿವರಿ ₹${store.deliveryFee}`
-                                              : `Delivery ₹${store.deliveryFee}`}
-                                        </span>
-                                      )}
-                                      <span className="inline-flex items-center gap-1">
-                                        <ShoppingBag
-                                          className="h-3.5 w-3.5 shrink-0 text-[#10B981]"
-                                          aria-hidden="true"
-                                        />
-                                        {isKn
-                                          ? `ಪಿಕಪ್ ~${store.pickupPrepMinutes ?? 15} ನಿ.`
-                                          : `Pickup ~${store.pickupPrepMinutes ?? 15}m`}
-                                      </span>
-                                      {store.minOrderValue > 0 && (
-                                        <span className="inline-flex items-center gap-1 text-slate-600">
-                                          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                          {isKn
-                                            ? `ಕನಿಷ್ಠ ₹${store.minOrderValue}`
-                                            : `Min ₹${store.minOrderValue}`}
-                                        </span>
-                                      )}
-                                    </div>
-                                  </div>
-
-                                  <div className="mt-3.5 flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-extrabold text-[#1E3A8A] transition group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-[#F59E0B]">
-                                    <span>{isKn ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Shop Store'}</span>
-                                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                                  </div>
-                                </GlowCard>
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </GlowSection>
+                      <span
+                        className={`flex h-7 w-7 items-center justify-center rounded-xl ${
+                          isActive
+                            ? 'bg-white/15 text-[#F59E0B]'
+                            : `${vertical.accentBg} ${vertical.accentText}`
+                        }`}
+                      >
+                        {renderVerticalIcon(vertical.iconKey)}
+                      </span>
+                      <span>{isKn ? vertical.labelKn : vertical.labelEn}</span>
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                          isActive ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {vertical.count}
+                      </span>
+                    </button>
                   );
+                })}
+              </div>
+            </section>
 
-                default:
-                  return null;
-              }
-            })}
-          </>
+            {/* 2. Featured Offers / Store Spotlights Carousel */}
+            <section aria-label={isKn ? 'ವಿಶೇಷ ಕೊಡುಗೆಗಳು' : 'Featured offers'} className="space-y-4">
+              <PromotionalOffersCarousel
+                audience="customer"
+                placement="customer_landing_carousel"
+                locale={locale}
+                pincode={activePincode}
+                initialOffers={
+                  selectedCityId === 'shiggaon' && publicOffers.length > 0
+                    ? publicOffers
+                    : undefined
+                }
+              />
+              {sellerSpotlights.length > 0 && (
+                <SellerBannersCarousel
+                  banners={sellerSpotlights}
+                  locale={locale}
+                  variant="homepage_strip"
+                />
+              )}
+            </section>
+
+            {/* 3. Quick Filter Chips + Store-First Primary Feed */}
+            <section id="trusted-stores" aria-labelledby="shop-by-stores-heading" className="scroll-mt-28 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h2
+                    id="shop-by-stores-heading"
+                    className="text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl"
+                  >
+                    {isKn ? 'ಅಂಗಡಿಗಳು & ಹೋಟೆಲ್‌ಗಳು' : `Stores & Hotels in ${activeCityName}`}
+                  </h2>
+                  <span className="rounded-full bg-[#1E3A8A]/10 px-2.5 py-0.5 text-xs font-extrabold text-[#1E3A8A] tabular-nums">
+                    {filteredStores.length}
+                  </span>
+                </div>
+              </div>
+
+              {/* Quick Filter Pills */}
+              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {(
+                  [
+                    { key: 'openNow', en: 'Open Now', kn: 'ಈಗ ತೆರೆದಿದೆ' },
+                    { key: 'freeDelivery', en: 'Free Delivery', kn: 'ಉಚಿತ ಡೆಲಿವರಿ' },
+                    { key: 'fastPickup', en: '15m Pickup', kn: '15 ನಿ. ಪಿಕಪ್' },
+                    { key: 'topRated', en: 'Top Rated', kn: 'ಉತ್ತಮ ರೇಟಿಂಗ್' },
+                    { key: 'offers', en: 'Offers', kn: 'ಆಫರ್‌ಗಳು' },
+                  ] as const
+                ).map((chip) => {
+                  const active = quickFilters[chip.key];
+                  return (
+                    <button
+                      key={chip.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleQuickFilter(chip.key)}
+                      className={`inline-flex min-h-[40px] shrink-0 items-center rounded-full border px-3.5 text-xs font-extrabold transition ${
+                        active
+                          ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white shadow-2xs'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-[#1E3A8A]/40'
+                      }`}
+                    >
+                      {isKn ? chip.kn : chip.en}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {filteredStores.length === 0 ? (
+                <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center">
+                  <Store className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
+                  <p className="mt-2 text-sm font-extrabold text-slate-800">
+                    {isKn
+                      ? `${activeCityName} ನಲ್ಲಿ ಈ ವಿಭಾಗದಲ್ಲಿ ಶೀಘ್ರದಲ್ಲೇ ಮಳಿಗೆಗಳು ಬರಲಿವೆ`
+                      : `No stores match these filters in ${activeCityName} yet`}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {isKn
+                      ? 'ಎಲ್ಲಾ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳನ್ನು ನೋಡಲು ಫಿಲ್ಟರ್‌ಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ.'
+                      : 'Coming soon in Shiggaon, or reset filters to view all active local shops.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedVertical('all');
+                      setQuickFilters({
+                        openNow: false,
+                        freeDelivery: false,
+                        fastPickup: false,
+                        topRated: false,
+                        offers: false,
+                      });
+                    }}
+                    className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B]"
+                  >
+                    {isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳನ್ನು ತೋರಿಸಿ' : 'Show All Stores'}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {paginatedStores.map((store) => (
+                      <StoreDirectoryCard
+                        key={store.id}
+                        store={store}
+                        locale={locale}
+                        cityName={activeCityName}
+                        activeBannerBadge={bannerBadgeByStoreId.get(store.id)}
+                      />
+                    ))}
+                  </div>
+
+                  {filteredStores.length > paginatedStores.length && (
+                    <div className="flex justify-center pt-2">
+                      <button
+                        type="button"
+                        disabled={loadingMoreStores}
+                        onClick={() => {
+                          setLoadingMoreStores(true);
+                          window.setTimeout(() => {
+                            setVisibleStoreCount((c) => c + 12);
+                            setLoadingMoreStores(false);
+                          }, 120);
+                        }}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200 bg-white px-6 text-xs font-extrabold text-[#1E3A8A] shadow-2xs transition hover:border-[#1E3A8A] hover:bg-blue-50/50"
+                      >
+                        <span>
+                          {isKn
+                            ? `ಇನ್ನಷ್ಟು ಮಳಿಗೆಗಳನ್ನು ನೋಡಿ (${filteredStores.length - paginatedStores.length} ಬಾಕಿ)`
+                            : `Load more stores (${filteredStores.length - paginatedStores.length} more)`}
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+
+            {/* 4. Secondary Cross-Store Bestsellers Strip (below store discovery) */}
+            {collections.bestValue.length > 0 && (
+              <ProductCarouselSection
+                locale={locale}
+                cityId={selectedCityId}
+                returnTo={returnTo}
+                eyebrow={isKn ? 'ಪಟ್ಟಣದ ಉತ್ತಮ ಡೀಲ್‌ಗಳು' : 'Best Deals Across Town'}
+                title={isKn ? 'ಜನಪ್ರಿಯ ಆಯ್ಕೆಗಳು' : 'Popular Picks & Deals'}
+                subtitle={
+                  isKn
+                    ? 'ಅಂಗಡಿಗಳಿಂದ ನೇರವಾಗಿ ಉಳಿತಾಯ ಮಾಡಿ'
+                    : 'Great value essentials from verified local shops'
+                }
+                icon={<BadgePercent className="h-5 w-5 text-[#10B981]" />}
+                items={collections.bestValue.slice(0, 10)}
+                priorityBadge="best_value"
+                onQuickPreview={handleQuickPreview}
+              />
+            )}
+          </div>
         )}
 
         {/* Compact Non-Intrusive How It Works Strip (Relocated below discovery sections) */}

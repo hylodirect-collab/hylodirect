@@ -28,7 +28,7 @@ import {
 } from '@/lib/customer/recentlyViewed';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import type { CategoryConfig } from '@/types/admin';
-import type { CatalogSearchItem } from '@/types/inventory';
+import type { CatalogSearchItem, PublicStoreSummary } from '@/types/inventory';
 
 type SortOption = 'relevance' | 'price_asc' | 'price_desc' | 'discount_desc';
 
@@ -40,6 +40,7 @@ interface Props {
   onQueryChange: (nextQuery: string) => void;
   searchHits: CatalogSearchItem[];
   allItems: CatalogSearchItem[];
+  stores?: PublicStoreSummary[];
   categories: CategoryConfig[];
   selectedCategory: string;
   onSelectCategory: (categoryId: string) => void;
@@ -204,10 +205,10 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
           }}
           placeholder={
             isKn
-              ? 'ದಿನಸಿ, ಅಕ್ಕಿ, ಹಾಲು, ತೊಗರಿ ಬೇಳೆ, ಅಂಗಡಿ ಹುಡುಕಿ...'
-              : 'Search groceries, rice, milk, dal, or local stores...'
+              ? 'ಅಂಗಡಿ, ಹೋಟೆಲ್, ಉತ್ಪನ್ನ ಅಥವಾ ವರ್ಗ ಹುಡುಕಿ...'
+              : 'Search stores, hotels, items, or categories...'
           }
-          aria-label={isKn ? 'ಉತ್ಪನ್ನಗಳು ಅಥವಾ ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕಿ' : 'Search groceries or local stores'}
+          aria-label={isKn ? 'ಅಂಗಡಿಗಳು, ಹೋಟೆಲ್ ಅಥವಾ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search stores, hotels, items, or categories'}
           className="min-h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 py-2.5 pr-12 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
         />
         {queryText && (
@@ -435,6 +436,7 @@ export function StorefrontSearchResults({
   onQueryChange,
   searchHits,
   allItems,
+  stores = [],
   categories,
   selectedCategory,
   onSelectCategory,
@@ -443,6 +445,18 @@ export function StorefrontSearchResults({
   const isKn = locale === 'kn';
   const [sortBy, setSortBy] = useState<SortOption>('relevance');
   const [openStoresOnly, setOpenStoresOnly] = useState(false);
+
+  const matchingStores = useMemo(() => {
+    const q = queryText.trim().toLowerCase();
+    if (!q || stores.length === 0) return [];
+    return stores
+      .filter((s) => {
+        if (openStoresOnly && !s.isOpen) return false;
+        const hay = `${s.name.en} ${s.name.kn} ${s.storeCategory || ''} ${s.addressLine || ''}`.toLowerCase();
+        return hay.includes(q);
+      })
+      .slice(0, 6);
+  }, [stores, queryText, openStoresOnly]);
 
   const filteredAndSortedHits = useMemo(() => {
     let list = [...searchHits];
@@ -529,6 +543,39 @@ export function StorefrontSearchResults({
           {isKn ? 'ತೆರೆದಿರುವ ಅಂಗಡಿಗಳು ಮಾತ್ರ' : 'Open Stores Only'}
         </button>
       </div>
+
+      {matchingStores.length > 0 && (
+        <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+            {isKn ? 'ಹೊಂದಾಣಿಕೆಯಾಗುವ ಮಳಿಗೆಗಳು' : 'Matching Stores & Hotels'}
+          </p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {matchingStores.map((st) => (
+              <Link
+                key={st.id}
+                href={`/${locale}/store/${encodeURIComponent(st.id)}`}
+                className="flex items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5 transition hover:border-[#1E3A8A]"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-extrabold text-slate-950">
+                    {(isKn ? st.name.kn : st.name.en) || st.name.en}
+                  </p>
+                  <p className="truncate text-[10px] text-slate-600">
+                    {st.storeCategory || st.addressLine || cityId} · ~{st.pickupPrepMinutes ?? 15}m pickup
+                  </p>
+                </div>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                    st.isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {st.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {filteredAndSortedHits.length === 0 ? (
         <div className="space-y-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-5">

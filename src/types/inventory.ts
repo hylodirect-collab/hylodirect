@@ -68,9 +68,19 @@ export interface PublicStoreSummary {
   itemCount?: number;
   maxDiscountPercent?: number;
   topCategoryIds?: string[];
+  storeCategory?: string;
   logoUrl?: string;
+  bannerUrl?: string;
   accentHex?: string;
   activeBannerBadge?: string;
+  averageRating?: number | null;
+  reviewCount?: number;
+  popularItems?: Array<{
+    id: string;
+    nameEn: string;
+    nameKn: string;
+    sellingPrice: number;
+  }>;
   theme?: Partial<Pick<StoreThemeConfig, 'accentHex' | 'tagline' | 'highlightBadges' | 'presetId' | 'status'>> | null;
 }
 
