@@ -91,8 +91,22 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
       .finally(() => {
         if (active) setLoading(false);
       });
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void fetchOrders(false)
+          .then((list) => {
+            if (active) {
+              setOrders(list);
+              setErrorMsg(null);
+            }
+          })
+          .catch(() => undefined);
+      }
+    }, 20000);
+
     return () => {
       active = false;
+      window.clearInterval(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.id]);

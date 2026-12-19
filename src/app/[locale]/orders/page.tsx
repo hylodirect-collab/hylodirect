@@ -113,20 +113,31 @@ export default function CustomerOrdersPage() {
     }
 
     let active = true;
-    void apiFetch('/api/v1/customer/orders')
-      .then(async (response) => {
+    const loadCustomerOrders = async () => {
+      try {
+        const response = await apiFetch('/api/v1/customer/orders');
         const result = (await response.json()) as { orders?: OrderRecord[]; error?: string };
         if (!response.ok) throw new Error(result.error || 'Could not load your orders.');
         if (active) setOrders(result.orders || []);
-      })
-      .catch((loadError: unknown) => {
+      } catch (loadError: unknown) {
         if (active) setError(loadError instanceof Error ? loadError.message : 'Could not load your orders.');
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    };
+
+    void loadCustomerOrders();
+
+    // Auto-poll every 15s while browser tab is visible so Pay-After-Acceptance UPI prompt appears promptly
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadCustomerOrders();
+      }
+    }, 15000);
+
     return () => {
       active = false;
+      window.clearInterval(timer);
     };
   }, [locale, ready, router, user]);
 

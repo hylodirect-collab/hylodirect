@@ -10,6 +10,7 @@ import {
   getCachedCities,
   getCachedMasterItemCount,
 } from '@/lib/cache/firestore-cache.server';
+import { getCallerAdminPermissions } from '@/lib/auth/admin-permissions.server';
 import { getPromoPermissions, resolveAdminSubRole } from '@/lib/auth/promo-rbac';
 import { deriveStoreApprovalStatus, getPlatformSettings } from '@/lib/platform/settings.server';
 
@@ -47,6 +48,9 @@ const getCachedOverviewBase = unstable_cache(
       activeStoreItemsAgg,
       pendingStoreItemsAgg,
       pendingSkuAgg,
+      pendingBannersAgg,
+      pendingBundlesAgg,
+      pendingOrdersAgg,
       recentSkuSnaps,
       recentOrdersSnap,
       reviewsCountAgg,
@@ -75,6 +79,21 @@ const getCachedOverviewBase = unstable_cache(
       adminDb
         .collection('seller_sku_submissions')
         .where('status', '==', 'PENDING_REVIEW')
+        .count()
+        .get(),
+      adminDb
+        .collection('seller_banners')
+        .where('status', '==', 'PENDING_REVIEW')
+        .count()
+        .get(),
+      adminDb
+        .collection('store_bundles')
+        .where('status', '==', 'PENDING_APPROVAL')
+        .count()
+        .get(),
+      adminDb
+        .collection('orders')
+        .where('status', '==', 'PENDING_ACCEPTANCE')
         .count()
         .get(),
       adminDb.collection('seller_sku_submissions').limit(20).get(),
@@ -179,6 +198,9 @@ const getCachedOverviewBase = unstable_cache(
         activeStoreProducts: Number(activeStoreItemsAgg.data().count || 0),
         productsPendingApproval: Number(pendingStoreItemsAgg.data().count || 0),
         pendingSkuSync: Number(pendingSkuAgg.data().count || 0),
+        pendingBannersCount: Number(pendingBannersAgg.data().count || 0),
+        pendingBundlesCount: Number(pendingBundlesAgg.data().count || 0),
+        pendingOrdersCount: Number(pendingOrdersAgg.data().count || 0),
         pendingReviewsCount: Number(reviewsCountAgg.data().count || 0),
         categoriesCount: categories.length,
         plansCount: Number(plansAgg.data().count || 0),
@@ -214,15 +236,15 @@ export async function GET(req: NextRequest) {
 
     const range = req.nextUrl.searchParams.get('range') || '30d';
     const cityFilter = req.nextUrl.searchParams.get('cityId') || 'all';
-    const profile = await adminDb.collection('users').doc(identity.uid).get();
-    const subRole = resolveAdminSubRole(
-      'admin',
-      typeof profile.get('adminRole') === 'string' ? profile.get('adminRole') : null
-    );
-    const canViewOffers = getPromoPermissions(subRole).canViewOffers;
+    const caller = await getCallerAdminPermissions(identity);
+    const canViewOffers = getPromoPermissions(caller.subRole).canViewOffers;
 
     const payload = await getCachedOverviewBase(range, cityFilter, canViewOffers);
-    return NextResponse.json(payload);
+    return NextResponse.json({
+      ...payload,
+      callerSubRole: caller.subRole,
+      callerPermissions: caller.permissions,
+    });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
       return NextResponse.json(

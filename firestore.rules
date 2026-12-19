@@ -46,6 +46,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /store_bundles/{bundleId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /seller_banners/{bannerId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     match /orders/{orderId} {
       allow read, write: if false;
     }

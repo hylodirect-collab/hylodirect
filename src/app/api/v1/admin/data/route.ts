@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { UserRole } from '@/types/domain';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
 import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
+import { resolveAdminSubRole } from '@/lib/auth/promo-rbac';
 import { normalizeUserRoles, pickPrimaryRole, sanitizeRoleArray, sortRoles } from '@/lib/auth/rbac';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { evictUserSessionsFromCache } from '@/lib/api/auth';
@@ -259,26 +260,40 @@ export async function PATCH(req: NextRequest) {
     const existing = await ref.get();
     if (!existing.exists) return NextResponse.json({ error: 'Document not found.' }, { status: 404 });
 
-    if (resource === 'users' && (data.role !== undefined || data.roles !== undefined)) {
+    if (resource === 'users' && (data.role !== undefined || data.roles !== undefined || data.adminRole !== undefined)) {
       const prevRoles = normalizeUserRoles({
         role: existing.get('role'),
         roles: existing.get('roles'),
         adminRole: existing.get('adminRole'),
       });
+      const prevAdminRole = String(existing.get('adminRole') || '');
       const requestedRoles =
         data.roles !== undefined
           ? sortRoles(sanitizeRoleArray(data.roles))
-          : sortRoles([data.role as UserRole]);
+          : data.role !== undefined
+            ? sortRoles([data.role as UserRole])
+            : prevRoles;
 
       if (body.id === admin.uid && !requestedRoles.includes('admin')) {
         return NextResponse.json({ error: 'You cannot remove your own admin access.' }, { status: 409 });
+      }
+      if (prevAdminRole === 'super_admin' && body.id !== admin.uid && String(admin.adminRole || '') === 'super_admin') {
+        // allowed for super_admin
+      } else if (prevAdminRole === 'super_admin' && body.id !== admin.uid) {
+        const callerSub = resolveAdminSubRole('admin', typeof admin.adminRole === 'string' ? admin.adminRole : null);
+        if (callerSub !== 'super_admin') {
+          return NextResponse.json({ error: 'Sub-Admins cannot modify Super Admin accounts.' }, { status: 403 });
+        }
       }
 
       const nextPrimaryRole = pickPrimaryRole(requestedRoles);
       data.roles = requestedRoles;
       data.role = nextPrimaryRole;
-      if (requestedRoles.includes('admin') && !existing.get('adminRole') && !data.adminRole) {
-        data.adminRole = 'super_admin';
+      const resolvedAdminSub = requestedRoles.includes('admin')
+        ? resolveAdminSubRole('admin', typeof data.adminRole === 'string' ? data.adminRole : prevAdminRole || 'moderation_admin')
+        : undefined;
+      if (resolvedAdminSub) {
+        data.adminRole = resolvedAdminSub;
       }
 
       const target = await adminAuth.getUser(body.id);
@@ -290,6 +305,7 @@ export async function PATCH(req: NextRequest) {
         ...target.customClaims,
         role: nextPrimaryRole,
         roles: requestedRoles,
+        adminRole: resolvedAdminSub ?? null,
         approvalStatus,
       });
       await adminAuth.revokeRefreshTokens(body.id);

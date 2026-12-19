@@ -3,7 +3,7 @@
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
 import { StickyBar } from '@/components/common/StickyActionSystem';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Users,
   Store,
@@ -17,10 +17,14 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
+  UserPlus,
 } from 'lucide-react';
-import { deleteAdminData, listAdminData, updateAdminData } from '@/lib/api/admin-client';
+import { apiFetch } from '@/lib/api/client';
+import { deleteAdminData, updateAdminData } from '@/lib/api/admin-client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { ADMIN_ROLE_LABELS } from '@/lib/auth/promo-rbac';
 import { normalizeUserRoles, pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
+import type { AdminSubRole } from '@/types/promotional-offers';
 
 type UserRole = 'customer' | 'vendor' | 'runner' | 'admin';
 type PageSize = 10 | 20 | 30;
@@ -58,13 +62,18 @@ function getPageNumbers(current: number, total: number): Array<number | 'ellipsi
 
 export function UserManagementManager({ onDataChanged }: Props) {
   const [users, setUsers] = useState<ManagedUser[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [canManageUsers, setCanManageUsers] = useState(true);
   const [storeOwnersCount, setStoreOwnersCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'all' | 'customer' | 'vendor' | 'admin' | 'flagged'>('all');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'customer' | 'vendor' | 'admin' | 'subadmin' | 'flagged'>('all');
   const [pageSize, setPageSize] = useState<PageSize>(10);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -72,36 +81,78 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editRoles, setEditRoles] = useState<UserRole[]>(['customer']);
+  const [editAdminRole, setEditAdminRole] = useState<AdminSubRole>('moderation_admin');
   const [flaggingUserId, setFlaggingUserId] = useState<string | null>(null);
   const [flagReasonInput, setFlagReasonInput] = useState('');
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
 
-  const loadData = async () => {
-    try {
-      const [userList, stores] = await Promise.all([
-        listAdminData<ManagedUser>('users'),
-        listAdminData<{ id: string }>('stores'),
-      ]);
-
-      setUsers(userList);
-
-      const storesCount = stores.length;
-      const vendorUsers = userList.filter((u) =>
-        normalizeUserRoles({ role: u.role, roles: u.roles, adminRole: u.adminRole }).includes('vendor')
-      ).length;
-      setStoreOwnersCount(Math.max(vendorUsers, storesCount));
-      setError(null);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Could not load user accounts.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Provisioning new Customer / Store Owner / Sub-Admin
+  const [provisionOpen, setProvisionOpen] = useState(false);
+  const [provisionType, setProvisionType] = useState<'customer' | 'vendor' | 'subadmin'>('customer');
+  const [provName, setProvName] = useState('');
+  const [provEmail, setProvEmail] = useState('');
+  const [provPhone, setProvPhone] = useState('');
+  const [provCityId, setProvCityId] = useState('shiggaon');
+  const [provStatus, setProvStatus] = useState<'active' | 'flagged'>('active');
+  const [provSubRole, setProvSubRole] = useState<AdminSubRole>('moderation_admin');
+  const [provStoreName, setProvStoreName] = useState('');
+  const [provStoreVertical, setProvStoreVertical] = useState('Grocery & Kirana');
+  const [provStoreAddress, setProvStoreAddress] = useState('');
+  const [provStoreUpi, setProvStoreUpi] = useState('');
+  const [provAutoApproveStore, setProvAutoApproveStore] = useState(true);
+  const [provisioning, setProvisioning] = useState(false);
 
   useEffect(() => {
-    void Promise.resolve().then(loadData);
-  }, []);
+    const t = window.setTimeout(() => setDebouncedQuery(searchQuery.trim().toLowerCase()), 260);
+    return () => window.clearTimeout(t);
+  }, [searchQuery]);
+
+  const loadData = useCallback(
+    async (cursor?: string | null) => {
+      if (cursor) setLoadingMore(true);
+      else setLoading(true);
+      try {
+        const qs = new URLSearchParams({ limit: '15', role: roleFilter });
+        if (cursor) qs.set('cursor', cursor);
+        const res = await apiFetch(`/api/v1/admin/users?${qs.toString()}`);
+        const data = (await res.json()) as {
+          items?: ManagedUser[];
+          nextCursor?: string | null;
+          hasMore?: boolean;
+          callerPermissions?: { canManageUsers?: boolean };
+          error?: string;
+        };
+        if (!res.ok) throw new Error(data.error || 'Could not load user accounts.');
+
+        const fetched = data.items || [];
+        setUsers((prev) => (cursor ? [...prev, ...fetched] : fetched));
+        setNextCursor(data.nextCursor || null);
+        setHasMore(Boolean(data.hasMore));
+        if (data.callerPermissions) {
+          setCanManageUsers(Boolean(data.callerPermissions.canManageUsers));
+        }
+        setStoreOwnersCount((prevCount) => {
+          const base = cursor ? prevCount : 0;
+          const vendors = fetched.filter((u) =>
+            normalizeUserRoles({ role: u.role, roles: u.roles, adminRole: u.adminRole }).includes('vendor')
+          ).length;
+          return cursor ? base + vendors : vendors;
+        });
+        setError(null);
+      } catch (loadError) {
+        setError(loadError instanceof Error ? loadError.message : 'Could not load user accounts.');
+      } finally {
+        setLoading(false);
+        setLoadingMore(false);
+      }
+    },
+    [roleFilter]
+  );
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
 
   const getUserRoles = (u: ManagedUser) =>
     normalizeUserRoles({ role: u.role, roles: u.roles, adminRole: u.adminRole });
@@ -117,13 +168,16 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const flaggedCount = useMemo(() => users.filter((u) => Boolean(u.isFlagged)).length, [users]);
 
   const filteredUsers = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = debouncedQuery;
     return users.filter((u) => {
       const roles = getUserRoles(u);
       if (roleFilter === 'flagged' && !u.isFlagged) return false;
       if (roleFilter === 'customer' && !roles.includes('customer')) return false;
       if (roleFilter === 'vendor' && !roles.includes('vendor')) return false;
       if (roleFilter === 'admin' && !roles.includes('admin')) return false;
+      if (roleFilter === 'subadmin' && (!roles.includes('admin') || !u.adminRole || u.adminRole === 'super_admin')) {
+        return false;
+      }
       if (!q) return true;
       return (
         (u.name || '').toLowerCase().includes(q) ||
@@ -132,7 +186,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
         u.id.toLowerCase().includes(q)
       );
     });
-  }, [users, roleFilter, searchQuery]);
+  }, [users, roleFilter, debouncedQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -159,6 +213,54 @@ export function UserManagementManager({ onDataChanged }: Props) {
     setEditName(u.name || '');
     setEditPhone(u.phone || '');
     setEditRoles(getUserRoles(u));
+    setEditAdminRole((u.adminRole as AdminSubRole) || 'moderation_admin');
+  };
+
+  const handleProvisionAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setToast(null);
+    setProvisioning(true);
+    try {
+      const res = await apiFetch('/api/v1/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accountType: provisionType,
+          name: provName.trim(),
+          email: provEmail.trim(),
+          phone: provPhone.trim(),
+          cityId: provCityId.trim() || 'shiggaon',
+          initialStatus: provStatus,
+          ...(provisionType === 'subadmin' ? { adminRole: provSubRole } : {}),
+          ...(provisionType === 'vendor'
+            ? {
+                storeNameEn: provStoreName.trim(),
+                storeCategory: provStoreVertical,
+                addressLine: provStoreAddress.trim(),
+                upiId: provStoreUpi.trim(),
+                autoApproveStore: provAutoApproveStore,
+              }
+            : {}),
+        }),
+      });
+      const data = (await res.json()) as { error?: string; message?: string };
+      if (!res.ok) throw new Error(data.error || 'Could not create account.');
+      setToast(data.message || 'Account created & audited.');
+      setProvName('');
+      setProvEmail('');
+      setProvPhone('');
+      setProvStoreName('');
+      setProvStoreAddress('');
+      setProvStoreUpi('');
+      setProvisionOpen(false);
+      await loadData();
+      onDataChanged?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Provisioning failed.');
+    } finally {
+      setProvisioning(false);
+    }
   };
 
   const toggleEditRole = (role: UserRole) => {
@@ -179,6 +281,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
         phone: editPhone.trim(),
         role: pickPrimaryRole(editRoles),
         roles: sortRoles(editRoles),
+        ...(editRoles.includes('admin') ? { adminRole: editAdminRole } : {}),
         updatedAt: new Date().toISOString(),
       });
       setEditingUserId(null);
@@ -260,6 +363,187 @@ export function UserManagementManager({ onDataChanged }: Props) {
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{toast}</span>
         </div>
+      )}
+
+      {/* Provisioning Action Header (Customer / Store Owner / Sub-Admin) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+        <div>
+          <h2 className="text-sm font-extrabold text-slate-950">Users, Store Owners & Sub-Admins</h2>
+          <p className="text-xs text-slate-600">
+            Provision accounts with scoped sub-admin roles & audited permission updates.
+          </p>
+        </div>
+        {canManageUsers && (
+          <button
+            type="button"
+            onClick={() => setProvisionOpen((o) => !o)}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] shadow-2xs hover:bg-[#14295F]"
+          >
+            <UserPlus className="h-4 w-4" />
+            <span>{provisionOpen ? 'Close Form' : '+ Add Account'}</span>
+          </button>
+        )}
+      </div>
+
+      {provisionOpen && canManageUsers && (
+        <form
+          onSubmit={handleProvisionAccount}
+          className="space-y-3.5 rounded-2xl border border-[#1E3A8A]/25 bg-white p-4 shadow-sm"
+        >
+          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-slate-100 p-1">
+            {(
+              [
+                { id: 'customer', label: 'Customer' },
+                { id: 'vendor', label: 'Store Owner' },
+                { id: 'subadmin', label: 'Sub-Admin' },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setProvisionType(t.id)}
+                className={`min-h-[40px] rounded-lg text-xs font-extrabold transition ${
+                  provisionType === t.id
+                    ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
+                    : 'text-slate-700'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              required
+              value={provName}
+              onChange={(e) => setProvName(e.target.value)}
+              placeholder="Full Name *"
+              className="min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
+            />
+            <input
+              required
+              type="email"
+              value={provEmail}
+              onChange={(e) => setProvEmail(e.target.value)}
+              placeholder="Email Address *"
+              className="min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
+            />
+            <input
+              value={provPhone}
+              onChange={(e) => setProvPhone(e.target.value)}
+              placeholder="10-digit Mobile (+91 optional)"
+              className="min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                value={provCityId}
+                onChange={(e) => setProvCityId(e.target.value)}
+                placeholder="Town (shiggaon)"
+                className="min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
+              />
+              <select
+                value={provStatus}
+                onChange={(e) => setProvStatus(e.target.value as 'active' | 'flagged')}
+                aria-label="Initial status"
+                className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
+              >
+                <option value="active">Active</option>
+                <option value="flagged">Flagged</option>
+              </select>
+            </div>
+          </div>
+
+          {provisionType === 'subadmin' && (
+            <div className="space-y-1.5 rounded-xl border border-blue-200 bg-blue-50/50 p-3">
+              <label className="block text-xs font-extrabold text-[#1E3A8A]">
+                Scoped Sub-Admin Permission Role
+              </label>
+              <select
+                value={provSubRole}
+                onChange={(e) => setProvSubRole(e.target.value as AdminSubRole)}
+                className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
+              >
+                <option value="moderation_admin">Moderation Only (Products, Banners, Combos)</option>
+                <option value="store_ops_admin">Store Onboarding & Order Ops</option>
+                <option value="catalog_admin">Catalogue Manager (Master SKUs & Categories)</option>
+                <option value="approver">Approver (Stores + Products + Offers)</option>
+                <option value="settings_admin">Platform Settings Admin</option>
+                <option value="marketing_admin">Marketing Admin (Offers Drafts)</option>
+                <option value="analyst">Analyst (Read-Only Oversight)</option>
+              </select>
+              <p className="text-[11px] text-slate-600">
+                Sub-Admins cannot alter Super Admin accounts or access permissions outside their scope.
+              </p>
+            </div>
+          )}
+
+          {provisionType === 'vendor' && (
+            <div className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50/40 p-3">
+              <p className="text-xs font-extrabold text-amber-900">Linked Store Profile</p>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <input
+                  value={provStoreName}
+                  onChange={(e) => setProvStoreName(e.target.value)}
+                  placeholder="Store / Hotel Name (e.g. Sri Annapoorna Tiffins)"
+                  className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900"
+                />
+                <select
+                  value={provStoreVertical}
+                  onChange={(e) => setProvStoreVertical(e.target.value)}
+                  className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
+                >
+                  <option value="Grocery & Kirana">Kirana & Groceries</option>
+                  <option value="Hotels & Tiffins">Hotels & Tiffins</option>
+                  <option value="Dairy & Bakery">Dairy & Bakery</option>
+                  <option value="Farm Fresh Produce">Farm Fresh Produce</option>
+                  <option value="Pharmacy & Wellness">Pharmacy & Health</option>
+                  <option value="Hardware & Electricals">Hardware & Electricals</option>
+                  <option value="Stationery & Books">Stationery & Books</option>
+                  <option value="Home & Kitchen">Home & General</option>
+                </select>
+                <input
+                  value={provStoreAddress}
+                  onChange={(e) => setProvStoreAddress(e.target.value)}
+                  placeholder="Shop Address in Town"
+                  className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900"
+                />
+                <input
+                  value={provStoreUpi}
+                  onChange={(e) => setProvStoreUpi(e.target.value)}
+                  placeholder="Store UPI ID (e.g. shop@ybl)"
+                  className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900"
+                />
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={provAutoApproveStore}
+                  onChange={(e) => setProvAutoApproveStore(e.target.checked)}
+                  className="h-4 w-4 accent-[#1E3A8A]"
+                />
+                <span>Approve store immediately (ready for catalogue setup)</span>
+              </label>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setProvisionOpen(false)}
+              className="min-h-[40px] rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-600"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={provisioning}
+              className="min-h-[40px] rounded-xl bg-[#10B981] px-4 text-xs font-extrabold text-white disabled:opacity-50"
+            >
+              {provisioning ? 'Provisioning...' : 'Create Account'}
+            </button>
+          </div>
+        </form>
       )}
 
       {/* Read-Only Registered Accounts Summary */}
@@ -388,6 +672,17 @@ export function UserManagementManager({ onDataChanged }: Props) {
             </button>
             <button
               type="button"
+              onClick={() => updateRoleFilter('subadmin')}
+              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                roleFilter === 'subadmin'
+                  ? 'bg-[#1E3A8A] text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              Sub-Admins ({users.filter((u) => getUserRoles(u).includes('admin') && u.adminRole && u.adminRole !== 'super_admin').length})
+            </button>
+            <button
+              type="button"
               onClick={() => updateRoleFilter('flagged')}
               className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'flagged'
@@ -459,6 +754,20 @@ export function UserManagementManager({ onDataChanged }: Props) {
                           placeholder="Phone number"
                           className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
                         />
+                        {editRoles.includes('admin') && (
+                          <select
+                            value={editAdminRole}
+                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
+                            aria-label="Admin sub-role"
+                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
+                          >
+                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
+                              <option key={key} value={key}>
+                                {ADMIN_ROLE_LABELS[key]}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                         <span className="text-[11px] font-bold text-slate-600">Assigned roles:</span>
@@ -483,6 +792,20 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             <span>{roleTitle}</span>
                           </label>
                         ))}
+                        {editRoles.includes('admin') && (
+                          <select
+                            value={editAdminRole}
+                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
+                            aria-label="Admin sub-role"
+                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
+                          >
+                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
+                              <option key={key} value={key}>
+                                {ADMIN_ROLE_LABELS[key]}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -502,6 +825,20 @@ export function UserManagementManager({ onDataChanged }: Props) {
                           <X className="h-3.5 w-3.5" />
                           Cancel
                         </button>
+                        {editRoles.includes('admin') && (
+                          <select
+                            value={editAdminRole}
+                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
+                            aria-label="Admin sub-role"
+                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
+                          >
+                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
+                              <option key={key} value={key}>
+                                {ADMIN_ROLE_LABELS[key]}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </div>
                     </div>
                   ) : (
@@ -528,7 +865,9 @@ export function UserManagementManager({ onDataChanged }: Props) {
                                 {r === 'vendor'
                                   ? 'Store Owner (SO)'
                                   : r === 'admin'
-                                    ? 'Admin'
+                                    ? u.adminRole && ADMIN_ROLE_LABELS[u.adminRole as AdminSubRole]
+                                      ? ADMIN_ROLE_LABELS[u.adminRole as AdminSubRole]
+                                      : 'Admin'
                                     : r === 'runner'
                                       ? 'Runner'
                                       : 'Customer'}
@@ -545,7 +884,21 @@ export function UserManagementManager({ onDataChanged }: Props) {
                                 Active
                               </span>
                             )}
-                          </div>
+                            {editRoles.includes('admin') && (
+                          <select
+                            value={editAdminRole}
+                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
+                            aria-label="Admin sub-role"
+                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
+                          >
+                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
+                              <option key={key} value={key}>
+                                {ADMIN_ROLE_LABELS[key]}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
                           <p className="mt-1 truncate text-xs text-slate-500">
                             {[u.phone, u.email, `UID: ${u.id.slice(0, 12)}`].filter(Boolean).join(' • ')}
                           </p>
@@ -554,7 +907,21 @@ export function UserManagementManager({ onDataChanged }: Props) {
                               {u.flagReason}
                             </p>
                           )}
-                        </div>
+                          {editRoles.includes('admin') && (
+                          <select
+                            value={editAdminRole}
+                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
+                            aria-label="Admin sub-role"
+                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
+                          >
+                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
+                              <option key={key} value={key}>
+                                {ADMIN_ROLE_LABELS[key]}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
 
                         <div className="flex shrink-0 items-center gap-1.5">
                           <button
@@ -596,7 +963,35 @@ export function UserManagementManager({ onDataChanged }: Props) {
                               <span className="hidden sm:inline">Delete</span>
                             </button>
                           )}
-                        </div>
+                          {editRoles.includes('admin') && (
+                          <select
+                            value={editAdminRole}
+                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
+                            aria-label="Admin sub-role"
+                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
+                          >
+                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
+                              <option key={key} value={key}>
+                                {ADMIN_ROLE_LABELS[key]}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+                        {editRoles.includes('admin') && (
+                          <select
+                            value={editAdminRole}
+                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
+                            aria-label="Admin sub-role"
+                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
+                          >
+                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
+                              <option key={key} value={key}>
+                                {ADMIN_ROLE_LABELS[key]}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </div>
 
                       {isFlagging && (
@@ -622,7 +1017,21 @@ export function UserManagementManager({ onDataChanged }: Props) {
                           >
                             Cancel
                           </button>
-                        </div>
+                          {editRoles.includes('admin') && (
+                          <select
+                            value={editAdminRole}
+                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
+                            aria-label="Admin sub-role"
+                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
+                          >
+                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
+                              <option key={key} value={key}>
+                                {ADMIN_ROLE_LABELS[key]}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
                       )}
 
                     </div>
@@ -704,6 +1113,16 @@ export function UserManagementManager({ onDataChanged }: Props) {
               </button>
             </div>
           </div>
+          {hasMore && nextCursor && (
+            <button
+              type="button"
+              disabled={loadingMore}
+              onClick={() => void loadData(nextCursor)}
+              className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-white text-xs font-extrabold text-[#1E3A8A] shadow-2xs hover:bg-slate-50 disabled:opacity-50"
+            >
+              {loadingMore ? 'Loading more users...' : 'Load More Users'}
+            </button>
+          )}
         </>
       )}
     </div>
