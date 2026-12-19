@@ -610,7 +610,7 @@ export function DiscoveryProductCard({
           )}
         </div>
 
-        {/* Clean Price + Quick-Add / Inline Stepper Footer */}
+        {/* Clean Price + Stock + Quick-Add / Inline Stepper Footer */}
         <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
           <div className="min-w-0">
             {hasMultiStores && !manualStoreId && (
@@ -618,7 +618,7 @@ export function DiscoveryProductCard({
                 {isKn ? `${offers.length} ಅಂಗಡಿಗಳಿಂದ` : `From ₹${minOpenPrice}`}
               </span>
             )}
-            <div className="flex items-baseline gap-1.5">
+            <div className="flex flex-wrap items-baseline gap-1.5">
               <span className="text-sm font-extrabold text-[#1E3A8A] tabular-nums sm:text-base">
                 ₹{activeOffer.sellingPrice}
               </span>
@@ -627,6 +627,27 @@ export function DiscoveryProductCard({
                   ₹{activeOffer.mrp}
                 </span>
               )}
+              {(!activeOffer.inStock || activeOffer.stockQty === 0) ? (
+                <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[9.5px] font-bold text-rose-700">
+                  {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock'}
+                </span>
+              ) : typeof activeOffer.stockQty === 'number' && activeOffer.stockQty > 0 ? (
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold tabular-nums ${
+                    activeOffer.stockQty <= 5
+                      ? 'bg-amber-50 text-amber-800'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {activeOffer.stockQty <= 5
+                    ? isKn
+                      ? `ಕೇವಲ ${activeOffer.stockQty} ಬಾಕಿ`
+                      : `Only ${activeOffer.stockQty} left`
+                    : isKn
+                      ? `${activeOffer.stockQty} ಲಭ್ಯ`
+                      : `${activeOffer.stockQty} left`}
+                </span>
+              ) : null}
             </div>
           </div>
 

@@ -10,6 +10,7 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
+import { isPolicySectionSlug, PolicySupportView } from '@/components/customer/PolicySupportView';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { clientDb } from '@/lib/firebase/client';
 import { fetchCityCatalogWithIndexedDB } from '@/lib/search/cityCatalogSearch';
@@ -24,11 +25,13 @@ import {
 const copy: Record<string, { en: string; kn: string }> = {
   notifications: { en: 'Notifications', kn: 'ಅಧಿಸೂಚನೆಗಳು' },
   settings: { en: 'Settings', kn: 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು' },
+  about: { en: 'About HyloDirect', kn: 'HyloDirect ಬಗ್ಗೆ' },
   help: { en: 'Help & Support', kn: 'ಸಹಾಯ ಮತ್ತು ಬೆಂಬಲ' },
   contact: { en: 'Contact Us', kn: 'ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ' },
   faq: { en: 'Frequently Asked Questions', kn: 'ಪದೇ ಪದೇ ಕೇಳುವ ಪ್ರಶ್ನೆಗಳು' },
   privacy: { en: 'Privacy Policy', kn: 'ಗೌಪ್ಯತಾ ನೀತಿ' },
   terms: { en: 'Terms & Conditions', kn: 'ನಿಬಂಧನೆಗಳು ಮತ್ತು ಷರತ್ತುಗಳು' },
+  refund: { en: 'Refund & Cancellation Policy', kn: 'ಮರುಪಾವತಿ ಮತ್ತು ರದ್ದತಿ ನೀತಿ' },
   'recently-viewed': { en: 'Recently Viewed', kn: 'ಇತ್ತೀಚೆಗೆ ನೋಡಿದ್ದವು' },
 };
 
@@ -109,7 +112,8 @@ export default function AccountSectionPage() {
 
   const title = copy[section]?.[locale] || (isKn ? 'ಖಾತೆ ವಿಭಾಗ' : 'Account Section');
   const isNotifOrSettings = section === 'notifications' || section === 'settings';
-  const unavailable = section !== 'recently-viewed' && !isNotifOrSettings;
+  const isPolicySection = isPolicySectionSlug(section);
+  const unavailable = section !== 'recently-viewed' && !isNotifOrSettings && !isPolicySection;
 
   return (
     <div className="min-h-screen bg-[var(--hd-canvas)] pb-24">
@@ -222,6 +226,8 @@ export default function AccountSectionPage() {
               </div>
             )}
           </div>
+        ) : isPolicySection ? (
+          <PolicySupportView section={section} locale={locale} />
         ) : (
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
             {unavailable && (

@@ -1,5 +1,7 @@
 'use client';
 
+import { VoiceSearchButton } from '@/components/storefront/VoiceSearchButton';
+
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -184,49 +186,62 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
 
   return (
     <div ref={containerRef} className="relative w-full">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          persistRecentSearch(queryText);
-          setFocused(false);
-        }}
-        className="relative"
-      >
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input
-          ref={resolvedInputRef}
-          type="text"
-          autoComplete="off"
-          value={queryText}
-          onFocus={() => setFocused(true)}
-          onChange={(e) => {
-            onQueryChange(e.target.value);
-            setFocused(true);
+      <div className="hd-search-glow">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            persistRecentSearch(queryText);
+            setFocused(false);
           }}
-          placeholder={
-            isKn
-              ? 'ಅಂಗಡಿ, ಹೋಟೆಲ್, ಉತ್ಪನ್ನ ಅಥವಾ ವರ್ಗ ಹುಡುಕಿ...'
-              : 'Search stores, hotels, items, or categories...'
-          }
-          aria-label={isKn ? 'ಅಂಗಡಿಗಳು, ಹೋಟೆಲ್ ಅಥವಾ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search stores, hotels, items, or categories'}
-          className="min-h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 py-2.5 pr-12 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
-        />
-        {queryText && (
-          <button
-            type="button"
-            onClick={() => {
-              if (onClearImmediate) onClearImmediate();
-              else onQueryChange('');
+          className="relative rounded-[0.95rem] bg-white"
+        >
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            ref={resolvedInputRef}
+            type="text"
+            autoComplete="off"
+            value={queryText}
+            onFocus={() => setFocused(true)}
+            onChange={(e) => {
+              onQueryChange(e.target.value);
               setFocused(true);
-              resolvedInputRef.current?.focus();
             }}
-            aria-label={isKn ? 'ಹುಡುಕಾಟ ಅಳಿಸಿ' : 'Clear search'}
-            className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 focus-visible:outline-2"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </form>
+            placeholder={
+              isKn
+                ? 'ಅಂಗಡಿ, ಹೋಟೆಲ್, ಉತ್ಪನ್ನ ಅಥವಾ ವರ್ಗ ಹುಡುಕಿ...'
+                : 'Search stores, hotels, items, or categories...'
+            }
+            aria-label={isKn ? 'ಅಂಗಡಿಗಳು, ಹೋಟೆಲ್ ಅಥವಾ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search stores, hotels, items, or categories'}
+            className="min-h-11 w-full rounded-[0.95rem] border border-slate-200 bg-slate-50/85 py-2.5 pr-22 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+          />
+          {queryText && (
+            <button
+              type="button"
+              onClick={() => {
+                if (onClearImmediate) onClearImmediate();
+                else onQueryChange('');
+                setFocused(true);
+                resolvedInputRef.current?.focus();
+              }}
+              aria-label={isKn ? 'ಹುಡುಕಾಟ ಅಳಿಸಿ' : 'Clear search'}
+              className="absolute top-1/2 right-11 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 focus-visible:outline-2"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+          <div className="absolute top-1/2 right-1.5 -translate-y-1/2">
+            <VoiceSearchButton
+              locale={locale}
+              onTranscript={(text) => {
+                onQueryChange(text);
+                persistRecentSearch(text);
+                setFocused(true);
+                resolvedInputRef.current?.focus();
+              }}
+            />
+          </div>
+        </form>
+      </div>
 
       {showSuggestions && (
         <div className="absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl">

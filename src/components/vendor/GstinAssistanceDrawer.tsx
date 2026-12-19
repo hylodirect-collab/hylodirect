@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   ExternalLink,
@@ -58,6 +58,12 @@ export function GstinAssistanceDrawer({
   const [error, setError] = useState<string | null>(null);
   const [panResult, setPanResult] = useState<PanAssistResponse | null>(null);
   const [mobileResult, setMobileResult] = useState<MobileAssistResponse | null>(null);
+
+  useEffect(() => {
+    if (open && verifiedPhone && !mobileInput) {
+      setMobileInput(verifiedPhone);
+    }
+  }, [open, verifiedPhone, mobileInput]);
 
   if (!open) return null;
 

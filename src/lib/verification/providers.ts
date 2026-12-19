@@ -32,8 +32,9 @@ export async function dispatchSmsOtp(options: {
   otp: string;
   domain: string;
   originHost?: string | null;
+  portal?: 'customer' | 'seller';
 }): Promise<SmsDispatchResult> {
-  const { phone10, otp, domain, originHost } = options;
+  const { phone10, otp, domain, originHost, portal = 'seller' } = options;
 
   const msg91Key = process.env.MSG91_AUTH_KEY?.trim();
   const msg91TemplateId = process.env.MSG91_TEMPLATE_ID?.trim();
@@ -60,10 +61,11 @@ export async function dispatchSmsOtp(options: {
   const twilioToken = process.env.TWILIO_AUTH_TOKEN?.trim();
   const twilioFrom = process.env.TWILIO_FROM_NUMBER?.trim();
   if (twilioSid && twilioToken && twilioFrom) {
+    const contextLabel = portal === 'customer' ? 'login' : 'seller';
     const body = new URLSearchParams({
       To: `+91${phone10}`,
       From: twilioFrom,
-      Body: `Your HyloDirect seller verification code is ${otp}. Valid for 5 minutes.\n\n@${domain} #${otp}`,
+      Body: `Your HyloDirect Shiggaon ${contextLabel} code is ${otp}. Valid for 5 minutes. Do not share this code.\n\n@${domain} #${otp}`,
     });
     const res = await fetch(
       `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(twilioSid)}/Messages.json`,

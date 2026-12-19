@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { LaunchAnimationConfig, UiAppearanceConfig } from '@/types/platform';
+import type { LaunchAnimationConfig, PolicyOverridesConfig, UiAppearanceConfig } from '@/types/platform';
 
 export interface PublicCityRule {
   id: string;
@@ -29,6 +29,7 @@ export interface PublicRuntimeConfig {
   maxImageSizeMb: number;
   launchAnimation: LaunchAnimationConfig;
   uiAppearance: UiAppearanceConfig;
+  policyOverrides?: PolicyOverridesConfig;
   cities: Record<string, PublicCityRule>;
 }
 
@@ -50,7 +51,9 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
     accentToken: 'navy_amber',
     cardElevation: 'soft',
     animatedPendingHighlights: true,
+    customerBgTheme: 'smart_mesh',
   },
+  policyOverrides: {},
   cities: {
     shiggaon: {
       id: 'shiggaon',
@@ -126,6 +129,7 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
           const root = document.documentElement;
           root.dataset.glowIntensity = ui.glowIntensity || 'low';
           root.dataset.glowAnimated = String(ui.animatedPendingHighlights !== false);
+          root.dataset.bgTheme = ui.customerBgTheme || 'smart_mesh';
           const elevationMap: Record<string, string> = {
             flat: 'none',
             soft: '0 12px 32px -24px rgb(15 23 42 / 35%)',

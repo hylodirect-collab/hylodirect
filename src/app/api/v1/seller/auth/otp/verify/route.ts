@@ -48,6 +48,20 @@ async function findExistingSellerUidByPhone(phone10: string): Promise<string | n
   return null;
 }
 
+async function findExistingCustomerUidByPhone(phone10: string): Promise<string | null> {
+  const verifiedUsers = await adminDb
+    .collection('users')
+    .where('phone', '==', phone10)
+    .limit(10)
+    .get();
+  if (!verifiedUsers.empty) {
+    const verifiedMatch = verifiedUsers.docs.find((doc) => doc.get('phoneVerified') === true);
+    if (verifiedMatch) return verifiedMatch.id;
+    return verifiedUsers.docs[0].id;
+  }
+  return null;
+}
+
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   try {
@@ -117,7 +131,8 @@ export async function POST(req: NextRequest) {
       }
 
       tx.update(challengeRef, { consumedAtMs: now });
-      return { ok: true as const, phone10: String(data.phone10 || '') };
+      const portal: 'customer' | 'seller' = data.portal === 'customer' ? 'customer' : 'seller';
+      return { ok: true as const, phone10: String(data.phone10 || ''), portal };
     });
 
     if (!verifyResult.ok) {
@@ -134,6 +149,7 @@ export async function POST(req: NextRequest) {
     }
 
     const phone10 = verifyResult.phone10;
+    const portal = verifyResult.portal;
     const nowIso = new Date().toISOString();
 
     if (body.linkToCurrentSession === true) {
@@ -201,7 +217,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let uid = await findExistingSellerUidByPhone(phone10);
+    let uid =
+      portal === 'customer'
+        ? await findExistingCustomerUidByPhone(phone10)
+        : await findExistingSellerUidByPhone(phone10);
     let isNewAccount = false;
 
     if (!uid) {
@@ -212,7 +231,10 @@ export async function POST(req: NextRequest) {
       } catch {
         const created = await adminAuth.createUser({
           phoneNumber: e164,
-          displayName: `Seller ${phone10.slice(-4)}`,
+          displayName:
+            portal === 'customer'
+              ? `HyloDirect Shopper ${phone10.slice(-4)}`
+              : `Seller ${phone10.slice(-4)}`,
         });
         uid = created.uid;
         isNewAccount = true;
@@ -222,7 +244,9 @@ export async function POST(req: NextRequest) {
     const userRef = adminDb.collection('users').doc(uid);
     const [userSnap, onboardingSnap, storeSnap, fbUser] = await Promise.all([
       userRef.get(),
-      adminDb.collection('seller_onboarding').doc(uid).get(),
+      portal === 'seller'
+        ? adminDb.collection('seller_onboarding').doc(uid).get()
+        : Promise.resolve(null),
       adminDb.collection('stores').doc(uid).get(),
       adminAuth.getUser(uid),
     ]);
@@ -238,14 +262,19 @@ export async function POST(req: NextRequest) {
           hasStore: storeSnap.exists,
         })
       : [];
-    const roles = sortRoles([...preserved, 'vendor']);
+    const roles =
+      portal === 'customer'
+        ? sortRoles([...preserved, 'customer'])
+        : sortRoles([...preserved, 'vendor']);
     const existingRole = pickPrimaryRole(roles);
     const isExistingAdmin = roles.includes('admin');
     const approvalStatus = isExistingAdmin
       ? 'APPROVED'
-      : typeof userData.approvalStatus === 'string'
-        ? userData.approvalStatus
-        : 'PENDING_APPROVAL';
+      : portal === 'customer' && !roles.includes('vendor')
+        ? 'APPROVED'
+        : typeof userData.approvalStatus === 'string'
+          ? userData.approvalStatus
+          : 'PENDING_APPROVAL';
 
     const existingProviders = Array.isArray(userData.authProviders)
       ? userData.authProviders.filter((p): p is string => typeof p === 'string')
@@ -261,7 +290,11 @@ export async function POST(req: NextRequest) {
         roles,
         approvalStatus,
         authProviders: [...new Set([...existingProviders, 'mobile_otp'])],
-        displayName: userData.displayName || `Seller ${phone10.slice(-4)}`,
+        displayName:
+          userData.displayName ||
+          (portal === 'customer'
+            ? `HyloDirect Shopper ${phone10.slice(-4)}`
+            : `Seller ${phone10.slice(-4)}`),
         updatedAt: nowIso,
         ...(!userSnap.exists
           ? {
@@ -284,39 +317,47 @@ export async function POST(req: NextRequest) {
       approvalStatus,
     });
 
-    if (!onboardingSnap.exists) {
-      await adminDb.collection('seller_onboarding').doc(uid).set({
-        uid,
-        status: storeSnap.exists ? 'SUBMITTED' : 'IN_PROGRESS',
-        currentStep: storeSnap.exists ? 5 : 2,
-        verifiedPhone: phone10,
-        phoneVerifiedAt: nowIso,
-        ownerName: userData.displayName || '',
-        ownerEmail: userData.email || '',
-        createdAt: nowIso,
-        updatedAt: nowIso,
-      });
-    } else if (!onboardingSnap.get('verifiedPhone')) {
-      await adminDb.collection('seller_onboarding').doc(uid).set(
-        {
+    if (portal === 'seller' && onboardingSnap) {
+      if (!onboardingSnap.exists) {
+        await adminDb.collection('seller_onboarding').doc(uid).set({
+          uid,
+          status: storeSnap.exists ? 'SUBMITTED' : 'IN_PROGRESS',
+          currentStep: storeSnap.exists ? 5 : 2,
           verifiedPhone: phone10,
           phoneVerifiedAt: nowIso,
+          ownerName: userData.displayName || '',
+          ownerEmail: userData.email || '',
+          createdAt: nowIso,
           updatedAt: nowIso,
-        },
-        { merge: true }
-      );
+        });
+      } else if (!onboardingSnap.get('verifiedPhone')) {
+        await adminDb.collection('seller_onboarding').doc(uid).set(
+          {
+            verifiedPhone: phone10,
+            phoneVerifiedAt: nowIso,
+            updatedAt: nowIso,
+          },
+          { merge: true }
+        );
+      }
     }
 
-    const onboardingStatus = String(
-      onboardingSnap.exists
-        ? onboardingSnap.get('status') || 'IN_PROGRESS'
-        : storeSnap.exists
-          ? 'SUBMITTED'
-          : 'IN_PROGRESS'
-    );
-    const currentStep = Number(
-      onboardingSnap.exists ? onboardingSnap.get('currentStep') || 2 : storeSnap.exists ? 5 : 2
-    );
+    const onboardingStatus =
+      portal === 'seller' && onboardingSnap
+        ? String(
+            onboardingSnap.exists
+              ? onboardingSnap.get('status') || 'IN_PROGRESS'
+              : storeSnap.exists
+                ? 'SUBMITTED'
+                : 'IN_PROGRESS'
+          )
+        : 'NONE';
+    const currentStep =
+      portal === 'seller' && onboardingSnap
+        ? Number(
+            onboardingSnap.exists ? onboardingSnap.get('currentStep') || 2 : storeSnap.exists ? 5 : 2
+          )
+        : 1;
     const isExistingSeller =
       storeSnap.exists ||
       ['SUBMITTED', 'VERIFIED', 'PENDING_REVIEW'].includes(onboardingStatus);

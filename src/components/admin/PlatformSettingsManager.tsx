@@ -540,7 +540,7 @@ export function PlatformSettingsManager({
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="mb-1 block text-[11px] font-bold text-slate-700">Glow Intensity</label>
               <select
@@ -553,6 +553,7 @@ export function PlatformSettingsManager({
                       accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
                       cardElevation: settings.uiAppearance?.cardElevation || 'soft',
                       animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
+                      customerBgTheme: settings.uiAppearance?.customerBgTheme || 'smart_mesh',
                     },
                   })
                 }
@@ -580,6 +581,7 @@ export function PlatformSettingsManager({
                         | 'crimson_warm',
                       cardElevation: settings.uiAppearance?.cardElevation || 'soft',
                       animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
+                      customerBgTheme: settings.uiAppearance?.customerBgTheme || 'smart_mesh',
                     },
                   })
                 }
@@ -604,6 +606,7 @@ export function PlatformSettingsManager({
                       accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
                       cardElevation: e.target.value as 'flat' | 'soft' | 'elevated',
                       animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
+                      customerBgTheme: settings.uiAppearance?.customerBgTheme || 'smart_mesh',
                     },
                   })
                 }
@@ -612,6 +615,35 @@ export function PlatformSettingsManager({
                 <option value="flat">Flat (Crisp 1px Border)</option>
                 <option value="soft">Soft Shadow (Default)</option>
                 <option value="elevated">Elevated Cards</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">Customer Smart Background</label>
+              <select
+                value={settings.uiAppearance?.customerBgTheme || 'smart_mesh'}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    uiAppearance: {
+                      glowIntensity: settings.uiAppearance?.glowIntensity || 'low',
+                      accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
+                      cardElevation: settings.uiAppearance?.cardElevation || 'soft',
+                      animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
+                      customerBgTheme: e.target.value as
+                        | 'smart_mesh'
+                        | 'warm_saffron'
+                        | 'fresh_mint'
+                        | 'crisp_minimal',
+                    },
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+              >
+                <option value="smart_mesh">Smart Brand Mesh (Default)</option>
+                <option value="warm_saffron">Warm Saffron Glow</option>
+                <option value="fresh_mint">Fresh Local Mint</option>
+                <option value="crisp_minimal">Crisp Minimal Light</option>
               </select>
             </div>
           </div>
@@ -628,6 +660,7 @@ export function PlatformSettingsManager({
                     accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
                     cardElevation: settings.uiAppearance?.cardElevation || 'soft',
                     animatedPendingHighlights: e.target.checked,
+                    customerBgTheme: settings.uiAppearance?.customerBgTheme || 'smart_mesh',
                   },
                 })
               }
@@ -672,6 +705,81 @@ export function PlatformSettingsManager({
             ))}
           </div>
         </div>
+
+        {/* Policy & Support Page Overrides */}
+        <details id="rules-policy-pages" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <summary className="cursor-pointer text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+            Storefront Policy &amp; Support Copy Overrides (Optional)
+          </summary>
+          <p className="mt-1 text-[11px] text-slate-600">
+            Leave blank to use HyloDirect Shiggaon defaults. Saved changes sync to Terms, Privacy, Refund, About Us &amp; Help pages via cached public config.
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">Support Phone</label>
+              <input
+                type="text"
+                placeholder="+91 80000 00000"
+                value={settings.policyOverrides?.supportPhone || ''}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    policyOverrides: {
+                      ...settings.policyOverrides,
+                      supportPhone: e.target.value,
+                    },
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">Support Email</label>
+              <input
+                type="email"
+                placeholder="support@hylodirect.in"
+                value={settings.policyOverrides?.supportEmail || ''}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    policyOverrides: {
+                      ...settings.policyOverrides,
+                      supportEmail: e.target.value,
+                    },
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+              />
+            </div>
+            {(
+              [
+                ['aboutEn', 'About Us Note (Optional)'],
+                ['termsEn', 'Terms & Conditions Note (Optional)'],
+                ['privacyEn', 'Privacy Policy Note (Optional)'],
+                ['refundEn', 'Refund & Cancellation Note (Optional)'],
+                ['helpEn', 'Help & Support Note (Optional)'],
+              ] as const
+            ).map(([fieldKey, label]) => (
+              <div key={fieldKey} className={fieldKey === 'helpEn' ? 'sm:col-span-2' : ''}>
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">{label}</label>
+                <textarea
+                  rows={2}
+                  value={settings.policyOverrides?.[fieldKey] || ''}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      policyOverrides: {
+                        ...settings.policyOverrides,
+                        [fieldKey]: e.target.value,
+                      },
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+              </div>
+            ))}
+          </div>
+        </details>
 
       </form>
 

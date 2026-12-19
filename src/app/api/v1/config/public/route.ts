@@ -95,7 +95,9 @@ export async function GET(req: NextRequest) {
         accentToken: 'navy_amber',
         cardElevation: 'soft',
         animatedPendingHighlights: true,
+        customerBgTheme: 'smart_mesh',
       },
+      policyOverrides: settings.policyOverrides || {},
       cities,
     };
     g.__hyloPublicConfigCache = {

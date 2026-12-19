@@ -28,12 +28,24 @@ export type LaunchAnimationMode = 'auto' | 'full' | 'reduced' | 'instant';
 export type UiGlowIntensity = 'off' | 'low' | 'medium';
 export type UiAccentToken = 'navy_amber' | 'emerald_gold' | 'indigo_sky' | 'crimson_warm';
 export type UiCardElevation = 'flat' | 'soft' | 'elevated';
+export type CustomerBgTheme = 'smart_mesh' | 'warm_saffron' | 'fresh_mint' | 'crisp_minimal';
 
 export interface UiAppearanceConfig {
   glowIntensity: UiGlowIntensity;
   accentToken: UiAccentToken;
   cardElevation: UiCardElevation;
   animatedPendingHighlights: boolean;
+  customerBgTheme?: CustomerBgTheme;
+}
+
+export interface PolicyOverridesConfig {
+  aboutEn?: string;
+  termsEn?: string;
+  privacyEn?: string;
+  refundEn?: string;
+  helpEn?: string;
+  supportPhone?: string;
+  supportEmail?: string;
 }
 
 export interface LaunchAnimationConfig {
@@ -59,6 +71,7 @@ export interface PlatformSettings {
   platformFeeInr?: number;
   launchAnimation?: LaunchAnimationConfig;
   uiAppearance?: UiAppearanceConfig;
+  policyOverrides?: PolicyOverridesConfig;
   storeSuspensionRules: {
     maxPendingDuesInr: number;
     autoPauseOnHighCancellations: number;

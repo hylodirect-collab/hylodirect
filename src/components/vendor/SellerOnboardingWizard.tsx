@@ -703,20 +703,24 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
 
   return (
     <StickyContainer hasBottomBar className="space-y-4">
+      {/* Consolidated Single Progress & Auto-Save Header */}
       <StickyBar
         position="top"
         maxWidthClass="max-w-4xl"
         ariaLabel={isKn ? 'ನೋಂದಣಿ ಪ್ರಗತಿ' : 'Onboarding progress'}
       >
-        <div className="space-y-2">
-          <StickyProgress
-            currentStep={step}
-            totalSteps={5}
-            label={`${isKn ? 'ಹಂತ' : 'Step'} ${step}: ${stepLabels[step - 1]}`}
-            percent={Math.round((step / 5) * 100)}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <div className="flex items-center gap-2">
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-[200px] flex-1">
+              <StickyProgress
+                currentStep={step}
+                totalSteps={5}
+                label={`${isKn ? 'ಹಂತ' : 'Step'} ${step} ${isKn ? '/' : 'of'} 5 · ${stepLabels[step - 1]}`}
+                percent={Math.round((step / 5) * 100)}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               {verifiedPhone && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-800 ring-1 ring-emerald-200">
                   <BadgeCheck className="h-3 w-3 text-[#10B981]" />
@@ -737,82 +741,70 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                         ? `ಉಳಿಸಲಾಗಿದೆ ${lastSavedAt}`
                         : `Saved ${lastSavedAt}`
                       : isKn
-                        ? 'ಸ್ವಯಂ-ಉಳಿತಾಯ ಸಕ್ರಿಯ'
+                        ? 'ಸ್ವಯಂ-ಉಳಿತಾಯ'
                         : 'Auto-save on'}
                   </>
                 )}
               </span>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => setAssistOpen(true)}
-              className="inline-flex items-center gap-1 font-bold text-[#1E3A8A] hover:underline"
-            >
-              <HelpCircle className="h-3.5 w-3.5 text-[#F59E0B]" />
-              <span>{isKn ? 'GSTIN ಸಹಾಯ' : 'Need GSTIN help?'}</span>
-            </button>
+              {step === 3 && (
+                <button
+                  type="button"
+                  onClick={() => setAssistOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 font-bold text-[#1E3A8A] ring-1 ring-amber-200 hover:bg-amber-100"
+                >
+                  <HelpCircle className="h-3.5 w-3.5 text-[#F59E0B]" />
+                  <span>{isKn ? 'GSTIN ಸಹಾಯ' : 'Need GSTIN help?'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Interactive 5-step progress track */}
+          <div className="grid grid-cols-5 gap-1.5">
+            {stepLabels.map((label, idx) => {
+              const stepNum = (idx + 1) as OnboardingStep;
+              const isDone = stepNum < step || (stepNum === 1 && Boolean(verifiedPhone));
+              const isCurrent = stepNum === step;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  disabled={stepNum > step || (stepNum === 1 && Boolean(verifiedPhone))}
+                  onClick={() => {
+                    if (stepNum < step && !(stepNum === 1 && verifiedPhone)) {
+                      setStep(stepNum);
+                      setErrorMsg(null);
+                    }
+                  }}
+                  className="group text-left disabled:cursor-default"
+                >
+                  <div
+                    className={`h-1.5 w-full rounded-full transition ${
+                      isCurrent
+                        ? 'bg-[#F59E0B]'
+                        : isDone
+                          ? 'bg-[#10B981]'
+                          : 'bg-slate-200'
+                    }`}
+                  />
+                  <span
+                    className={`mt-1 block truncate text-[10px] font-bold ${
+                      isCurrent
+                        ? 'text-[#1E3A8A]'
+                        : isDone
+                          ? 'text-emerald-700'
+                          : 'text-slate-400'
+                    }`}
+                  >
+                    {label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </StickyBar>
-
-      {/* Progress & Auto-Save Header */}
-      <div className="hd-surface p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span className="hd-eyebrow">
-              {isKn ? `ಹಂತ ${step} / 5` : `Step ${step} of 5`}
-            </span>
-            <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
-              {stepLabels[step - 1]}
-            </h2>
-          </div>
-        </div>
-
-        {/* 5-step progress track */}
-        <div className="mt-3.5 grid grid-cols-5 gap-1.5">
-          {stepLabels.map((label, idx) => {
-            const stepNum = (idx + 1) as OnboardingStep;
-            const isDone = stepNum < step || (stepNum === 1 && Boolean(verifiedPhone));
-            const isCurrent = stepNum === step;
-            return (
-              <button
-                key={label}
-                type="button"
-                disabled={stepNum > step || (stepNum === 1 && Boolean(verifiedPhone))}
-                onClick={() => {
-                  if (stepNum < step && !(stepNum === 1 && verifiedPhone)) {
-                    setStep(stepNum);
-                    setErrorMsg(null);
-                  }
-                }}
-                className="group text-left disabled:cursor-default"
-              >
-                <div
-                  className={`h-1.5 w-full rounded-full transition ${
-                    isCurrent
-                      ? 'bg-[#F59E0B]'
-                      : isDone
-                        ? 'bg-[#10B981]'
-                        : 'bg-slate-200'
-                  }`}
-                />
-                <span
-                  className={`mt-1 block truncate text-[10px] font-bold ${
-                    isCurrent
-                      ? 'text-[#1E3A8A]'
-                      : isDone
-                        ? 'text-emerald-700'
-                        : 'text-slate-400'
-                  }`}
-                >
-                  {label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
 
       {errorMsg && (
         <div
@@ -1167,15 +1159,6 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                   </div>
                 </div>
               )}
-
-              <button
-                type="button"
-                onClick={() => void handleContinueFromStep3()}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-3 text-sm font-extrabold text-white shadow-xs transition hover:bg-emerald-600"
-              >
-                <span>{isKn ? 'ದೃಢೀಕರಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ' : 'Confirm & Continue'}</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
             </div>
           )}
         </div>
@@ -1478,15 +1461,6 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               )}
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => void handleContinueFromStep3()}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-3 text-sm font-extrabold text-white shadow-xs transition hover:bg-emerald-600"
-          >
-            <span>{isKn ? 'ದೃಢೀಕರಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ' : 'Confirm & Continue'}</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
         </div>
       )}
 
@@ -1660,15 +1634,6 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               </button>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => void handleContinueFromStep4()}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F]"
-          >
-            <span>{isKn ? 'ಸಾರಾಂಶ ಪರಿಶೀಲಿಸಿ' : 'Review Registration Summary'}</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
         </div>
       )}
 
@@ -1817,28 +1782,6 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 : 'After creating your store profile, your Seller Dashboard checklist will show the active minimum products required before submitting for Admin approval. You can pause and resume any time without losing data.'}
             </p>
           </div>
-
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => void handleCompleteRegistration()}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-sm transition hover:bg-[#14295F] disabled:opacity-50"
-          >
-            {submitting ? (
-              <HyloButtonLoader
-                label={isKn ? 'ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇವೆ...' : 'Creating your seller store...'}
-              />
-            ) : (
-              <>
-                <span>
-                  {isKn
-                    ? 'ನೋಂದಣಿ ಪೂರ್ಣಗೊಳಿಸಿ & ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಹೋಗಿ'
-                    : 'Complete Registration & Go to Dashboard'}
-                </span>
-                <ArrowRight className="h-4 w-4" />
-              </>
-            )}
-          </button>
         </div>
       )}
 

@@ -4,9 +4,11 @@ export interface TrustCopyEntry {
   tagline: string;
   badges: string[];
   links: {
+    about: string;
     help: string;
     privacy: string;
     terms: string;
+    refund: string;
     contact: string;
   };
   rights: string;
@@ -19,9 +21,11 @@ export const HYLO_TRUST_COPY: Record<TrustVariant, Record<'en' | 'kn', TrustCopy
         'Trusted local commerce in your town — verified neighbourhood stores, transparent pricing, and direct payment only after store acceptance.',
       badges: ['Verified Local Stores', 'Pay After Store Accepts', 'Zero Hidden Markups'],
       links: {
+        about: 'About Us',
         help: 'Help',
         privacy: 'Privacy',
         terms: 'Terms',
+        refund: 'Refunds',
         contact: 'Contact',
       },
       rights: 'HyloDirect · Built for Local Towns & Verified Neighbourhood Stores',
@@ -31,9 +35,11 @@ export const HYLO_TRUST_COPY: Record<TrustVariant, Record<'en' | 'kn', TrustCopy
         'ನಿಮ್ಮ ನಗರದ ವಿಶ್ವಾಸಾರ್ಹ ಸ್ಥಳೀಯ ಮಾರುಕಟ್ಟೆ — ಪರಿಶೀಲಿತ ಅಂಗಡಿಗಳು, ಪಾರದರ್ಶಕ ಬೆಲೆ ಮತ್ತು ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ ನೇರ ಪಾವತಿ.',
       badges: ['ಪರಿಶೀಲಿತ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು', 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ ಪಾವತಿ', 'ಯಾವುದೇ ಗುಪ್ತ ಶುಲ್ಕವಿಲ್ಲ'],
       links: {
+        about: 'ನಮ್ಮ ಬಗ್ಗೆ',
         help: 'ಸಹಾಯ',
         privacy: 'ಗೌಪ್ಯತೆ',
         terms: 'ನಿಯಮಗಳು',
+        refund: 'ಮರುಪಾವತಿ',
         contact: 'ಸಂಪರ್ಕಿಸಿ',
       },
       rights: 'HyloDirect · ಸ್ಥಳೀಯ ಪಟ್ಟಣಗಳು ಮತ್ತು ವಿಶ್ವಾಸಾರ್ಹ ಅಂಗಡಿಗಳಿಗಾಗಿ',
@@ -45,9 +51,11 @@ export const HYLO_TRUST_COPY: Record<TrustVariant, Record<'en' | 'kn', TrustCopy
         'Built to grow local merchants — verified onboarding, full price & inventory control, and direct UPI settlements from neighbourhood buyers.',
       badges: ['Verified Seller Platform', 'Direct UPI Settlements', 'Full Price & Stock Control'],
       links: {
+        about: 'About Us',
         help: 'Seller Help',
         privacy: 'Privacy',
         terms: 'Terms',
+        refund: 'Refunds',
         contact: 'Support',
       },
       rights: 'HyloDirect Partner Portal · Empowering Local Store Owners',
@@ -57,9 +65,11 @@ export const HYLO_TRUST_COPY: Record<TrustVariant, Record<'en' | 'kn', TrustCopy
         'ಸ್ಥಳೀಯ ವ್ಯಾಪಾರಿಗಳ ಬೆಳವಣಿಗೆಗಾಗಿ — ಪರಿಶೀಲಿತ ನೋಂದಣಿ, ಬೆಲೆ ಮತ್ತು ಸ್ಟಾಕ್‌ನ ಸಂಪೂರ್ಣ ನಿಯಂತ್ರಣ ಮತ್ತು ನೇರ UPI ಪಾವತಿಗಳು.',
       badges: ['ಪರಿಶೀಲಿತ ಮಾರಾಟಗಾರ ವೇದಿಕೆ', 'ನೇರ UPI ಪಾವತಿ', 'ಬೆಲೆ & ಸ್ಟಾಕ್ ನಿಯಂತ್ರಣ'],
       links: {
+        about: 'ನಮ್ಮ ಬಗ್ಗೆ',
         help: 'ಮಾರಾಟಗಾರರ ಸಹಾಯ',
         privacy: 'ಗೌಪ್ಯತೆ',
         terms: 'ನಿಯಮಗಳು',
+        refund: 'ಮರುಪಾವತಿ',
         contact: 'ಬೆಂಬಲ',
       },
       rights: 'HyloDirect ಪಾಲುದಾರ ಪೋರ್ಟಲ್ · ಸ್ಥಳೀಯ ಅಂಗಡಿ ಮಾಲೀಕರಿಗಾಗಿ',

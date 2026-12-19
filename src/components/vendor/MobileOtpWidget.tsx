@@ -29,8 +29,10 @@ export interface OtpVerifiedPayload {
 interface Props {
   locale: 'en' | 'kn';
   mode: 'login' | 'link';
+  portal?: 'customer' | 'seller';
   initialPhone?: string;
   onVerified: (payload: OtpVerifiedPayload) => Promise<void> | void;
+  onSmsFallback?: () => void;
   title?: string;
   subtitle?: string;
 }
@@ -38,8 +40,10 @@ interface Props {
 export function MobileOtpWidget({
   locale,
   mode,
+  portal = 'seller',
   initialPhone = '',
   onVerified,
+  onSmsFallback,
   title,
   subtitle,
 }: Props) {
@@ -54,6 +58,7 @@ export function MobileOtpWidget({
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [smsUnavailable, setSmsUnavailable] = useState(false);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const otpInputRef = useRef<HTMLInputElement | null>(null);
   const lastAutoSubmittedRef = useRef<string>('');
@@ -110,6 +115,7 @@ export function MobileOtpWidget({
     setSending(true);
     setErrorMsg(null);
     setInfoMsg(null);
+    setSmsUnavailable(false);
     try {
       const res = await fetch('/api/v1/seller/auth/otp/send', {
         method: 'POST',
@@ -117,6 +123,7 @@ export function MobileOtpWidget({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           phone: cleanPhone,
+          portal,
           previousChallengeId: isResend ? challengeId : undefined,
         }),
       });
@@ -127,11 +134,15 @@ export function MobileOtpWidget({
         channel?: string;
         sandboxOtp?: string;
         error?: string;
+        code?: string;
         retryAfterSeconds?: number;
       } | null;
 
       if (!res.ok || !data?.challengeId) {
         if (data?.retryAfterSeconds) setResendSeconds(data.retryAfterSeconds);
+        if (data?.code === 'SMS_PROVIDER_NOT_CONFIGURED') {
+          setSmsUnavailable(true);
+        }
         throw new Error(
           data?.error ||
             (isKn ? 'OTP ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.' : 'Could not send OTP. Please try again.')
@@ -233,10 +244,21 @@ export function MobileOtpWidget({
       {errorMsg && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800"
+          className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-          <span>{errorMsg}</span>
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <span>{errorMsg}</span>
+          </div>
+          {smsUnavailable && onSmsFallback && (
+            <button
+              type="button"
+              onClick={onSmsFallback}
+              className="inline-flex items-center rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#1E3A8A] ring-1 ring-rose-200 hover:bg-blue-50"
+            >
+              {isKn ? 'ಇಮೇಲ್ / Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ →' : 'Switch to Email / Google →'}
+            </button>
+          )}
         </div>
       )}
 

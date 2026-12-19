@@ -29,6 +29,16 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     accentToken: 'navy_amber',
     cardElevation: 'soft',
     animatedPendingHighlights: true,
+    customerBgTheme: 'smart_mesh',
+  },
+  policyOverrides: {
+    aboutEn: '',
+    termsEn: '',
+    privacyEn: '',
+    refundEn: '',
+    helpEn: '',
+    supportPhone: '',
+    supportEmail: '',
   },
   storeSuspensionRules: {
     maxPendingDuesInr: 2500,
@@ -119,6 +129,15 @@ export const getPlatformSettings = unstable_cache(
                   .animatedPendingHighlights
               )
             : DEFAULT_PLATFORM_SETTINGS.uiAppearance!.animatedPendingHighlights,
+        customerBgTheme: ['smart_mesh', 'warm_saffron', 'fresh_mint', 'crisp_minimal'].includes(
+          String((raw.uiAppearance as { customerBgTheme?: unknown } | undefined)?.customerBgTheme || '')
+        )
+          ? ((raw.uiAppearance as { customerBgTheme: 'smart_mesh' | 'warm_saffron' | 'fresh_mint' | 'crisp_minimal' }).customerBgTheme)
+          : 'smart_mesh',
+      },
+      policyOverrides: {
+        ...DEFAULT_PLATFORM_SETTINGS.policyOverrides,
+        ...(typeof raw.policyOverrides === 'object' && raw.policyOverrides ? raw.policyOverrides : {}),
       },
       storeSuspensionRules: {
         ...DEFAULT_PLATFORM_SETTINGS.storeSuspensionRules,

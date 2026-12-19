@@ -282,8 +282,8 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
         });
         setInfoMsg(
           isKn
-            ? `${cleanEmail} ಗೆ ಪರಿಶೀಲನೆ ಇಮೇಲ್ ಕಳುಹಿಸಲಾಗಿದೆ. ಈಗ ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಸಿದ್ಧಪಡಿಸೋಣ!`
-            : `Verification email sent to ${cleanEmail}. Let's finish setting up your store!`
+            ? `HyloDirect ಶಿಗ್ಗಾಂವ್: ${cleanEmail} ಗೆ ಪರಿಶೀಲನೆ ಇಮೇಲ್ ಕಳುಹಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಇನ್‌ಬಾಕ್ಸ್ ಅಥವಾ ಸ್ಪ್ಯಾಮ್ ಪರಿಶೀಲಿಸಿ, ಈಗ ಅಂಗಡಿ ನೋಂದಣಿ ಪೂರ್ಣಗೊಳಿಸೋಣ!`
+            : `HyloDirect Shiggaon: Verification link sent to ${cleanEmail}. Check your inbox (or spam folder) and let's finish setting up your store!`
         );
       } else {
         const cred = await signInWithEmailAndPassword(clientAuth, cleanEmail, password);

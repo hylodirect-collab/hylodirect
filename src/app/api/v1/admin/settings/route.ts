@@ -136,6 +136,25 @@ export async function PUT(req: NextRequest) {
         typeof rawUi?.animatedPendingHighlights === 'boolean'
           ? rawUi.animatedPendingHighlights
           : currUi.animatedPendingHighlights,
+      customerBgTheme:
+        rawUi?.customerBgTheme &&
+        ['smart_mesh', 'warm_saffron', 'fresh_mint', 'crisp_minimal'].includes(rawUi.customerBgTheme)
+          ? rawUi.customerBgTheme
+          : currUi.customerBgTheme || 'smart_mesh',
+    };
+
+    const sanitizePolicyText = (val: unknown, fallback = ''): string =>
+      typeof val === 'string' ? val.trim().slice(0, 2000) : fallback;
+    const rawPolicies = body.policyOverrides;
+    const currPolicies = current.policyOverrides || DEFAULT_PLATFORM_SETTINGS.policyOverrides!;
+    const nextPolicyOverrides = {
+      aboutEn: sanitizePolicyText(rawPolicies?.aboutEn, currPolicies.aboutEn || ''),
+      termsEn: sanitizePolicyText(rawPolicies?.termsEn, currPolicies.termsEn || ''),
+      privacyEn: sanitizePolicyText(rawPolicies?.privacyEn, currPolicies.privacyEn || ''),
+      refundEn: sanitizePolicyText(rawPolicies?.refundEn, currPolicies.refundEn || ''),
+      helpEn: sanitizePolicyText(rawPolicies?.helpEn, currPolicies.helpEn || ''),
+      supportPhone: sanitizePolicyText(rawPolicies?.supportPhone, currPolicies.supportPhone || '').slice(0, 32),
+      supportEmail: sanitizePolicyText(rawPolicies?.supportEmail, currPolicies.supportEmail || '').slice(0, 120),
     };
 
     const nowIso = new Date().toISOString();
@@ -173,6 +192,7 @@ export async function PUT(req: NextRequest) {
       platformFeeInr,
       launchAnimation: nextLaunchAnimation,
       uiAppearance: nextUiAppearance,
+      policyOverrides: nextPolicyOverrides,
       storeSuspensionRules: {
         maxPendingDuesInr: Math.max(
           0,
@@ -213,6 +233,7 @@ export async function PUT(req: NextRequest) {
       'platformFeeInr',
       'launchAnimation',
       'uiAppearance',
+      'policyOverrides',
       'allowedImageMimeTypes',
       'storeSuspensionRules',
       'notificationTemplates',

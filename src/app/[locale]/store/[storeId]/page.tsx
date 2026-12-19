@@ -24,6 +24,7 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloCategorySkeleton, HyloProductListingSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { useCart } from '@/components/customer/CartProvider';
+import { VoiceSearchButton } from '@/components/storefront/VoiceSearchButton';
 import { StickyCartBar } from '@/components/storefront/StickyCartBar';
 import { SellerBannersCarousel } from '@/components/storefront/SellerBannersCarousel';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
@@ -303,7 +304,7 @@ export default function StorefrontPage() {
   const storeDisplayName = (isKn ? store.name.kn : store.name.en) || store.name.en;
 
   return (
-    <div className={`min-h-screen bg-[#F5F7FB] pb-36 ${getStoreFontClass(activeTheme.fontPreset)}`}>
+    <div className={`hd-smart-bg min-h-screen pb-36 ${getStoreFontClass(activeTheme.fontPreset)}`}>
       <header
         className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md"
         style={{ borderBottomColor: `${themeAccent}33` }}
@@ -409,29 +410,37 @@ export default function StorefrontPage() {
 
           {/* Sticky In-Store Search & Category Jump Bar */}
           <div className="space-y-2 pt-0.5">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                value={filterText}
-                onChange={(e) => updateFilter(e.target.value)}
-                placeholder={
-                  isKn
-                    ? `${storeDisplayName} ನಲ್ಲಿ ಹುಡುಕಿ...`
-                    : `Search in ${storeDisplayName}...`
-                }
-                aria-label={isKn ? `${storeDisplayName} ನಲ್ಲಿ ಹುಡುಕಿ` : `Search in ${storeDisplayName}`}
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-11 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
-              />
-              {filterText && (
-                <button
-                  type="button"
-                  onClick={() => updateFilter('')}
-                  aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear store search'}
-                  className="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
+            <div className="hd-search-glow">
+              <div className="relative rounded-[0.95rem] bg-white">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  value={filterText}
+                  onChange={(e) => updateFilter(e.target.value)}
+                  placeholder={
+                    isKn
+                      ? `${storeDisplayName} ನಲ್ಲಿ ಹುಡುಕಿ...`
+                      : `Search in ${storeDisplayName}...`
+                  }
+                  aria-label={isKn ? `${storeDisplayName} ನಲ್ಲಿ ಹುಡುಕಿ` : `Search in ${storeDisplayName}`}
+                  className="min-h-[44px] w-full rounded-[0.95rem] border border-slate-200 bg-slate-50/80 py-2 pr-20 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+                />
+                <div className="absolute top-1/2 right-1.5 flex -translate-y-1/2 items-center gap-0.5">
+                  {filterText && (
+                    <button
+                      type="button"
+                      onClick={() => updateFilter('')}
+                      aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear store search'}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                  <VoiceSearchButton
+                    locale={locale}
+                    onTranscript={(text) => updateFilter(text)}
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -790,6 +799,27 @@ export default function StorefrontPage() {
                             {discountPct}% OFF
                           </span>
                         )}
+                        {stockOut ? (
+                          <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                            {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock'}
+                          </span>
+                        ) : typeof activeItem.stockQty === 'number' && activeItem.stockQty > 0 ? (
+                          <span
+                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                              activeItem.stockQty <= 5
+                                ? 'bg-amber-50 text-amber-800'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {activeItem.stockQty <= 5
+                              ? isKn
+                                ? `ಕೇವಲ ${activeItem.stockQty} ಬಾಕಿ`
+                                : `Only ${activeItem.stockQty} left`
+                              : isKn
+                                ? `${activeItem.stockQty} ಲಭ್ಯ`
+                                : `${activeItem.stockQty} left`}
+                          </span>
+                        ) : null}
                       </div>
 
                       {variants.length > 1 && (

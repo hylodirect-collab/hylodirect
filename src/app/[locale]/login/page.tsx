@@ -18,11 +18,13 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Smartphone,
 } from 'lucide-react';
 import { clientAuth } from '@/lib/firebase/client';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { SessionUser, useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
 import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
 import { getHyloMessage } from '@/lib/messages/catalog';
 
@@ -150,9 +152,10 @@ function CustomerAuthContent() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const router = useRouter();
-  const { user: sessionUser, completeFirebaseSignIn } = useAuthSession();
+  const { user: sessionUser, completeFirebaseSignIn, completeCustomTokenSignIn } = useAuthSession();
 
   const [mode, setMode] = useState<AuthMode>('signin');
+  const [authChannel, setAuthChannel] = useState<'standard' | 'otp'>('standard');
   const [rawNextParam, setRawNextParam] = useState<string | null>(null);
   const [isAdminRecoveryMode, setIsAdminRecoveryMode] = useState(false);
   const safeNext = getSafeNextPath(rawNextParam, locale);
@@ -254,6 +257,21 @@ function CustomerAuthContent() {
       throw new Error(data.error || 'Admin recovery verification failed for this account.');
     }
     await fbUser.getIdToken(true);
+  };
+
+  const handleCustomerOtpSuccess = async (payload: OtpVerifiedPayload) => {
+    if (!payload.customToken) return;
+    setAuthStage(getHyloMessage('session', 'loading', locale));
+    try {
+      const session = await completeCustomTokenSignIn(payload.customToken, {
+        requestedRole: 'customer',
+      });
+      redirectAfterAuth(session);
+    } catch (err) {
+      setErrorMsg(mapFirebaseError(err, isKn));
+    } finally {
+      setAuthStage(null);
+    }
   };
 
   const handleGoogleAuth = async () => {
@@ -488,6 +506,70 @@ function CustomerAuthContent() {
             </div>
           )}
 
+          {/* Quick Auth Channel Selector (Mobile OTP vs Email / Google) */}
+          {!isAdminRecoveryMode && (
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2 text-xs">
+              <span className="font-semibold text-slate-700">
+                {authChannel === 'otp'
+                  ? isKn
+                    ? 'ಮೊಬೈಲ್ OTP ಮೂಲಕ ಪ್ರವೇಶ'
+                    : 'Signing in with Mobile OTP'
+                  : isKn
+                    ? 'OTP ಮೂಲಕ ತ್ವರಿತ ಲಾಗಿನ್ ಬೇಕೇ?'
+                    : 'Prefer instant Mobile OTP?'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthChannel((prev) => (prev === 'otp' ? 'standard' : 'otp'));
+                  setErrorMsg(null);
+                  setInfoMsg(null);
+                }}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#1E3A8A] ring-1 ring-slate-200 hover:bg-blue-50"
+              >
+                <Smartphone className="h-3.5 w-3.5 text-[#10B981]" />
+                <span>
+                  {authChannel === 'otp'
+                    ? isKn
+                      ? 'ಇಮೇಲ್ / Google ಬಳಸಿ'
+                      : 'Use Email / Google'
+                    : isKn
+                      ? 'ಮೊಬೈಲ್ OTP ಬಳಸಿ'
+                      : 'Continue with Mobile OTP'}
+                </span>
+              </button>
+            </div>
+          )}
+
+          {authChannel === 'otp' && !isAdminRecoveryMode ? (
+            <div className="mt-4">
+              <MobileOtpWidget
+                locale={locale}
+                mode="login"
+                portal="customer"
+                title={
+                  mode === 'signup'
+                    ? isKn
+                      ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಖಾತೆ ತೆರೆಯಿರಿ'
+                      : 'Register with Mobile OTP'
+                    : isKn
+                      ? 'ಮೊಬೈಲ್ OTP ಮೂಲಕ ಸೈನ್ ಇನ್'
+                      : 'Sign In with Mobile OTP'
+                }
+                subtitle={
+                  isKn
+                    ? 'ನಿಮ್ಮ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ — ತಕ್ಷಣ ಪರಿಶೀಲನೆ ಕೋಡ್ ಪಡೆಯಿರಿ.'
+                    : 'Enter your 10-digit Indian mobile number for instant 1-tap verification.'
+                }
+                onVerified={handleCustomerOtpSuccess}
+                onSmsFallback={() => {
+                  setAuthChannel('standard');
+                  setErrorMsg(null);
+                }}
+              />
+            </div>
+          ) : (
+            <>
           {/* Google Sign-In Button */}
           <button
             type="button"
@@ -669,6 +751,8 @@ function CustomerAuthContent() {
                 {isKn ? 'ಸೈನ್ ಇನ್' : 'Sign In'}
               </button>
             </p>
+          )}
+            </>
           )}
         </div>
 

@@ -678,7 +678,7 @@ export function HomeStorefrontClient({
   }, [merchandising.sections]);
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#F5F7FB] pb-32 text-slate-900 sm:pb-24">
+    <div className="hd-smart-bg min-h-screen w-full max-w-full overflow-x-clip pb-32 text-slate-900 sm:pb-24">
       {logoutNotice && (
         <div
           role="status"

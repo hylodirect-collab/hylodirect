@@ -28,7 +28,9 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as {
       phone?: unknown;
       previousChallengeId?: unknown;
+      portal?: unknown;
     };
+    const portal: 'customer' | 'seller' = body.portal === 'customer' ? 'customer' : 'seller';
     const rawPhone = typeof body.phone === 'string' ? body.phone : '';
     const phone10 = normalizeIndianMobile(rawPhone);
 
@@ -87,6 +89,7 @@ export async function POST(req: NextRequest) {
     await adminDb.collection('seller_otp_challenges').doc(challengeId).set({
       challengeId,
       phone10,
+      portal,
       maskedPhone: maskMobile(phone10),
       otpHash: hashOtp(salt, otp),
       salt,
@@ -106,6 +109,7 @@ export async function POST(req: NextRequest) {
         otp,
         domain: host.split(':')[0] || 'hylodirect.in',
         originHost: host,
+        portal,
       });
     } catch (err) {
       await adminDb.collection('seller_otp_challenges').doc(challengeId).delete().catch(() => undefined);
@@ -121,11 +125,11 @@ export async function POST(req: NextRequest) {
         {
           error:
             code === 'SMS_PROVIDER_NOT_CONFIGURED'
-              ? 'SMS delivery gateway is not configured on the server. Please contact support or use Email / Google login.'
+              ? 'SMS OTP is temporarily unavailable right now. Please continue with Email or Google.'
               : 'Could not send OTP right now. Please try again in a moment.',
           code,
         },
-        { status: 503 }
+        { status: code === 'SMS_PROVIDER_NOT_CONFIGURED' ? 503 : 502 }
       );
     }
 

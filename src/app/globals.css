@@ -939,7 +939,82 @@ html[data-glow-animated="false"] .hd-glow-focal-pulse::before {
   animation: none !important;
 }
 
+/* Search Bar Perimeter Glow (WCAG AA contrast-safe, zero layout shift) */
+.hd-search-glow {
+  position: relative;
+  border-radius: 1.05rem;
+  padding: 1.5px;
+  background: linear-gradient(
+    130deg,
+    rgb(30 58 138 / 22%) 0%,
+    rgb(245 158 11 / 34%) 52%,
+    rgb(16 185 129 / 22%) 100%
+  );
+  box-shadow:
+    0 4px 16px -10px rgb(30 58 138 / 22%),
+    0 0 12px -4px rgb(245 158 11 / 20%);
+  transition: box-shadow 200ms ease, background 200ms ease;
+}
+
+.hd-search-glow:focus-within {
+  background: linear-gradient(
+    130deg,
+    rgb(30 58 138 / 52%) 0%,
+    rgb(245 158 11 / 62%) 52%,
+    rgb(16 185 129 / 44%) 100%
+  );
+  box-shadow:
+    0 0 0 3px rgb(245 158 11 / 22%),
+    0 10px 26px -12px rgb(30 58 138 / 28%);
+}
+
+html[data-glow-intensity="off"] .hd-search-glow {
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+
+html[data-glow-intensity="medium"] .hd-search-glow {
+  box-shadow:
+    0 6px 20px -10px rgb(30 58 138 / 28%),
+    0 0 18px -4px rgb(245 158 11 / 28%);
+}
+
+/* Smart Admin-Customizable Customer Portal Background (WCAG AA safe soft mesh) */
+.hd-smart-bg {
+  background-color: var(--hd-canvas);
+  background-image:
+    radial-gradient(at 12% 4%, rgb(30 58 138 / 6.5%) 0px, transparent 48%),
+    radial-gradient(at 88% 8%, rgb(245 158 11 / 7.5%) 0px, transparent 42%),
+    radial-gradient(at 50% 62%, rgb(16 185 129 / 4%) 0px, transparent 55%);
+}
+
+html[data-bg-theme="warm_saffron"] .hd-smart-bg {
+  background-color: #fbfaf7;
+  background-image:
+    radial-gradient(at 14% 6%, rgb(245 158 11 / 10%) 0px, transparent 50%),
+    radial-gradient(at 86% 12%, rgb(30 58 138 / 5.5%) 0px, transparent 46%),
+    radial-gradient(at 50% 75%, rgb(245 158 11 / 5%) 0px, transparent 55%);
+}
+
+html[data-bg-theme="fresh_mint"] .hd-smart-bg {
+  background-color: #f6faf8;
+  background-image:
+    radial-gradient(at 10% 6%, rgb(16 185 129 / 9%) 0px, transparent 48%),
+    radial-gradient(at 90% 10%, rgb(30 58 138 / 5.5%) 0px, transparent 46%),
+    radial-gradient(at 55% 75%, rgb(245 158 11 / 4.5%) 0px, transparent 55%);
+}
+
+html[data-bg-theme="crisp_minimal"] .hd-smart-bg {
+  background-color: #f8fafc;
+  background-image: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .hd-search-glow {
+    transition: none;
+  }
+
   .hd-glow-shell,
   .hd-glow-shell--interactive:hover {
     transition: none;
