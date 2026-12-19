@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   RecaptchaVerifier,
   signInWithPhoneNumber,
@@ -55,7 +55,7 @@ interface Props {
 function mapFirebasePhoneError(
   err: unknown,
   isKn: boolean
-): { message: string; suggestFallback: boolean } {
+): { message: string; suggestFallback: boolean; suggestVisibleCaptcha: boolean } {
   const code =
     typeof err === 'object' && err !== null && 'code' in err
       ? String((err as { code?: unknown }).code || '')
@@ -68,21 +68,24 @@ function mapFirebasePhoneError(
           ? 'ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಭಾರತೀಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.'
           : 'Please enter a valid 10-digit Indian mobile number.',
         suggestFallback: false,
+        suggestVisibleCaptcha: false,
       };
     case 'auth/billing-not-enabled':
     case 'auth/operation-not-allowed':
       return {
         message: isKn
-          ? 'ಈಗ SMS OTP ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಇಮೇಲ್ ಅಥವಾ Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ.'
-          : 'SMS OTP service is temporarily unavailable. Please use Email or Google instead.',
+          ? 'SMS OTP ಸೇವೆ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಇಮೇಲ್ ಅಥವಾ Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ.'
+          : 'SMS OTP is not enabled on this project right now. Please continue with Email or Google.',
         suggestFallback: true,
+        suggestVisibleCaptcha: false,
       };
     case 'auth/quota-exceeded':
       return {
         message: isKn
           ? 'SMS ಮಿತಿ ತಲುಪಿದೆ. ದಯವಿಟ್ಟು ಇಮೇಲ್ ಅಥವಾ Google ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ.'
-          : 'SMS daily quota reached. Please continue with Email or Google.',
+          : 'Daily SMS quota reached. Please continue with Email or Google.',
         suggestFallback: true,
+        suggestVisibleCaptcha: false,
       };
     case 'auth/too-many-requests':
       return {
@@ -90,13 +93,34 @@ function mapFirebasePhoneError(
           ? 'ಹಲವು OTP ವಿನಂತಿಗಳಾಗಿವೆ. ಸ್ವಲ್ಪ ಸಮಯ ಕಾಯಿರಿ ಅಥವಾ ಇಮೇಲ್ / Google ಬಳಸಿ.'
           : 'Too many OTP requests from this number. Wait a moment or use Email / Google.',
         suggestFallback: true,
+        suggestVisibleCaptcha: false,
       };
-    case 'auth/captcha-check-failed':
+    case 'auth/unauthorized-domain':
       return {
         message: isKn
-          ? 'ಭದ್ರತಾ ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
-          : 'Security check could not complete. Please tap Get Verification Code again.',
-        suggestFallback: false,
+          ? 'ಈ ಡೊಮೇನ್‌ಗೆ ಫೋನ್ ಪರಿಶೀಲನೆ ಅಧಿಕೃತಗೊಂಡಿಲ್ಲ. ದಯವಿಟ್ಟು ಇಮೇಲ್ ಅಥವಾ Google ಬಳಸಿ.'
+          : 'Phone verification is not authorized for this domain yet. Please use Email or Google.',
+        suggestFallback: true,
+        suggestVisibleCaptcha: false,
+      };
+    case 'auth/captcha-check-failed':
+    case 'auth/invalid-app-credential':
+    case 'auth/missing-client-identifier':
+    case 'auth/internal-error':
+      return {
+        message: isKn
+          ? 'reCAPTCHA ಭದ್ರತಾ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಳ್ಳಲಿಲ್ಲ. ಕೆಳಗಿನ ಪರಿಶೀಲನೆ ಬಾಕ್ಸ್ ಬಳಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಇಮೇಲ್ / Google ಬಳಸಿ.'
+          : 'Security verification (reCAPTCHA) did not complete. Retry with the visible check below, or continue with Email / Google.',
+        suggestFallback: true,
+        suggestVisibleCaptcha: true,
+      };
+    case 'auth/network-request-failed':
+      return {
+        message: isKn
+          ? 'ನೆಟ್‌ವರ್ಕ್ ಸಂಪರ್ಕ ವಿಫಲವಾಗಿದೆ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+          : 'Network issue while verifying security check. Check connection and retry.',
+        suggestFallback: true,
+        suggestVisibleCaptcha: false,
       };
     case 'auth/invalid-verification-code':
       return {
@@ -104,6 +128,7 @@ function mapFirebasePhoneError(
           ? 'ನಮೂದಿಸಿದ OTP ಕೋಡ್ ತಪ್ಪಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ.'
           : 'Incorrect verification code. Please check your SMS and try again.',
         suggestFallback: false,
+        suggestVisibleCaptcha: false,
       };
     case 'auth/code-expired':
     case 'auth/session-expired':
@@ -112,6 +137,7 @@ function mapFirebasePhoneError(
           ? 'OTP ಅವಧಿ ಮುಗಿದಿದೆ. ದಯವಿಟ್ಟು ಹೊಸ OTP ಪಡೆಯಿರಿ.'
           : 'This OTP has expired. Tap Resend OTP to receive a fresh code.',
         suggestFallback: false,
+        suggestVisibleCaptcha: false,
       };
     default:
       return {
@@ -120,8 +146,9 @@ function mapFirebasePhoneError(
             ? err.message
             : isKn
               ? 'OTP ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
-              : 'Could not complete mobile verification. Please try again.',
-        suggestFallback: false,
+              : 'Could not complete mobile verification. Please try again or use Email / Google.',
+        suggestFallback: true,
+        suggestVisibleCaptcha: true,
       };
   }
 }
@@ -140,8 +167,6 @@ export function MobileOtpWidget({
   helperText,
 }: Props) {
   const isKn = locale === 'kn';
-  const reactId = useId();
-  const recaptchaElementId = `hd-recaptcha-${reactId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [phone, setPhone] = useState(() => normalizeIndianMobile(initialPhone));
   const [stage, setStage] = useState<'enter_phone' | 'enter_otp'>('enter_phone');
   const [maskedPhone, setMaskedPhone] = useState('');
@@ -151,10 +176,12 @@ export function MobileOtpWidget({
   const [verifying, setVerifying] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [smsUnavailable, setSmsUnavailable] = useState(false);
+  const [captchaMode, setCaptchaMode] = useState<'invisible' | 'normal'>('invisible');
+  const [showCaptchaSwitch, setShowCaptchaSwitch] = useState(false);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   const otpInputRef = useRef<HTMLInputElement | null>(null);
-  const recaptchaContainerRef = useRef<HTMLDivElement | null>(null);
+  const recaptchaHostRef = useRef<HTMLDivElement | null>(null);
   const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   const confirmationRef = useRef<ConfirmationResult | null>(null);
   const lastAutoSubmittedRef = useRef<string>('');
@@ -167,12 +194,12 @@ export function MobileOtpWidget({
       try {
         recaptchaVerifierRef.current.clear();
       } catch {
-        // ignore cleanup failure if widget already detached
+        // ignore widget clear error if DOM node was detached
       }
       recaptchaVerifierRef.current = null;
     }
-    if (recaptchaContainerRef.current) {
-      recaptchaContainerRef.current.innerHTML = '';
+    if (recaptchaHostRef.current) {
+      recaptchaHostRef.current.replaceChildren();
     }
   }, []);
 
@@ -191,7 +218,7 @@ export function MobileOtpWidget({
     return () => window.clearInterval(timer);
   }, [resendSeconds]);
 
-  // Attempt WebOTP auto-retrieval when waiting for OTP on supported mobile browsers.
+  // Attempt WebOTP auto-retrieval strictly during enter_otp after SMS has been sent.
   useEffect(() => {
     if (stage !== 'enter_otp' || typeof window === 'undefined' || !('OTPCredential' in window)) {
       return;
@@ -218,7 +245,38 @@ export function MobileOtpWidget({
     return () => controller.abort();
   }, [stage]);
 
-  const sendOtp = async (isResend = false) => {
+  const createFreshVerifier = useCallback(
+    (widgetSize: 'invisible' | 'normal'): RecaptchaVerifier => {
+      clearRecaptcha();
+      const host = recaptchaHostRef.current;
+      if (!host) {
+        throw new Error('Verification container unavailable. Please refresh and try again.');
+      }
+      // Fresh detached child element guarantees reCAPTCHA never hits "already rendered in this element".
+      const mountChild = document.createElement('div');
+      host.appendChild(mountChild);
+
+      const verifier = new RecaptchaVerifier(clientAuth, mountChild, {
+        size: widgetSize,
+        callback: () => {
+          setErrorMsg(null);
+        },
+        'expired-callback': () => {
+          clearRecaptcha();
+          setErrorMsg(
+            isKn
+              ? 'ಭದ್ರತಾ ಪರಿಶೀಲನೆ ಅವಧಿ ಮುಗಿದಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+              : 'Security check expired. Please tap Get Verification Code again.'
+          );
+        },
+      });
+      recaptchaVerifierRef.current = verifier;
+      return verifier;
+    },
+    [clearRecaptcha, isKn]
+  );
+
+  const sendOtp = async (isResend = false, overrideSize?: 'invisible' | 'normal') => {
     if (sending) return;
     if (isResend && resendSeconds > 0) return;
     if (onBeforeSend && !onBeforeSend()) return;
@@ -232,25 +290,15 @@ export function MobileOtpWidget({
       return;
     }
 
+    const activeSize = overrideSize ?? captchaMode;
     setSending(true);
     setErrorMsg(null);
     setInfoMsg(null);
     setSmsUnavailable(false);
+    setShowCaptchaSwitch(false);
 
     try {
-      // Always reset any previous RecaptchaVerifier so reCAPTCHA is never rendered twice in the same node.
-      clearRecaptcha();
-      const mountNode = recaptchaContainerRef.current;
-      if (!mountNode) {
-        throw new Error('Verification container unavailable. Please refresh and try again.');
-      }
-
-      const verifier = new RecaptchaVerifier(clientAuth, mountNode, {
-        size: 'invisible',
-      });
-      recaptchaVerifierRef.current = verifier;
-      await verifier.render();
-
+      const verifier = createFreshVerifier(activeSize);
       const confirmation = await signInWithPhoneNumber(
         clientAuth,
         `+91${cleanPhone}`,
@@ -274,6 +322,7 @@ export function MobileOtpWidget({
       const mapped = mapFirebasePhoneError(err, isKn);
       setErrorMsg(mapped.message);
       setSmsUnavailable(mapped.suggestFallback);
+      setShowCaptchaSwitch(mapped.suggestVisibleCaptcha && activeSize === 'invisible');
     } finally {
       setSending(false);
     }
@@ -367,8 +416,6 @@ export function MobileOtpWidget({
 
   return (
     <div className="space-y-3.5">
-      <div id={recaptchaElementId} ref={recaptchaContainerRef} />
-
       {(title || subtitle) && (
         <div>
           {title && <h2 className="text-base font-extrabold text-slate-900">{title}</h2>}
@@ -385,15 +432,29 @@ export function MobileOtpWidget({
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
             <span>{errorMsg}</span>
           </div>
-          {smsUnavailable && onSmsFallback && (
-            <button
-              type="button"
-              onClick={onSmsFallback}
-              className="inline-flex min-h-9 items-center rounded-lg bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#1E3A8A] ring-1 ring-rose-200 hover:bg-blue-50"
-            >
-              {isKn ? 'ಇಮೇಲ್ / Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ →' : 'Continue with Email or Google →'}
-            </button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {showCaptchaSwitch && stage === 'enter_phone' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCaptchaMode('normal');
+                  void sendOtp(false, 'normal');
+                }}
+                className="inline-flex min-h-9 items-center rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-[11px] font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+              >
+                {isKn ? 'ದೃಶ್ಯ ಪರಿಶೀಲನೆಯೊಂದಿಗೆ ಮರುಪ್ರಯತ್ನಿಸಿ' : 'Retry with Visible CAPTCHA'}
+              </button>
+            )}
+            {smsUnavailable && onSmsFallback && (
+              <button
+                type="button"
+                onClick={onSmsFallback}
+                className="inline-flex min-h-9 items-center rounded-lg bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#1E3A8A] ring-1 ring-rose-200 hover:bg-blue-50"
+              >
+                {isKn ? 'ಇಮೇಲ್ / Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ →' : 'Continue with Email or Google →'}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -414,7 +475,7 @@ export function MobileOtpWidget({
         >
           <div>
             <label
-              htmlFor={`${recaptchaElementId}-mobile`}
+              htmlFor="hd-phone-otp-mobile"
               className="mb-1.5 block text-xs font-bold text-slate-700"
             >
               {isKn ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (+91)' : 'Mobile Number (+91)'}
@@ -425,7 +486,7 @@ export function MobileOtpWidget({
                 +91
               </span>
               <input
-                id={`${recaptchaElementId}-mobile`}
+                id="hd-phone-otp-mobile"
                 type="tel"
                 inputMode="numeric"
                 autoComplete="tel-national"
@@ -447,6 +508,11 @@ export function MobileOtpWidget({
             </div>
             {resolvedHelper && <p className="mt-1.5 text-[11px] text-slate-500">{resolvedHelper}</p>}
           </div>
+
+          <div
+            ref={recaptchaHostRef}
+            className={captchaMode === 'normal' ? 'flex justify-center overflow-x-auto py-1' : ''}
+          />
 
           <button
             type="submit"
@@ -492,16 +558,18 @@ export function MobileOtpWidget({
             </button>
           </div>
 
+          <div ref={recaptchaHostRef} className="hidden" />
+
           <div>
             <label
-              htmlFor={`${recaptchaElementId}-otp`}
+              htmlFor="hd-phone-otp-code"
               className="mb-1.5 block text-xs font-bold text-slate-700"
             >
               {isKn ? '6-ಅಂಕಿಯ OTP ನಮೂದಿಸಿ' : 'Enter 6-digit OTP'}
             </label>
             <input
               ref={otpInputRef}
-              id={`${recaptchaElementId}-otp`}
+              id="hd-phone-otp-code"
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"

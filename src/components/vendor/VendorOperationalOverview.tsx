@@ -5,6 +5,8 @@ import {
   AlertTriangle,
   ArrowRight,
   Boxes,
+  CheckCircle2,
+  Circle,
   Clock,
   PackagePlus,
   PlusCircle,
@@ -29,6 +31,7 @@ interface VendorOperationalOverviewProps {
     tab: 'overview' | 'orders' | 'inventory' | 'plan' | 'settings',
     inventorySubTab?: 'shelf' | 'master' | 'create_sku' | 'bundles'
   ) => void;
+  onOpenStoreSubView?: (subView: 'profile' | 'availability' | 'banners' | 'theme' | 'account') => void;
   onRefreshAll: () => Promise<void>;
 }
 
@@ -45,6 +48,7 @@ export function VendorOperationalOverview({
   store,
   refreshSignal,
   onNavigateTab,
+  onOpenStoreSubView,
   onRefreshAll,
 }: VendorOperationalOverviewProps) {
   const isKn = useLocale() === 'kn';
@@ -83,6 +87,50 @@ export function VendorOperationalOverview({
   const pendingAcceptCount = orders.filter((o) => o.status === 'PENDING_ACCEPTANCE').length;
   const deliveredOrders = orders.filter((o) => o.status === 'DELIVERED');
   const totalSalesInr = deliveredOrders.reduce((acc, o) => acc + Number(o.grandTotal || 0), 0);
+
+  const optionalChecklistItems = [
+    {
+      id: 'branding',
+      done: Boolean(store.logoUrl && store.bannerUrl),
+      labelEn: 'Add Store Logo & Cover Banner',
+      labelKn: 'ಅಂಗಡಿ ಲೋಗೋ & ಬ್ಯಾನರ್ ಸೇರಿಸಿ',
+      onClick: () =>
+        onOpenStoreSubView ? onOpenStoreSubView('profile') : onNavigateTab('settings'),
+    },
+    {
+      id: 'location',
+      done: Boolean(store.place?.landmark || store.place?.googleMapsUrl),
+      labelEn: 'Add Landmark & Google Maps Pin',
+      labelKn: 'ಗುರುತು & Google Maps ಲಿಂಕ್ ಸೇರಿಸಿ',
+      onClick: () =>
+        onOpenStoreSubView ? onOpenStoreSubView('profile') : onNavigateTab('settings'),
+    },
+    {
+      id: 'schedule',
+      done: Boolean(store.schedule?.enabled || store.place?.openingHours),
+      labelEn: 'Confirm Hours & Auto Open/Close Schedule',
+      labelKn: 'ತೆರೆಯುವ ಸಮಯ & ಸ್ವಯಂ ವೇಳಾಪಟ್ಟಿ ಹೊಂದಿಸಿ',
+      onClick: () =>
+        onOpenStoreSubView ? onOpenStoreSubView('availability') : onNavigateTab('settings'),
+    },
+    {
+      id: 'bank',
+      done: Boolean(store.bankDetails?.accountNumberMasked),
+      labelEn: 'Add Bank Settlement Details (Optional)',
+      labelKn: 'ಬ್ಯಾಂಕ್ ವಿವರಗಳನ್ನು ಸೇರಿಸಿ (ಐಚ್ಛಿಕ)',
+      onClick: () =>
+        onOpenStoreSubView ? onOpenStoreSubView('profile') : onNavigateTab('settings'),
+    },
+    {
+      id: 'theme',
+      done: Boolean(store.theme?.accentHex),
+      labelEn: 'Customize Storefront Theme & Alerts',
+      labelKn: 'ಅಂಗಡಿ ಥೀಮ್ & ಎಚ್ಚರಿಕೆಗಳನ್ನು ಹೊಂದಿಸಿ',
+      onClick: () =>
+        onOpenStoreSubView ? onOpenStoreSubView('theme') : onNavigateTab('settings'),
+    },
+  ];
+  const checklistDoneCount = optionalChecklistItems.filter((item) => item.done).length;
 
   const nextBestAction = (() => {
     if (pendingAcceptCount > 0) {
@@ -182,6 +230,44 @@ export function VendorOperationalOverview({
           })
         }
       />
+
+      {/* Post-Onboarding Optional Store Setup Checklist */}
+      {checklistDoneCount < optionalChecklistItems.length && (
+        <details className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <summary className="flex cursor-pointer items-center justify-between gap-2 text-xs font-extrabold text-slate-900">
+            <span>
+              {isKn
+                ? `ಅಂಗಡಿ ಪೂರ್ಣಗೊಳಿಸುವ ಪರಿಶೀಲನಾ ಪಟ್ಟಿ (${checklistDoneCount}/${optionalChecklistItems.length})`
+                : `Post-Onboarding Store Checklist (${checklistDoneCount}/${optionalChecklistItems.length} optional items completed)`}
+            </span>
+            <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-[#1E3A8A]">
+              {isKn ? 'ಐಚ್ಛಿಕ' : 'Optional'}
+            </span>
+          </summary>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {optionalChecklistItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={item.onClick}
+                className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-left text-xs transition hover:border-[#1E3A8A]/40 hover:bg-white"
+              >
+                <span className="flex items-center gap-2 font-semibold text-slate-800">
+                  {item.done ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
+                  ) : (
+                    <Circle className="h-4 w-4 shrink-0 text-slate-400" />
+                  )}
+                  <span className={item.done ? 'line-through text-slate-500' : ''}>
+                    {isKn ? item.labelKn : item.labelEn}
+                  </span>
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
 
       {/* Quick Operational Actions */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">

@@ -175,6 +175,9 @@ function getCsrfToken(): string {
 }
 
 function isProtectedPath(pathname: string): boolean {
+  if (/^\/[a-z]{2}\/account\/(about|terms|privacy|refund|help|contact|faq)\/?$/.test(pathname)) {
+    return false;
+  }
   return /^\/[a-z]{2}\/(account|orders|checkout|admin|vendor\/dashboard)(\/|$)/.test(pathname);
 }
 

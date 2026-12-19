@@ -301,84 +301,87 @@ export function StoresDirectoryClient({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-5 px-3.5 pt-4 sm:px-6">
-        <GlowSection variant="prominent" className="p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <GlowBadge tone="amber" prominent>
-                <Store className="h-3.5 w-3.5" aria-hidden="true" />
-                {isKn ? 'ನಂಬಿಕೆಯ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು' : 'Shop by Stores'}
-              </GlowBadge>
-              <h1 className="mt-2 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">
-                {isKn ? 'ನಿಮ್ಮ ಊರಿನ ಎಲ್ಲಾ ಅಂಗಡಿಗಳು' : 'All Neighbourhood Shops'}
-              </h1>
-              <p className="mt-0.5 text-xs font-medium text-slate-700">
+      <main className="mx-auto max-w-6xl space-y-3.5 px-3.5 pt-3 sm:space-y-4 sm:px-6 sm:pt-4">
+        <GlowSection variant="prominent" className="p-3 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl">
+                  {isKn ? 'ನಿಮ್ಮ ಊರಿನ ಎಲ್ಲಾ ಅಂಗಡಿಗಳು' : 'All Neighbourhood Shops'}
+                </h1>
+                <GlowBadge tone="amber" prominent>
+                  <Store className="h-3 w-3" aria-hidden="true" />
+                  {totalCount} {isKn ? 'ಅಂಗಡಿಗಳು' : 'stores'}
+                </GlowBadge>
+              </div>
+              <p className="mt-0.5 text-[11px] font-medium text-slate-600">
                 {isKn
-                  ? `${totalCount} ಪರಿಶೀಲಿತ ಅಂಗಡಿಗಳು — ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ UPI ಪಾವತಿ`
-                  : `${totalCount} verified stores · pay directly via UPI only after the shop accepts`}
+                  ? 'ಪರಿಶೀಲಿತ ಅಂಗಡಿಗಳು · ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ UPI ಪಾವತಿ'
+                  : 'Verified local shops · pay via UPI only after store accepts'}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {citiesList.length > 1 && (
-                <select
-                  aria-label={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Filter by town'}
-                  value={cityId}
-                  onChange={(e) => setCityId(e.target.value)}
-                  className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
-                >
-                  {citiesList.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {(isKn ? c.name.kn : c.name.en) || c.name.en}
-                    </option>
-                  ))}
-                </select>
-              )}
-
-              <button
-                type="button"
-                aria-pressed={openOnly}
-                onClick={() => setOpenOnly((prev) => !prev)}
-                className={`min-h-10 rounded-xl border px-3 text-xs font-bold transition ${
-                  openOnly
-                    ? 'border-[#10B981] bg-[#10B981] text-white'
-                    : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
-                }`}
+            {citiesList.length > 1 && (
+              <select
+                aria-label={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Filter by town'}
+                value={cityId}
+                onChange={(e) => setCityId(e.target.value)}
+                className="min-h-10 shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
               >
-                {isKn ? 'ಈಗ ತೆರೆದಿರುವವು ಮಾತ್ರ' : 'Open Now Only'}
-              </button>
-            </div>
+                {citiesList.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {(isKn ? c.name.kn : c.name.en) || c.name.en}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
-          {categories.length > 0 && (
-            <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <button
+              type="button"
+              aria-pressed={openOnly}
+              onClick={() => setOpenOnly((prev) => !prev)}
+              className={`inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-bold transition ${
+                openOnly
+                  ? 'border-[#10B981] bg-[#10B981] text-white'
+                  : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${openOnly ? 'bg-white' : 'bg-[#10B981]'}`}
+                aria-hidden="true"
+              />
+              {isKn ? 'ಈಗ ತೆರೆದಿವೆ' : 'Open Now'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCategoryId('all')}
+              className={`min-h-10 shrink-0 rounded-full border px-3 text-xs font-bold transition ${
+                categoryId === 'all'
+                  ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
+                  : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+              }`}
+            >
+              {isKn ? 'ಎಲ್ಲಾ ವರ್ಗಗಳು' : 'All Categories'}
+            </button>
+
+            {categories.map((c) => (
               <button
+                key={c.id}
                 type="button"
-                onClick={() => setCategoryId('all')}
-                className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-bold transition ${
-                  categoryId === 'all'
+                onClick={() => setCategoryId(categoryId === c.id ? 'all' : c.id)}
+                className={`min-h-10 shrink-0 rounded-full border px-3 text-xs font-bold transition ${
+                  categoryId === c.id
                     ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
                     : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
                 }`}
               >
-                {isKn ? 'ಎಲ್ಲಾ ಅಂಗಡಿಗಳು' : 'All Categories'}
+                {(isKn ? c.name?.kn : c.name?.en) || c.name?.en}
               </button>
-              {categories.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setCategoryId(categoryId === c.id ? 'all' : c.id)}
-                  className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-bold transition ${
-                    categoryId === c.id
-                      ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
-                      : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
-                  }`}
-                >
-                  {(isKn ? c.name?.kn : c.name?.en) || c.name?.en}
-                </button>
-              ))}
-            </div>
-          )}
+            ))}
+          </div>
         </GlowSection>
 
         {loading ? (
@@ -433,7 +436,7 @@ export function StoresDirectoryClient({
           </GlowSection>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3">
               {stores.map((store) => {
                 const storeName = (isKn ? store.name.kn : store.name.en) || store.name.en;
                 const storeAvail = evaluateStoreAvailability(store, locale);
@@ -447,7 +450,7 @@ export function StoresDirectoryClient({
                     <GlowCard
                       variant="interactive"
                       tone={storeAvail.isOpen ? 'brand' : 'amber'}
-                      className="flex h-full flex-col justify-between p-4"
+                      className="flex h-full flex-col justify-between p-3 sm:p-4"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
@@ -502,8 +505,8 @@ export function StoresDirectoryClient({
                         </div>
 
                         {(store.maxDiscountPercent || 0) > 0 && (
-                          <div className="mt-2.5 inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800">
-                            <BadgePercent className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+                          <div className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                            <BadgePercent className="h-3 w-3 shrink-0 text-[#10B981]" aria-hidden="true" />
                             {isKn
                               ? `${store.maxDiscountPercent}% ವರೆಗೆ ಉಳಿತಾಯ`
                               : `Up to ${store.maxDiscountPercent}% OFF`}
@@ -511,11 +514,11 @@ export function StoresDirectoryClient({
                         )}
 
                         {store.topCategoryIds && store.topCategoryIds.length > 0 && (
-                          <div className="mt-2 flex flex-wrap gap-1">
-                            {store.topCategoryIds.map((cid) => (
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {store.topCategoryIds.slice(0, 3).map((cid) => (
                               <span
                                 key={cid}
-                                className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700"
+                                className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700"
                               >
                                 {catNameById.get(cid) || cid}
                               </span>
@@ -523,7 +526,7 @@ export function StoresDirectoryClient({
                           </div>
                         )}
 
-                        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-700">
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-700">
                           {store.hasOwnDelivery && (
                             <span className="inline-flex items-center gap-1">
                               <Truck className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
@@ -551,7 +554,7 @@ export function StoresDirectoryClient({
                         </div>
                       </div>
 
-                      <div className="mt-3.5 flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-extrabold text-[#1E3A8A] transition group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-[#F59E0B]">
+                      <div className="mt-2.5 flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-1.5 text-xs font-extrabold text-[#1E3A8A] transition group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-[#F59E0B]">
                         <span>{isKn ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Shop Store'}</span>
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </div>

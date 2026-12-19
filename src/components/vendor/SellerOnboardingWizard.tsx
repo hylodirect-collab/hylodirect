@@ -279,8 +279,8 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
           setStoreSetup((prev) => ({ ...prev, cityId: data.cities![0].id }));
         }
 
-        const restoredStep = (remote?.currentStep || localBackup?.currentStep || (verified ? 2 : 1)) as OnboardingStep;
-        setStep(verified && restoredStep === 1 ? 2 : restoredStep);
+        const restoredStep = (remote?.currentStep || localBackup?.currentStep || (verified ? 3 : 1)) as OnboardingStep;
+        setStep(verified && restoredStep <= 2 ? 3 : restoredStep === 2 ? 3 : restoredStep);
         hydratedRef.current = true;
       } catch (err) {
         if (active) {
@@ -354,8 +354,8 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         : `Mobile number +91 ${payload.verifiedPhone} verified!`
     );
     await refreshSession();
-    setStep(2);
-    await saveDraftToServer(2);
+    setStep(3);
+    await saveDraftToServer(3);
   };
 
   const handleSelectRegistrationType = async (type: SellerRegistrationType) => {
@@ -477,9 +477,13 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
     }
   };
 
+  const effectiveRegType: SellerRegistrationType = registrationType || 'gst_registered';
+  const phase = step === 1 ? 1 : step <= 3 ? 2 : step === 4 ? 3 : 4;
+  const phaseToServerStep: ReadonlyArray<OnboardingStep> = [1, 3, 4, 5];
+
   const handleContinueFromStep3 = async () => {
     setErrorMsg(null);
-    if (registrationType === 'gst_registered') {
+    if (effectiveRegType === 'gst_registered') {
       if (!gstData || !validateGstin(gstData.gstin).valid) {
         setErrorMsg(
           isKn
@@ -663,9 +667,9 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
     }
   };
 
-  const stepLabels = isKn
-    ? ['ಮೊಬೈಲ್', 'ವ್ಯಾಪಾರ ವಿಧ', 'GST / PAN', 'ಅಂಗಡಿ ವಿವರ', 'ಸಾರಾಂಶ']
-    : ['Mobile', 'Business Type', 'GST / PAN', 'Store Setup', 'Complete'];
+  const phaseLabels = isKn
+    ? ['ಮೊಬೈಲ್', 'ಗುರುತು & GST/PAN', 'ಅಂಗಡಿ & UPI', 'ಲೈವ್ ಮಾಡಿ']
+    : ['Mobile', 'Identity & Tax', 'Store & UPI', 'Go Live'];
 
   if (loading) {
     return (
@@ -713,10 +717,10 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-[200px] flex-1">
               <StickyProgress
-                currentStep={step}
-                totalSteps={5}
-                label={`${isKn ? 'ಹಂತ' : 'Step'} ${step} ${isKn ? '/' : 'of'} 5 · ${stepLabels[step - 1]}`}
-                percent={Math.round((step / 5) * 100)}
+                currentStep={phase}
+                totalSteps={4}
+                label={`${isKn ? 'ಹಂತ' : 'Phase'} ${phase} ${isKn ? '/' : 'of'} 4 · ${phaseLabels[phase - 1]}`}
+                percent={Math.round((phase / 4) * 100)}
               />
             </div>
 
@@ -747,7 +751,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 )}
               </span>
 
-              {step === 3 && (
+              {phase === 2 && (
                 <button
                   type="button"
                   onClick={() => setAssistOpen(true)}
@@ -760,20 +764,21 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             </div>
           </div>
 
-          {/* Interactive 5-step progress track */}
-          <div className="grid grid-cols-5 gap-1.5">
-            {stepLabels.map((label, idx) => {
-              const stepNum = (idx + 1) as OnboardingStep;
-              const isDone = stepNum < step || (stepNum === 1 && Boolean(verifiedPhone));
-              const isCurrent = stepNum === step;
+          {/* Interactive 4-phase progress track */}
+          <div className="grid grid-cols-4 gap-1.5">
+            {phaseLabels.map((label, idx) => {
+              const phaseNum = idx + 1;
+              const targetStep = phaseToServerStep[idx];
+              const isDone = phaseNum < phase || (phaseNum === 1 && Boolean(verifiedPhone));
+              const isCurrent = phaseNum === phase;
               return (
                 <button
                   key={label}
                   type="button"
-                  disabled={stepNum > step || (stepNum === 1 && Boolean(verifiedPhone))}
+                  disabled={phaseNum > phase || (phaseNum === 1 && Boolean(verifiedPhone))}
                   onClick={() => {
-                    if (stepNum < step && !(stepNum === 1 && verifiedPhone)) {
-                      setStep(stepNum);
+                    if (phaseNum < phase && !(phaseNum === 1 && verifiedPhone)) {
+                      setStep(targetStep);
                       setErrorMsg(null);
                     }
                   }}
@@ -863,114 +868,61 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         </div>
       )}
 
-      {/* STEP 2: Select Business Registration Type */}
-      {step === 2 && (
-        <div className="hd-surface space-y-4 p-5 sm:p-6">
+      {/* PHASE 2: Consolidated Tax & Business Verification (GST Registered or Non-GST PAN toggle) */}
+      {phase === 2 && (
+        <div className="hd-surface space-y-4 p-4 sm:p-6">
           <div>
-            <h3 className="text-lg font-extrabold text-slate-900">
-              {isKn ? 'ನಿಮ್ಮ ವ್ಯಾಪಾರದ GST ಸ್ಥಿತಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ' : 'How is your business registered?'}
+            <h3 className="text-base font-extrabold text-slate-900">
+              {isKn ? 'ವ್ಯಾಪಾರ ಮತ್ತು ತೆರಿಗೆ ಗುರುತು' : 'Business & Tax Verification'}
             </h3>
             <p className="mt-1 text-xs text-slate-600">
               {isKn
-                ? 'ನೀವು ಆಯ್ಕೆ ಮಾಡಿದ ವಿಧಕ್ಕೆ ತಕ್ಕಂತೆ ನಾವು ಮುಂದಿನ ಹಂತವನ್ನು ಸರಳಗೊಳಿಸುತ್ತೇವೆ.'
-                : 'Pick the option that matches your store — we will tailor the next step and auto-fill what we can.'}
+                ? 'GSTIN ಇದ್ದರೆ ವಿವರಗಳು ಸ್ವಯಂ-ಭರ್ತಿಯಾಗುತ್ತವೆ. ಇಲ್ಲದಿದ್ದರೆ PAN ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ.'
+                : 'Have a GSTIN? Details auto-fill instantly. Eligible small stores can continue with PAN.'}
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1">
             <button
               type="button"
               onClick={() => void handleSelectRegistrationType('gst_registered')}
-              className={`group flex flex-col justify-between rounded-2xl border p-4 text-left transition hover:border-[#1E3A8A] hover:shadow-sm ${
-                registrationType === 'gst_registered'
-                  ? 'border-[#1E3A8A] bg-blue-50/50 ring-2 ring-[#1E3A8A]/15'
-                  : 'border-slate-200 bg-white'
+              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-extrabold transition ${
+                effectiveRegType === 'gst_registered'
+                  ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-xs'
+                  : 'text-slate-700 hover:text-slate-950'
               }`}
             >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
-                    <Building2 className="h-5 w-5" />
-                  </span>
-                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#1E3A8A]">
-                    {isKn ? 'ಸ್ವಯಂ-ಭರ್ತಿ' : 'Auto-fills details'}
-                  </span>
-                </div>
-                <h4 className="mt-3 text-sm font-extrabold text-slate-900">
-                  {isKn ? 'GST ನೋಂದಾಯಿತ ವ್ಯಾಪಾರ' : 'GST Registered Business'}
-                </h4>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  {isKn
-                    ? 'ನಿಮ್ಮ 15-ಅಂಕಿಯ GSTIN ನಮೂದಿಸಿ. ವ್ಯಾಪಾರದ ಹೆಸರು, ರಾಜ್ಯ ಮತ್ತು ವಿಳಾಸ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಭರ್ತಿಯಾಗುತ್ತದೆ.'
-                    : 'Enter just your 15-digit GSTIN and we will fetch your business name, state, and address.'}
-                </p>
-              </div>
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-extrabold text-[#1E3A8A]">
-                {isKn ? 'GSTIN ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ' : 'Continue with GSTIN'}
-                <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
-              </span>
+              <Building2 className="h-3.5 w-3.5 shrink-0" />
+              <span>{isKn ? 'GST ನೋಂದಾಯಿತ' : 'GST Registered'}</span>
             </button>
-
             <button
               type="button"
               onClick={() => void handleSelectRegistrationType('non_gst')}
-              className={`group flex flex-col justify-between rounded-2xl border p-4 text-left transition hover:border-[#10B981] hover:shadow-sm ${
-                registrationType === 'non_gst'
-                  ? 'border-[#10B981] bg-emerald-50/50 ring-2 ring-[#10B981]/15'
-                  : 'border-slate-200 bg-white'
+              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-extrabold transition ${
+                effectiveRegType === 'non_gst'
+                  ? 'bg-[#10B981] text-white shadow-xs'
+                  : 'text-slate-700 hover:text-slate-950'
               }`}
             >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-[#10B981]">
-                    <FileCheck2 className="h-5 w-5" />
-                  </span>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                    {isKn ? 'ಸಣ್ಣ ವ್ಯಾಪಾರಗಳಿಗೆ' : 'For eligible small sellers'}
-                  </span>
-                </div>
-                <h4 className="mt-3 text-sm font-extrabold text-slate-900">
-                  {isKn
-                    ? 'GST ನೋಂದಣಿ ಇಲ್ಲದ ವ್ಯಾಪಾರ'
-                    : 'Business without GST Registration'}
-                </h4>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  {isKn
-                    ? 'GST ವಿನಾಯಿತಿ ಮಿತಿಯಲ್ಲಿರುವ ಸ್ಥಳೀಯ ವ್ಯಾಪಾರಗಳು PAN ಮೂಲಕ ಸುಲಭವಾಗಿ ನೋಂದಾಯಿಸಬಹುದು.'
-                    : 'Eligible local businesses under GST exemption thresholds can register smoothly using PAN.'}
-                </p>
-              </div>
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-extrabold text-[#10B981]">
-                {isKn ? 'PAN ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ' : 'Continue with PAN'}
-                <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
-              </span>
+              <FileCheck2 className="h-3.5 w-3.5 shrink-0" />
+              <span>{isKn ? 'GST ಇಲ್ಲ (PAN)' : 'No GST (PAN)'}</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* STEP 3A: GSTIN Verification & Auto-Populate */}
-      {step === 3 && registrationType === 'gst_registered' && (
+      {/* PHASE 2A: GSTIN Verification & Auto-Populate */}
+      {phase === 2 && effectiveRegType === 'gst_registered' && (
         <div className="hd-surface space-y-4 p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h3 className="text-base font-extrabold text-slate-900">
-                {isKn ? 'ನಿಮ್ಮ GSTIN ಪರಿಶೀಲಿಸಿ' : 'Verify Your GSTIN'}
-              </h3>
-              <p className="mt-1 text-xs text-slate-600">
-                {isKn
-                  ? 'ಕೇವಲ ಒಂದು ಸಂಖ್ಯೆ — ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಮಾಹಿತಿಯನ್ನು ನಾವು ಪಡೆಯುತ್ತೇವೆ.'
-                  : 'Just one input — we validate and retrieve your business details for confirmation.'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-[#1E3A8A]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {isKn ? 'ವಿಧ ಬದಲಿಸಿ' : 'Change type'}
-            </button>
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900">
+              {isKn ? 'ನಿಮ್ಮ GSTIN ಪರಿಶೀಲಿಸಿ' : 'Verify Your GSTIN'}
+            </h3>
+            <p className="mt-1 text-xs text-slate-600">
+              {isKn
+                ? 'ಕೇವಲ ಒಂದು ಸಂಖ್ಯೆ — ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಮಾಹಿತಿಯನ್ನು ನಾವು ಪಡೆಯುತ್ತೇವೆ.'
+                : 'Just one input — we validate and retrieve your business details for confirmation.'}
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -1164,28 +1116,18 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         </div>
       )}
 
-      {/* STEP 3B: Non-GST PAN & Eligibility Flow */}
-      {step === 3 && registrationType === 'non_gst' && (
+      {/* PHASE 2B: Non-GST PAN & Eligibility Flow */}
+      {phase === 2 && effectiveRegType === 'non_gst' && (
         <div className="hd-surface space-y-4 p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h3 className="text-base font-extrabold text-slate-900">
-                {isKn ? 'PAN ಪರಿಶೀಲನೆ ಮತ್ತು GST ಅರ್ಹತೆ' : 'PAN Verification & GST Eligibility'}
-              </h3>
-              <p className="mt-1 text-xs text-slate-600">
-                {isKn
-                  ? 'ನಾವು PAN ಮೂಲಕ ನಿಮ್ಮ ಗುರುತನ್ನು ಪರಿಶೀಲಿಸುತ್ತೇವೆ ಮತ್ತು GST ನಿಯಮದ ಅರ್ಹತೆಯನ್ನು ಖಚಿತಪಡಿಸುತ್ತೇವೆ.'
-                  : 'We verify your PAN identity and confirm whether your business qualifies without GST.'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-[#1E3A8A]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {isKn ? 'ವಿಧ ಬದಲಿಸಿ' : 'Change type'}
-            </button>
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900">
+              {isKn ? 'PAN ಪರಿಶೀಲನೆ ಮತ್ತು GST ಅರ್ಹತೆ' : 'PAN Verification & GST Eligibility'}
+            </h3>
+            <p className="mt-1 text-xs text-slate-600">
+              {isKn
+                ? 'ನಾವು PAN ಮೂಲಕ ನಿಮ್ಮ ಗುರುತನ್ನು ಪರಿಶೀಲಿಸುತ್ತೇವೆ ಮತ್ತು GST ನಿಯಮದ ಅರ್ಹತೆಯನ್ನು ಖಚಿತಪಡಿಸುತ್ತೇವೆ.'
+                : 'We verify your PAN identity and confirm whether your business qualifies without GST.'}
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -1464,28 +1406,18 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         </div>
       )}
 
-      {/* STEP 4: Confirm Storefront Essentials */}
-      {step === 4 && (
+      {/* PHASE 3: Confirm Storefront Essentials */}
+      {phase === 3 && (
         <div className="hd-surface space-y-4 p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h3 className="text-base font-extrabold text-slate-900">
-                {isKn ? 'ಅಂಗಡಿ ವಿವರಗಳನ್ನು ದೃಢೀಕರಿಸಿ' : 'Confirm Your Storefront Details'}
-              </h3>
-              <p className="mt-1 text-xs text-slate-600">
-                {isKn
-                  ? 'ನಿಮ್ಮ ಪರಿಶೀಲಿಸಿದ ಮಾಹಿತಿಯಿಂದ ಹೆಚ್ಚಿನ ವಿವರಗಳನ್ನು ಈಗಾಗಲೇ ಭರ್ತಿ ಮಾಡಲಾಗಿದೆ.'
-                  : 'We pre-filled everything we could from your verified details — just confirm your store name and payout UPI.'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setStep(3)}
-              className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-[#1E3A8A]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {isKn ? 'ಹಿಂದೆ' : 'Back'}
-            </button>
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900">
+              {isKn ? 'ಅಂಗಡಿ ಮತ್ತು ಪಾವತಿ ವಿವರಗಳು' : 'Store Essentials & Payout UPI'}
+            </h3>
+            <p className="mt-1 text-xs text-slate-600">
+              {isKn
+                ? 'ನಿಮ್ಮ ಪರಿಶೀಲಿಸಿದ ಮಾಹಿತಿಯಿಂದ ಹೆಚ್ಚಿನ ವಿವರಗಳನ್ನು ಈಗಾಗಲೇ ಭರ್ತಿ ಮಾಡಲಾಗಿದೆ.'
+                : 'We pre-filled everything we could — confirm your store name and UPI. Logo, banner & bank details can be added anytime in Store Console.'}
+            </p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -1637,28 +1569,18 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         </div>
       )}
 
-      {/* STEP 5: Registration Summary & Complete */}
-      {step === 5 && (
+      {/* PHASE 4: Registration Summary & Go Live */}
+      {phase === 4 && (
         <div className="hd-surface space-y-4 p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h3 className="text-base font-extrabold text-slate-900">
-                {isKn ? 'ಸಲ್ಲಿಸುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ' : 'Review & Complete Registration'}
-              </h3>
-              <p className="mt-1 text-xs text-slate-600">
-                {isKn
-                  ? 'ಯಾವುದೇ ವಿವರ ತಪ್ಪಾಗಿದ್ದರೆ ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ ತಿದ್ದುಪಡಿ ಮಾಡಿ.'
-                  : 'Check your details below — tap Edit on any section if you need to adjust something.'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setStep(4)}
-              className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-[#1E3A8A]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {isKn ? 'ಹಿಂದೆ' : 'Back'}
-            </button>
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900">
+              {isKn ? 'ಪರಿಶೀಲಿಸಿ & ಲೈವ್ ಮಾಡಿ' : 'Review & Launch Your Store'}
+            </h3>
+            <p className="mt-1 text-xs text-slate-600">
+              {isKn
+                ? 'ಯಾವುದೇ ವಿವರ ತಪ್ಪಾಗಿದ್ದರೆ ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ ತಿದ್ದುಪಡಿ ಮಾಡಿ.'
+                : 'Check your details below — tap Edit on any section if you need to adjust something.'}
+            </p>
           </div>
 
           <div className="space-y-3">
@@ -1804,7 +1726,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         }}
       />
 
-      {step >= 2 && (
+      {phase >= 2 && (
         <StickyBottomBar
           visible
           maxWidthClass="max-w-4xl"
@@ -1812,12 +1734,13 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              {step > 2 || !verifiedPhone ? (
+              {phase > 2 || !verifiedPhone ? (
                 <StickyButton
                   variant="secondary"
                   onClick={() => {
                     setErrorMsg(null);
-                    setStep((s) => Math.max(verifiedPhone ? 2 : 1, s - 1) as OnboardingStep);
+                    const prevPhase = Math.max(verifiedPhone ? 2 : 1, phase - 1);
+                    setStep(phaseToServerStep[prevPhase - 1]);
                   }}
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
@@ -1829,25 +1752,25 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 variant="ghost"
                 loading={savingDraft}
                 loadingLabel={isKn ? 'ಉಳಿಸುತ್ತಿದೆ...' : 'Saving...'}
-                onClick={() => void saveDraftToServer(step)}
+                onClick={() => void saveDraftToServer(phaseToServerStep[phase - 1])}
               >
                 <span>{isKn ? 'ಡ್ರಾಫ್ಟ್ ಉಳಿಸಿ' : 'Save Draft'}</span>
               </StickyButton>
             </div>
 
-            {step === 3 && (
+            {phase === 2 && (
               <StickyButton variant="success" onClick={() => void handleContinueFromStep3()}>
                 <span>{isKn ? 'ದೃಢೀಕರಿಸಿ & ಮುಂದುವರಿಯಿರಿ' : 'Save & Continue'}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </StickyButton>
             )}
-            {step === 4 && (
+            {phase === 3 && (
               <StickyButton variant="primary" onClick={() => void handleContinueFromStep4()}>
-                <span>{isKn ? 'ಸಾರಾಂಶ ಪರಿಶೀಲಿಸಿ' : 'Save & Review Summary'}</span>
+                <span>{isKn ? 'ಸಾರಾಂಶ ಪರಿಶೀಲಿಸಿ' : 'Save & Review'}</span>
                 <ArrowRight className="h-3.5 w-3.5 text-[#F59E0B]" />
               </StickyButton>
             )}
-            {step === 5 && (
+            {phase === 4 && (
               <StickyButton
                 variant="primary"
                 loading={submitting}
@@ -1855,7 +1778,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 onClick={() => void handleCompleteRegistration()}
                 className="text-[#F59E0B]"
               >
-                <span>{isKn ? 'ನೋಂದಣಿ ಪೂರ್ಣಗೊಳಿಸಿ' : 'Complete Registration'}</span>
+                <span>{isKn ? 'ಅಂಗಡಿ ಪ್ರಾರಂಭಿಸಿ' : 'Complete & Go Live'}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </StickyButton>
             )}

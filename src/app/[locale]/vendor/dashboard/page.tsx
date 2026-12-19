@@ -39,6 +39,7 @@ import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDr
 import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
 import { VendorOperationalOverview } from '@/components/vendor/VendorOperationalOverview';
 import { VendorStoreSettingsPanel } from '@/components/vendor/VendorStoreSettingsPanel';
+import { SellerOnboardingWizard } from '@/components/vendor/SellerOnboardingWizard';
 import { SellerBottomDock, type SellerWorkspaceTab } from '@/components/vendor/SellerBottomDock';
 import { StoreScheduleEditor } from '@/components/vendor/StoreScheduleEditor';
 import { SellerBannersManager } from '@/components/vendor/SellerBannersManager';
@@ -293,24 +294,14 @@ export default function VendorDashboardPage() {
         )}
 
         {!store && (
-          <GlowCard variant="prominent" className="flex flex-wrap items-center justify-between gap-3 bg-blue-50/50 p-4">
-            <div>
-              <p className="text-sm font-extrabold text-[#1E3A8A]">
-                {isKn ? 'ನಿಮ್ಮ ಅಂಗಡಿ ನೋಂದಣಿ ಇನ್ನೂ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ' : 'Finish your guided seller onboarding'}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-700">
-                {isKn
-                  ? 'GSTIN ಅಥವಾ PAN ಪರಿಶೀಲನೆ ಮತ್ತು ಸ್ವಯಂ-ಭರ್ತಿ ವಿವರಗಳೊಂದಿಗೆ 2 ನಿಮಿಷಗಳಲ್ಲಿ ಪೂರ್ಣಗೊಳಿಸಿ.'
-                  : 'Complete mobile, GSTIN/PAN verification, and auto-filled store setup in just a few steps.'}
-              </p>
-            </div>
-            <Link
-              href={`/${locale}/vendor/onboarding`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
-            >
-              {isKn ? 'ಮಾರ್ಗದರ್ಶಿತ ನೋಂದಣಿ ತೆರೆಯಿರಿ →' : 'Open Guided Onboarding →'}
-            </Link>
-          </GlowCard>
+          <SellerOnboardingWizard
+            locale={locale}
+            onCompleted={async () => {
+              setRefreshSignal((s) => s + 1);
+              await loadVendorData();
+              setActiveTab('overview');
+            }}
+          />
         )}
 
         {store && (
@@ -551,6 +542,10 @@ export default function VendorDashboardPage() {
               if (subTab) setInventorySubTab(subTab);
               setActiveTab(tab);
             }}
+            onOpenStoreSubView={(subView) => {
+              setActiveTab('settings');
+              setStoreSubView(subView);
+            }}
             onRefreshAll={async () => {
               setRefreshSignal((s) => s + 1);
               await loadVendorData();
@@ -741,15 +736,14 @@ export default function VendorDashboardPage() {
               />
             )}
 
-            {(!store || storeSubView === 'profile') && (
+            {store && storeSubView === 'profile' && (
               <VendorStoreSettingsPanel
-                key={store ? `${store.id}_${store.updatedAt || ''}` : 'new'}
+                key={`${store.id}_${store.updatedAt || ''}`}
                 store={store}
                 cities={cities}
                 onSaved={async () => {
                   setRefreshSignal((s) => s + 1);
                   await loadVendorData();
-                  if (!store) setActiveTab('overview');
                 }}
               />
             )}

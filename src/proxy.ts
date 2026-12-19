@@ -46,10 +46,14 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(destination);
   }
 
+  const publicPolicyRoute = /^\/(en|kn)\/account\/(about|terms|privacy|refund|help|contact|faq)\/?$/.test(
+    request.nextUrl.pathname
+  );
+
   const protectedRoute = request.nextUrl.pathname.match(
     /^\/(en|kn)\/(account|orders|admin|vendor\/dashboard)(?:\/|$)/
   );
-  if (protectedRoute && !request.cookies.get('hylo_session')?.value) {
+  if (protectedRoute && !publicPolicyRoute && !request.cookies.get('hylo_session')?.value) {
     const destination = request.nextUrl.clone();
     destination.pathname =
       protectedRoute[2] === 'vendor/dashboard'

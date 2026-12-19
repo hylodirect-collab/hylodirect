@@ -8,6 +8,8 @@ import {
   AlertCircle,
   ArrowLeft,
   Clock,
+  LayoutGrid,
+  LayoutList,
   Minus,
   Plus,
   Search,
@@ -35,7 +37,7 @@ import {
   shouldShowUnitLabel,
 } from '@/lib/catalog/display-helpers';
 import { DEFAULT_STORE_THEME, getStoreFontClass } from '@/lib/store/theme-guardrails';
-import { getVerticalMeta, resolveStoreVertical } from '@/lib/store/verticals';
+import { getStoreCatalogueHeading, getVerticalMeta, resolveStoreVertical } from '@/lib/store/verticals';
 
 export default function StorefrontPage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -59,6 +61,30 @@ export default function StorefrontPage() {
   const urlQuery = searchParams.get('q') || '';
   const [filterText, setFilterText] = useState(urlQuery);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const saved = window.localStorage.getItem('hylodirect:store_view_mode');
+      if (saved === 'grid' || saved === 'list') {
+        setViewMode(saved);
+      }
+    } catch {
+      // ignore storage access errors
+    }
+  }, []);
+
+  const handleChangeViewMode = (nextMode: 'list' | 'grid') => {
+    setViewMode(nextMode);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem('hylodirect:store_view_mode', nextMode);
+      } catch {
+        // ignore storage access errors
+      }
+    }
+  };
 
   useEffect(() => {
     if (!storeId) return;
@@ -738,22 +764,279 @@ export default function StorefrontPage() {
           </section>
         )}
 
-        {/* Zomato-Style Menu Rows */}
+        {/* Store-Type Aware Menu / Catalogue Section */}
         {menuGroups.length === 0 && visibleBundles.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
             {isKn ? 'ಈ ಅಂಗಡಿಯಲ್ಲಿ ಹೊಂದಿಕೆಯಾಗುವ ಉತ್ಪನ್ನಗಳಿಲ್ಲ.' : 'No items match your filter in this store.'}
           </p>
         ) : menuGroups.length > 0 && (
-          <section aria-label={isKn ? 'ಅಂಗಡಿ ಮೆನು' : 'Store menu'} className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-extrabold text-slate-950">
-                {isKn ? 'ಉತ್ಪನ್ನ ಪಟ್ಟಿ' : 'Menu & Catalogue'}
-              </h2>
-              <span className="text-xs font-bold text-slate-500 tabular-nums">
-                {menuGroups.length} {isKn ? 'ಆಯ್ಕೆಗಳು' : 'items'}
-              </span>
+          <section aria-label={getStoreCatalogueHeading({ storeCategory: store.storeCategory, name: store.name, topCategoryIds: storeCategories }, locale)} className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-baseline gap-2 min-w-0">
+                <h2 className="truncate text-base font-extrabold text-slate-950">
+                  {getStoreCatalogueHeading(
+                    { storeCategory: store.storeCategory, name: store.name, topCategoryIds: storeCategories },
+                    locale
+                  )}
+                </h2>
+                <span className="shrink-0 text-xs font-bold text-slate-500 tabular-nums">
+                  ({menuGroups.length})
+                </span>
+              </div>
+
+              {/* SSR-Safe List | Grid View Toggle */}
+              <div
+                role="group"
+                aria-label={isKn ? 'ಪಟ್ಟಿ ಅಥವಾ ಗ್ರಿಡ್ ನೋಟ' : 'Switch product view'}
+                className="inline-flex shrink-0 items-center rounded-xl border border-slate-200 bg-white p-0.5 shadow-2xs"
+              >
+                <button
+                  type="button"
+                  aria-pressed={viewMode === 'list'}
+                  onClick={() => handleChangeViewMode('list')}
+                  className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
+                    viewMode === 'list'
+                      ? 'bg-[#1E3A8A] text-[#F59E0B]'
+                      : 'text-slate-600 hover:text-slate-950'
+                  }`}
+                >
+                  <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{isKn ? 'ಪಟ್ಟಿ' : 'List'}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={viewMode === 'grid'}
+                  onClick={() => handleChangeViewMode('grid')}
+                  className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
+                    viewMode === 'grid'
+                      ? 'bg-[#1E3A8A] text-[#F59E0B]'
+                      : 'text-slate-600 hover:text-slate-950'
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{isKn ? 'ಗ್ರಿಡ್' : 'Grid'}</span>
+                </button>
+              </div>
             </div>
 
+            {viewMode === 'grid' ? (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5">
+                {menuGroups.map(({ groupKey, variants }) => {
+                  const selectedId = selectedVariantByGroup[groupKey];
+                  const activeItem = variants.find((v) => v.id === selectedId) || variants[0];
+                  const qty = getItemQty(activeItem.id);
+                  const stockOut =
+                    !activeItem.isAvailable ||
+                    (typeof activeItem.stockQty === 'number' && activeItem.stockQty <= 0);
+                  const canOrder = storeAvailability.isOpen && !stockOut;
+                  const discountPct =
+                    activeItem.mrp > activeItem.sellingPrice && activeItem.mrp > 0
+                      ? Math.round(((activeItem.mrp - activeItem.sellingPrice) / activeItem.mrp) * 100)
+                      : 0;
+                  const itemName = (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
+                  const formattedUnit = formatStandardUnit(activeItem.unit);
+                  const stockBadge = getLowStockBadge(activeItem.stockQty, !stockOut, locale);
+
+                  return (
+                    <div
+                      key={groupKey}
+                      className={`flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xs transition hover:border-[#1E3A8A]/40 ${
+                        stockOut ? 'opacity-70' : ''
+                      }`}
+                    >
+                      <div className="min-w-0 space-y-2">
+                        <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
+                          <Link
+                            href={`/${locale}/store/${store.id}/product/${activeItem.id}?returnTo=${encodeURIComponent(getStoreReturnPath())}`}
+                            className="block h-full w-full"
+                          >
+                            <HyloShimmerImage
+                              src={activeItem.imageUrl || '/assets/placeholders/products/default-product.svg'}
+                              fallbackSrc="/assets/placeholders/products/default-product.svg"
+                              alt={itemName || 'Product'}
+                              className="h-full w-full"
+                              imgClassName="object-contain p-2"
+                            />
+                          </Link>
+                          <WishlistButton
+                            itemId={activeItem.id}
+                            locale={locale}
+                            className="absolute top-1.5 right-1.5 h-8 w-8 bg-white/95"
+                          />
+                          {discountPct > 0 && (
+                            <span className="absolute top-1.5 left-1.5 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow-2xs">
+                              {discountPct}% OFF
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="min-w-0 space-y-1">
+                          <Link
+                            href={`/${locale}/store/${store.id}/product/${activeItem.id}?returnTo=${encodeURIComponent(getStoreReturnPath())}`}
+                            className="line-clamp-2 min-h-[2.25rem] text-xs font-extrabold leading-snug text-slate-950 hover:text-[#1E3A8A] hover:underline"
+                          >
+                            {itemName}
+                          </Link>
+
+                          <div className="flex flex-wrap items-center gap-1">
+                            {variants.length > 1 ? (
+                              variants.length <= 3 ? (
+                                <div
+                                  role="radiogroup"
+                                  aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆ' : 'Choose variant'}
+                                  className="flex flex-wrap gap-1"
+                                >
+                                  {variants.map((v) => {
+                                    const active = v.id === activeItem.id;
+                                    const label = formatStandardUnit(
+                                      (isKn ? v.variantLabel?.kn : v.variantLabel?.en) || v.unit
+                                    );
+                                    return (
+                                      <button
+                                        key={v.id}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={active}
+                                        onClick={() =>
+                                          setSelectedVariantByGroup((prev) => ({
+                                            ...prev,
+                                            [groupKey]: v.id,
+                                          }))
+                                        }
+                                        className={`min-h-7 rounded-md border px-1.5 text-[10px] font-extrabold transition ${
+                                          active
+                                            ? 'shadow-2xs'
+                                            : 'border-slate-200 bg-slate-50 text-slate-700'
+                                        }`}
+                                        style={
+                                          active
+                                            ? {
+                                                backgroundColor: themeAccent,
+                                                borderColor: themeAccent,
+                                                color: themeAccentFg,
+                                              }
+                                            : undefined
+                                        }
+                                      >
+                                        {label}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              ) : (
+                                <select
+                                  aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆ' : 'Select pack size'}
+                                  value={activeItem.id}
+                                  onChange={(e) =>
+                                    setSelectedVariantByGroup((prev) => ({
+                                      ...prev,
+                                      [groupKey]: e.target.value,
+                                    }))
+                                  }
+                                  className="min-h-7 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 text-[11px] font-extrabold text-[#1E3A8A]"
+                                >
+                                  {variants.map((v) => {
+                                    const label = formatStandardUnit(
+                                      (isKn ? v.variantLabel?.kn : v.variantLabel?.en) || v.unit
+                                    );
+                                    return (
+                                      <option key={v.id} value={v.id}>
+                                        {label} · ₹{v.sellingPrice}
+                                      </option>
+                                    );
+                                  })}
+                                </select>
+                              )
+                            ) : (
+                              formattedUnit && (
+                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                                  {formattedUnit}
+                                </span>
+                              )
+                            )}
+
+                            {stockBadge && (
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold tabular-nums ${
+                                  stockBadge.tone === 'out'
+                                    ? 'bg-rose-50 text-rose-700'
+                                    : stockBadge.tone === 'critical'
+                                      ? 'bg-rose-50 text-rose-700'
+                                      : 'bg-amber-50 text-amber-800'
+                                }`}
+                              >
+                                {stockBadge.text}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-2.5 space-y-2 border-t border-slate-100 pt-2">
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-sm font-extrabold tabular-nums" style={{ color: themeAccent }}>
+                            ₹{activeItem.sellingPrice}
+                          </span>
+                          {activeItem.mrp > activeItem.sellingPrice && (
+                            <span className="text-[11px] text-slate-400 line-through tabular-nums">
+                              ₹{activeItem.mrp}
+                            </span>
+                          )}
+                        </div>
+
+                        {stockOut ? (
+                          <button
+                            type="button"
+                            disabled
+                            className="min-h-11 w-full cursor-not-allowed rounded-xl bg-rose-50 py-2 text-center text-[11px] font-bold text-rose-700 opacity-85"
+                          >
+                            {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock'}
+                          </button>
+                        ) : !storeAvailability.isOpen ? (
+                          <span className="flex min-h-11 w-full items-center justify-center rounded-xl bg-rose-50 text-[11px] font-bold text-rose-700">
+                            {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
+                          </span>
+                        ) : qty === 0 ? (
+                          <button
+                            type="button"
+                            disabled={!canOrder}
+                            onClick={() => updateItemQty(activeItem, 1)}
+                            className="inline-flex min-h-11 w-full items-center justify-center gap-1 rounded-xl border border-[#1E3A8A]/20 text-xs font-extrabold shadow-xs transition active:scale-95"
+                            style={{ backgroundColor: themeAccent, color: themeAccentFg }}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            {isKn ? 'ಸೇರಿಸಿ' : 'Add'}
+                          </button>
+                        ) : (
+                          <div
+                            className="inline-flex min-h-11 w-full items-center justify-between rounded-xl px-2 shadow-xs"
+                            style={{ backgroundColor: themeAccent, color: themeAccentFg }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => updateItemQty(activeItem, -1)}
+                              aria-label="Decrease quantity"
+                              className="flex h-9 w-8 items-center justify-center"
+                            >
+                              <Minus className="h-3.5 w-3.5" />
+                            </button>
+                            <span className="text-xs font-extrabold tabular-nums">{qty}</span>
+                            <button
+                              type="button"
+                              onClick={() => updateItemQty(activeItem, 1)}
+                              aria-label="Increase quantity"
+                              className="flex h-9 w-8 items-center justify-center"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
             <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
               {menuGroups.map(({ groupKey, variants }) => {
                 const selectedId = selectedVariantByGroup[groupKey];
@@ -954,6 +1237,7 @@ export default function StorefrontPage() {
                 );
               })}
             </div>
+            )}
             {hasMore && (
               <button
                 type="button"

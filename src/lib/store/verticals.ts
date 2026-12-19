@@ -164,3 +164,38 @@ export function resolveStoreVertical(store: PublicStoreSummary): StoreVerticalId
 export function getVerticalMeta(id: StoreVerticalId): StoreVerticalMeta {
   return STORE_VERTICALS.find((v) => v.id === id) || STORE_VERTICALS[0];
 }
+
+const STORE_SECTION_HEADINGS: Record<StoreVerticalId, { en: string; kn: string }> = {
+  all: { en: 'Store Catalogue', kn: 'ಅಂಗಡಿ ಉತ್ಪನ್ನ ಪಟ್ಟಿ' },
+  hotels_tiffins: { en: 'Menu', kn: 'ಮೆನು' },
+  kirana_groceries: { en: 'Catalogue', kn: 'ಕಿರಾಣಿ & ಉತ್ಪನ್ನ ಪಟ್ಟಿ' },
+  dairy_bakery: { en: 'Fresh Bakes & Dairy', kn: 'ತಾಜಾ ಹಾಲು & ಬೇಕರಿ' },
+  farm_fresh: { en: 'Fresh Produce', kn: 'ತಾಜಾ ಹಣ್ಣು & ತರಕಾರಿ' },
+  pharmacy_health: { en: 'Medicines & Wellness', kn: 'ಔಷಧಿ & ಆರೋಗ್ಯ' },
+  hardware_electricals: { en: 'Hardware & Supplies', kn: 'ಹಾರ್ಡ್‌ವೇರ್ & ಸಾಮಗ್ರಿ' },
+  stationery_books: { en: 'Books & Stationery', kn: 'ಪುಸ್ತಕ & ಸ್ಟೇಷನರಿ' },
+  home_general: { en: 'Products & Essentials', kn: 'ಗೃಹೋಪಯೋಗಿ ಉತ್ಪನ್ನಗಳು' },
+};
+
+/**
+ * Resolves a context-aware catalogue section heading based on store vertical/category.
+ * Falls back to "Store Catalogue" for uncategorized or legacy stores.
+ */
+export function getStoreCatalogueHeading(
+  store: {
+    storeCategory?: string;
+    name?: { en?: string; kn?: string };
+    topCategoryIds?: string[];
+  },
+  locale: 'en' | 'kn'
+): string {
+  const matched =
+    matchVerticalFromText(store.storeCategory || '') ||
+    matchVerticalFromText(`${store.name?.en || ''} ${store.name?.kn || ''}`) ||
+    (store.topCategoryIds || [])
+      .map((cid) => matchVerticalFromText(cid))
+      .find((v): v is StoreVerticalId => Boolean(v)) ||
+    'all';
+  const entry = STORE_SECTION_HEADINGS[matched] || STORE_SECTION_HEADINGS.all;
+  return locale === 'kn' ? entry.kn : entry.en;
+}

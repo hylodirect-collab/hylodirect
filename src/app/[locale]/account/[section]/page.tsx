@@ -119,9 +119,18 @@ export default function AccountSectionPage() {
     <div className="min-h-screen bg-[var(--hd-canvas)] pb-24">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
-          <Link href={`/${locale}/account`} className="inline-flex items-center gap-2 text-sm font-bold text-[#1E3A8A]">
+          <Link
+            href={user ? `/${locale}/account` : `/${locale}`}
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#1E3A8A]"
+          >
             <ArrowLeft className="h-4 w-4" />
-            {isKn ? 'ಖಾತೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to account'}
+            {user
+              ? isKn
+                ? 'ಖಾತೆಗೆ ಹಿಂತಿರುಗಿ'
+                : 'Back to account'
+              : isKn
+                ? 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ'
+                : 'Back to Home'}
           </Link>
           <LanguageSwitcher />
         </div>
@@ -130,7 +139,9 @@ export default function AccountSectionPage() {
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="hd-eyebrow">{isKn ? 'ಖಾತೆ' : 'Account'}</p>
+            <p className="hd-eyebrow">
+              {isPolicySection ? (isKn ? 'ಮಾಹಿತಿ & ನೀತಿಗಳು' : 'Info & Policies') : isKn ? 'ಖಾತೆ' : 'Account'}
+            </p>
             <h1 className="mt-1 text-2xl font-extrabold text-slate-950">{title}</h1>
           </div>
           {section === 'recently-viewed' && recentItems.length > 0 && (
