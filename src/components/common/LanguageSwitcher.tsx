@@ -3,7 +3,11 @@
 import { useLocale } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 
-export function LanguageSwitcher() {
+interface LanguageSwitcherProps {
+  compact?: boolean;
+}
+
+export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -25,28 +29,28 @@ export function LanguageSwitcher() {
     <div
       role="group"
       aria-label={locale === 'kn' ? 'ಭಾಷೆ ಆಯ್ಕೆ' : 'Language'}
-      className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-slate-50 p-1"
+      className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5"
     >
       <button
         type="button"
         onClick={() => switchLocale('en')}
         aria-pressed={locale === 'en'}
-        className={`min-h-8 rounded-lg px-2.5 text-xs font-extrabold transition ${
+        className={`flex min-h-[40px] min-w-[44px] items-center justify-center rounded-lg px-2.5 text-xs font-extrabold transition ${
           locale === 'en'
             ? 'bg-white text-[#1E3A8A] shadow-sm'
-            : 'text-slate-500 hover:text-slate-800'
+            : 'text-slate-600 hover:text-slate-900'
         }`}
       >
-        English
+        {compact ? 'EN' : 'English'}
       </button>
       <button
         type="button"
         onClick={() => switchLocale('kn')}
         aria-pressed={locale === 'kn'}
-        className={`min-h-8 rounded-lg px-2.5 text-xs font-extrabold transition ${
+        className={`flex min-h-[40px] min-w-[44px] items-center justify-center rounded-lg px-2.5 text-xs font-extrabold transition ${
           locale === 'kn'
             ? 'bg-white text-[#10B981] shadow-sm'
-            : 'text-slate-500 hover:text-slate-800'
+            : 'text-slate-600 hover:text-slate-900'
         }`}
       >
         ಕನ್ನಡ

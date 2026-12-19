@@ -27,7 +27,7 @@ interface VendorOperationalOverviewProps {
   refreshSignal: number;
   onNavigateTab: (
     tab: 'overview' | 'orders' | 'inventory' | 'plan' | 'settings',
-    inventorySubTab?: 'shelf' | 'master' | 'create_sku'
+    inventorySubTab?: 'shelf' | 'master' | 'create_sku' | 'bundles'
   ) => void;
   onRefreshAll: () => Promise<void>;
 }
@@ -270,20 +270,22 @@ export function VendorOperationalOverview({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <GlowCard variant="subtle" className="p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+          <GlowCard variant="subtle" className="flex min-h-[116px] flex-col justify-between p-4">
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wide text-slate-600">
                 {isKn ? 'ಒಟ್ಟು ಉತ್ಪನ್ನಗಳು' : 'Catalogue'}
               </span>
-              <Boxes className="h-4 w-4 text-[#1E3A8A]" />
+              <Boxes className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
             </div>
-            <p className="mt-2 text-2xl font-extrabold text-slate-900">
-              {progressStats.productsCount}
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500">
-              {progressStats.approvedCount} active · {progressStats.draftCount} draft
-            </p>
+            <div>
+              <p className="mt-2 text-2xl font-extrabold leading-none text-slate-950 tabular-nums">
+                {progressStats.productsCount}
+              </p>
+              <p className="mt-1.5 text-[11px] font-medium text-slate-600">
+                {progressStats.approvedCount} active · {progressStats.draftCount} draft
+              </p>
+            </div>
           </GlowCard>
 
           <GlowCard
@@ -297,60 +299,68 @@ export function VendorOperationalOverview({
                 ? 'amber'
                 : 'emerald'
             }
-            className="p-4"
+            className="flex min-h-[116px] flex-col justify-between p-4"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                {isKn ? 'ಪರಿಶೀಲನೆ / ಎಚ್ಚರಿಕೆ' : 'Attention Needed'}
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wide text-slate-600">
+                {isKn ? 'ಪರಿಶೀಲನೆ / ಎಚ್ಚರಿಕೆ' : 'Attention'}
               </span>
               <AlertTriangle
-                className={`h-4 w-4 ${
+                className={`h-4 w-4 shrink-0 ${
                   progressStats.outOfStockCount > 0 || progressStats.changesRequestedCount > 0
                     ? 'text-amber-600'
                     : 'text-[#10B981]'
                 }`}
               />
             </div>
-            <p className="mt-2 text-2xl font-extrabold text-slate-900">
-              {progressStats.pendingCount + progressStats.changesRequestedCount}
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500">
-              Pending review · {progressStats.outOfStockCount} out of stock
-            </p>
+            <div>
+              <p className="mt-2 text-2xl font-extrabold leading-none text-slate-950 tabular-nums">
+                {progressStats.pendingCount + progressStats.changesRequestedCount}
+              </p>
+              <p className="mt-1.5 text-[11px] font-medium text-slate-600">
+                {progressStats.outOfStockCount} out of stock
+              </p>
+            </div>
           </GlowCard>
 
           <GlowCard
             variant={pendingAcceptCount > 0 ? 'prominent' : 'subtle'}
             tone="amber"
-            className="p-4"
+            className="flex min-h-[116px] flex-col justify-between p-4"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wide text-slate-600">
                 {isKn ? 'ಸಕ್ರಿಯ ಆರ್ಡರ್' : 'Active Orders'}
               </span>
-              <Clock className="h-4 w-4 text-amber-600" />
+              <Clock className="h-4 w-4 shrink-0 text-amber-600" />
             </div>
-            <p className="mt-2 text-2xl font-extrabold text-slate-900">{activeOrders.length}</p>
-            <p className="mt-1 text-[11px] text-slate-500">
-              {pendingAcceptCount > 0
-                ? `${pendingAcceptCount} pending acceptance`
-                : 'No unaccepted orders'}
-            </p>
+            <div>
+              <p className="mt-2 text-2xl font-extrabold leading-none text-slate-950 tabular-nums">
+                {activeOrders.length}
+              </p>
+              <p className="mt-1.5 text-[11px] font-medium text-slate-600">
+                {pendingAcceptCount > 0
+                  ? `${pendingAcceptCount} pending accept`
+                  : 'No unaccepted orders'}
+              </p>
+            </div>
           </GlowCard>
 
-          <GlowCard variant="subtle" tone="emerald" className="p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <GlowCard variant="subtle" tone="emerald" className="flex min-h-[116px] flex-col justify-between p-4">
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wide text-slate-600">
                 {isKn ? 'ಪೂರ್ಣ ಮಾರಾಟ' : 'Delivered Sales'}
               </span>
-              <TrendingUp className="h-4 w-4 text-[#10B981]" />
+              <TrendingUp className="h-4 w-4 shrink-0 text-[#10B981]" />
             </div>
-            <p className="mt-2 text-2xl font-extrabold text-slate-900">
-              ₹{totalSalesInr.toLocaleString('en-IN')}
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500">
-              Across {deliveredOrders.length} completed orders
-            </p>
+            <div>
+              <p className="mt-2 text-2xl font-extrabold leading-none text-slate-950 tabular-nums">
+                ₹{totalSalesInr.toLocaleString('en-IN')}
+              </p>
+              <p className="mt-1.5 text-[11px] font-medium text-slate-600">
+                {deliveredOrders.length} completed orders
+              </p>
+            </div>
           </GlowCard>
         </div>
       )}

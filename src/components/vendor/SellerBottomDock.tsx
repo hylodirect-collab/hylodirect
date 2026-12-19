@@ -15,6 +15,7 @@ interface SellerBottomDockProps {
   activeTab: SellerWorkspaceTab;
   onSelectTab: (tab: SellerWorkspaceTab) => void;
   pendingOrdersCount?: number;
+  variant?: 'desktop' | 'mobile' | 'both';
 }
 
 export function SellerBottomDock({
@@ -22,6 +23,7 @@ export function SellerBottomDock({
   activeTab,
   onSelectTab,
   pendingOrdersCount = 0,
+  variant = 'both',
 }: SellerBottomDockProps) {
   const isKn = locale === 'kn';
 
@@ -43,13 +45,17 @@ export function SellerBottomDock({
     { id: 'settings', label: isKn ? 'ಅಂಗಡಿ' : 'Store', icon: Store },
   ];
 
+  const showDesktop = variant === 'desktop' || variant === 'both';
+  const showMobile = variant === 'mobile' || variant === 'both';
+
   return (
     <>
       {/* Desktop / Large Tablet Unified Navigation Bar */}
-      <nav
-        aria-label={isKn ? 'ಮಾರಾಟಗಾರರ ನ್ಯಾವಿಗೇಷನ್' : 'Seller portal navigation'}
-        className="hidden grid-cols-5 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs lg:grid"
-      >
+      {showDesktop && (
+        <nav
+          aria-label={isKn ? 'ಮಾರಾಟಗಾರರ ನ್ಯಾವಿಗೇಷನ್' : 'Seller portal navigation'}
+          className="hidden grid-cols-5 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs lg:grid"
+        >
         {items.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
@@ -75,27 +81,30 @@ export function SellerBottomDock({
             </button>
           );
         })}
-      </nav>
+        </nav>
+      )}
 
-      {/* Persistent Mobile & Tablet 5-Option Bottom Dock */}
-      <nav
-        aria-label={isKn ? 'ಮಾರಾಟಗಾರರ ಬಾಟಮ್ ಡಾಕ್' : 'Seller bottom navigation'}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.14)] backdrop-blur-md lg:hidden"
-      >
-        <div className="mx-auto grid max-w-2xl grid-cols-5">
-          {items.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                onClick={() => onSelectTab(item.id)}
-                className={`relative flex min-h-12 flex-col items-center justify-center py-2 text-center transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F59E0B] ${
-                  active ? 'text-[#1E3A8A]' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
+      {/* Persistent Mobile & Tablet 5-Option Bottom Dock (Opaque & Pinned to Viewport Bottom) */}
+      {showMobile && (
+        <nav
+          aria-label={isKn ? 'ಮಾರಾಟಗಾರರ ಬಾಟಮ್ ಡಾಕ್' : 'Seller bottom navigation'}
+          style={{ position: 'fixed', bottom: 0, left: 0, right: 0 }}
+          className="z-50 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.16)] lg:hidden"
+        >
+          <div className="mx-auto grid max-w-2xl grid-cols-5">
+            {items.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => onSelectTab(item.id)}
+                  className={`relative flex min-h-[56px] flex-col items-center justify-center py-2 text-center transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F59E0B] ${
+                    active ? 'text-[#1E3A8A]' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
                 <span
                   aria-hidden="true"
                   className={`absolute top-0 left-1/2 h-[3px] -translate-x-1/2 rounded-b-full transition-all ${
@@ -115,7 +124,8 @@ export function SellerBottomDock({
             );
           })}
         </div>
-      </nav>
+        </nav>
+      )}
     </>
   );
 }

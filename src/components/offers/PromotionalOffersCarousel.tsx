@@ -14,6 +14,7 @@ interface PromotionalOffersCarouselProps {
   storeStatus?: string;
   initialOffers?: PublicOfferCard[];
   className?: string;
+  onCtaNavigate?: (destination: string, card: PublicOfferCard) => boolean | void;
 }
 
 function getTodayKey(): string {
@@ -174,6 +175,7 @@ export function PromotionalOffersCarousel({
   storeStatus = '',
   initialOffers,
   className = '',
+  onCtaNavigate,
 }: PromotionalOffersCarouselProps) {
   const isKn = locale === 'kn';
   const hasInitial = Array.isArray(initialOffers) && initialOffers.length > 0;
@@ -181,6 +183,7 @@ export function PromotionalOffersCarousel({
   const [loading, setLoading] = useState(!hasInitial);
   const [activeIndex, setActiveIndex] = useState(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [ctaError, setCtaError] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState<number | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
@@ -320,7 +323,17 @@ export function PromotionalOffersCarousel({
     setTimeout(() => setCopiedId((curr) => (curr === card.campaignId ? null : curr)), 1800);
   };
 
+  const resolveCtaDestination = (rawDest: string): string => {
+    const clean = (rawDest || '').trim();
+    if (!clean) return `/${locale}`;
+    if (clean.startsWith('http://') || clean.startsWith('https://')) return clean;
+    const withSlash = clean.startsWith('/') ? clean : `/${clean}`;
+    if (/^\/(en|kn)(\/|$)/.test(withSlash)) return withSlash;
+    return `/${locale}${withSlash}`;
+  };
+
   const handleCardClick = (card: PublicOfferCard) => {
+    setCtaError(null);
     fetch('/api/v1/offers/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -333,10 +346,29 @@ export function PromotionalOffersCarousel({
       keepalive: true,
     }).catch(() => undefined);
 
-    if (card.ctaDestination.startsWith('http://') || card.ctaDestination.startsWith('https://')) {
-      window.open(card.ctaDestination, '_blank', 'noopener,noreferrer');
-    } else {
-      router.push(card.ctaDestination);
+    const dest = resolveCtaDestination(card.ctaDestination);
+    try {
+      if (onCtaNavigate && onCtaNavigate(dest, card) === true) {
+        return;
+      }
+      if (dest.startsWith('http://') || dest.startsWith('https://')) {
+        const win = window.open(dest, '_blank', 'noopener,noreferrer');
+        if (!win) {
+          setCtaError(
+            isKn
+              ? 'ಪಾಪ್‌ಅಪ್ ಬ್ಲಾಕ್ ಆಗಿದೆ. ದಯವಿಟ್ಟು ಅನುಮತಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+              : 'Could not open link. Please allow popups and try again.'
+          );
+        }
+      } else {
+        router.push(dest);
+      }
+    } catch {
+      setCtaError(
+        isKn
+          ? 'ಪುಟವನ್ನು ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+          : 'Unable to open destination right now. Please try again.'
+      );
     }
   };
 
@@ -374,7 +406,7 @@ export function PromotionalOffersCarousel({
                 }
               }}
               style={{ backgroundImage: gradient }}
-              className={`hd-banner-ambient group relative flex min-h-[164px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-3xl p-4.5 shadow-md ring-1 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] sm:min-h-[184px] sm:p-5 ${
+              className={`hd-banner-ambient group relative flex min-h-[164px] shrink-0 snap-start cursor-pointer flex-col justify-between overflow-hidden rounded-3xl p-4.5 shadow-md ring-1 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] sm:min-h-[184px] sm:p-5 ${
                 isLight ? 'ring-amber-300/60' : 'ring-white/15'
               } ${activeOffers.length > 1 ? 'w-[86%] sm:w-[420px]' : 'w-full'}`}
             >
@@ -485,8 +517,13 @@ export function PromotionalOffersCarousel({
                   <span />
                 )}
 
-                <span
-                  className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs font-extrabold shadow-sm transition group-hover:translate-x-0.5 ${
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleCardClick(card);
+                  }}
+                  className={`relative z-20 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold shadow-sm transition active:scale-95 group-hover:translate-x-0.5 ${
                     isLight
                       ? 'bg-[#1E3A8A] text-white'
                       : 'bg-[#F59E0B] text-[#1E3A8A]'
@@ -494,7 +531,7 @@ export function PromotionalOffersCarousel({
                 >
                   {card.ctaLabel}
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                </span>
+                </button>
               </div>
             </div>
           );
@@ -512,6 +549,11 @@ export function PromotionalOffersCarousel({
               }`}
             />
           ))}
+        </div>
+      )}
+      {ctaError && (
+        <div role="alert" className="mt-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">
+          {ctaError}
         </div>
       )}
     </section>

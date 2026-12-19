@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -94,6 +95,7 @@ export function VendorInventoryManager({
   const [inlineStock, setInlineStock] = useState<Record<string, string>>({});
   const [inlinePrice, setInlinePrice] = useState<Record<string, string>>({});
   const [selectedShelfIds, setSelectedShelfIds] = useState<string[]>([]);
+  const [bulkToolsOpen, setBulkToolsOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
@@ -792,72 +794,85 @@ export function VendorInventoryManager({
         </div>
       )}
 
-      {/* Tidy Primary Switch (My Shelf vs Master Catalogue) & Aligned Secondary Chips */}
-      <StickyBar position="inline-top" ariaLabel="Inventory workspace tools">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <div
-            role="tablist"
-            aria-label="Catalogue view"
-            className="inline-flex w-full rounded-xl border border-slate-200 bg-slate-100/80 p-1 sm:w-auto"
+      {/* De-scattered Inventory Controls: Segmented Switch + Primary Actions + Collapsible Bulk CSV */}
+      <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+        <div
+          role="tablist"
+          aria-label="Catalogue view"
+          className="grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'shelf'}
+            onClick={() => setSubTab('shelf')}
+            className={`min-h-[44px] rounded-lg px-3 text-xs font-extrabold transition ${
+              subTab === 'shelf'
+                ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
+                : 'text-slate-700 hover:text-[#1E3A8A]'
+            }`}
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={subTab === 'shelf'}
-              onClick={() => setSubTab('shelf')}
-              className={`min-h-10 flex-1 rounded-lg px-3.5 text-xs font-extrabold transition sm:flex-initial ${
-                subTab === 'shelf'
-                  ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
-                  : 'text-slate-700 hover:text-[#1E3A8A]'
-              }`}
-            >
-              My Shelf ({storeItems.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={subTab === 'master'}
-              onClick={() => setSubTab('master')}
-              className={`min-h-10 flex-1 rounded-lg px-3.5 text-xs font-extrabold transition sm:flex-initial ${
-                subTab === 'master'
-                  ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
-                  : 'text-slate-700 hover:text-[#1E3A8A]'
-              }`}
-            >
-              Master Catalogue{masterTotalCount !== null ? ` (${masterTotalCount})` : ''}
-            </button>
-          </div>
+            My Shelf ({storeItems.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'master'}
+            onClick={() => setSubTab('master')}
+            className={`min-h-[44px] rounded-lg px-3 text-xs font-extrabold transition ${
+              subTab === 'master'
+                ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
+                : 'text-slate-700 hover:text-[#1E3A8A]'
+            }`}
+          >
+            Master Catalogue{masterTotalCount !== null ? ` (${masterTotalCount})` : ''}
+          </button>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSubTab('create_sku')}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition ${
-                subTab === 'create_sku'
-                  ? 'bg-[#F59E0B] text-[#14295F] ring-2 ring-[#1E3A8A]/20'
-                  : 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Create New SKU
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('bundles')}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition ${
-                subTab === 'bundles'
-                  ? 'bg-[#1E3A8A] text-[#F59E0B] ring-2 ring-[#1E3A8A]/20'
-                  : 'border border-blue-200 bg-blue-50 text-[#1E3A8A] hover:bg-blue-100'
-              }`}
-            >
-              <Package className="h-3.5 w-3.5" />
-              Create Bundle / Combo
-            </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSubTab('create_sku')}
+            className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition sm:flex-initial ${
+              subTab === 'create_sku'
+                ? 'bg-[#F59E0B] text-[#14295F] ring-2 ring-[#1E3A8A]/20'
+                : 'bg-[#1E3A8A] text-white hover:bg-[#14295F]'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
+            Create New SKU
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('bundles')}
+            className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition sm:flex-initial ${
+              subTab === 'bundles'
+                ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
+            }`}
+          >
+            <Package className="h-3.5 w-3.5 text-[#1E3A8A]" />
+            Create Bundle
+          </button>
+          <button
+            type="button"
+            aria-expanded={bulkToolsOpen}
+            onClick={() => setBulkToolsOpen((o) => !o)}
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 text-[#10B981]" />
+            <span>CSV</span>
+            <ChevronDown className={`h-3.5 w-3.5 transition ${bulkToolsOpen ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
+
+        {bulkToolsOpen && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
             <button
               type="button"
               onClick={() => exportCsv()}
               disabled={storeItems.length === 0}
-              className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-45"
+              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-45 sm:flex-initial"
             >
               <Download className="h-3.5 w-3.5" />
               Export CSV
@@ -865,14 +880,14 @@ export function VendorInventoryManager({
             <button
               type="button"
               onClick={() => setCsvOpen(true)}
-              className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:flex-initial"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-[#10B981]" />
-              Bulk CSV
+              Bulk CSV Import
             </button>
           </div>
-        </div>
-      </StickyBar>
+        )}
+      </div>
 
       {loading ? (
         <ProductListSkeleton count={5} />
