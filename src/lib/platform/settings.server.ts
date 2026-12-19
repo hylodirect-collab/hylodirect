@@ -11,6 +11,8 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   requireProductApproval: true,
   requireNewSkuReview: true,
   autoSyncMasterUpdatesToSeller: true,
+  requireBannerApproval: true,
+  requireThemeApproval: false,
   allowedImageMimeTypes: ['image/webp', 'image/jpeg', 'image/png', 'image/avif'],
   maxImageSizeMb: 5,
   maxImagesPerProduct: 5,

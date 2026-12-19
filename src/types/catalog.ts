@@ -1,6 +1,7 @@
 import { ActiveSubscriptionSnapshot } from './growth';
 import { BilingualText } from './admin';
 import type { StoreApprovalHistoryEntry, StoreApprovalStatus } from './platform';
+import type { StoreThemeConfig } from './phase4';
 
 export interface MasterItem {
   id: string;
@@ -24,6 +25,28 @@ export interface MasterItem {
   createdFromSellerUid?: string;
   isActive: boolean;
   updatedAt: string;
+}
+
+export type StoreDayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+export interface StoreDaySchedule {
+  enabled: boolean;
+  open: string; // HH:mm (24h IST)
+  close: string; // HH:mm (24h IST)
+}
+
+export interface StoreWeeklySchedule {
+  enabled: boolean;
+  timezone: string;
+  days: Record<StoreDayKey, StoreDaySchedule>;
+}
+
+export interface StoreManualOverride {
+  mode: 'open' | 'closed';
+  autoResumeNextOpen: boolean;
+  updatedAt: string;
+  reason?: string;
+  expiresAt?: string | null;
 }
 
 export interface StorePlaceMetadata {
@@ -61,6 +84,8 @@ export interface StoreProfile {
   pincodes: string[];
   isOpen: boolean;
   closedNote: string;
+  schedule?: StoreWeeklySchedule | null;
+  manualOverride?: StoreManualOverride | null;
   hasOwnDelivery: boolean;
   deliveryFee: number;
   freeDeliveryMinCart: number;
@@ -74,6 +99,7 @@ export interface StoreProfile {
   storeCategory?: string;
   logoUrl?: string;
   bannerUrl?: string;
+  theme?: StoreThemeConfig | null;
   bankDetails?: {
     accountHolderName: string;
     accountNumberMasked: string;

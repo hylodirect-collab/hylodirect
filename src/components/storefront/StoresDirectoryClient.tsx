@@ -26,6 +26,7 @@ import { HyloProductListingSkeleton } from '@/components/common/HyloSkeletons';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { getSwrCache, setSwrCache } from '@/lib/cache/client-swr-cache';
+import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import type { CategoryConfig } from '@/types/admin';
 import type { PublicStoreSummary } from '@/types/inventory';
 
@@ -435,6 +436,7 @@ export function StoresDirectoryClient({
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
               {stores.map((store) => {
                 const storeName = (isKn ? store.name.kn : store.name.en) || store.name.en;
+                const storeAvail = evaluateStoreAvailability(store, locale);
                 return (
                   <Link
                     key={store.id}
@@ -444,15 +446,30 @@ export function StoresDirectoryClient({
                   >
                     <GlowCard
                       variant="interactive"
-                      tone={store.isOpen ? 'brand' : 'amber'}
+                      tone={storeAvail.isOpen ? 'brand' : 'amber'}
                       className="flex h-full flex-col justify-between p-4"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
-                              <Store className="h-5 w-5" aria-hidden="true" />
-                            </div>
+                            {store.logoUrl ? (
+                              <img
+                                src={store.logoUrl}
+                                alt={storeName}
+                                className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 bg-white object-cover"
+                              />
+                            ) : (
+                              <div
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]"
+                                style={
+                                  store.accentHex
+                                    ? { backgroundColor: `${store.accentHex}18`, color: store.accentHex }
+                                    : undefined
+                                }
+                              >
+                                <Store className="h-5 w-5" aria-hidden="true" />
+                              </div>
+                            )}
                             <div className="min-w-0 flex-1">
                               <h2
                                 title={storeName}
@@ -463,15 +480,18 @@ export function StoresDirectoryClient({
                               <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium text-slate-600">
                                 <MapPin className="h-3 w-3 shrink-0 text-slate-500" aria-hidden="true" />
                                 <span className="truncate">
-                                  {store.addressLine || store.cityId} · {store.itemCount || 0}{' '}
-                                  {isKn ? 'ಉತ್ಪನ್ನಗಳು' : 'items'}
+                                  {!storeAvail.isOpen && storeAvail.nextEventLabel
+                                    ? storeAvail.nextEventLabel
+                                    : `${store.addressLine || store.cityId} · ${store.itemCount || 0} ${
+                                        isKn ? 'ಉತ್ಪನ್ನಗಳು' : 'items'
+                                      }`}
                                 </span>
                               </p>
                             </div>
                           </div>
 
-                          <GlowBadge tone={store.isOpen ? 'emerald' : 'amber'}>
-                            {store.isOpen
+                          <GlowBadge tone={storeAvail.isOpen ? 'emerald' : 'amber'}>
+                            {storeAvail.isOpen
                               ? isKn
                                 ? 'ತೆರೆದಿದೆ'
                                 : 'Open'

@@ -34,6 +34,8 @@ interface Props {
   label?: string;
   helperText?: string;
   compactSingle?: boolean;
+  uploadPreset?: 'product' | 'banner';
+  aspectClassName?: string;
 }
 
 async function createCroppedSquareBlob(file: File, zoom = 1): Promise<File> {
@@ -73,6 +75,8 @@ export function ProductImageUploader({
   label = 'Product Images',
   helperText = 'Upload up to 5 photos. First image is primary. Auto-compressed to WebP for fast 4G loading.',
   compactSingle = false,
+  uploadPreset = 'product',
+  aspectClassName,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -116,6 +120,7 @@ export function ProductImageUploader({
 
       const formData = new FormData();
       formData.append('file', blob, `${Date.now()}.webp`);
+      formData.append('preset', uploadPreset);
       const res = await apiFetch('/api/v1/media/upload', {
         method: 'POST',
         body: formData,
@@ -303,7 +308,7 @@ export function ProductImageUploader({
           <span className="text-[11px] text-slate-500">WebP, JPG, PNG or AVIF • Up to {maxSizeMb} MB</span>
         </button>
       ) : (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className={uploadPreset === 'banner' && compactSingle ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-2 gap-2.5 sm:grid-cols-4'}>
           {images.map((url, idx) => (
             <div
               key={`${url}-${idx}`}
@@ -314,8 +319,8 @@ export function ProductImageUploader({
               <HyloShimmerImage
                 src={url}
                 alt={`Product image ${idx + 1}`}
-                className="aspect-square w-full rounded-xl bg-slate-50"
-                imgClassName="object-contain p-1"
+                className={`${aspectClassName || (uploadPreset === 'banner' ? 'aspect-[5/2]' : 'aspect-square')} w-full rounded-xl bg-slate-50`}
+                imgClassName={uploadPreset === 'banner' ? 'object-cover' : 'object-contain p-1'}
               />
               {idx === 0 && !compactSingle && (
                 <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-[#1E3A8A] px-2 py-0.5 text-[9px] font-extrabold text-[#F59E0B]">

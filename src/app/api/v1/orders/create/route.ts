@@ -6,7 +6,11 @@ import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from 
 import { validateCouponEligibility } from '@/lib/offers/coupon-engine';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
+import { evaluateStoreAvailability } from '@/lib/store/schedule';
+import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
+import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { FulfillmentMode, OrderLineItem, OrderRecord } from '@/types/order';
+import type { BundleConstituent } from '@/types/phase4';
 
 interface CreateOrderBody {
   storeId: string;
@@ -15,7 +19,7 @@ interface CreateOrderBody {
   deliveryAddress: string;
   pincode: string;
   couponCode?: string;
-  items: Array<{ storeItemId: string; qty: number }>;
+  items: Array<{ storeItemId: string; qty: number; isCombo?: boolean; bundleId?: string }>;
 }
 
 function generateFourDigitOtp(): string {
@@ -123,9 +127,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!storeData.isOpen) {
+    const availability = evaluateStoreAvailability({
+      isOpen: Boolean(storeData.isOpen),
+      closedNote: typeof storeData.closedNote === 'string' ? storeData.closedNote : '',
+      isPausedForDues: Boolean(storeData.isPausedForDues),
+      isApproved: Boolean(storeData.isApproved),
+      schedule: storeData.schedule ?? null,
+      manualOverride: storeData.manualOverride ?? null,
+    });
+    if (!availability.isOpen) {
       return NextResponse.json(
-        { error: 'Store is currently closed. Please try again when open.' },
+        {
+          error: availability.nextEventLabel
+            ? `This store is currently closed (${availability.nextEventLabel}).`
+            : 'Store is currently closed. Please try again when open.',
+        },
         { status: 400 }
       );
     }
@@ -160,37 +176,97 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Recompute prices server-side from store_items
+    // Recompute prices server-side from store_items & store_bundles
     const lineItems: OrderLineItem[] = [];
+    const stockDeductionByStoreItemId = new Map<string, number>();
     let itemsSubtotal = 0;
 
     for (const reqItem of body.items) {
       const qty = Math.floor(Number(reqItem.qty || 0));
-      if (qty <= 0 || !reqItem.storeItemId) continue;
+      if (qty <= 0 || !reqItem.storeItemId || reqItem.storeItemId.includes('/')) continue;
 
-      const itemSnap = await adminDb.collection('store_items').doc(reqItem.storeItemId).get();
-      if (!itemSnap.exists) continue;
-      const itemData = itemSnap.data()!;
-      if (itemData.storeId !== body.storeId || !itemData.isAvailable) {
+      const tryBundleFirst = Boolean(reqItem.isCombo || reqItem.bundleId || reqItem.storeItemId.startsWith('bnd_'));
+      const itemSnap = !tryBundleFirst
+        ? await adminDb.collection('store_items').doc(reqItem.storeItemId).get()
+        : null;
+
+      if (itemSnap && itemSnap.exists) {
+        const itemData = itemSnap.data()!;
+        if (itemData.storeId !== body.storeId || !itemData.isAvailable || itemData.isDeleted === true) {
+          return NextResponse.json(
+            { error: `Item "${itemData.name?.en || reqItem.storeItemId}" is out of stock.` },
+            { status: 400 }
+          );
+        }
+
+        const unitPrice = Number(itemData.sellingPrice || 0);
+        const lineTotal = unitPrice * qty;
+        itemsSubtotal += lineTotal;
+        stockDeductionByStoreItemId.set(
+          itemSnap.id,
+          (stockDeductionByStoreItemId.get(itemSnap.id) || 0) + qty
+        );
+
+        lineItems.push({
+          storeItemId: itemSnap.id,
+          masterItemId: String(itemData.masterItemId || ''),
+          categoryId: String(itemData.categoryId || ''),
+          name: itemData.name ?? { en: 'Item', kn: 'ಉತ್ಪನ್ನ' },
+          unit: String(itemData.unit || ''),
+          qty,
+          unitPrice,
+          lineTotal,
+        });
+        continue;
+      }
+
+      const bundleTargetId = (reqItem.bundleId || reqItem.storeItemId).trim();
+      const bundleSnap = await adminDb.collection('store_bundles').doc(bundleTargetId).get();
+      if (!bundleSnap.exists) continue;
+      const bundleData = bundleSnap.data()!;
+      if (
+        bundleData.storeId !== body.storeId ||
+        bundleData.isAvailable === false ||
+        bundleData.isDeleted === true ||
+        bundleData.status !== 'APPROVED'
+      ) {
         return NextResponse.json(
-          { error: `Item "${itemData.name?.en || reqItem.storeItemId}" is out of stock.` },
+          { error: `Combo "${bundleData.name?.en || bundleTargetId}" is currently unavailable.` },
           { status: 400 }
         );
       }
 
-      const unitPrice = Number(itemData.sellingPrice || 0);
+      const constituents = Array.isArray(bundleData.constituents)
+        ? (bundleData.constituents as BundleConstituent[])
+        : [];
+      if (constituents.length < 2) {
+        return NextResponse.json({ error: 'Invalid bundle configuration.' }, { status: 400 });
+      }
+
+      for (const c of constituents) {
+        const needed = Math.max(1, Number(c.qtyPerBundle || 1)) * qty;
+        stockDeductionByStoreItemId.set(
+          c.storeItemId,
+          (stockDeductionByStoreItemId.get(c.storeItemId) || 0) + needed
+        );
+      }
+
+      const unitPrice = Number(bundleData.bundlePrice || 0);
       const lineTotal = unitPrice * qty;
       itemsSubtotal += lineTotal;
 
       lineItems.push({
-        storeItemId: itemSnap.id,
-        masterItemId: String(itemData.masterItemId || ''),
-        categoryId: String(itemData.categoryId || ''),
-        name: itemData.name ?? { en: 'Item', kn: 'ಉತ್ಪನ್ನ' },
-        unit: String(itemData.unit || ''),
+        storeItemId: bundleSnap.id,
+        masterItemId: bundleSnap.id,
+        categoryId: String(bundleData.categoryId || 'bundles'),
+        name: bundleData.name ?? { en: 'Combo', kn: 'ಕಾಂಬೊ' },
+        unit: `Combo (${constituents.length} items)`,
         qty,
         unitPrice,
         lineTotal,
+        isCombo: true,
+        bundleId: bundleSnap.id,
+        bundleConstituents: constituents,
       });
     }
 
@@ -310,6 +386,42 @@ export async function POST(req: NextRequest) {
           };
         }
 
+        // Firestore transaction reads must execute BEFORE any writes: read all involved store_items
+        const deductedIds = [...stockDeductionByStoreItemId.keys()];
+        const stockSnaps =
+          deductedIds.length > 0
+            ? await tx.getAll(...deductedIds.map((id) => adminDb.collection('store_items').doc(id)))
+            : [];
+
+        const stockUpdates: Array<{
+          ref: FirebaseFirestore.DocumentReference;
+          nextStock: number;
+          stillAvailable: boolean;
+        }> = [];
+        for (const sSnap of stockSnaps) {
+          if (!sSnap.exists) {
+            throw new Error('An item in your order is no longer available.');
+          }
+          const sData = sSnap.data()!;
+          const needQty = stockDeductionByStoreItemId.get(sSnap.id) || 0;
+          if (sData.storeId !== body.storeId || sData.isAvailable === false || sData.isDeleted === true) {
+            throw new Error(`"${sData.name?.en || sSnap.id}" is out of stock.`);
+          }
+          if (typeof sData.stockQty === 'number') {
+            if (sData.stockQty < needQty) {
+              throw new Error(
+                `Only ${Math.max(0, sData.stockQty)} left for "${sData.name?.en || sSnap.id}".`
+              );
+            }
+            const nextStock = Math.max(0, sData.stockQty - needQty);
+            stockUpdates.push({
+              ref: sSnap.ref,
+              nextStock,
+              stillAvailable: nextStock > 0,
+            });
+          }
+        }
+
         if (matchedOfferId) {
           const offerRef = adminDb.collection('promotional_offers').doc(matchedOfferId);
           const redRef = adminDb
@@ -367,7 +479,19 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        tx.set(orderRef, orderDoc);
+        for (const u of stockUpdates) {
+          tx.update(u.ref, {
+            stockQty: u.nextStock,
+            isAvailable: u.stillAvailable,
+            updatedAt: nowDate.toISOString(),
+          });
+        }
+
+        tx.set(orderRef, {
+          ...orderDoc,
+          stockDeducted: stockUpdates.length > 0,
+          stockRestored: false,
+        });
         tx.create(idempotencyRef, {
           uid: decoded.uid,
           orderId: orderRef.id,
@@ -402,6 +526,12 @@ export async function POST(req: NextRequest) {
               dedupeKey: `vendor_new_order_${orderDoc.id}`,
             })
           : Promise.resolve(),
+      ]);
+
+      revalidateCacheTags([
+        cityCatalogTag(String(storeData.cityId || 'shiggaon')),
+        CACHE_TAGS.CITY_CATALOG,
+        CACHE_TAGS_P4.STORE_BUNDLES,
       ]);
 
       return NextResponse.json(transactionResult);

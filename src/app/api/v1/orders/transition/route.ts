@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/lib/api/auth';
+import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
+import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
+import type { BundleConstituent } from '@/types/phase4';
 
 type TransitionAction =
   | 'ACCEPT'
@@ -68,19 +71,62 @@ export async function POST(req: NextRequest) {
 
       const nowIso = new Date().toISOString();
 
+      const buildStockRestorePlan = async () => {
+        if (!order.stockDeducted || order.stockRestored) {
+          return [] as Array<{ ref: FirebaseFirestore.DocumentReference; nextStock: number }>;
+        }
+        const restoreMap = new Map<string, number>();
+        const items = Array.isArray(order.items) ? order.items : [];
+        for (const line of items) {
+          const lineQty = Math.max(1, Math.floor(Number(line?.qty || 1)));
+          if (line?.isCombo && Array.isArray(line?.bundleConstituents)) {
+            for (const c of line.bundleConstituents as BundleConstituent[]) {
+              if (!c?.storeItemId) continue;
+              const inc = Math.max(1, Math.floor(Number(c.qtyPerBundle || 1))) * lineQty;
+              restoreMap.set(c.storeItemId, (restoreMap.get(c.storeItemId) || 0) + inc);
+            }
+          } else if (typeof line?.storeItemId === 'string' && line.storeItemId) {
+            restoreMap.set(line.storeItemId, (restoreMap.get(line.storeItemId) || 0) + lineQty);
+          }
+        }
+        const ids = [...restoreMap.keys()];
+        if (ids.length === 0) return [];
+        const snaps = await tx.getAll(...ids.map((id) => adminDb.collection('store_items').doc(id)));
+        const updates: Array<{ ref: FirebaseFirestore.DocumentReference; nextStock: number }> = [];
+        for (const sSnap of snaps) {
+          if (!sSnap.exists) continue;
+          const sData = sSnap.data()!;
+          if (typeof sData.stockQty !== 'number') continue;
+          updates.push({
+            ref: sSnap.ref,
+            nextStock: sData.stockQty + (restoreMap.get(sSnap.id) || 0),
+          });
+        }
+        return updates;
+      };
+
       if (
         order.status === 'PENDING_ACCEPTANCE' &&
         order.acceptDeadlineAt &&
         String(order.acceptDeadlineAt) <= nowIso
       ) {
+        const restoreUpdates = await buildStockRestorePlan();
+        for (const u of restoreUpdates) {
+          tx.update(u.ref, {
+            stockQty: u.nextStock,
+            isAvailable: true,
+            updatedAt: nowIso,
+          });
+        }
         tx.update(orderRef, {
           status: 'AUTO_CANCELLED',
           paymentStatus: 'AUTO_CANCELLED',
           isLockedForEdit: true,
           isLockedForCancel: true,
+          ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
           updatedAt: nowIso,
         });
-        throw new Error('ORDER_EXPIRED_AUTO_CANCELLED');
+        return { status: 'AUTO_CANCELLED', expiredAutoCancelled: true };
       }
 
       switch (body.action) {
@@ -104,11 +150,20 @@ export async function POST(req: NextRequest) {
           if (order.status !== 'PENDING_ACCEPTANCE') {
             throw new Error('CANNOT_REJECT_AFTER_ACCEPTANCE');
           }
+          const restoreUpdates = await buildStockRestorePlan();
+          for (const u of restoreUpdates) {
+            tx.update(u.ref, {
+              stockQty: u.nextStock,
+              isAvailable: true,
+              updatedAt: nowIso,
+            });
+          }
           tx.update(orderRef, {
             status: 'REJECTED',
             paymentStatus: 'AUTO_CANCELLED',
             isLockedForEdit: true,
             isLockedForCancel: true,
+            ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
             updatedAt: nowIso,
           });
           return { status: 'REJECTED' };
@@ -119,11 +174,20 @@ export async function POST(req: NextRequest) {
           if (order.status !== 'PENDING_ACCEPTANCE' || order.isLockedForCancel) {
             throw new Error('ORDER_LOCKED_FOR_CANCEL');
           }
+          const restoreUpdates = await buildStockRestorePlan();
+          for (const u of restoreUpdates) {
+            tx.update(u.ref, {
+              stockQty: u.nextStock,
+              isAvailable: true,
+              updatedAt: nowIso,
+            });
+          }
           tx.update(orderRef, {
             status: 'CANCELLED',
             paymentStatus: 'AUTO_CANCELLED',
             isLockedForEdit: true,
             isLockedForCancel: true,
+            ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
             updatedAt: nowIso,
           });
           return { status: 'CANCELLED' };
@@ -327,6 +391,21 @@ export async function POST(req: NextRequest) {
           critical: true,
         });
       }
+    }
+
+    if (['REJECTED', 'CANCELLED', 'AUTO_CANCELLED'].includes(result.status)) {
+      revalidateCacheTags([
+        cityCatalogTag(String(preData?.cityId || 'shiggaon')),
+        CACHE_TAGS.CITY_CATALOG,
+        CACHE_TAGS_P4.STORE_BUNDLES,
+      ]);
+    }
+
+    if ((result as { expiredAutoCancelled?: boolean }).expiredAutoCancelled) {
+      return NextResponse.json(
+        { error: 'ORDER_EXPIRED_AUTO_CANCELLED', status: 'AUTO_CANCELLED' },
+        { status: 409 }
+      );
     }
 
     return NextResponse.json({ ok: true, result });

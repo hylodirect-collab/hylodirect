@@ -1,6 +1,7 @@
 'use client';
 
 import { AdminOverviewPanel } from '@/components/admin/AdminOverviewPanel';
+import { AdminPromotionsAndThemesPanel } from '@/components/admin/AdminPromotionsAndThemesPanel';
 import { ProductModerationAndSyncManager } from '@/components/admin/ProductModerationAndSyncManager';
 import { PlatformSettingsManager } from '@/components/admin/PlatformSettingsManager';
 import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDrawer';
@@ -505,12 +506,15 @@ export default function AdminDashboardPage() {
           />
         )}
         {selectedWorkspace === 'moderation' && (
-          <ProductModerationAndSyncManager
-            onDataChanged={() => {
-              setRefreshSignal((s) => s + 1);
-              void refreshMetrics();
-            }}
-          />
+          <div className="space-y-5">
+            <ProductModerationAndSyncManager
+              onDataChanged={() => {
+                setRefreshSignal((s) => s + 1);
+                void refreshMetrics();
+              }}
+            />
+            <AdminPromotionsAndThemesPanel />
+          </div>
         )}
         {selectedWorkspace === 'settings' && (
           <PlatformSettingsManager

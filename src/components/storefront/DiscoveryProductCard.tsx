@@ -140,6 +140,7 @@ export function DiscoveryProductCard({
   const [selectedVariantKey, setSelectedVariantKey] = useState<string>(variants[0]?.variantKey || '');
   const [manualStoreId, setManualStoreId] = useState<string | null>(null);
   const [storeSheetOpen, setStoreSheetOpen] = useState(false);
+  const [bundleDetailsOpen, setBundleDetailsOpen] = useState(false);
   const tapLockRef = useRef(false);
   const popoverRef = useRef<HTMLDivElement | null>(null);
 
@@ -203,11 +204,15 @@ export function DiscoveryProductCard({
     return Math.min(...pool.map((o) => o.sellingPrice));
   }, [offers]);
 
-  const productHref = `/${locale}/store/${encodeURIComponent(
-    activeOffer.storeId
-  )}/product/${encodeURIComponent(activeOffer.storeItemId)}?returnTo=${encodeURIComponent(
-    returnTo
-  )}`;
+  const productHref = item.isCombo
+    ? `/${locale}/store/${encodeURIComponent(activeOffer.storeId)}#combo-${encodeURIComponent(
+        activeOffer.storeItemId
+      )}`
+    : `/${locale}/store/${encodeURIComponent(
+        activeOffer.storeId
+      )}/product/${encodeURIComponent(activeOffer.storeItemId)}?returnTo=${encodeURIComponent(
+        returnTo
+      )}`;
 
   const selectedUnitLabel =
     (isKn ? activeVariant.variantLabel?.kn : activeVariant.variantLabel?.en) ||
@@ -242,6 +247,9 @@ export function DiscoveryProductCard({
         mrp: activeOffer.mrp,
         sellingPrice: activeOffer.sellingPrice,
         stockQty: activeOffer.stockQty,
+        ...(item.isCombo ? { isCombo: true } : {}),
+        ...(item.bundleId ? { bundleId: item.bundleId } : {}),
+        ...(item.bundleConstituents ? { bundleConstituents: item.bundleConstituents } : {}),
       });
     });
   };
@@ -568,6 +576,38 @@ export function DiscoveryProductCard({
               </span>
             )}
           </div>
+
+          {item.isCombo && item.bundleConstituents && item.bundleConstituents.length > 0 && (
+            <div className="pt-0.5">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setBundleDetailsOpen((o) => !o);
+                }}
+                aria-expanded={bundleDetailsOpen}
+                className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1E3A8A] underline-offset-2 hover:underline"
+              >
+                {bundleDetailsOpen
+                  ? isKn
+                    ? 'ವಿವರ ಮುಚ್ಚಿ'
+                    : 'Hide items'
+                  : isKn
+                    ? `${item.bundleConstituents.length} ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ`
+                    : `View ${item.bundleConstituents.length} included items`}
+              </button>
+              {bundleDetailsOpen && (
+                <ul className="mt-1 space-y-0.5 rounded-lg bg-slate-50 px-2 py-1.5 text-[10px] text-slate-700 ring-1 ring-slate-200/70">
+                  {item.bundleConstituents.map((c) => (
+                    <li key={c.storeItemId} className="truncate">
+                      • {c.qtyPerBundle}× {(isKn ? c.name.kn : c.name.en) || c.name.en} ({c.unit})
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Clean Price + Quick-Add / Inline Stepper Footer */}

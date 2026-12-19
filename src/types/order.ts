@@ -19,6 +19,8 @@ export type PaymentStatus =
   | 'PAID_CONFIRMED'
   | 'AUTO_CANCELLED';
 
+import type { BundleConstituent } from './phase4';
+
 export interface OrderLineItem {
   storeItemId: string;
   masterItemId: string;
@@ -28,6 +30,9 @@ export interface OrderLineItem {
   qty: number;
   unitPrice: number;
   lineTotal: number;
+  isCombo?: boolean;
+  bundleId?: string;
+  bundleConstituents?: BundleConstituent[];
 }
 
 export interface OrderRecord {

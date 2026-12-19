@@ -44,6 +44,7 @@ import type { ProductReview, VariantOption } from '@/types/customer';
 import type { LocalCartState, StoreItem } from '@/types/inventory';
 import { readCart, writeCart } from '@/lib/cart/storage';
 import { recordRecentlyViewed } from '@/lib/customer/recentlyViewed';
+import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { useCart } from '@/components/customer/CartProvider';
 
 function getSafeProductReturnPath(
@@ -377,7 +378,9 @@ export default function ProductPage() {
 
   const productName = (isKn ? item.name.kn : item.name.en) || item.name.en;
   const productReturnPath = returnTo;
-  const canOrder = item.isAvailable && store.isOpen && store.isApproved && !store.isPausedForDues;
+  const storeAvailability = evaluateStoreAvailability(store, locale);
+  const canOrder =
+    item.isAvailable && storeAvailability.isOpen && store.isApproved && !store.isPausedForDues;
   const cartTotal = cart?.items.reduce((sum, entry) => sum + entry.sellingPrice * entry.qty, 0) || 0;
   const cartCount = cart?.items.reduce((sum, entry) => sum + entry.qty, 0) || 0;
   const maxStock = typeof item.stockQty === 'number' && item.stockQty > 0 ? item.stockQty : 99;
@@ -514,8 +517,18 @@ export default function ProductPage() {
                   </>
                 )}
               </div>
-              <p className={`mt-2 text-sm font-semibold ${canOrder ? 'text-emerald-700' : 'text-slate-500'}`}>
-                {canOrder ? (isKn ? 'ಅಂಗಡಿಯಲ್ಲಿ ಲಭ್ಯವಿದೆ' : 'Available from this store') : (isKn ? 'ಈಗ ಆರ್ಡರ್ ಮಾಡಲು ಲಭ್ಯವಿಲ್ಲ' : 'Currently unavailable to order')}
+              <p className={`mt-2 text-sm font-semibold ${canOrder ? 'text-emerald-700' : 'text-rose-700'}`}>
+                {canOrder
+                  ? isKn
+                    ? 'ಅಂಗಡಿಯಲ್ಲಿ ಲಭ್ಯವಿದೆ'
+                    : 'Available from this store'
+                  : !storeAvailability.isOpen
+                    ? isKn
+                      ? `ಅಂಗಡಿ ಮುಚ್ಚಿದೆ (${storeAvailability.nextEventLabel})`
+                      : `Store closed · ${storeAvailability.nextEventLabel}`
+                    : isKn
+                      ? 'ಈಗ ಆರ್ಡರ್ ಮಾಡಲು ಲಭ್ಯವಿಲ್ಲ'
+                      : 'Currently unavailable to order'}
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 {isKn ? 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ UPI ಪಾವತಿ.' : 'Pay by UPI only after the store accepts your order.'}
@@ -766,7 +779,7 @@ export default function ProductPage() {
                       </span>
                       <button
                         type="button"
-                        disabled={!store.isOpen}
+                        disabled={!storeAvailability.isOpen}
                         onClick={() =>
                           addCartItem({
                             storeItemId: rel.id,

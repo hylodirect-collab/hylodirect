@@ -43,6 +43,7 @@ import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
 import { GlowCard } from '@/components/common/GlowSystem';
 import { HyloCheckoutSkeleton } from '@/components/common/HyloSkeletons';
+import { evaluateStoreAvailability } from '@/lib/store/schedule';
 
 export default function CheckoutPage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -339,9 +340,21 @@ export default function CheckoutPage() {
       ? store.freeDeliveryMinCart - subtotal
       : 0;
 
+  const storeAvailability = store ? evaluateStoreAvailability(store, locale as 'en' | 'kn') : null;
+  const isStoreClosed = Boolean(storeAvailability && !storeAvailability.isOpen);
+
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (isStoreClosed && storeAvailability) {
+      setError(
+        isKn
+          ? `ಈ ಅಂಗಡಿ ಪ್ರಸ್ತುತ ಮುಚ್ಚಿದೆ (${storeAvailability.nextEventLabel}).`
+          : `This store is currently closed (${storeAvailability.nextEventLabel}). Please return when open.`
+      );
+      return;
+    }
 
     if (submittingRef.current) return;
 
@@ -382,7 +395,12 @@ export default function CheckoutPage() {
           couponCode: appliedCoupon?.valid ? appliedCoupon.code : undefined,
           couponOfferId: appliedCoupon?.valid ? appliedCoupon.offerId : undefined,
           discountAmount,
-          items: cart.items.map((i) => ({ storeItemId: i.storeItemId, qty: i.qty })),
+          items: cart.items.map((i) => ({
+            storeItemId: i.storeItemId,
+            qty: i.qty,
+            ...(i.isCombo ? { isCombo: true } : {}),
+            ...(i.bundleId ? { bundleId: i.bundleId } : {}),
+          })),
         }),
       });
 
@@ -543,6 +561,29 @@ export default function CheckoutPage() {
       </StickyBar>
 
       <main className="mx-auto max-w-5xl p-4 sm:p-6">
+        {isStoreClosed && storeAvailability && (
+          <div
+            role="alert"
+            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-900"
+          >
+            <div>
+              <p className="text-sm font-extrabold text-rose-900">
+                {isKn ? 'ಈ ಅಂಗಡಿ ಪ್ರಸ್ತುತ ಮುಚ್ಚಿದೆ' : 'This store is currently closed'}
+              </p>
+              <p className="mt-0.5">
+                {storeAvailability.nextEventLabel ||
+                  (isKn ? 'ಶೀಘ್ರದಲ್ಲೇ ತೆರೆಯುತ್ತದೆ.' : 'Ordering is paused until the store reopens.')}
+              </p>
+            </div>
+            <Link
+              href={`/${locale}`}
+              className="inline-flex min-h-10 items-center rounded-xl bg-rose-700 px-3.5 text-xs font-extrabold text-white hover:bg-rose-800"
+            >
+              {isKn ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Market'}
+            </Link>
+          </div>
+        )}
+
         <div className="mb-4">
           <h1 className="text-xl font-extrabold text-[#1E3A8A]">
             {isKn ? 'ಆರ್ಡರ್ ದೃಢೀಕರಿಸಿ' : 'Confirm Your Order'}
@@ -1039,6 +1080,7 @@ export default function CheckoutPage() {
                 type="submit"
                 form="checkout-order-form"
                 variant="primary"
+                disabled={isStoreClosed}
                 loading={submitting}
                 loadingLabel={isKn ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Placing Order...'}
                 className="w-full text-sm text-[#F59E0B]"
@@ -1079,6 +1121,7 @@ export default function CheckoutPage() {
             type="submit"
             form="checkout-order-form"
             variant="accent"
+            disabled={isStoreClosed}
             loading={submitting}
             loadingLabel={isKn ? 'ಕಳುಹಿಸುತ್ತಿದೆ...' : 'Placing...'}
             className="min-w-40"

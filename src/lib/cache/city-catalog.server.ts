@@ -7,6 +7,10 @@ import {
   getCachedCategories,
   getCachedPublicStoresByCity,
 } from '@/lib/cache/firestore-cache.server';
+import {
+  CACHE_TAGS_P4,
+  getCachedApprovedStoreBundles,
+} from '@/lib/cache/phase4-cache.server';
 import { computeRealItemBadges, mergeMerchandisingConfig } from '@/lib/merchandising/defaults';
 import { resolveServerProductImage } from '@/lib/media/product-images.server';
 import { CatalogSearchItem, CityCatalogBundle, PublicStoreSummary } from '@/types/inventory';
@@ -31,6 +35,7 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
     metricsSnap,
     merchSnap,
     configMetaSnap,
+    approvedBundles,
   ] = await Promise.all([
     adminDb.collection('cities').doc(cityId).get(),
     getCachedCategories(false),
@@ -47,6 +52,7 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
     adminDb.collection('product_metrics').orderBy('viewCount', 'desc').limit(50).get(),
     adminDb.collection('platform_settings').doc('storefront_merchandising').get(),
     adminDb.collection('platform_settings').doc('public_config_meta').get(),
+    getCachedApprovedStoreBundles(cityId),
   ]);
 
   const activeCategories = categories.filter((c) => c.isActive !== false);
@@ -113,10 +119,12 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
   });
 
   const storeCategoryTracker = new Map<string, Map<string, number>>();
+  const storeItemById = new Map<string, Record<string, unknown>>();
   const items: CatalogSearchItem[] = [];
 
   for (const d of itemDocs) {
     const data = d.data();
+    storeItemById.set(d.id, data);
     if (data.isDeleted === true) continue;
     const itemStatus = typeof data.status === 'string' ? data.status : '';
     if (itemStatus && itemStatus !== 'APPROVED') continue;
@@ -223,6 +231,80 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
     storeCategoryTracker.set(parentStore.id, catCounts);
   }
 
+  // Append active approved multi-item Store Bundles with live constituent stock derivation
+  for (const bundle of approvedBundles) {
+    const parentStore = storeMap.get(bundle.storeId);
+    if (!parentStore || !Array.isArray(bundle.constituents) || bundle.constituents.length < 2) continue;
+
+    let minBundleStock = Infinity;
+    for (const c of bundle.constituents) {
+      const constituentDoc = storeItemById.get(c.storeItemId);
+      if (!constituentDoc || constituentDoc.isAvailable === false || constituentDoc.isDeleted === true) {
+        minBundleStock = 0;
+        break;
+      }
+      const rawStock =
+        typeof constituentDoc.stockQty === 'number' && Number.isFinite(constituentDoc.stockQty)
+          ? Math.max(0, Math.floor(constituentDoc.stockQty))
+          : 50;
+      const possible = Math.floor(rawStock / Math.max(1, c.qtyPerBundle || 1));
+      if (possible < minBundleStock) minBundleStock = possible;
+    }
+
+    const stockQty = Number.isFinite(minBundleStock) ? minBundleStock : 0;
+    const inStock = stockQty > 0;
+    const mrp = Math.max(bundle.bundlePrice, bundle.mrp || bundle.bundlePrice);
+    const sellingPrice = bundle.bundlePrice;
+    const savingsInr = Math.max(0, mrp - sellingPrice);
+    const discountPercent = mrp > sellingPrice && mrp > 0 ? Math.round((savingsInr / mrp) * 100) : 0;
+    const cat = categoryMap.get(bundle.categoryId);
+    const constituentNames = bundle.constituents.map((c) => c.name?.en || '').join(' ');
+
+    items.push({
+      id: bundle.id,
+      storeId: bundle.storeId,
+      masterItemId: bundle.id,
+      isCombo: true,
+      bundleId: bundle.id,
+      bundleConstituents: bundle.constituents,
+      stockQty,
+      inStock,
+      storeNameEn: parentStore.name.en,
+      storeNameKn: parentStore.name.kn,
+      storeIsOpen: parentStore.isOpen,
+      hasOwnDelivery: parentStore.hasOwnDelivery,
+      deliveryFee: parentStore.deliveryFee,
+      freeDeliveryMinCart: parentStore.freeDeliveryMinCart,
+      pickupPrepMinutes: parentStore.pickupPrepMinutes,
+      categoryId: bundle.categoryId || 'bundles',
+      categoryNameEn: cat?.name?.en ?? 'Combo Packs',
+      categoryNameKn: cat?.name?.kn ?? 'ಕಾಂಬೊ ಪ್ಯಾಕ್‌ಗಳು',
+      nameEn: bundle.name.en,
+      nameKn: bundle.name.kn || bundle.name.en,
+      unit: `Combo (${bundle.constituents.length} items)`,
+      imageUrl: bundle.imageUrl,
+      searchTokensText: `${bundle.name.en} ${bundle.name.kn} combo bundle kit ${constituentNames}`.toLowerCase(),
+      mrp,
+      sellingPrice,
+      discountPercent,
+      savingsInr,
+      searchBoostWeight: Number(parentStore.searchBoostWeight ?? 1) + 0.1,
+      salesCount: salesByItem.get(bundle.id) || 0,
+      recentSalesCount: recentSalesByItem.get(bundle.id) || 0,
+      viewCount: 0,
+      cartAddCount: 0,
+      averageRating: null,
+      reviewCount: 0,
+      updatedAt: bundle.updatedAt,
+      badges: discountPercent >= 10 ? ['best_value'] : [],
+    });
+
+    parentStore.itemCount = (parentStore.itemCount || 0) + 1;
+    if (discountPercent > (parentStore.maxDiscountPercent || 0)) {
+      parentStore.maxDiscountPercent = discountPercent;
+    }
+  }
+
   for (const store of stores) {
     const catCounts = storeCategoryTracker.get(store.id);
     if (catCounts) {
@@ -257,6 +339,7 @@ export function getCachedCityCatalog(cityId: string): Promise<CityCatalogBundle>
         CACHE_TAGS.CATEGORIES,
         CACHE_TAGS.STORES,
         CACHE_TAGS.CITIES,
+        CACHE_TAGS_P4.STORE_BUNDLES,
       ],
       revalidate: 180,
     }

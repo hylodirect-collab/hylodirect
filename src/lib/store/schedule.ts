@@ -1,0 +1,353 @@
+import type {
+  StoreDayKey,
+  StoreDaySchedule,
+  StoreManualOverride,
+  StoreWeeklySchedule,
+} from '@/types/catalog';
+
+export const STORE_DAY_KEYS: StoreDayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+
+export const STORE_DAY_LABELS: Record<
+  StoreDayKey,
+  { shortEn: string; fullEn: string; shortKn: string; fullKn: string }
+> = {
+  mon: { shortEn: 'Mon', fullEn: 'Monday', shortKn: 'ಸೋಮ', fullKn: 'ಸೋಮವಾರ' },
+  tue: { shortEn: 'Tue', fullEn: 'Tuesday', shortKn: 'ಮಂಗಳ', fullKn: 'ಮಂಗಳವಾರ' },
+  wed: { shortEn: 'Wed', fullEn: 'Wednesday', shortKn: 'ಬುಧ', fullKn: 'ಬುಧವಾರ' },
+  thu: { shortEn: 'Thu', fullEn: 'Thursday', shortKn: 'ಗುರು', fullKn: 'ಗುರುವಾರ' },
+  fri: { shortEn: 'Fri', fullEn: 'Friday', shortKn: 'ಶುಕ್ರ', fullKn: 'ಶುಕ್ರವಾರ' },
+  sat: { shortEn: 'Sat', fullEn: 'Saturday', shortKn: 'ಶನಿ', fullKn: 'ಶನಿವಾರ' },
+  sun: { shortEn: 'Sun', fullEn: 'Sunday', shortKn: 'ಭಾನು', fullKn: 'ಭಾನುವಾರ' },
+};
+
+export const DEFAULT_WEEKLY_SCHEDULE: StoreWeeklySchedule = {
+  enabled: false,
+  timezone: 'Asia/Kolkata',
+  days: {
+    mon: { enabled: true, open: '08:00', close: '21:00' },
+    tue: { enabled: true, open: '08:00', close: '21:00' },
+    wed: { enabled: true, open: '08:00', close: '21:00' },
+    thu: { enabled: true, open: '08:00', close: '21:00' },
+    fri: { enabled: true, open: '08:00', close: '21:00' },
+    sat: { enabled: true, open: '08:00', close: '21:00' },
+    sun: { enabled: true, open: '09:00', close: '20:00' },
+  },
+};
+
+const TIME_HHMM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const JS_DAY_TO_KEY: StoreDayKey[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+
+export function cloneDefaultWeeklySchedule(): StoreWeeklySchedule {
+  return {
+    enabled: DEFAULT_WEEKLY_SCHEDULE.enabled,
+    timezone: DEFAULT_WEEKLY_SCHEDULE.timezone,
+    days: {
+      mon: { ...DEFAULT_WEEKLY_SCHEDULE.days.mon },
+      tue: { ...DEFAULT_WEEKLY_SCHEDULE.days.tue },
+      wed: { ...DEFAULT_WEEKLY_SCHEDULE.days.wed },
+      thu: { ...DEFAULT_WEEKLY_SCHEDULE.days.thu },
+      fri: { ...DEFAULT_WEEKLY_SCHEDULE.days.fri },
+      sat: { ...DEFAULT_WEEKLY_SCHEDULE.days.sat },
+      sun: { ...DEFAULT_WEEKLY_SCHEDULE.days.sun },
+    },
+  };
+}
+
+export function normalizeWeeklySchedule(
+  raw: Partial<StoreWeeklySchedule> | null | undefined
+): StoreWeeklySchedule {
+  const base = cloneDefaultWeeklySchedule();
+  if (!raw || typeof raw !== 'object') return base;
+  base.enabled = Boolean(raw.enabled);
+  base.timezone = typeof raw.timezone === 'string' && raw.timezone.trim() ? raw.timezone : 'Asia/Kolkata';
+
+  const rawDays = (raw.days && typeof raw.days === 'object' ? raw.days : {}) as Record<
+    string,
+    Partial<StoreDaySchedule> | undefined
+  >;
+  for (const key of STORE_DAY_KEYS) {
+    const d = rawDays[key];
+    if (!d) continue;
+    const open = typeof d.open === 'string' && TIME_HHMM_RE.test(d.open) ? d.open : base.days[key].open;
+    const close = typeof d.close === 'string' && TIME_HHMM_RE.test(d.close) ? d.close : base.days[key].close;
+    base.days[key] = {
+      enabled: typeof d.enabled === 'boolean' ? d.enabled : base.days[key].enabled,
+      open,
+      close,
+    };
+  }
+  return base;
+}
+
+export function parseHhMmMinutes(hhmm: string): number {
+  const m = hhmm.match(TIME_HHMM_RE);
+  if (!m) return -1;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+export function validateWeeklySchedule(raw: unknown): {
+  valid: boolean;
+  schedule?: StoreWeeklySchedule;
+  error?: string;
+} {
+  if (!raw || typeof raw !== 'object') {
+    return { valid: false, error: 'Invalid schedule object.' };
+  }
+  const input = raw as Partial<StoreWeeklySchedule>;
+  const rawDays = (input.days && typeof input.days === 'object' ? input.days : null) as Record<
+    string,
+    Partial<StoreDaySchedule> | undefined
+  > | null;
+  if (!rawDays) {
+    return { valid: false, error: 'Weekly schedule days are required.' };
+  }
+
+  const normalizedDays = {} as Record<StoreDayKey, StoreDaySchedule>;
+  for (const key of STORE_DAY_KEYS) {
+    const d = rawDays[key];
+    if (!d || typeof d.enabled !== 'boolean') {
+      return { valid: false, error: `Missing schedule entry for ${STORE_DAY_LABELS[key].fullEn}.` };
+    }
+    const open = typeof d.open === 'string' ? d.open.trim() : '';
+    const close = typeof d.close === 'string' ? d.close.trim() : '';
+    if (!TIME_HHMM_RE.test(open) || !TIME_HHMM_RE.test(close)) {
+      return {
+        valid: false,
+        error: `Use valid HH:MM times for ${STORE_DAY_LABELS[key].fullEn}.`,
+      };
+    }
+    if (d.enabled && parseHhMmMinutes(open) >= parseHhMmMinutes(close)) {
+      return {
+        valid: false,
+        error: `Closing time must be after opening time on ${STORE_DAY_LABELS[key].fullEn}.`,
+      };
+    }
+    normalizedDays[key] = { enabled: d.enabled, open, close };
+  }
+
+  return {
+    valid: true,
+    schedule: {
+      enabled: Boolean(input.enabled),
+      timezone: 'Asia/Kolkata',
+      days: normalizedDays,
+    },
+  };
+}
+
+export function formatScheduleTime(hhmm: string, locale: 'en' | 'kn' = 'en'): string {
+  const mins = parseHhMmMinutes(hhmm);
+  if (mins < 0) return hhmm;
+  const h24 = Math.floor(mins / 60);
+  const mm = String(mins % 60).padStart(2, '0');
+  const periodEn = h24 >= 12 ? 'PM' : 'AM';
+  const periodKn = h24 >= 12 ? 'ರಾತ್ರಿ/ಸಂಜೆ' : 'ಬೆಳಗ್ಗೆ';
+  const h12 = h24 % 12 || 12;
+  if (locale === 'kn') {
+    return `${h12}:${mm} ${h24 >= 12 ? (h24 < 17 ? 'ಮಧ್ಯಾಹ್ನ' : 'ರಾತ್ರಿ') : periodKn}`;
+  }
+  return `${h12}:${mm} ${periodEn}`;
+}
+
+export function formatScheduleSummary(
+  schedule: StoreWeeklySchedule | null | undefined,
+  locale: 'en' | 'kn' = 'en'
+): string {
+  if (!schedule || !schedule.enabled) return '';
+  const openDays = STORE_DAY_KEYS.filter((k) => schedule.days[k]?.enabled);
+  if (openDays.length === 0) {
+    return locale === 'kn' ? 'ಸದ್ಯ ಎಲ್ಲಾ ದಿನಗಳು ಮುಚ್ಚಿವೆ' : 'All days closed by schedule';
+  }
+  const first = schedule.days[openDays[0]];
+  const allSame = openDays.every(
+    (k) => schedule.days[k].open === first.open && schedule.days[k].close === first.close
+  );
+  if (allSame && openDays.length === 7) {
+    return `${formatScheduleTime(first.open, locale)} – ${formatScheduleTime(first.close, locale)}`;
+  }
+  return `${openDays.length} ${locale === 'kn' ? 'ದಿನಗಳು' : 'days/wk'} · ${formatScheduleTime(
+    first.open,
+    locale
+  )} – ${formatScheduleTime(first.close, locale)}`;
+}
+
+function getIstClockParts(now: Date) {
+  const ist = new Date(now.getTime() + IST_OFFSET_MS);
+  const dayIdx = ist.getUTCDay();
+  const hh = ist.getUTCHours();
+  const mm = ist.getUTCMinutes();
+  return {
+    istMs: ist.getTime(),
+    dayIdx,
+    dayKey: JS_DAY_TO_KEY[dayIdx],
+    minutesNow: hh * 60 + mm,
+  };
+}
+
+export function computeNextScheduledOpenAt(
+  schedule: StoreWeeklySchedule | null | undefined,
+  now = new Date()
+): { iso: string; dayOffset: number; dayKey: StoreDayKey; openTime: string } | null {
+  if (!schedule || !schedule.enabled) return null;
+  const { istMs, dayIdx, minutesNow } = getIstClockParts(now);
+
+  for (let offset = 0; offset <= 7; offset++) {
+    const checkIdx = (dayIdx + offset) % 7;
+    const key = JS_DAY_TO_KEY[checkIdx];
+    const dayCfg = schedule.days[key];
+    if (!dayCfg || !dayCfg.enabled) continue;
+    const openMin = parseHhMmMinutes(dayCfg.open);
+    if (openMin < 0) continue;
+    if (offset === 0 && openMin <= minutesNow) continue;
+
+    // Compute exact UTC ISO timestamp for that IST date + openMin
+    const istMidnightUtcMs =
+      Math.floor(istMs / (24 * 60 * 60 * 1000)) * 24 * 60 * 60 * 1000 - IST_OFFSET_MS;
+    const targetUtcMs = istMidnightUtcMs + offset * 24 * 60 * 60 * 1000 + openMin * 60 * 1000;
+    return {
+      iso: new Date(targetUtcMs).toISOString(),
+      dayOffset: offset,
+      dayKey: key,
+      openTime: dayCfg.open,
+    };
+  }
+  return null;
+}
+
+export interface StoreAvailabilityEvaluation {
+  isOpen: boolean;
+  source: 'paused_dues' | 'manual_override' | 'schedule' | 'manual_legacy';
+  overrideActive: boolean;
+  overrideMode: 'open' | 'closed' | null;
+  nextEventLabel: string;
+  closedReason: string;
+}
+
+export function evaluateStoreAvailability(
+  store: {
+    isOpen?: boolean;
+    closedNote?: string;
+    isPausedForDues?: boolean;
+    isApproved?: boolean;
+    schedule?: StoreWeeklySchedule | null;
+    manualOverride?: StoreManualOverride | null;
+  } | null | undefined,
+  locale: 'en' | 'kn' = 'en',
+  now = new Date()
+): StoreAvailabilityEvaluation {
+  const isKn = locale === 'kn';
+  if (!store) {
+    return {
+      isOpen: false,
+      source: 'manual_legacy',
+      overrideActive: false,
+      overrideMode: null,
+      nextEventLabel: '',
+      closedReason: '',
+    };
+  }
+
+  if (store.isPausedForDues) {
+    return {
+      isOpen: false,
+      source: 'paused_dues',
+      overrideActive: false,
+      overrideMode: null,
+      nextEventLabel: isKn ? 'ಬಾಕಿ ಪಾವತಿಯ ಕಾರಣ ವಿರಾಮದಲ್ಲಿದೆ' : 'Paused pending dues settlement',
+      closedReason: store.closedNote || '',
+    };
+  }
+
+  const override = store.manualOverride;
+  const overrideValid =
+    Boolean(override) &&
+    (!override?.expiresAt || Date.parse(override.expiresAt) > now.getTime());
+
+  const schedule = store.schedule?.enabled ? normalizeWeeklySchedule(store.schedule) : null;
+
+  const formatNextOpenLabel = (): string => {
+    const next = computeNextScheduledOpenAt(schedule, now);
+    if (!next) return '';
+    const formattedTime = formatScheduleTime(next.openTime, locale);
+    if (next.dayOffset === 0) {
+      return isKn ? `ಇಂದು ${formattedTime} ಕ್ಕೆ ತೆರೆಯುತ್ತದೆ` : `Opens today at ${formattedTime}`;
+    }
+    if (next.dayOffset === 1) {
+      return isKn ? `ನಾಳೆ ${formattedTime} ಕ್ಕೆ ತೆರೆಯುತ್ತದೆ` : `Opens tomorrow at ${formattedTime}`;
+    }
+    const dayName = isKn
+      ? STORE_DAY_LABELS[next.dayKey].shortKn
+      : STORE_DAY_LABELS[next.dayKey].shortEn;
+    return isKn
+      ? `${dayName} ${formattedTime} ಕ್ಕೆ ತೆರೆಯುತ್ತದೆ`
+      : `Opens ${dayName} at ${formattedTime}`;
+  };
+
+  if (overrideValid && override) {
+    const isOpen = override.mode === 'open';
+    const nextOpenStr = !isOpen && override.autoResumeNextOpen ? formatNextOpenLabel() : '';
+    return {
+      isOpen,
+      source: 'manual_override',
+      overrideActive: true,
+      overrideMode: override.mode,
+      nextEventLabel: isOpen
+        ? isKn
+          ? 'ಮಾಲೀಕರಿಂದ ಕೈಯಾರೆ ತೆರೆಯಲಾಗಿದೆ'
+          : 'Manually opened by store owner'
+        : nextOpenStr ||
+          (isKn
+            ? 'ಮಾಲೀಕರು ತೆರೆಯುವವರೆಗೆ ಮುಚ್ಚಿರುತ್ತದೆ'
+            : 'Closed until reopened manually'),
+      closedReason: isOpen ? '' : override.reason || store.closedNote || '',
+    };
+  }
+
+  if (schedule) {
+    const { dayKey, minutesNow } = getIstClockParts(now);
+    const todayCfg = schedule.days[dayKey];
+    const openMin = todayCfg?.enabled ? parseHhMmMinutes(todayCfg.open) : -1;
+    const closeMin = todayCfg?.enabled ? parseHhMmMinutes(todayCfg.close) : -1;
+
+    if (todayCfg?.enabled && openMin >= 0 && closeMin > openMin && minutesNow >= openMin && minutesNow < closeMin) {
+      const closeFormatted = formatScheduleTime(todayCfg.close, locale);
+      return {
+        isOpen: true,
+        source: 'schedule',
+        overrideActive: false,
+        overrideMode: null,
+        nextEventLabel: isKn
+          ? `ಇಂದು ${closeFormatted} ಕ್ಕೆ ಮುಚ್ಚುತ್ತದೆ`
+          : `Closes today at ${closeFormatted}`,
+        closedReason: '',
+      };
+    }
+
+    const nextOpenStr = formatNextOpenLabel();
+    return {
+      isOpen: false,
+      source: 'schedule',
+      overrideActive: false,
+      overrideMode: null,
+      nextEventLabel: nextOpenStr || (isKn ? 'ನಿಗದಿತ ಸಮಯದ ಹೊರಗಿದೆ' : 'Outside scheduled hours'),
+      closedReason: store.closedNote || '',
+    };
+  }
+
+  const isOpen = Boolean(store.isOpen);
+  return {
+    isOpen,
+    source: 'manual_legacy',
+    overrideActive: false,
+    overrideMode: null,
+    nextEventLabel: isOpen
+      ? isKn
+        ? 'ಆರ್ಡರ್‌ಗಳಿಗೆ ತೆರೆದಿದೆ'
+        : 'Accepting orders now'
+      : isKn
+        ? 'ಪ್ರಸ್ತುತ ಮುಚ್ಚಿದೆ'
+        : 'Currently closed by store owner',
+    closedReason: isOpen ? '' : store.closedNote || '',
+  };
+}

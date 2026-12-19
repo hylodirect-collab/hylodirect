@@ -1,7 +1,9 @@
 import { BilingualText, CategoryConfig } from './admin';
+import type { StoreManualOverride, StoreWeeklySchedule } from './catalog';
 import type { VariantOption } from './customer';
 import type { ProductDiscoveryBadge, StorefrontMerchandisingConfig } from './merchandising';
 import type { SellerProductStatus, SkuSyncStatus } from './platform';
+import type { BundleConstituent, StoreThemeConfig } from './phase4';
 
 export interface StoreItem {
   id: string; // `${storeId}_${masterItemId}`
@@ -50,6 +52,8 @@ export interface PublicStoreSummary {
   pincodes: string[];
   isOpen: boolean;
   closedNote: string;
+  schedule?: StoreWeeklySchedule | null;
+  manualOverride?: StoreManualOverride | null;
   hasOwnDelivery: boolean;
   deliveryFee: number;
   freeDeliveryMinCart: number;
@@ -64,6 +68,10 @@ export interface PublicStoreSummary {
   itemCount?: number;
   maxDiscountPercent?: number;
   topCategoryIds?: string[];
+  logoUrl?: string;
+  accentHex?: string;
+  activeBannerBadge?: string;
+  theme?: Partial<Pick<StoreThemeConfig, 'accentHex' | 'tagline' | 'highlightBadges' | 'presetId' | 'status'>> | null;
 }
 
 export interface ConsolidatedStoreOffer {
@@ -101,6 +109,8 @@ export interface CatalogSearchItem {
   masterItemId?: string;
   brand?: string;
   isCombo?: boolean;
+  bundleId?: string;
+  bundleConstituents?: BundleConstituent[];
   stockQty?: number;
   inStock?: boolean;
   storeNameEn: string;
@@ -158,6 +168,9 @@ export interface LocalCartItem {
   sellingPrice: number;
   qty: number;
   stockQty?: number;
+  isCombo?: boolean;
+  bundleId?: string;
+  bundleConstituents?: BundleConstituent[];
 }
 
 export interface LocalCartState {

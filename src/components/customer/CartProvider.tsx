@@ -17,6 +17,7 @@ import { readCart, writeCart } from '@/lib/cart/storage';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import type { BilingualText } from '@/types/admin';
 import type { LocalCartItem, LocalCartState } from '@/types/inventory';
+import type { BundleConstituent } from '@/types/phase4';
 
 export interface AddToCartInput {
   storeItemId: string;
@@ -30,6 +31,9 @@ export interface AddToCartInput {
   mrp: number;
   sellingPrice: number;
   stockQty?: number;
+  isCombo?: boolean;
+  bundleId?: string;
+  bundleConstituents?: BundleConstituent[];
 }
 
 interface CartContextValue {
@@ -167,6 +171,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
           sellingPrice: input.sellingPrice,
           qty: 1,
           stockQty: input.stockQty,
+          ...(input.isCombo ? { isCombo: true } : {}),
+          ...(input.bundleId ? { bundleId: input.bundleId } : {}),
+          ...(input.bundleConstituents ? { bundleConstituents: input.bundleConstituents } : {}),
         };
         baseCart.items.push(newItem);
         trackAddEvent(input.storeItemId);

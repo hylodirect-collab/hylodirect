@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
+import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
+import {
+  computeNextScheduledOpenAt,
+  evaluateStoreAvailability,
+  formatScheduleSummary,
+  validateWeeklySchedule,
+} from '@/lib/store/schedule';
+import type { StoreManualOverride, StoreWeeklySchedule } from '@/types/catalog';
 
 function failure(error: unknown) {
   if (error instanceof ApiAuthenticationError) {
@@ -85,6 +93,15 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Provide valid fulfillment settings.' }, { status: 400 });
     }
 
+    let validatedSchedule: StoreWeeklySchedule | undefined;
+    if (body.schedule !== undefined && body.schedule !== null) {
+      const check = validateWeeklySchedule(body.schedule);
+      if (!check.valid || !check.schedule) {
+        return NextResponse.json({ error: check.error || 'Invalid store schedule.' }, { status: 400 });
+      }
+      validatedSchedule = check.schedule;
+    }
+
     const storeRef = adminDb.collection('stores').doc(identity.uid);
     const existing = await storeRef.get();
     const now = new Date().toISOString();
@@ -92,10 +109,16 @@ export async function PUT(req: NextRequest) {
       typeof body.place === 'object' && body.place !== null
         ? (body.place as Record<string, unknown>)
         : {};
+    const derivedHours =
+      validatedSchedule?.enabled
+        ? formatScheduleSummary(validatedSchedule, 'en')
+        : '';
     const place = {
       addressLine: typeof placeInput.addressLine === 'string' ? placeInput.addressLine.slice(0, 300) : '',
       landmark: typeof placeInput.landmark === 'string' ? placeInput.landmark.slice(0, 200) : '',
-      openingHours: typeof placeInput.openingHours === 'string' ? placeInput.openingHours.slice(0, 100) : '',
+      openingHours:
+        derivedHours ||
+        (typeof placeInput.openingHours === 'string' ? placeInput.openingHours.slice(0, 100) : ''),
       googleMapsUrl: typeof placeInput.googleMapsUrl === 'string' ? placeInput.googleMapsUrl.slice(0, 500) : '',
     };
     const payload = {
@@ -137,6 +160,7 @@ export async function PUT(req: NextRequest) {
           })()
         : {}),
       place,
+      ...(validatedSchedule ? { schedule: validatedSchedule } : {}),
       updatedAt: now,
       ...(!existing.exists
         ? {
@@ -151,6 +175,18 @@ export async function PUT(req: NextRequest) {
         : {}),
     };
     await storeRef.set(payload, { merge: true });
+    if (validatedSchedule) {
+      await adminDb.collection('store_audit_logs').add({
+        storeId: identity.uid,
+        actorUid: identity.uid,
+        action: 'SCHEDULE_UPDATED',
+        summary: validatedSchedule.enabled
+          ? `Enabled weekly schedule (${formatScheduleSummary(validatedSchedule, 'en')})`
+          : 'Disabled weekly schedule (manual mode)',
+        createdAt: now,
+      });
+    }
+    revalidateCacheTags([CACHE_TAGS.STORES, CACHE_TAGS.CITY_CATALOG, cityCatalogTag(cityId)]);
     const saved = await storeRef.get();
     return NextResponse.json({ store: { id: saved.id, ...saved.data() } });
   } catch (error) {
@@ -161,24 +197,121 @@ export async function PUT(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   try {
     const identity = await requireVendorOrAdmin(req);
-    const body = (await req.json()) as { isOpen?: unknown; closedNote?: unknown };
-    if (typeof body.isOpen !== 'boolean') {
-      return NextResponse.json({ error: 'A valid store availability value is required.' }, { status: 400 });
-    }
+    const body = (await req.json()) as {
+      isOpen?: unknown;
+      closedNote?: unknown;
+      autoResumeNextOpen?: unknown;
+      clearOverride?: unknown;
+      schedule?: unknown;
+    };
 
     const storeRef = adminDb.collection('stores').doc(identity.uid);
     const store = await storeRef.get();
     if (!store.exists) return NextResponse.json({ error: 'Store profile not found.' }, { status: 404 });
+
+    const existingData = store.data() || {};
+    const storeCityId = String(existingData.cityId || 'shiggaon');
+    const now = new Date().toISOString();
+
+    if (body.schedule !== undefined) {
+      const check = validateWeeklySchedule(body.schedule);
+      if (!check.valid || !check.schedule) {
+        return NextResponse.json({ error: check.error || 'Invalid weekly schedule.' }, { status: 400 });
+      }
+      const nextEval = evaluateStoreAvailability({
+        ...existingData,
+        schedule: check.schedule,
+      });
+      await storeRef.update({
+        schedule: check.schedule,
+        isOpen: nextEval.isOpen,
+        'place.openingHours': check.schedule.enabled
+          ? formatScheduleSummary(check.schedule, 'en')
+          : existingData.place?.openingHours || '',
+        updatedAt: now,
+      });
+      await adminDb.collection('store_audit_logs').add({
+        storeId: identity.uid,
+        actorUid: identity.uid,
+        action: 'SCHEDULE_UPDATED',
+        summary: check.schedule.enabled
+          ? `Updated weekly schedule (${formatScheduleSummary(check.schedule, 'en')})`
+          : 'Switched availability to manual open/close mode',
+        createdAt: now,
+      });
+      revalidateCacheTags([CACHE_TAGS.STORES, CACHE_TAGS.CITY_CATALOG, cityCatalogTag(storeCityId)]);
+      const updatedSnap = await storeRef.get();
+      return NextResponse.json({ ok: true, store: { id: updatedSnap.id, ...updatedSnap.data() } });
+    }
+
+    if (body.clearOverride === true) {
+      const schedule = (existingData.schedule as StoreWeeklySchedule | undefined) || null;
+      const nextEval = evaluateStoreAvailability({
+        ...existingData,
+        schedule,
+        manualOverride: null,
+      });
+      await storeRef.update({
+        manualOverride: null,
+        isOpen: nextEval.isOpen,
+        closedNote: nextEval.isOpen ? '' : existingData.closedNote || '',
+        updatedAt: now,
+      });
+      await adminDb.collection('store_audit_logs').add({
+        storeId: identity.uid,
+        actorUid: identity.uid,
+        action: 'AVAILABILITY_OVERRIDE_CLEARED',
+        summary: 'Resumed automatic weekly schedule',
+        createdAt: now,
+      });
+      revalidateCacheTags([CACHE_TAGS.STORES, CACHE_TAGS.CITY_CATALOG, cityCatalogTag(storeCityId)]);
+      const updatedSnap = await storeRef.get();
+      return NextResponse.json({ ok: true, store: { id: updatedSnap.id, ...updatedSnap.data() } });
+    }
+
+    if (typeof body.isOpen !== 'boolean') {
+      return NextResponse.json({ error: 'A valid store availability value is required.' }, { status: 400 });
+    }
+
+    const schedule = (existingData.schedule as StoreWeeklySchedule | undefined) || null;
+    const closedReason = body.isOpen
+      ? ''
+      : typeof body.closedNote === 'string' && body.closedNote.trim()
+        ? body.closedNote.trim().slice(0, 200)
+        : 'Temporarily closed by store owner';
+
+    let manualOverride: StoreManualOverride | null = null;
+    if (schedule?.enabled) {
+      const autoResumeNextOpen = body.autoResumeNextOpen !== false;
+      const nextOpen =
+        !body.isOpen && autoResumeNextOpen ? computeNextScheduledOpenAt(schedule) : null;
+      manualOverride = {
+        mode: body.isOpen ? 'open' : 'closed',
+        autoResumeNextOpen,
+        updatedAt: now,
+        reason: closedReason || undefined,
+        expiresAt: nextOpen ? nextOpen.iso : null,
+      };
+    }
+
     await storeRef.update({
       isOpen: body.isOpen,
-      closedNote: body.isOpen
-        ? ''
-        : typeof body.closedNote === 'string'
-        ? body.closedNote.slice(0, 200)
-        : 'Temporarily closed by store owner',
-      updatedAt: new Date().toISOString(),
+      closedNote: closedReason,
+      manualOverride,
+      updatedAt: now,
     });
-    return NextResponse.json({ ok: true });
+    await adminDb.collection('store_audit_logs').add({
+      storeId: identity.uid,
+      actorUid: identity.uid,
+      action: 'AVAILABILITY_OVERRIDE',
+      summary: body.isOpen
+        ? 'Store manually opened by owner'
+        : `Store manually closed${manualOverride?.expiresAt ? ` (auto-resumes ${manualOverride.expiresAt})` : ''}`,
+      createdAt: now,
+    });
+    revalidateCacheTags([CACHE_TAGS.STORES, CACHE_TAGS.CITY_CATALOG, cityCatalogTag(storeCityId)]);
+    const updatedSnap = await storeRef.get();
+    return NextResponse.json({ ok: true, store: { id: updatedSnap.id, ...updatedSnap.data() } });
   } catch (error) {
     return failure(error);
   }

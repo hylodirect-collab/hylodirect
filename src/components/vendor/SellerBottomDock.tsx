@@ -1,0 +1,121 @@
+'use client';
+
+import {
+  BadgePercent,
+  Boxes,
+  ClipboardList,
+  Home,
+  Store,
+} from 'lucide-react';
+
+export type SellerWorkspaceTab = 'overview' | 'orders' | 'inventory' | 'plan' | 'settings';
+
+interface SellerBottomDockProps {
+  locale: 'en' | 'kn';
+  activeTab: SellerWorkspaceTab;
+  onSelectTab: (tab: SellerWorkspaceTab) => void;
+  pendingOrdersCount?: number;
+}
+
+export function SellerBottomDock({
+  locale,
+  activeTab,
+  onSelectTab,
+  pendingOrdersCount = 0,
+}: SellerBottomDockProps) {
+  const isKn = locale === 'kn';
+
+  const items: Array<{
+    id: SellerWorkspaceTab;
+    label: string;
+    icon: typeof Home;
+    badge?: number;
+  }> = [
+    { id: 'overview', label: isKn ? 'ಮುಖಪುಟ' : 'Home', icon: Home },
+    {
+      id: 'orders',
+      label: isKn ? 'ಆರ್ಡರ್' : 'Orders',
+      icon: ClipboardList,
+      badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
+    },
+    { id: 'inventory', label: isKn ? 'ದಾಸ್ತಾನು' : 'Inventory', icon: Boxes },
+    { id: 'plan', label: isKn ? 'ಯೋಜನೆ' : 'Plans', icon: BadgePercent },
+    { id: 'settings', label: isKn ? 'ಅಂಗಡಿ' : 'Store', icon: Store },
+  ];
+
+  return (
+    <>
+      {/* Desktop / Large Tablet Unified Navigation Bar */}
+      <nav
+        aria-label={isKn ? 'ಮಾರಾಟಗಾರರ ನ್ಯಾವಿಗೇಷನ್' : 'Seller portal navigation'}
+        className="hidden grid-cols-5 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs lg:grid"
+      >
+        {items.map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-current={active ? 'page' : undefined}
+              onClick={() => onSelectTab(item.id)}
+              className={`relative flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F59E0B] ${
+                active
+                  ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
+                  : 'text-slate-700 hover:bg-slate-50 hover:text-[#1E3A8A]'
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{item.label}</span>
+              {item.badge !== undefined && (
+                <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-extrabold text-[#14295F] tabular-nums">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Persistent Mobile & Tablet 5-Option Bottom Dock */}
+      <nav
+        aria-label={isKn ? 'ಮಾರಾಟಗಾರರ ಬಾಟಮ್ ಡಾಕ್' : 'Seller bottom navigation'}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.14)] backdrop-blur-md lg:hidden"
+      >
+        <div className="mx-auto grid max-w-2xl grid-cols-5">
+          {items.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => onSelectTab(item.id)}
+                className={`relative flex min-h-12 flex-col items-center justify-center py-2 text-center transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F59E0B] ${
+                  active ? 'text-[#1E3A8A]' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-0 left-1/2 h-[3px] -translate-x-1/2 rounded-b-full transition-all ${
+                    active ? 'w-10 bg-[#F59E0B]' : 'w-0 bg-transparent'
+                  }`}
+                />
+                <span className="relative">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                  {item.badge !== undefined && (
+                    <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-extrabold text-white tabular-nums">
+                      {item.badge}
+                    </span>
+                  )}
+                </span>
+                <span className="mt-1 text-[10px] font-bold">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </>
+  );
+}

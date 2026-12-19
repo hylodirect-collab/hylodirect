@@ -9,6 +9,7 @@ import {
 import { adminDb } from '@/lib/firebase/admin';
 import { deriveStoreApprovalStatus, getPlatformSettings } from '@/lib/platform/settings.server';
 import { resolveServerCategoryImage, resolveServerProductImage } from '@/lib/media/product-images.server';
+import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import type { CategoryConfig } from '@/types/admin';
 import type { CatalogSearchItem, PublicStoreSummary } from '@/types/inventory';
 
@@ -316,14 +317,24 @@ export const getCachedPublicStoresByCity = unstable_cache(
     for (const d of docs) {
       const data = d.data();
       if (data.isDeleted === true || data.isPausedForDues || data.isActive === false) continue;
+      const availability = evaluateStoreAvailability({
+        isOpen: Boolean(data.isOpen),
+        closedNote: data.closedNote ?? '',
+        isPausedForDues: Boolean(data.isPausedForDues),
+        isApproved: data.isApproved !== false,
+        schedule: data.schedule ?? null,
+        manualOverride: data.manualOverride ?? null,
+      });
       stores.push({
         id: d.id,
         name: data.name ?? { en: 'Local Store', kn: 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' },
         phone: data.phone ?? '',
         cityId: data.cityId ?? cleanCity,
         pincodes: data.pincodes ?? [],
-        isOpen: Boolean(data.isOpen),
+        isOpen: availability.isOpen,
         closedNote: data.closedNote ?? '',
+        schedule: data.schedule ?? null,
+        manualOverride: data.manualOverride ?? null,
         hasOwnDelivery: Boolean(data.hasOwnDelivery),
         deliveryFee: Number(data.deliveryFee ?? 0),
         freeDeliveryMinCart: Number(data.freeDeliveryMinCart ?? 0),
@@ -338,6 +349,30 @@ export const getCachedPublicStoresByCity = unstable_cache(
         itemCount: 0,
         maxDiscountPercent: 0,
         topCategoryIds: [],
+        logoUrl:
+          typeof data.logoUrl === 'string' && data.logoUrl
+            ? data.logoUrl
+            : typeof data.theme?.logoUrl === 'string' && data.theme?.status === 'APPROVED'
+              ? data.theme.logoUrl
+              : undefined,
+        accentHex:
+          typeof data.theme?.accentHex === 'string' && data.theme?.status === 'APPROVED'
+            ? data.theme.accentHex
+            : typeof data.accentHex === 'string'
+              ? data.accentHex
+              : undefined,
+        theme:
+          data.theme && data.theme.status === 'APPROVED'
+            ? {
+                accentHex: data.theme.accentHex,
+                tagline: data.theme.tagline,
+                highlightBadges: Array.isArray(data.theme.highlightBadges)
+                  ? data.theme.highlightBadges.slice(0, 3)
+                  : undefined,
+                presetId: data.theme.presetId,
+                status: data.theme.status,
+              }
+            : null,
       });
     }
     return stores;

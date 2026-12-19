@@ -40,6 +40,8 @@ export interface PlatformSettings {
   requireProductApproval: boolean;
   requireNewSkuReview: boolean;
   autoSyncMasterUpdatesToSeller: boolean;
+  requireBannerApproval?: boolean;
+  requireThemeApproval?: boolean;
   allowedImageMimeTypes: string[];
   maxImageSizeMb: number;
   maxImagesPerProduct: number;

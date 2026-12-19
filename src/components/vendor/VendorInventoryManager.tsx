@@ -28,6 +28,7 @@ import {
 } from '@/components/common/HyloSkeletons';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { BundleBuilderModalOrPanel } from '@/components/vendor/BundleBuilderModalOrPanel';
 import {
   StickyBar,
   StickyBulkActionBar,
@@ -40,7 +41,7 @@ import { StoreItem } from '@/types/inventory';
 
 interface Props {
   store: StoreProfile;
-  initialSubTab?: 'shelf' | 'master' | 'create_sku';
+  initialSubTab?: 'shelf' | 'master' | 'create_sku' | 'bundles';
   onInventoryChanged?: () => void;
 }
 
@@ -71,7 +72,7 @@ export function VendorInventoryManager({
   initialSubTab = 'shelf',
   onInventoryChanged,
 }: Props) {
-  const [subTab, setSubTab] = useState<'shelf' | 'master' | 'create_sku'>(initialSubTab);
+  const [subTab, setSubTab] = useState<'shelf' | 'master' | 'create_sku' | 'bundles'>(initialSubTab);
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [storeItems, setStoreItems] = useState<StoreItem[]>([]);
   const [categories, setCategories] = useState<CategoryConfig[]>([]);
@@ -523,9 +524,14 @@ export function VendorInventoryManager({
   };
 
   const handleQuickPatch = async (item: StoreItem) => {
-    const qty = Math.max(0, Math.floor(Number(inlineStock[item.id] ?? item.stockQty ?? 0)));
+    const rawQty = Number(inlineStock[item.id] ?? item.stockQty ?? 0);
+    if (!Number.isFinite(rawQty) || rawQty < 0) {
+      setErrorMsg(`Stock quantity for "${item.name?.en}" must be 0 or more.`);
+      return;
+    }
+    const qty = Math.floor(rawQty);
     const price = Number(inlinePrice[item.id] ?? item.sellingPrice);
-    if (!price || price <= 0 || price > item.mrp) {
+    if (!Number.isFinite(price) || price <= 0 || price > item.mrp) {
       setErrorMsg(`Selling price for "${item.name?.en}" must be > 0 and <= MRP (INR ${item.mrp}).`);
       return;
     }
@@ -786,65 +792,99 @@ export function VendorInventoryManager({
         </div>
       )}
 
-      {/* Sticky Sub-navigation & Export Controls */}
+      {/* Tidy Primary Switch (My Shelf vs Master Catalogue) & Aligned Secondary Chips */}
       <StickyBar position="inline-top" ariaLabel="Inventory workspace tools">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => setSubTab('shelf')}
-            className={`rounded-xl px-3 py-2 text-xs font-extrabold transition ${
-              subTab === 'shelf' ? 'bg-[#1E3A8A] text-white' : 'text-slate-600 hover:bg-slate-100'
-            }`}
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            role="tablist"
+            aria-label="Catalogue view"
+            className="inline-flex w-full rounded-xl border border-slate-200 bg-slate-100/80 p-1 sm:w-auto"
           >
-            My Shelf ({storeItems.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('master')}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
-              subTab === 'master' ? 'bg-[#1E3A8A] text-white' : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Master Catalogue{masterTotalCount !== null ? ` (${masterTotalCount})` : ''}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('create_sku')}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
-              subTab === 'create_sku' ? 'bg-[#F59E0B] text-[#1E3A8A]' : 'bg-amber-50 text-amber-900 hover:bg-amber-100'
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            Create New SKU
-          </button>
-        </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'shelf'}
+              onClick={() => setSubTab('shelf')}
+              className={`min-h-10 flex-1 rounded-lg px-3.5 text-xs font-extrabold transition sm:flex-initial ${
+                subTab === 'shelf'
+                  ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
+                  : 'text-slate-700 hover:text-[#1E3A8A]'
+              }`}
+            >
+              My Shelf ({storeItems.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'master'}
+              onClick={() => setSubTab('master')}
+              className={`min-h-10 flex-1 rounded-lg px-3.5 text-xs font-extrabold transition sm:flex-initial ${
+                subTab === 'master'
+                  ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
+                  : 'text-slate-700 hover:text-[#1E3A8A]'
+              }`}
+            >
+              Master Catalogue{masterTotalCount !== null ? ` (${masterTotalCount})` : ''}
+            </button>
+          </div>
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => exportCsv()}
-            disabled={storeItems.length === 0}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-45"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => setCsvOpen(true)}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
-          >
-            <FileSpreadsheet className="h-3.5 w-3.5 text-[#10B981]" />
-            Bulk CSV
-          </button>
-        </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSubTab('create_sku')}
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition ${
+                subTab === 'create_sku'
+                  ? 'bg-[#F59E0B] text-[#14295F] ring-2 ring-[#1E3A8A]/20'
+                  : 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Create New SKU
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('bundles')}
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition ${
+                subTab === 'bundles'
+                  ? 'bg-[#1E3A8A] text-[#F59E0B] ring-2 ring-[#1E3A8A]/20'
+                  : 'border border-blue-200 bg-blue-50 text-[#1E3A8A] hover:bg-blue-100'
+              }`}
+            >
+              <Package className="h-3.5 w-3.5" />
+              Create Bundle / Combo
+            </button>
+            <button
+              type="button"
+              onClick={() => exportCsv()}
+              disabled={storeItems.length === 0}
+              className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-45"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => setCsvOpen(true)}
+              className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 text-[#10B981]" />
+              Bulk CSV
+            </button>
+          </div>
         </div>
       </StickyBar>
 
       {loading ? (
         <ProductListSkeleton count={5} />
+      ) : subTab === 'bundles' ? (
+        <BundleBuilderModalOrPanel
+          storeItems={storeItems}
+          categories={categories}
+          onChanged={() => {
+            void loadAll();
+            onInventoryChanged?.();
+          }}
+        />
       ) : subTab === 'shelf' ? (
         <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
           <div className="flex flex-wrap items-center gap-2">

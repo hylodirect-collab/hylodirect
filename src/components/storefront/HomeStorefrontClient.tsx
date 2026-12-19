@@ -27,6 +27,7 @@ import { useWishlist } from '@/components/customer/WishlistProvider';
 import { apiFetch } from '@/lib/api/client';
 import { DEFAULT_MERCHANDISING_CONFIG } from '@/lib/merchandising/defaults';
 import { consolidateCatalogItems } from '@/lib/catalog/consolidateCatalogItems';
+import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import {
   RECENTLY_VIEWED_EVENT,
   readRecentlyViewed,
@@ -44,6 +45,7 @@ import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { CityConfig } from '@/types/admin';
 import { CatalogSearchItem, CityCatalogBundle } from '@/types/inventory';
 import type { PublicOfferCard } from '@/types/promotional-offers';
+import type { SellerOfferBanner } from '@/types/phase4';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { GlowBadge, GlowCard, GlowSection } from '@/components/common/GlowSystem';
@@ -52,6 +54,7 @@ import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitcher';
 import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
+import { SellerBannersCarousel } from '@/components/storefront/SellerBannersCarousel';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import {
   HyloBannerSkeleton,
@@ -134,6 +137,20 @@ export function HomeStorefrontClient({
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
   const [previewItem, setPreviewItem] = useState<CatalogSearchItem | null>(null);
   const [logoutNotice, setLogoutNotice] = useState(false);
+  const [sellerSpotlights, setSellerSpotlights] = useState<SellerOfferBanner[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/v1/storefront/banners?cityId=${encodeURIComponent(selectedCityId)}&placement=homepage_highlight`)
+      .then((r) => (r.ok ? r.json() : { banners: [] }))
+      .then((d: { banners?: SellerOfferBanner[] }) => {
+        if (active) setSellerSpotlights(d.banners || []);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [selectedCityId]);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -801,7 +818,7 @@ export function HomeStorefrontClient({
               switch (sec.id) {
                 case 'hero_banners':
                   return (
-                    <section key={sec.id}>
+                    <section key={sec.id} className="space-y-4">
                       <PromotionalOffersCarousel
                         audience="customer"
                         placement="customer_landing_carousel"
@@ -813,6 +830,13 @@ export function HomeStorefrontClient({
                             : undefined
                         }
                       />
+                      {sellerSpotlights.length > 0 && (
+                        <SellerBannersCarousel
+                          banners={sellerSpotlights}
+                          locale={locale}
+                          variant="homepage_strip"
+                        />
+                      )}
                     </section>
                   );
 
@@ -992,6 +1016,7 @@ export function HomeStorefrontClient({
                         <div className="mt-4 -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pr-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pr-0 sm:pb-0 lg:grid-cols-3 [&::-webkit-scrollbar]:hidden">
                           {filteredStores.slice(0, Math.min(sec.maxItems, 6)).map((store) => {
                             const storeName = (isKn ? store.name.kn : store.name.en) || store.name.en;
+                            const storeAvail = evaluateStoreAvailability(store, locale);
                             return (
                               <Link
                                 key={store.id}
@@ -1001,15 +1026,30 @@ export function HomeStorefrontClient({
                               >
                                 <GlowCard
                                   variant="interactive"
-                                  tone={store.isOpen ? 'brand' : 'amber'}
+                                  tone={storeAvail.isOpen ? 'brand' : 'amber'}
                                   className="flex h-full flex-col justify-between p-4"
                                 >
                                   <div>
                                     <div className="flex items-start justify-between gap-2">
                                       <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/8 text-[#1E3A8A]">
-                                          <Store className="h-5 w-5" aria-hidden="true" />
-                                        </div>
+                                        {store.logoUrl ? (
+                                          <img
+                                            src={store.logoUrl}
+                                            alt={storeName}
+                                            className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-white object-cover"
+                                          />
+                                        ) : (
+                                          <div
+                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/8 text-[#1E3A8A]"
+                                            style={
+                                              store.accentHex
+                                                ? { backgroundColor: `${store.accentHex}18`, color: store.accentHex }
+                                                : undefined
+                                            }
+                                          >
+                                            <Store className="h-5 w-5" aria-hidden="true" />
+                                          </div>
+                                        )}
                                         <div className="min-w-0 flex-1">
                                           <h3
                                             title={storeName}
@@ -1018,17 +1058,19 @@ export function HomeStorefrontClient({
                                             {storeName}
                                           </h3>
                                           <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">
-                                            {store.itemCount
-                                              ? isKn
-                                                ? `${store.itemCount} ಉತ್ಪನ್ನಗಳು ಲಭ್ಯ`
-                                                : `${store.itemCount} items live`
-                                              : store.addressLine || activeCityName}
+                                            {!storeAvail.isOpen && storeAvail.nextEventLabel
+                                              ? storeAvail.nextEventLabel
+                                              : store.itemCount
+                                                ? isKn
+                                                  ? `${store.itemCount} ಉತ್ಪನ್ನಗಳು ಲಭ್ಯ`
+                                                  : `${store.itemCount} items live`
+                                                : store.addressLine || activeCityName}
                                           </p>
                                         </div>
                                       </div>
 
-                                      <GlowBadge tone={store.isOpen ? 'emerald' : 'amber'}>
-                                        {store.isOpen
+                                      <GlowBadge tone={storeAvail.isOpen ? 'emerald' : 'amber'}>
+                                        {storeAvail.isOpen
                                           ? isKn
                                             ? 'ತೆರೆದಿದೆ'
                                             : 'Open'

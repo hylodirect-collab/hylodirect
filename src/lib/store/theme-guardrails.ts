@@ -1,0 +1,240 @@
+import type {
+  StoreFontPreset,
+  StoreLayoutTemplate,
+  StoreThemeConfig,
+  StoreThemeStatus,
+} from '@/types/phase4';
+
+export interface StoreThemePreset {
+  id: string;
+  label: string;
+  accentHex: string;
+  accentForegroundHex: string;
+  softSurfaceHex: string;
+}
+
+export const STORE_THEME_PRESETS: StoreThemePreset[] = [
+  {
+    id: 'hylo_navy',
+    label: 'Hylo Navy',
+    accentHex: '#1E3A8A',
+    accentForegroundHex: '#FFFFFF',
+    softSurfaceHex: '#EFF6FF',
+  },
+  {
+    id: 'emerald_fresh',
+    label: 'Fresh Emerald',
+    accentHex: '#065F46',
+    accentForegroundHex: '#FFFFFF',
+    softSurfaceHex: '#ECFDF5',
+  },
+  {
+    id: 'teal_coastal',
+    label: 'Coastal Teal',
+    accentHex: '#0F766E',
+    accentForegroundHex: '#FFFFFF',
+    softSurfaceHex: '#F0FDFA',
+  },
+  {
+    id: 'berry_plum',
+    label: 'Berry Artisan',
+    accentHex: '#6B21A8',
+    accentForegroundHex: '#FFFFFF',
+    softSurfaceHex: '#FAF5FF',
+  },
+  {
+    id: 'espresso_craft',
+    label: 'Warm Espresso',
+    accentHex: '#431407',
+    accentForegroundHex: '#FFFFFF',
+    softSurfaceHex: '#FFFBEB',
+  },
+  {
+    id: 'crimson_spice',
+    label: 'Spice Crimson',
+    accentHex: '#991B1B',
+    accentForegroundHex: '#FFFFFF',
+    softSurfaceHex: '#FEF2F2',
+  },
+];
+
+export const DEFAULT_STORE_THEME: StoreThemeConfig = {
+  presetId: 'hylo_navy',
+  accentHex: '#1E3A8A',
+  accentForegroundHex: '#FFFFFF',
+  softSurfaceHex: '#EFF6FF',
+  layoutTemplate: 'classic_grid',
+  fontPreset: 'hylo_sans',
+  tagline: '',
+  story: '',
+  highlightBadges: [],
+  logoUrl: '',
+  coverBannerUrl: '',
+  status: 'APPROVED',
+  updatedAt: '',
+};
+
+export const STORE_HIGHLIGHT_BADGE_SUGGESTIONS = [
+  'Fresh Daily',
+  'Fast Pickup',
+  'Trusted Local',
+  'Best Value',
+  'Hygienic Pack',
+  'Direct Farm',
+];
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+export function isValidHexColor(hex: string): boolean {
+  return HEX_COLOR_RE.test((hex || '').trim());
+}
+
+function channelLuminance(v255: number): number {
+  const s = v255 / 255;
+  return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+}
+
+export function getRelativeLuminance(hex: string): number {
+  const clean = hex.trim();
+  if (!HEX_COLOR_RE.test(clean)) return 0;
+  const r = parseInt(clean.slice(1, 3), 16);
+  const g = parseInt(clean.slice(3, 5), 16);
+  const b = parseInt(clean.slice(5, 7), 16);
+  return 0.2126 * channelLuminance(r) + 0.7152 * channelLuminance(g) + 0.0722 * channelLuminance(b);
+}
+
+export function getContrastRatio(hexA: string, hexB: string): number {
+  const l1 = getRelativeLuminance(hexA);
+  const l2 = getRelativeLuminance(hexB);
+  const bright = Math.max(l1, l2);
+  const dark = Math.min(l1, l2);
+  return Math.round(((bright + 0.05) / (dark + 0.05)) * 100) / 100;
+}
+
+export function getReadableForegroundHex(bgHex: string): '#FFFFFF' | '#0F172A' {
+  const whiteContrast = getContrastRatio(bgHex, '#FFFFFF');
+  const darkContrast = getContrastRatio(bgHex, '#0F172A');
+  return whiteContrast >= darkContrast ? '#FFFFFF' : '#0F172A';
+}
+
+export function sanitizeSafeText(input: unknown, maxLen: number): string {
+  if (typeof input !== 'string') return '';
+  return input
+    .replace(/<[^>]*>/g, '')
+    .replace(/javascript:/gi, '')
+    .replace(/data:text\/html/gi, '')
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+export function sanitizeSafeImageUrl(input: unknown): string {
+  if (typeof input !== 'string') return '';
+  const trimmed = input.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/api/v1/media/') || trimmed.startsWith('/assets/')) {
+    return trimmed.slice(0, 400);
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:') {
+      return parsed.toString().slice(0, 500);
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+export function validateAndSanitizeTheme(
+  raw: unknown,
+  status: StoreThemeStatus
+): {
+  theme: StoreThemeConfig;
+  errors: string[];
+} {
+  const errors: string[] = [];
+  const input = (raw && typeof raw === 'object' ? raw : {}) as Partial<StoreThemeConfig>;
+
+  const layoutTemplate: StoreLayoutTemplate = [
+    'classic_grid',
+    'featured_hero',
+    'compact_list',
+  ].includes(String(input.layoutTemplate || ''))
+    ? (input.layoutTemplate as StoreLayoutTemplate)
+    : 'classic_grid';
+
+  const fontPreset: StoreFontPreset = [
+    'hylo_sans',
+    'editorial_serif',
+    'rounded_friendly',
+  ].includes(String(input.fontPreset || ''))
+    ? (input.fontPreset as StoreFontPreset)
+    : 'hylo_sans';
+
+  const presetId = sanitizeSafeText(input.presetId || 'hylo_navy', 40) || 'hylo_navy';
+  const matchedPreset = STORE_THEME_PRESETS.find((p) => p.id === presetId);
+  const accentHex = isValidHexColor(String(input.accentHex || ''))
+    ? String(input.accentHex).trim().toUpperCase()
+    : matchedPreset?.accentHex || '#1E3A8A';
+
+  if (!isValidHexColor(accentHex)) {
+    errors.push('Invalid hex color format.');
+  }
+
+  const accentForegroundHex = getReadableForegroundHex(accentHex);
+  const bestAccentContrast = getContrastRatio(accentHex, accentForegroundHex);
+  if (bestAccentContrast < 4.5) {
+    errors.push(
+      `Accent color ${accentHex} fails WCAG AA contrast (${bestAccentContrast}:1). Minimum 4.5:1 required.`
+    );
+  }
+
+  const softSurfaceHex = isValidHexColor(String(input.softSurfaceHex || ''))
+    ? String(input.softSurfaceHex).trim().toUpperCase()
+    : matchedPreset?.softSurfaceHex || '#EFF6FF';
+
+  const highlightBadges = Array.isArray(input.highlightBadges)
+    ? Array.from(
+        new Set(
+          input.highlightBadges
+            .map((b) => sanitizeSafeText(b, 28))
+            .filter(Boolean)
+        )
+      ).slice(0, 3)
+    : [];
+
+  const nowIso = new Date().toISOString();
+  return {
+    errors,
+    theme: {
+      presetId,
+      accentHex,
+      accentForegroundHex,
+      softSurfaceHex,
+      layoutTemplate,
+      fontPreset,
+      tagline: sanitizeSafeText(input.tagline, 80),
+      story: sanitizeSafeText(input.story, 240),
+      highlightBadges,
+      logoUrl: sanitizeSafeImageUrl(input.logoUrl),
+      coverBannerUrl: sanitizeSafeImageUrl(input.coverBannerUrl),
+      status,
+      ...(status === 'APPROVED' ? { publishedAt: nowIso } : {}),
+      updatedAt: nowIso,
+    },
+  };
+}
+
+export function getStoreFontClass(fontPreset?: StoreFontPreset): string {
+  switch (fontPreset) {
+    case 'editorial_serif':
+      return 'font-serif';
+    case 'rounded_friendly':
+      return 'font-sans tracking-wide';
+    case 'hylo_sans':
+    default:
+      return 'font-sans';
+  }
+}

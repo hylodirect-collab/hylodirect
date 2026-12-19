@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
+  AlertTriangle,
+  ArrowRight,
   Boxes,
   Clock,
   PackagePlus,
@@ -9,7 +11,7 @@ import {
   RefreshCw,
   Settings2,
   ShoppingBag,
-  AlertTriangle,
+  Sparkles,
   TrendingUp,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
@@ -82,8 +84,87 @@ export function VendorOperationalOverview({
   const deliveredOrders = orders.filter((o) => o.status === 'DELIVERED');
   const totalSalesInr = deliveredOrders.reduce((acc, o) => acc + Number(o.grandTotal || 0), 0);
 
+  const nextBestAction = (() => {
+    if (pendingAcceptCount > 0) {
+      return {
+        tone: 'amber' as const,
+        badge: isKn ? 'ತಕ್ಷಣದ ಕ್ರಮ' : 'Action Required',
+        title: isKn
+          ? `${pendingAcceptCount} ಹೊಸ ಆರ್ಡರ್‌ಗಳು ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗಾಗಿ ಕಾಯುತ್ತಿವೆ`
+          : `${pendingAcceptCount} incoming ${pendingAcceptCount === 1 ? 'order needs' : 'orders need'} your confirmation`,
+        cta: isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ' : 'Review Orders',
+        onClick: () => onNavigateTab('orders'),
+      };
+    }
+    if (progressStats && progressStats.changesRequestedCount > 0) {
+      return {
+        tone: 'amber' as const,
+        badge: isKn ? 'ತಿದ್ದುಪಡಿ ಅಗತ್ಯ' : 'Moderation Feedback',
+        title: isKn
+          ? `${progressStats.changesRequestedCount} ಉತ್ಪನ್ನಗಳಿಗೆ ತಿದ್ದುಪಡಿ ಬೇಕಾಗಿದೆ`
+          : `${progressStats.changesRequestedCount} product(s) need updates before going live`,
+        cta: isKn ? 'ದಾಸ್ತಾನು ಸರಿಪಡಿಸಿ' : 'Fix Products',
+        onClick: () => onNavigateTab('inventory', 'shelf'),
+      };
+    }
+    if (progressStats && progressStats.outOfStockCount > 0) {
+      return {
+        tone: 'amber' as const,
+        badge: isKn ? 'ಸ್ಟಾಕ್ ಎಚ್ಚರಿಕೆ' : 'Stock Alert',
+        title: isKn
+          ? `${progressStats.outOfStockCount} ಉತ್ಪನ್ನಗಳು ಸ್ಟಾಕ್ ಮುಗಿದಿವೆ`
+          : `${progressStats.outOfStockCount} shelf item(s) are out of stock`,
+        cta: isKn ? 'ಸ್ಟಾಕ್ ನವೀಕರಿಸಿ' : 'Restock Shelf',
+        onClick: () => onNavigateTab('inventory', 'shelf'),
+      };
+    }
+    if (!store.isApproved) {
+      return {
+        tone: 'brand' as const,
+        badge: isKn ? 'ಆನ್‌ಬೋರ್ಡಿಂಗ್' : 'Next Step',
+        title: isKn
+          ? 'ಅನುಮೋದನೆಗಾಗಿ ಕನಿಷ್ಠ ಉತ್ಪನ್ನಗಳು ಮತ್ತು ಅಂಗಡಿ ವಿವರಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ'
+          : 'Add products and complete your store profile to go live',
+        cta: isKn ? 'ಮಾಸ್ಟರ್‌ನಿಂದ ಸೇರಿಸಿ' : 'Add from Master',
+        onClick: () => onNavigateTab('inventory', 'master'),
+      };
+    }
+    return {
+      tone: 'emerald' as const,
+      badge: isKn ? 'ಮಾರಾಟ ಬೆಳವಣಿಗೆ' : 'Grow Sales',
+      title: isKn
+        ? 'ಹೆಚ್ಚು ಗ್ರಾಹಕರನ್ನು ತಲುಪಲು ನಿಮ್ಮ ಅಂಗಡಿಗೆ ಜನಪ್ರಿಯ ಉತ್ಪನ್ನಗಳನ್ನು ಸೇರಿಸಿ'
+        : 'Add more popular staples from Master Catalogue to increase daily orders',
+      cta: isKn ? 'ಉತ್ಪನ್ನಗಳನ್ನು ಸೇರಿಸಿ' : 'Add Products',
+      onClick: () => onNavigateTab('inventory', 'master'),
+    };
+  })();
+
   return (
     <div className="space-y-5">
+      {/* Concise Next Best Action Strip */}
+      <GlowCard
+        variant="prominent"
+        tone={nextBestAction.tone}
+        className="flex flex-wrap items-center justify-between gap-3 p-4"
+      >
+        <div className="min-w-0 space-y-1">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#1E3A8A]/8 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+            <Sparkles className="h-3 w-3 text-[#F59E0B]" aria-hidden="true" />
+            {nextBestAction.badge}
+          </span>
+          <p className="text-sm font-extrabold text-slate-950">{nextBestAction.title}</p>
+        </div>
+        <button
+          type="button"
+          onClick={nextBestAction.onClick}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] shadow-2xs transition hover:bg-[#14295F]"
+        >
+          <span>{nextBestAction.cta}</span>
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </GlowCard>
+
       {/* Guided Store Onboarding & Approval Lifecycle */}
       <StoreOnboardingProgressCard
         refreshSignal={refreshSignal}

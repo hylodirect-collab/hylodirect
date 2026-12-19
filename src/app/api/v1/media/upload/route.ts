@@ -15,6 +15,8 @@ export async function POST(req: NextRequest) {
     const settings = await getPlatformSettings();
     const formData = await req.formData();
     const file = formData.get('file');
+    const presetRaw = formData.get('preset');
+    const preset = typeof presetRaw === 'string' && presetRaw === 'banner' ? 'banner' : 'product';
     if (!(file instanceof File)) {
       return NextResponse.json({ error: 'Please choose an image file to upload.' }, { status: 400 });
     }
@@ -50,17 +52,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const detailBuffer = await sharp(rawBuffer)
-      .rotate()
-      .resize(800, 800, { fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: 82, effort: 4 })
-      .toBuffer();
+    const detailBuffer =
+      preset === 'banner'
+        ? await sharp(rawBuffer)
+            .rotate()
+            .resize(1280, 512, { fit: 'cover', withoutEnlargement: true })
+            .webp({ quality: 84, effort: 4 })
+            .toBuffer()
+        : await sharp(rawBuffer)
+            .rotate()
+            .resize(800, 800, { fit: 'inside', withoutEnlargement: true })
+            .webp({ quality: 82, effort: 4 })
+            .toBuffer();
 
-    const thumbBuffer = await sharp(rawBuffer)
-      .rotate()
-      .resize(240, 240, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } })
-      .webp({ quality: 78, effort: 4 })
-      .toBuffer();
+    const thumbBuffer =
+      preset === 'banner'
+        ? await sharp(rawBuffer)
+            .rotate()
+            .resize(360, 144, { fit: 'cover' })
+            .webp({ quality: 78, effort: 4 })
+            .toBuffer()
+        : await sharp(rawBuffer)
+            .rotate()
+            .resize(240, 240, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } })
+            .webp({ quality: 78, effort: 4 })
+            .toBuffer();
 
     const detailMeta = await sharp(detailBuffer).metadata();
     const assetId = createHash('sha256').update(detailBuffer).digest('hex').slice(0, 28);
