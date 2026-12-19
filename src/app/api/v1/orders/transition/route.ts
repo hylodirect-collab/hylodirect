@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/lib/api/auth';
-import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
+import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
 import type { BundleConstituent } from '@/types/phase4';
@@ -394,9 +394,12 @@ export async function POST(req: NextRequest) {
     }
 
     if (['REJECTED', 'CANCELLED', 'AUTO_CANCELLED'].includes(result.status)) {
+      const stId = String(preData?.storeId || '');
       revalidateCacheTags([
         cityCatalogTag(String(preData?.cityId || 'shiggaon')),
         CACHE_TAGS.CITY_CATALOG,
+        CACHE_TAGS.STORE_ITEMS,
+        ...(stId ? [storeTag(stId)] : []),
         CACHE_TAGS_P4.STORE_BUNDLES,
       ]);
     }

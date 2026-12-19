@@ -12,6 +12,7 @@ import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { clientDb } from '@/lib/firebase/client';
+import { fetchCityCatalogWithIndexedDB } from '@/lib/search/cityCatalogSearch';
 import {
   clearRecentlyViewed,
   RECENTLY_VIEWED_EVENT,
@@ -54,9 +55,24 @@ export default function AccountSectionPage() {
       const entries = readRecentlyViewed(uid);
       if (!active) return;
       setRecentItems(entries);
+      if (entries.length === 0) return;
+
+      const catalog = await fetchCityCatalogWithIndexedDB('shiggaon').catch(() => null);
+      const byId = new Map((catalog?.items || []).map((it) => [it.id, it]));
 
       const enriched = await Promise.all(
         entries.map(async (entry): Promise<EnrichedRecentItem> => {
+          const cached = byId.get(entry.itemId);
+          if (cached) {
+            return {
+              ...entry,
+              nameEn: cached.nameEn || entry.nameEn,
+              nameKn: cached.nameKn || entry.nameKn,
+              imageUrl: cached.imageUrl,
+              sellingPrice: cached.sellingPrice,
+              unit: cached.unit,
+            };
+          }
           try {
             const snap = await getDoc(doc(clientDb, 'store_items', entry.itemId));
             if (!snap.exists()) return entry;

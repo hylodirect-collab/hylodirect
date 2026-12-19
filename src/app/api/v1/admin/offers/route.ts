@@ -312,7 +312,7 @@ export async function POST(req: NextRequest) {
       );
     });
 
-    revalidateCacheTags([CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW]);
+    revalidateCacheTags([CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW, 'public_offers']);
     return NextResponse.json({ offer: created }, { status: 201 });
   } catch (error) {
     return errorResponse(error);
@@ -415,7 +415,7 @@ export async function PATCH(req: NextRequest) {
       );
     });
 
-    revalidateCacheTags([CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW]);
+    revalidateCacheTags([CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW, 'public_offers']);
     return NextResponse.json({ offer: updatedOffer });
   } catch (error) {
     return errorResponse(error);
@@ -445,7 +445,7 @@ export async function DELETE(req: NextRequest) {
       actorEmail: context.email,
       reason: reason || 'Deleted promotional offer via Admin Offers Console',
     });
-    revalidateCacheTags([CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW]);
+    revalidateCacheTags([CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW, 'public_offers']);
     return NextResponse.json({ ok: true, softDeleted: true, ...res });
   } catch (error) {
     return errorResponse(error);

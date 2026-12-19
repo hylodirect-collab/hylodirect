@@ -214,7 +214,12 @@ export async function PUT(req: NextRequest) {
 
     await batch.commit();
     await bumpPublicConfigVersion('platform_settings_updated', identity.email || '');
-    revalidateCacheTags([CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.CITIES, CACHE_TAGS.ADMIN_OVERVIEW]);
+    revalidateCacheTags([
+      CACHE_TAGS.SETTINGS,
+      CACHE_TAGS.CITY_CATALOG,
+      CACHE_TAGS.CITIES,
+      CACHE_TAGS.ADMIN_OVERVIEW,
+    ]);
 
     return NextResponse.json({ settings: nextSettings });
   } catch (error) {

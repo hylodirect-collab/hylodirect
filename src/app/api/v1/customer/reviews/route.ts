@@ -1,11 +1,39 @@
 import { createHash } from 'node:crypto';
+import { unstable_cache } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
+import { CACHE_TAGS, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole, SESSION_COOKIE_NAME } from '@/lib/api/auth';
 import type { ProductReview } from '@/types/customer';
 
 function isDocumentId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 150 && !value.includes('/');
+}
+
+async function getCachedApprovedReviews(storeItemId: string): Promise<ProductReview[]> {
+  const runner = unstable_cache(
+    async (): Promise<ProductReview[]> => {
+      const snapshot = await adminDb
+        .collection('product_reviews')
+        .where('storeItemId', '==', storeItemId)
+        .where('status', '==', 'approved')
+        .limit(30)
+        .get();
+      return snapshot.docs
+        .map((review) => ({
+          id: review.id,
+          storeItemId,
+          rating: Number(review.get('rating') || 0),
+          comment: String(review.get('comment') || ''),
+          reviewerLabel: 'Verified customer',
+          createdAt: String(review.get('createdAt') || ''),
+        }))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+    ['hylo-item-reviews-v1', storeItemId],
+    { tags: [CACHE_TAGS.ENGAGEMENT, `reviews:${storeItemId}`], revalidate: 600 }
+  );
+  return runner();
 }
 
 export async function GET(req: NextRequest) {
@@ -16,21 +44,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const snapshot = await adminDb
-      .collection('product_reviews')
-      .where('storeItemId', '==', storeItemId)
-      .where('status', '==', 'approved')
-      .get();
-    const reviews: ProductReview[] = snapshot.docs
-      .map((review) => ({
-        id: review.id,
-        storeItemId,
-        rating: Number(review.get('rating') || 0),
-        comment: String(review.get('comment') || ''),
-        reviewerLabel: 'Verified customer',
-        createdAt: String(review.get('createdAt') || ''),
-      }))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const reviews = await getCachedApprovedReviews(storeItemId);
 
     let canReview = false;
     let reviewStatus: string | null = null;
@@ -144,6 +158,7 @@ export async function POST(req: NextRequest) {
     if (previousReview.exists) await reviewRef.update(reviewData);
     else await reviewRef.create(reviewData);
 
+    revalidateCacheTags([CACHE_TAGS.ENGAGEMENT, `reviews:${storeItemId}`]);
     return NextResponse.json({ success: true, status: 'pending' }, { status: 201 });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {

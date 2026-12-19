@@ -5,7 +5,7 @@ import {
 } from '@/components/storefront/StoresDirectoryClient';
 import { getCachedDirectoryByCity } from '@/lib/cache/firestore-cache.server';
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: 'All Neighbourhood Shops | HyloDirect',

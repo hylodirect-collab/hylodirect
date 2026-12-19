@@ -150,7 +150,7 @@ const getRawPublicOffersBundle = unstable_cache(
     return { configData, rawDocs };
   },
   ['hylo-cached-raw-public-offers-v1'],
-  { tags: [CACHE_TAGS.CITY_CATALOG, 'public_offers'], revalidate: 120 }
+  { tags: [CACHE_TAGS.CITY_CATALOG, 'public_offers'], revalidate: 900 }
 );
 
 export async function getCachedPublicOfferCards({

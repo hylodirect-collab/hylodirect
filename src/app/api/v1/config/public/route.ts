@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getCachedCities } from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 
@@ -47,9 +48,9 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const [settings, citiesSnap] = await Promise.all([
+    const [settings, cachedCities] = await Promise.all([
       getPlatformSettings(),
-      adminDb.collection('cities').get(),
+      getCachedCities(),
     ]);
 
     const cities: Record<
@@ -64,11 +65,10 @@ export async function GET(req: NextRequest) {
       }
     > = {};
 
-    for (const doc of citiesSnap.docs) {
-      const data = doc.data();
-      cities[doc.id] = {
-        id: doc.id,
-        name: (data.name as { en: string; kn: string }) || { en: doc.id, kn: doc.id },
+    for (const data of cachedCities) {
+      cities[data.id] = {
+        id: data.id,
+        name: (data.name as { en: string; kn: string }) || { en: data.id, kn: data.id },
         pincodes: Array.isArray(data.pincodes) ? data.pincodes : [],
         systemDeliveryFee: Math.max(0, Number(data.systemDeliveryFee ?? 25)),
         autoCancelMinutes: Math.min(60, Math.max(5, Number(data.autoCancelMinutes ?? 25))),
@@ -93,13 +93,13 @@ export async function GET(req: NextRequest) {
       cities,
     };
     g.__hyloPublicConfigCache = {
-      expiresAt: Date.now() + 10_000,
+      expiresAt: Date.now() + 60_000,
       payload,
     };
 
     return NextResponse.json(payload, {
       headers: {
-        'Cache-Control': 'public, max-age=5, must-revalidate',
+        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120',
         ETag: `"${configVersion}"`,
       },
     });

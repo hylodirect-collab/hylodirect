@@ -6,7 +6,7 @@ import {
 } from '@/components/storefront/CategoriesExplorerView';
 import { getCachedDirectoryByCity } from '@/lib/cache/firestore-cache.server';
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: 'All Categories | HyloDirect',

@@ -15,6 +15,7 @@ import { useCart } from '@/components/customer/CartProvider';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { StickyBottomBar, StickyButton, StickySummary } from '@/components/common/StickyActionSystem';
 import { clientDb } from '@/lib/firebase/client';
+import { fetchCityCatalogWithIndexedDB } from '@/lib/search/cityCatalogSearch';
 import type { StoreItem } from '@/types/inventory';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
@@ -97,8 +98,38 @@ function WishlistContent() {
       setLoading(true);
       setError(null);
       try {
+        if (itemIds.length === 0) {
+          if (active) setProducts([]);
+          return;
+        }
+        const catalog = await fetchCityCatalogWithIndexedDB('shiggaon').catch(() => null);
+        const byId = new Map((catalog?.items || []).map((it) => [it.id, it]));
         const loaded = await Promise.all(
           itemIds.map(async (id): Promise<WishlistProduct> => {
+            const cached = byId.get(id);
+            if (cached) {
+              return {
+                id,
+                item: {
+                  id: cached.id,
+                  storeId: cached.storeId,
+                  ownerUid: cached.storeId,
+                  cityId: catalog?.cityId || 'shiggaon',
+                  masterItemId: cached.masterItemId || cached.id,
+                  categoryId: cached.categoryId,
+                  name: { en: cached.nameEn, kn: cached.nameKn },
+                  unit: cached.unit,
+                  imageUrl: cached.imageUrl,
+                  searchTokens: [],
+                  mrp: cached.mrp,
+                  sellingPrice: cached.sellingPrice,
+                  stockQty: cached.stockQty,
+                  isAvailable: cached.inStock !== false,
+                  searchBoostWeight: cached.searchBoostWeight,
+                  updatedAt: cached.updatedAt,
+                },
+              };
+            }
             const snapshot = await getDoc(doc(clientDb, 'store_items', id));
             return {
               id,

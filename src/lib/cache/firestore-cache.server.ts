@@ -22,10 +22,17 @@ export const CACHE_TAGS = {
   CITY_CATALOG: 'city-catalog',
   ADMIN_OVERVIEW: 'admin-overview',
   RECOMMENDATIONS: 'customer-recommendations',
+  SETTINGS: 'platform-settings',
+  PUBLIC_OFFERS: 'public_offers',
+  ENGAGEMENT: 'product-engagement',
 } as const;
 
 export function cityCatalogTag(cityId: string): string {
   return `city-catalog:${cityId.trim().toLowerCase()}`;
+}
+
+export function storeTag(storeId: string): string {
+  return `store:${storeId.trim()}`;
 }
 
 /**
@@ -141,11 +148,11 @@ export const getCachedCategories = unstable_cache(
       .sort((a, b) => Number(a.sortOrder ?? 99) - Number(b.sortOrder ?? 99));
   },
   ['hylo-cached-categories-v1'],
-  { tags: [CACHE_TAGS.CATEGORIES], revalidate: 300 }
+  { tags: [CACHE_TAGS.CATEGORIES], revalidate: 3600 }
 );
 
 /**
- * Cached cities list (TTL: 5 minutes, invalidated on city/settings/seed writes).
+ * Cached cities list (TTL: 1 hour, invalidated on city/settings/seed writes).
  */
 export const getCachedCities = unstable_cache(
   async (): Promise<Array<{ id: string } & Record<string, unknown>>> => {
@@ -153,7 +160,7 @@ export const getCachedCities = unstable_cache(
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   },
   ['hylo-cached-cities-v1'],
-  { tags: [CACHE_TAGS.CITIES], revalidate: 300 }
+  { tags: [CACHE_TAGS.CITIES], revalidate: 3600 }
 );
 
 /**
@@ -190,12 +197,12 @@ export const getCachedCategoryCounts = unstable_cache(
   ['hylo-cached-category-counts-v1'],
   {
     tags: [CACHE_TAGS.CATEGORIES, CACHE_TAGS.MASTER_ITEMS, CACHE_TAGS.STORE_ITEMS],
-    revalidate: 300,
+    revalidate: 1800,
   }
 );
 
 /**
- * Cached total master item count via Firestore count() aggregation (1 read per 5 minutes).
+ * Cached total master item count via Firestore count() aggregation (1 read per 30 minutes).
  */
 export const getCachedMasterItemCount = unstable_cache(
   async (): Promise<number> => {
@@ -207,7 +214,7 @@ export const getCachedMasterItemCount = unstable_cache(
     return Number(agg.data().count || 0);
   },
   ['hylo-cached-master-count-v1'],
-  { tags: [CACHE_TAGS.MASTER_ITEMS], revalidate: 300 }
+  { tags: [CACHE_TAGS.MASTER_ITEMS], revalidate: 1800 }
 );
 
 export interface CachedMasterItemSummary {
@@ -296,7 +303,7 @@ export const getCachedMasterCatalogList = unstable_cache(
     });
   },
   ['hylo-cached-master-catalog-list-v1'],
-  { tags: [CACHE_TAGS.MASTER_ITEMS], revalidate: 300 }
+  { tags: [CACHE_TAGS.MASTER_ITEMS], revalidate: 1800 }
 );
 
 /**
@@ -391,7 +398,7 @@ export const getCachedPublicStoresByCity = unstable_cache(
     return stores;
   },
   ['hylo-cached-public-stores-by-city-v1'],
-  { tags: [CACHE_TAGS.STORES], revalidate: 180 }
+  { tags: [CACHE_TAGS.STORES], revalidate: 900 }
 );
 
 /**
@@ -479,11 +486,11 @@ export const getCachedAdminStoresSummary = unstable_cache(
     };
   },
   ['hylo-cached-admin-stores-summary-v1'],
-  { tags: [CACHE_TAGS.STORES, CACHE_TAGS.STORE_ITEMS], revalidate: 120 }
+  { tags: [CACHE_TAGS.STORES, CACHE_TAGS.STORE_ITEMS], revalidate: 600 }
 );
 
 /**
- * Cached guest category popularity & co-purchase graph per city (TTL: 3 minutes).
+ * Cached guest category popularity & co-purchase graph per city (TTL: 15 minutes).
  */
 export const getCachedGuestRecommendations = unstable_cache(
   async (cityId: string): Promise<{
@@ -494,6 +501,7 @@ export const getCachedGuestRecommendations = unstable_cache(
     const cityOrdersSnap = await adminDb
       .collection('orders')
       .where('cityId', '==', cleanCity)
+      .select('status', 'items')
       .limit(50)
       .get();
 
@@ -542,172 +550,33 @@ export const getCachedGuestRecommendations = unstable_cache(
     return { categoryIds, frequentlyBoughtMap };
   },
   ['hylo-cached-guest-recommendations-v1'],
-  { tags: [CACHE_TAGS.RECOMMENDATIONS, CACHE_TAGS.CITY_CATALOG], revalidate: 180 }
+  { tags: [CACHE_TAGS.RECOMMENDATIONS, CACHE_TAGS.CITY_CATALOG], revalidate: 900 }
 );
 
 /**
  * Cached enriched public stores & approved catalog items for directory pages (/categories, /stores).
- * Uses bounded 50-doc cursor batches and preserves strict PublicStoreSummary DTO boundaries.
+ * Reuses getCachedCityCatalog so store_items, stores, and categories are never scanned twice.
  */
-export function getCachedDirectoryByCity(cityId: string): Promise<{
+export async function getCachedDirectoryByCity(cityId: string): Promise<{
   stores: PublicStoreSummary[];
   categories: Array<CategoryConfig & { itemCount: number }>;
   items: CatalogSearchItem[];
 }> {
   const cleanCity = cityId.trim().toLowerCase() || 'shiggaon';
-  const runner = unstable_cache(
-    async () => {
-      const [categories, baseStores, itemDocs] = await Promise.all([
-        getCachedCategories(false),
-        getCachedPublicStoresByCity(cleanCity),
-        collectCursorBatches(
-          adminDb
-            .collection('store_items')
-            .where('cityId', '==', cleanCity)
-            .where('isAvailable', '==', true),
-          { batchSize: 50, maxDocs: 600 }
-        ),
-      ]);
+  const { getCachedCityCatalog } = await import('@/lib/cache/city-catalog.server');
+  const bundle = await getCachedCityCatalog(cleanCity);
 
-      const activeCategories = categories.filter((c) => c.isActive !== false);
-      const categoryMap = new Map(activeCategories.map((c) => [c.id, c]));
-      const stores: PublicStoreSummary[] = baseStores.map((s) => ({
-        ...s,
-        itemCount: 0,
-        maxDiscountPercent: 0,
-        topCategoryIds: [],
-      }));
-      const storeMap = new Map(stores.map((s) => [s.id, s]));
-      const storeCatCounts = new Map<string, Map<string, number>>();
-      const catCounts = new Map<string, number>();
-      const items: CatalogSearchItem[] = [];
+  const catCounts = new Map<string, number>();
+  for (const item of bundle.items) {
+    catCounts.set(item.categoryId, (catCounts.get(item.categoryId) || 0) + 1);
+  }
 
-      for (const d of itemDocs) {
-        const data = d.data();
-        if (data.isDeleted === true) continue;
-        const itemStatus = typeof data.status === 'string' ? data.status : '';
-        if (itemStatus && itemStatus !== 'APPROVED') continue;
-        const parentStore = storeMap.get(String(data.storeId || ''));
-        if (!parentStore) continue;
-
-        const cid = String(data.categoryId || 'general');
-        const cat = categoryMap.get(cid);
-        if (data.categoryId && !cat && activeCategories.length > 0) continue;
-
-        const mrp = Number(data.mrp ?? data.sellingPrice ?? 0);
-        const sellingPrice = Number(data.sellingPrice ?? 0);
-        const savingsInr = Math.max(0, mrp - sellingPrice);
-        const discountPercent =
-          mrp > sellingPrice && mrp > 0 ? Math.round((savingsInr / mrp) * 100) : 0;
-
-        const stockQty =
-          typeof data.stockQty === 'number' && Number.isFinite(data.stockQty)
-            ? Math.max(0, Math.floor(data.stockQty))
-            : undefined;
-        const inStock = stockQty === undefined ? data.isAvailable !== false : stockQty > 0;
-        const isCombo =
-          data.isCombo === true || data.itemType === 'combo' || data.categoryId === 'combos';
-
-        items.push({
-          id: d.id,
-          storeId: String(data.storeId || ''),
-          masterItemId: typeof data.masterItemId === 'string' ? data.masterItemId : undefined,
-          brand: typeof data.brand === 'string' ? data.brand : undefined,
-          isCombo,
-          stockQty,
-          inStock,
-          storeNameEn: parentStore.name.en,
-          storeNameKn: parentStore.name.kn,
-          storeIsOpen: parentStore.isOpen,
-          hasOwnDelivery: parentStore.hasOwnDelivery,
-          deliveryFee: parentStore.deliveryFee,
-          freeDeliveryMinCart: parentStore.freeDeliveryMinCart,
-          pickupPrepMinutes: parentStore.pickupPrepMinutes,
-          categoryId: cid,
-          categoryNameEn: cat?.name?.en ?? 'General',
-          categoryNameKn: cat?.name?.kn ?? 'ಸಾಮಾನ್ಯ',
-          nameEn: String(data.name?.en ?? ''),
-          nameKn: String(data.name?.kn ?? ''),
-          unit: String(data.unit ?? ''),
-          variantGroupId: typeof data.variantGroupId === 'string' ? data.variantGroupId : undefined,
-          variantLabel:
-            data.variantLabel && typeof data.variantLabel === 'object' ? data.variantLabel : undefined,
-          imageUrl: resolveServerProductImage(
-            typeof data.masterItemId === 'string' ? data.masterItemId : d.id,
-            typeof data.imageUrl === 'string' ? data.imageUrl : '',
-            'medium'
-          ),
-          searchTokensText: Array.isArray(data.searchTokens) ? data.searchTokens.join(' ') : '',
-          mrp,
-          sellingPrice,
-          discountPercent,
-          savingsInr,
-          searchBoostWeight: Number(parentStore.searchBoostWeight ?? 1),
-          salesCount: 0,
-          recentSalesCount: 0,
-          viewCount: 0,
-          cartAddCount: 0,
-          averageRating: null,
-          reviewCount: 0,
-          updatedAt: String(data.updatedAt || data.createdAt || ''),
-          badges: discountPercent >= 10 ? ['best_value'] : [],
-        });
-
-        catCounts.set(cid, (catCounts.get(cid) || 0) + 1);
-        parentStore.itemCount = (parentStore.itemCount || 0) + 1;
-        if (discountPercent > (parentStore.maxDiscountPercent || 0)) {
-          parentStore.maxDiscountPercent = discountPercent;
-        }
-        const sc = storeCatCounts.get(parentStore.id) || new Map<string, number>();
-        sc.set(cid, (sc.get(cid) || 0) + 1);
-        storeCatCounts.set(parentStore.id, sc);
-
-        if (!parentStore.popularItems) parentStore.popularItems = [];
-        if (parentStore.popularItems.length < 3 && inStock) {
-          parentStore.popularItems.push({
-            id: d.id,
-            nameEn: String(data.name?.en ?? ''),
-            nameKn: String(data.name?.kn ?? data.name?.en ?? ''),
-            sellingPrice,
-          });
-        }
-      }
-
-      for (const s of stores) {
-        const sc = storeCatCounts.get(s.id);
-        if (sc) {
-          s.topCategoryIds = [...sc.entries()]
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 3)
-            .map(([id]) => id);
-        }
-      }
-
-      stores.sort((a, b) => {
-        if (a.isOpen !== b.isOpen) return Number(b.isOpen) - Number(a.isOpen);
-        return b.searchBoostWeight - a.searchBoostWeight;
-      });
-
-      return {
-        stores,
-        categories: activeCategories.map((c) => ({
-          ...c,
-          itemCount: catCounts.get(c.id) || 0,
-        })),
-        items,
-      };
-    },
-    ['hylo-cached-directory-by-city-v1', cleanCity],
-    {
-      tags: [
-        CACHE_TAGS.CITY_CATALOG,
-        cityCatalogTag(cleanCity),
-        CACHE_TAGS.CATEGORIES,
-        CACHE_TAGS.STORES,
-        CACHE_TAGS.STORE_ITEMS,
-      ],
-      revalidate: 180,
-    }
-  );
-  return runner();
+  return {
+    stores: bundle.stores,
+    categories: bundle.categories.map((c) => ({
+      ...c,
+      itemCount: catCounts.get(c.id) || 0,
+    })),
+    items: bundle.items,
+  };
 }

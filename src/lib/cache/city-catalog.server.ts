@@ -5,6 +5,7 @@ import {
   cityCatalogTag,
   collectCursorBatches,
   getCachedCategories,
+  getCachedCities,
   getCachedPublicStoresByCity,
 } from '@/lib/cache/firestore-cache.server';
 import {
@@ -24,32 +25,136 @@ const SALES_STATUSES = new Set([
   'DELIVERED',
 ]);
 
+const getCachedEngagementSignals = unstable_cache(
+  async (): Promise<{
+    ratingAgg: Record<string, { sum: number; count: number }>;
+    metricsMap: Record<string, { viewCount: number; cartAddCount: number }>;
+  }> => {
+    const [reviewsSnap, metricsSnap] = await Promise.all([
+      adminDb
+        .collection('product_reviews')
+        .where('status', '==', 'approved')
+        .select('storeItemId', 'rating')
+        .limit(60)
+        .get(),
+      adminDb
+        .collection('product_metrics')
+        .orderBy('viewCount', 'desc')
+        .select('viewCount', 'cartAddCount')
+        .limit(40)
+        .get(),
+    ]);
+
+    const ratingAgg: Record<string, { sum: number; count: number }> = {};
+    for (const revDoc of reviewsSnap.docs) {
+      const sid = String(revDoc.get('storeItemId') || '');
+      const rating = Number(revDoc.get('rating') || 0);
+      if (!sid || rating < 1 || rating > 5) continue;
+      const prev = ratingAgg[sid] || { sum: 0, count: 0 };
+      ratingAgg[sid] = { sum: prev.sum + rating, count: prev.count + 1 };
+    }
+
+    const metricsMap: Record<string, { viewCount: number; cartAddCount: number }> = {};
+    for (const mDoc of metricsSnap.docs) {
+      metricsMap[mDoc.id] = {
+        viewCount: Number(mDoc.get('viewCount') || 0),
+        cartAddCount: Number(mDoc.get('cartAddCount') || 0),
+      };
+    }
+
+    return { ratingAgg, metricsMap };
+  },
+  ['hylo-cached-engagement-signals-v1'],
+  { tags: [CACHE_TAGS.ENGAGEMENT], revalidate: 1800 }
+);
+
+const getCachedCitySalesSignals = unstable_cache(
+  async (
+    cityId: string
+  ): Promise<{
+    salesByItem: Record<string, number>;
+    recentSalesByItem: Record<string, number>;
+  }> => {
+    const ordersSnap = await adminDb
+      .collection('orders')
+      .where('cityId', '==', cityId)
+      .select('status', 'createdAt', 'items')
+      .limit(50)
+      .get();
+
+    const recentCutoffMs = Date.now() - 14 * 24 * 60 * 60 * 1000;
+    const salesByItem: Record<string, number> = {};
+    const recentSalesByItem: Record<string, number> = {};
+    for (const orderDoc of ordersSnap.docs) {
+      const status = String(orderDoc.get('status') || '');
+      if (!SALES_STATUSES.has(status)) continue;
+      const createdAtMs = Date.parse(String(orderDoc.get('createdAt') || ''));
+      const isRecent = !Number.isNaN(createdAtMs) && createdAtMs >= recentCutoffMs;
+      const orderItems = orderDoc.get('items');
+      if (!Array.isArray(orderItems)) continue;
+      for (const entry of orderItems) {
+        const sid = typeof entry?.storeItemId === 'string' ? entry.storeItemId : '';
+        const qty = Math.max(1, Number(entry?.qty || 1));
+        if (!sid) continue;
+        salesByItem[sid] = (salesByItem[sid] || 0) + qty;
+        if (isRecent) {
+          recentSalesByItem[sid] = (recentSalesByItem[sid] || 0) + qty;
+        }
+      }
+    }
+
+    return { salesByItem, recentSalesByItem };
+  },
+  ['hylo-cached-city-sales-signals-v1'],
+  { tags: [CACHE_TAGS.CITY_CATALOG], revalidate: 900 }
+);
+
 async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle> {
   const [
-    citySnap,
+    citiesList,
     categories,
     baseStores,
     itemDocs,
-    ordersSnap,
-    reviewsSnap,
-    metricsSnap,
+    salesSignals,
+    engagementSignals,
     merchSnap,
     configMetaSnap,
     approvedBundles,
   ] = await Promise.all([
-    adminDb.collection('cities').doc(cityId).get(),
+    getCachedCities(),
     getCachedCategories(false),
     getCachedPublicStoresByCity(cityId),
     collectCursorBatches(
       adminDb
         .collection('store_items')
         .where('cityId', '==', cityId)
-        .where('isAvailable', '==', true),
+        .where('isAvailable', '==', true)
+        .select(
+          'storeId',
+          'masterItemId',
+          'brand',
+          'isCombo',
+          'itemType',
+          'isDeleted',
+          'status',
+          'categoryId',
+          'searchTokens',
+          'mrp',
+          'sellingPrice',
+          'stockQty',
+          'isAvailable',
+          'name',
+          'unit',
+          'variantGroupId',
+          'variantLabel',
+          'imageUrl',
+          'updatedAt',
+          'createdAt'
+        ),
       { batchSize: 50, maxDocs: 600 }
     ),
-    adminDb.collection('orders').where('cityId', '==', cityId).limit(60).get(),
-    adminDb.collection('product_reviews').where('status', '==', 'approved').limit(60).get(),
-    adminDb.collection('product_metrics').orderBy('viewCount', 'desc').limit(50).get(),
+    getCachedCitySalesSignals(cityId),
+    getCachedEngagementSignals(),
     adminDb.collection('platform_settings').doc('storefront_merchandising').get(),
     adminDb.collection('platform_settings').doc('public_config_meta').get(),
     getCachedApprovedStoreBundles(cityId),
@@ -57,53 +162,25 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
 
   const activeCategories = categories.filter((c) => c.isActive !== false);
   const nowMs = Date.now();
-  const recentCutoffMs = nowMs - 14 * 24 * 60 * 60 * 1000;
   const merchandising = mergeMerchandisingConfig(
     merchSnap.exists ? (merchSnap.data() as Record<string, unknown>) : null
   );
 
-  const systemDeliveryFee = citySnap.exists
-    ? Number(citySnap.data()?.systemDeliveryFee ?? 25)
+  const cityEntry = citiesList.find((c) => c.id === cityId);
+  const systemDeliveryFee = cityEntry
+    ? Number((cityEntry as { systemDeliveryFee?: unknown }).systemDeliveryFee ?? 25)
     : 25;
 
   const categoryMap = new Map(activeCategories.map((c) => [c.id, c]));
 
-  const salesByItem = new Map<string, number>();
-  const recentSalesByItem = new Map<string, number>();
-  for (const orderDoc of ordersSnap.docs) {
-    const status = String(orderDoc.get('status') || '');
-    if (!SALES_STATUSES.has(status)) continue;
-    const createdAtMs = Date.parse(String(orderDoc.get('createdAt') || ''));
-    const isRecent = !Number.isNaN(createdAtMs) && createdAtMs >= recentCutoffMs;
-    const orderItems = orderDoc.get('items');
-    if (!Array.isArray(orderItems)) continue;
-    for (const entry of orderItems) {
-      const sid = typeof entry?.storeItemId === 'string' ? entry.storeItemId : '';
-      const qty = Math.max(1, Number(entry?.qty || 1));
-      if (!sid) continue;
-      salesByItem.set(sid, (salesByItem.get(sid) || 0) + qty);
-      if (isRecent) {
-        recentSalesByItem.set(sid, (recentSalesByItem.get(sid) || 0) + qty);
-      }
-    }
-  }
-
-  const ratingAgg = new Map<string, { sum: number; count: number }>();
-  for (const revDoc of reviewsSnap.docs) {
-    const sid = String(revDoc.get('storeItemId') || '');
-    const rating = Number(revDoc.get('rating') || 0);
-    if (!sid || rating < 1 || rating > 5) continue;
-    const prev = ratingAgg.get(sid) || { sum: 0, count: 0 };
-    ratingAgg.set(sid, { sum: prev.sum + rating, count: prev.count + 1 });
-  }
-
-  const metricsMap = new Map<string, { viewCount: number; cartAddCount: number }>();
-  for (const mDoc of metricsSnap.docs) {
-    metricsMap.set(mDoc.id, {
-      viewCount: Number(mDoc.get('viewCount') || 0),
-      cartAddCount: Number(mDoc.get('cartAddCount') || 0),
-    });
-  }
+  const salesByItem = new Map<string, number>(Object.entries(salesSignals.salesByItem));
+  const recentSalesByItem = new Map<string, number>(Object.entries(salesSignals.recentSalesByItem));
+  const ratingAgg = new Map<string, { sum: number; count: number }>(
+    Object.entries(engagementSignals.ratingAgg)
+  );
+  const metricsMap = new Map<string, { viewCount: number; cartAddCount: number }>(
+    Object.entries(engagementSignals.metricsMap)
+  );
 
   const stores: PublicStoreSummary[] = baseStores.map((s) => ({
     ...s,
@@ -387,7 +464,7 @@ export function getCachedCityCatalog(cityId: string): Promise<CityCatalogBundle>
         CACHE_TAGS.CITIES,
         CACHE_TAGS_P4.STORE_BUNDLES,
       ],
-      revalidate: 180,
+      revalidate: 900,
     }
   );
   return cached();

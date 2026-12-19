@@ -1,20 +1,20 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { collection, getDocs } from 'firebase/firestore';
 import { CheckCircle2, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { BrandButton, Surface } from '@/components/common/BrandUI';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloProfileSkeleton } from '@/components/common/HyloSkeletons';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
-import { clientDb } from '@/lib/firebase/client';
 import type { CityConfig } from '@/types/admin';
 import type { SavedAddress } from '@/types/customer';
 
 export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
   const isKn = locale === 'kn';
   const { user, ready: authReady } = useAuthSession();
+  const { config: publicConfig } = usePublicConfig();
 
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [cities, setCities] = useState<CityConfig[]>([]);
@@ -37,24 +37,25 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
   const [isDefault, setIsDefault] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    void getDocs(collection(clientDb, 'cities'))
-      .then((snap) => {
-        if (!active) return;
-        const list = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }) as CityConfig)
-          .filter((c) => c.isActive);
+    const list: CityConfig[] = Object.values(publicConfig.cities || {})
+      .filter((c) => c.isActive !== false)
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        pincodes: c.pincodes,
+        systemDeliveryFee: c.systemDeliveryFee,
+        autoCancelMinutes: c.autoCancelMinutes,
+        isActive: c.isActive,
+        updatedAt: publicConfig.updatedAt || '',
+      }));
+    if (list.length > 0) {
+      queueMicrotask(() => {
         setCities(list);
-        if (list.length > 0) {
-          setCityId(list[0].id);
-          setPincode((prev) => prev || list[0].pincodes?.[0] || '581205');
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, []);
+        setCityId((prev) => prev || list[0].id);
+        setPincode((prev) => prev || list[0].pincodes?.[0] || '581205');
+      });
+    }
+  }, [publicConfig.cities, publicConfig.updatedAt]);
 
   useEffect(() => {
     if (!authReady || !user) return;

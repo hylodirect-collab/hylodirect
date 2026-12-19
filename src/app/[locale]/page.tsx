@@ -3,7 +3,7 @@ import { HomeStorefrontClient } from '@/components/storefront/HomeStorefrontClie
 import { getCachedCityCatalog } from '@/lib/cache/city-catalog.server';
 import { getCachedPublicOfferCards } from '@/lib/offers/public-offers.server';
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export default async function CustomerMarketHomePage({
   params,

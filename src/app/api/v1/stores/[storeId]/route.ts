@@ -1,0 +1,246 @@
+import { unstable_cache } from 'next/cache';
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  CACHE_TAGS,
+  clampPageSize,
+  queryCollectionCursorPage,
+  storeTag,
+} from '@/lib/cache/firestore-cache.server';
+import {
+  CACHE_TAGS_P4,
+  getCachedApprovedBannersForStore,
+  isBannerCurrentlyActive,
+  storeBannersTag,
+  storeBundlesTag,
+} from '@/lib/cache/phase4-cache.server';
+import { adminDb } from '@/lib/firebase/admin';
+import type { StoreProfile } from '@/types/catalog';
+import type { StoreItem } from '@/types/inventory';
+import type { StoreBundle } from '@/types/phase4';
+
+function toPublicStoreProfile(id: string, d: Record<string, unknown>): StoreProfile {
+  return {
+    id,
+    ownerUid: String(d.ownerUid || id),
+    ownerEmail: '',
+    name: (d.name as { en: string; kn: string }) || { en: 'Local Store', kn: 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' },
+    phone: String(d.phone || ''),
+    upiId: String(d.upiId || ''),
+    cityId: String(d.cityId || 'shiggaon'),
+    pincodes: Array.isArray(d.pincodes) ? d.pincodes.filter((p): p is string => typeof p === 'string') : [],
+    storeCategory: typeof d.storeCategory === 'string' ? d.storeCategory : undefined,
+    logoUrl: typeof d.logoUrl === 'string' ? d.logoUrl : undefined,
+    bannerUrl: typeof d.bannerUrl === 'string' ? d.bannerUrl : undefined,
+    theme: (d.theme as StoreProfile['theme']) ?? null,
+    isOpen: Boolean(d.isOpen),
+    closedNote: typeof d.closedNote === 'string' ? d.closedNote : '',
+    schedule: (d.schedule as StoreProfile['schedule']) ?? null,
+    manualOverride: (d.manualOverride as StoreProfile['manualOverride']) ?? null,
+    hasOwnDelivery: Boolean(d.hasOwnDelivery),
+    deliveryFee: Number(d.deliveryFee ?? 0),
+    freeDeliveryMinCart: Number(d.freeDeliveryMinCart ?? 0),
+    minOrderValue: Number(d.minOrderValue ?? 0),
+    selfPickupEnabled: d.selfPickupEnabled !== false,
+    pickupPrepMinutes: Number(d.pickupPrepMinutes ?? 15),
+    systemDeliveryEnabled: Boolean(d.systemDeliveryEnabled),
+    searchBoostWeight: Number(d.searchBoostWeight ?? 1),
+    isApproved: Boolean(d.isApproved),
+    isPausedForDues: Boolean(d.isPausedForDues),
+    duesBalance: Number(d.duesBalance ?? d.duesAmount ?? 0),
+    place: (d.place as StoreProfile['place']) || {
+      addressLine: '',
+      googlePlaceId: null,
+      googleMapsUrl: null,
+      location: null,
+      openingHours: '',
+    },
+    createdAt: String(d.createdAt || ''),
+    updatedAt: String(d.updatedAt || ''),
+  };
+}
+
+function getCachedStoreProfile(storeId: string): Promise<StoreProfile | null> {
+  const runner = unstable_cache(
+    async (): Promise<StoreProfile | null> => {
+      const snap = await adminDb.collection('stores').doc(storeId).get();
+      if (!snap.exists) return null;
+      return toPublicStoreProfile(snap.id, snap.data() || {});
+    },
+    ['hylo-store-profile-v1', storeId],
+    { tags: [CACHE_TAGS.STORES, storeTag(storeId)], revalidate: 600 }
+  );
+  return runner();
+}
+
+function getCachedStoreItemsPage(
+  storeId: string,
+  cursor: string | null,
+  pageSize: number
+): Promise<{ items: StoreItem[]; nextCursor: string | null; hasMore: boolean }> {
+  const runner = unstable_cache(
+    async () => {
+      const page = await queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
+        collectionName: 'store_items',
+        baseQuery: adminDb.collection('store_items').where('storeId', '==', storeId),
+        pageSize,
+        cursor,
+      });
+
+      const items = page.items
+        .filter((it) => it.isDeleted !== true && (!it.status || it.status === 'APPROVED'))
+        .map((it) => it as unknown as StoreItem)
+        .sort((a, b) => Number(b.isAvailable) - Number(a.isAvailable));
+
+      return {
+        items,
+        nextCursor: page.nextCursor,
+        hasMore: page.hasMore,
+      };
+    },
+    ['hylo-store-items-page-v1', storeId, cursor || 'first', String(pageSize)],
+    { tags: [CACHE_TAGS.STORE_ITEMS, storeTag(storeId)], revalidate: 300 }
+  );
+  return runner();
+}
+
+function getCachedStoreItemById(storeId: string, itemId: string): Promise<StoreItem | null> {
+  const runner = unstable_cache(
+    async (): Promise<StoreItem | null> => {
+      const snap = await adminDb.collection('store_items').doc(itemId).get();
+      if (!snap.exists) return null;
+      const data = snap.data() as StoreItem & { isDeleted?: boolean };
+      if (data.storeId !== storeId || data.isDeleted === true) return null;
+      return { ...data, id: snap.id };
+    },
+    ['hylo-store-item-detail-v1', storeId, itemId],
+    { tags: [CACHE_TAGS.STORE_ITEMS, storeTag(storeId)], revalidate: 300 }
+  );
+  return runner();
+}
+
+function getCachedStoreBundlesList(storeId: string): Promise<StoreBundle[]> {
+  const runner = unstable_cache(
+    async (): Promise<StoreBundle[]> => {
+      const snap = await adminDb
+        .collection('store_bundles')
+        .where('storeId', '==', storeId)
+        .where('status', '==', 'APPROVED')
+        .limit(20)
+        .get();
+      return snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }) as StoreBundle)
+        .filter((b) => !b.isDeleted && b.isAvailable !== false);
+    },
+    ['hylo-store-bundles-list-v1', storeId],
+    { tags: [CACHE_TAGS_P4.STORE_BUNDLES, storeBundlesTag(storeId), storeTag(storeId)], revalidate: 300 }
+  );
+  return runner();
+}
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ storeId: string }> }
+) {
+  try {
+    const { storeId } = await params;
+    const cleanStoreId = (storeId || '').trim();
+    if (!cleanStoreId || cleanStoreId.includes('/')) {
+      return NextResponse.json({ error: 'Invalid storeId' }, { status: 400 });
+    }
+
+    const sp = req.nextUrl.searchParams;
+    const metaOnly = sp.get('metaOnly') === '1';
+    const itemId = sp.get('itemId')?.trim() || '';
+    const cursor = sp.get('cursor')?.trim() || null;
+    const limit = clampPageSize(sp.get('limit'), 24, 10, 50);
+
+    const store = await getCachedStoreProfile(cleanStoreId);
+    if (!store) {
+      return NextResponse.json({ store: null, items: [], bundles: [], banners: [] }, { status: 404 });
+    }
+
+    if (metaOnly) {
+      return NextResponse.json(
+        { store },
+        {
+          headers: {
+            'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=300',
+          },
+        }
+      );
+    }
+
+    if (itemId && !itemId.includes('/')) {
+      if (!store.isApproved || store.isPausedForDues) {
+        return NextResponse.json({ store: null, item: null, variants: [], relatedItems: [] });
+      }
+      const [item, itemsPage] = await Promise.all([
+        getCachedStoreItemById(cleanStoreId, itemId),
+        getCachedStoreItemsPage(cleanStoreId, null, limit),
+      ]);
+      if (!item) {
+        return NextResponse.json({ store: null, item: null, variants: [], relatedItems: [] });
+      }
+      const pool = itemsPage.items;
+      const variants = item.variantGroupId
+        ? pool.filter((c) => c.variantGroupId === item.variantGroupId)
+        : [];
+      const relatedItems = pool.filter((c) => c.id !== item.id && c.isAvailable);
+
+      return NextResponse.json(
+        { store, item, variants, relatedItems },
+        {
+          headers: {
+            'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=300',
+          },
+        }
+      );
+    }
+
+    const [itemsPage, rawBundles, rawBanners] = await Promise.all([
+      getCachedStoreItemsPage(cleanStoreId, cursor, limit),
+      cursor ? Promise.resolve([]) : getCachedStoreBundlesList(cleanStoreId),
+      cursor ? Promise.resolve([]) : getCachedApprovedBannersForStore(cleanStoreId),
+    ]);
+
+    const itemMap = new Map(itemsPage.items.map((i) => [i.id, i]));
+    const bundles = rawBundles.map((b) => {
+      let minStock = Infinity;
+      for (const c of b.constituents || []) {
+        const docItem = itemMap.get(c.storeItemId);
+        if (!docItem || docItem.isAvailable === false) {
+          minStock = 0;
+          break;
+        }
+        const s = typeof docItem.stockQty === 'number' ? Math.max(0, docItem.stockQty) : 50;
+        minStock = Math.min(minStock, Math.floor(s / Math.max(1, c.qtyPerBundle || 1)));
+      }
+      return {
+        ...b,
+        availableStock: Number.isFinite(minStock) ? minStock : b.availableStock ?? 0,
+      };
+    });
+
+    const nowMs = Date.now();
+    const banners = rawBanners.filter((b) => isBannerCurrentlyActive(b, nowMs)).slice(0, 12);
+
+    return NextResponse.json(
+      {
+        store,
+        items: itemsPage.items,
+        nextCursor: itemsPage.nextCursor,
+        hasMore: itemsPage.hasMore,
+        bundles,
+        banners,
+      },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=300',
+        },
+      }
+    );
+  } catch (error) {
+    console.error('[stores/[storeId] GET] error:', error);
+    return NextResponse.json({ error: 'Failed to load store details.' }, { status: 500 });
+  }
+}

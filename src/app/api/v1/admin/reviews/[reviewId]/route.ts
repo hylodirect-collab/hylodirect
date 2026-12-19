@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { CACHE_TAGS, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
 
@@ -36,6 +37,11 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
       moderatedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
+    const storeItemId = String(review.get('storeItemId') || '');
+    revalidateCacheTags([
+      CACHE_TAGS.ENGAGEMENT,
+      ...(storeItemId ? [`reviews:${storeItemId}`] : []),
+    ]);
     return NextResponse.json({ success: true, status });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {

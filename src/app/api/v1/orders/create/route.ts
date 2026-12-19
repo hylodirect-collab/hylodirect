@@ -7,7 +7,7 @@ import { validateCouponEligibility } from '@/lib/offers/coupon-engine';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
-import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
+import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { FulfillmentMode, OrderLineItem, OrderRecord } from '@/types/order';
 import type { BundleConstituent } from '@/types/phase4';
@@ -531,6 +531,8 @@ export async function POST(req: NextRequest) {
       revalidateCacheTags([
         cityCatalogTag(String(storeData.cityId || 'shiggaon')),
         CACHE_TAGS.CITY_CATALOG,
+        CACHE_TAGS.STORE_ITEMS,
+        storeTag(String(orderDoc.storeId || '')),
         CACHE_TAGS_P4.STORE_BUNDLES,
       ]);
 

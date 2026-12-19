@@ -10,6 +10,7 @@ import {
   getCachedAdminStoresSummary,
   queryCollectionCursorPage,
   revalidateCacheTags,
+  storeTag,
 } from '@/lib/cache/firestore-cache.server';
 import {
   deriveStoreApprovalStatus,
@@ -315,6 +316,7 @@ export async function PATCH(req: NextRequest) {
       CACHE_TAGS.STORE_ITEMS,
       CACHE_TAGS.CITY_CATALOG,
       CACHE_TAGS.ADMIN_OVERVIEW,
+      ...targets.map(storeTag),
       ...Array.from(touchedCities).map(cityCatalogTag),
     ]);
 

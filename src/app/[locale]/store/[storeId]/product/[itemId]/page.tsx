@@ -6,7 +6,6 @@ import { useLocale } from 'next-intl';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
-import { collection, doc, getDoc, getDocs, limit, query, where } from 'firebase/firestore';
 import {
   ArrowLeft,
   Check,
@@ -38,7 +37,6 @@ import {
 import { useStickyBehavior } from '@/hooks/useStickyBehavior';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import { WishlistButton } from '@/components/customer/WishlistButton';
-import { clientDb } from '@/lib/firebase/client';
 import type { StoreProfile } from '@/types/catalog';
 import type { ProductReview, VariantOption } from '@/types/customer';
 import type { LocalCartState, StoreItem } from '@/types/inventory';
@@ -146,17 +144,24 @@ export default function ProductPage() {
       setLoading(true);
       setPageError(null);
       try {
-        const [storeSnapshot, itemSnapshot, storeItemsSnapshot] = await Promise.all([
-          getDoc(doc(clientDb, 'stores', storeId)),
-          getDoc(doc(clientDb, 'store_items', itemId)),
-          getDocs(query(collection(clientDb, 'store_items'), where('storeId', '==', storeId), limit(50))),
-        ]);
-        if (
-          !storeSnapshot.exists() ||
-          !itemSnapshot.exists() ||
-          !storeSnapshot.get('isApproved') ||
-          storeSnapshot.get('isPausedForDues')
-        ) {
+        const res = await fetch(
+          `/api/v1/stores/${encodeURIComponent(storeId)}?itemId=${encodeURIComponent(itemId)}&limit=24`
+        );
+        if (!res.ok) {
+          if (active) {
+            setStore(null);
+            setItem(null);
+          }
+          return;
+        }
+        const data = (await res.json()) as {
+          store?: StoreProfile | null;
+          item?: StoreItem | null;
+          variants?: StoreItem[];
+          relatedItems?: StoreItem[];
+        };
+
+        if (!data.store || !data.item) {
           if (active) {
             setStore(null);
             setItem(null);
@@ -164,27 +169,10 @@ export default function ProductPage() {
           return;
         }
 
-        const loadedItem = { id: itemSnapshot.id, ...itemSnapshot.data() } as StoreItem;
-        if (loadedItem.storeId !== storeId) {
-          if (active) {
-            setStore(null);
-            setItem(null);
-          }
-          return;
-        }
-        const storeData = { id: storeSnapshot.id, ...storeSnapshot.data() } as StoreProfile;
-        const allStoreItems = storeItemsSnapshot.docs.map(
-          (snapshot) => ({ id: snapshot.id, ...snapshot.data() }) as StoreItem
-        );
-        const matchingVariants = allStoreItems.filter(
-          (candidate) =>
-            loadedItem.variantGroupId &&
-            candidate.variantGroupId === loadedItem.variantGroupId
-        );
-
-        let relatedPool = allStoreItems.filter(
-          (candidate) => candidate.id !== loadedItem.id && candidate.isAvailable
-        );
+        const storeData = data.store;
+        const loadedItem = data.item;
+        const matchingVariants = Array.isArray(data.variants) ? data.variants : [];
+        let relatedPool = Array.isArray(data.relatedItems) ? data.relatedItems : [];
         try {
           const recRes = await fetch(
             `/api/v1/customer/recommendations?cityId=${encodeURIComponent(storeData.cityId)}`

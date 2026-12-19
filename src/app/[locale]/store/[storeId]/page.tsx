@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { doc, getDoc, collection, getDocs, limit, query, where } from 'firebase/firestore';
 import {
   AlertCircle,
   ArrowLeft,
@@ -18,7 +17,6 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { clientDb } from '@/lib/firebase/client';
 import { StoreProfile } from '@/types/catalog';
 import { StoreItem } from '@/types/inventory';
 import type { SellerOfferBanner, StoreBundle } from '@/types/phase4';
@@ -49,67 +47,75 @@ export default function StorefrontPage() {
   const [expandedBundles, setExpandedBundles] = useState<Record<string, boolean>>({});
   const [selectedVariantByGroup, setSelectedVariantByGroup] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const urlQuery = searchParams.get('q') || '';
   const [filterText, setFilterText] = useState(urlQuery);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
 
   useEffect(() => {
     if (!storeId) return;
+    let active = true;
     const loadStorefront = async () => {
       setLoading(true);
-      const [storeSnap, itemsSnap, bundlesSnap, bannersRes] = await Promise.all([
-        getDoc(doc(clientDb, 'stores', storeId)),
-        getDocs(query(collection(clientDb, 'store_items'), where('storeId', '==', storeId), limit(50))),
-        getDocs(
-          query(
-            collection(clientDb, 'store_bundles'),
-            where('storeId', '==', storeId),
-            where('status', '==', 'APPROVED'),
-            limit(20)
-          )
-        ).catch(() => null),
-        fetch(`/api/v1/storefront/banners?storeId=${encodeURIComponent(storeId)}`)
-          .then((r) => (r.ok ? r.json() : { banners: [] }))
-          .catch(() => ({ banners: [] })),
-      ]);
-
-      if (storeSnap.exists()) {
-        setStore({ id: storeSnap.id, ...storeSnap.data() } as StoreProfile);
+      try {
+        const res = await fetch(`/api/v1/stores/${encodeURIComponent(storeId)}?limit=24`);
+        if (res.ok) {
+          const data = (await res.json()) as {
+            store?: StoreProfile | null;
+            items?: StoreItem[];
+            bundles?: StoreBundle[];
+            banners?: SellerOfferBanner[];
+            nextCursor?: string | null;
+            hasMore?: boolean;
+          };
+          if (!active) return;
+          if (data.store) setStore(data.store);
+          setItems(Array.isArray(data.items) ? data.items : []);
+          setBundles(Array.isArray(data.bundles) ? data.bundles : []);
+          setBanners(Array.isArray(data.banners) ? data.banners : []);
+          setNextCursor(data.nextCursor || null);
+          setHasMore(Boolean(data.hasMore));
+        }
+      } catch {
+        // Keep graceful error/empty fallback
+      } finally {
+        if (active) setLoading(false);
       }
-
-      const itemList = itemsSnap.docs
-        .map((d) => ({ id: d.id, ...d.data() } as StoreItem & { isDeleted?: boolean }))
-        .filter((it) => it.isDeleted !== true && (!it.status || it.status === 'APPROVED'))
-        .sort((a, b) => Number(b.isAvailable) - Number(a.isAvailable));
-      setItems(itemList);
-
-      if (bundlesSnap) {
-        const itemMap = new Map(itemList.map((i) => [i.id, i]));
-        const loadedBundles = bundlesSnap.docs
-          .map((d) => ({ id: d.id, ...d.data() } as StoreBundle))
-          .filter((b) => !b.isDeleted && b.isAvailable !== false)
-          .map((b) => {
-            let minStock = Infinity;
-            for (const c of b.constituents || []) {
-              const docItem = itemMap.get(c.storeItemId);
-              if (!docItem || docItem.isAvailable === false) {
-                minStock = 0;
-                break;
-              }
-              const s = typeof docItem.stockQty === 'number' ? Math.max(0, docItem.stockQty) : 50;
-              minStock = Math.min(minStock, Math.floor(s / Math.max(1, c.qtyPerBundle || 1)));
-            }
-            return { ...b, availableStock: Number.isFinite(minStock) ? minStock : 0 };
-          });
-        setBundles(loadedBundles);
-      }
-
-      setBanners((bannersRes as { banners?: SellerOfferBanner[] })?.banners || []);
-      setLoading(false);
     };
 
     void loadStorefront();
+    return () => {
+      active = false;
+    };
   }, [storeId]);
+
+  const loadMoreItems = async () => {
+    if (!storeId || !nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(
+        `/api/v1/stores/${encodeURIComponent(storeId)}?limit=24&cursor=${encodeURIComponent(nextCursor)}`
+      );
+      if (res.ok) {
+        const data = (await res.json()) as {
+          items?: StoreItem[];
+          nextCursor?: string | null;
+          hasMore?: boolean;
+        };
+        setItems((prev) => {
+          const seen = new Set(prev.map((i) => i.id));
+          const fresh = (data.items || []).filter((i) => !seen.has(i.id));
+          return [...prev, ...fresh];
+        });
+        setNextCursor(data.nextCursor || null);
+        setHasMore(Boolean(data.hasMore));
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const getItemQty = (storeItemId: string): number => {
     if (!cart || cart.storeId !== storeId) return 0;
@@ -897,6 +903,22 @@ export default function StorefrontPage() {
                 );
               })}
             </div>
+            {hasMore && (
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={() => void loadMoreItems()}
+                className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-white text-xs font-extrabold text-[#1E3A8A] shadow-2xs hover:bg-slate-50 disabled:opacity-50"
+              >
+                {loadingMore
+                  ? isKn
+                    ? 'ಲೋಡ್ ಆಗುತ್ತಿದೆ...'
+                    : 'Loading more items...'
+                  : isKn
+                    ? 'ಇನ್ನಷ್ಟು ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ'
+                    : 'Load more items'}
+              </button>
+            )}
           </section>
         )}
         <HyloTrustFooter locale={locale} variant="customer" className="mt-8" />

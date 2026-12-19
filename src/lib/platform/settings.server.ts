@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, unstable_cache } from 'next/cache';
 import { adminDb } from '@/lib/firebase/admin';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
 import type { NotificationCategoryId } from '@/types/notifications';
@@ -38,66 +38,70 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   updatedAt: new Date(0).toISOString(),
 };
 
-export async function getPlatformSettings(): Promise<PlatformSettings> {
-  const snap = await adminDb.collection('platform_settings').doc('global').get();
-  if (!snap.exists) return DEFAULT_PLATFORM_SETTINGS;
-  const raw = snap.data() || {};
-  const minProductsRaw = Number(raw.minProductsBeforeSubmission);
-  return {
-    ...DEFAULT_PLATFORM_SETTINGS,
-    ...raw,
-    minProductsBeforeSubmission:
-      Number.isFinite(minProductsRaw) && minProductsRaw >= 1 && minProductsRaw <= 100
-        ? Math.floor(minProductsRaw)
-        : DEFAULT_PLATFORM_SETTINGS.minProductsBeforeSubmission,
-    allowedImageMimeTypes: Array.isArray(raw.allowedImageMimeTypes) && raw.allowedImageMimeTypes.length > 0
-      ? raw.allowedImageMimeTypes.filter((x): x is string => typeof x === 'string')
-      : DEFAULT_PLATFORM_SETTINGS.allowedImageMimeTypes,
-    maxImageSizeMb:
-      Number.isFinite(Number(raw.maxImageSizeMb)) && Number(raw.maxImageSizeMb) >= 1 && Number(raw.maxImageSizeMb) <= 20
-        ? Number(raw.maxImageSizeMb)
-        : DEFAULT_PLATFORM_SETTINGS.maxImageSizeMb,
-    maxImagesPerProduct:
-      Number.isFinite(Number(raw.maxImagesPerProduct)) && Number(raw.maxImagesPerProduct) >= 1 && Number(raw.maxImagesPerProduct) <= 10
-        ? Math.floor(Number(raw.maxImagesPerProduct))
-        : DEFAULT_PLATFORM_SETTINGS.maxImagesPerProduct,
-    trashRetentionDays:
-      Number.isFinite(Number(raw.trashRetentionDays)) && Number(raw.trashRetentionDays) >= 7 && Number(raw.trashRetentionDays) <= 365
-        ? Math.floor(Number(raw.trashRetentionDays))
-        : DEFAULT_PLATFORM_SETTINGS.trashRetentionDays,
-    platformFeeInr:
-      Number.isFinite(Number(raw.platformFeeInr)) && Number(raw.platformFeeInr) >= 0 && Number(raw.platformFeeInr) <= 100
-        ? Number(raw.platformFeeInr)
-        : DEFAULT_PLATFORM_SETTINGS.platformFeeInr,
-    launchAnimation: {
-      enabled:
-        typeof (raw.launchAnimation as { enabled?: unknown } | undefined)?.enabled === 'boolean'
-          ? Boolean((raw.launchAnimation as { enabled?: boolean }).enabled)
-          : DEFAULT_PLATFORM_SETTINGS.launchAnimation!.enabled,
-      mode: ['auto', 'full', 'reduced', 'instant'].includes(
-        String((raw.launchAnimation as { mode?: unknown } | undefined)?.mode || '')
-      )
-        ? ((raw.launchAnimation as { mode: 'auto' | 'full' | 'reduced' | 'instant' }).mode)
-        : DEFAULT_PLATFORM_SETTINGS.launchAnimation!.mode,
-      minDurationMs:
-        Number.isFinite(Number((raw.launchAnimation as { minDurationMs?: unknown } | undefined)?.minDurationMs))
-          ? Math.min(2500, Math.max(0, Math.round(Number((raw.launchAnimation as { minDurationMs?: unknown }).minDurationMs))))
-          : DEFAULT_PLATFORM_SETTINGS.launchAnimation!.minDurationMs,
-      maxDurationMs:
-        Number.isFinite(Number((raw.launchAnimation as { maxDurationMs?: unknown } | undefined)?.maxDurationMs))
-          ? Math.min(6000, Math.max(800, Math.round(Number((raw.launchAnimation as { maxDurationMs?: unknown }).maxDurationMs))))
-          : DEFAULT_PLATFORM_SETTINGS.launchAnimation!.maxDurationMs,
-    },
-    storeSuspensionRules: {
-      ...DEFAULT_PLATFORM_SETTINGS.storeSuspensionRules,
-      ...(typeof raw.storeSuspensionRules === 'object' && raw.storeSuspensionRules ? raw.storeSuspensionRules : {}),
-    },
-    notificationTemplates: {
-      ...DEFAULT_PLATFORM_SETTINGS.notificationTemplates,
-      ...(typeof raw.notificationTemplates === 'object' && raw.notificationTemplates ? raw.notificationTemplates : {}),
-    },
-  };
-}
+export const getPlatformSettings = unstable_cache(
+  async (): Promise<PlatformSettings> => {
+    const snap = await adminDb.collection('platform_settings').doc('global').get();
+    if (!snap.exists) return DEFAULT_PLATFORM_SETTINGS;
+    const raw = snap.data() || {};
+    const minProductsRaw = Number(raw.minProductsBeforeSubmission);
+    return {
+      ...DEFAULT_PLATFORM_SETTINGS,
+      ...raw,
+      minProductsBeforeSubmission:
+        Number.isFinite(minProductsRaw) && minProductsRaw >= 1 && minProductsRaw <= 100
+          ? Math.floor(minProductsRaw)
+          : DEFAULT_PLATFORM_SETTINGS.minProductsBeforeSubmission,
+      allowedImageMimeTypes: Array.isArray(raw.allowedImageMimeTypes) && raw.allowedImageMimeTypes.length > 0
+        ? raw.allowedImageMimeTypes.filter((x): x is string => typeof x === 'string')
+        : DEFAULT_PLATFORM_SETTINGS.allowedImageMimeTypes,
+      maxImageSizeMb:
+        Number.isFinite(Number(raw.maxImageSizeMb)) && Number(raw.maxImageSizeMb) >= 1 && Number(raw.maxImageSizeMb) <= 20
+          ? Number(raw.maxImageSizeMb)
+          : DEFAULT_PLATFORM_SETTINGS.maxImageSizeMb,
+      maxImagesPerProduct:
+        Number.isFinite(Number(raw.maxImagesPerProduct)) && Number(raw.maxImagesPerProduct) >= 1 && Number(raw.maxImagesPerProduct) <= 10
+          ? Math.floor(Number(raw.maxImagesPerProduct))
+          : DEFAULT_PLATFORM_SETTINGS.maxImagesPerProduct,
+      trashRetentionDays:
+        Number.isFinite(Number(raw.trashRetentionDays)) && Number(raw.trashRetentionDays) >= 7 && Number(raw.trashRetentionDays) <= 365
+          ? Math.floor(Number(raw.trashRetentionDays))
+          : DEFAULT_PLATFORM_SETTINGS.trashRetentionDays,
+      platformFeeInr:
+        Number.isFinite(Number(raw.platformFeeInr)) && Number(raw.platformFeeInr) >= 0 && Number(raw.platformFeeInr) <= 100
+          ? Number(raw.platformFeeInr)
+          : DEFAULT_PLATFORM_SETTINGS.platformFeeInr,
+      launchAnimation: {
+        enabled:
+          typeof (raw.launchAnimation as { enabled?: unknown } | undefined)?.enabled === 'boolean'
+            ? Boolean((raw.launchAnimation as { enabled?: boolean }).enabled)
+            : DEFAULT_PLATFORM_SETTINGS.launchAnimation!.enabled,
+        mode: ['auto', 'full', 'reduced', 'instant'].includes(
+          String((raw.launchAnimation as { mode?: unknown } | undefined)?.mode || '')
+        )
+          ? ((raw.launchAnimation as { mode: 'auto' | 'full' | 'reduced' | 'instant' }).mode)
+          : DEFAULT_PLATFORM_SETTINGS.launchAnimation!.mode,
+        minDurationMs:
+          Number.isFinite(Number((raw.launchAnimation as { minDurationMs?: unknown } | undefined)?.minDurationMs))
+            ? Math.min(2500, Math.max(0, Math.round(Number((raw.launchAnimation as { minDurationMs?: unknown }).minDurationMs))))
+            : DEFAULT_PLATFORM_SETTINGS.launchAnimation!.minDurationMs,
+        maxDurationMs:
+          Number.isFinite(Number((raw.launchAnimation as { maxDurationMs?: unknown } | undefined)?.maxDurationMs))
+            ? Math.min(6000, Math.max(800, Math.round(Number((raw.launchAnimation as { maxDurationMs?: unknown }).maxDurationMs))))
+            : DEFAULT_PLATFORM_SETTINGS.launchAnimation!.maxDurationMs,
+      },
+      storeSuspensionRules: {
+        ...DEFAULT_PLATFORM_SETTINGS.storeSuspensionRules,
+        ...(typeof raw.storeSuspensionRules === 'object' && raw.storeSuspensionRules ? raw.storeSuspensionRules : {}),
+      },
+      notificationTemplates: {
+        ...DEFAULT_PLATFORM_SETTINGS.notificationTemplates,
+        ...(typeof raw.notificationTemplates === 'object' && raw.notificationTemplates ? raw.notificationTemplates : {}),
+      },
+    };
+  },
+  ['hylo-cached-platform-settings-v1'],
+  { tags: ['platform-settings', 'city-catalog'], revalidate: 900 }
+);
 
 export async function pushUserNotification(input: {
   uid: string;

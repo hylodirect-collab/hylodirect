@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { doc, getDoc } from 'firebase/firestore';
 import {
   ArrowLeft,
   Truck,
@@ -16,7 +15,6 @@ import {
   Trash2,
   RotateCcw,
 } from 'lucide-react';
-import { clientDb } from '@/lib/firebase/client';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { StoreProfile } from '@/types/catalog';
@@ -142,29 +140,38 @@ export default function CheckoutPage() {
   }, [authReady, isKn, user]);
 
   useEffect(() => {
+    if (!authReady) return;
+    let active = true;
     const loadCartAndStore = async () => {
       try {
         const parsed = readCart(user?.uid);
         if (!parsed) {
-          setCheckoutLoading(false);
+          if (active) setCheckoutLoading(false);
           return;
         }
-        setCart(parsed);
+        if (active) setCart(parsed);
 
-        const storeSnap = await getDoc(doc(clientDb, 'stores', parsed.storeId));
-        if (storeSnap.exists()) {
-          const sData = { id: storeSnap.id, ...storeSnap.data() } as StoreProfile;
-          setStore(sData);
-          setPincode((prev) => prev || sData.pincodes?.[0] || '581205');
-          setMode(sData.hasOwnDelivery ? 'STORE_DELIVERY' : 'SELF_PICKUP');
+        const res = await fetch(
+          `/api/v1/stores/${encodeURIComponent(parsed.storeId)}?metaOnly=1`
+        );
+        if (res.ok) {
+          const data = (await res.json()) as { store?: StoreProfile | null };
+          if (active && data.store) {
+            setStore(data.store);
+            setPincode((prev) => prev || data.store?.pincodes?.[0] || '581205');
+            setMode(data.store.hasOwnDelivery ? 'STORE_DELIVERY' : 'SELF_PICKUP');
+          }
         }
       } catch {
         // ignore parse error
       } finally {
-        setCheckoutLoading(false);
+        if (active) setCheckoutLoading(false);
       }
     };
-    loadCartAndStore();
+    void loadCartAndStore();
+    return () => {
+      active = false;
+    };
   }, [authReady, user?.uid]);
 
   useEffect(() => {
