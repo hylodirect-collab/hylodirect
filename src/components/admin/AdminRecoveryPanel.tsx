@@ -1,0 +1,323 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowRightLeft, CheckCircle2, KeyRound, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { apiFetch } from '@/lib/api/client';
+import type { AdminSubRole } from '@/types/promotional-offers';
+
+interface RecoveryConfigState {
+  secondaryRecoveryEmail: string;
+  secondaryEmailVerified: boolean;
+  secondaryRecoveryPhone: string;
+  allowBreakGlassRecovery: boolean;
+  updatedAt?: string;
+  updatedByEmail?: string;
+  lastRecoveryClaimedAt?: string;
+}
+
+interface RecoveryAuditEntry {
+  id: string;
+  action?: string;
+  method?: string;
+  targetEmail?: string;
+  actorEmail?: string;
+  createdAt?: string;
+}
+
+export function AdminRecoveryPanel() {
+  const [config, setConfig] = useState<RecoveryConfigState>({
+    secondaryRecoveryEmail: '',
+    secondaryEmailVerified: false,
+    secondaryRecoveryPhone: '',
+    allowBreakGlassRecovery: true,
+  });
+  const [envStatus, setEnvStatus] = useState<{
+    hasEnvRecoveryEmail: boolean;
+    hasBootstrapAdminUid: boolean;
+  }>({ hasEnvRecoveryEmail: false, hasBootstrapAdminUid: false });
+  const [auditLogs, setAuditLogs] = useState<RecoveryAuditEntry[]>([]);
+  const [confirmOwned, setConfirmOwned] = useState(false);
+
+  const [transferEmail, setTransferEmail] = useState('');
+  const [demoteSelfTo, setDemoteSelfTo] = useState<AdminSubRole | ''>('');
+  const [confirmTransferOpen, setConfirmTransferOpen] = useState(false);
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [transferring, setTransferring] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadRecovery = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch('/api/v1/admin/recovery');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not load admin recovery settings.');
+      if (data.config) setConfig(data.config);
+      if (data.envStatus) setEnvStatus(data.envStatus);
+      setAuditLogs(Array.isArray(data.auditLogs) ? data.auditLogs : []);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to load recovery settings.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadRecovery();
+  }, [loadRecovery]);
+
+  const handleSaveRecovery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setFeedback(null);
+    setError(null);
+    try {
+      const res = await apiFetch('/api/v1/admin/recovery', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          secondaryRecoveryEmail: config.secondaryRecoveryEmail,
+          secondaryRecoveryPhone: config.secondaryRecoveryPhone,
+          allowBreakGlassRecovery: config.allowBreakGlassRecovery,
+          confirmVerifiedOwnership: confirmOwned,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not save recovery settings.');
+      if (data.config) setConfig(data.config);
+      setFeedback(data.message || 'Recovery settings saved.');
+      await loadRecovery();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to save recovery settings.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const executeSuperAdminTransfer = async () => {
+    setTransferring(true);
+    setFeedback(null);
+    setError(null);
+    try {
+      const res = await apiFetch('/api/v1/admin/recovery', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'TRANSFER_SUPER_ADMIN',
+          targetEmail: transferEmail.trim().toLowerCase(),
+          demoteSelfToSubRole: demoteSelfTo || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Transfer failed.');
+      setConfirmTransferOpen(false);
+      setTransferEmail('');
+      setDemoteSelfTo('');
+      setFeedback(data.message || 'Super Admin access granted.');
+      await loadRecovery();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to transfer Super Admin.');
+    } finally {
+      setTransferring(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#1E3A8A]">
+            <KeyRound className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-extrabold text-slate-950 sm:text-base">
+              Admin Email Recovery & Super Admin Continuity
+            </h3>
+            <p className="text-xs text-slate-600">
+              Restricted to Super Admin. Recovery secrets never appear in public client bundles.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ${
+              envStatus.hasEnvRecoveryEmail
+                ? 'bg-emerald-50 text-emerald-800'
+                : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Env Recovery Email: {envStatus.hasEnvRecoveryEmail ? 'Configured' : 'Unset'}
+          </span>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ${
+              envStatus.hasBootstrapAdminUid
+                ? 'bg-emerald-50 text-emerald-800'
+                : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            Bootstrap UID: {envStatus.hasBootstrapAdminUid ? 'Configured' : 'Unset'}
+          </span>
+        </div>
+      </div>
+
+      {feedback && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          {feedback}
+        </div>
+      )}
+      {error && (
+        <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-700">
+          <ShieldAlert className="h-4 w-4 shrink-0" />
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <p className="text-xs text-slate-500">Loading recovery settings...</p>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {/* Secondary Verified Recovery Email/Phone */}
+          <form onSubmit={handleSaveRecovery} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <h4 className="text-xs font-extrabold uppercase tracking-wide text-[#1E3A8A]">
+              1. Secondary Verified Recovery Contact
+            </h4>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                Secondary Recovery Email (Google / Verified Email)
+              </label>
+              <input
+                type="email"
+                value={config.secondaryRecoveryEmail}
+                onChange={(e) => setConfig({ ...config, secondaryRecoveryEmail: e.target.value })}
+                placeholder="backup-owner@gmail.com"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
+              />
+              {config.secondaryRecoveryEmail && (
+                <p className="mt-1 text-[11px] font-bold text-slate-600">
+                  Verification:{' '}
+                  <span className={config.secondaryEmailVerified ? 'text-emerald-700' : 'text-amber-700'}>
+                    {config.secondaryEmailVerified ? 'Verified for break-glass claim' : 'Pending verification'}
+                  </span>
+                </p>
+              )}
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                Emergency Backup Phone
+              </label>
+              <input
+                type="tel"
+                value={config.secondaryRecoveryPhone}
+                onChange={(e) => setConfig({ ...config, secondaryRecoveryPhone: e.target.value })}
+                placeholder="+91 9XXXXXXXXX"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
+              />
+            </div>
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800">
+              <input
+                type="checkbox"
+                checked={config.allowBreakGlassRecovery}
+                onChange={(e) => setConfig({ ...config, allowBreakGlassRecovery: e.target.checked })}
+              />
+              Allow verified break-glass recovery via <code className="rounded bg-white px-1">/login?recovery=admin</code>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+              <input
+                type="checkbox"
+                checked={confirmOwned}
+                onChange={(e) => setConfirmOwned(e.target.checked)}
+              />
+              Confirm I control this secondary email (required if it has not signed in yet)
+            </label>
+            <button
+              type="submit"
+              disabled={saving}
+              className="min-h-[40px] rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+            >
+              {saving ? 'Saving...' : 'Save Recovery Contact'}
+            </button>
+          </form>
+
+          {/* Super Admin Role Transfer / Backup Invite */}
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-[#1E3A8A]">
+              <ArrowRightLeft className="h-3.5 w-3.5" />
+              2. Super Admin Invite / Transfer Flow
+            </h4>
+            <p className="text-[11px] text-slate-600">
+              Grant Super Admin access to a verified backup email without losing access, or demote your current account afterward.
+            </p>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                Recipient Verified Email
+              </label>
+              <input
+                type="email"
+                value={transferEmail}
+                onChange={(e) => setTransferEmail(e.target.value)}
+                placeholder="new-admin@hylodirect.in"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                Current Account Action
+              </label>
+              <select
+                value={demoteSelfTo}
+                onChange={(e) => setDemoteSelfTo(e.target.value as AdminSubRole | '')}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold"
+              >
+                <option value="">Keep me as Co-Super Admin (Recommended)</option>
+                <option value="store_ops_admin">Transfer &amp; switch me to Store Ops Admin</option>
+                <option value="analyst">Transfer &amp; switch me to Read-Only Analyst</option>
+              </select>
+            </div>
+            <button
+              type="button"
+              disabled={!transferEmail.trim()}
+              onClick={() => setConfirmTransferOpen(true)}
+              className="min-h-[40px] rounded-xl border border-[#1E3A8A] bg-white px-4 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-50 disabled:opacity-45"
+            >
+              Grant Super Admin Access
+            </button>
+
+            {auditLogs.length > 0 && (
+              <div className="mt-2 border-t border-slate-200 pt-2">
+                <p className="mb-1 text-[10px] font-extrabold uppercase text-slate-500">
+                  Recent Recovery &amp; Transfer Audit
+                </p>
+                <ul className="space-y-1 text-[11px] text-slate-600">
+                  {auditLogs.slice(0, 4).map((l) => (
+                    <li key={l.id} className="truncate">
+                      <span className="font-bold text-slate-800">{l.action}</span> · {l.targetEmail || '—'} ·{' '}
+                      {l.createdAt ? new Date(l.createdAt).toLocaleString() : ''}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <ConfirmModal
+        open={confirmTransferOpen}
+        title="Confirm Super Admin Grant / Transfer"
+        description={`Grant full Super Admin privileges to ${transferEmail.trim()}? This action is immediately enforced via Firebase custom claims and recorded in the immutable audit log.`}
+        confirmLabel="Confirm Super Admin Grant"
+        severity="warning"
+        busy={transferring}
+        onClose={() => setConfirmTransferOpen(false)}
+        onConfirm={() => void executeSuperAdminTransfer()}
+      />
+    </div>
+  );
+}

@@ -232,7 +232,7 @@ export default function CustomerOrdersPage() {
                   <div>
                     <p className="text-sm font-bold text-slate-900">{storeLabel}</p>
                     <p className="text-[11px] text-slate-500">
-                      Order #{ord.id.slice(0, 8)} â€¢ {ord.fulfillmentMode.replace('_', ' ')}
+                      Order #{ord.id.slice(0, 8)} • {ord.fulfillmentMode.replace('_', ' ')}
                     </p>
                   </div>
 

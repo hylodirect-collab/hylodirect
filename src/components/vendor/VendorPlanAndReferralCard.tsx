@@ -85,8 +85,8 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
           <div>
             <h2 className="text-base font-bold text-[#1E3A8A]">Your Store Plan & Shelf Limit</h2>
             <p className="text-xs text-slate-600">
-              Active plan: <strong>{store.snapshotLimits?.planNameEn || 'Starter Free'}</strong> â€¢ Max
-              items: <strong>{store.snapshotLimits?.maxItems || 50}</strong> â€¢ Search boost:{' '}
+              Active plan: <strong>{store.snapshotLimits?.planNameEn || 'Starter Free'}</strong> • Max
+              items: <strong>{store.snapshotLimits?.maxItems || 50}</strong> • Search boost:{' '}
               <strong>{store.searchBoostWeight || 1}x</strong>
             </p>
           </div>
@@ -97,7 +97,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
             <div key={p.id} className="rounded-xl border border-slate-200 p-4">
               <p className="text-sm font-bold text-slate-900">{p.nameEn}</p>
               <p className="text-xs text-slate-500">
-                INR {p.priceInr} / {p.durationDays} days â€¢ Up to {p.maxItems} items ({p.searchBoostWeight}x boost)
+                INR {p.priceInr} / {p.durationDays} days • Up to {p.maxItems} items ({p.searchBoostWeight}x boost)
               </p>
               <button
                 type="button"

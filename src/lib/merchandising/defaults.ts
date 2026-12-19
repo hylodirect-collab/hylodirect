@@ -1,9 +1,20 @@
+import { STORE_VERTICALS } from '@/lib/store/verticals';
 import type {
   ProductDiscoveryBadge,
   StorefrontMerchandisingConfig,
   StorefrontSectionRule,
+  StoreVerticalRule,
 } from '@/types/merchandising';
 import type { CatalogSearchItem } from '@/types/inventory';
+
+export const DEFAULT_STORE_VERTICAL_RULES: StoreVerticalRule[] = STORE_VERTICALS.map((v) => ({
+  id: v.id,
+  enabled: true,
+  labelEn: v.labelEn,
+  labelKn: v.labelKn,
+  subtitleEn: v.subtitleEn,
+  iconKey: v.iconKey,
+}));
 
 export const DEFAULT_STOREFRONT_SECTIONS: StorefrontSectionRule[] = [
   {
@@ -100,11 +111,30 @@ export const DEFAULT_STOREFRONT_SECTIONS: StorefrontSectionRule[] = [
 
 export const DEFAULT_MERCHANDISING_CONFIG: StorefrontMerchandisingConfig = {
   sections: DEFAULT_STOREFRONT_SECTIONS,
+  verticals: DEFAULT_STORE_VERTICAL_RULES,
   featuredCategoryIds: [],
   pinnedBestValueIds: [],
   pinnedTrendingIds: [],
+  storePopularPins: {},
+  storeBestsellers: {},
+  carouselMaxBanners: 8,
+  dedupeCarouselByStore: true,
   minDiscountForBestValue: 5,
 };
+
+function sanitizeStringRecordMap(raw: unknown, maxIdsPerKey = 12): Record<string, string[]> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!k || !Array.isArray(v)) continue;
+    const ids = [...new Set(v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0))].slice(
+      0,
+      maxIdsPerKey
+    );
+    if (ids.length > 0) out[k] = ids;
+  }
+  return out;
+}
 
 export function mergeMerchandisingConfig(
   raw: Partial<StorefrontMerchandisingConfig> | null | undefined
@@ -138,8 +168,37 @@ export function mergeMerchandisingConfig(
     if (!seen.has(def.id)) mergedSections.push(def);
   }
 
+  const rawVerticals = Array.isArray(raw.verticals) ? raw.verticals : [];
+  const seenVert = new Set<string>();
+  const mergedVerticals: StoreVerticalRule[] = [];
+  for (const v of rawVerticals) {
+    const def = DEFAULT_STORE_VERTICAL_RULES.find((d) => d.id === v.id);
+    if (!def || seenVert.has(v.id)) continue;
+    seenVert.add(v.id);
+    mergedVerticals.push({
+      id: def.id,
+      enabled: def.id === 'all' ? true : typeof v.enabled === 'boolean' ? v.enabled : def.enabled,
+      labelEn: typeof v.labelEn === 'string' && v.labelEn.trim() ? v.labelEn.trim() : def.labelEn,
+      labelKn: typeof v.labelKn === 'string' && v.labelKn.trim() ? v.labelKn.trim() : def.labelKn,
+      subtitleEn:
+        typeof v.subtitleEn === 'string' && v.subtitleEn.trim() ? v.subtitleEn.trim() : def.subtitleEn,
+      iconKey: v.iconKey && DEFAULT_STORE_VERTICAL_RULES.some((d) => d.iconKey === v.iconKey)
+        ? v.iconKey
+        : def.iconKey,
+    });
+  }
+  for (const def of DEFAULT_STORE_VERTICAL_RULES) {
+    if (!seenVert.has(def.id)) mergedVerticals.push(def);
+  }
+  const allIdx = mergedVerticals.findIndex((v) => v.id === 'all');
+  if (allIdx > 0) {
+    const [allItem] = mergedVerticals.splice(allIdx, 1);
+    mergedVerticals.unshift(allItem);
+  }
+
   return {
     sections: mergedSections,
+    verticals: mergedVerticals,
     featuredCategoryIds: Array.isArray(raw.featuredCategoryIds)
       ? raw.featuredCategoryIds.filter((id): id is string => typeof id === 'string')
       : [],
@@ -149,6 +208,13 @@ export function mergeMerchandisingConfig(
     pinnedTrendingIds: Array.isArray(raw.pinnedTrendingIds)
       ? raw.pinnedTrendingIds.filter((id): id is string => typeof id === 'string')
       : [],
+    storePopularPins: sanitizeStringRecordMap(raw.storePopularPins, 3),
+    storeBestsellers: sanitizeStringRecordMap(raw.storeBestsellers, 15),
+    carouselMaxBanners:
+      typeof raw.carouselMaxBanners === 'number' && raw.carouselMaxBanners >= 2 && raw.carouselMaxBanners <= 16
+        ? Math.round(raw.carouselMaxBanners)
+        : 8,
+    dedupeCarouselByStore: typeof raw.dedupeCarouselByStore === 'boolean' ? raw.dedupeCarouselByStore : true,
     minDiscountForBestValue:
       typeof raw.minDiscountForBestValue === 'number' && raw.minDiscountForBestValue >= 0
         ? raw.minDiscountForBestValue

@@ -117,6 +117,8 @@ export const STORE_VERTICALS: StoreVerticalMeta[] = [
 export function matchVerticalFromText(rawText: string): StoreVerticalId | null {
   const s = (rawText || '').trim().toLowerCase();
   if (!s) return null;
+  const exact = STORE_VERTICALS.find((v) => v.id === s);
+  if (exact) return exact.id;
   if (/hotel|tiffin|darshini|restaurant|cafe|tea|chai|snack|biryani|dosa|idli|food|dining|sweet|chaat/.test(s)) {
     return 'hotels_tiffins';
   }

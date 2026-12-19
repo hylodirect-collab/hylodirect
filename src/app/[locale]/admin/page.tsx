@@ -258,7 +258,7 @@ export default function AdminDashboardPage() {
     {
       id: 'merch',
       title: 'Storefront Merch',
-      subtitle: 'Homepage section ordering',
+      subtitle: 'Verticals, store cards & banners',
       icon: Sparkles,
       iconCls: 'bg-indigo-50 text-[#1E3A8A]',
       allowed: permissions.canManageSettings || callerSubRole === 'marketing_admin',

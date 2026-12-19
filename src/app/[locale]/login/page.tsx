@@ -131,17 +131,18 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string)
 function LoginQuerySync({
   onSync,
 }: {
-  onSync: (params: { modeParam: string | null; nextParam: string | null }) => void;
+  onSync: (params: { modeParam: string | null; nextParam: string | null; recoveryParam: string | null }) => void;
 }) {
   const searchParams = useSearchParams();
   const modeParam = searchParams.get('mode');
   const nextParam = searchParams.get('next');
+  const recoveryParam = searchParams.get('recovery');
   useEffect(() => {
     const id = window.setTimeout(() => {
-      onSync({ modeParam, nextParam });
+      onSync({ modeParam, nextParam, recoveryParam });
     }, 0);
     return () => window.clearTimeout(id);
-  }, [modeParam, nextParam, onSync]);
+  }, [modeParam, nextParam, recoveryParam, onSync]);
   return null;
 }
 
@@ -153,10 +154,23 @@ function CustomerAuthContent() {
 
   const [mode, setMode] = useState<AuthMode>('signin');
   const [rawNextParam, setRawNextParam] = useState<string | null>(null);
+  const [isAdminRecoveryMode, setIsAdminRecoveryMode] = useState(false);
   const safeNext = getSafeNextPath(rawNextParam, locale);
   const handleQuerySync = useCallback(
-    ({ modeParam, nextParam }: { modeParam: string | null; nextParam: string | null }) => {
-      if (modeParam === 'signup') setMode('signup');
+    ({
+      modeParam,
+      nextParam,
+      recoveryParam,
+    }: {
+      modeParam: string | null;
+      nextParam: string | null;
+      recoveryParam: string | null;
+    }) => {
+      if (modeParam === 'signup' && recoveryParam !== 'admin') setMode('signup');
+      if (recoveryParam === 'admin') {
+        setIsAdminRecoveryMode(true);
+        setMode('signin');
+      }
       setRawNextParam(nextParam);
     },
     []
@@ -226,6 +240,22 @@ function CustomerAuthContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionUser, busy, googleBusy, locale, safeNext]);
 
+  const attemptBreakGlassClaim = async (fbUser: { getIdToken: (forceRefresh?: boolean) => Promise<string> }) => {
+    const token = await fbUser.getIdToken(true);
+    const res = await fetch('/api/v1/auth/admin-recovery', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    const data = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      await clientAuth.signOut().catch(() => undefined);
+      throw new Error(data.error || 'Admin recovery verification failed for this account.');
+    }
+    await fbUser.getIdToken(true);
+  };
+
   const handleGoogleAuth = async () => {
     if (googleBusy || busy) return;
     setErrorMsg(null);
@@ -240,6 +270,9 @@ function CustomerAuthContent() {
         45_000,
         isKn ? 'Google ಸೈನ್-ಇನ್ ಸಮಯ ಮೀರಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.' : 'Google sign-in timed out. Please try again.'
       );
+      if (isAdminRecoveryMode) {
+        await attemptBreakGlassClaim(cred.user);
+      }
       setAuthStage(getHyloMessage('auth', 'loading', locale));
       const session = await withTimeout(
         completeFirebaseSignIn(cred.user, {
@@ -311,6 +344,9 @@ function CustomerAuthContent() {
         redirectAfterAuth(session);
       } else {
         const cred = await signInWithEmailAndPassword(clientAuth, cleanEmail, password);
+        if (isAdminRecoveryMode) {
+          await attemptBreakGlassClaim(cred.user);
+        }
         const session = await completeFirebaseSignIn(cred.user);
         redirectAfterAuth(session);
       }
@@ -404,6 +440,19 @@ function CustomerAuthContent() {
               {isKn ? 'ಹೊಸ ಖಾತೆ' : 'Create Account'}
             </button>
           </div>
+
+          {/* Admin Break-Glass Recovery Banner */}
+          {isAdminRecoveryMode && (
+            <div
+              role="status"
+              className="mt-4 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-950"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+              <span>
+                Admin Break-Glass Recovery Mode: sign in with your verified secondary recovery email or server-configured bootstrap account to restore Super Admin access.
+              </span>
+            </div>
+          )}
 
           {/* Redirect Context Helper */}
           {isProtectedRedirect && (

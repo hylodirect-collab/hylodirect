@@ -168,6 +168,12 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
       nowMs,
       merchandising.minDiscountForBestValue
     );
+    if (
+      merchandising.storeBestsellers?.[data.storeId]?.includes(d.id) &&
+      !badges.includes('bestseller')
+    ) {
+      badges.push('bestseller');
+    }
 
     const stockQty =
       typeof data.stockQty === 'number' && Number.isFinite(data.stockQty)
@@ -323,6 +329,24 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
   }
 
   for (const store of stores) {
+    const pinnedIds = merchandising.storePopularPins?.[store.id] || [];
+    if (pinnedIds.length > 0) {
+      const storeInStock = items.filter((it) => it.storeId === store.id && it.inStock !== false);
+      const pinnedEntries = pinnedIds
+        .map((pid) => storeInStock.find((it) => it.id === pid))
+        .filter((it): it is CatalogSearchItem => Boolean(it))
+        .map((it) => ({
+          id: it.id,
+          nameEn: it.nameEn,
+          nameKn: it.nameKn || it.nameEn,
+          sellingPrice: it.sellingPrice,
+        }));
+      const remaining = (store.popularItems || []).filter(
+        (p) => !pinnedEntries.some((pe) => pe.id === p.id)
+      );
+      store.popularItems = [...pinnedEntries, ...remaining].slice(0, 3);
+    }
+
     const catCounts = storeCategoryTracker.get(store.id);
     if (catCounts) {
       store.topCategoryIds = [...catCounts.entries()]

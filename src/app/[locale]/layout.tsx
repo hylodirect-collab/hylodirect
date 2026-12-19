@@ -10,9 +10,9 @@ import { AppLaunchProvider } from '@/components/common/AppLaunchOrchestrator';
 import '../globals.css';
 
 export const metadata: Metadata = {
-  title: 'HyloDirect â€” Local Market â€¢ Direct to Home',
+  title: 'HyloDirect — Local Market • Direct to Home',
   description: 'Shop directly from trusted neighborhood stores in Shiggaon.',
-  manifest: '/manifest.json',
+  manifest: '/manifest.webmanifest',
   icons: {
     icon: [
       { url: '/assets/branding/favicon/favicon.svg', type: 'image/svg+xml' },

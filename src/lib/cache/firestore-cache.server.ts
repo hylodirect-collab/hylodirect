@@ -370,6 +370,10 @@ export const getCachedPublicStoresByCity = unstable_cache(
             : typeof data.accentHex === 'string'
               ? data.accentHex
               : undefined,
+        activeBannerBadge:
+          typeof data.primaryOfferPill === 'string' && data.primaryOfferPill.trim()
+            ? data.primaryOfferPill.trim()
+            : undefined,
         theme:
           data.theme && data.theme.status === 'APPROVED'
             ? {

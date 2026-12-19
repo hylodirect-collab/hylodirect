@@ -139,7 +139,7 @@ export function PlansAndReferralsManager() {
                 </span>
               </div>
               <p className="mt-2 text-xs text-slate-600">
-                Max Shelf Items: <strong>{p.maxItems}</strong> â€¢ Search Boost:{' '}
+                Max Shelf Items: <strong>{p.maxItems}</strong> • Search Boost:{' '}
                 <strong>{p.searchBoostWeight}x</strong>
               </p>
             </div>

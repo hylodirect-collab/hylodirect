@@ -1,57 +1,202 @@
 'use client';
 
-import { FormSkeleton } from '@/components/common/HyloSkeletons';
-
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  BadgePercent,
   CheckCircle2,
   Eye,
   EyeOff,
+  Image as ImageIcon,
+  Layers,
+  Megaphone,
+  Package,
+  Palette,
   Save,
   Sparkles,
+  Store,
 } from 'lucide-react';
-import { apiFetch } from '@/lib/api/client';
+import { FormSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
+import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
 import { listAdminData } from '@/lib/api/admin-client';
-import { DEFAULT_MERCHANDISING_CONFIG } from '@/lib/merchandising/defaults';
+import { apiFetch } from '@/lib/api/client';
+import { DEFAULT_MERCHANDISING_CONFIG, DEFAULT_STORE_VERTICAL_RULES } from '@/lib/merchandising/defaults';
+import { STORE_THEME_PRESETS, type StoreThemePreset } from '@/lib/store/theme-guardrails';
+import { STORE_VERTICALS } from '@/lib/store/verticals';
 import type { CategoryConfig } from '@/types/admin';
-import type { StorefrontMerchandisingConfig } from '@/types/merchandising';
+import type { StorefrontMerchandisingConfig, StoreVerticalRule } from '@/types/merchandising';
+import type { SellerOfferBanner, StoreBundle } from '@/types/phase4';
+
+interface StoreOption {
+  id: string;
+  name: { en?: string; kn?: string };
+  cityId: string;
+  storeCategory: string;
+  itemCount: number;
+}
+
+interface SelectedStoreDetail {
+  id: string;
+  name: { en?: string; kn?: string };
+  cityId: string;
+  storeCategory: string;
+  logoUrl: string;
+  bannerUrl: string;
+  primaryOfferPill: string;
+  accentHex: string;
+  hasOwnDelivery: boolean;
+  deliveryFee: number;
+  freeDeliveryMinCart: number;
+  minOrderValue: number;
+  pickupPrepMinutes: number;
+  searchBoostWeight: number;
+  openingHours: string;
+}
+
+interface StoreMenuItem {
+  id: string;
+  nameEn: string;
+  nameKn: string;
+  unit: string;
+  mrp: number;
+  sellingPrice: number;
+  stockQty: number | null;
+  isAvailable: boolean;
+  status: string;
+  categoryId: string;
+}
+
+type MerchSubTab = 'verticals' | 'stores' | 'carousel' | 'sections';
+
+const ICON_OPTIONS: Array<{ key: StoreVerticalRule['iconKey']; label: string }> = [
+  { key: 'all', label: 'Grid (All)' },
+  { key: 'utensils', label: 'Utensils (Hotels/Tiffins)' },
+  { key: 'shopping_basket', label: 'Basket (Kirana)' },
+  { key: 'milk', label: 'Milk (Dairy/Bakery)' },
+  { key: 'sprout', label: 'Sprout (Farm Fresh)' },
+  { key: 'heart_pulse', label: 'Health (Pharmacy)' },
+  { key: 'wrench', label: 'Wrench (Hardware)' },
+  { key: 'book_open', label: 'Book (Stationery)' },
+  { key: 'home', label: 'Home (General)' },
+];
 
 export function StorefrontMerchandisingManager({
   onDataChanged,
 }: {
   onDataChanged?: () => void;
 }) {
+  const [subTab, setSubTab] = useState<MerchSubTab>('verticals');
   const [config, setConfig] = useState<StorefrontMerchandisingConfig>(DEFAULT_MERCHANDISING_CONFIG);
   const [categories, setCategories] = useState<CategoryConfig[]>([]);
+  const [stores, setStores] = useState<StoreOption[]>([]);
+  const [banners, setBanners] = useState<SellerOfferBanner[]>([]);
+  const [themePresets, setThemePresets] = useState<StoreThemePreset[]>(STORE_THEME_PRESETS);
+
+  const [selectedStoreId, setSelectedStoreId] = useState('');
+  const [storeForm, setStoreForm] = useState<SelectedStoreDetail | null>(null);
+  const [storeItems, setStoreItems] = useState<StoreMenuItem[]>([]);
+  const [itemCursor, setItemCursor] = useState<string | null>(null);
+  const [hasMoreItems, setHasMoreItems] = useState(false);
+  const [storeBundles, setStoreBundles] = useState<StoreBundle[]>([]);
+  const [loadingStoreDetail, setLoadingStoreDetail] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const loadMerchandising = useCallback(async (storeIdToLoad?: string) => {
+    const qs = storeIdToLoad ? `?storeId=${encodeURIComponent(storeIdToLoad)}` : '';
+    const [merchRes, catList] = await Promise.all([
+      apiFetch(`/api/v1/admin/merchandising${qs}`).then((r) => r.json()),
+      listAdminData<CategoryConfig>('categories'),
+    ]);
+    if (merchRes?.config) setConfig(merchRes.config);
+    if (Array.isArray(merchRes?.stores)) setStores(merchRes.stores);
+    if (Array.isArray(merchRes?.banners)) setBanners(merchRes.banners);
+    if (Array.isArray(merchRes?.themePresets)) setThemePresets(merchRes.themePresets);
+    setCategories(catList.filter((c) => c.isActive));
+
+    if (storeIdToLoad) {
+      setStoreForm(merchRes?.selectedStore || null);
+      setStoreItems(Array.isArray(merchRes?.storeItems) ? merchRes.storeItems : []);
+      setItemCursor(merchRes?.nextItemCursor || null);
+      setHasMoreItems(Boolean(merchRes?.hasMoreItems));
+      setStoreBundles(Array.isArray(merchRes?.storeBundles) ? merchRes.storeBundles : []);
+    } else if (Array.isArray(merchRes?.stores) && merchRes.stores.length > 0) {
+      setSelectedStoreId((prev) => prev || merchRes.stores[0].id);
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
-    Promise.all([
-      apiFetch('/api/v1/admin/merchandising').then((r) => r.json()),
-      listAdminData<CategoryConfig>('categories'),
-    ])
-      .then(([merchRes, catList]) => {
-        if (!active) return;
-        if (merchRes?.config) setConfig(merchRes.config);
-        setCategories(catList.filter((c) => c.isActive));
-      })
+    loadMerchandising()
       .catch((err: unknown) => {
         if (active) setError(err instanceof Error ? err.message : 'Failed to load merchandising rules.');
       })
       .finally(() => {
         if (active) setLoading(false);
       });
-
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadMerchandising]);
+
+  useEffect(() => {
+    if (!selectedStoreId || subTab !== 'stores') return;
+    let active = true;
+    setLoadingStoreDetail(true);
+    apiFetch(`/api/v1/admin/merchandising?storeId=${encodeURIComponent(selectedStoreId)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (!active) return;
+        setStoreForm(data.selectedStore || null);
+        setStoreItems(Array.isArray(data.storeItems) ? data.storeItems : []);
+        setItemCursor(data.nextItemCursor || null);
+        setHasMoreItems(Boolean(data.hasMoreItems));
+        setStoreBundles(Array.isArray(data.storeBundles) ? data.storeBundles : []);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : 'Failed to load store details.');
+      })
+      .finally(() => {
+        if (active) setLoadingStoreDetail(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedStoreId, subTab]);
+
+  const loadMoreStoreItems = async () => {
+    if (!selectedStoreId || !itemCursor) return;
+    const res = await apiFetch(
+      `/api/v1/admin/merchandising?storeId=${encodeURIComponent(selectedStoreId)}&itemCursor=${encodeURIComponent(itemCursor)}`
+    );
+    const data = await res.json();
+    setStoreItems((prev) => [...prev, ...(Array.isArray(data.storeItems) ? data.storeItems : [])]);
+    setItemCursor(data.nextItemCursor || null);
+    setHasMoreItems(Boolean(data.hasMoreItems));
+  };
+
+  const verticals = config.verticals && config.verticals.length > 0 ? config.verticals : DEFAULT_STORE_VERTICAL_RULES;
+
+  const moveVertical = (index: number, delta: -1 | 1) => {
+    if (index === 0) return; // keep 'all' pinned first
+    const target = index + delta;
+    if (target < 1 || target >= verticals.length) return;
+    const next = [...verticals];
+    const [removed] = next.splice(index, 1);
+    next.splice(target, 0, removed);
+    setConfig({ ...config, verticals: next });
+  };
+
+  const updateVertical = (index: number, patch: Partial<StoreVerticalRule>) => {
+    const next = [...verticals];
+    next[index] = { ...next[index], ...patch };
+    setConfig({ ...config, verticals: next });
+  };
 
   const moveSection = (index: number, delta: -1 | 1) => {
     const target = index + delta;
@@ -85,7 +230,34 @@ export function StorefrontMerchandisingManager({
     setConfig({ ...config, featuredCategoryIds: [...current] });
   };
 
-  const handleSave = async () => {
+  const toggleStorePin = (itemId: string) => {
+    if (!selectedStoreId) return;
+    const map = { ...(config.storePopularPins || {}) };
+    const curr = new Set(map[selectedStoreId] || []);
+    if (curr.has(itemId)) {
+      curr.delete(itemId);
+    } else if (curr.size >= 3) {
+      setError('Up to 3 popular chips can be pinned per store card.');
+      return;
+    } else {
+      curr.add(itemId);
+    }
+    setError(null);
+    map[selectedStoreId] = [...curr];
+    setConfig({ ...config, storePopularPins: map });
+  };
+
+  const toggleStoreBestseller = (itemId: string) => {
+    if (!selectedStoreId) return;
+    const map = { ...(config.storeBestsellers || {}) };
+    const curr = new Set(map[selectedStoreId] || []);
+    if (curr.has(itemId)) curr.delete(itemId);
+    else curr.add(itemId);
+    map[selectedStoreId] = [...curr];
+    setConfig({ ...config, storeBestsellers: map });
+  };
+
+  const handleSaveGlobalConfig = async () => {
     setSaving(true);
     setToast(null);
     setError(null);
@@ -100,190 +272,833 @@ export function StorefrontMerchandisingManager({
         throw new Error(data.error || 'Could not save merchandising rules.');
       }
       setConfig(data.config);
-      setToast('Storefront layout & merchandising rules saved and live cache refreshed!');
+      broadcastPublicConfigChange('storefront_merchandising_updated');
+      setToast('Global verticals, carousel & section rules synced to Customer Portal.');
       onDataChanged?.();
-    } catch (err) {
+    } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Save failed.');
     } finally {
       setSaving(false);
     }
   };
 
+  const handleSaveStoreMerchandise = async () => {
+    if (!storeForm) return;
+    setSaving(true);
+    setToast(null);
+    setError(null);
+    try {
+      const res = await apiFetch('/api/v1/admin/merchandising', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'UPDATE_STORE_MERCHANDISE',
+          storeId: storeForm.id,
+          storeCategory: storeForm.storeCategory,
+          logoUrl: storeForm.logoUrl,
+          bannerUrl: storeForm.bannerUrl,
+          primaryOfferPill: storeForm.primaryOfferPill,
+          accentHex: storeForm.accentHex,
+          hasOwnDelivery: storeForm.hasOwnDelivery,
+          deliveryFee: storeForm.deliveryFee,
+          freeDeliveryMinCart: storeForm.freeDeliveryMinCart,
+          minOrderValue: storeForm.minOrderValue,
+          pickupPrepMinutes: storeForm.pickupPrepMinutes,
+          searchBoostWeight: storeForm.searchBoostWeight,
+          openingHours: storeForm.openingHours,
+          pinnedPopularItemIds: config.storePopularPins?.[storeForm.id] || [],
+          bestsellerItemIds: config.storeBestsellers?.[storeForm.id] || [],
+          bundleUpdates: storeBundles.map((b) => ({ id: b.id, isAvailable: b.isAvailable !== false })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not save store merchandise.');
+      broadcastPublicConfigChange('storefront_merchandising_updated');
+      setToast(`Synced Store Card & Menu merchandise for ${storeForm.name?.en || storeForm.id}.`);
+      onDataChanged?.();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save store merchandise.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateBannerMerch = async (banner: SellerOfferBanner, patch: Record<string, unknown>) => {
+    setBusyId(banner.id);
+    setError(null);
+    setToast(null);
+    try {
+      const res = await apiFetch('/api/v1/admin/merchandising', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'UPDATE_BANNER_MERCHANDISING',
+          bannerId: banner.id,
+          ...patch,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update banner.');
+      setBanners((prev) =>
+        prev.map((b) => (b.id === banner.id ? ({ ...b, ...patch } as SellerOfferBanner) : b))
+      );
+      broadcastPublicConfigChange('storefront_merchandising_updated');
+      setToast(`Updated carousel banner "${banner.title}".`);
+      onDataChanged?.();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Could not update banner.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   if (loading) {
-    return <FormSkeleton fields={5} />;
+    return <FormSkeleton />;
   }
+
+  const pinnedForStore = config.storePopularPins?.[selectedStoreId] || [];
+  const bestsellersForStore = config.storeBestsellers?.[selectedStoreId] || [];
 
   return (
     <div className="space-y-4">
-      {error && (
-        <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs font-semibold text-rose-700">
-          {error}
-        </p>
-      )}
-      {toast && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
-          <span>{toast}</span>
-        </div>
-      )}
-
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-        <div>
-          <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
-            <Sparkles className="h-4 w-4 text-[#F59E0B]" />
-            Homepage Section Order & Merchandising Rules
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Reorder, show/hide, and customize bilingual titles without deploying code.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() => void handleSave()}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-extrabold text-[#F59E0B] shadow-xs hover:bg-[#14295F] disabled:opacity-50"
-        >
-          <Save className="h-3.5 w-3.5" />
-          {saving ? 'Saving...' : 'Save & Publish'}
-        </button>
-      </div>
-
-      {/* Best Value Discount Threshold & Featured Categories */}
-      <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-xs font-bold text-slate-700">
-            Minimum Discount % for Best Value Picks
-          </label>
-          <input
-            type="number"
-            min={0}
-            max={80}
-            value={config.minDiscountForBestValue}
-            onChange={(e) =>
-              setConfig({
-                ...config,
-                minDiscountForBestValue: Math.max(0, Number(e.target.value) || 0),
-              })
-            }
-            className="w-36 rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-900"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1.5 block text-xs font-bold text-slate-700">
-            Prioritize Featured Categories First
-          </label>
-          <div className="flex flex-wrap gap-1.5">
-            {categories.map((cat) => {
-              const selected = config.featuredCategoryIds.includes(cat.id);
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => toggleFeaturedCategory(cat.id)}
-                  className={`rounded-full px-3 py-1 text-xs font-bold transition ${
-                    selected
-                      ? 'bg-[#1E3A8A] text-white'
-                      : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  {cat.name?.en}
-                </button>
-              );
-            })}
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-[#F59E0B]">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-extrabold text-slate-950">
+              Storefront Merchandise & Discovery Sync
+            </h2>
+            <p className="text-xs text-slate-600">
+              Controls “Explore Local Stores” verticals, Store Card chips, Menu bestsellers & homepage carousel.
+            </p>
           </div>
         </div>
+
+        {(subTab === 'verticals' || subTab === 'sections' || subTab === 'carousel') && (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void handleSaveGlobalConfig()}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+          >
+            <Save className="h-3.5 w-3.5" />
+            {saving ? 'Syncing...' : 'Save Global Sync'}
+          </button>
+        )}
       </div>
 
-      {/* Ordered Sections */}
-      <div className="space-y-2.5">
-        {config.sections.map((section, idx) => (
-          <div
-            key={section.id}
-            className={`rounded-2xl border bg-white p-3.5 shadow-2xs transition ${
-              section.enabled ? 'border-slate-200' : 'border-slate-200/70 opacity-65'
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-xs font-extrabold text-[#1E3A8A] tabular-nums">
-                  {idx + 1}
-                </span>
-                <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold text-[#1E3A8A]">
-                  {section.id}
-                </span>
+      {/* Sub-navigation Tabs */}
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            { id: 'verticals', label: 'Store Verticals Rail', icon: Layers },
+            { id: 'stores', label: 'Store Card & Menu', icon: Store },
+            { id: 'carousel', label: 'Carousel Banners', icon: Megaphone },
+            { id: 'sections', label: 'Homepage Sections', icon: Sparkles },
+          ] as const
+        ).map((t) => {
+          const Icon = t.icon;
+          const active = subTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSubTab(t.id)}
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
+                active
+                  ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {toast && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          {toast}
+        </div>
+      )}
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-700">
+          {error}
+        </div>
+      )}
+
+      {/* TAB 1: Store Verticals ("Explore Local Stores") */}
+      {subTab === 'verticals' && (
+        <div className="space-y-2.5">
+          {verticals.map((v, idx) => (
+            <div
+              key={v.id}
+              className={`rounded-2xl border bg-white p-3.5 shadow-2xs ${
+                v.enabled ? 'border-slate-200' : 'border-slate-200/70 opacity-65'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-xs font-extrabold text-[#1E3A8A] tabular-nums">
+                    {idx + 1}
+                  </span>
+                  <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold text-[#1E3A8A]">
+                    {v.id}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={idx <= 1}
+                    onClick={() => moveVertical(idx, -1)}
+                    aria-label="Move vertical up"
+                    className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-35"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === 0 || idx === verticals.length - 1}
+                    onClick={() => moveVertical(idx, 1)}
+                    aria-label="Move vertical down"
+                    className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-35"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={v.id === 'all'}
+                    onClick={() => updateVertical(idx, { enabled: !v.enabled })}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold disabled:opacity-50 ${
+                      v.enabled
+                        ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                        : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {v.enabled ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                    {v.enabled ? 'Active' : 'Hidden'}
+                  </button>
+                </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={idx === 0}
-                  onClick={() => moveSection(idx, -1)}
-                  aria-label="Move up"
-                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-35"
+              <div className="mt-2.5 grid gap-2 sm:grid-cols-4">
+                <input
+                  value={v.labelEn}
+                  onChange={(e) => updateVertical(idx, { labelEn: e.target.value })}
+                  placeholder="English label"
+                  className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold"
+                />
+                <input
+                  value={v.labelKn}
+                  onChange={(e) => updateVertical(idx, { labelKn: e.target.value })}
+                  placeholder="Kannada label"
+                  className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold"
+                />
+                <input
+                  value={v.subtitleEn}
+                  onChange={(e) => updateVertical(idx, { subtitleEn: e.target.value })}
+                  placeholder="Subtitle"
+                  className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium"
+                />
+                <select
+                  value={v.iconKey}
+                  onChange={(e) =>
+                    updateVertical(idx, { iconKey: e.target.value as StoreVerticalRule['iconKey'] })
+                  }
+                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold"
                 >
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  disabled={idx === config.sections.length - 1}
-                  onClick={() => moveSection(idx, 1)}
-                  aria-label="Move down"
-                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-35"
-                >
-                  <ArrowDown className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleSection(idx)}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold ${
-                    section.enabled
-                      ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
-                      : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  {section.enabled ? (
-                    <>
-                      <Eye className="h-3.5 w-3.5" /> Visible
-                    </>
-                  ) : (
-                    <>
-                      <EyeOff className="h-3.5 w-3.5" /> Hidden
-                    </>
-                  )}
-                </button>
+                  {ICON_OPTIONS.map((opt) => (
+                    <option key={opt.key} value={opt.key}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
+          ))}
+        </div>
+      )}
 
-            <div className="mt-2.5 grid gap-2 sm:grid-cols-5">
-              <input
-                value={section.titleEn}
-                onChange={(e) => updateSectionField(idx, 'titleEn', e.target.value)}
-                placeholder="English title"
-                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold sm:col-span-2"
-              />
-              <input
-                value={section.titleKn}
-                onChange={(e) => updateSectionField(idx, 'titleKn', e.target.value)}
-                placeholder="Kannada title"
-                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold sm:col-span-2"
-              />
+      {/* TAB 2: Store Card & Menu Merchandise */}
+      {subTab === 'stores' && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <label className="mb-1.5 block text-xs font-extrabold text-slate-800">
+              Select Approved Store to Merchandise
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={selectedStoreId}
+                onChange={(e) => setSelectedStoreId(e.target.value)}
+                className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
+              >
+                {stores.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name?.en || s.id} ({s.itemCount} items · {s.storeCategory || 'auto'})
+                  </option>
+                ))}
+              </select>
+              {storeForm && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleSaveStoreMerchandise()}
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  {saving ? 'Saving...' : 'Save Store Merch'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {loadingStoreDetail ? (
+            <FormSkeleton />
+          ) : storeForm ? (
+            <div className="space-y-4">
+              {/* Store Card Merchandising Fields */}
+              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+                <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-950">
+                  <ImageIcon className="h-4 w-4 text-[#1E3A8A]" />
+                  Store Card Appearance & Delivery Metadata
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                      Store Vertical Tag
+                    </label>
+                    <select
+                      value={storeForm.storeCategory}
+                      onChange={(e) => setStoreForm({ ...storeForm, storeCategory: e.target.value })}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold"
+                    >
+                      <option value="">Auto-detect from store name/items</option>
+                      {STORE_VERTICALS.filter((v) => v.id !== 'all').map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.labelEn}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                      Primary Offer Pill (e.g., ₹50 OFF above ₹100)
+                    </label>
+                    <input
+                      value={storeForm.primaryOfferPill}
+                      onChange={(e) => setStoreForm({ ...storeForm, primaryOfferPill: e.target.value })}
+                      placeholder="Up to 20% OFF · Free Delivery"
+                      maxLength={60}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                      Cover Banner Image URL
+                    </label>
+                    <input
+                      value={storeForm.bannerUrl}
+                      onChange={(e) => setStoreForm({ ...storeForm, bannerUrl: e.target.value })}
+                      placeholder="https://... or /api/v1/media/..."
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                      Logo Badge URL
+                    </label>
+                    <input
+                      value={storeForm.logoUrl}
+                      onChange={(e) => setStoreForm({ ...storeForm, logoUrl: e.target.value })}
+                      placeholder="https://... or /api/v1/media/..."
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+
+                {/* WCAG AA Theme Accent Presets */}
+                <div>
+                  <label className="mb-1.5 flex items-center gap-1 text-[11px] font-bold text-slate-600">
+                    <Palette className="h-3.5 w-3.5" />
+                    WCAG AA Store Theme Accent
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {themePresets.map((p) => {
+                      const active = storeForm.accentHex.toLowerCase() === p.accentHex.toLowerCase();
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setStoreForm({ ...storeForm, accentHex: p.accentHex })}
+                          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                            active ? 'border-slate-950 bg-slate-950 text-white' : 'border-slate-200 bg-white text-slate-700'
+                          }`}
+                        >
+                          <span
+                            className="h-3 w-3 rounded-full border border-white/40"
+                            style={{ backgroundColor: p.accentHex }}
+                          />
+                          {p.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-slate-600">Pickup ETA (m)</label>
+                    <input
+                      type="number"
+                      min={5}
+                      max={120}
+                      value={storeForm.pickupPrepMinutes}
+                      onChange={(e) =>
+                        setStoreForm({ ...storeForm, pickupPrepMinutes: Number(e.target.value) || 15 })
+                      }
+                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-slate-600">Min Order (₹)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={storeForm.minOrderValue}
+                      onChange={(e) =>
+                        setStoreForm({ ...storeForm, minOrderValue: Number(e.target.value) || 0 })
+                      }
+                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-slate-600">Free Deliv Min (₹)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={storeForm.freeDeliveryMinCart}
+                      onChange={(e) =>
+                        setStoreForm({ ...storeForm, freeDeliveryMinCart: Number(e.target.value) || 0 })
+                      }
+                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-slate-600">Search Boost</label>
+                    <input
+                      type="number"
+                      min={0.5}
+                      max={5}
+                      step={0.1}
+                      value={storeForm.searchBoostWeight}
+                      onChange={(e) =>
+                        setStoreForm({ ...storeForm, searchBoostWeight: Number(e.target.value) || 1 })
+                      }
+                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold"
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <label className="inline-flex w-full cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={storeForm.hasOwnDelivery}
+                        onChange={(e) => setStoreForm({ ...storeForm, hasOwnDelivery: e.target.checked })}
+                      />
+                      Own Delivery
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Combos & Bundles */}
+              <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+                <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-950">
+                  <Package className="h-4 w-4 text-[#1E3A8A]" />
+                  Store Combos & Bundles ({storeBundles.length})
+                </h3>
+                {storeBundles.length === 0 ? (
+                  <p className="text-xs text-slate-500">No bundles created for this store yet.</p>
+                ) : (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {storeBundles.map((b) => (
+                      <div
+                        key={b.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 p-2.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-slate-900">{b.name?.en || b.id}</p>
+                          <p className="text-[11px] text-slate-600">
+                            ₹{b.bundlePrice} · {b.constituents?.length || 0} items · {b.status}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setStoreBundles((prev) =>
+                              prev.map((x) =>
+                                x.id === b.id ? { ...x, isAvailable: x.isAvailable === false } : x
+                              )
+                            )
+                          }
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
+                            b.isAvailable !== false
+                              ? 'bg-emerald-50 text-emerald-800'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {b.isAvailable !== false ? 'Active' : 'Hidden'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Product Row Merchandising: Popular Chips + Bestsellers */}
+              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-950">
+                      Popular Store Card Chips ({pinnedForStore.length}/3) & Menu Bestsellers (
+                      {bestsellersForStore.length})
+                    </h3>
+                    <p className="text-xs text-slate-600">
+                      Pin up to 3 items as “Popular from this store” chips and flag Bestsellers on the digital menu.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  {storeItems.map((it) => {
+                    const isPinned = pinnedForStore.includes(it.id);
+                    const isBestseller = bestsellersForStore.includes(it.id);
+                    const discountPct =
+                      it.mrp > it.sellingPrice && it.mrp > 0
+                        ? Math.round(((it.mrp - it.sellingPrice) / it.mrp) * 100)
+                        : 0;
+                    return (
+                      <div
+                        key={it.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-bold text-slate-900">
+                            {it.nameEn} <span className="font-normal text-slate-500">({it.unit})</span>
+                          </p>
+                          <p className="text-[11px] text-slate-600">
+                            ₹{it.sellingPrice}
+                            {discountPct > 0 ? ` (${discountPct}% OFF)` : ''} ·{' '}
+                            {it.stockQty !== null ? `Stock: ${it.stockQty}` : it.isAvailable ? 'In stock' : 'Out'}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => toggleStorePin(it.id)}
+                            className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
+                              isPinned
+                                ? 'bg-[#1E3A8A] text-[#F59E0B]'
+                                : 'border border-slate-200 bg-white text-slate-700'
+                            }`}
+                          >
+                            {isPinned ? 'Pinned Chip' : 'Pin Popular'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleStoreBestseller(it.id)}
+                            className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
+                              isBestseller
+                                ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-300'
+                                : 'border border-slate-200 bg-white text-slate-700'
+                            }`}
+                          >
+                            {isBestseller ? 'Bestseller' : 'Mark Bestseller'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {hasMoreItems && (
+                  <button
+                    type="button"
+                    onClick={() => void loadMoreStoreItems()}
+                    className="w-full rounded-xl border border-slate-200 py-2 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
+                  >
+                    Load More Store Items
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      {/* TAB 3: Homepage Featured Offers / Banners Carousel */}
+      {subTab === 'carousel' && (
+        <div className="space-y-4">
+          <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-extrabold text-slate-800">
+                Max Carousel Spotlight Slots
+              </label>
               <input
                 type="number"
                 min={2}
-                max={30}
-                value={section.maxItems}
+                max={16}
+                value={config.carouselMaxBanners ?? 8}
                 onChange={(e) =>
-                  updateSectionField(idx, 'maxItems', Math.max(2, Math.min(30, Number(e.target.value) || 8)))
+                  setConfig({
+                    ...config,
+                    carouselMaxBanners: Math.max(2, Math.min(16, Number(e.target.value) || 8)),
+                  })
                 }
-                aria-label="Max items"
-                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold tabular-nums"
+                className="w-28 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold"
               />
             </div>
+            <div className="flex items-end">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={config.dedupeCarouselByStore !== false}
+                  onChange={(e) => setConfig({ ...config, dedupeCarouselByStore: e.target.checked })}
+                />
+                Prevent duplicate banners from same store on homepage
+              </label>
+            </div>
           </div>
-        ))}
-      </div>
+
+          <div className="space-y-2.5">
+            {banners.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-xs text-slate-500">
+                No seller spotlight banners found. Approve new banners in the Approvals tab.
+              </div>
+            ) : (
+              banners.map((b) => {
+                const inStrip = Array.isArray(b.placements) && b.placements.includes('homepage_highlight');
+                return (
+                  <div
+                    key={b.id}
+                    className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="h-14 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                        <HyloShimmerImage
+                          src={b.imageUrl}
+                          alt={b.title}
+                          className="h-full w-full"
+                          imgClassName="object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate text-xs font-extrabold text-slate-950">{b.title}</span>
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                            {b.status}
+                          </span>
+                          {b.badgeText && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                              <BadgePercent className="h-3 w-3" />
+                              {b.badgeText}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 truncate text-[11px] text-slate-600">
+                          {b.storeNameEn || b.storeId} · Link: {b.destination?.kind || 'store'} (
+                          {b.destination?.targetId || 'store'})
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700">
+                        Priority
+                        <input
+                          type="number"
+                          min={-10}
+                          max={100}
+                          defaultValue={b.priority ?? 0}
+                          onBlur={(e) => {
+                            const val = Number(e.target.value);
+                            if (Number.isFinite(val) && val !== (b.priority ?? 0)) {
+                              void updateBannerMerch(b, { priority: val });
+                            }
+                          }}
+                          className="w-14 rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        disabled={busyId === b.id}
+                        onClick={() => {
+                          const nextPlacements = inStrip
+                            ? (b.placements || []).filter((p) => p !== 'homepage_highlight')
+                            : [...new Set([...(b.placements || []), 'homepage_highlight'])];
+                          void updateBannerMerch(b, { placements: nextPlacements });
+                        }}
+                        className={`rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold ${
+                          inStrip ? 'bg-blue-50 text-[#1E3A8A]' : 'border border-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {inStrip ? 'On Homepage' : 'Pin Homepage'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === b.id}
+                        onClick={() => void updateBannerMerch(b, { isPaused: !b.isPaused })}
+                        className={`rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold ${
+                          b.isPaused ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'
+                        }`}
+                      >
+                        {b.isPaused ? 'Paused (Resume)' : 'Live (Pause)'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: Homepage Sections & Featured Categories */}
+      {subTab === 'sections' && (
+        <div className="space-y-4">
+          <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                Min Discount % for &ldquo;Best Value Picks&rdquo;
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={80}
+                value={config.minDiscountForBestValue}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    minDiscountForBestValue: Math.max(0, Math.min(80, Number(e.target.value) || 0)),
+                  })
+                }
+                className="w-32 rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                Featured Product Categories
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {categories.map((cat) => {
+                  const selected = config.featuredCategoryIds.includes(cat.id);
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => toggleFeaturedCategory(cat.id)}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                        selected
+                          ? 'bg-[#1E3A8A] text-[#F59E0B]'
+                          : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {cat.name?.en}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {config.sections.map((section, idx) => (
+              <div
+                key={section.id}
+                className={`rounded-2xl border bg-white p-3.5 shadow-2xs transition ${
+                  section.enabled ? 'border-slate-200' : 'border-slate-200/70 opacity-65'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-xs font-extrabold text-[#1E3A8A] tabular-nums">
+                      {idx + 1}
+                    </span>
+                    <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold text-[#1E3A8A]">
+                      {section.id}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveSection(idx, -1)}
+                      aria-label="Move up"
+                      className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-35"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === config.sections.length - 1}
+                      onClick={() => moveSection(idx, 1)}
+                      aria-label="Move down"
+                      className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-35"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleSection(idx)}
+                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold ${
+                        section.enabled
+                          ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {section.enabled ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                      {section.enabled ? 'Visible' : 'Hidden'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-2.5 grid gap-2 sm:grid-cols-5">
+                  <input
+                    value={section.titleEn}
+                    onChange={(e) => updateSectionField(idx, 'titleEn', e.target.value)}
+                    placeholder="English title"
+                    className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold sm:col-span-2"
+                  />
+                  <input
+                    value={section.titleKn}
+                    onChange={(e) => updateSectionField(idx, 'titleKn', e.target.value)}
+                    placeholder="Kannada title"
+                    className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold sm:col-span-2"
+                  />
+                  <input
+                    type="number"
+                    min={2}
+                    max={30}
+                    value={section.maxItems}
+                    onChange={(e) =>
+                      updateSectionField(idx, 'maxItems', Math.max(2, Math.min(30, Number(e.target.value) || 8)))
+                    }
+                    aria-label="Max items"
+                    className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold tabular-nums"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

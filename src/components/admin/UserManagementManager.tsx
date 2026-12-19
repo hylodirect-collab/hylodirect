@@ -22,6 +22,7 @@ import {
 import { apiFetch } from '@/lib/api/client';
 import { deleteAdminData, updateAdminData } from '@/lib/api/admin-client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { AdminRecoveryPanel } from '@/components/admin/AdminRecoveryPanel';
 import { ADMIN_ROLE_LABELS } from '@/lib/auth/promo-rbac';
 import { normalizeUserRoles, pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
 import type { AdminSubRole } from '@/types/promotional-offers';
@@ -1125,6 +1126,8 @@ export function UserManagementManager({ onDataChanged }: Props) {
           )}
         </>
       )}
+
+      {canManageUsers && <AdminRecoveryPanel />}
     </div>
   );
 }

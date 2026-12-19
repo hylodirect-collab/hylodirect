@@ -29,6 +29,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import {
+  getVerticalMeta,
   resolveStoreVertical,
   STORE_VERTICALS,
   type StoreVerticalId,
@@ -419,23 +420,58 @@ export function HomeStorefrontClient({
       const v = resolveStoreVertical(s);
       counts.set(v, (counts.get(v) || 0) + 1);
     }
-    return STORE_VERTICALS.filter((v) => v.id === 'all' || (counts.get(v.id) || 0) > 0).map(
-      (v) => ({
-        ...v,
-        count: v.id === 'all' ? stores.length : counts.get(v.id) || 0,
-      })
-    );
-  }, [bundle?.stores]);
+    const configured =
+      Array.isArray(merchandising.verticals) && merchandising.verticals.length > 0
+        ? merchandising.verticals
+        : STORE_VERTICALS.map((v) => ({
+            id: v.id,
+            enabled: true,
+            labelEn: v.labelEn,
+            labelKn: v.labelKn,
+            subtitleEn: v.subtitleEn,
+            iconKey: v.iconKey,
+          }));
+    return configured
+      .filter((v) => v.enabled !== false && (v.id === 'all' || (counts.get(v.id) || 0) > 0))
+      .map((v) => {
+        const meta = getVerticalMeta(v.id);
+        return {
+          ...meta,
+          labelEn: v.labelEn || meta.labelEn,
+          labelKn: v.labelKn || meta.labelKn,
+          subtitleEn: v.subtitleEn || meta.subtitleEn,
+          iconKey: v.iconKey || meta.iconKey,
+          count: v.id === 'all' ? stores.length : counts.get(v.id) || 0,
+        };
+      });
+  }, [bundle?.stores, merchandising.verticals]);
+
+  const dedupedSellerSpotlights = useMemo(() => {
+    const seenIds = new Set<string>();
+    const seenStores = new Set<string>();
+    const dedupeByStore = merchandising.dedupeCarouselByStore !== false;
+    const maxSlots = merchandising.carouselMaxBanners ?? 8;
+    const out: SellerOfferBanner[] = [];
+    for (const b of sellerSpotlights) {
+      if (!b.id || seenIds.has(b.id)) continue;
+      if (dedupeByStore && b.storeId && seenStores.has(b.storeId)) continue;
+      seenIds.add(b.id);
+      if (b.storeId) seenStores.add(b.storeId);
+      out.push(b);
+      if (out.length >= maxSlots) break;
+    }
+    return out;
+  }, [sellerSpotlights, merchandising.dedupeCarouselByStore, merchandising.carouselMaxBanners]);
 
   const bannerBadgeByStoreId = useMemo(() => {
     const map = new Map<string, string>();
-    for (const b of sellerSpotlights) {
+    for (const b of dedupedSellerSpotlights) {
       if (b.storeId && (b.badgeText || b.title) && !map.has(b.storeId)) {
         map.set(b.storeId, b.badgeText || b.title);
       }
     }
     return map;
-  }, [sellerSpotlights]);
+  }, [dedupedSellerSpotlights]);
 
   const filteredStores = useMemo(() => {
     if (!bundle) return [];
@@ -992,9 +1028,9 @@ export function HomeStorefrontClient({
                     : undefined
                 }
               />
-              {sellerSpotlights.length > 0 && (
+              {dedupedSellerSpotlights.length > 0 && (
                 <SellerBannersCarousel
-                  banners={sellerSpotlights}
+                  banners={dedupedSellerSpotlights}
                   locale={locale}
                   variant="homepage_strip"
                 />
@@ -1086,7 +1122,7 @@ export function HomeStorefrontClient({
                         store={store}
                         locale={locale}
                         cityName={activeCityName}
-                        activeBannerBadge={bannerBadgeByStoreId.get(store.id)}
+                        activeBannerBadge={store.activeBannerBadge || bannerBadgeByStoreId.get(store.id)}
                       />
                     ))}
                   </div>

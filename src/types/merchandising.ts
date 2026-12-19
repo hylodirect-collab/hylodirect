@@ -1,3 +1,5 @@
+import type { StoreVerticalId, StoreVerticalMeta } from '@/lib/store/verticals';
+
 export type StorefrontSectionId =
   | 'hero_banners'
   | 'categories'
@@ -28,11 +30,27 @@ export interface StorefrontSectionRule {
   maxItems: number;
 }
 
+export interface StoreVerticalRule {
+  id: StoreVerticalId;
+  enabled: boolean;
+  labelEn: string;
+  labelKn: string;
+  subtitleEn: string;
+  iconKey: StoreVerticalMeta['iconKey'];
+}
+
 export interface StorefrontMerchandisingConfig {
   sections: StorefrontSectionRule[];
+  verticals?: StoreVerticalRule[];
   featuredCategoryIds: string[];
   pinnedBestValueIds: string[];
   pinnedTrendingIds: string[];
+  /** Per-store popular item IDs pinned by Admin for Store Card preview chips (up to 3) */
+  storePopularPins?: Record<string, string[]>;
+  /** Per-store bestseller item IDs curated by Admin */
+  storeBestsellers?: Record<string, string[]>;
+  carouselMaxBanners?: number;
+  dedupeCarouselByStore?: boolean;
   minDiscountForBestValue: number;
   updatedAt?: string;
 }
