@@ -37,6 +37,7 @@ import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitch
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDrawer';
 import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
+import { SmartBackgroundSelector } from '@/components/common/SmartBackgroundSelector';
 import { VendorOperationalOverview } from '@/components/vendor/VendorOperationalOverview';
 import { VendorStoreSettingsPanel } from '@/components/vendor/VendorStoreSettingsPanel';
 import { SellerOnboardingWizard } from '@/components/vendor/SellerOnboardingWizard';
@@ -208,7 +209,7 @@ export default function VendorDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-slate-50 text-slate-900">
+    <div className="hd-seller-smart-bg min-h-screen w-full text-slate-900">
       {/* Clean Mobile-First Header with Persistent Bilingual Switch */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
@@ -795,6 +796,7 @@ export default function VendorDashboardPage() {
                     </button>
                   </div>
                 </GlowCard>
+                <SmartBackgroundSelector portal="seller" locale={locale} />
                 <NotificationPreferencesPanel portal="store_owner" />
               </div>
             )}

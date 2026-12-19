@@ -980,34 +980,245 @@ html[data-glow-intensity="medium"] .hd-search-glow {
     0 0 18px -4px rgb(245 158 11 / 28%);
 }
 
-/* Smart Admin-Customizable Customer Portal Background (WCAG AA safe soft mesh) */
-.hd-smart-bg {
-  background-color: var(--hd-canvas);
-  background-image:
+/* Smart Admin-Customizable & Local-Override Customer & Seller Portal Backgrounds (WCAG AA light + dark) */
+:root {
+  --hd-smart-bg-image:
     radial-gradient(at 12% 4%, rgb(30 58 138 / 6.5%) 0px, transparent 48%),
     radial-gradient(at 88% 8%, rgb(245 158 11 / 7.5%) 0px, transparent 42%),
     radial-gradient(at 50% 62%, rgb(16 185 129 / 4%) 0px, transparent 55%);
+  --hd-seller-canvas: #f4f6fa;
+  --hd-seller-bg-image:
+    radial-gradient(at 12% 4%, rgb(30 58 138 / 5%) 0px, transparent 48%),
+    radial-gradient(at 88% 10%, rgb(148 163 184 / 9%) 0px, transparent 44%);
 }
 
-html[data-bg-theme="warm_saffron"] .hd-smart-bg {
-  background-color: #fbfaf7;
-  background-image:
-    radial-gradient(at 14% 6%, rgb(245 158 11 / 10%) 0px, transparent 50%),
-    radial-gradient(at 86% 12%, rgb(30 58 138 / 5.5%) 0px, transparent 46%),
-    radial-gradient(at 50% 75%, rgb(245 158 11 / 5%) 0px, transparent 55%);
+/* 1. Shiggaon Ivory (default / legacy smart_mesh) */
+html[data-bg-theme="shiggaon_ivory"],
+html[data-bg-theme="smart_mesh"] {
+  --hd-canvas: #f8f7f3;
+  --hd-surface: #ffffff;
+  --hd-ink: #0f172a;
+  --hd-muted: #475569;
+  --hd-line: #e2e8f0;
+  --hd-smart-bg-image:
+    radial-gradient(at 12% 4%, rgb(30 58 138 / 6.5%) 0px, transparent 48%),
+    radial-gradient(at 88% 8%, rgb(245 158 11 / 8%) 0px, transparent 44%),
+    radial-gradient(at 50% 65%, rgb(16 185 129 / 4%) 0px, transparent 56%);
+}
+html.dark[data-bg-theme="shiggaon_ivory"],
+html.dark[data-bg-theme="smart_mesh"] {
+  --hd-canvas: #090d16;
+  --hd-surface: #0f172a;
+  --hd-ink: #f8fafc;
+  --hd-muted: #cbd5e1;
+  --hd-line: #1e293b;
+  --hd-smart-bg-image:
+    radial-gradient(at 14% 6%, rgb(59 130 246 / 14%) 0px, transparent 50%),
+    radial-gradient(at 86% 10%, rgb(245 158 11 / 12%) 0px, transparent 46%);
 }
 
-html[data-bg-theme="fresh_mint"] .hd-smart-bg {
-  background-color: #f6faf8;
-  background-image:
-    radial-gradient(at 10% 6%, rgb(16 185 129 / 9%) 0px, transparent 48%),
+/* 2. Warm Market Mesh (legacy warm_saffron) */
+html[data-bg-theme="warm_market_mesh"],
+html[data-bg-theme="warm_saffron"] {
+  --hd-canvas: #fbfaf7;
+  --hd-surface: #ffffff;
+  --hd-ink: #0f172a;
+  --hd-muted: #475569;
+  --hd-line: #ebe5d8;
+  --hd-smart-bg-image:
+    radial-gradient(at 14% 6%, rgb(245 158 11 / 11%) 0px, transparent 50%),
+    radial-gradient(at 86% 12%, rgb(30 58 138 / 6%) 0px, transparent 46%),
+    radial-gradient(at 50% 75%, rgb(245 158 11 / 5.5%) 0px, transparent 55%);
+}
+html.dark[data-bg-theme="warm_market_mesh"],
+html.dark[data-bg-theme="warm_saffron"] {
+  --hd-canvas: #0f0d0a;
+  --hd-surface: #181410;
+  --hd-ink: #fafaf9;
+  --hd-muted: #d6d3d1;
+  --hd-line: #292524;
+  --hd-smart-bg-image:
+    radial-gradient(at 14% 6%, rgb(245 158 11 / 16%) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgb(59 130 246 / 12%) 0px, transparent 48%);
+}
+
+/* 3. Fresh Mint Gradient */
+html[data-bg-theme="fresh_mint"] {
+  --hd-canvas: #f5faf7;
+  --hd-surface: #ffffff;
+  --hd-ink: #0f172a;
+  --hd-muted: #475569;
+  --hd-line: #d7ebe0;
+  --hd-smart-bg-image:
+    radial-gradient(at 10% 6%, rgb(16 185 129 / 10%) 0px, transparent 48%),
     radial-gradient(at 90% 10%, rgb(30 58 138 / 5.5%) 0px, transparent 46%),
     radial-gradient(at 55% 75%, rgb(245 158 11 / 4.5%) 0px, transparent 55%);
 }
+html.dark[data-bg-theme="fresh_mint"] {
+  --hd-canvas: #061310;
+  --hd-surface: #0b1e19;
+  --hd-ink: #f8fafc;
+  --hd-muted: #cbd5e1;
+  --hd-line: #134e4a;
+  --hd-smart-bg-image:
+    radial-gradient(at 12% 6%, rgb(16 185 129 / 16%) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgb(56 189 248 / 11%) 0px, transparent 46%);
+}
 
-html[data-bg-theme="crisp_minimal"] .hd-smart-bg {
-  background-color: #f8fafc;
-  background-image: none;
+/* 4. Festival Soft Glow */
+html[data-bg-theme="festival_soft_glow"] {
+  --hd-canvas: #fffaf5;
+  --hd-surface: #ffffff;
+  --hd-ink: #0f172a;
+  --hd-muted: #475569;
+  --hd-line: #f3e2d3;
+  --hd-smart-bg-image:
+    radial-gradient(at 12% 6%, rgb(245 158 11 / 12%) 0px, transparent 48%),
+    radial-gradient(at 88% 10%, rgb(236 72 153 / 7%) 0px, transparent 45%),
+    radial-gradient(at 50% 72%, rgb(30 58 138 / 4.5%) 0px, transparent 55%);
+}
+html.dark[data-bg-theme="festival_soft_glow"] {
+  --hd-canvas: #140b12;
+  --hd-surface: #1e111b;
+  --hd-ink: #fdf2f8;
+  --hd-muted: #e2e8f0;
+  --hd-line: #3b1d33;
+  --hd-smart-bg-image:
+    radial-gradient(at 14% 6%, rgb(245 158 11 / 16%) 0px, transparent 50%),
+    radial-gradient(at 86% 12%, rgb(236 72 153 / 14%) 0px, transparent 48%);
+}
+
+/* 5. Clean Slate */
+html[data-bg-theme="clean_slate"] {
+  --hd-canvas: #f1f5f9;
+  --hd-surface: #ffffff;
+  --hd-ink: #0f172a;
+  --hd-muted: #475569;
+  --hd-line: #dbe3ee;
+  --hd-smart-bg-image:
+    radial-gradient(at 15% 5%, rgb(30 58 138 / 5.5%) 0px, transparent 50%),
+    radial-gradient(at 85% 15%, rgb(100 116 139 / 7%) 0px, transparent 46%);
+}
+html.dark[data-bg-theme="clean_slate"] {
+  --hd-canvas: #020617;
+  --hd-surface: #0f172a;
+  --hd-ink: #f8fafc;
+  --hd-muted: #cbd5e1;
+  --hd-line: #1e293b;
+  --hd-smart-bg-image:
+    radial-gradient(at 15% 5%, rgb(59 130 246 / 12%) 0px, transparent 50%),
+    radial-gradient(at 85% 15%, rgb(148 163 184 / 9%) 0px, transparent 48%);
+}
+
+/* 6. Classic Paper (legacy crisp_minimal) */
+html[data-bg-theme="classic_paper"],
+html[data-bg-theme="crisp_minimal"] {
+  --hd-canvas: #f8fafc;
+  --hd-surface: #ffffff;
+  --hd-ink: #0f172a;
+  --hd-muted: #475569;
+  --hd-line: #e2e8f0;
+  --hd-smart-bg-image: none;
+}
+html.dark[data-bg-theme="classic_paper"],
+html.dark[data-bg-theme="crisp_minimal"] {
+  --hd-canvas: #090d16;
+  --hd-surface: #111827;
+  --hd-ink: #f9fafb;
+  --hd-muted: #d1d5db;
+  --hd-line: #1f2937;
+  --hd-smart-bg-image: none;
+}
+
+/* Seller Portal Smart Background Tokens (WCAG AA light + dark) */
+html[data-seller-bg-theme="merchant_slate"] {
+  --hd-seller-canvas: #f4f6fa;
+  --hd-seller-bg-image:
+    radial-gradient(at 12% 4%, rgb(30 58 138 / 6%) 0px, transparent 48%),
+    radial-gradient(at 88% 12%, rgb(100 116 139 / 8%) 0px, transparent 46%);
+}
+html.dark[data-seller-bg-theme="merchant_slate"] {
+  --hd-seller-canvas: #090e1a;
+  --hd-seller-bg-image:
+    radial-gradient(at 14% 6%, rgb(59 130 246 / 13%) 0px, transparent 50%),
+    radial-gradient(at 88% 12%, rgb(148 163 184 / 8%) 0px, transparent 46%);
+}
+
+html[data-seller-bg-theme="trust_blue_mist"] {
+  --hd-seller-canvas: #f3f7ff;
+  --hd-seller-bg-image:
+    radial-gradient(at 10% 4%, rgb(30 58 138 / 9%) 0px, transparent 50%),
+    radial-gradient(at 88% 10%, rgb(245 158 11 / 6%) 0px, transparent 46%);
+}
+html.dark[data-seller-bg-theme="trust_blue_mist"] {
+  --hd-seller-canvas: #071024;
+  --hd-seller-bg-image:
+    radial-gradient(at 12% 6%, rgb(59 130 246 / 18%) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgb(245 158 11 / 11%) 0px, transparent 48%);
+}
+
+html[data-seller-bg-theme="warm_cream"] {
+  --hd-seller-canvas: #fcfaf5;
+  --hd-seller-bg-image:
+    radial-gradient(at 14% 6%, rgb(245 158 11 / 9%) 0px, transparent 50%),
+    radial-gradient(at 88% 12%, rgb(30 58 138 / 4.5%) 0px, transparent 46%);
+}
+html.dark[data-seller-bg-theme="warm_cream"] {
+  --hd-seller-canvas: #14110c;
+  --hd-seller-bg-image:
+    radial-gradient(at 14% 6%, rgb(245 158 11 / 14%) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgb(59 130 246 / 10%) 0px, transparent 46%);
+}
+
+html[data-seller-bg-theme="clean_minimal"] {
+  --hd-seller-canvas: #f8fafc;
+  --hd-seller-bg-image: none;
+}
+html.dark[data-seller-bg-theme="clean_minimal"] {
+  --hd-seller-canvas: #030712;
+  --hd-seller-bg-image: none;
+}
+
+html[data-seller-bg-theme="fresh_green_accent"] {
+  --hd-seller-canvas: #f4faf7;
+  --hd-seller-bg-image:
+    radial-gradient(at 12% 6%, rgb(16 185 129 / 9%) 0px, transparent 48%),
+    radial-gradient(at 88% 10%, rgb(30 58 138 / 5%) 0px, transparent 46%);
+}
+html.dark[data-seller-bg-theme="fresh_green_accent"] {
+  --hd-seller-canvas: #061410;
+  --hd-seller-bg-image:
+    radial-gradient(at 12% 6%, rgb(16 185 129 / 16%) 0px, transparent 50%),
+    radial-gradient(at 88% 10%, rgb(59 130 246 / 10%) 0px, transparent 46%);
+}
+
+/* Global Customer Smart Background Surface (covers Home, Storefront, Search, Cart, Orders, Account, Checkout & Auth) */
+.hd-smart-bg,
+html[data-portal="customer"] body,
+html[data-portal="customer"] body > .min-h-screen {
+  background-color: var(--hd-canvas);
+  background-image: var(--hd-smart-bg-image);
+  background-repeat: no-repeat;
+  background-size: cover;
+  color: var(--hd-ink);
+}
+
+/* Global Seller Console Smart Background Surface */
+.hd-seller-smart-bg,
+html[data-portal="seller"] body,
+html[data-portal="seller"] body > .min-h-screen {
+  background-color: var(--hd-seller-canvas);
+  background-image: var(--hd-seller-bg-image);
+  background-repeat: no-repeat;
+  background-size: cover;
+  color: var(--hd-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-smart-bg,
+  .hd-seller-smart-bg {
+    transition: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

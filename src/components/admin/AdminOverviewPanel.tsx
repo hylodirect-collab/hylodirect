@@ -142,12 +142,12 @@ export function AdminOverviewPanel({
   const maxOrders = Math.max(1, ...chartSeries.map((c) => c.orders));
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       {/* Compact Single-Line Executive Filter & Action Bar */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-4">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-4">
+        <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h2 className="text-sm font-extrabold text-[#1E3A8A] sm:text-base">
+            <h2 className="truncate text-sm font-extrabold text-[#1E3A8A] sm:text-base">
               Platform Executive Overview
             </h2>
             <p className="truncate text-[11px] text-slate-500">
@@ -155,7 +155,7 @@ export function AdminOverviewPanel({
             </p>
           </div>
 
-          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className="flex shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-0.5">
               {(['7d', '30d', '90d', 'all'] as const).map((r) => (
                 <button
@@ -256,24 +256,24 @@ export function AdminOverviewPanel({
       ) : (
         <>
           {/* Scannable 2-Column Mobile KPI Tile Grid */}
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
+          <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
             <GlowCard
               variant={metrics.pendingStores > 0 ? 'prominent' : 'subtle'}
               tone={metrics.pendingStores > 0 ? 'amber' : 'brand'}
               focalPulse={metrics.pendingStores > 0}
-              className="p-0"
+              className="h-full min-w-0 p-0"
             >
               <button
                 type="button"
                 onClick={() => onSelectWorkspace('stores')}
-                className="block h-full w-full rounded-[inherit] p-3.5 text-left"
+                className="flex h-full w-full min-w-0 flex-col justify-between rounded-[inherit] p-3.5 text-left"
               >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+                <div className="flex min-w-0 items-center justify-between gap-1">
+                  <span className="truncate text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
                     Stores Pending
                   </span>
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[9px] font-extrabold ${
+                    className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold ${
                       metrics.pendingStores > 0
                         ? 'bg-amber-100 text-amber-900'
                         : 'bg-emerald-50 text-emerald-700'
@@ -294,13 +294,13 @@ export function AdminOverviewPanel({
             <button
               type="button"
               onClick={() => onSelectWorkspace('stores')}
-              className="hd-surface p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
+              className="hd-surface flex h-full min-w-0 flex-col justify-between p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
             >
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+              <div className="flex min-w-0 items-center justify-between gap-1">
+                <span className="truncate text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
                   Store Owners
                 </span>
-                <Store className="h-4 w-4 text-[#1E3A8A]" />
+                <Store className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
               </div>
               <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
                 {metrics.totalSOs}
@@ -314,18 +314,18 @@ export function AdminOverviewPanel({
               variant={metrics.pendingSkuSync > 0 || metrics.productsPendingApproval > 0 ? 'prominent' : 'subtle'}
               tone={metrics.pendingSkuSync > 0 ? 'amber' : 'emerald'}
               focalPulse={metrics.pendingSkuSync > 0}
-              className="p-0"
+              className="h-full min-w-0 p-0"
             >
               <button
                 type="button"
                 onClick={() => onSelectWorkspace('moderation')}
-                className="block h-full w-full rounded-[inherit] p-3.5 text-left"
+                className="flex h-full w-full min-w-0 flex-col justify-between rounded-[inherit] p-3.5 text-left"
               >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+                <div className="flex min-w-0 items-center justify-between gap-1">
+                  <span className="truncate text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
                     SKU Sync Queue
                   </span>
-                  <ClipboardCheck className="h-4 w-4 text-[#10B981]" />
+                  <ClipboardCheck className="h-4 w-4 shrink-0 text-[#10B981]" />
                 </div>
                 <p className="mt-1.5 text-2xl font-extrabold text-[#1E3A8A] tabular-nums">
                   {metrics.pendingSkuSync}
@@ -339,13 +339,13 @@ export function AdminOverviewPanel({
             <button
               type="button"
               onClick={() => onSelectWorkspace('master')}
-              className="hd-surface p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
+              className="hd-surface flex h-full min-w-0 flex-col justify-between p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
             >
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+              <div className="flex min-w-0 items-center justify-between gap-1">
+                <span className="truncate text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
                   Master Catalogue
                 </span>
-                <Boxes className="h-4 w-4 text-[#1E3A8A]" />
+                <Boxes className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
               </div>
               <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
                 {metrics.masterItemsCount}
@@ -358,13 +358,13 @@ export function AdminOverviewPanel({
             <button
               type="button"
               onClick={() => onSelectWorkspace('users')}
-              className="hd-surface p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
+              className="hd-surface flex h-full min-w-0 flex-col justify-between p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
             >
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+              <div className="flex min-w-0 items-center justify-between gap-1">
+                <span className="truncate text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
                   Customers
                 </span>
-                <Users className="h-4 w-4 text-slate-600" />
+                <Users className="h-4 w-4 shrink-0 text-slate-600" />
               </div>
               <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
                 {metrics.totalCustomers}
@@ -374,12 +374,12 @@ export function AdminOverviewPanel({
               </p>
             </button>
 
-            <div className="hd-surface p-3.5">
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+            <div className="hd-surface flex h-full min-w-0 flex-col justify-between p-3.5">
+              <div className="flex min-w-0 items-center justify-between gap-1">
+                <span className="truncate text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
                   Orders ({range.toUpperCase()})
                 </span>
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-700">
+                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-700">
                   <TrendingUp className="h-3 w-3" /> GMV
                 </span>
               </div>
@@ -393,17 +393,17 @@ export function AdminOverviewPanel({
           </div>
 
           {/* Pending Tasks + Activity + Chart */}
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
             {/* Orders Trend Chart */}
-            <div className="hd-surface space-y-4 p-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-bold text-[#1E3A8A]">Orders & Revenue Trend</h3>
-                  <p className="text-[11px] text-slate-500">
+            <div className="hd-surface min-w-0 space-y-4 p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-bold text-[#1E3A8A]">Orders & Revenue Trend</h3>
+                  <p className="truncate text-[11px] text-slate-500">
                     Daily breakdown for active filter ({chartSeries.length} active days)
                   </p>
                 </div>
-                <ShoppingBag className="h-4 w-4 text-slate-400" />
+                <ShoppingBag className="h-4 w-4 shrink-0 text-slate-400" />
               </div>
 
               {chartSeries.length === 0 ? (
@@ -411,77 +411,89 @@ export function AdminOverviewPanel({
                   No orders recorded in this date range yet.
                 </div>
               ) : (
-                <div className="flex h-44 items-end gap-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                  {chartSeries.map((pt) => {
-                    const heightPct = Math.max(10, Math.round((pt.orders / maxOrders) * 100));
-                    return (
-                      <div
-                        key={pt.date}
-                        title={`${pt.date}: ${pt.orders} orders · ₹${Math.round(pt.revenue)}`}
-                        className="group flex flex-1 flex-col items-center gap-1"
-                      >
-                        <span className="text-[10px] font-bold text-slate-600">{pt.orders}</span>
-                        <div className="flex h-28 w-full items-end">
-                          <div
-                            style={{ height: `${heightPct}%` }}
-                            className="w-full rounded-t-md bg-gradient-to-t from-[#1E3A8A] to-[#3B82F6] transition group-hover:from-[#F59E0B] group-hover:to-amber-400"
-                          />
+                <div className="w-full min-w-0 overflow-x-auto rounded-xl border border-slate-100 bg-slate-50/70 p-3">
+                  <div className="flex h-40 min-w-full w-max items-end gap-2 pr-1">
+                    {chartSeries.map((pt) => {
+                      const heightPct = Math.max(10, Math.round((pt.orders / maxOrders) * 100));
+                      return (
+                        <div
+                          key={pt.date}
+                          title={`${pt.date}: ${pt.orders} orders · ₹${Math.round(pt.revenue)}`}
+                          className="group flex min-w-[2.15rem] flex-1 flex-col items-center gap-1"
+                        >
+                          <span className="text-[10px] font-bold text-slate-600 tabular-nums">{pt.orders}</span>
+                          <div className="flex h-24 w-full items-end">
+                            <div
+                              style={{ height: `${heightPct}%` }}
+                              className="w-full rounded-t-md bg-gradient-to-t from-[#1E3A8A] to-[#3B82F6] transition group-hover:from-[#F59E0B] group-hover:to-amber-400"
+                            />
+                          </div>
+                          <span className="whitespace-nowrap text-[9px] font-semibold text-slate-500 tabular-nums">
+                            {pt.date.slice(5)}
+                          </span>
                         </div>
-                        <span className="text-[9px] text-slate-400">{pt.date.slice(5)}</span>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
 
             {/* Actionable Tasks & Recent Activity */}
-            <GlowSection variant="subtle" tone="amber" className="space-y-4 p-5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#1E3A8A]">Pending Admin Tasks & Activity</h3>
-                <Activity className="h-4 w-4 text-slate-400" />
+            <GlowSection variant="subtle" tone="amber" className="min-w-0 space-y-4 p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="truncate text-sm font-bold text-[#1E3A8A]">Pending Admin Tasks & Activity</h3>
+                <Activity className="h-4 w-4 shrink-0 text-slate-400" />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid min-w-0 grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => onSelectWorkspace('stores')}
-                  className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-left transition hover:bg-amber-50"
+                  className="flex h-full min-w-0 flex-col justify-between rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-left transition hover:bg-amber-50"
                 >
-                  <p className="text-xs font-bold text-amber-900">
+                  <p className="break-words text-xs font-bold leading-snug text-amber-900">
                     {metrics.pendingStores} Store Reviews
                   </p>
-                  <p className="text-[11px] text-amber-700">Inspect KYC & product lists</p>
+                  <p className="mt-1 line-clamp-2 break-words text-[11px] leading-snug text-amber-700">
+                    Inspect KYC & product lists
+                  </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => onSelectWorkspace('moderation')}
-                  className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-left transition hover:bg-blue-50"
+                  className="flex h-full min-w-0 flex-col justify-between rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-left transition hover:bg-blue-50"
                 >
-                  <p className="text-xs font-bold text-[#1E3A8A]">
+                  <p className="break-words text-xs font-bold leading-snug text-[#1E3A8A]">
                     {metrics.pendingSkuSync + metrics.productsPendingApproval} SKU & Listing Tasks
                   </p>
-                  <p className="text-[11px] text-blue-700">Match Master SKUs or moderate</p>
+                  <p className="mt-1 line-clamp-2 break-words text-[11px] leading-snug text-blue-700">
+                    Match Master SKUs or moderate
+                  </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => onSelectWorkspace('reviews')}
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition hover:bg-slate-100"
+                  className="flex h-full min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition hover:bg-slate-100"
                 >
-                  <p className="text-xs font-bold text-slate-900">
+                  <p className="break-words text-xs font-bold leading-snug text-slate-900">
                     {metrics.pendingReviewsCount} Pending Reviews
                   </p>
-                  <p className="text-[11px] text-slate-500">Customer rating moderation</p>
+                  <p className="mt-1 line-clamp-2 break-words text-[11px] leading-snug text-slate-600">
+                    Customer rating moderation
+                  </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => onSelectWorkspace('settings')}
-                  className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-left transition hover:bg-emerald-50"
+                  className="flex h-full min-w-0 flex-col justify-between rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-left transition hover:bg-emerald-50"
                 >
-                  <p className="text-xs font-bold text-emerald-900">
+                  <p className="break-words text-xs font-bold leading-snug text-emerald-900">
                     Min Products Rule: {metrics.minProductsBeforeSubmission}
                   </p>
-                  <p className="text-[11px] text-emerald-700">Configure onboarding & rules</p>
+                  <p className="mt-1 line-clamp-2 break-words text-[11px] leading-snug text-emerald-700">
+                    Configure onboarding & rules
+                  </p>
                 </button>
               </div>
 

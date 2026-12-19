@@ -9,7 +9,22 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { LaunchAnimationConfig, PolicyOverridesConfig, UiAppearanceConfig } from '@/types/platform';
+import { usePathname } from 'next/navigation';
+import {
+  CUSTOMER_BG_OVERRIDE_STORAGE_KEY,
+  isValidCustomerBgThemeInput,
+  isValidSellerBgThemeInput,
+  normalizeCustomerBgTheme,
+  normalizeSellerBgTheme,
+  SELLER_BG_OVERRIDE_STORAGE_KEY,
+  type CanonicalCustomerBgTheme,
+} from '@/lib/theme/smart-backgrounds';
+import type {
+  LaunchAnimationConfig,
+  PolicyOverridesConfig,
+  SellerBgTheme,
+  UiAppearanceConfig,
+} from '@/types/platform';
 
 export interface PublicCityRule {
   id: string;
@@ -51,7 +66,8 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
     accentToken: 'navy_amber',
     cardElevation: 'soft',
     animatedPendingHighlights: true,
-    customerBgTheme: 'smart_mesh',
+    customerBgTheme: 'shiggaon_ivory',
+    sellerBgTheme: 'merchant_slate',
   },
   policyOverrides: {},
   cities: {
@@ -94,6 +110,10 @@ interface PublicConfigContextValue {
   config: PublicRuntimeConfig;
   ready: boolean;
   lastSyncedAt: number;
+  customerBgOverride: CanonicalCustomerBgTheme | null;
+  sellerBgOverride: SellerBgTheme | null;
+  setCustomerBgOverride: (preset: CanonicalCustomerBgTheme | null) => void;
+  setSellerBgOverride: (preset: SellerBgTheme | null) => void;
   refreshConfig: () => Promise<PublicRuntimeConfig>;
   getCityRule: (cityId: string) => PublicCityRule;
 }
@@ -101,12 +121,81 @@ interface PublicConfigContextValue {
 const PublicConfigContext = createContext<PublicConfigContextValue | null>(null);
 
 export function PublicConfigProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname() || '/';
   const [config, setConfig] = useState<PublicRuntimeConfig>(DEFAULT_CONFIG);
   const configRef = useRef<PublicRuntimeConfig>(DEFAULT_CONFIG);
   const [ready, setReady] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState(0);
+  const [customerBgOverride, setCustomerBgOverrideState] = useState<CanonicalCustomerBgTheme | null>(null);
+  const [sellerBgOverride, setSellerBgOverrideState] = useState<SellerBgTheme | null>(null);
   const versionRef = useRef<string>('0');
   const inFlightRef = useRef<Promise<PublicRuntimeConfig> | null>(null);
+
+  useEffect(() => {
+    try {
+      const savedCust = window.localStorage.getItem(CUSTOMER_BG_OVERRIDE_STORAGE_KEY);
+      if (savedCust && isValidCustomerBgThemeInput(savedCust)) {
+        setCustomerBgOverrideState(normalizeCustomerBgTheme(savedCust));
+      }
+      const savedSeller = window.localStorage.getItem(SELLER_BG_OVERRIDE_STORAGE_KEY);
+      if (savedSeller && isValidSellerBgThemeInput(savedSeller)) {
+        setSellerBgOverrideState(normalizeSellerBgTheme(savedSeller));
+      }
+    } catch {
+      // ignore localStorage read errors
+    }
+  }, []);
+
+  const setCustomerBgOverride = useCallback((preset: CanonicalCustomerBgTheme | null) => {
+    setCustomerBgOverrideState(preset);
+    if (typeof window === 'undefined') return;
+    try {
+      if (preset) {
+        window.localStorage.setItem(CUSTOMER_BG_OVERRIDE_STORAGE_KEY, preset);
+      } else {
+        window.localStorage.removeItem(CUSTOMER_BG_OVERRIDE_STORAGE_KEY);
+      }
+    } catch {
+      // ignore localStorage write errors
+    }
+  }, []);
+
+  const setSellerBgOverride = useCallback((preset: SellerBgTheme | null) => {
+    setSellerBgOverrideState(preset);
+    if (typeof window === 'undefined') return;
+    try {
+      if (preset) {
+        window.localStorage.setItem(SELLER_BG_OVERRIDE_STORAGE_KEY, preset);
+      } else {
+        window.localStorage.removeItem(SELLER_BG_OVERRIDE_STORAGE_KEY);
+      }
+    } catch {
+      // ignore localStorage write errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    const portal = /^\/(en|kn)\/admin(\/|$)/.test(pathname)
+      ? 'admin'
+      : /^\/(en|kn)\/(vendor|seller)(\/|$)/.test(pathname)
+        ? 'seller'
+        : 'customer';
+    root.dataset.portal = portal;
+    root.dataset.bgTheme = normalizeCustomerBgTheme(
+      customerBgOverride || config.uiAppearance?.customerBgTheme
+    );
+    root.dataset.sellerBgTheme = normalizeSellerBgTheme(
+      sellerBgOverride || config.uiAppearance?.sellerBgTheme
+    );
+  }, [
+    pathname,
+    customerBgOverride,
+    sellerBgOverride,
+    config.uiAppearance?.customerBgTheme,
+    config.uiAppearance?.sellerBgTheme,
+  ]);
 
   const fetchFullConfig = useCallback(async (): Promise<PublicRuntimeConfig> => {
     if (inFlightRef.current) return inFlightRef.current;
@@ -129,7 +218,6 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
           const root = document.documentElement;
           root.dataset.glowIntensity = ui.glowIntensity || 'low';
           root.dataset.glowAnimated = String(ui.animatedPendingHighlights !== false);
-          root.dataset.bgTheme = ui.customerBgTheme || 'smart_mesh';
           const elevationMap: Record<string, string> = {
             flat: 'none',
             soft: '0 12px 32px -24px rgb(15 23 42 / 35%)',
@@ -247,6 +335,10 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
         config,
         ready,
         lastSyncedAt,
+        customerBgOverride,
+        sellerBgOverride,
+        setCustomerBgOverride,
+        setSellerBgOverride,
         refreshConfig: fetchFullConfig,
         getCityRule,
       }}
@@ -263,6 +355,10 @@ export function usePublicConfig(): PublicConfigContextValue {
       config: DEFAULT_CONFIG,
       ready: false,
       lastSyncedAt: 0,
+      customerBgOverride: null,
+      sellerBgOverride: null,
+      setCustomerBgOverride: () => {},
+      setSellerBgOverride: () => {},
       refreshConfig: async () => DEFAULT_CONFIG,
       getCityRule: (cityId: string) => DEFAULT_CONFIG.cities[cityId] || DEFAULT_CONFIG.cities.shiggaon,
     };

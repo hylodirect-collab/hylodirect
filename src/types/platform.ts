@@ -28,7 +28,22 @@ export type LaunchAnimationMode = 'auto' | 'full' | 'reduced' | 'instant';
 export type UiGlowIntensity = 'off' | 'low' | 'medium';
 export type UiAccentToken = 'navy_amber' | 'emerald_gold' | 'indigo_sky' | 'crimson_warm';
 export type UiCardElevation = 'flat' | 'soft' | 'elevated';
-export type CustomerBgTheme = 'smart_mesh' | 'warm_saffron' | 'fresh_mint' | 'crisp_minimal';
+export type CustomerBgTheme =
+  | 'shiggaon_ivory'
+  | 'warm_market_mesh'
+  | 'fresh_mint'
+  | 'festival_soft_glow'
+  | 'clean_slate'
+  | 'classic_paper'
+  | 'smart_mesh'
+  | 'warm_saffron'
+  | 'crisp_minimal';
+export type SellerBgTheme =
+  | 'merchant_slate'
+  | 'trust_blue_mist'
+  | 'warm_cream'
+  | 'clean_minimal'
+  | 'fresh_green_accent';
 
 export interface UiAppearanceConfig {
   glowIntensity: UiGlowIntensity;
@@ -36,6 +51,7 @@ export interface UiAppearanceConfig {
   cardElevation: UiCardElevation;
   animatedPendingHighlights: boolean;
   customerBgTheme?: CustomerBgTheme;
+  sellerBgTheme?: SellerBgTheme;
 }
 
 export interface PolicyOverridesConfig {

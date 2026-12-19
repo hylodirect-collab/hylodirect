@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Download,
   Eye,
   PauseCircle,
   PlayCircle,
@@ -14,6 +15,7 @@ import {
   ShieldAlert,
   Store as StoreIcon,
   Trash2,
+  X,
   XCircle,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
@@ -344,87 +346,111 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
   };
 
   return (
-    <StickyContainer hasBottomBar={selectedIds.length > 0} className="space-y-4">
-      <StickyBar position="inline-top" ariaLabel="Store owners search and filters" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-extrabold text-[#1E3A8A]">
-              Store Owners & Approvals Management ({stores.length})
+    <StickyContainer hasBottomBar={selectedIds.length > 0} className="min-w-0 space-y-4">
+      <StickyBar position="inline-top" ariaLabel="Store owners search and filters" className="min-w-0 space-y-3">
+        {/* Title Row + Compact Utility Toolbar */}
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-extrabold text-[#1E3A8A] sm:text-base">
+              Store Owners ({stores.length})
             </h2>
-            <p className="text-xs text-slate-500">
-              Review seller onboarding submissions, inspect product catalogues (min rule: {minProductsRequired}), and manage store status.
+            <p className="truncate text-[11px] text-slate-500">
+              Review KYC, UPI &amp; catalogues (min {minProductsRequired} items)
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             {pendingStoresQueue.length > 0 && (
-              <StickyButton
-                variant="accent"
+              <button
+                type="button"
                 onClick={() => void openInspector(pendingStoresQueue[0])}
-                className="min-h-9 px-3 py-1.5 text-[11px]"
+                className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#F59E0B] px-2.5 text-[11px] font-extrabold text-slate-950 shadow-2xs transition hover:bg-amber-400"
               >
-                Next Pending ({pendingStoresQueue.length})
-              </StickyButton>
+                <Eye className="h-3.5 w-3.5" />
+                <span>Next ({pendingStoresQueue.length})</span>
+              </button>
             )}
-            <StickyButton
-              variant="secondary"
+            <button
+              type="button"
               disabled={visibleStores.length === 0}
               onClick={() => exportStoresCsv()}
-              className="min-h-9 px-3 py-1.5 text-[11px]"
+              aria-label="Export CSV"
+              title="Export CSV"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
-              Export CSV
-            </StickyButton>
-            <StickyButton
-              variant="secondary"
-              loading={loading}
+              <Download className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">Export CSV</span>
+            </button>
+            <button
+              type="button"
+              disabled={loading}
               onClick={() => {
                 setLoading(true);
                 void loadStores();
               }}
-              className="min-h-9 px-3 py-1.5 text-[11px]"
+              aria-label="Refresh stores"
+              title="Refresh"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-xl bg-[#1E3A8A] px-2.5 text-[11px] font-bold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
             >
-              <RefreshCw className="h-3.5 w-3.5" /> Refresh
-            </StickyButton>
+              <RefreshCw className={`h-4 w-4 shrink-0 ${loading ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
           </div>
         </div>
 
-        {/* Filters & Search */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                ['ALL', 'All'],
-                ['NEEDS_REVIEW', 'Needs Review'],
-                ['CHANGES_REQUESTED', 'Changes Requested'],
-                ['APPROVED', 'Approved'],
-                ['SUSPENDED', 'Suspended'],
-                ['REJECTED', 'Rejected'],
-                ['ONBOARDING', 'Draft / Onboarding'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setStatusFilter(key)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                  statusFilter === key
-                    ? 'bg-[#1E3A8A] text-white'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        {/* Single Horizontal Scrollable Status Chip Rail */}
+        <div
+          role="tablist"
+          aria-label="Filter stores by status"
+          className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto snap-x snap-mandatory pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {(
+            [
+              ['ALL', 'All'],
+              ['NEEDS_REVIEW', 'Needs Review'],
+              ['CHANGES_REQUESTED', 'Changes Requested'],
+              ['APPROVED', 'Approved'],
+              ['SUSPENDED', 'Suspended'],
+              ['REJECTED', 'Rejected'],
+              ['ONBOARDING', 'Draft / Onboarding'],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === key}
+              onClick={() => setStatusFilter(key)}
+              className={`min-h-[40px] shrink-0 snap-start whitespace-nowrap rounded-full px-3.5 text-xs font-extrabold transition ${
+                statusFilter === key
+                  ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
-          <div className="relative min-w-60 flex-1 sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-            <input
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search store, owner, email, phone, ID..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs"
-            />
-          </div>
+        {/* Full-Width Search Bar Directly Below Chip Rail */}
+        <div className="relative w-full">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search store, owner, email, phone, ID..."
+            aria-label="Search stores"
+            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-11 pl-9 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              aria-label="Clear store search"
+              className="absolute top-1/2 right-0 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:text-slate-900"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </StickyBar>
 
@@ -572,33 +598,32 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[272px]">
                     <button
                       type="button"
                       onClick={() => void openInspector(store)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-[#1E3A8A] bg-white px-3 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/5"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#1E3A8A] bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/5"
                     >
-                      <Eye className="h-3.5 w-3.5" />
-                      {isExpanded ? 'Hide Inspector' : 'Inspect & Review'}
+                      <Eye className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{isExpanded ? 'Hide Details' : 'Inspect'}</span>
                       {isExpanded ? (
-                        <ChevronUp className="h-3.5 w-3.5" />
+                        <ChevronUp className="h-3.5 w-3.5 shrink-0" />
                       ) : (
-                        <ChevronDown className="h-3.5 w-3.5" />
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                       )}
                     </button>
 
-                    {store.approvalStatus !== 'APPROVED' && (
+                    {store.approvalStatus !== 'APPROVED' ? (
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => void runStoreAction([store.id], 'APPROVE', '', '')}
-                        className="inline-flex items-center gap-1 rounded-xl bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-600 disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#10B981] px-3 text-xs font-extrabold text-white hover:bg-emerald-600 disabled:opacity-50"
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5" /> Quick Approve
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                        <span>Approve Store</span>
                       </button>
-                    )}
-
-                    {store.approvalStatus === 'APPROVED' ? (
+                    ) : (
                       <button
                         type="button"
                         disabled={isBusy}
@@ -610,28 +635,35 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                             ''
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
                       >
-                        <PauseCircle className="h-3.5 w-3.5" /> Suspend
+                        <PauseCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>Suspend</span>
                       </button>
-                    ) : store.approvalStatus === 'SUSPENDED' ? (
+                    )}
+
+                    {store.approvalStatus === 'SUSPENDED' && (
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => void runStoreAction([store.id], 'REACTIVATE', '', '')}
-                        className="inline-flex items-center gap-1 rounded-xl bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
                       >
-                        <PlayCircle className="h-3.5 w-3.5" /> Reactivate
+                        <PlayCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>Reactivate</span>
                       </button>
-                    ) : null}
+                    )}
 
                     <button
                       type="button"
                       disabled={isBusy}
                       onClick={() => setDeletingStoreId(isDeleting ? null : store.id)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50"
+                      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50 ${
+                        store.approvalStatus === 'SUSPENDED' ? '' : 'col-span-2 sm:col-span-2'
+                      }`}
                     >
-                      <Trash2 className="h-3.5 w-3.5" /> Delete
+                      <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                      <span>Move to Trash</span>
                     </button>
                   </div>
                 </div>
@@ -770,48 +802,50 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                               </label>
 
                               <StickyBar position="inline-top" ariaLabel="Store approval workflow actions" className="border-[#1E3A8A]/20 bg-white">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <div className="flex flex-wrap gap-2">
-                                    <StickyButton
-                                      variant="secondary"
-                                      loading={isBusy}
-                                      onClick={() => void runStoreAction([store.id], 'UNDER_REVIEW')}
-                                      className="min-h-9 px-3 py-1.5 text-[11px]"
-                                    >
-                                      <Clock className="h-3.5 w-3.5" /> Under Review
-                                    </StickyButton>
+                                <div className="space-y-2">
+                                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                     <StickyButton
                                       variant="success"
                                       loading={isBusy}
                                       onClick={() => void runStoreAction([store.id], 'APPROVE')}
-                                      className="min-h-9 px-3.5 py-1.5 text-[11px]"
+                                      className="min-h-[44px] w-full px-3.5 text-xs"
                                     >
-                                      <CheckCircle2 className="h-3.5 w-3.5" /> Approve Store
+                                      <CheckCircle2 className="h-4 w-4" /> Approve Store
                                     </StickyButton>
                                     <StickyButton
                                       variant="accent"
                                       loading={isBusy}
                                       onClick={() => void runStoreAction([store.id], 'REQUEST_CHANGES')}
-                                      className="min-h-9 px-3 py-1.5 text-[11px]"
+                                      className="min-h-[44px] w-full px-3 text-xs"
                                     >
-                                      <ShieldAlert className="h-3.5 w-3.5" /> Request Changes
+                                      <ShieldAlert className="h-4 w-4" /> Request Changes
+                                    </StickyButton>
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-2">
+                                    <StickyButton
+                                      variant="secondary"
+                                      loading={isBusy}
+                                      onClick={() => void runStoreAction([store.id], 'UNDER_REVIEW')}
+                                      className="min-h-[44px] w-full px-3 text-xs"
+                                    >
+                                      <Clock className="h-4 w-4" /> Under Review
                                     </StickyButton>
                                     <StickyButton
                                       variant="danger"
                                       loading={isBusy}
                                       onClick={() => void runStoreAction([store.id], 'REJECT')}
-                                      className="min-h-9 px-3 py-1.5 text-[11px]"
+                                      className="min-h-[44px] w-full px-3 text-xs"
                                     >
-                                      <XCircle className="h-3.5 w-3.5" /> Reject
+                                      <XCircle className="h-4 w-4" /> Reject
                                     </StickyButton>
                                   </div>
                                   {pendingStoresQueue.some((p) => p.id !== store.id) && (
                                     <StickyButton
                                       variant="ghost"
                                       onClick={() => openNextPendingStore(store.id)}
-                                      className="min-h-9 px-3 py-1.5 text-[11px]"
+                                      className="min-h-[40px] w-full px-3 text-xs"
                                     >
-                                      Next Pending Store →
+                                      Inspect Next Pending Store →
                                     </StickyButton>
                                   )}
                                 </div>

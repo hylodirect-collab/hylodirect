@@ -31,6 +31,7 @@ import { SectionHeading } from '@/components/common/BrandUI';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
+import { SmartBackgroundSelector } from '@/components/common/SmartBackgroundSelector';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useWishlist } from '@/components/customer/WishlistProvider';
 import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
@@ -300,7 +301,7 @@ function CustomerAccountContent() {
   );
 
   return (
-    <div className="min-h-screen bg-[var(--hd-canvas)] pb-24">
+    <div className="hd-smart-bg min-h-screen pb-24">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5">
           <Link
@@ -420,6 +421,7 @@ function CustomerAccountContent() {
             eyebrow={isKn ? 'ವೈಯಕ್ತಿಕ ವಿವರಗಳು' : 'Personal details'}
           />
           {renderTiles(managementTiles)}
+          <SmartBackgroundSelector portal="customer" locale={locale} />
         </section>
 
         <section className="space-y-3">

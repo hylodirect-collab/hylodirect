@@ -5,7 +5,18 @@ import { History, Play, RefreshCw, Save, ShieldCheck, Sliders, Sparkles } from '
 import { apiFetch } from '@/lib/api/client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
-import type { PlatformSettings, PlatformSettingsAuditLog } from '@/types/platform';
+import {
+  CUSTOMER_BG_PRESETS,
+  normalizeCustomerBgTheme,
+  normalizeSellerBgTheme,
+  SELLER_BG_PRESETS,
+} from '@/lib/theme/smart-backgrounds';
+import type {
+  CustomerBgTheme,
+  PlatformSettings,
+  PlatformSettingsAuditLog,
+  SellerBgTheme,
+} from '@/types/platform';
 import { FormSkeleton } from '@/components/common/HyloSkeletons';
 import {
   StickyBar,
@@ -553,7 +564,8 @@ export function PlatformSettingsManager({
                       accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
                       cardElevation: settings.uiAppearance?.cardElevation || 'soft',
                       animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
-                      customerBgTheme: settings.uiAppearance?.customerBgTheme || 'smart_mesh',
+                      customerBgTheme: normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme),
+                      sellerBgTheme: normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme),
                     },
                   })
                 }
@@ -581,7 +593,8 @@ export function PlatformSettingsManager({
                         | 'crimson_warm',
                       cardElevation: settings.uiAppearance?.cardElevation || 'soft',
                       animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
-                      customerBgTheme: settings.uiAppearance?.customerBgTheme || 'smart_mesh',
+                      customerBgTheme: normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme),
+                      sellerBgTheme: normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme),
                     },
                   })
                 }
@@ -606,7 +619,8 @@ export function PlatformSettingsManager({
                       accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
                       cardElevation: e.target.value as 'flat' | 'soft' | 'elevated',
                       animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
-                      customerBgTheme: settings.uiAppearance?.customerBgTheme || 'smart_mesh',
+                      customerBgTheme: normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme),
+                      sellerBgTheme: normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme),
                     },
                   })
                 }
@@ -619,9 +633,9 @@ export function PlatformSettingsManager({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-700">Customer Smart Background</label>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">Customer Smart Background (Default)</label>
               <select
-                value={settings.uiAppearance?.customerBgTheme || 'smart_mesh'}
+                value={normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme)}
                 onChange={(e) =>
                   setSettings({
                     ...settings,
@@ -630,20 +644,45 @@ export function PlatformSettingsManager({
                       accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
                       cardElevation: settings.uiAppearance?.cardElevation || 'soft',
                       animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
-                      customerBgTheme: e.target.value as
-                        | 'smart_mesh'
-                        | 'warm_saffron'
-                        | 'fresh_mint'
-                        | 'crisp_minimal',
+                      customerBgTheme: e.target.value as CustomerBgTheme,
+                      sellerBgTheme: normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme),
                     },
                   })
                 }
                 className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
               >
-                <option value="smart_mesh">Smart Brand Mesh (Default)</option>
-                <option value="warm_saffron">Warm Saffron Glow</option>
-                <option value="fresh_mint">Fresh Local Mint</option>
-                <option value="crisp_minimal">Crisp Minimal Light</option>
+                {CUSTOMER_BG_PRESETS.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">Seller Console Background (Default)</label>
+              <select
+                value={normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme)}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    uiAppearance: {
+                      glowIntensity: settings.uiAppearance?.glowIntensity || 'low',
+                      accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
+                      cardElevation: settings.uiAppearance?.cardElevation || 'soft',
+                      animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
+                      customerBgTheme: normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme),
+                      sellerBgTheme: e.target.value as SellerBgTheme,
+                    },
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+              >
+                {SELLER_BG_PRESETS.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -660,7 +699,8 @@ export function PlatformSettingsManager({
                     accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
                     cardElevation: settings.uiAppearance?.cardElevation || 'soft',
                     animatedPendingHighlights: e.target.checked,
-                    customerBgTheme: settings.uiAppearance?.customerBgTheme || 'smart_mesh',
+                    customerBgTheme: normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme),
+                    sellerBgTheme: normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme),
                   },
                 })
               }

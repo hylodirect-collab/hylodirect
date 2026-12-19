@@ -116,7 +116,7 @@ export default function AccountSectionPage() {
   const unavailable = section !== 'recently-viewed' && !isNotifOrSettings && !isPolicySection;
 
   return (
-    <div className="min-h-screen bg-[var(--hd-canvas)] pb-24">
+    <div className="hd-smart-bg min-h-screen pb-24">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
           <Link

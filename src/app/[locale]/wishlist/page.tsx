@@ -153,7 +153,7 @@ function WishlistContent() {
   }, [itemIds, isKn, ready]);
 
   return (
-    <div className="min-h-screen bg-[var(--hd-canvas)] pb-40 sm:pb-28">
+    <div className="hd-smart-bg min-h-screen pb-40 sm:pb-28">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
           <Link

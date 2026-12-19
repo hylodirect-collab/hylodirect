@@ -8,6 +8,12 @@ import {
   DEFAULT_PLATFORM_SETTINGS,
   getPlatformSettings,
 } from '@/lib/platform/settings.server';
+import {
+  isValidCustomerBgThemeInput,
+  isValidSellerBgThemeInput,
+  normalizeCustomerBgTheme,
+  normalizeSellerBgTheme,
+} from '@/lib/theme/smart-backgrounds';
 import type { PlatformSettings, PlatformSettingsAuditLog } from '@/types/platform';
 
 export async function GET(req: NextRequest) {
@@ -136,11 +142,12 @@ export async function PUT(req: NextRequest) {
         typeof rawUi?.animatedPendingHighlights === 'boolean'
           ? rawUi.animatedPendingHighlights
           : currUi.animatedPendingHighlights,
-      customerBgTheme:
-        rawUi?.customerBgTheme &&
-        ['smart_mesh', 'warm_saffron', 'fresh_mint', 'crisp_minimal'].includes(rawUi.customerBgTheme)
-          ? rawUi.customerBgTheme
-          : currUi.customerBgTheme || 'smart_mesh',
+      customerBgTheme: isValidCustomerBgThemeInput(rawUi?.customerBgTheme)
+        ? normalizeCustomerBgTheme(rawUi?.customerBgTheme)
+        : normalizeCustomerBgTheme(currUi.customerBgTheme),
+      sellerBgTheme: isValidSellerBgThemeInput(rawUi?.sellerBgTheme)
+        ? normalizeSellerBgTheme(rawUi?.sellerBgTheme)
+        : normalizeSellerBgTheme(currUi.sellerBgTheme),
     };
 
     const sanitizePolicyText = (val: unknown, fallback = ''): string =>

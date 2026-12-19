@@ -203,7 +203,7 @@ export function CategoriesExplorerView({
   };
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[var(--hd-canvas)] pb-32 text-slate-900 sm:pb-14">
+    <div className="hd-smart-bg min-h-screen w-full max-w-full overflow-x-clip pb-32 text-slate-900 sm:pb-14">
       {/* Top Header with Search Access */}
       <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">

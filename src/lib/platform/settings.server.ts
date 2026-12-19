@@ -1,6 +1,7 @@
 import { revalidatePath, unstable_cache } from 'next/cache';
 import { adminDb } from '@/lib/firebase/admin';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
+import { normalizeCustomerBgTheme, normalizeSellerBgTheme } from '@/lib/theme/smart-backgrounds';
 import type { NotificationCategoryId } from '@/types/notifications';
 import type { PlatformSettings, StoreApprovalStatus } from '@/types/platform';
 
@@ -29,7 +30,8 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     accentToken: 'navy_amber',
     cardElevation: 'soft',
     animatedPendingHighlights: true,
-    customerBgTheme: 'smart_mesh',
+    customerBgTheme: 'shiggaon_ivory',
+    sellerBgTheme: 'merchant_slate',
   },
   policyOverrides: {
     aboutEn: '',
@@ -129,11 +131,12 @@ export const getPlatformSettings = unstable_cache(
                   .animatedPendingHighlights
               )
             : DEFAULT_PLATFORM_SETTINGS.uiAppearance!.animatedPendingHighlights,
-        customerBgTheme: ['smart_mesh', 'warm_saffron', 'fresh_mint', 'crisp_minimal'].includes(
-          String((raw.uiAppearance as { customerBgTheme?: unknown } | undefined)?.customerBgTheme || '')
-        )
-          ? ((raw.uiAppearance as { customerBgTheme: 'smart_mesh' | 'warm_saffron' | 'fresh_mint' | 'crisp_minimal' }).customerBgTheme)
-          : 'smart_mesh',
+        customerBgTheme: normalizeCustomerBgTheme(
+          (raw.uiAppearance as { customerBgTheme?: unknown } | undefined)?.customerBgTheme
+        ),
+        sellerBgTheme: normalizeSellerBgTheme(
+          (raw.uiAppearance as { sellerBgTheme?: unknown } | undefined)?.sellerBgTheme
+        ),
       },
       policyOverrides: {
         ...DEFAULT_PLATFORM_SETTINGS.policyOverrides,
