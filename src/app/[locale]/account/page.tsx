@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   Bell,
+  ChevronRight,
   Clock3,
   CreditCard,
   Heart,
@@ -31,6 +32,7 @@ import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { useWishlist } from '@/components/customer/WishlistProvider';
 import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
 import { apiFetch } from '@/lib/api/client';
 import { normalizeUserRoles, resolveExperienceAccess } from '@/lib/auth/rbac';
@@ -42,6 +44,7 @@ type Tile = {
   description: string;
   icon: typeof ReceiptText;
   tone: 'blue' | 'amber' | 'rose' | 'emerald' | 'slate';
+  badge?: string;
 };
 
 function CustomerAccountContent() {
@@ -51,6 +54,7 @@ function CustomerAccountContent() {
   const searchParams = useSearchParams();
   const deniedWorkspace = searchParams.get('denied');
   const { user, ready: authReady, logout } = useAuthSession();
+  const { itemIds: wishlistIds } = useWishlist();
   const [addressCount, setAddressCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -147,11 +151,19 @@ function CustomerAccountContent() {
           tone: 'amber',
         },
         {
-          href: `/${locale}/wishlist`,
-          label: isKn ? 'ನನ್ನ ಇಚ್ಛಾಪಟ್ಟಿ' : 'My Wishlist',
-          description: isKn ? 'ಉಳಿಸಿದ ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ' : 'View saved products',
+          href: `/${locale}/wishlist?from=account`,
+          label: isKn ? 'ನನ್ನ ಇಚ್ಛಾಪಟ್ಟಿ (ಉಳಿಸಿದವು)' : 'Wishlist (Saved Items)',
+          description:
+            wishlistIds.length > 0
+              ? isKn
+                ? `${wishlistIds.length} ಉಳಿಸಿದ ಉತ್ಪನ್ನಗಳು`
+                : `${wishlistIds.length} saved ${wishlistIds.length === 1 ? 'item' : 'items'}`
+              : isKn
+                ? 'ಉಳಿಸಿದ ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ'
+                : 'View your saved products',
           icon: Heart,
           tone: 'rose',
+          badge: wishlistIds.length > 0 ? String(wishlistIds.length) : undefined,
         },
         {
           href: `/${locale}/account/recently-viewed`,
@@ -258,17 +270,29 @@ function CustomerAccountContent() {
           <Link
             key={tile.label}
             href={tile.href}
-            className="group min-h-32 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-[0_8px_24px_-18px_rgba(15,23,42,0.35)] transition hover:border-[#F59E0B] active:scale-[0.98] sm:p-4"
+            className="group flex min-h-32 flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-[0_8px_24px_-18px_rgba(15,23,42,0.35)] transition hover:border-[#F59E0B] active:scale-[0.98] sm:p-4"
           >
-            <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${toneClasses}`}>
-              <Icon className="h-5 w-5" />
-            </span>
-            <h3 className="mt-3 text-sm font-extrabold leading-tight text-slate-900">
-              {tile.label}
-            </h3>
-            <p className="mt-1 hidden text-xs leading-5 text-slate-500 sm:block">
-              {tile.description}
-            </p>
+            <div className="flex items-start justify-between gap-2">
+              <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${toneClasses}`}>
+                <Icon className="h-5 w-5" />
+              </span>
+              <div className="flex items-center gap-1.5">
+                {tile.badge && (
+                  <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-700 tabular-nums">
+                    {tile.badge}
+                  </span>
+                )}
+                <ChevronRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A]" />
+              </div>
+            </div>
+            <div>
+              <h3 className="mt-3 text-sm font-extrabold leading-tight text-slate-900">
+                {tile.label}
+              </h3>
+              <p className="mt-1 text-[11px] leading-4 text-slate-500 sm:text-xs sm:leading-5">
+                {tile.description}
+              </p>
+            </div>
           </Link>
         );
       })}

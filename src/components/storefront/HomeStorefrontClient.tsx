@@ -10,7 +10,6 @@ import {
   BookOpen,
   Clock,
   Flame,
-  Heart,
   HeartPulse,
   Home,
   LayoutGrid,
@@ -26,7 +25,6 @@ import {
   Store,
   TrendingUp,
   Truck,
-  User as UserIcon,
   UtensilsCrossed,
   Wrench,
 } from 'lucide-react';
@@ -39,7 +37,6 @@ import {
 import { StoreDirectoryCard } from '@/components/storefront/StoreDirectoryCard';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useCart } from '@/components/customer/CartProvider';
-import { useWishlist } from '@/components/customer/WishlistProvider';
 import { apiFetch } from '@/lib/api/client';
 import { DEFAULT_MERCHANDISING_CONFIG } from '@/lib/merchandising/defaults';
 import { consolidateCatalogItems } from '@/lib/catalog/consolidateCatalogItems';
@@ -104,7 +101,6 @@ export function HomeStorefrontClient({
 
   const { user, ready: authReady, logout } = useAuthSession();
   const { totalCount: cartCount, subtotal: cartSubtotal } = useCart();
-  const { itemIds: wishlistIds } = useWishlist();
   const userExperiences = user
     ? user.experiences ??
       {
@@ -724,24 +720,8 @@ export function HomeStorefrontClient({
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
             <LanguageSwitcher compact />
-            <div className="flex items-center gap-1 sm:hidden">
-              <Link
-                href={`/${locale}/orders`}
-                aria-label={isKn ? 'ಆರ್ಡರ್‌ಗಳು' : 'Orders'}
-                className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#1E3A8A] hover:bg-slate-50"
-              >
-                <ReceiptText className="h-4 w-4" />
-              </Link>
-              <Link
-                href={authReady && user ? `/${locale}/account` : `/${locale}/login`}
-                aria-label={isKn ? 'ಖಾತೆ' : 'Profile'}
-                className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#1E3A8A] hover:bg-slate-50"
-              >
-                <UserIcon className="h-4 w-4" />
-              </Link>
-            </div>
 
-            {/* Desktop/Tablet Quick Actions */}
+            {/* Desktop/Tablet Quick Actions (Consistent with Bottom Dock: Categories, Stores, Cart, Orders, Account) */}
             <div className="hidden items-center gap-1.5 sm:flex">
               <Link
                 href={`/${locale}/categories`}
@@ -759,19 +739,6 @@ export function HomeStorefrontClient({
                 <Store className="h-3.5 w-3.5 text-[#10B981]" />
                 <span>{isKn ? 'ಅಂಗಡಿಗಳು' : 'Stores'}</span>
               </Link>
-              <Link
-                href={`/${locale}/wishlist`}
-                aria-label={isKn ? 'ಇಚ್ಛಾಪಟ್ಟಿ' : 'Wishlist'}
-                className="relative inline-flex items-center gap-1 rounded-full border border-rose-100 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
-              >
-                <Heart className="h-3.5 w-3.5" />
-                <span className="hidden lg:inline">{isKn ? 'ಇಚ್ಛಾಪಟ್ಟಿ' : 'Wishlist'}</span>
-                {wishlistIds.length > 0 && (
-                  <span className="rounded-full bg-rose-600 px-1.5 text-[10px] font-extrabold text-white tabular-nums">
-                    {wishlistIds.length}
-                  </span>
-                )}
-              </Link>
 
               <Link
                 href={`/${locale}/checkout`}
@@ -788,7 +755,7 @@ export function HomeStorefrontClient({
                 <>
                   <Link
                     href={`/${locale}/orders`}
-                    className="hidden items-center gap-1 rounded-full bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-600 lg:inline-flex"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-600"
                   >
                     <ReceiptText className="h-3.5 w-3.5" />
                     {isKn ? 'ಆರ್ಡರ್' : 'Orders'}

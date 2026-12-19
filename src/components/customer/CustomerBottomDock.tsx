@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Heart, Home, LayoutGrid, ReceiptText, ShoppingBag, User as UserIcon } from 'lucide-react';
+import { Home, LayoutGrid, ReceiptText, ShoppingBag, User as UserIcon } from 'lucide-react';
 import { SessionUser } from '@/components/auth/AuthSessionProvider';
 import { readCart } from '@/lib/cart/storage';
 
 interface CustomerBottomDockProps {
   locale: 'en' | 'kn';
-  activeTab: 'home' | 'categories' | 'cart' | 'wishlist' | 'orders' | 'account';
+  activeTab: 'home' | 'categories' | 'cart' | 'orders' | 'account' | 'wishlist';
   user: SessionUser | null;
   userRole: string;
 }
@@ -64,7 +64,7 @@ export function CustomerBottomDock({
       aria-label={isKn ? 'ಗ್ರಾಹಕ ಸಂಚರಣೆ' : 'Customer navigation'}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.12)] backdrop-blur-md sm:hidden"
     >
-      <div className="mx-auto grid max-w-xl grid-cols-6">
+      <div className="mx-auto grid max-w-xl grid-cols-5">
         <Link
           href={`/${locale}`}
           prefetch
@@ -106,16 +106,6 @@ export function CustomerBottomDock({
         </Link>
 
         <Link
-          href={`/${locale}/wishlist`}
-          aria-current={activeTab === 'wishlist' ? 'page' : undefined}
-          className={itemClass(activeTab === 'wishlist')}
-        >
-          <span aria-hidden="true" className={indicatorClass(activeTab === 'wishlist')} />
-          <Heart className="h-5 w-5" />
-          <span className="mt-1 text-[10px] font-semibold">{isKn ? 'ಇಚ್ಛಾಪಟ್ಟಿ' : 'Wishlist'}</span>
-        </Link>
-
-        <Link
           href={`/${locale}/orders`}
           aria-current={activeTab === 'orders' ? 'page' : undefined}
           className={itemClass(activeTab === 'orders')}
@@ -128,10 +118,10 @@ export function CustomerBottomDock({
         <button
           type="button"
           onClick={navigateAccount}
-          aria-current={activeTab === 'account' ? 'page' : undefined}
-          className={itemClass(activeTab === 'account')}
+          aria-current={activeTab === 'account' || activeTab === 'wishlist' ? 'page' : undefined}
+          className={itemClass(activeTab === 'account' || activeTab === 'wishlist')}
         >
-          <span aria-hidden="true" className={indicatorClass(activeTab === 'account')} />
+          <span aria-hidden="true" className={indicatorClass(activeTab === 'account' || activeTab === 'wishlist')} />
           <UserIcon className="h-5 w-5" />
           <span className="mt-1 text-[10px] font-semibold">
             {user

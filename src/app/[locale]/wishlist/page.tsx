@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { doc, getDoc } from 'firebase/firestore';
 import { ArrowLeft, Check, Heart, Share2, ShoppingBag } from 'lucide-react';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
@@ -24,9 +25,11 @@ interface WishlistProduct {
   item: StoreItem | null;
 }
 
-export default function WishlistPage() {
+function WishlistContent() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
+  const searchParams = useSearchParams();
+  const openedFromAccount = searchParams.get('from') === 'account';
   const { itemIds, ready } = useWishlist();
   const { addItem } = useCart();
   const { user } = useAuthSession();
@@ -122,9 +125,18 @@ export default function WishlistPage() {
     <div className="min-h-screen bg-[var(--hd-canvas)] pb-40 sm:pb-28">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
-          <Link href={`/${locale}`} className="inline-flex items-center gap-2 text-sm font-bold text-[#1E3A8A]">
+          <Link
+            href={openedFromAccount || Boolean(user) ? `/${locale}/account` : `/${locale}`}
+            className="inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-[#1E3A8A]"
+          >
             <ArrowLeft className="h-4 w-4" />
-            {isKn ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to market'}
+            {openedFromAccount || Boolean(user)
+              ? isKn
+                ? 'ನನ್ನ ಖಾತೆಗೆ ಹಿಂತಿರುಗಿ'
+                : 'Back to My Account'
+              : isKn
+                ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ'
+                : 'Back to market'}
           </Link>
           <LanguageSwitcher />
         </div>
@@ -254,10 +266,18 @@ export default function WishlistPage() {
 
       <CustomerBottomDock
         locale={locale}
-        activeTab="wishlist"
+        activeTab="account"
         user={user}
         userRole={user?.role || 'customer'}
       />
     </div>
+  );
+}
+
+export default function WishlistPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--hd-canvas)]" />}>
+      <WishlistContent />
+    </Suspense>
   );
 }
