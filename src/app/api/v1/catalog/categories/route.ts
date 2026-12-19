@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { consolidateCatalogItems } from '@/lib/catalog/consolidateCatalogItems';
 import {
   clampPageSize,
   getCachedCities,
@@ -25,7 +26,9 @@ export async function GET(req: NextRequest) {
         ? directory.categories.find((c) => c.id.toLowerCase() === slug) || null
         : null;
 
-    let filtered = directory.items.filter((item) => {
+    const consolidated = consolidateCatalogItems(directory.items);
+
+    let filtered = consolidated.filter((item) => {
       if (slug && slug !== 'all' && item.categoryId.toLowerCase() !== slug) {
         return false;
       }

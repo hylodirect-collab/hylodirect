@@ -66,10 +66,43 @@ export interface PublicStoreSummary {
   topCategoryIds?: string[];
 }
 
+export interface ConsolidatedStoreOffer {
+  storeItemId: string;
+  masterItemId: string;
+  storeId: string;
+  storeNameEn: string;
+  storeNameKn: string;
+  storeIsOpen: boolean;
+  hasOwnDelivery: boolean;
+  deliveryFee: number;
+  freeDeliveryMinCart: number;
+  pickupPrepMinutes?: number;
+  mrp: number;
+  sellingPrice: number;
+  discountPercent: number;
+  savingsInr: number;
+  stockQty?: number;
+  inStock: boolean;
+  unit: string;
+  variantLabel?: BilingualText;
+  imageUrl: string;
+}
+
+export interface ConsolidatedVariantOption {
+  variantKey: string;
+  unit: string;
+  variantLabel?: BilingualText;
+  storeOffers: ConsolidatedStoreOffer[];
+}
+
 export interface CatalogSearchItem {
   id: string;
   storeId: string;
   masterItemId?: string;
+  brand?: string;
+  isCombo?: boolean;
+  stockQty?: number;
+  inStock?: boolean;
   storeNameEn: string;
   storeNameKn: string;
   storeIsOpen: boolean;
@@ -100,6 +133,8 @@ export interface CatalogSearchItem {
   reviewCount: number;
   updatedAt: string;
   badges: ProductDiscoveryBadge[];
+  storeOffers?: ConsolidatedStoreOffer[];
+  variants?: ConsolidatedVariantOption[];
 }
 
 export interface CityCatalogBundle {
@@ -122,6 +157,7 @@ export interface LocalCartItem {
   mrp: number;
   sellingPrice: number;
   qty: number;
+  stockQty?: number;
 }
 
 export interface LocalCartState {

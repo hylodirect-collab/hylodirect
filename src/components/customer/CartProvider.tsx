@@ -29,6 +29,7 @@ export interface AddToCartInput {
   imageUrl: string;
   mrp: number;
   sellingPrice: number;
+  stockQty?: number;
 }
 
 interface CartContextValue {
@@ -124,8 +125,38 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       const idx = baseCart.items.findIndex((i) => i.storeItemId === input.storeItemId);
       if (idx >= 0) {
-        baseCart.items[idx] = { ...baseCart.items[idx], qty: baseCart.items[idx].qty + 1 };
+        const currentQty = baseCart.items[idx].qty;
+        const maxStock = input.stockQty ?? baseCart.items[idx].stockQty;
+        if (typeof maxStock === 'number' && currentQty + 1 > maxStock) {
+          setToasts((prev) => [
+            ...prev.slice(-1),
+            {
+              id: `${Date.now()}_stock`,
+              tone: 'warning',
+              message: isKn
+                ? `ಗರಿಷ್ಠ ${maxStock} ಮಾತ್ರ ಲಭ್ಯವಿದೆ`
+                : `Only ${maxStock} available in stock`,
+            },
+          ]);
+          return;
+        }
+        baseCart.items[idx] = {
+          ...baseCart.items[idx],
+          qty: currentQty + 1,
+          stockQty: maxStock ?? baseCart.items[idx].stockQty,
+        };
       } else {
+        if (typeof input.stockQty === 'number' && input.stockQty <= 0) {
+          setToasts((prev) => [
+            ...prev.slice(-1),
+            {
+              id: `${Date.now()}_oos`,
+              tone: 'warning',
+              message: isKn ? 'ಈಗ ಸ್ಟಾಕ್ ಲಭ್ಯವಿಲ್ಲ' : 'Currently out of stock',
+            },
+          ]);
+          return;
+        }
         const newItem: LocalCartItem = {
           storeItemId: input.storeItemId,
           masterItemId: input.masterItemId,
@@ -135,6 +166,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           mrp: input.mrp,
           sellingPrice: input.sellingPrice,
           qty: 1,
+          stockQty: input.stockQty,
         };
         baseCart.items.push(newItem);
         trackAddEvent(input.storeItemId);
@@ -168,6 +200,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (idx < 0) return;
 
       const nextQty = items[idx].qty + delta;
+      const maxStock = items[idx].stockQty;
+      if (delta > 0 && typeof maxStock === 'number' && nextQty > maxStock) {
+        setToasts((prev) => [
+          ...prev.slice(-1),
+          {
+            id: `${Date.now()}_stock`,
+            tone: 'warning',
+            message: isKn
+              ? `ಗರಿಷ್ಠ ${maxStock} ಮಾತ್ರ ಲಭ್ಯವಿದೆ`
+              : `Only ${maxStock} available in stock`,
+          },
+        ]);
+        return;
+      }
       if (nextQty <= 0) items.splice(idx, 1);
       else items[idx] = { ...items[idx], qty: nextQty };
 

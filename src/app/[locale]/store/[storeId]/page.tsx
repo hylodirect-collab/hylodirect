@@ -82,6 +82,7 @@ export default function StorefrontPage() {
         imageUrl: item.imageUrl,
         mrp: item.mrp,
         sellingPrice: item.sellingPrice,
+        stockQty: item.stockQty,
       });
       return;
     }

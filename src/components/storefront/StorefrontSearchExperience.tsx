@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowUpDown,
@@ -47,18 +47,19 @@ interface Props {
   inputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
-export function StorefrontSearchBar({
+export const StorefrontSearchBar = memo(function StorefrontSearchBar({
   locale,
   cityId,
   returnTo,
   queryText,
   onQueryChange,
+  onClearImmediate,
   allItems,
   categories,
   selectedCategory,
   onSelectCategory,
   inputRef,
-}: Omit<Props, 'searchHits' | 'onQuickPreview'>) {
+}: Omit<Props, 'searchHits' | 'onQuickPreview'> & { onClearImmediate?: () => void }) {
   const isKn = locale === 'kn';
   const { user, ready: authReady } = useAuthSession();
   const uid = authReady ? user?.uid : undefined;
@@ -66,6 +67,8 @@ export function StorefrontSearchBar({
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [recentlyViewedEntries, setRecentlyViewedEntries] = useState<RecentlyViewedEntry[]>([]);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const localInputRef = useRef<HTMLInputElement | null>(null);
+  const resolvedInputRef = inputRef ?? localInputRef;
 
   useEffect(() => {
     const syncStorage = () => {
@@ -188,9 +191,11 @@ export function StorefrontSearchBar({
         }}
         className="relative"
       >
-        <Search className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400" />
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input
-          ref={inputRef}
+          ref={resolvedInputRef}
+          type="text"
+          autoComplete="off"
           value={queryText}
           onFocus={() => setFocused(true)}
           onChange={(e) => {
@@ -202,19 +207,22 @@ export function StorefrontSearchBar({
               ? 'ದಿನಸಿ, ಅಕ್ಕಿ, ಹಾಲು, ತೊಗರಿ ಬೇಳೆ, ಅಂಗಡಿ ಹುಡುಕಿ...'
               : 'Search groceries, rice, milk, dal, or local stores...'
           }
-          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-2.5 pr-9 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+          aria-label={isKn ? 'ಉತ್ಪನ್ನಗಳು ಅಥವಾ ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕಿ' : 'Search groceries or local stores'}
+          className="min-h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 py-2.5 pr-12 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
         />
         {queryText && (
           <button
             type="button"
             onClick={() => {
-              onQueryChange('');
-              inputRef?.current?.focus();
+              if (onClearImmediate) onClearImmediate();
+              else onQueryChange('');
+              setFocused(true);
+              resolvedInputRef.current?.focus();
             }}
             aria-label={isKn ? 'ಹುಡುಕಾಟ ಅಳಿಸಿ' : 'Clear search'}
-            className="absolute top-2.5 right-2.5 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+            className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 focus-visible:outline-2"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
           </button>
         )}
       </form>
@@ -417,7 +425,7 @@ export function StorefrontSearchBar({
       )}
     </div>
   );
-}
+});
 
 export function StorefrontSearchResults({
   locale,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import {
@@ -64,13 +64,41 @@ export function StoresDirectoryClient({
   const [loading, setLoading] = useState(!initialData);
   const [loadingMore, setLoadingMore] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const debounceTimerRef = useRef<number | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const desktopSearchRef = useRef<HTMLInputElement | null>(null);
+  const mobileSearchRef = useRef<HTMLInputElement | null>(null);
+
+  const handleSearchChange = useCallback((val: string) => {
+    setSearchInput(val);
+    if (debounceTimerRef.current) window.clearTimeout(debounceTimerRef.current);
+    if (!val.trim()) {
+      setDebouncedSearch('');
+      return;
+    }
+    debounceTimerRef.current = window.setTimeout(() => {
+      setDebouncedSearch(val.trim());
+    }, 260);
+  }, []);
+
+  const handleClearSearch = useCallback((target: 'desktop' | 'mobile') => {
+    if (debounceTimerRef.current) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    abortRef.current?.abort();
+    setSearchInput('');
+    setDebouncedSearch('');
+    if (target === 'desktop') desktopSearchRef.current?.focus();
+    else mobileSearchRef.current?.focus();
+  }, []);
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      setDebouncedSearch(searchInput.trim());
-    }, 250);
-    return () => window.clearTimeout(t);
-  }, [searchInput]);
+    return () => {
+      if (debounceTimerRef.current) window.clearTimeout(debounceTimerRef.current);
+      abortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     fetch('/api/v1/storefront/events', {
@@ -104,21 +132,27 @@ export function StoresDirectoryClient({
       }
 
       if (append) setLoadingMore(true);
-      else if (stores.length === 0) setLoading(true);
+      else setLoading(true);
       setErrorMsg(null);
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
       try {
         const qs = new URLSearchParams({
           cityId,
           categoryId,
-          limit: '24',
+          limit: '12',
         });
         if (openOnly) qs.set('openOnly', '1');
         if (debouncedSearch) qs.set('search', debouncedSearch);
         if (cursor) qs.set('cursor', cursor);
 
-        const res = await fetch(`/api/v1/stores/public?${qs.toString()}`);
+        const res = await fetch(`/api/v1/stores/public?${qs.toString()}`, {
+          signal: controller.signal,
+        });
         const data = (await res.json()) as StoresDirectoryResponse & { error?: string };
         if (!res.ok) throw new Error(data.error || 'Could not load stores.');
+        if (controller.signal.aborted) return;
 
         setCategories(data.categories || []);
         setTotalCount(data.totalCount || 0);
@@ -134,23 +168,33 @@ export function StoresDirectoryClient({
           setSwrCache(cacheKey, data);
         }
       } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
         setErrorMsg(err instanceof Error ? err.message : 'Unable to load neighborhood shops.');
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
-    [cityId, categoryId, openOnly, debouncedSearch, stores.length]
+    [cityId, categoryId, openOnly, debouncedSearch]
   );
 
+  const initialConsumedRef = useRef(false);
+
   useEffect(() => {
-    const isInitialDefault =
-      Boolean(initialData) &&
-      cityId === (initialData?.cityId || 'shiggaon') &&
+    if (
+      !initialConsumedRef.current &&
+      initialData &&
+      cityId === (initialData.cityId || 'shiggaon') &&
       categoryId === 'all' &&
       !openOnly &&
-      debouncedSearch === '';
-    if (isInitialDefault) return;
+      debouncedSearch === ''
+    ) {
+      initialConsumedRef.current = true;
+      return;
+    }
+    initialConsumedRef.current = true;
 
     const id = window.setTimeout(() => {
       void loadStoresPage(null, false);
@@ -191,21 +235,23 @@ export function StoresDirectoryClient({
               aria-hidden="true"
             />
             <input
-              type="search"
+              ref={desktopSearchRef}
+              type="text"
+              autoComplete="off"
               value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಅಥವಾ ಪ್ರದೇಶ ಹುಡುಕಿ...' : 'Search stores by name or area...'}
-              aria-label={isKn ? 'ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕಿ' : 'Search stores'}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಹುಡುಕಿ...' : 'Search store name...'}
+              aria-label={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಹುಡುಕಿ' : 'Search store name'}
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pr-11 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
             />
             {searchInput && (
               <button
                 type="button"
-                aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
-                onClick={() => setSearchInput('')}
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear store search'}
+                onClick={() => handleClearSearch('desktop')}
+                className="absolute top-1/2 right-0 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-800"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -231,21 +277,23 @@ export function StoresDirectoryClient({
               aria-hidden="true"
             />
             <input
-              type="search"
+              ref={mobileSearchRef}
+              type="text"
+              autoComplete="off"
               value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಅಥವಾ ಪ್ರದೇಶ ಹುಡುಕಿ...' : 'Search stores by name or area...'}
-              aria-label={isKn ? 'ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕಿ' : 'Search stores'}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಹುಡುಕಿ...' : 'Search store name...'}
+              aria-label={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಹುಡುಕಿ' : 'Search store name'}
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pr-11 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
             />
             {searchInput && (
               <button
                 type="button"
-                aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
-                onClick={() => setSearchInput('')}
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear store search'}
+                onClick={() => handleClearSearch('mobile')}
+                className="absolute top-1/2 right-0 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-800"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -355,7 +403,13 @@ export function StoresDirectoryClient({
         ) : stores.length === 0 ? (
           <GlowSection variant="subtle" className="p-8 text-center">
             <p className="text-sm font-extrabold text-slate-900">
-              {isKn ? 'ಯಾವುದೇ ಅಂಗಡಿಗಳು ಕಂಡುಬಂದಿಲ್ಲ' : 'No stores match these filters'}
+              {debouncedSearch
+                ? isKn
+                  ? `"${debouncedSearch}" ಗೆ ಹೊಂದಿಕೆಯಾಗುವ ಅಂಗಡಿಗಳು ಕಂಡುಬಂದಿಲ್ಲ`
+                  : `No stores found matching "${debouncedSearch}"`
+                : isKn
+                  ? 'ಯಾವುದೇ ಅಂಗಡಿಗಳು ಕಂಡುಬಂದಿಲ್ಲ'
+                  : 'No stores match these filters'}
             </p>
             <p className="mt-1 text-xs text-slate-600">
               {isKn
@@ -365,11 +419,13 @@ export function StoresDirectoryClient({
             <button
               type="button"
               onClick={() => {
+                if (debounceTimerRef.current) window.clearTimeout(debounceTimerRef.current);
                 setSearchInput('');
+                setDebouncedSearch('');
                 setCategoryId('all');
                 setOpenOnly(false);
               }}
-              className="mt-4 min-h-10 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B]"
+              className="mt-4 min-h-11 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B]"
             >
               {isKn ? 'ಎಲ್ಲಾ ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ' : 'Clear all filters'}
             </button>

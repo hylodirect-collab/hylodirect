@@ -1,7 +1,10 @@
 'use client';
 
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  Check,
+  ChevronDown,
   Clock3,
   Eye,
   Flame,
@@ -12,13 +15,20 @@ import {
   Store,
   Tag,
   TrendingUp,
+  X,
 } from 'lucide-react';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { useCart } from '@/components/customer/CartProvider';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
-import type { CatalogSearchItem } from '@/types/inventory';
+import type {
+  CatalogSearchItem,
+  ConsolidatedStoreOffer,
+  ConsolidatedVariantOption,
+} from '@/types/inventory';
 import type { ProductDiscoveryBadge } from '@/types/merchandising';
+
+const MIN_REVIEWS_FOR_CARD_RATING = 3;
 
 interface Props {
   item: CatalogSearchItem;
@@ -82,13 +92,103 @@ export function DiscoveryProductCard({
   layout = 'grid',
 }: Props) {
   const isKn = locale === 'kn';
-  const { getItemQty, addItem, updateQty } = useCart();
-  const qty = getItemQty(item.id);
+  const { cart, getItemQty, addItem, updateQty } = useCart();
 
+  const variants = useMemo<ConsolidatedVariantOption[]>(() => {
+    if (item.variants && item.variants.length > 0) return item.variants;
+    const singleOffers: ConsolidatedStoreOffer[] =
+      item.storeOffers && item.storeOffers.length > 0
+        ? item.storeOffers
+        : [
+            {
+              storeItemId: item.id,
+              masterItemId: item.masterItemId || item.id,
+              storeId: item.storeId,
+              storeNameEn: item.storeNameEn,
+              storeNameKn: item.storeNameKn,
+              storeIsOpen: item.storeIsOpen,
+              hasOwnDelivery: item.hasOwnDelivery,
+              deliveryFee: item.deliveryFee,
+              freeDeliveryMinCart: item.freeDeliveryMinCart,
+              pickupPrepMinutes: item.pickupPrepMinutes,
+              mrp: item.mrp,
+              sellingPrice: item.sellingPrice,
+              discountPercent: item.discountPercent,
+              savingsInr: item.savingsInr,
+              stockQty: item.stockQty,
+              inStock:
+                item.inStock !== undefined
+                  ? item.inStock
+                  : item.stockQty === undefined
+                    ? true
+                    : item.stockQty > 0,
+              unit: item.unit,
+              variantLabel: item.variantLabel,
+              imageUrl: item.imageUrl,
+            },
+          ];
+    return [
+      {
+        variantKey: item.unit || item.id,
+        unit: item.unit,
+        variantLabel: item.variantLabel,
+        storeOffers: singleOffers,
+      },
+    ];
+  }, [item]);
+
+  const [selectedVariantKey, setSelectedVariantKey] = useState<string>(variants[0]?.variantKey || '');
+  const [manualStoreId, setManualStoreId] = useState<string | null>(null);
+  const [storeSheetOpen, setStoreSheetOpen] = useState(false);
+  const tapLockRef = useRef(false);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  const activeVariant =
+    variants.find((v) => v.variantKey === selectedVariantKey) || variants[0];
+
+  const offers = activeVariant.storeOffers;
+  const activeCartStoreId = cart && cart.items.length > 0 ? cart.storeId : null;
+
+  const activeOffer = useMemo(() => {
+    if (manualStoreId) {
+      const explicit = offers.find((o) => o.storeId === manualStoreId);
+      if (explicit) return explicit;
+    }
+    if (activeCartStoreId) {
+      const cartMatch = offers.find(
+        (o) => o.storeId === activeCartStoreId && o.storeIsOpen && o.inStock
+      );
+      if (cartMatch) return cartMatch;
+    }
+    return offers[0];
+  }, [offers, manualStoreId, activeCartStoreId]);
+
+  useEffect(() => {
+    if (!storeSheetOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        setStoreSheetOpen(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setStoreSheetOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [storeSheetOpen]);
+
+  const qty = getItemQty(activeOffer.storeItemId);
   const displayName = (isKn ? item.nameKn : item.nameEn) || item.nameEn;
-  const storeName = (isKn ? item.storeNameKn : item.storeNameEn) || item.storeNameEn;
-  const categoryName = (isKn ? item.categoryNameKn : item.categoryNameEn) || item.categoryNameEn;
+  const storeName =
+    (isKn ? activeOffer.storeNameKn : activeOffer.storeNameEn) || activeOffer.storeNameEn;
+  const categoryName =
+    (isKn ? item.categoryNameKn : item.categoryNameEn) || item.categoryNameEn;
 
+  // Strictly at most ONE subtle status tag per card
   const chosenBadgeKey =
     priorityBadge && item.badges.includes(priorityBadge)
       ? priorityBadge
@@ -96,44 +196,93 @@ export function DiscoveryProductCard({
   const badge = chosenBadgeKey ? BADGE_CONFIG[chosenBadgeKey] : null;
   const BadgeIcon = badge?.icon;
 
-  const productHref = `/${locale}/store/${encodeURIComponent(item.storeId)}/product/${encodeURIComponent(item.id)}?returnTo=${encodeURIComponent(returnTo)}`;
+  const hasMultiStores = offers.length > 1;
+  const minOpenPrice = useMemo(() => {
+    const ready = offers.filter((o) => o.storeIsOpen && o.inStock);
+    const pool = ready.length > 0 ? ready : offers;
+    return Math.min(...pool.map((o) => o.sellingPrice));
+  }, [offers]);
+
+  const productHref = `/${locale}/store/${encodeURIComponent(
+    activeOffer.storeId
+  )}/product/${encodeURIComponent(activeOffer.storeItemId)}?returnTo=${encodeURIComponent(
+    returnTo
+  )}`;
+
+  const selectedUnitLabel =
+    (isKn ? activeVariant.variantLabel?.kn : activeVariant.variantLabel?.en) ||
+    activeVariant.unit;
+
+  const withTapGuard = (fn: () => void) => {
+    if (tapLockRef.current) return;
+    tapLockRef.current = true;
+    try {
+      fn();
+    } finally {
+      window.setTimeout(() => {
+        tapLockRef.current = false;
+      }, 140);
+    }
+  };
 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!item.storeIsOpen) return;
-    addItem({
-      storeItemId: item.id,
-      masterItemId: item.masterItemId || item.id,
-      storeId: item.storeId,
-      storeName: { en: item.storeNameEn, kn: item.storeNameKn },
-      cityId,
-      name: { en: item.nameEn, kn: item.nameKn },
-      unit: item.unit,
-      imageUrl: item.imageUrl,
-      mrp: item.mrp,
-      sellingPrice: item.sellingPrice,
+    if (!activeOffer.storeIsOpen || !activeOffer.inStock) return;
+    withTapGuard(() => {
+      addItem({
+        storeItemId: activeOffer.storeItemId,
+        masterItemId: activeOffer.masterItemId || item.masterItemId || activeOffer.storeItemId,
+        storeId: activeOffer.storeId,
+        storeName: { en: activeOffer.storeNameEn, kn: activeOffer.storeNameKn },
+        cityId,
+        name: { en: item.nameEn, kn: item.nameKn },
+        unit: activeOffer.unit,
+        imageUrl: activeOffer.imageUrl,
+        mrp: activeOffer.mrp,
+        sellingPrice: activeOffer.sellingPrice,
+        stockQty: activeOffer.stockQty,
+      });
     });
   };
 
   const handleQty = (e: React.MouseEvent, delta: number) => {
     e.preventDefault();
     e.stopPropagation();
-    updateQty(item.id, delta);
+    withTapGuard(() => {
+      updateQty(activeOffer.storeItemId, delta);
+    });
   };
+
+  const handleVariantKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const nextIdx =
+      e.key === 'ArrowRight'
+        ? (idx + 1) % variants.length
+        : (idx - 1 + variants.length) % variants.length;
+    const nextVariant = variants[nextIdx];
+    if (nextVariant) {
+      setSelectedVariantKey(nextVariant.variantKey);
+      setManualStoreId(null);
+    }
+  };
+
+  const hasSufficientReviews =
+    item.reviewCount >= MIN_REVIEWS_FOR_CARD_RATING && item.averageRating !== null;
 
   return (
     <article
-      className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs transition hover:border-[#F59E0B]/80 hover:shadow-md ${
-        layout === 'carousel' ? 'w-[172px] shrink-0 snap-start sm:w-[216px]' : 'w-full'
+      className={`group relative flex flex-col justify-between overflow-visible rounded-2xl border border-slate-200/90 bg-white shadow-2xs transition hover:border-[#F59E0B]/80 hover:shadow-md ${
+        layout === 'carousel' ? 'w-[186px] shrink-0 snap-start sm:w-[228px]' : 'w-full min-w-0'
       }`}
     >
-      {/* Image Stage + Badges + Actions */}
-      <div className="relative">
-        <Link href={productHref} className="block overflow-hidden bg-slate-50/90">
+      {/* Image Stage + Single Status Badge + Single Discount Ribbon */}
+      <div className="relative overflow-hidden rounded-t-2xl">
+        <Link href={productHref} className="block bg-slate-50/90">
           <div className="relative flex aspect-[4/3] w-full items-center justify-center p-2.5">
             <HyloShimmerImage
-              src={resolveProductImage(item.imageUrl, 'medium')}
+              src={resolveProductImage(activeOffer.imageUrl, 'medium')}
               fallbackSrc={DEFAULT_PRODUCT_PLACEHOLDER}
               alt={displayName}
               className="h-full w-full rounded-xl"
@@ -142,116 +291,312 @@ export function DiscoveryProductCard({
           </div>
         </Link>
 
-        {/* Top-left dynamic merchandising badge (backed strictly by real data) */}
-        {badge && BadgeIcon && (
-          <span
-            className={`pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold shadow-2xs ${badge.cls}`}
-          >
-            <BadgeIcon className="h-2.5 w-2.5" />
-            {isKn ? badge.kn : badge.en}
+        {/* Single data-backed status badge (or Combo badge) */}
+        {item.isCombo ? (
+          <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-[#1E3A8A] px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B] shadow-2xs">
+            <Tag className="h-2.5 w-2.5" aria-hidden="true" />
+            {isKn ? 'ಕಾಂಬೋ' : 'Combo'}
           </span>
+        ) : (
+          badge &&
+          BadgeIcon && (
+            <span
+              className={`pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold shadow-2xs ${badge.cls}`}
+            >
+              <BadgeIcon className="h-2.5 w-2.5" aria-hidden="true" />
+              {isKn ? badge.kn : badge.en}
+            </span>
+          )
         )}
 
-        {/* Discount ribbon if no top badge or shown alongside bottom-left of image */}
-        {item.discountPercent > 0 && (
+        {/* Single primary discount indicator */}
+        {activeOffer.discountPercent > 0 && (
           <span className="pointer-events-none absolute bottom-2 left-2 rounded-lg bg-[#10B981] px-2 py-0.5 text-[10px] font-extrabold text-white shadow-2xs">
-            {item.discountPercent}% {isKn ? 'ರಿಯಾಯಿತಿ' : 'OFF'}
+            {activeOffer.discountPercent}% {isKn ? 'ರಿಯಾಯಿತಿ' : 'OFF'}
           </span>
         )}
 
-        {/* Quick Preview button on hover/desktop */}
         {onQuickPreview && (
           <button
             type="button"
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              onQuickPreview(item);
+              onQuickPreview({
+                ...item,
+                id: activeOffer.storeItemId,
+                storeId: activeOffer.storeId,
+                storeNameEn: activeOffer.storeNameEn,
+                storeNameKn: activeOffer.storeNameKn,
+                storeIsOpen: activeOffer.storeIsOpen,
+                unit: activeOffer.unit,
+                mrp: activeOffer.mrp,
+                sellingPrice: activeOffer.sellingPrice,
+                discountPercent: activeOffer.discountPercent,
+                savingsInr: activeOffer.savingsInr,
+                imageUrl: activeOffer.imageUrl,
+                stockQty: activeOffer.stockQty,
+                inStock: activeOffer.inStock,
+              });
             }}
             aria-label={isKn ? 'ತ್ವರಿತ ವೀಕ್ಷಣೆ' : 'Quick preview'}
-            className="absolute right-2 bottom-2 hidden h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-600 shadow-xs transition hover:border-[#1E3A8A] hover:text-[#1E3A8A] sm:inline-flex sm:opacity-0 sm:group-hover:opacity-100"
+            className="absolute right-2 bottom-2 hidden h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-xs transition hover:border-[#1E3A8A] hover:text-[#1E3A8A] sm:inline-flex sm:opacity-0 sm:group-hover:opacity-100"
           >
-            <Eye className="h-3.5 w-3.5" />
+            <Eye className="h-4 w-4" />
           </button>
         )}
 
         <WishlistButton
-          itemId={item.id}
+          itemId={activeOffer.storeItemId}
           locale={locale}
-          className="absolute top-2 right-2 h-8 w-8 bg-white/95"
+          className="absolute top-2 right-2 h-9 w-9 bg-white/95"
         />
       </div>
 
-      {/* Info + Purchase Footer */}
-      <div className="flex flex-1 flex-col justify-between p-3">
-        <Link href={productHref} className="block space-y-1">
-          {/* Store & availability */}
-          <div className="flex items-center justify-between gap-1 text-[10px] font-semibold text-slate-500">
-            <span className="inline-flex min-w-0 items-center gap-1 truncate">
-              <Store className="h-3 w-3 shrink-0 text-[#1E3A8A]" />
-              <span className="truncate">{storeName}</span>
-            </span>
-            {item.storeIsOpen ? (
-              <span className="inline-flex shrink-0 items-center gap-0.5 text-emerald-700">
-                <Clock3 className="h-2.5 w-2.5" />
-                {item.pickupPrepMinutes ? `${item.pickupPrepMinutes}m` : isKn ? 'ತೆರೆದಿದೆ' : 'Open'}
-              </span>
+      {/* Info + Inline Variant Picker + Store Selector + Quick-Add */}
+      <div className="flex flex-1 flex-col justify-between gap-2.5 p-3">
+        <div className="space-y-1.5">
+          {/* Primary Title + Hidden Screen-Reader Category */}
+          <Link href={productHref} className="block focus-visible:outline-none">
+            <span className="sr-only">{categoryName}</span>
+            <h3
+              title={displayName}
+              className="line-clamp-2 min-h-[2.25rem] text-xs font-extrabold leading-snug text-slate-950 group-hover:text-[#1E3A8A] sm:text-sm"
+            >
+              {displayName}
+            </h3>
+          </Link>
+
+          {/* Lighter Secondary Store Metadata Row (+ Consolidated Store Selector) */}
+          <div ref={popoverRef} className="relative">
+            {hasMultiStores ? (
+              <button
+                type="button"
+                aria-expanded={storeSheetOpen}
+                aria-label={
+                  isKn
+                    ? `ಲಭ್ಯವಿರುವ ${offers.length} ಅಂಗಡಿಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ`
+                    : `Select store (${offers.length} stores carry this item)`
+                }
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setStoreSheetOpen((o) => !o);
+                }}
+                className="flex w-full items-center justify-between gap-1 rounded-lg bg-slate-50 px-2 py-1 text-left text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200/80 transition hover:bg-blue-50/70 hover:text-[#1E3A8A] hover:ring-[#1E3A8A]/30"
+              >
+                <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                  <Store className="h-3 w-3 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                  <span className="truncate">{storeName}</span>
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-[#1E3A8A]">
+                  +{offers.length - 1}
+                  <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                </span>
+              </button>
             ) : (
-              <span className="shrink-0 rounded bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold text-rose-700">
-                {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
-              </span>
+              <div className="flex items-center justify-between gap-1.5 text-[11px] font-medium text-slate-600">
+                <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                  <Store className="h-3 w-3 shrink-0 text-slate-500" aria-hidden="true" />
+                  <span className="truncate">{storeName}</span>
+                </span>
+                {activeOffer.storeIsOpen ? (
+                  <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-emerald-700">
+                    <Clock3 className="h-2.5 w-2.5" aria-hidden="true" />
+                    {activeOffer.pickupPrepMinutes
+                      ? `${activeOffer.pickupPrepMinutes}m`
+                      : isKn
+                        ? 'ತೆರೆದಿದೆ'
+                        : 'Open'}
+                  </span>
+                ) : (
+                  <span className="shrink-0 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                    {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Compact Multi-Store Picker Popover */}
+            {storeSheetOpen && hasMultiStores && (
+              <div
+                role="dialog"
+                aria-label={isKn ? 'ಅಂಗಡಿ ಆಯ್ಕೆ' : 'Choose store'}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+                className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
+              >
+                <div className="flex items-center justify-between px-2 py-1">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+                    {isKn
+                      ? `${offers.length} ಅಂಗಡಿಗಳಲ್ಲಿ ಲಭ್ಯ`
+                      : `Available at ${offers.length} stores`}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close store list'}
+                    onClick={() => setStoreSheetOpen(false)}
+                    className="rounded p-0.5 text-slate-500 hover:bg-slate-100"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+                <div className="space-y-1">
+                  {offers.map((offer) => {
+                    const selected = offer.storeId === activeOffer.storeId;
+                    const oName =
+                      (isKn ? offer.storeNameKn : offer.storeNameEn) || offer.storeNameEn;
+                    return (
+                      <button
+                        key={offer.storeItemId}
+                        type="button"
+                        onClick={() => {
+                          setManualStoreId(offer.storeId);
+                          setStoreSheetOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] transition ${
+                          selected
+                            ? 'bg-blue-50 font-bold text-[#1E3A8A] ring-1 ring-[#1E3A8A]/30'
+                            : 'hover:bg-slate-50 text-slate-800'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-bold">{oName}</p>
+                          <p className="text-[10px] text-slate-500">
+                            {!offer.storeIsOpen
+                              ? isKn
+                                ? 'ಮುಚ್ಚಿದೆ'
+                                : 'Closed'
+                              : !offer.inStock
+                                ? isKn
+                                  ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ'
+                                  : 'Out of stock'
+                                : `${offer.pickupPrepMinutes ?? 15}m pickup`}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <span className="font-extrabold text-[#1E3A8A] tabular-nums">
+                            ₹{offer.sellingPrice}
+                          </span>
+                          {selected && <Check className="h-3 w-3 text-[#10B981]" />}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
           </div>
 
-          {/* Product Name */}
-          <h3 className="line-clamp-2 min-h-[2.25rem] text-xs font-extrabold leading-snug text-slate-900 group-hover:text-[#1E3A8A] sm:text-sm">
-            {displayName}
-          </h3>
-
-          {/* Unit + Category + Rating */}
-          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
-              {item.unit}
-            </span>
-            {item.variantGroupId && (
-              <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-[#1E3A8A]">
-                {isKn ? 'ಆಯ್ಕೆಗಳಿವೆ' : 'Variants'}
+          {/* Inline Pack/Size Variant Picker + Real Rating (>= 3 reviews only) */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {variants.length > 1 ? (
+              variants.length <= 4 ? (
+                <div
+                  role="radiogroup"
+                  aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆಗಳು' : 'Select pack size'}
+                  className="flex flex-wrap gap-1"
+                >
+                  {variants.map((variant, idx) => {
+                    const active = variant.variantKey === activeVariant.variantKey;
+                    const label =
+                      (isKn ? variant.variantLabel?.kn : variant.variantLabel?.en) ||
+                      variant.unit;
+                    return (
+                      <button
+                        key={variant.variantKey}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        aria-label={`Select size: ${label}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setSelectedVariantKey(variant.variantKey);
+                          setManualStoreId(null);
+                        }}
+                        onKeyDown={(e) => handleVariantKeyDown(e, idx)}
+                        className={`min-h-7 rounded-lg border px-2 py-0.5 text-[10px] font-extrabold transition focus-visible:outline-2 ${
+                          active
+                            ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#1E3A8A]/50'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <select
+                  aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ' : 'Select pack size'}
+                  value={activeVariant.variantKey}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    setSelectedVariantKey(e.target.value);
+                    setManualStoreId(null);
+                  }}
+                  className="min-h-7 rounded-lg border border-[#1E3A8A]/30 bg-blue-50/70 px-2 py-0.5 text-[11px] font-extrabold text-[#1E3A8A]"
+                >
+                  {variants.map((variant) => {
+                    const label =
+                      (isKn ? variant.variantLabel?.kn : variant.variantLabel?.en) ||
+                      variant.unit;
+                    const vPrice = variant.storeOffers[0]?.sellingPrice ?? '';
+                    return (
+                      <option key={variant.variantKey} value={variant.variantKey}>
+                        {label} {vPrice ? `· ₹${vPrice}` : ''}
+                      </option>
+                    );
+                  })}
+                </select>
+              )
+            ) : (
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                {selectedUnitLabel}
               </span>
             )}
-            {item.reviewCount > 0 && item.averageRating !== null ? (
+
+            {hasSufficientReviews && (
               <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900">
-                <Star className="h-2.5 w-2.5 fill-[#F59E0B] text-[#F59E0B]" />
-                {item.averageRating.toFixed(1)} ({item.reviewCount})
+                {item.averageRating!.toFixed(1)}
+                <Star className="h-2.5 w-2.5 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
+                ({item.reviewCount})
               </span>
-            ) : (
-              <span className="truncate text-[10px] text-slate-400">{categoryName}</span>
             )}
           </div>
-        </Link>
+        </div>
 
-        {/* Price + Quick Add / Stepper */}
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+        {/* Clean Price + Quick-Add / Inline Stepper Footer */}
+        <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
           <div className="min-w-0">
+            {hasMultiStores && !manualStoreId && (
+              <span className="block text-[9.5px] font-bold text-slate-500">
+                {isKn ? `${offers.length} ಅಂಗಡಿಗಳಿಂದ` : `From ₹${minOpenPrice}`}
+              </span>
+            )}
             <div className="flex items-baseline gap-1.5">
               <span className="text-sm font-extrabold text-[#1E3A8A] tabular-nums sm:text-base">
-                ₹{item.sellingPrice}
+                ₹{activeOffer.sellingPrice}
               </span>
-              {item.mrp > item.sellingPrice && (
-                <span className="text-[11px] text-slate-400 line-through tabular-nums">
-                  ₹{item.mrp}
+              {activeOffer.mrp > activeOffer.sellingPrice && (
+                <span className="text-[11px] font-medium text-slate-400 line-through tabular-nums">
+                  ₹{activeOffer.mrp}
                 </span>
               )}
             </div>
-            {item.savingsInr > 0 && (
-              <p className="text-[10px] font-bold text-emerald-700 tabular-nums">
-                {isKn ? `₹${item.savingsInr} ಉಳಿಸಿ` : `Save ₹${item.savingsInr}`}
-              </p>
-            )}
           </div>
 
-          {!item.storeIsOpen ? (
-            <span className="shrink-0 rounded-xl bg-slate-100 px-2.5 py-2 text-[10px] font-bold text-slate-500">
+          {!activeOffer.storeIsOpen ? (
+            <span className="inline-flex min-h-10 shrink-0 items-center rounded-xl bg-slate-100 px-2.5 text-[10px] font-bold text-slate-600">
               {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
+            </span>
+          ) : !activeOffer.inStock ? (
+            <span className="inline-flex min-h-10 shrink-0 items-center rounded-xl bg-rose-50 px-2.5 text-[10px] font-bold text-rose-700">
+              {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock'}
             </span>
           ) : qty > 0 ? (
             <div
@@ -259,13 +604,15 @@ export function DiscoveryProductCard({
                 e.preventDefault();
                 e.stopPropagation();
               }}
-              className="inline-flex h-9 shrink-0 items-center rounded-xl bg-[#1E3A8A] text-white shadow-xs"
+              aria-live="polite"
+              aria-label={isKn ? `${qty} ಬುಟ್ಟಿಯಲ್ಲಿದೆ` : `${qty} in cart`}
+              className="inline-flex min-h-10 shrink-0 items-center rounded-xl bg-[#1E3A8A] text-white shadow-xs sm:min-h-11"
             >
               <button
                 type="button"
                 aria-label={isKn ? 'ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ' : 'Decrease quantity'}
                 onClick={(e) => handleQty(e, -1)}
-                className="flex h-full w-8 items-center justify-center rounded-l-xl hover:bg-[#14295F]"
+                className="flex h-10 w-9 items-center justify-center rounded-l-xl hover:bg-[#14295F] sm:h-11"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
@@ -276,7 +623,7 @@ export function DiscoveryProductCard({
                 type="button"
                 aria-label={isKn ? 'ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ' : 'Increase quantity'}
                 onClick={(e) => handleQty(e, 1)}
-                className="flex h-full w-8 items-center justify-center rounded-r-xl hover:bg-[#14295F]"
+                className="flex h-10 w-9 items-center justify-center rounded-r-xl hover:bg-[#14295F] sm:h-11"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -285,7 +632,12 @@ export function DiscoveryProductCard({
             <button
               type="button"
               onClick={handleAdd}
-              className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/6 px-3 text-xs font-extrabold text-[#1E3A8A] transition hover:border-[#1E3A8A] hover:bg-[#1E3A8A] hover:text-[#F59E0B] active:scale-95"
+              aria-label={
+                isKn
+                  ? `${displayName} (${selectedUnitLabel}) ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ`
+                  : `Add ${displayName} (${selectedUnitLabel}) to cart`
+              }
+              className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-[#1E3A8A]/25 bg-[#1E3A8A]/6 px-3 text-xs font-extrabold text-[#1E3A8A] transition hover:border-[#1E3A8A] hover:bg-[#1E3A8A] hover:text-[#F59E0B] active:scale-95 sm:min-h-11"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>{isKn ? 'ಸೇರಿಸಿ' : 'Add'}</span>

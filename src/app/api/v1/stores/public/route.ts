@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
     const openOnly = sp.get('openOnly') === '1';
     const search = (sp.get('search') || '').trim().toLowerCase();
     const cursor = sp.get('cursor')?.trim() || null;
-    const limit = clampPageSize(sp.get('limit'), 24, 12, 50);
+    const limit = clampPageSize(sp.get('limit'), 12, 10, 20);
 
     const [directory, cities] = await Promise.all([
       getCachedDirectoryByCity(cityId),

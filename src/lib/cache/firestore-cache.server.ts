@@ -552,10 +552,22 @@ export function getCachedDirectoryByCity(cityId: string): Promise<{
         const discountPercent =
           mrp > sellingPrice && mrp > 0 ? Math.round((savingsInr / mrp) * 100) : 0;
 
+        const stockQty =
+          typeof data.stockQty === 'number' && Number.isFinite(data.stockQty)
+            ? Math.max(0, Math.floor(data.stockQty))
+            : undefined;
+        const inStock = stockQty === undefined ? data.isAvailable !== false : stockQty > 0;
+        const isCombo =
+          data.isCombo === true || data.itemType === 'combo' || data.categoryId === 'combos';
+
         items.push({
           id: d.id,
           storeId: String(data.storeId || ''),
           masterItemId: typeof data.masterItemId === 'string' ? data.masterItemId : undefined,
+          brand: typeof data.brand === 'string' ? data.brand : undefined,
+          isCombo,
+          stockQty,
+          inStock,
           storeNameEn: parentStore.name.en,
           storeNameKn: parentStore.name.kn,
           storeIsOpen: parentStore.isOpen,

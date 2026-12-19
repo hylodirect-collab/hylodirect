@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { consolidateCatalogItems } from '@/lib/catalog/consolidateCatalogItems';
 import {
   CategoriesExplorerView,
   type CategoriesApiResponse,
@@ -16,7 +17,8 @@ export default async function CategoriesPage() {
   let initialData: CategoriesApiResponse | null = null;
   try {
     const dir = await getCachedDirectoryByCity('shiggaon');
-    const sorted = [...dir.items].sort(
+    const consolidated = consolidateCatalogItems(dir.items);
+    const sorted = [...consolidated].sort(
       (a, b) =>
         Number(b.storeIsOpen) - Number(a.storeIsOpen) ||
         b.discountPercent - a.discountPercent ||

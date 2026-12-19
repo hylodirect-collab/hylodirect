@@ -17,13 +17,13 @@ export default async function AllStoresPage() {
   let initialData: StoresDirectoryResponse | null = null;
   try {
     const dir = await getCachedDirectoryByCity('shiggaon');
-    const slice = dir.stores.slice(0, 24);
+    const slice = dir.stores.slice(0, 12);
     initialData = {
       cityId: 'shiggaon',
       stores: slice,
       totalCount: dir.stores.length,
-      nextCursor: dir.stores.length > 24 ? slice[slice.length - 1]?.id || null : null,
-      hasMore: dir.stores.length > 24,
+      nextCursor: dir.stores.length > 12 ? slice[slice.length - 1]?.id || null : null,
+      hasMore: dir.stores.length > 12,
       categories: dir.categories,
     };
   } catch {

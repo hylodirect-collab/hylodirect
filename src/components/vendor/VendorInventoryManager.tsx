@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -20,6 +20,8 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
+import { getSwrCache, setSwrCache } from '@/lib/cache/client-swr-cache';
+import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import {
   HyloShimmerImage,
   ProductListSkeleton,
@@ -94,10 +96,21 @@ export function VendorInventoryManager({
   const [bulkBusy, setBulkBusy] = useState(false);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
-  // Master Catalogue selection state
+  // Master Catalogue paginated selection state (default 10 items per load)
   const [masterSearch, setMasterSearch] = useState('');
+  const [debouncedMasterSearch, setDebouncedMasterSearch] = useState('');
   const [masterCategory, setMasterCategory] = useState('all');
-  const [masterPage, setMasterPage] = useState(1);
+  const [masterBrand, setMasterBrand] = useState('all');
+  const [masterBrands, setMasterBrands] = useState<string[]>([]);
+  const [masterPageSize, setMasterPageSize] = useState<10 | 20>(10);
+  const [masterTotalCount, setMasterTotalCount] = useState<number | null>(null);
+  const [masterNextCursor, setMasterNextCursor] = useState<string | null>(null);
+  const [masterHasMore, setMasterHasMore] = useState(false);
+  const [masterLoading, setMasterLoading] = useState(false);
+  const [masterLoadingMore, setMasterLoadingMore] = useState(false);
+  const [masterError, setMasterError] = useState<string | null>(null);
+  const masterAbortRef = useRef<AbortController | null>(null);
+  const masterSearchRef = useRef<HTMLInputElement | null>(null);
   const [addingId, setAddingId] = useState<string | null>(null);
   const [draftMrp, setDraftMrp] = useState<Record<string, string>>({});
   const [draftPrice, setDraftPrice] = useState<Record<string, string>>({});
@@ -154,34 +167,36 @@ export function VendorInventoryManager({
     }).catch(() => undefined);
   };
 
+  const seedMasterDrafts = useCallback((masters: MasterItem[]) => {
+    if (masters.length === 0) return;
+    const initialMrp: Record<string, string> = {};
+    const initialPrice: Record<string, string> = {};
+    const initialQty: Record<string, string> = {};
+    for (const m of masters) {
+      if (m.suggestedMrp && m.suggestedMrp > 0) initialMrp[m.id] = String(m.suggestedMrp);
+      if (m.suggestedSellingPrice && m.suggestedSellingPrice > 0) {
+        initialPrice[m.id] = String(m.suggestedSellingPrice);
+      } else if (m.suggestedMrp && m.suggestedMrp > 0) {
+        initialPrice[m.id] = String(m.suggestedMrp);
+      }
+      initialQty[m.id] = '25';
+    }
+    setDraftMrp((prev) => ({ ...initialMrp, ...prev }));
+    setDraftPrice((prev) => ({ ...initialPrice, ...prev }));
+    setDraftQty((prev) => ({ ...initialQty, ...prev }));
+  }, []);
+
   const loadAll = useCallback(async () => {
     try {
-      const response = await apiFetch('/api/v1/vendor/inventory');
+      const response = await apiFetch('/api/v1/vendor/inventory?scope=shelf');
       const result = (await response.json()) as {
-        masterItems?: MasterItem[];
+        masterTotalCount?: number;
         storeItems?: StoreItem[];
         categories?: CategoryConfig[];
         settings?: { maxImagesPerProduct?: number; maxImageSizeMb?: number };
         error?: string;
       };
       if (!response.ok) throw new Error(result.error || 'Could not load store inventory.');
-
-      const masters = (result.masterItems || [])
-        .filter((m) => m.isActive !== false)
-        .sort((a, b) => (a.name?.en || '').localeCompare(b.name?.en || ''));
-
-      const initialMrp: Record<string, string> = {};
-      const initialPrice: Record<string, string> = {};
-      const initialQty: Record<string, string> = {};
-      for (const m of masters) {
-        if (m.suggestedMrp && m.suggestedMrp > 0) initialMrp[m.id] = String(m.suggestedMrp);
-        if (m.suggestedSellingPrice && m.suggestedSellingPrice > 0) {
-          initialPrice[m.id] = String(m.suggestedSellingPrice);
-        } else if (m.suggestedMrp && m.suggestedMrp > 0) {
-          initialPrice[m.id] = String(m.suggestedMrp);
-        }
-        initialQty[m.id] = '25';
-      }
 
       const mine = (result.storeItems || []).sort((a, b) =>
         (a.name?.en || '').localeCompare(b.name?.en || '')
@@ -193,7 +208,9 @@ export function VendorInventoryManager({
         priceDraft[item.id] = String(item.sellingPrice);
       }
 
-      setMasterItems(masters);
+      if (typeof result.masterTotalCount === 'number') {
+        setMasterTotalCount(result.masterTotalCount);
+      }
       setStoreItems(mine);
       setCategories(result.categories || []);
       if (result.categories?.[0] && !skuCategoryId) {
@@ -201,9 +218,6 @@ export function VendorInventoryManager({
       }
       if (result.settings?.maxImagesPerProduct) setMaxImages(result.settings.maxImagesPerProduct);
       if (result.settings?.maxImageSizeMb) setMaxSizeMb(result.settings.maxImageSizeMb);
-      setDraftMrp((prev) => ({ ...initialMrp, ...prev }));
-      setDraftPrice((prev) => ({ ...initialPrice, ...prev }));
-      setDraftQty((prev) => ({ ...initialQty, ...prev }));
       setInlineStock(stockDraft);
       setInlinePrice(priceDraft);
       setErrorMsg(null);
@@ -220,6 +234,113 @@ export function VendorInventoryManager({
     }, 0);
     return () => window.clearTimeout(id);
   }, [loadAll, store.id]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedMasterSearch(masterSearch.trim());
+    }, 260);
+    return () => window.clearTimeout(timer);
+  }, [masterSearch]);
+
+  const loadMasterPage = useCallback(
+    async (cursor: string | null, append: boolean) => {
+      const cacheKey = `vendor_master:${store.id}:${masterCategory}:${masterBrand}:${debouncedMasterSearch}:${masterPageSize}:${cursor || 'first'}`;
+      type MasterPagePayload = {
+        masterItems?: MasterItem[];
+        masterTotalCount?: number;
+        nextMasterCursor?: string | null;
+        hasMoreMasters?: boolean;
+        brands?: string[];
+        error?: string;
+      };
+
+      const cached = getSwrCache<MasterPagePayload>(cacheKey, 180_000);
+      if (cached.data && !cached.isStale) {
+        const list = cached.data.masterItems || [];
+        seedMasterDrafts(list);
+        setMasterItems((prev) => {
+          if (!append) return list;
+          const seen = new Set(prev.map((m) => m.id));
+          return [...prev, ...list.filter((m) => !seen.has(m.id))];
+        });
+        if (typeof cached.data.masterTotalCount === 'number') {
+          setMasterTotalCount(cached.data.masterTotalCount);
+        }
+        setMasterNextCursor(cached.data.nextMasterCursor || null);
+        setMasterHasMore(Boolean(cached.data.hasMoreMasters));
+        if (Array.isArray(cached.data.brands)) setMasterBrands(cached.data.brands);
+        setMasterError(null);
+        setMasterLoading(false);
+        setMasterLoadingMore(false);
+        return;
+      }
+
+      masterAbortRef.current?.abort();
+      const controller = new AbortController();
+      masterAbortRef.current = controller;
+
+      if (append) setMasterLoadingMore(true);
+      else setMasterLoading(true);
+      setMasterError(null);
+
+      try {
+        const qs = new URLSearchParams({
+          scope: 'master',
+          limit: String(masterPageSize),
+          categoryId: masterCategory,
+          brand: masterBrand,
+        });
+        if (debouncedMasterSearch) qs.set('q', debouncedMasterSearch);
+        if (cursor) qs.set('masterCursor', cursor);
+
+        const response = await apiFetch(`/api/v1/vendor/inventory?${qs.toString()}`, {
+          signal: controller.signal,
+        });
+        const result = (await response.json()) as MasterPagePayload;
+        if (!response.ok) throw new Error(result.error || 'Could not load Master Catalogue.');
+        if (controller.signal.aborted) return;
+
+        const list = result.masterItems || [];
+        setSwrCache(cacheKey, result);
+        seedMasterDrafts(list);
+        setMasterItems((prev) => {
+          if (!append) return list;
+          const seen = new Set(prev.map((m) => m.id));
+          return [...prev, ...list.filter((m) => !seen.has(m.id))];
+        });
+        if (typeof result.masterTotalCount === 'number') {
+          setMasterTotalCount(result.masterTotalCount);
+        }
+        setMasterNextCursor(result.nextMasterCursor || null);
+        setMasterHasMore(Boolean(result.hasMoreMasters));
+        if (Array.isArray(result.brands)) setMasterBrands(result.brands);
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+        setMasterError(err instanceof Error ? err.message : 'Unable to load Master Catalogue.');
+      } finally {
+        if (!controller.signal.aborted) {
+          setMasterLoading(false);
+          setMasterLoadingMore(false);
+        }
+      }
+    },
+    [
+      store.id,
+      masterCategory,
+      masterBrand,
+      debouncedMasterSearch,
+      masterPageSize,
+      seedMasterDrafts,
+    ]
+  );
+
+  useEffect(() => {
+    if (subTab !== 'master') return;
+    void loadMasterPage(null, false);
+    return () => {
+      masterAbortRef.current?.abort();
+    };
+  }, [subTab, loadMasterPage]);
 
   // Debounced similar Master SKU check while seller enters a new SKU
   useEffect(() => {
@@ -288,24 +409,7 @@ export function VendorInventoryManager({
     shelfPage * shelfPageSize
   );
 
-  const filteredMasters = useMemo(() => {
-    const q = masterSearch.trim().toLowerCase();
-    return masterItems.filter((m) => {
-      if (masterCategory !== 'all' && m.categoryId !== masterCategory) return false;
-      if (!q) return true;
-      return (
-        m.name?.en?.toLowerCase().includes(q) ||
-        m.name?.kn?.toLowerCase().includes(q) ||
-        (m.brand || '').toLowerCase().includes(q) ||
-        (m.systemSku || m.id).toLowerCase().includes(q) ||
-        (m.barcode || '').toLowerCase().includes(q) ||
-        m.searchTokens?.some((t) => t.toLowerCase().includes(q))
-      );
-    });
-  }, [masterItems, masterSearch, masterCategory]);
-
-  const totalMasterPages = Math.max(1, Math.ceil(filteredMasters.length / 12));
-  const paginatedMasters = filteredMasters.slice((masterPage - 1) * 12, masterPage * 12);
+  const paginatedMasters = masterItems;
 
   const handleAddMasterProduct = async (masterId: string, labelEn: string, fallbackMrp = 0, fallbackPrice = 0) => {
     const selling = Number(draftPrice[masterId] ?? fallbackPrice ?? fallbackMrp);
@@ -703,7 +807,7 @@ export function VendorInventoryManager({
             }`}
           >
             <Plus className="h-3.5 w-3.5" />
-            Master Catalogue ({masterItems.length})
+            Master Catalogue{masterTotalCount !== null ? ` (${masterTotalCount})` : ''}
           </button>
           <button
             type="button"
@@ -1003,24 +1107,36 @@ export function VendorInventoryManager({
 
           <div className="flex flex-wrap gap-2">
             <div className="relative min-w-[220px] flex-1">
-              <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
+                ref={masterSearchRef}
                 value={masterSearch}
-                onChange={(e) => {
-                  setMasterSearch(e.target.value);
-                  setMasterPage(1);
-                }}
+                onChange={(e) => setMasterSearch(e.target.value)}
                 placeholder="Search rice, oil, brand, SKU, or barcode..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-xs focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+                aria-label="Search master catalogue"
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-11 pl-9 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
               />
+              {masterSearch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    masterAbortRef.current?.abort();
+                    setMasterSearch('');
+                    setDebouncedMasterSearch('');
+                    masterSearchRef.current?.focus();
+                  }}
+                  aria-label="Clear master catalogue search"
+                  className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-800"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
             <select
+              aria-label="Filter master catalogue by category"
               value={masterCategory}
-              onChange={(e) => {
-                setMasterCategory(e.target.value);
-                setMasterPage(1);
-              }}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+              onChange={(e) => setMasterCategory(e.target.value)}
+              className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
             >
               <option value="all">All Categories</option>
               {categories.map((c) => (
@@ -1029,9 +1145,63 @@ export function VendorInventoryManager({
                 </option>
               ))}
             </select>
+            {masterBrands.length > 0 && (
+              <select
+                aria-label="Filter master catalogue by brand"
+                value={masterBrand}
+                onChange={(e) => setMasterBrand(e.target.value)}
+                className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+              >
+                <option value="all">All Brands</option>
+                {masterBrands.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            )}
+            <select
+              aria-label="Master items per load"
+              value={masterPageSize}
+              onChange={(e) => setMasterPageSize(Number(e.target.value) === 20 ? 20 : 10)}
+              className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+            >
+              <option value={10}>10 / load</option>
+              <option value={20}>20 / load</option>
+            </select>
           </div>
 
-          {paginatedMasters.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            <span className="font-semibold tabular-nums">
+              {masterTotalCount !== null
+                ? `Showing ${paginatedMasters.length} of ${masterTotalCount} items`
+                : `Showing ${paginatedMasters.length} items`}
+            </span>
+            {!masterLoading && !masterHasMore && paginatedMasters.length > 0 && (
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600">
+                End of catalogue
+              </span>
+            )}
+          </div>
+
+          {masterError ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800"
+            >
+              <span>{masterError}</span>
+              <button
+                type="button"
+                onClick={() => void loadMasterPage(null, false)}
+                className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-rose-700 px-3 text-white"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry
+              </button>
+            </div>
+          ) : masterLoading ? (
+            <ProductListSkeleton count={4} />
+          ) : paginatedMasters.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center">
               <p className="text-sm font-bold text-slate-800">No matching Master products found</p>
               <p className="mt-1 text-xs text-slate-500">
@@ -1136,29 +1306,29 @@ export function VendorInventoryManager({
             </div>
           )}
 
-          {totalMasterPages > 1 && (
-            <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
-              <span>
-                Page {masterPage} of {totalMasterPages} ({filteredMasters.length} SKUs)
+          {(masterHasMore || paginatedMasters.length > 0) && !masterLoading && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-slate-600">
+              <span className="tabular-nums">
+                {masterTotalCount !== null
+                  ? `Showing ${paginatedMasters.length} of ${masterTotalCount} SKUs`
+                  : `Showing ${paginatedMasters.length} SKUs`}
               </span>
-              <div className="flex gap-1.5">
+              {masterHasMore && masterNextCursor ? (
                 <button
                   type="button"
-                  disabled={masterPage <= 1}
-                  onClick={() => setMasterPage((p) => Math.max(1, p - 1))}
-                  className="rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40"
+                  disabled={masterLoadingMore}
+                  onClick={() => void loadMasterPage(masterNextCursor, true)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1E3A8A]/25 bg-white px-4 py-2 text-xs font-extrabold text-[#1E3A8A] shadow-2xs transition hover:bg-blue-50 disabled:opacity-50"
                 >
-                  Prev
+                  {masterLoadingMore ? (
+                    <HyloButtonLoader label={`Loading ${masterPageSize} more...`} />
+                  ) : (
+                    `Load more (${masterPageSize} items)`
+                  )}
                 </button>
-                <button
-                  type="button"
-                  disabled={masterPage >= totalMasterPages}
-                  onClick={() => setMasterPage((p) => Math.min(totalMasterPages, p + 1))}
-                  className="rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40"
-                >
-                  Next
-                </button>
-              </div>
+              ) : (
+                <span className="text-[11px] font-bold text-slate-500">End of catalogue</span>
+              )}
             </div>
           )}
         </div>

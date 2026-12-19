@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { consolidateCatalogItems } from '@/lib/catalog/consolidateCatalogItems';
 import {
   CategoriesExplorerView,
   type CategoriesApiResponse,
@@ -32,7 +33,8 @@ export default async function CategorySlugPage({
   try {
     const dir = await getCachedDirectoryByCity('shiggaon');
     const activeCat = dir.categories.find((c) => c.id.toLowerCase() === cleanSlug) || null;
-    const filtered = dir.items
+    const consolidated = consolidateCatalogItems(dir.items);
+    const filtered = consolidated
       .filter((i) => i.categoryId.toLowerCase() === cleanSlug)
       .sort(
         (a, b) =>

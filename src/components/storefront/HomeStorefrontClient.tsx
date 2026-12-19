@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -26,6 +26,7 @@ import { useCart } from '@/components/customer/CartProvider';
 import { useWishlist } from '@/components/customer/WishlistProvider';
 import { apiFetch } from '@/lib/api/client';
 import { DEFAULT_MERCHANDISING_CONFIG } from '@/lib/merchandising/defaults';
+import { consolidateCatalogItems } from '@/lib/catalog/consolidateCatalogItems';
 import {
   RECENTLY_VIEWED_EVENT,
   readRecentlyViewed,
@@ -120,8 +121,11 @@ export function HomeStorefrontClient({
   });
   const [loading, setLoading] = useState(!bundle);
   const [catalogError, setCatalogError] = useState<string | null>(null);
-  const queryText = searchParams.get('q') || '';
+  const urlQuery = searchParams.get('q') || '';
   const selectedCategory = searchParams.get('category') || 'all';
+  const [searchQuery, setSearchQuery] = useState(urlQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(urlQuery);
+  const searchDebounceRef = useRef<number | null>(null);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [recommendedCategoryIds, setRecommendedCategoryIds] = useState<string[]>([]);
@@ -170,13 +174,73 @@ export function HomeStorefrontClient({
     return `/${locale}${query ? `?${query}` : ''}`;
   };
 
-  const updateDiscoveryParam = (key: 'q' | 'category', value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (value) params.set(key, value);
-    else params.delete(key);
-    const query = params.toString();
-    router.replace(`/${locale}${query ? `?${query}` : ''}`, { scroll: false });
-  };
+  useEffect(() => {
+    setSearchQuery(urlQuery);
+    setDebouncedQuery(urlQuery);
+  }, [urlQuery]);
+
+  const syncUrlQueryParam = useCallback(
+    (value: string) => {
+      if (typeof window === 'undefined') return;
+      const params = new URLSearchParams(window.location.search);
+      if (value) params.set('q', value);
+      else params.delete('q');
+      const query = params.toString();
+      const nextUrl = `/${locale}${query ? `?${query}` : ''}`;
+      window.history.replaceState(window.history.state, '', nextUrl);
+    },
+    [locale]
+  );
+
+  const handleSearchInputChange = useCallback(
+    (val: string) => {
+      setSearchQuery(val);
+      if (searchDebounceRef.current) {
+        window.clearTimeout(searchDebounceRef.current);
+      }
+      if (!val.trim()) {
+        setDebouncedQuery('');
+        syncUrlQueryParam('');
+        return;
+      }
+      searchDebounceRef.current = window.setTimeout(() => {
+        setDebouncedQuery(val);
+        syncUrlQueryParam(val);
+      }, 260);
+    },
+    [syncUrlQueryParam]
+  );
+
+  const handleClearSearchImmediate = useCallback(() => {
+    if (searchDebounceRef.current) {
+      window.clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = null;
+    }
+    setSearchQuery('');
+    setDebouncedQuery('');
+    syncUrlQueryParam('');
+  }, [syncUrlQueryParam]);
+
+  useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current) window.clearTimeout(searchDebounceRef.current);
+    };
+  }, []);
+
+  const updateDiscoveryParam = useCallback(
+    (key: 'q' | 'category', value: string) => {
+      if (key === 'q') {
+        handleSearchInputChange(value);
+        return;
+      }
+      const params = new URLSearchParams(searchParams.toString());
+      if (value) params.set(key, value);
+      else params.delete(key);
+      const query = params.toString();
+      router.replace(`/${locale}${query ? `?${query}` : ''}`, { scroll: false });
+    },
+    [handleSearchInputChange, locale, router, searchParams]
+  );
 
   useEffect(() => {
     if (cities.length > 0 && !cities.some((c) => c.id === selectedCityId)) {
@@ -286,15 +350,20 @@ export function HomeStorefrontClient({
     };
   }, [activePincode, locale, selectedCityId, user?.uid, initialOffers.length]);
 
+  const consolidatedItems = useMemo(
+    () => consolidateCatalogItems(bundle?.items || []),
+    [bundle?.items]
+  );
+
   const searchIndex = useMemo(() => {
-    if (!bundle) return null;
-    return createBilingualSearchIndex(bundle.items);
-  }, [bundle]);
+    if (consolidatedItems.length === 0) return null;
+    return createBilingualSearchIndex(consolidatedItems);
+  }, [consolidatedItems]);
 
   const searchHits = useMemo(() => {
-    if (!searchIndex || !queryText.trim()) return [];
-    return searchCatalogWithPlanBoost(searchIndex, queryText);
-  }, [searchIndex, queryText]);
+    if (!searchIndex || !debouncedQuery.trim()) return [];
+    return searchCatalogWithPlanBoost(searchIndex, debouncedQuery);
+  }, [searchIndex, debouncedQuery]);
 
   const merchandising = bundle?.merchandising || DEFAULT_MERCHANDISING_CONFIG;
 
@@ -308,8 +377,8 @@ export function HomeStorefrontClient({
   }, [bundle, selectedCategory]);
 
   const categoryFilteredItems = useMemo(() => {
-    if (!bundle || selectedCategory === 'all') return [];
-    return bundle.items
+    if (consolidatedItems.length === 0 || selectedCategory === 'all') return [];
+    return consolidatedItems
       .filter((i) => i.categoryId === selectedCategory)
       .sort(
         (a, b) =>
@@ -317,10 +386,10 @@ export function HomeStorefrontClient({
           b.discountPercent - a.discountPercent ||
           b.salesCount - a.salesCount
       );
-  }, [bundle, selectedCategory]);
+  }, [consolidatedItems, selectedCategory]);
 
   const collections = useMemo(() => {
-    const items = bundle?.items || [];
+    const items = consolidatedItems;
     const openFirst = (a: CatalogSearchItem, b: CatalogSearchItem) =>
       Number(b.storeIsOpen) - Number(a.storeIsOpen);
 
@@ -407,7 +476,7 @@ export function HomeStorefrontClient({
       recentlyViewed,
       discountedDeals,
     };
-  }, [bundle?.items, merchandising, recentlyViewedIds, recommendedCategoryIds]);
+  }, [consolidatedItems, merchandising, recentlyViewedIds, recommendedCategoryIds]);
 
   const handleQuickPreview = (item: CatalogSearchItem) => {
     recordRecentlyViewed(user?.uid, {
@@ -497,9 +566,10 @@ export function HomeStorefrontClient({
               locale={locale}
               cityId={selectedCityId}
               returnTo={returnTo}
-              queryText={queryText}
-              onQueryChange={(val) => updateDiscoveryParam('q', val)}
-              allItems={bundle?.items || []}
+              queryText={searchQuery}
+              onQueryChange={handleSearchInputChange}
+              onClearImmediate={handleClearSearchImmediate}
+              allItems={consolidatedItems}
               categories={bundle?.categories || []}
               selectedCategory={selectedCategory}
               onSelectCategory={(val) => updateDiscoveryParam('category', val)}
@@ -609,13 +679,13 @@ export function HomeStorefrontClient({
             locale={locale}
             cityId={selectedCityId}
             returnTo={returnTo}
-            queryText={queryText}
-            onQueryChange={(val) => updateDiscoveryParam('q', val)}
-            allItems={bundle?.items || []}
+            queryText={searchQuery}
+            onQueryChange={handleSearchInputChange}
+            onClearImmediate={handleClearSearchImmediate}
+            allItems={consolidatedItems}
             categories={bundle?.categories || []}
             selectedCategory={selectedCategory}
             onSelectCategory={(val) => updateDiscoveryParam('category', val)}
-            inputRef={searchInputRef}
           />
         </div>
       </header>
@@ -654,15 +724,15 @@ export function HomeStorefrontClient({
             </div>
             <HyloProductListingSkeleton count={8} />
           </div>
-        ) : queryText.trim().length > 0 ? (
+        ) : debouncedQuery.trim().length > 0 ? (
           <StorefrontSearchResults
             locale={locale}
             cityId={selectedCityId}
             returnTo={returnTo}
-            queryText={queryText}
-            onQueryChange={(val) => updateDiscoveryParam('q', val)}
+            queryText={debouncedQuery}
+            onQueryChange={handleSearchInputChange}
             searchHits={searchHits}
-            allItems={bundle?.items || []}
+            allItems={consolidatedItems}
             categories={bundle?.categories || []}
             selectedCategory={selectedCategory}
             onSelectCategory={(val) => updateDiscoveryParam('category', val)}

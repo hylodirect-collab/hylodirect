@@ -8,6 +8,7 @@ import {
   collectCursorBatches,
   getCachedCategories,
   getCachedMasterCatalogList,
+  getCachedMasterItemCount,
   queryCollectionCursorPage,
   revalidateCacheTags,
 } from '@/lib/cache/firestore-cache.server';
@@ -58,12 +59,131 @@ export async function GET(req: NextRequest) {
   try {
     const { store } = await getOwnerStore(req);
     const searchParams = req.nextUrl.searchParams;
+    const scope = searchParams.get('scope')?.trim() || '';
     const storeCursor = searchParams.get('storeCursor')?.trim() || null;
     const masterCursor = searchParams.get('masterCursor')?.trim() || null;
-    const pageSize = clampPageSize(searchParams.get('limit'), 50, 20, 50);
+    const categoryId = (searchParams.get('categoryId') || 'all').trim();
+    const brandFilter = (searchParams.get('brand') || 'all').trim();
+    const searchQuery = (searchParams.get('q') || '').trim().toLowerCase();
 
-    const [cachedMasters, storeItemsPage, categories, settings] = await Promise.all([
-      getCachedMasterCatalogList(),
+    // Dedicated paginated Master Catalogue fetch (default 10, max 20 items per load)
+    if (scope === 'master') {
+      const masterLimit = clampPageSize(searchParams.get('limit'), 10, 1, 20);
+      const isFiltered =
+        Boolean(searchQuery) ||
+        (Boolean(categoryId) && categoryId !== 'all') ||
+        (Boolean(brandFilter) && brandFilter !== 'all');
+
+      if (!isFiltered) {
+        const [rawPage, totalCount, cachedMasters] = await Promise.all([
+          queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
+            collectionName: 'master_items',
+            pageSize: masterLimit,
+            cursor: masterCursor,
+            useDocumentIdOrder: true,
+          }),
+          getCachedMasterItemCount(),
+          getCachedMasterCatalogList(),
+        ]);
+
+        const activeSlice = rawPage.items
+          .filter((m) => m.isActive !== false && m.isDeleted !== true)
+          .map((m) => ({
+            id: m.id,
+            systemSku: typeof m.systemSku === 'string' ? m.systemSku : undefined,
+            brand: typeof m.brand === 'string' ? m.brand : undefined,
+            subcategory: typeof m.subcategory === 'string' ? m.subcategory : undefined,
+            description: typeof m.description === 'string' ? m.description : undefined,
+            barcode: typeof m.barcode === 'string' ? m.barcode : undefined,
+            name: (m.name as { en: string; kn: string }) || {
+              en: String(m.nameEn || m.id),
+              kn: String(m.nameKn || ''),
+            },
+            unit: typeof m.unit === 'string' ? m.unit : undefined,
+            packSize: typeof m.packSize === 'string' ? m.packSize : undefined,
+            categoryId: String(m.categoryId || ''),
+            imageUrl: resolveServerProductImage(
+              m.id,
+              typeof m.imageUrl === 'string' ? m.imageUrl : '',
+              'thumbnail'
+            ),
+            searchTokens: Array.isArray(m.searchTokens)
+              ? m.searchTokens.filter((t): t is string => typeof t === 'string')
+              : undefined,
+            suggestedMrp: typeof m.suggestedMrp === 'number' ? m.suggestedMrp : undefined,
+            suggestedSellingPrice:
+              typeof m.suggestedSellingPrice === 'number' ? m.suggestedSellingPrice : undefined,
+            mrp: typeof m.mrp === 'number' ? m.mrp : undefined,
+            price: typeof m.price === 'number' ? m.price : undefined,
+            isActive: m.isActive !== false,
+          }));
+
+        const brands = Array.from(
+          new Set(
+            cachedMasters
+              .filter((m) => m.isActive && m.isDeleted !== true && m.brand)
+              .map((m) => String(m.brand).trim())
+          )
+        ).sort((a, b) => a.localeCompare(b));
+
+        return NextResponse.json({
+          masterItems: activeSlice,
+          masterTotalCount: Math.max(totalCount, activeSlice.length),
+          nextMasterCursor: rawPage.nextCursor,
+          hasMoreMasters: rawPage.hasMore,
+          brands,
+        });
+      }
+
+      const cachedMasters = await getCachedMasterCatalogList();
+      const activeMasters = cachedMasters.filter((m) => m.isActive && m.isDeleted !== true);
+      const brands = Array.from(
+        new Set(activeMasters.filter((m) => m.brand).map((m) => String(m.brand).trim()))
+      ).sort((a, b) => a.localeCompare(b));
+
+      const filtered = activeMasters
+        .filter((m) => {
+          if (categoryId && categoryId !== 'all' && m.categoryId !== categoryId) return false;
+          if (
+            brandFilter &&
+            brandFilter !== 'all' &&
+            (m.brand || '').trim().toLowerCase() !== brandFilter.toLowerCase()
+          ) {
+            return false;
+          }
+          if (!searchQuery) return true;
+          return (
+            String(m.name?.en || '').toLowerCase().includes(searchQuery) ||
+            String(m.name?.kn || '').toLowerCase().includes(searchQuery) ||
+            String(m.brand || '').toLowerCase().includes(searchQuery) ||
+            String(m.systemSku || m.id).toLowerCase().includes(searchQuery) ||
+            String(m.barcode || '').toLowerCase().includes(searchQuery) ||
+            Boolean(m.searchTokens?.some((t) => t.toLowerCase().includes(searchQuery)))
+          );
+        })
+        .sort((a, b) => String(a.name?.en || '').localeCompare(String(b.name?.en || '')));
+
+      const startIdx = masterCursor
+        ? Math.max(0, filtered.findIndex((m) => m.id === masterCursor) + 1)
+        : 0;
+      const pageSlice = filtered.slice(startIdx, startIdx + masterLimit);
+      const hasMoreMasters = startIdx + masterLimit < filtered.length;
+      const nextMasterCursor =
+        hasMoreMasters && pageSlice.length > 0 ? pageSlice[pageSlice.length - 1].id : null;
+
+      return NextResponse.json({
+        masterItems: pageSlice,
+        masterTotalCount: filtered.length,
+        nextMasterCursor,
+        hasMoreMasters,
+        brands,
+      });
+    }
+
+    const pageSize = clampPageSize(searchParams.get('limit'), 50, 10, 50);
+    const includeMasters = searchParams.get('includeMasters') === '1';
+
+    const [storeItemsPage, categories, settings, masterTotalCount] = await Promise.all([
       queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
         collectionName: 'store_items',
         baseQuery: adminDb.collection('store_items').where('storeId', '==', store.id),
@@ -72,18 +192,18 @@ export async function GET(req: NextRequest) {
       }),
       getCachedCategories(false),
       getPlatformSettings(),
+      getCachedMasterItemCount(),
     ]);
 
-    const activeMasters = cachedMasters.filter((m) => m.isActive && m.isDeleted !== true);
-    let masterItemsSlice = activeMasters;
+    let masterItemsSlice: Awaited<ReturnType<typeof getCachedMasterCatalogList>> = [];
     let nextMasterCursor: string | null = null;
     let hasMoreMasters = false;
-    if (masterCursor || searchParams.has('paginateMasters')) {
-      const startIdx = masterCursor
-        ? Math.max(0, activeMasters.findIndex((m) => m.id === masterCursor) + 1)
-        : 0;
-      masterItemsSlice = activeMasters.slice(startIdx, startIdx + pageSize);
-      hasMoreMasters = startIdx + pageSize < activeMasters.length;
+    if (includeMasters) {
+      const masterLimit = clampPageSize(searchParams.get('masterLimit'), 10, 1, 20);
+      const cachedMasters = await getCachedMasterCatalogList();
+      const activeMasters = cachedMasters.filter((m) => m.isActive && m.isDeleted !== true);
+      masterItemsSlice = activeMasters.slice(0, masterLimit);
+      hasMoreMasters = masterLimit < activeMasters.length;
       nextMasterCursor =
         hasMoreMasters && masterItemsSlice.length > 0
           ? masterItemsSlice[masterItemsSlice.length - 1].id
@@ -92,6 +212,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       masterItems: masterItemsSlice,
+      masterTotalCount,
       nextMasterCursor,
       hasMoreMasters,
       storeItems: storeItemsPage.items.filter((i) => i.isDeleted !== true),
