@@ -21,7 +21,9 @@ import {
   Store,
   Trash2,
   TrendingUp,
+  UserCircle2,
   Users,
+  X,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { AdminAuditLogsPanel } from '@/components/admin/AdminAuditLogsPanel';
@@ -101,6 +103,7 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<AdminRootTab>('home');
   const [moreSubView, setMoreSubView] = useState<MoreSubView>('hub');
   const [approvalsSubTab, setApprovalsSubTab] = useState<'promos' | 'skus'>('promos');
+  const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [refreshSignal, setRefreshSignal] = useState(0);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -295,22 +298,22 @@ export default function AdminDashboardPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-50 text-slate-900">
-      {/* Clean Mobile-First Admin Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
+    <div className="min-h-screen w-full bg-[var(--hd-canvas)] text-slate-900">
+      {/* Single Compact Sticky Admin Header */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
-            <HyloDirectLogo className="h-9 w-9 shrink-0" />
+            <HyloDirectLogo className="h-8 w-8 shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h1 className="truncate text-sm font-extrabold text-slate-950 sm:text-base">
+                <h1 className="truncate text-sm font-extrabold text-slate-950">
                   HyloDirect Admin
                 </h1>
-                <span className="rounded-full bg-[#1E3A8A]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#1E3A8A]">
+                <span className="shrink-0 rounded-full bg-[#1E3A8A]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#1E3A8A]">
                   {ADMIN_ROLE_LABELS[callerSubRole] || callerSubRole}
                 </span>
               </div>
-              <p className="truncate text-[11px] font-medium text-slate-600">
+              <p className="hidden truncate text-[11px] font-medium text-slate-600 sm:block">
                 Shiggaon Marketplace Operations
               </p>
             </div>
@@ -319,16 +322,57 @@ export default function AdminDashboardPage() {
           <div className="flex shrink-0 items-center gap-1.5">
             <LanguageSwitcher compact />
             <NotificationsBellDrawer refreshSignal={refreshSignal} />
-            <RoleExperienceSwitcher
-              currentExperience="admin"
-              locale={locale}
-              className="hidden md:flex"
-            />
+            <button
+              type="button"
+              onClick={() => setAccountSheetOpen((v) => !v)}
+              aria-expanded={accountSheetOpen}
+              aria-label="Open account & portal switcher"
+              className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-100"
+            >
+              <UserCircle2 className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">Account</span>
+            </button>
           </div>
         </div>
+
+        {/* Single Unified Account & Portal Switcher Drawer */}
+        {accountSheetOpen && (
+          <div className="border-t border-slate-200 bg-slate-50/95 px-3 py-3 sm:px-6">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200">
+                  <ClipboardCheck className="h-3.5 w-3.5 text-[#1E3A8A]" />
+                  {user?.email || 'Admin'}
+                </span>
+                <RoleExperienceSwitcher currentExperience="admin" locale={locale} />
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountSheetOpen(false);
+                    setLogoutModalOpen(true);
+                  }}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-extrabold text-rose-700 hover:bg-rose-100"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Sign Out</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAccountSheetOpen(false)}
+                  aria-label="Close account drawer"
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-4 overflow-x-clip px-3.5 py-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:pb-12">
+      <main className="mx-auto max-w-6xl space-y-3.5 overflow-x-clip px-3 py-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 lg:pb-12">
         <AdminBottomDock
           variant="desktop"
           activeTab={activeTab}
@@ -348,41 +392,68 @@ export default function AdminDashboardPage() {
 
         {/* 1. HOME TAB: Pending Action Queue + Executive KPIs */}
         {activeTab === 'home' && (
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             {(pendingApprovalsTotal > 0 || metrics.pendingStores > 0 || pendingOrdersTotal > 0) && (
-              <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-2xs">
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
-                  Pending Action Queue
-                </p>
-                <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
+              <section className="rounded-2xl border border-amber-200 bg-amber-50/75 p-3.5 shadow-2xs">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
+                    Pending Action Queue
+                  </p>
+                  <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-extrabold text-amber-950">
+                    {metrics.pendingStores + pendingApprovalsTotal + pendingOrdersTotal} urgent
+                  </span>
+                </div>
+                <div className="mt-2 grid gap-2 sm:grid-cols-3">
                   {metrics.pendingStores > 0 && (
                     <button
                       type="button"
                       onClick={() => setActiveTab('stores')}
-                      className="flex items-center justify-between rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
                     >
-                      <span>{metrics.pendingStores} Store(s) awaiting KYC/approval</span>
-                      <ChevronRight className="h-4 w-4 text-[#1E3A8A]" />
-                    </button>
-                  )}
-                  {pendingApprovalsTotal > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('approvals')}
-                      className="flex items-center justify-between rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
-                    >
-                      <span>{pendingApprovalsTotal} Banner/Bundle/SKU approvals</span>
-                      <ChevronRight className="h-4 w-4 text-[#1E3A8A]" />
+                      <span className="min-w-0 truncate">
+                        <span className="mr-1.5 inline-block rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-rose-800">
+                          P1
+                        </span>
+                        {metrics.pendingStores} Store(s) KYC/approval
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
                     </button>
                   )}
                   {pendingOrdersTotal > 0 && (
                     <button
                       type="button"
                       onClick={() => setActiveTab('orders')}
-                      className="flex items-center justify-between rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
                     >
-                      <span>{pendingOrdersTotal} Order(s) awaiting store accept</span>
-                      <ChevronRight className="h-4 w-4 text-[#1E3A8A]" />
+                      <span className="min-w-0 truncate">
+                        <span className="mr-1.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-amber-900">
+                          Live
+                        </span>
+                        {pendingOrdersTotal} Order(s) awaiting accept
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                    </button>
+                  )}
+                  {pendingApprovalsTotal > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setApprovalsSubTab(
+                          (metrics.pendingSkuSync ?? 0) + (metrics.productsPendingApproval ?? 0) > 0
+                            ? 'skus'
+                            : 'promos'
+                        );
+                        setActiveTab('approvals');
+                      }}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
+                    >
+                      <span className="min-w-0 truncate">
+                        <span className="mr-1.5 inline-block rounded bg-blue-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-[#1E3A8A]">
+                          Queue
+                        </span>
+                        {pendingApprovalsTotal} Banner/Bundle/SKU review
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
                     </button>
                   )}
                 </div>
@@ -492,24 +563,7 @@ export default function AdminDashboardPage() {
                     })}
                 </div>
 
-                {/* Account / Role Switch / Language / Sign Out */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <RoleExperienceSwitcher currentExperience="admin" locale={locale} />
-                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">
-                      <ClipboardCheck className="h-3.5 w-3.5 text-[#1E3A8A]" />
-                      {user?.email || 'Admin'}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setLogoutModalOpen(true)}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-extrabold text-rose-700 hover:bg-rose-100"
-                  >
-                    <LogOut className="h-3.5 w-3.5" />
-                    <span>Sign Out</span>
-                  </button>
-                </div>
+                {/* More hub keeps only feature tiles; portal switcher & sign-out live in the header Account drawer */}
               </div>
             )}
 

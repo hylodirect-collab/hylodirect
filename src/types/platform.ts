@@ -25,6 +25,16 @@ export type SkuSyncStatus =
   | 'CHANGES_REQUESTED';
 
 export type LaunchAnimationMode = 'auto' | 'full' | 'reduced' | 'instant';
+export type UiGlowIntensity = 'off' | 'low' | 'medium';
+export type UiAccentToken = 'navy_amber' | 'emerald_gold' | 'indigo_sky' | 'crimson_warm';
+export type UiCardElevation = 'flat' | 'soft' | 'elevated';
+
+export interface UiAppearanceConfig {
+  glowIntensity: UiGlowIntensity;
+  accentToken: UiAccentToken;
+  cardElevation: UiCardElevation;
+  animatedPendingHighlights: boolean;
+}
 
 export interface LaunchAnimationConfig {
   enabled: boolean;
@@ -48,6 +58,7 @@ export interface PlatformSettings {
   trashRetentionDays?: number;
   platformFeeInr?: number;
   launchAnimation?: LaunchAnimationConfig;
+  uiAppearance?: UiAppearanceConfig;
   storeSuspensionRules: {
     maxPendingDuesInr: number;
     autoPauseOnHighCancellations: number;

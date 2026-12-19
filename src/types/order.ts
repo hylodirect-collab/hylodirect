@@ -62,6 +62,15 @@ export interface OrderRecord {
   acceptDeadlineAt: string;
   autoCancelMinutes: number;
   pickupCode: string | null;
+  cancellationReason?: string;
+  cancellationCode?:
+    | 'SLA_TIMEOUT'
+    | 'STORE_CLOSED'
+    | 'PAYMENT_FAILED'
+    | 'OUT_OF_STOCK'
+    | 'CUSTOMER_CANCELLED'
+    | 'STORE_REJECTED'
+    | 'ADMIN_CANCELLED';
   isLockedForEdit: boolean;
   isLockedForCancel: boolean;
   createdAt: string;

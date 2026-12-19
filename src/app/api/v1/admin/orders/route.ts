@@ -21,6 +21,120 @@ function failure(error: unknown) {
   return NextResponse.json({ error: 'Could not load or update orders.' }, { status: 500 });
 }
 
+type CachedEntityLabel = { label: string; email?: string; cachedAt: number };
+const AUDIT_LOOKUP_TTL_MS = 5 * 60 * 1000;
+const auditGlobal = globalThis as {
+  __hyloAuditUserCache?: Map<string, CachedEntityLabel>;
+  __hyloAuditStoreCache?: Map<string, CachedEntityLabel>;
+};
+
+async function resolveAuditActorsAndStores(
+  rows: Array<Record<string, unknown> & { id: string; source: string }>
+) {
+  if (!auditGlobal.__hyloAuditUserCache) auditGlobal.__hyloAuditUserCache = new Map();
+  if (!auditGlobal.__hyloAuditStoreCache) auditGlobal.__hyloAuditStoreCache = new Map();
+  const userCache = auditGlobal.__hyloAuditUserCache;
+  const storeCache = auditGlobal.__hyloAuditStoreCache;
+  const now = Date.now();
+
+  const missingUids = new Set<string>();
+  const missingStoreIds = new Set<string>();
+
+  for (const r of rows) {
+    const actorUid = typeof r.actorUid === 'string' ? r.actorUid.trim() : '';
+    const targetUid = typeof r.targetUid === 'string' ? r.targetUid.trim() : '';
+    const storeId = typeof r.storeId === 'string' ? r.storeId.trim() : '';
+
+    if (actorUid && actorUid !== 'system' && !actorUid.includes('/')) {
+      const c = userCache.get(actorUid);
+      if (!c || now - c.cachedAt > AUDIT_LOOKUP_TTL_MS) missingUids.add(actorUid);
+    }
+    if (targetUid && !targetUid.includes('/')) {
+      const c = userCache.get(targetUid);
+      if (!c || now - c.cachedAt > AUDIT_LOOKUP_TTL_MS) missingUids.add(targetUid);
+    }
+    if (storeId && !storeId.includes('/')) {
+      const c = storeCache.get(storeId);
+      if (!c || now - c.cachedAt > AUDIT_LOOKUP_TTL_MS) missingStoreIds.add(storeId);
+    }
+  }
+
+  const uidList = Array.from(missingUids).slice(0, 40);
+  const storeIdList = Array.from(missingStoreIds).slice(0, 40);
+
+  await Promise.all([
+    uidList.length > 0
+      ? adminDb
+          .getAll(...uidList.map((uid) => adminDb.collection('users').doc(uid)))
+          .then((snaps) => {
+            for (const s of snaps) {
+              if (!s.exists) {
+                userCache.set(s.id, { label: '', cachedAt: now });
+                continue;
+              }
+              const d = s.data() || {};
+              const name = String(d.displayName || d.fullName || d.name || '').trim();
+              const email = String(d.email || '').trim();
+              userCache.set(s.id, {
+                label: name && email && name !== email ? `${name} (${email})` : name || email,
+                email,
+                cachedAt: now,
+              });
+            }
+          })
+          .catch(() => undefined)
+      : Promise.resolve(),
+    storeIdList.length > 0
+      ? adminDb
+          .getAll(...storeIdList.map((sid) => adminDb.collection('stores').doc(sid)))
+          .then((snaps) => {
+            for (const s of snaps) {
+              if (!s.exists) {
+                storeCache.set(s.id, { label: '', cachedAt: now });
+                continue;
+              }
+              const d = s.data() || {};
+              const sName = String((d.name as { en?: string } | undefined)?.en || d.storeName || '').trim();
+              storeCache.set(s.id, { label: sName, cachedAt: now });
+            }
+          })
+          .catch(() => undefined)
+      : Promise.resolve(),
+  ]);
+
+  return rows.map((r) => {
+    const action = String(r.action || '');
+    const actorUid = typeof r.actorUid === 'string' ? r.actorUid.trim() : '';
+    const targetUid = typeof r.targetUid === 'string' ? r.targetUid.trim() : '';
+    const storeId = typeof r.storeId === 'string' ? r.storeId.trim() : '';
+    const inlineActorName = typeof r.actorName === 'string' ? r.actorName.trim() : '';
+    const inlineActorEmail = typeof r.actorEmail === 'string' ? r.actorEmail.trim() : '';
+    const inlineTargetEmail = typeof r.targetEmail === 'string' ? r.targetEmail.trim() : '';
+    const inlineStoreName = typeof r.storeName === 'string' ? r.storeName.trim() : '';
+
+    let actorLabel = '';
+    if (!actorUid || actorUid === 'system' || action.includes('AUTO_CANCEL')) {
+      actorLabel = action.includes('AUTO_CANCEL') ? 'System · Auto-Cancel' : 'System Automation';
+    } else if (inlineActorName && inlineActorEmail && inlineActorName !== inlineActorEmail) {
+      actorLabel = `${inlineActorName} (${inlineActorEmail})`;
+    } else {
+      const cached = userCache.get(actorUid)?.label;
+      actorLabel = cached || inlineActorName || inlineActorEmail || '';
+    }
+
+    const targetLabel =
+      (targetUid && userCache.get(targetUid)?.label) || inlineTargetEmail || '';
+    const storeLabel = (storeId && storeCache.get(storeId)?.label) || inlineStoreName || '';
+
+    return {
+      ...r,
+      actorLabel: actorLabel || undefined,
+      targetLabel: targetLabel || undefined,
+      storeLabel: storeLabel || undefined,
+    };
+  });
+}
+
 export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
@@ -57,8 +171,10 @@ export async function GET(req: NextRequest) {
         )
       );
 
+      const enrichedLogs = await resolveAuditActorsAndStores(merged);
+
       return NextResponse.json({
-        logs: merged,
+        logs: enrichedLogs,
         nextRoleCursor: roleLogs.nextCursor,
         nextStoreCursor: storeLogs.nextCursor,
         hasMore: roleLogs.hasMore || storeLogs.hasMore,
@@ -194,6 +310,8 @@ export async function PATCH(req: NextRequest) {
       tx.update(orderRef, {
         status: 'CANCELLED',
         paymentStatus: 'AUTO_CANCELLED',
+        cancellationCode: 'ADMIN_CANCELLED',
+        cancellationReason: note || 'Cancelled by HyloDirect Admin Support',
         isLockedForEdit: true,
         isLockedForCancel: true,
         adminDisputeNote: note || 'Cancelled by HyloDirect Admin Support',
@@ -208,13 +326,17 @@ export async function PATCH(req: NextRequest) {
         customerUid: String(order.customerUid || ''),
         storeOwnerUid: String(order.storeOwnerUid || ''),
         storeId: String(order.storeId || ''),
+        storeName: String((order.storeName as { en?: string } | undefined)?.en || ''),
         restoredCount: updates.length,
       };
     });
 
     await adminDb.collection('store_audit_logs').add({
       storeId: txResult.storeId,
+      storeName: txResult.storeName,
       actorUid: identity.uid,
+      actorEmail: identity.email || '',
+      actorName: identity.name || identity.email || 'Admin',
       actorRole: 'admin',
       action: `ADMIN_ORDER_${body.action}`,
       orderId,

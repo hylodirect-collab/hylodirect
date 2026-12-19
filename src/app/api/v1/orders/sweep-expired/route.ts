@@ -33,6 +33,8 @@ export async function POST(req: NextRequest) {
         tx.update(docSnap.ref, {
           status: 'AUTO_CANCELLED',
           paymentStatus: 'AUTO_CANCELLED',
+          cancellationCode: 'SLA_TIMEOUT',
+          cancellationReason: 'SLA timeout — store did not respond before deadline',
           isLockedForEdit: true,
           isLockedForCancel: true,
           updatedAt: nowIso,

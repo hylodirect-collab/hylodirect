@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { LaunchAnimationConfig } from '@/types/platform';
+import type { LaunchAnimationConfig, UiAppearanceConfig } from '@/types/platform';
 
 export interface PublicCityRule {
   id: string;
@@ -28,6 +28,7 @@ export interface PublicRuntimeConfig {
   minProductsBeforeSubmission: number;
   maxImageSizeMb: number;
   launchAnimation: LaunchAnimationConfig;
+  uiAppearance: UiAppearanceConfig;
   cities: Record<string, PublicCityRule>;
 }
 
@@ -43,6 +44,12 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
     mode: 'auto',
     minDurationMs: 1200,
     maxDurationMs: 3200,
+  },
+  uiAppearance: {
+    glowIntensity: 'low',
+    accentToken: 'navy_amber',
+    cardElevation: 'soft',
+    animatedPendingHighlights: true,
   },
   cities: {
     shiggaon: {
@@ -114,6 +121,27 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
         setConfig(json);
         setReady(true);
         setLastSyncedAt(Date.now());
+        if (typeof document !== 'undefined' && json.uiAppearance) {
+          const ui = json.uiAppearance;
+          const root = document.documentElement;
+          root.dataset.glowIntensity = ui.glowIntensity || 'low';
+          root.dataset.glowAnimated = String(ui.animatedPendingHighlights !== false);
+          const elevationMap: Record<string, string> = {
+            flat: 'none',
+            soft: '0 12px 32px -24px rgb(15 23 42 / 35%)',
+            elevated: '0 18px 36px -18px rgb(15 23 42 / 28%)',
+          };
+          const accentMap: Record<string, { primary: string; secondary: string }> = {
+            navy_amber: { primary: '#1e3a8a', secondary: '#f59e0b' },
+            emerald_gold: { primary: '#065f46', secondary: '#d97706' },
+            indigo_sky: { primary: '#312e81', secondary: '#0284c7' },
+            crimson_warm: { primary: '#991b1b', secondary: '#d97706' },
+          };
+          const chosenAccent = accentMap[ui.accentToken] || accentMap.navy_amber;
+          root.style.setProperty('--hd-shadow-card', elevationMap[ui.cardElevation] || elevationMap.soft);
+          root.style.setProperty('--hd-navy', chosenAccent.primary);
+          root.style.setProperty('--hd-saffron', chosenAccent.secondary);
+        }
         if (typeof window !== 'undefined' && json.launchAnimation) {
           try {
             window.localStorage.setItem(LAUNCH_CONFIG_SNAPSHOT_KEY, JSON.stringify(json.launchAnimation));

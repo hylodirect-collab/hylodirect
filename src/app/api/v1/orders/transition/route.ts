@@ -121,6 +121,8 @@ export async function POST(req: NextRequest) {
         tx.update(orderRef, {
           status: 'AUTO_CANCELLED',
           paymentStatus: 'AUTO_CANCELLED',
+          cancellationCode: 'SLA_TIMEOUT',
+          cancellationReason: 'SLA timeout — store did not respond before deadline',
           isLockedForEdit: true,
           isLockedForCancel: true,
           ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
@@ -161,6 +163,8 @@ export async function POST(req: NextRequest) {
           tx.update(orderRef, {
             status: 'REJECTED',
             paymentStatus: 'AUTO_CANCELLED',
+            cancellationCode: 'STORE_REJECTED',
+            cancellationReason: 'Rejected by store owner',
             isLockedForEdit: true,
             isLockedForCancel: true,
             ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
@@ -185,6 +189,10 @@ export async function POST(req: NextRequest) {
           tx.update(orderRef, {
             status: 'CANCELLED',
             paymentStatus: 'AUTO_CANCELLED',
+            cancellationCode: isVendorOwner ? 'STORE_CLOSED' : 'CUSTOMER_CANCELLED',
+            cancellationReason: isVendorOwner
+              ? 'Cancelled by store before acceptance'
+              : 'Cancelled by customer before store acceptance',
             isLockedForEdit: true,
             isLockedForCancel: true,
             ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),

@@ -90,6 +90,12 @@ export async function GET(req: NextRequest) {
         minDurationMs: 1200,
         maxDurationMs: 3200,
       },
+      uiAppearance: settings.uiAppearance || {
+        glowIntensity: 'low',
+        accentToken: 'navy_amber',
+        cardElevation: 'soft',
+        animatedPendingHighlights: true,
+      },
       cities,
     };
     g.__hyloPublicConfigCache = {

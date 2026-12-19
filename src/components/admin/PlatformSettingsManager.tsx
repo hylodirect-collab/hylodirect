@@ -528,6 +528,115 @@ export function PlatformSettingsManager({
           </div>
         </div>
 
+        {/* UI Appearance & Glowing Effect Tokens */}
+        <div id="rules-appearance" className="scroll-mt-24 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <div>
+            <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+              <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
+              UI Appearance &amp; Glowing Border Tokens
+            </h3>
+            <p className="mt-0.5 text-[11px] text-slate-600">
+              Safe WCAG AA design presets only (respects reduced-motion). Never raw CSS or scripts.
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">Glow Intensity</label>
+              <select
+                value={settings.uiAppearance?.glowIntensity || 'low'}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    uiAppearance: {
+                      glowIntensity: e.target.value as 'off' | 'low' | 'medium',
+                      accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
+                      cardElevation: settings.uiAppearance?.cardElevation || 'soft',
+                      animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
+                    },
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+              >
+                <option value="off">Off (Minimal Border)</option>
+                <option value="low">Low (Subtle Brand Glow)</option>
+                <option value="medium">Medium (Prominent Highlight)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">Accent Palette Token</label>
+              <select
+                value={settings.uiAppearance?.accentToken || 'navy_amber'}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    uiAppearance: {
+                      glowIntensity: settings.uiAppearance?.glowIntensity || 'low',
+                      accentToken: e.target.value as
+                        | 'navy_amber'
+                        | 'emerald_gold'
+                        | 'indigo_sky'
+                        | 'crimson_warm',
+                      cardElevation: settings.uiAppearance?.cardElevation || 'soft',
+                      animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
+                    },
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+              >
+                <option value="navy_amber">Hylo Navy &amp; Amber (Default)</option>
+                <option value="emerald_gold">Emerald &amp; Gold</option>
+                <option value="indigo_sky">Indigo &amp; Sky</option>
+                <option value="crimson_warm">Crimson &amp; Warm</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">Card Elevation</label>
+              <select
+                value={settings.uiAppearance?.cardElevation || 'soft'}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    uiAppearance: {
+                      glowIntensity: settings.uiAppearance?.glowIntensity || 'low',
+                      accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
+                      cardElevation: e.target.value as 'flat' | 'soft' | 'elevated',
+                      animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
+                    },
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+              >
+                <option value="flat">Flat (Crisp 1px Border)</option>
+                <option value="soft">Soft Shadow (Default)</option>
+                <option value="elevated">Elevated Cards</option>
+              </select>
+            </div>
+          </div>
+
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800">
+            <input
+              type="checkbox"
+              checked={settings.uiAppearance?.animatedPendingHighlights ?? true}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  uiAppearance: {
+                    glowIntensity: settings.uiAppearance?.glowIntensity || 'low',
+                    accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
+                    cardElevation: settings.uiAppearance?.cardElevation || 'soft',
+                    animatedPendingHighlights: e.target.checked,
+                  },
+                })
+              }
+              className="h-4 w-4 accent-[#1E3A8A]"
+            />
+            Enable subtle animated border highlights on pending/active KPI cards
+          </label>
+        </div>
+
         {/* Notification Templates */}
         <div id="rules-templates" className="scroll-mt-24 space-y-3">
           <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">

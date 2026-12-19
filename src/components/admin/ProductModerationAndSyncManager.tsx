@@ -16,7 +16,6 @@ import { apiFetch } from '@/lib/api/client';
 import { GlowBadge, GlowCard } from '@/components/common/GlowSystem';
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
 import {
-  StickyBar,
   StickyBulkActionBar,
   StickyButton,
   StickyContainer,
@@ -258,18 +257,22 @@ export function ProductModerationAndSyncManager({
 
   return (
     <StickyContainer hasBottomBar={selectedProductIds.length > 0} className="space-y-4">
-      {/* Persistent Sticky Header & Tabs */}
-      <StickyBar position="inline-top" ariaLabel="Product moderation and SKU sync controls" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-extrabold text-[#1E3A8A]">
-              Product Moderation & Master SKU Synchronization
+      {/* Non-overlapping Contained Sync Header, Queue Selector & Search */}
+      <div
+        role="region"
+        aria-label="Product moderation and SKU sync controls"
+        className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-extrabold text-[#1E3A8A] sm:text-base">
+              Product Moderation &amp; Master SKU Sync
             </h2>
-            <p className="text-xs text-slate-500">
-              Review seller-created SKUs safely (never auto-merged, seller price & stock preserved) and moderate store listings.
+            <p className="text-[11px] text-slate-500">
+              Review seller SKUs safely and moderate store listings.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {firstPendingSku && (
               <a
                 href={`#sku-${firstPendingSku.id}`}
@@ -277,84 +280,80 @@ export function ProductModerationAndSyncManager({
                   setSubTab('sku_sync');
                   setSkuFilter('PENDING_REVIEW');
                 }}
-                className="inline-flex min-h-9 items-center rounded-xl bg-[#F59E0B] px-3 py-1.5 text-[11px] font-extrabold text-[#172033]"
+                className="inline-flex min-h-[38px] items-center rounded-xl bg-[#F59E0B] px-3 text-[11px] font-extrabold text-[#172033] shadow-2xs hover:bg-amber-400"
               >
-                Process Next SKU ({pendingSkuCount})
+                Process Next ({pendingSkuCount})
               </a>
             )}
-            <StickyButton
-              variant="secondary"
-              loading={loading}
+            <button
+              type="button"
+              disabled={loading}
               onClick={() => {
                 setLoading(true);
                 void loadQueue();
               }}
-              className="min-h-9 px-3 py-1.5 text-[11px]"
+              aria-label="Refresh moderation queue"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-extrabold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
-              <RefreshCw className="h-3.5 w-3.5" /> Refresh
-            </StickyButton>
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setSubTab('sku_sync')}
-              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-                subTab === 'sku_sync'
-                  ? 'bg-[#1E3A8A] text-white'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5" />
-                New SKU Sync ({pendingSkuCount} pending)
-              </span>
-            </button>
+        {/* Horizontal Scrollable Queue Segmented Bar */}
+        <div className="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button
+            type="button"
+            onClick={() => setSubTab('sku_sync')}
+            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition ${
+              subTab === 'sku_sync'
+                ? 'bg-[#1E3A8A] text-white'
+                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            New SKU Sync ({pendingSkuCount})
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setSubTab('products')}
-              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-                subTab === 'products'
-                  ? 'bg-[#1E3A8A] text-white'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <PackageCheck className="h-3.5 w-3.5" />
-                Seller Listings ({pendingProdCount} pending)
-              </span>
-            </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('products')}
+            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition ${
+              subTab === 'products'
+                ? 'bg-[#1E3A8A] text-white'
+                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <PackageCheck className="h-3.5 w-3.5" />
+            Seller Listings ({pendingProdCount})
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setSubTab('audit')}
-              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-                subTab === 'audit'
-                  ? 'bg-[#1E3A8A] text-white'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <History className="h-3.5 w-3.5" />
-                Sync Audit Log ({auditLogs.length})
-              </span>
-            </button>
-          </div>
-
-          <div className="relative min-w-56 flex-1 sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-            <input
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search product, store, brand, barcode..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs"
-            />
-          </div>
+          <button
+            type="button"
+            onClick={() => setSubTab('audit')}
+            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition ${
+              subTab === 'audit'
+                ? 'bg-[#1E3A8A] text-white'
+                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            Sync Audit Log ({auditLogs.length})
+          </button>
         </div>
-      </StickyBar>
+
+        {/* Pinned Search Bar Below Queue Selector */}
+        <div className="relative w-full">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search product, store, brand, barcode..."
+            className="min-h-[40px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-8 text-xs focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+          />
+        </div>
+      </div>
 
       {feedback && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
@@ -469,55 +468,51 @@ export function ProductModerationAndSyncManager({
 
                   {/* Candidate Master Catalogue Matches */}
                   {isPending && (
-                    <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                    <div className="space-y-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3">
                       {sub.possibleMasterMatches && sub.possibleMasterMatches.length > 0 ? (
                         <div className="space-y-2">
                           <p className="text-[11px] font-bold uppercase tracking-wide text-[#1E3A8A]">
-                            Suggested Master Catalogue Matches (Review Before Matching)
+                            Suggested Master Matches
                           </p>
                           <div className="grid gap-2 sm:grid-cols-2">
                             {sub.possibleMasterMatches.map((cand) => (
-                              <div
+                              <button
                                 key={cand.id}
-                                className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2.5"
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleSkuAction(sub, 'MATCH_EXISTING', cand.id)}
+                                className="flex w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2.5 text-left transition hover:border-[#1E3A8A] disabled:opacity-50"
                               >
-                                <div className="min-w-0">
+                                <div className="min-w-0 flex-1">
                                   <p className="truncate text-xs font-bold text-slate-900">
                                     {cand.nameEn}
                                   </p>
                                   <p className="truncate text-[11px] text-slate-500">
                                     {cand.brand ? `${cand.brand} • ` : ''}
-                                    {cand.unit} • Match score {cand.score}
+                                    {cand.unit} • Score {cand.score}
                                   </p>
                                 </div>
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    void handleSkuAction(sub, 'MATCH_EXISTING', cand.id)
-                                  }
-                                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#1E3A8A] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#1E3A8A]/90 disabled:opacity-50"
-                                >
+                                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#1E3A8A] px-2.5 py-1.5 text-[11px] font-bold text-white">
                                   <GitMerge className="h-3 w-3" /> Match
-                                </button>
-                              </div>
+                                </span>
+                              </button>
                             ))}
                           </div>
                         </div>
                       ) : (
                         <p className="text-[11px] text-slate-500">
-                          No automatic Master match found. You can still match manually below or approve as a new canonical Master SKU.
+                          No automatic Master match found. Match manually below or approve as a new Master SKU.
                         </p>
                       )}
 
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        <div className="flex gap-2">
+                      <div className="space-y-2">
+                        <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
                           <select
                             value={manualMatchTarget[sub.id] || ''}
                             onChange={(e) =>
                               setManualMatchTarget((prev) => ({ ...prev, [sub.id]: e.target.value }))
                             }
-                            className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                            className="box-border min-h-[40px] w-full min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                           >
                             <option value="">Pick Master SKU manually...</option>
                             {masterSummary.map((m) => (
@@ -530,7 +525,7 @@ export function ProductModerationAndSyncManager({
                             type="button"
                             disabled={busy || !manualMatchTarget[sub.id]}
                             onClick={() => void handleSkuAction(sub, 'MATCH_EXISTING')}
-                            className="rounded-xl border border-[#1E3A8A] bg-white px-3 py-1.5 text-xs font-bold text-[#1E3A8A] disabled:opacity-40"
+                            className="min-h-[40px] shrink-0 rounded-xl border border-[#1E3A8A] bg-white px-3.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-50 disabled:opacity-40"
                           >
                             Link Master
                           </button>
@@ -542,34 +537,38 @@ export function ProductModerationAndSyncManager({
                             setNotesById((prev) => ({ ...prev, [sub.id]: e.target.value }))
                           }
                           placeholder="Review note / feedback to seller (required for reject)"
-                          className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                          className="box-border min-h-[40px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs"
                         />
                       </div>
 
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void handleSkuAction(sub, 'APPROVE_NEW_MASTER')}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#10B981] px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600 disabled:opacity-50"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Approve as New Master SKU
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void handleSkuAction(sub, 'REQUEST_CHANGES')}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
-                        >
-                          <ShieldAlert className="h-3.5 w-3.5" /> Request Changes
-                        </button>
+                      <div className="space-y-2 pt-1">
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleSkuAction(sub, 'APPROVE_NEW_MASTER')}
+                            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#10B981] px-3 text-xs font-extrabold text-white hover:bg-emerald-600 disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                            <span>Approve SKU</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleSkuAction(sub, 'REQUEST_CHANGES')}
+                            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-extrabold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                          >
+                            <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+                            <span>Request Changes</span>
+                          </button>
+                        </div>
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => void handleSkuAction(sub, 'REJECT')}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                          className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
                         >
-                          <XCircle className="h-3.5 w-3.5" /> Reject SKU
+                          <XCircle className="h-3.5 w-3.5 shrink-0" /> Reject SKU
                         </button>
                       </div>
                     </div>

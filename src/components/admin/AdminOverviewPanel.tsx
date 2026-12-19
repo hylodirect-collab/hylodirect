@@ -7,6 +7,7 @@ import {
   Boxes,
   CheckCircle2,
   ClipboardCheck,
+  Download,
   RefreshCw,
   ShoppingBag,
   Store,
@@ -17,7 +18,6 @@ import { apiFetch } from '@/lib/api/client';
 import type { CityConfig } from '@/types/admin';
 import { ChartSkeleton, DashboardCardSkeleton, PageSectionSkeleton } from '@/components/common/HyloSkeletons';
 import { GlowCard, GlowSection } from '@/components/common/GlowSystem';
-import { StickyBar, StickyButton } from '@/components/common/StickyActionSystem';
 
 export type AdminWorkspaceId =
   | 'overview'
@@ -142,27 +142,29 @@ export function AdminOverviewPanel({
   const maxOrders = Math.max(1, ...chartSeries.map((c) => c.orders));
 
   return (
-    <div className="space-y-5">
-      {/* Persistent Sticky Filter & Export Bar */}
-      <StickyBar position="inline-top" ariaLabel="Executive dashboard controls">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-extrabold text-[#1E3A8A]">Platform Executive Overview</h2>
-            <p className="text-xs text-slate-500">
-              Live multi-seller metrics, pending onboarding queues, and marketplace activity.
+    <div className="space-y-4">
+      {/* Compact Single-Line Executive Filter & Action Bar */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-4">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-sm font-extrabold text-[#1E3A8A] sm:text-base">
+              Platform Executive Overview
+            </h2>
+            <p className="truncate text-[11px] text-slate-500">
+              Live marketplace KPIs, pending queues, and GMV activity.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-0.5">
               {(['7d', '30d', '90d', 'all'] as const).map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => setRange(r)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                  className={`min-h-[34px] rounded-lg px-2.5 text-[11px] font-extrabold transition ${
                     range === r
-                      ? 'bg-[#1E3A8A] text-white'
+                      ? 'bg-[#1E3A8A] text-white shadow-2xs'
                       : 'text-slate-600 hover:bg-white'
                   }`}
                 >
@@ -175,7 +177,7 @@ export function AdminOverviewPanel({
               value={cityId}
               onChange={(e) => setCityId(e.target.value)}
               aria-label="Filter by city"
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+              className="min-h-[36px] shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700"
             >
               <option value="all">All Cities</option>
               {cities.map((c) => (
@@ -186,8 +188,10 @@ export function AdminOverviewPanel({
             </select>
 
             {metrics && (
-              <StickyButton
-                variant="secondary"
+              <button
+                type="button"
+                aria-label="Export Overview CSV"
+                title="Export CSV"
                 onClick={() => {
                   const csv = [
                     'metric,value',
@@ -201,31 +205,31 @@ export function AdminOverviewPanel({
                   a.click();
                   URL.revokeObjectURL(url);
                 }}
-                className="min-h-9 px-3 py-1.5 text-[11px]"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               >
-                Export CSV
-              </StickyButton>
+                <Download className="h-4 w-4" />
+              </button>
             )}
 
-            <StickyButton
-              variant="primary"
-              loading={loading}
-              loadingLabel="Refreshing..."
+            <button
+              type="button"
+              aria-label="Refresh Overview"
+              title="Refresh"
+              disabled={loading}
               onClick={() => {
                 setLoading(true);
                 void loadOverview();
               }}
-              className="min-h-9 px-3 py-1.5 text-[11px]"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A] text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>Refresh</span>
-            </StickyButton>
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
           </div>
         </div>
-      </StickyBar>
+      </div>
 
       {loading ? (
-        <div className="space-y-5">
+        <div className="space-y-4">
           <DashboardCardSkeleton count={6} />
           <div className="grid gap-4 lg:grid-cols-2">
             <ChartSkeleton />
@@ -251,28 +255,37 @@ export function AdminOverviewPanel({
         </div>
       ) : (
         <>
-          {/* KPI Grid */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {/* Scannable 2-Column Mobile KPI Tile Grid */}
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
             <GlowCard
               variant={metrics.pendingStores > 0 ? 'prominent' : 'subtle'}
               tone={metrics.pendingStores > 0 ? 'amber' : 'brand'}
+              focalPulse={metrics.pendingStores > 0}
               className="p-0"
             >
               <button
                 type="button"
                 onClick={() => onSelectWorkspace('stores')}
-                className="block h-full w-full rounded-[inherit] p-4 text-left"
+                className="block h-full w-full rounded-[inherit] p-3.5 text-left"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
                     Stores Pending
                   </span>
-                  <AlertTriangle className="h-4 w-4 text-amber-600" />
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[9px] font-extrabold ${
+                      metrics.pendingStores > 0
+                        ? 'bg-amber-100 text-amber-900'
+                        : 'bg-emerald-50 text-emerald-700'
+                    }`}
+                  >
+                    {metrics.pendingStores > 0 ? 'Action' : 'Clear'}
+                  </span>
                 </div>
-                <p className="mt-2 text-2xl font-extrabold text-amber-700">
+                <p className="mt-1.5 text-2xl font-extrabold text-amber-700 tabular-nums">
                   {metrics.pendingStores}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 truncate text-[11px] text-slate-600">
                   {metrics.approvedStores} live · {metrics.suspendedStores} paused
                 </p>
               </button>
@@ -281,41 +294,44 @@ export function AdminOverviewPanel({
             <button
               type="button"
               onClick={() => onSelectWorkspace('stores')}
-              className="hd-surface p-4 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
+              className="hd-surface p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
                   Store Owners
                 </span>
                 <Store className="h-4 w-4 text-[#1E3A8A]" />
               </div>
-              <p className="mt-2 text-2xl font-extrabold text-slate-900">{metrics.totalSOs}</p>
-              <p className="mt-1 text-[11px] text-slate-500">
-                {metrics.totalStores} registered stores
+              <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
+                {metrics.totalSOs}
+              </p>
+              <p className="mt-1 truncate text-[11px] text-slate-600">
+                {metrics.totalStores} total stores
               </p>
             </button>
 
             <GlowCard
-              variant={metrics.pendingSkuSync > 0 ? 'prominent' : 'subtle'}
+              variant={metrics.pendingSkuSync > 0 || metrics.productsPendingApproval > 0 ? 'prominent' : 'subtle'}
               tone={metrics.pendingSkuSync > 0 ? 'amber' : 'emerald'}
+              focalPulse={metrics.pendingSkuSync > 0}
               className="p-0"
             >
               <button
                 type="button"
                 onClick={() => onSelectWorkspace('moderation')}
-                className="block h-full w-full rounded-[inherit] p-4 text-left"
+                className="block h-full w-full rounded-[inherit] p-3.5 text-left"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                    New SKU Sync
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+                    SKU Sync Queue
                   </span>
                   <ClipboardCheck className="h-4 w-4 text-[#10B981]" />
                 </div>
-                <p className="mt-2 text-2xl font-extrabold text-[#1E3A8A]">
+                <p className="mt-1.5 text-2xl font-extrabold text-[#1E3A8A] tabular-nums">
                   {metrics.pendingSkuSync}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  +{metrics.productsPendingApproval} product approvals
+                <p className="mt-1 truncate text-[11px] text-slate-600">
+                  +{metrics.productsPendingApproval} listing approvals
                 </p>
               </button>
             </GlowCard>
@@ -323,53 +339,55 @@ export function AdminOverviewPanel({
             <button
               type="button"
               onClick={() => onSelectWorkspace('master')}
-              className="hd-surface p-4 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
+              className="hd-surface p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
                   Master Catalogue
                 </span>
                 <Boxes className="h-4 w-4 text-[#1E3A8A]" />
               </div>
-              <p className="mt-2 text-2xl font-extrabold text-slate-900">
+              <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
                 {metrics.masterItemsCount}
               </p>
-              <p className="mt-1 text-[11px] text-slate-500">
-                {metrics.activeStoreProducts} active listings
+              <p className="mt-1 truncate text-[11px] text-slate-600">
+                {metrics.activeStoreProducts} live store items
               </p>
             </button>
 
             <button
               type="button"
               onClick={() => onSelectWorkspace('users')}
-              className="hd-surface p-4 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
+              className="hd-surface p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
                   Customers
                 </span>
                 <Users className="h-4 w-4 text-slate-600" />
               </div>
-              <p className="mt-2 text-2xl font-extrabold text-slate-900">
+              <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
                 {metrics.totalCustomers}
               </p>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 truncate text-[11px] text-slate-600">
                 {metrics.flaggedUsers} flagged · {metrics.pendingReviewsCount} reviews
               </p>
             </button>
 
-            <div className="hd-surface p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+            <div className="hd-surface p-3.5">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
                   Orders ({range.toUpperCase()})
                 </span>
-                <TrendingUp className="h-4 w-4 text-[#10B981]" />
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-700">
+                  <TrendingUp className="h-3 w-3" /> GMV
+                </span>
               </div>
-              <p className="mt-2 text-2xl font-extrabold text-slate-900">
+              <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
                 {metrics.totalOrdersInRange}
               </p>
-              <p className="mt-1 text-[11px] font-semibold text-[#10B981]">
-                ₹{metrics.totalRevenueInr.toLocaleString('en-IN')} GMV
+              <p className="mt-1 truncate text-[11px] font-bold text-[#10B981]">
+                ₹{metrics.totalRevenueInr.toLocaleString('en-IN')} total
               </p>
             </div>
           </div>

@@ -116,6 +116,28 @@ export async function PUT(req: NextRequest) {
       maxDurationMs: launchMaxMs,
     };
 
+    const currUi = current.uiAppearance || DEFAULT_PLATFORM_SETTINGS.uiAppearance!;
+    const rawUi = body.uiAppearance;
+    const nextUiAppearance = {
+      glowIntensity:
+        rawUi?.glowIntensity && ['off', 'low', 'medium'].includes(rawUi.glowIntensity)
+          ? rawUi.glowIntensity
+          : currUi.glowIntensity,
+      accentToken:
+        rawUi?.accentToken &&
+        ['navy_amber', 'emerald_gold', 'indigo_sky', 'crimson_warm'].includes(rawUi.accentToken)
+          ? rawUi.accentToken
+          : currUi.accentToken,
+      cardElevation:
+        rawUi?.cardElevation && ['flat', 'soft', 'elevated'].includes(rawUi.cardElevation)
+          ? rawUi.cardElevation
+          : currUi.cardElevation,
+      animatedPendingHighlights:
+        typeof rawUi?.animatedPendingHighlights === 'boolean'
+          ? rawUi.animatedPendingHighlights
+          : currUi.animatedPendingHighlights,
+    };
+
     const nowIso = new Date().toISOString();
     const nextSettings: PlatformSettings = {
       ...DEFAULT_PLATFORM_SETTINGS,
@@ -150,6 +172,7 @@ export async function PUT(req: NextRequest) {
       trashRetentionDays,
       platformFeeInr,
       launchAnimation: nextLaunchAnimation,
+      uiAppearance: nextUiAppearance,
       storeSuspensionRules: {
         maxPendingDuesInr: Math.max(
           0,
@@ -189,6 +212,7 @@ export async function PUT(req: NextRequest) {
       'trashRetentionDays',
       'platformFeeInr',
       'launchAnimation',
+      'uiAppearance',
       'allowedImageMimeTypes',
       'storeSuspensionRules',
       'notificationTemplates',

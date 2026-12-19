@@ -24,6 +24,12 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     minDurationMs: 1200,
     maxDurationMs: 3200,
   },
+  uiAppearance: {
+    glowIntensity: 'low',
+    accentToken: 'navy_amber',
+    cardElevation: 'soft',
+    animatedPendingHighlights: true,
+  },
   storeSuspensionRules: {
     maxPendingDuesInr: 2500,
     autoPauseOnHighCancellations: 5,
@@ -88,6 +94,31 @@ export const getPlatformSettings = unstable_cache(
           Number.isFinite(Number((raw.launchAnimation as { maxDurationMs?: unknown } | undefined)?.maxDurationMs))
             ? Math.min(6000, Math.max(800, Math.round(Number((raw.launchAnimation as { maxDurationMs?: unknown }).maxDurationMs))))
             : DEFAULT_PLATFORM_SETTINGS.launchAnimation!.maxDurationMs,
+      },
+      uiAppearance: {
+        glowIntensity: ['off', 'low', 'medium'].includes(
+          String((raw.uiAppearance as { glowIntensity?: unknown } | undefined)?.glowIntensity || '')
+        )
+          ? ((raw.uiAppearance as { glowIntensity: 'off' | 'low' | 'medium' }).glowIntensity)
+          : DEFAULT_PLATFORM_SETTINGS.uiAppearance!.glowIntensity,
+        accentToken: ['navy_amber', 'emerald_gold', 'indigo_sky', 'crimson_warm'].includes(
+          String((raw.uiAppearance as { accentToken?: unknown } | undefined)?.accentToken || '')
+        )
+          ? ((raw.uiAppearance as { accentToken: 'navy_amber' | 'emerald_gold' | 'indigo_sky' | 'crimson_warm' }).accentToken)
+          : DEFAULT_PLATFORM_SETTINGS.uiAppearance!.accentToken,
+        cardElevation: ['flat', 'soft', 'elevated'].includes(
+          String((raw.uiAppearance as { cardElevation?: unknown } | undefined)?.cardElevation || '')
+        )
+          ? ((raw.uiAppearance as { cardElevation: 'flat' | 'soft' | 'elevated' }).cardElevation)
+          : DEFAULT_PLATFORM_SETTINGS.uiAppearance!.cardElevation,
+        animatedPendingHighlights:
+          typeof (raw.uiAppearance as { animatedPendingHighlights?: unknown } | undefined)
+            ?.animatedPendingHighlights === 'boolean'
+            ? Boolean(
+                (raw.uiAppearance as { animatedPendingHighlights?: boolean })
+                  .animatedPendingHighlights
+              )
+            : DEFAULT_PLATFORM_SETTINGS.uiAppearance!.animatedPendingHighlights,
       },
       storeSuspensionRules: {
         ...DEFAULT_PLATFORM_SETTINGS.storeSuspensionRules,

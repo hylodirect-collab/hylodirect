@@ -625,12 +625,12 @@ export function UserManagementManager({ onDataChanged }: Props) {
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => updateRoleFilter('all')}
-              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'all'
                   ? 'bg-[#1E3A8A] text-white'
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -641,7 +641,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
             <button
               type="button"
               onClick={() => updateRoleFilter('customer')}
-              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'customer'
                   ? 'bg-[#1E3A8A] text-white'
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -652,7 +652,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
             <button
               type="button"
               onClick={() => updateRoleFilter('vendor')}
-              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'vendor'
                   ? 'bg-[#1E3A8A] text-white'
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -663,7 +663,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
             <button
               type="button"
               onClick={() => updateRoleFilter('admin')}
-              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'admin'
                   ? 'bg-[#1E3A8A] text-white'
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -674,7 +674,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
             <button
               type="button"
               onClick={() => updateRoleFilter('subadmin')}
-              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'subadmin'
                   ? 'bg-[#1E3A8A] text-white'
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -685,7 +685,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
             <button
               type="button"
               onClick={() => updateRoleFilter('flagged')}
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 roleFilter === 'flagged'
                   ? 'bg-rose-600 text-white'
                   : 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
@@ -747,28 +747,14 @@ export function UserManagementManager({ onDataChanged }: Props) {
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
                           placeholder="Full name"
-                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                          className="min-w-0 rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
                         />
                         <input
                           value={editPhone}
                           onChange={(e) => setEditPhone(e.target.value)}
                           placeholder="Phone number"
-                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                          className="min-w-0 rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
                         />
-                        {editRoles.includes('admin') && (
-                          <select
-                            value={editAdminRole}
-                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
-                            aria-label="Admin sub-role"
-                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
-                          >
-                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
-                              <option key={key} value={key}>
-                                {ADMIN_ROLE_LABELS[key]}
-                              </option>
-                            ))}
-                          </select>
-                        )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                         <span className="text-[11px] font-bold text-slate-600">Assigned roles:</span>
@@ -798,7 +784,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             value={editAdminRole}
                             onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
                             aria-label="Admin sub-role"
-                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
+                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-[#1E3A8A]"
                           >
                             {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
                               <option key={key} value={key}>
@@ -826,28 +812,14 @@ export function UserManagementManager({ onDataChanged }: Props) {
                           <X className="h-3.5 w-3.5" />
                           Cancel
                         </button>
-                        {editRoles.includes('admin') && (
-                          <select
-                            value={editAdminRole}
-                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
-                            aria-label="Admin sub-role"
-                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
-                          >
-                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
-                              <option key={key} value={key}>
-                                {ADMIN_ROLE_LABELS[key]}
-                              </option>
-                            ))}
-                          </select>
-                        )}
                       </div>
                     </div>
                   ) : (
                     <div>
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
+                      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <p className="truncate text-sm font-bold text-slate-900">
+                            <p className="break-words text-sm font-extrabold text-slate-950">
                               {u.name || u.email || u.phone || u.id}
                             </p>
                             {userRoles.map((r) => (
@@ -864,7 +836,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                                 }`}
                               >
                                 {r === 'vendor'
-                                  ? 'Store Owner (SO)'
+                                  ? 'Store Owner'
                                   : r === 'admin'
                                     ? u.adminRole && ADMIN_ROLE_LABELS[u.adminRole as AdminSubRole]
                                       ? ADMIN_ROLE_LABELS[u.adminRole as AdminSubRole]
@@ -885,51 +857,35 @@ export function UserManagementManager({ onDataChanged }: Props) {
                                 Active
                               </span>
                             )}
-                            {editRoles.includes('admin') && (
-                          <select
-                            value={editAdminRole}
-                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
-                            aria-label="Admin sub-role"
-                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
-                          >
-                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
-                              <option key={key} value={key}>
-                                {ADMIN_ROLE_LABELS[key]}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      </div>
-                          <p className="mt-1 truncate text-xs text-slate-500">
-                            {[u.phone, u.email, `UID: ${u.id.slice(0, 12)}`].filter(Boolean).join(' • ')}
-                          </p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600">
+                            {u.phone && <span className="font-semibold text-slate-800">{u.phone}</span>}
+                            {u.email && <span className="break-all">{u.email}</span>}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void navigator.clipboard?.writeText(u.id);
+                                setToast(`Copied UID: ${u.id}`);
+                              }}
+                              title="Tap to copy full UID"
+                              className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 hover:bg-slate-200"
+                            >
+                              UID: {u.id.slice(0, 8)}…
+                            </button>
+                          </div>
                           {u.isFlagged && u.flagReason && (
-                            <p className="mt-1 text-[11px] font-medium text-rose-700">
+                            <p className="text-[11px] font-medium text-rose-700">
                               {u.flagReason}
                             </p>
                           )}
-                          {editRoles.includes('admin') && (
-                          <select
-                            value={editAdminRole}
-                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
-                            aria-label="Admin sub-role"
-                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
-                          >
-                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
-                              <option key={key} value={key}>
-                                {ADMIN_ROLE_LABELS[key]}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      </div>
+                        </div>
 
-                        <div className="flex shrink-0 items-center gap-1.5">
+                        <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-start">
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() => startEditingUser(u)}
-                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                           >
                             <Pencil className="h-3 w-3 text-slate-500" />
                             Edit
@@ -941,8 +897,8 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             onClick={() => openFlagPrompt(u)}
                             className={
                               u.isFlagged
-                                ? 'inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50'
-                                : 'inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-900 disabled:opacity-50'
+                                ? 'inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50'
+                                : 'inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-900 disabled:opacity-50'
                             }
                           >
                             <Flag className="h-3 w-3" />
@@ -958,41 +914,13 @@ export function UserManagementManager({ onDataChanged }: Props) {
                                 setDeletingUserId(isDeleting ? null : u.id);
                               }}
                               aria-label={`Delete user ${u.name || u.email || u.id}`}
-                              className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-rose-700 disabled:opacity-50"
+                              title="Delete user"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-600 hover:text-white disabled:opacity-50"
                             >
-                              <Trash2 className="h-3 w-3" />
-                              <span className="hidden sm:inline">Delete</span>
+                              <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           )}
-                          {editRoles.includes('admin') && (
-                          <select
-                            value={editAdminRole}
-                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
-                            aria-label="Admin sub-role"
-                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
-                          >
-                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
-                              <option key={key} value={key}>
-                                {ADMIN_ROLE_LABELS[key]}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      </div>
-                        {editRoles.includes('admin') && (
-                          <select
-                            value={editAdminRole}
-                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
-                            aria-label="Admin sub-role"
-                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
-                          >
-                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
-                              <option key={key} value={key}>
-                                {ADMIN_ROLE_LABELS[key]}
-                              </option>
-                            ))}
-                          </select>
-                        )}
+                        </div>
                       </div>
 
                       {isFlagging && (

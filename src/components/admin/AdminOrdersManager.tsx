@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
   RefreshCw,
   Search,
@@ -19,12 +21,79 @@ interface Props {
   canResolveOrders?: boolean;
 }
 
+type OrderWithMeta = OrderRecord & {
+  adminDisputeNote?: string;
+  cancellationReason?: string;
+  cancellationCode?: string;
+};
+
+function resolveOrderCancellationInfo(ord: OrderWithMeta): {
+  code: string;
+  label: string;
+  detail: string;
+} | null {
+  if (!['AUTO_CANCELLED', 'CANCELLED', 'REJECTED'].includes(ord.status)) return null;
+
+  if (ord.cancellationReason && ord.cancellationReason.trim()) {
+    const code = ord.cancellationCode || ord.status;
+    return {
+      code,
+      label:
+        code === 'SLA_TIMEOUT'
+          ? 'Auto-cancelled · SLA timeout'
+          : code === 'STORE_CLOSED'
+            ? 'Auto-cancelled · Store closed'
+            : code === 'PAYMENT_FAILED'
+              ? 'Auto-cancelled · Payment failed'
+              : code === 'OUT_OF_STOCK'
+                ? 'Auto-cancelled · Out of stock'
+                : ord.status === 'AUTO_CANCELLED'
+                  ? 'Auto-cancelled'
+                  : ord.status === 'REJECTED'
+                    ? 'Rejected by store'
+                    : 'Cancelled',
+      detail: ord.cancellationReason.trim(),
+    };
+  }
+
+  if (ord.status === 'AUTO_CANCELLED') {
+    if (ord.acceptDeadlineAt && ord.updatedAt && ord.acceptDeadlineAt <= ord.updatedAt) {
+      return {
+        code: 'SLA_TIMEOUT',
+        label: 'Auto-cancelled · SLA timeout',
+        detail: `Store did not respond within ${ord.autoCancelMinutes || 25}m acceptance deadline.`,
+      };
+    }
+    return {
+      code: 'UNAVAILABLE',
+      label: 'Auto-cancelled · Reason unavailable',
+      detail: 'Reason unavailable (legacy auto-cancel record).',
+    };
+  }
+
+  if (ord.status === 'REJECTED') {
+    return {
+      code: 'STORE_REJECTED',
+      label: 'Rejected by store',
+      detail: ord.adminDisputeNote || 'Store could not fulfill the order before acceptance.',
+    };
+  }
+
+  return {
+    code: 'CANCELLED',
+    label: 'Cancelled',
+    detail: ord.adminDisputeNote || 'Reason unavailable.',
+  };
+}
+
 export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: Props) {
-  const [orders, setOrders] = useState<Array<OrderRecord & { adminDisputeNote?: string }>>([]);
+  const [orders, setOrders] = useState<OrderWithMeta[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('all');
+  const [reasonFilter, setReasonFilter] = useState('all');
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +116,7 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
         if (cursor) qs.set('cursor', cursor);
         const res = await apiFetch(`/api/v1/admin/orders?${qs.toString()}`);
         const data = (await res.json()) as {
-          orders?: Array<OrderRecord & { adminDisputeNote?: string }>;
+          orders?: OrderWithMeta[];
           nextCursor?: string | null;
           hasMore?: boolean;
           error?: string;
@@ -70,15 +139,20 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
   }, [loadOrders]);
 
   const filtered = useMemo(() => {
-    if (!debouncedQuery) return orders;
-    return orders.filter(
-      (o) =>
+    return orders.filter((o) => {
+      if (statusFilter === 'AUTO_CANCELLED' && reasonFilter !== 'all') {
+        const info = resolveOrderCancellationInfo(o);
+        if (!info || info.code !== reasonFilter) return false;
+      }
+      if (!debouncedQuery) return true;
+      return (
         o.id.toLowerCase().includes(debouncedQuery) ||
         (o.storeName?.en || '').toLowerCase().includes(debouncedQuery) ||
         (o.customerName || '').toLowerCase().includes(debouncedQuery) ||
         (o.customerPhone || '').includes(debouncedQuery)
-    );
-  }, [orders, debouncedQuery]);
+      );
+    });
+  }, [orders, debouncedQuery, statusFilter, reasonFilter]);
 
   const handleCancelAndRestore = async () => {
     if (!cancelTarget) return;
@@ -118,7 +192,7 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search order ID, store, customer phone..."
-            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-10 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+            className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-10 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
           />
           {searchInput && (
             <button
@@ -134,9 +208,12 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
 
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setReasonFilter('all');
+          }}
           aria-label="Filter by order status"
-          className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
+          className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
         >
           <option value="all">All Statuses</option>
           <option value="PENDING_ACCEPTANCE">Pending Acceptance</option>
@@ -149,10 +226,26 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
           <option value="REJECTED">Rejected</option>
         </select>
 
+        {statusFilter === 'AUTO_CANCELLED' && (
+          <select
+            value={reasonFilter}
+            onChange={(e) => setReasonFilter(e.target.value)}
+            aria-label="Filter by auto-cancel reason"
+            className="min-h-[42px] rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-900"
+          >
+            <option value="all">All Cancel Reasons</option>
+            <option value="SLA_TIMEOUT">SLA Timeout</option>
+            <option value="STORE_CLOSED">Store Closed</option>
+            <option value="PAYMENT_FAILED">Payment Failed</option>
+            <option value="OUT_OF_STOCK">Out of Stock</option>
+            <option value="UNAVAILABLE">Reason Unavailable</option>
+          </select>
+        )}
+
         <button
           type="button"
           onClick={() => void loadOrders()}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
         >
           <RefreshCw className="h-3.5 w-3.5" /> Refresh
         </button>
@@ -188,13 +281,16 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
               ord.status === 'PENDING_ACCEPTANCE' &&
               ord.acceptDeadlineAt &&
               ord.acceptDeadlineAt <= new Date().toISOString();
+            const cancelInfo = resolveOrderCancellationInfo(ord);
+            const expanded = expandedOrderId === ord.id;
+
             return (
               <div
                 key={ord.id}
                 className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-mono text-xs font-extrabold text-[#1E3A8A]">
                         #HD-{ord.id.slice(0, 8).toUpperCase()}
@@ -205,11 +301,18 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                             ? 'bg-emerald-100 text-emerald-800'
                             : ord.status === 'PENDING_ACCEPTANCE' || ord.status === 'ACCEPTED'
                               ? 'bg-amber-100 text-amber-900'
-                              : 'bg-slate-100 text-slate-700'
+                              : ord.status === 'AUTO_CANCELLED' || ord.status === 'REJECTED' || ord.status === 'CANCELLED'
+                                ? 'bg-rose-100 text-rose-800'
+                                : 'bg-slate-100 text-slate-700'
                         }`}
                       >
                         {ord.status}
                       </span>
+                      {cancelInfo && (
+                        <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-extrabold text-rose-800 ring-1 ring-rose-200">
+                          {cancelInfo.label}
+                        </span>
+                      )}
                       {isStuck && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-800">
                           <AlertTriangle className="h-3 w-3" /> Past Deadline
@@ -217,8 +320,8 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                       )}
                     </div>
                     <p className="mt-1 flex items-center gap-1.5 text-sm font-extrabold text-slate-950">
-                      <Store className="h-3.5 w-3.5 text-[#1E3A8A]" />
-                      {ord.storeName?.en || ord.storeId}
+                      <Store className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
+                      <span className="truncate">{ord.storeName?.en || ord.storeId}</span>
                     </p>
                     <p className="text-xs text-slate-600">
                       {ord.customerName} ({ord.customerPhone}) · {ord.fulfillmentMode.replace(/_/g, ' ')}
@@ -235,25 +338,68 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                   </div>
                 </div>
 
+                {cancelInfo && (
+                  <p className="rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-1.5 text-[11px] font-semibold text-rose-900">
+                    Cancellation Reason: {cancelInfo.detail}
+                  </p>
+                )}
+
                 {ord.adminDisputeNote && (
                   <p className="rounded-xl bg-amber-50 px-3 py-1.5 text-[11px] font-semibold text-amber-900">
                     Admin Note: {ord.adminDisputeNote}
                   </p>
                 )}
 
-                {!isFinal && canResolveOrders && (
-                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedOrderId(expanded ? null : ord.id)}
+                    className="inline-flex min-h-[36px] items-center gap-1 text-xs font-extrabold text-[#1E3A8A] hover:underline"
+                  >
+                    {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                    {expanded ? 'Hide Order Details' : `View Details (${ord.items?.length || 0} items)`}
+                  </button>
+
+                  {!isFinal && canResolveOrders && (
                     <button
                       type="button"
                       onClick={() => {
                         setCancelTarget(ord);
                         setCancelNote('');
                       }}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-extrabold text-rose-700 hover:bg-rose-100"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-extrabold text-rose-700 hover:bg-rose-100"
                     >
                       <ShieldAlert className="h-3.5 w-3.5" />
-                      Cancel & Restore Stock
+                      Cancel &amp; Restore Stock
                     </button>
+                  )}
+                </div>
+
+                {expanded && (
+                  <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                    <div className="grid gap-1 text-[11px] text-slate-600 sm:grid-cols-2">
+                      <span>
+                        Placed: <strong className="text-slate-800">{ord.createdAt ? new Date(ord.createdAt).toLocaleString('en-IN') : '—'}</strong>
+                      </span>
+                      <span>
+                        Accept Deadline: <strong className="text-slate-800">{ord.acceptDeadlineAt ? new Date(ord.acceptDeadlineAt).toLocaleString('en-IN') : '—'}</strong>
+                      </span>
+                      {cancelInfo && (
+                        <span className="sm:col-span-2 text-rose-800">
+                          Cancellation Detail: <strong>{cancelInfo.label}</strong> — {cancelInfo.detail}
+                        </span>
+                      )}
+                    </div>
+                    <ul className="divide-y divide-slate-200/80 rounded-lg border border-slate-200 bg-white px-2.5">
+                      {(ord.items || []).map((it, idx) => (
+                        <li key={`${it.storeItemId}_${idx}`} className="flex items-center justify-between py-1.5 text-[11px]">
+                          <span className="font-semibold text-slate-800">
+                            {it.qty} × {it.name?.en || it.storeItemId} ({it.unit})
+                          </span>
+                          <span className="font-bold text-slate-900 tabular-nums">₹{it.lineTotal}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
               </div>

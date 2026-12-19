@@ -922,6 +922,23 @@
   animation-duration: 3.4s;
 }
 
+/* Admin-Configured Glow Intensity & Motion Tokens */
+html[data-glow-intensity="off"] .hd-glow-shell--prominent::before,
+html[data-glow-intensity="off"] .hd-glow-focal-pulse::before {
+  opacity: 0;
+  animation: none !important;
+}
+html[data-glow-intensity="off"] .hd-glow-shell {
+  box-shadow: var(--hd-shadow-card);
+}
+html[data-glow-intensity="medium"] .hd-glow-shell--prominent {
+  box-shadow: var(--glow-shadow-lg);
+}
+html[data-glow-animated="false"] .hd-glow-shell--prominent::before,
+html[data-glow-animated="false"] .hd-glow-focal-pulse::before {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hd-glow-shell,
   .hd-glow-shell--interactive:hover {
