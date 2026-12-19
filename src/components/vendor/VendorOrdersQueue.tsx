@@ -17,6 +17,8 @@ import {
   Download,
   Printer,
   Search,
+  MapPin,
+  ExternalLink,
 } from 'lucide-react';
 import {
   StickyBar,
@@ -29,6 +31,7 @@ import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { apiFetch } from '@/lib/api/client';
 import { StoreProfile } from '@/types/catalog';
 import { OrderRecord } from '@/types/order';
+import { buildGoogleMapsPinUrl, formatCoordinates } from '@/lib/location/delivery-pin';
 
 interface Props {
   store: StoreProfile;
@@ -458,6 +461,34 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
                       {ord.deliveryAddress && (
                         <p className="mt-0.5 text-xs text-slate-600">
                           Address: {ord.deliveryAddress} ({ord.pincode})
+                        </p>
+                      )}
+                      {ord.deliveryLocation && ord.fulfillmentMode === 'STORE_DELIVERY' && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-2.5 py-1.5 text-[11px]">
+                          <span className="inline-flex items-center gap-1 font-mono font-bold text-[#1E3A8A]">
+                            <MapPin className="h-3.5 w-3.5 text-[#F59E0B]" />
+                            {formatCoordinates(ord.deliveryLocation)}
+                          </span>
+                          {ord.deliveryLocation.label && (
+                            <span className="text-slate-600">· {ord.deliveryLocation.label}</span>
+                          )}
+                          <a
+                            href={buildGoogleMapsPinUrl(ord.deliveryLocation)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#1E3A8A] px-2.5 py-1 font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+                          >
+                            <span>{isKn ? 'Google Maps ನಲ್ಲಿ ತೆರೆಯಿರಿ' : 'Open in Google Maps'}</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </div>
+                      )}
+                      {ord.deliveryLocation && ord.fulfillmentMode === 'SYSTEM_DELIVERY' && (
+                        <p className="mt-1 text-[11px] font-semibold text-emerald-700">
+                          <MapPin className="mr-1 inline h-3 w-3" />
+                          {isKn
+                            ? 'ಗ್ರಾಹಕರ ನಕ್ಷೆ ಪಿನ್ ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್‌ಗೆ ಹಂಚಲಾಗಿದೆ.'
+                            : 'Customer map pin shared with HyloDirect Runner dispatch.'}
                         </p>
                       )}
                     </div>

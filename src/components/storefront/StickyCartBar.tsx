@@ -1,22 +1,38 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ArrowRight, ShoppingBag } from 'lucide-react';
 import { useCart } from '@/components/customer/CartProvider';
 
-export function StickyCartBar({ locale }: { locale: 'en' | 'kn' }) {
+interface StickyCartBarProps {
+  locale: 'en' | 'kn';
+  hasBottomDock?: boolean;
+}
+
+export function StickyCartBar({ locale, hasBottomDock }: StickyCartBarProps) {
   const isKn = locale === 'kn';
+  const pathname = usePathname() || '';
   const { cart, totalCount, subtotal, totalSavings } = useCart();
 
   if (!cart || totalCount <= 0) return null;
 
+  const isStorefrontRoute = /^\/(en|kn)\/store\/[^/]+(\/|$)/.test(pathname);
+  const dockPresent = hasBottomDock ?? !isStorefrontRoute;
+
   const storeLabel = (isKn ? cart.storeName.kn : cart.storeName.en) || cart.storeName.en;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.4rem+env(safe-area-inset-bottom))] z-40 px-3 sm:bottom-5 sm:left-auto sm:right-6 sm:max-w-md sm:px-0">
+    <div
+      className={`pointer-events-none fixed inset-x-0 z-40 sm:bottom-5 sm:left-auto sm:right-6 sm:max-w-md sm:px-0 ${
+        dockPresent
+          ? 'bottom-[calc(4.4rem+env(safe-area-inset-bottom))] px-3'
+          : 'bottom-0 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] sm:pb-0'
+      }`}
+    >
       <Link
         href={`/${locale}/checkout`}
-        className="pointer-events-auto flex items-center justify-between gap-3 rounded-2xl bg-[#1E3A8A] px-4 py-3 text-white shadow-xl ring-1 ring-white/15 transition hover:bg-[#14295F] active:scale-[0.99]"
+        className="pointer-events-auto flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-[#1E3A8A] px-4 py-2.5 text-white shadow-xl ring-1 ring-white/15 transition hover:bg-[#14295F] active:scale-[0.99]"
       >
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F59E0B] text-[#14295F]">
@@ -25,7 +41,8 @@ export function StickyCartBar({ locale }: { locale: 'en' | 'kn' }) {
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-extrabold">
               <span>
-                {totalCount} {isKn ? (totalCount === 1 ? 'ಸಾಮಾನು' : 'ಸಾಮಾನುಗಳು') : totalCount === 1 ? 'item' : 'items'}
+                {totalCount}{' '}
+                {isKn ? (totalCount === 1 ? 'ಸಾಮಾನು' : 'ಸಾಮಾನುಗಳು') : totalCount === 1 ? 'item' : 'items'}
               </span>
               <span className="text-white/50">•</span>
               <span className="text-sm text-[#F59E0B] tabular-nums">₹{subtotal}</span>

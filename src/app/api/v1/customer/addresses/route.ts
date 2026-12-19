@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
 import type { SavedAddress } from '@/types/customer';
+import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
 
 interface AddressInput {
   label?: unknown;
@@ -9,6 +10,7 @@ interface AddressInput {
   phone?: unknown;
   line1?: unknown;
   landmark?: unknown;
+  deliveryLocation?: unknown;
   pincode?: unknown;
   cityId?: unknown;
   isDefault?: unknown;
@@ -83,12 +85,14 @@ export async function POST(req: NextRequest) {
         batch.update(saved.ref, { isDefault: false, updatedAt: now });
       }
     }
+    const deliveryLocation = sanitizeDeliveryLocation(input.deliveryLocation);
     batch.set(addressRef, {
       label: cleanText(input.label, 40) || 'Home',
       recipientName: cleanText(input.recipientName, 80),
       phone: cleanText(input.phone, 10),
       line1: cleanText(input.line1, 200),
       landmark: cleanText(input.landmark, 120),
+      ...(deliveryLocation ? { deliveryLocation } : {}),
       pincode: cleanText(input.pincode, 6),
       cityId: cleanText(input.cityId, 80),
       isDefault,
@@ -104,6 +108,7 @@ export async function POST(req: NextRequest) {
       phone: cleanText(input.phone, 10),
       line1: cleanText(input.line1, 200),
       landmark: cleanText(input.landmark, 120),
+      ...(deliveryLocation ? { deliveryLocation } : {}),
       pincode: cleanText(input.pincode, 6),
       cityId: cleanText(input.cityId, 80),
       isDefault,

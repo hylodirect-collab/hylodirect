@@ -1,4 +1,5 @@
 import type { BilingualText } from './admin';
+import type { DeliveryLocation } from './order';
 
 export interface SavedAddress {
   id: string;
@@ -7,6 +8,7 @@ export interface SavedAddress {
   phone: string;
   line1: string;
   landmark: string;
+  deliveryLocation?: DeliveryLocation;
   pincode: string;
   cityId: string;
   isDefault: boolean;

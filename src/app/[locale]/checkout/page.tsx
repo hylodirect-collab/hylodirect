@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -11,6 +12,7 @@ import {
   Minus,
   Plus,
   Clock,
+  MapPin,
   ShieldCheck,
   Trash2,
   RotateCcw,
@@ -19,7 +21,16 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { StoreProfile } from '@/types/catalog';
 import { LocalCartItem, LocalCartState } from '@/types/inventory';
-import { FulfillmentMode } from '@/types/order';
+import { FulfillmentMode, type DeliveryLocation } from '@/types/order';
+import { formatCoordinates } from '@/lib/location/delivery-pin';
+
+const DeliveryMapPickerModal = dynamic(
+  () =>
+    import('@/components/customer/DeliveryMapPickerModal').then(
+      (mod) => mod.DeliveryMapPickerModal
+    ),
+  { ssr: false }
+);
 import type { SavedAddress } from '@/types/customer';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
@@ -64,6 +75,8 @@ export default function CheckoutPage() {
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [pincode, setPincode] = useState('581205');
+  const [deliveryLocation, setDeliveryLocation] = useState<DeliveryLocation | null>(null);
+  const [mapModalOpen, setMapModalOpen] = useState(false);
   const [recipientNameOverride, setRecipientNameOverride] = useState<string | null>(null);
   const [addressLabel, setAddressLabel] = useState('Home');
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
@@ -118,6 +131,7 @@ export default function CheckoutPage() {
           setRecipientNameOverride(defaultAddress.recipientName);
           setPhone(defaultAddress.phone);
           setAddress([defaultAddress.line1, defaultAddress.landmark].filter(Boolean).join(', '));
+          setDeliveryLocation(defaultAddress.deliveryLocation || null);
           setPincode(defaultAddress.pincode);
           setAddressLabel(defaultAddress.label);
         }
@@ -398,6 +412,7 @@ export default function CheckoutPage() {
           fulfillmentMode: mode,
           customerPhone: phone,
           deliveryAddress: address,
+          ...(mode !== 'SELF_PICKUP' && deliveryLocation ? { deliveryLocation } : {}),
           pincode,
           couponCode: appliedCoupon?.valid ? appliedCoupon.code : undefined,
           couponOfferId: appliedCoupon?.valid ? appliedCoupon.offerId : undefined,
@@ -438,6 +453,7 @@ export default function CheckoutPage() {
               recipientName: recipientName.trim() || 'Customer',
               phone: phone.trim(),
               line1: address.trim(),
+              ...(deliveryLocation ? { deliveryLocation } : {}),
               pincode: pincode.trim(),
               cityId: store.cityId,
               isDefault: savedAddresses.length === 0,
@@ -470,6 +486,7 @@ export default function CheckoutPage() {
     setAddress([saved.line1, saved.landmark].filter(Boolean).join(', '));
     setPincode(saved.pincode);
     setAddressLabel(saved.label);
+    setDeliveryLocation(saved.deliveryLocation || null);
     setAddressMessage(null);
   };
 
@@ -931,6 +948,63 @@ export default function CheckoutPage() {
                     }
                     className="hd-field w-full px-3 text-sm"
                   />
+
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-800">
+                        {deliveryLocation
+                          ? isKn
+                            ? 'ನಕ್ಷೆ ಪಿನ್ ಉಳಿಸಲಾಗಿದೆ'
+                            : 'Delivery Map Pin Attached'
+                          : isKn
+                            ? 'ನಿಖರ ಸ್ಥಳವನ್ನು ಪಿನ್ ಮಾಡಿ (ಐಚ್ಛಿಕ)'
+                            : 'Pin Exact Location on Map (Optional)'}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-600">
+                        {deliveryLocation ? (
+                          <span className="font-mono font-semibold text-[#1E3A8A]">
+                            {formatCoordinates(deliveryLocation)}
+                            {deliveryLocation.label ? ` · ${deliveryLocation.label}` : ''}
+                          </span>
+                        ) : mode === 'STORE_DELIVERY' ? (
+                          isKn
+                            ? 'ಅಂಗಡಿ ಡೆಲಿವರಿ ಸಿಬ್ಬಂದಿಗೆ Google Maps ಲಿಂಕ್ ಹಂಚಲಾಗುತ್ತದೆ.'
+                            : 'Helps the store deliver faster with a 1-tap Google Maps pin.'
+                        ) : (
+                          isKn
+                            ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್‌ಗೆ Google Maps ಲಿಂಕ್ ಹಂಚಲಾಗುತ್ತದೆ.'
+                            : 'Shared with your HyloDirect Runner for smooth doorstep delivery.'
+                        )}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {deliveryLocation && (
+                        <button
+                          type="button"
+                          onClick={() => setDeliveryLocation(null)}
+                          className="min-h-10 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-600 hover:bg-slate-100"
+                        >
+                          {isKn ? 'ತೆಗೆಯಿರಿ' : 'Clear'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setMapModalOpen(true)}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-[#F59E0B] shadow-2xs hover:bg-[#14295F]"
+                      >
+                        <MapPin className="h-3.5 w-3.5" />
+                        <span>
+                          {deliveryLocation
+                            ? isKn
+                              ? 'ಪಿನ್ ಬದಲಿಸಿ'
+                              : 'Update Pin'
+                            : isKn
+                              ? 'ನಕ್ಷೆಯಲ್ಲಿ ಪಿನ್ ಮಾಡಿ'
+                              : 'Pin on Map'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
               {user && mode !== 'SELF_PICKUP' && !selectedAddressId && (
@@ -1162,6 +1236,15 @@ export default function CheckoutPage() {
           setCart(null);
           setConfirmClearCart(false);
         }}
+      />
+      <DeliveryMapPickerModal
+        open={mapModalOpen}
+        locale={locale}
+        addressQuery={address}
+        pincode={pincode}
+        initialLocation={deliveryLocation}
+        onClose={() => setMapModalOpen(false)}
+        onSave={(loc) => setDeliveryLocation(loc)}
       />
     </StickyContainer>
   );

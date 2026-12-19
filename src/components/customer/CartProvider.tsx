@@ -83,20 +83,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
         );
         const baseMsg = addedLabel
           ? isKn
-            ? `${addedLabel} ಬುಟ್ಟಿಗೆ ಸೇರಿಸಲಾಗಿದೆ (${count} · ₹${sum})`
-            : `Added ${addedLabel} (${count} ${count === 1 ? 'item' : 'items'} · ₹${sum})`
+            ? `${addedLabel} ಬುಟ್ಟಿಗೆ ಸೇರಿಸಲಾಗಿದೆ`
+            : `Added ${addedLabel}`
           : getHyloMessage('cart', 'success', locale);
 
-        setToasts((prev) => [
-          ...prev.slice(-1),
+        setToasts([
           {
             id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             tone: 'success',
-            message: baseMsg,
-            action: {
-              label: isKn ? 'ಬುಟ್ಟಿ ನೋಡಿ →' : 'View Cart →',
-              href: `/${locale}/checkout`,
-            },
+            message: `${baseMsg} (${count} · ₹${sum})`,
           },
         ]);
       }
@@ -132,8 +127,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const currentQty = baseCart.items[idx].qty;
         const maxStock = input.stockQty ?? baseCart.items[idx].stockQty;
         if (typeof maxStock === 'number' && currentQty + 1 > maxStock) {
-          setToasts((prev) => [
-            ...prev.slice(-1),
+          setToasts([
             {
               id: `${Date.now()}_stock`,
               tone: 'warning',
@@ -151,8 +145,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         };
       } else {
         if (typeof input.stockQty === 'number' && input.stockQty <= 0) {
-          setToasts((prev) => [
-            ...prev.slice(-1),
+          setToasts([
             {
               id: `${Date.now()}_oos`,
               tone: 'warning',
@@ -209,8 +202,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const nextQty = items[idx].qty + delta;
       const maxStock = items[idx].stockQty;
       if (delta > 0 && typeof maxStock === 'number' && nextQty > maxStock) {
-        setToasts((prev) => [
-          ...prev.slice(-1),
+        setToasts([
           {
             id: `${Date.now()}_stock`,
             tone: 'warning',

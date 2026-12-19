@@ -10,6 +10,7 @@ import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { FulfillmentMode, OrderLineItem, OrderRecord } from '@/types/order';
+import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
 import type { BundleConstituent } from '@/types/phase4';
 
 interface CreateOrderBody {
@@ -17,6 +18,7 @@ interface CreateOrderBody {
   fulfillmentMode: FulfillmentMode;
   customerPhone: string;
   deliveryAddress: string;
+  deliveryLocation?: unknown;
   pincode: string;
   couponCode?: string;
   items: Array<{ storeItemId: string; qty: number; isCombo?: boolean; bundleId?: string }>;
@@ -341,6 +343,9 @@ export async function POST(req: NextRequest) {
       customerName: decoded.name || decoded.email?.split('@')[0] || 'Shopper',
       customerPhone: cleanPhone,
       deliveryAddress: (body.deliveryAddress || '').trim(),
+      ...(mode !== 'SELF_PICKUP' && sanitizeDeliveryLocation(body.deliveryLocation)
+        ? { deliveryLocation: sanitizeDeliveryLocation(body.deliveryLocation) }
+        : {}),
       pincode: cleanPincode,
       storeId: body.storeId,
       storeOwnerUid: String(storeData.ownerUid || ''),

@@ -2,6 +2,7 @@
 
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   AlertCircle,
   CheckCircle2,
@@ -226,62 +227,69 @@ export function HyloToast({
 export function HyloToastStack({
   toasts,
   onDismiss,
-  durationMs = 4_500,
+  durationMs = 1_800,
 }: {
   toasts: HyloToastItem[];
   onDismiss: (id: string) => void;
   durationMs?: number;
 }) {
   const [paused, setPaused] = useState(false);
+  const pathname = usePathname() || '';
+  const isStoreDetail = /^\/(en|kn)\/store\/[^/]+(\/|$)/.test(pathname);
+  const activeToast = toasts.length > 0 ? toasts[toasts.length - 1] : null;
 
   useEffect(() => {
-    if (paused || toasts.length === 0) return;
-    const latest = toasts[toasts.length - 1];
-    const timer = window.setTimeout(() => onDismiss(latest.id), durationMs);
+    if (paused || !activeToast) return;
+    const timer = window.setTimeout(() => onDismiss(activeToast.id), durationMs);
     return () => window.clearTimeout(timer);
-  }, [paused, toasts, onDismiss, durationMs]);
+  }, [paused, activeToast, onDismiss, durationMs]);
 
-  if (toasts.length === 0) return null;
+  if (!activeToast) return null;
+
+  const bottomPositionCls = isStoreDetail
+    ? 'bottom-[calc(4.9rem+env(safe-area-inset-bottom))] sm:bottom-24'
+    : 'bottom-[calc(9.1rem+env(safe-area-inset-bottom))] sm:bottom-24';
 
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-4 top-[4.5rem] z-[60] mx-auto flex max-w-md flex-col gap-2 sm:top-20 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm"
+      className={`pointer-events-none fixed inset-x-4 ${bottomPositionCls} z-[60] mx-auto flex max-w-sm flex-col sm:left-auto sm:right-6 sm:w-full sm:max-w-sm`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
     >
-      {toasts.slice(-3).map((t) => (
-        <div key={t.id} className="pointer-events-auto hd-sticky-enter-top rounded-xl shadow-lg">
-          <HyloStatusMessage tone={t.tone} onDismiss={() => onDismiss(t.id)}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs sm:text-sm">{t.message}</span>
-              {t.action &&
-                (t.action.href ? (
-                  <Link
-                    href={t.action.href}
-                    onClick={() => onDismiss(t.id)}
-                    className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-xs font-extrabold text-[#F59E0B] transition hover:bg-[#14295F]"
-                  >
-                    {t.action.label}
-                  </Link>
-                ) : t.action.onClick ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      t.action?.onClick?.();
-                      onDismiss(t.id);
-                    }}
-                    className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-xs font-extrabold text-[#F59E0B]"
-                  >
-                    {t.action.label}
-                  </button>
-                ) : null)}
-            </div>
-          </HyloStatusMessage>
-        </div>
-      ))}
+      <div
+        key={activeToast.id}
+        className="pointer-events-auto hd-sticky-enter-bottom rounded-xl shadow-lg"
+      >
+        <HyloStatusMessage tone={activeToast.tone} onDismiss={() => onDismiss(activeToast.id)}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold sm:text-sm">{activeToast.message}</span>
+            {activeToast.action &&
+              (activeToast.action.href ? (
+                <Link
+                  href={activeToast.action.href}
+                  onClick={() => onDismiss(activeToast.id)}
+                  className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-xs font-extrabold text-[#F59E0B] transition hover:bg-[#14295F]"
+                >
+                  {activeToast.action.label}
+                </Link>
+              ) : activeToast.action.onClick ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    activeToast.action?.onClick?.();
+                    onDismiss(activeToast.id);
+                  }}
+                  className="inline-flex min-h-8 shrink-0 items-center rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-xs font-extrabold text-[#F59E0B]"
+                >
+                  {activeToast.action.label}
+                </button>
+              ) : null)}
+          </div>
+        </HyloStatusMessage>
+      </div>
     </div>
   );
 }

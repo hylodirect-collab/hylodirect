@@ -6,6 +6,8 @@ import {
   ChevronDown,
   ChevronUp,
   ClipboardList,
+  ExternalLink,
+  MapPin,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -14,6 +16,7 @@ import {
 } from 'lucide-react';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { apiFetch } from '@/lib/api/client';
+import { buildGoogleMapsPinUrl, formatCoordinates } from '@/lib/location/delivery-pin';
 import type { OrderRecord } from '@/types/order';
 
 interface Props {
@@ -326,6 +329,31 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                     <p className="text-xs text-slate-600">
                       {ord.customerName} ({ord.customerPhone}) · {ord.fulfillmentMode.replace(/_/g, ' ')}
                     </p>
+                    {ord.deliveryAddress && ord.fulfillmentMode !== 'SELF_PICKUP' && (
+                      <p className="mt-0.5 text-[11px] text-slate-500">
+                        {ord.deliveryAddress} ({ord.pincode})
+                      </p>
+                    )}
+                    {ord.deliveryLocation && ord.fulfillmentMode !== 'SELF_PICKUP' && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-2.5 py-1.5 text-[11px]">
+                        <span className="inline-flex items-center gap-1 font-mono font-bold text-[#1E3A8A]">
+                          <MapPin className="h-3.5 w-3.5 text-[#F59E0B]" />
+                          {formatCoordinates(ord.deliveryLocation)}
+                        </span>
+                        {ord.deliveryLocation.label && (
+                          <span className="text-slate-700">· {ord.deliveryLocation.label}</span>
+                        )}
+                        <a
+                          href={buildGoogleMapsPinUrl(ord.deliveryLocation)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#1E3A8A] px-2.5 py-1 font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+                        >
+                          <span>Open in Google Maps</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+                    )}
                   </div>
 
                   <div className="text-right">

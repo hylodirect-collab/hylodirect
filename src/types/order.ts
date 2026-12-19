@@ -2,6 +2,12 @@ import { BilingualText } from './admin';
 
 export type FulfillmentMode = 'STORE_DELIVERY' | 'SELF_PICKUP' | 'SYSTEM_DELIVERY';
 
+export interface DeliveryLocation {
+  lat: number;
+  lng: number;
+  label?: string;
+}
+
 export type OrderStatus =
   | 'PENDING_ACCEPTANCE'
   | 'ACCEPTED'
@@ -42,6 +48,7 @@ export interface OrderRecord {
   customerName: string;
   customerPhone: string;
   deliveryAddress: string;
+  deliveryLocation?: DeliveryLocation;
   pincode: string;
   storeId: string;
   storeOwnerUid: string;

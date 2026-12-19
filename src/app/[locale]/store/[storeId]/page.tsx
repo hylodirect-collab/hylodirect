@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -62,6 +62,21 @@ export default function StorefrontPage() {
   const [filterText, setFilterText] = useState(urlQuery);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [headerCollapsed, setHeaderCollapsed] = useState(false);
+  const headerSentinelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const node = headerSentinelRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setHeaderCollapsed(!entry.isIntersecting);
+      },
+      { threshold: 0 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [store?.id]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -335,11 +350,9 @@ export default function StorefrontPage() {
   const storeDisplayName = (isKn ? store.name.kn : store.name.en) || store.name.en;
 
   return (
-    <div className={`hd-smart-bg min-h-screen pb-36 ${getStoreFontClass(activeTheme.fontPreset)}`}>
-      <header
-        className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md"
-        style={{ borderBottomColor: `${themeAccent}33` }}
-      >
+    <div className={`hd-smart-bg min-h-screen pb-28 sm:pb-24 ${getStoreFontClass(activeTheme.fontPreset)}`}>
+      {/* Store Identity & Delivery Terms Header (Scrolls away cleanly to maximize catalogue space) */}
+      <header className="border-b border-slate-100 bg-white">
         <div className="mx-auto max-w-4xl space-y-2.5 px-3.5 py-3 sm:px-6">
           <div className="flex items-center justify-between gap-2">
             <Link
@@ -438,9 +451,45 @@ export default function StorefrontPage() {
               </span>
             )}
           </div>
+        </div>
+      </header>
+
+      <div ref={headerSentinelRef} aria-hidden="true" className="h-px w-full" />
+
+      {/* Sticky Search Bar + Category Pills (Stays pinned when store details collapse) */}
+      <div
+        className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md shadow-2xs"
+        style={{ borderBottomColor: `${themeAccent}33` }}
+      >
+        <div className="mx-auto max-w-4xl space-y-2 px-3.5 py-2 sm:px-6">
+          {headerCollapsed && (
+            <div className="flex items-center justify-between gap-2 motion-safe:transition-opacity">
+              <div className="flex min-w-0 items-center gap-2">
+                <Link
+                  href={`/${locale}`}
+                  aria-label={isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#1E3A8A] hover:bg-slate-200"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </Link>
+                <span className="truncate text-xs font-extrabold text-slate-950">
+                  {storeDisplayName}
+                </span>
+              </div>
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                  storeAvailability.isOpen
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-rose-100 text-rose-800'
+                }`}
+              >
+                {storeAvailability.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
+              </span>
+            </div>
+          )}
 
           {/* Sticky In-Store Search & Category Jump Bar */}
-          <div className="space-y-2 pt-0.5">
+          <div className="space-y-2">
             <div className="hd-search-glow">
               <div className="relative rounded-[0.95rem] bg-white">
                 <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -549,7 +598,7 @@ export default function StorefrontPage() {
             </div>
           </div>
         </div>
-      </header>
+      </div>
 
       <main className="mx-auto max-w-4xl space-y-5 p-3.5 sm:p-6">
         {(themeCover || activeTheme.story || activeTheme.highlightBadges.length > 0) && (
@@ -1259,7 +1308,7 @@ export default function StorefrontPage() {
         <HyloTrustFooter locale={locale} variant="customer" className="mt-8" />
       </main>
 
-      <StickyCartBar locale={locale} />
+      <StickyCartBar locale={locale} hasBottomDock={false} />
     </div>
   );
 }
