@@ -2,11 +2,32 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Building2, Clock, ExternalLink, Landmark, ShoppingBag, Truck } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  ExternalLink,
+  Landmark,
+  Save,
+  ShoppingBag,
+  Truck,
+} from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { useLocale } from 'next-intl';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
-import { StickyBar, StickyBottomBar, StickyButton, StickyContainer } from '@/components/common/StickyActionSystem';
+import {
+  StickyBar,
+  StickyBottomBar,
+  StickyButton,
+  StickyContainer,
+  StickyProgress,
+} from '@/components/common/StickyActionSystem';
 import type { CityConfig } from '@/types/admin';
 import type { StoreProfile } from '@/types/catalog';
 
@@ -27,13 +48,32 @@ const STORE_CATEGORIES = [
   'General Merchandise',
 ];
 
+const DRAFT_STORAGE_KEY = 'hylodirect:store_profile_wizard_draft_v1';
+
+type SetupStep = 1 | 2 | 3 | 4 | 5;
+
+const SETUP_STEPS: ReadonlyArray<{ step: SetupStep; en: string; kn: string }> = [
+  { step: 1, en: 'Store Identity & Branding', kn: 'ಅಂಗಡಿ ಗುರುತು & ಬ್ರ್ಯಾಂಡಿಂಗ್' },
+  { step: 2, en: 'Contact & Location', kn: 'ಸಂಪರ್ಕ & ಸ್ಥಳ' },
+  { step: 3, en: 'Hours & Fulfillment', kn: 'ಸಮಯ & ವಿತರಣೆ' },
+  { step: 4, en: 'Payments & Payouts', kn: 'ಪಾವತಿ & UPI' },
+  { step: 5, en: 'Account & Preferences', kn: 'ಖಾತೆ & ಆದ್ಯತೆಗಳು' },
+];
+
 export function VendorStoreSettingsPanel({
   store,
   cities,
   onSaved,
 }: VendorStoreSettingsPanelProps) {
-  const locale = useLocale();
+  const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
+  const isWizard = !store;
+
+  const [wizardStep, setWizardStep] = useState<SetupStep>(1);
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+  const [showOptionalBank, setShowOptionalBank] = useState(
+    Boolean(store?.bankDetails?.accountHolderName || store?.bankDetails?.ifsc)
+  );
 
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -62,6 +102,43 @@ export function VendorStoreSettingsPanel({
   const [bankAccountNumber, setBankAccountNumber] = useState(store?.bankDetails?.accountNumberMasked || '');
   const [bankIfsc, setBankIfsc] = useState(store?.bankDetails?.ifsc || '');
   const [bankName, setBankName] = useState(store?.bankDetails?.bankName || '');
+
+  // Hydrate saved draft once for new store setup
+  useEffect(() => {
+    if (!isWizard || typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw) as Record<string, unknown>;
+      if (typeof d.nameEn === 'string') setNameEn(d.nameEn);
+      if (typeof d.nameKn === 'string') setNameKn(d.nameKn);
+      if (typeof d.storeCategory === 'string') setStoreCategory(d.storeCategory);
+      if (typeof d.phone === 'string') setPhone(d.phone);
+      if (typeof d.upiId === 'string') setUpiId(d.upiId);
+      if (typeof d.cityId === 'string') setCityId(d.cityId);
+      if (typeof d.pincodesRaw === 'string') setPincodesRaw(d.pincodesRaw);
+      if (typeof d.addressLine === 'string') setAddressLine(d.addressLine);
+      if (typeof d.landmark === 'string') setLandmark(d.landmark);
+      if (typeof d.openingHours === 'string') setOpeningHours(d.openingHours);
+      if (typeof d.googleMapsUrl === 'string') setGoogleMapsUrl(d.googleMapsUrl);
+      if (typeof d.hasOwnDelivery === 'boolean') setHasOwnDelivery(d.hasOwnDelivery);
+      if (typeof d.minOrderValue === 'string') setMinOrderValue(d.minOrderValue);
+      if (typeof d.deliveryFee === 'string') setDeliveryFee(d.deliveryFee);
+      if (typeof d.freeDeliveryMinCart === 'string') setFreeDeliveryMinCart(d.freeDeliveryMinCart);
+      if (typeof d.pickupPrepMinutes === 'string') setPickupPrepMinutes(d.pickupPrepMinutes);
+      if (Array.isArray(d.logoUrls)) setLogoUrls(d.logoUrls.filter((x): x is string => typeof x === 'string'));
+      if (Array.isArray(d.bannerUrls)) setBannerUrls(d.bannerUrls.filter((x): x is string => typeof x === 'string'));
+      if (typeof d.bankHolderName === 'string') setBankHolderName(d.bankHolderName);
+      if (typeof d.bankAccountNumber === 'string') setBankAccountNumber(d.bankAccountNumber);
+      if (typeof d.bankIfsc === 'string') setBankIfsc(d.bankIfsc);
+      if (typeof d.bankName === 'string') setBankName(d.bankName);
+      if (typeof d.wizardStep === 'number' && d.wizardStep >= 1 && d.wizardStep <= 5) {
+        setWizardStep(d.wizardStep as SetupStep);
+      }
+    } catch {
+      // ignore corrupted draft
+    }
+  }, [isWizard]);
 
   const initialFingerprint = useMemo(
     () =>
@@ -129,20 +206,112 @@ export function VendorStoreSettingsPanel({
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [isDirty, store]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    setErrorMsg(null);
-    setSuccessMsg(null);
+  const persistWizardDraft = (nextStep: SetupStep = wizardStep) => {
+    if (!isWizard || typeof window === 'undefined') return;
     try {
+      window.localStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        JSON.stringify({
+          wizardStep: nextStep,
+          nameEn,
+          nameKn,
+          storeCategory,
+          phone,
+          upiId,
+          cityId,
+          pincodesRaw,
+          addressLine,
+          landmark,
+          openingHours,
+          googleMapsUrl,
+          hasOwnDelivery,
+          minOrderValue,
+          deliveryFee,
+          freeDeliveryMinCart,
+          pickupPrepMinutes,
+          logoUrls,
+          bannerUrls,
+          bankHolderName,
+          bankAccountNumber,
+          bankIfsc,
+          bankName,
+        })
+      );
+      setDraftSavedAt(
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const validateWizardStep = (stepToCheck: SetupStep): string | null => {
+    if (stepToCheck === 1) {
+      if (!nameEn.trim()) {
+        return isKn ? 'ದಯವಿಟ್ಟು ಅಂಗಡಿಯ ಇಂಗ್ಲಿಷ್ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.' : 'Please enter your Shop Name in English.';
+      }
+    }
+    if (stepToCheck === 2) {
+      const phoneDigits = phone.replace(/\D/g, '');
+      if (phoneDigits.length < 10) {
+        return isKn ? 'ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.' : 'Please enter a valid 10-digit WhatsApp / mobile number.';
+      }
       const pincodes = pincodesRaw
         .split(',')
         .map((p) => p.trim())
         .filter((p) => /^\d{6}$/.test(p));
-
       if (pincodes.length === 0) {
-        throw new Error('Please enter at least one valid 6-digit delivery pincode.');
+        return isKn ? 'ಕನಿಷ್ಠ ಒಂದು ಮಾನ್ಯವಾದ 6-ಅಂಕಿಯ ಪಿನ್‌ಕೋಡ್ ನಮೂದಿಸಿ.' : 'Please enter at least one valid 6-digit delivery pincode.';
       }
+      if (!addressLine.trim()) {
+        return isKn ? 'ದಯವಿಟ್ಟು ಅಂಗಡಿಯ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.' : 'Please enter your shop street address.';
+      }
+    }
+    if (stepToCheck === 4) {
+      if (!upiId.trim() || !upiId.includes('@')) {
+        return isKn ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯವಾದ ಅಂಗಡಿ UPI ID (ಉದಾ: shop@ybl) ನಮೂದಿಸಿ.' : 'Please enter a valid Shop UPI ID (e.g. shop@ybl).';
+      }
+    }
+    return null;
+  };
+
+  const handleWizardNext = () => {
+    const err = validateWizardStep(wizardStep);
+    if (err) {
+      setErrorMsg(err);
+      return;
+    }
+    setErrorMsg(null);
+    const next = Math.min(5, wizardStep + 1) as SetupStep;
+    setWizardStep(next);
+    persistWizardDraft(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleWizardBack = () => {
+    setErrorMsg(null);
+    const prev = Math.max(1, wizardStep - 1) as SetupStep;
+    setWizardStep(prev);
+    persistWizardDraft(prev);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const saveStoreProfile = async () => {
+    setSaving(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const step1Err = validateWizardStep(1);
+      if (step1Err) throw new Error(step1Err);
+      const step2Err = validateWizardStep(2);
+      if (step2Err) throw new Error(step2Err);
+      const step4Err = validateWizardStep(4);
+      if (step4Err) throw new Error(step4Err);
+
+      const pincodes = pincodesRaw
+        .split(',')
+        .map((p) => p.trim())
+        .filter((p) => /^\d{6}$/.test(p));
 
       const accountDigits = bankAccountNumber.replace(/\D/g, '');
 
@@ -195,6 +364,14 @@ export function VendorStoreSettingsPanel({
         throw new Error(data.error || 'Could not save store profile.');
       }
 
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+        } catch {
+          // ignore
+        }
+      }
+
       setSuccessMsg(
         store
           ? isKn
@@ -212,362 +389,591 @@ export function VendorStoreSettingsPanel({
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isWizard && wizardStep < 5) {
+      handleWizardNext();
+      return;
+    }
+    await saveStoreProfile();
+  };
+
+  const activeStepMeta = SETUP_STEPS[wizardStep - 1];
+
   return (
     <StickyContainer hasBottomBar>
-      <form id="vendor-store-settings-form" onSubmit={handleSubmit} className="hd-surface space-y-6 p-5 sm:p-6">
-        <StickyBar position="inline-top" ariaLabel="Settings sections" className="hidden sm:block">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 font-bold text-slate-600">
-              <a href="#settings-branding" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Branding</a>
-              <a href="#settings-details" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Details</a>
-              <a href="#settings-bank" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Bank & UPI</a>
-              <a href="#settings-delivery" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Delivery</a>
+      <form
+        id="vendor-store-settings-form"
+        onSubmit={handleSubmit}
+        className="hd-surface space-y-5 p-4 sm:p-6"
+      >
+        {isWizard ? (
+          /* Single Unified Progress Header for Step-by-Step Store Setup */
+          <div className="space-y-2.5 border-b border-slate-100 pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-[200px] flex-1">
+                <StickyProgress
+                  currentStep={wizardStep}
+                  totalSteps={5}
+                  label={`${isKn ? 'ಅಂಗಡಿ ಸೆಟಪ್ · ಹಂತ' : 'Store Setup · Step'} ${wizardStep} ${isKn ? '/' : 'of'} 5 · ${isKn ? activeStepMeta.kn : activeStepMeta.en}`}
+                  percent={Math.round((wizardStep / 5) * 100)}
+                />
+              </div>
+              {draftSavedAt && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                  <CheckCircle2 className="h-3 w-3 text-[#10B981]" />
+                  {isKn ? `ಉಳಿಸಲಾಗಿದೆ ${draftSavedAt}` : `Draft saved ${draftSavedAt}`}
+                </span>
+              )}
             </div>
-            {store && (
-              <Link
-                href={`/${locale}/store/${store.id}`}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A8A]/8 px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A]"
-              >
-                <ExternalLink className="h-3 w-3" />
-                Preview Store
-              </Link>
+
+            <div className="grid grid-cols-5 gap-1.5">
+              {SETUP_STEPS.map((st) => {
+                const isCurrent = st.step === wizardStep;
+                const isDone = st.step < wizardStep;
+                return (
+                  <button
+                    key={st.step}
+                    type="button"
+                    disabled={st.step > wizardStep}
+                    onClick={() => {
+                      if (st.step < wizardStep) {
+                        setErrorMsg(null);
+                        setWizardStep(st.step);
+                      }
+                    }}
+                    className="text-left disabled:cursor-default"
+                  >
+                    <div
+                      className={`h-1.5 w-full rounded-full transition ${
+                        isCurrent
+                          ? 'bg-[#F59E0B]'
+                          : isDone
+                            ? 'bg-[#10B981]'
+                            : 'bg-slate-200'
+                      }`}
+                    />
+                    <span
+                      className={`mt-1 block truncate text-[10px] font-bold ${
+                        isCurrent
+                          ? 'text-[#1E3A8A]'
+                          : isDone
+                            ? 'text-emerald-700'
+                            : 'text-slate-400'
+                      }`}
+                    >
+                      {isKn ? st.kn : st.en}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <>
+            <StickyBar position="inline-top" ariaLabel="Settings sections" className="hidden sm:block">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 font-bold text-slate-600">
+                  <a href="#settings-branding" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Branding</a>
+                  <a href="#settings-details" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Details</a>
+                  <a href="#settings-bank" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Bank &amp; UPI</a>
+                  <a href="#settings-delivery" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Delivery</a>
+                </div>
+                {store && (
+                  <Link
+                    href={`/${locale}/store/${store.id}`}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A8A]/8 px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A]"
+                  >
+                    <ExternalLink className="h-3 w-3" />
+                    Preview Store
+                  </Link>
+                )}
+              </div>
+            </StickyBar>
+
+            <div id="settings-branding" className="scroll-mt-24">
+              <h2 className="text-base font-bold text-[#1E3A8A]">
+                {isKn
+                  ? 'ಅಂಗಡಿ ವಿವರಗಳು ಮತ್ತು ಡೆಲಿವರಿ ನಿಯಮಗಳು'
+                  : 'Store profile, branding & payout settings'}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {isKn
+                  ? 'ಗ್ರಾಹಕರಿಗೆ ಕಾಣಿಸುವ ಅಂಗಡಿ ಮಾಹಿತಿ, ಲೋಗೋ ಮತ್ತು ಡೆಲಿವರಿ ನಿಯಮಗಳನ್ನು ಇಲ್ಲಿ ನಿರ್ವಹಿಸಿ.'
+                  : 'Changes auto-sync to your Storefront and Onboarding completion status.'}
+              </p>
+            </div>
+          </>
+        )}
+
+        {errorMsg && (
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+            {errorMsg}
+          </div>
+        )}
+        {successMsg && (
+          <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
+            {successMsg}
+          </div>
+        )}
+
+        {/* STEP 1 (or Full Mode): Store Identity & Branding */}
+        {(!isWizard || wizardStep === 1) && (
+          <div className="space-y-4">
+            {isWizard && (
+              <div>
+                <h2 className="text-base font-extrabold text-slate-950">
+                  {isKn ? 'ಅಂಗಡಿ ಗುರುತು ಮತ್ತು ಬ್ರ್ಯಾಂಡಿಂಗ್' : 'Store Identity & Branding'}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  {isKn
+                    ? 'ಗ್ರಾಹಕರು ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಗುರುತಿಸಲು ಹೆಸರು, ವರ್ಗ ಮತ್ತು ಲೋಗೋ ಸೇರಿಸಿ.'
+                    : 'Set your shop name, category, and optional storefront images.'}
+                </p>
+              </div>
             )}
-          </div>
-        </StickyBar>
 
-        <div id="settings-branding" className="scroll-mt-24">
-          <h2 className="text-base font-bold text-[#1E3A8A]">
-          {store
-            ? isKn
-              ? 'ಅಂಗಡಿ ವಿವರಗಳು ಮತ್ತು ಡೆಲಿವರಿ ನಿಯಮಗಳು'
-              : 'Store profile, branding & payout settings'
-            : isKn
-              ? 'ಹಂತ 1: ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧಪಡಿಸಿ'
-              : 'Step 1: Set up your store profile'}
-        </h2>
-        <p className="mt-0.5 text-xs text-slate-500">
-          {isKn
-            ? 'ಗ್ರಾಹಕರಿಗೆ ಕಾಣಿಸುವ ಅಂಗಡಿ ಮಾಹಿತಿ, ಲೋಗೋ ಮತ್ತು ಡೆಲಿವರಿ ನಿಯಮಗಳನ್ನು ಇಲ್ಲಿ ನಿರ್ವಹಿಸಿ.'
-            : 'Changes auto-sync to your Storefront and Onboarding completion status.'}
-        </p>
-      </div>
-
-      {errorMsg && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
-          {errorMsg}
-        </div>
-      )}
-      {successMsg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
-          {successMsg}
-        </div>
-      )}
-
-      {/* Store Branding */}
-      <div className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2">
-        <ProductImageUploader
-          images={logoUrls}
-          onChange={setLogoUrls}
-          maxImages={1}
-          compactSingle
-          label={isKn ? 'ಅಂಗಡಿ ಲೋಗೋ (ಐಚ್ಛಿಕ)' : 'Store Logo (Optional)'}
-          helperText="Square logo compressed automatically to WebP."
-        />
-        <ProductImageUploader
-          images={bannerUrls}
-          onChange={setBannerUrls}
-          maxImages={1}
-          compactSingle
-          label={isKn ? 'ಅಂಗಡಿ ಬ್ಯಾನರ್ (ಐಚ್ಛಿಕ)' : 'Store Banner (Optional)'}
-          helperText="Wide cover image shown on your shop page."
-        />
-      </div>
-
-      {/* Core Store Details */}
-      <div id="settings-details" className="scroll-mt-24 grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-[11px] font-bold text-slate-600">
-            Shop Name (English) *
-          </label>
-          <input
-            required
-            value={nameEn}
-            onChange={(e) => setNameEn(e.target.value)}
-            placeholder="e.g. Siddharth Kirana Store"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-bold text-slate-600">
-            Shop Name (Kannada) *
-          </label>
-          <input
-            required
-            value={nameKn}
-            onChange={(e) => setNameKn(e.target.value)}
-            placeholder="ಕನ್ನಡ ಅಂಗಡಿ ಹೆಸರು"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 flex items-center gap-1 text-[11px] font-bold text-slate-600">
-            <Building2 className="h-3.5 w-3.5" /> Store Category *
-          </label>
-          <select
-            value={storeCategory}
-            onChange={(e) => setStoreCategory(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-          >
-            {STORE_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-bold text-slate-600">
-            WhatsApp / Mobile Number *
-          </label>
-          <input
-            required
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="10-digit mobile number"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-bold text-slate-600">
-            Shop UPI ID *
-          </label>
-          <input
-            required
-            value={upiId}
-            onChange={(e) => setUpiId(e.target.value)}
-            placeholder="e.g. shop@ybl"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-bold text-slate-600">
-            Operating City *
-          </label>
-          <select
-            value={cityId}
-            onChange={(e) => setCityId(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-          >
-            {cities.length === 0 && <option value="shiggaon">Shiggaon</option>}
-            {cities.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name?.en} ({c.name?.kn})
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-bold text-slate-600">
-            Delivery Pincodes *
-          </label>
-          <input
-            required
-            value={pincodesRaw}
-            onChange={(e) => setPincodesRaw(e.target.value)}
-            placeholder="e.g. 581205, 581206"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-bold text-slate-600">
-            Opening Hours
-          </label>
-          <input
-            value={openingHours}
-            onChange={(e) => setOpeningHours(e.target.value)}
-            placeholder="07:30 AM - 09:30 PM"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
-        <div className="sm:col-span-2">
-          <label className="mb-1 block text-[11px] font-bold text-slate-600">
-            Shop Street Address *
-          </label>
-          <input
-            required
-            value={addressLine}
-            onChange={(e) => setAddressLine(e.target.value)}
-            placeholder="e.g. Main Market Road, Shiggaon"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-bold text-slate-600">
-            Nearby Landmark (Optional)
-          </label>
-          <input
-            value={landmark}
-            onChange={(e) => setLandmark(e.target.value)}
-            placeholder="Near Bus Stand"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-bold text-slate-600">
-            Google Maps Link (Optional)
-          </label>
-          <input
-            value={googleMapsUrl}
-            onChange={(e) => setGoogleMapsUrl(e.target.value)}
-            placeholder="Auto-extracts GPS coordinates"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
-      </div>
-
-      {/* Bank & Settlement Details */}
-      <div id="settings-bank" className="scroll-mt-24 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-        <div className="flex items-center gap-2">
-          <Landmark className="h-4 w-4 text-[#1E3A8A]" />
-          <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
-            {isKn ? 'ಬ್ಯಾಂಕ್ ಮತ್ತು ಪಾವತಿ ವಿವರಗಳು (ಐಚ್ಛಿಕ)' : 'Bank & Settlement Details (Optional)'}
-          </h3>
-        </div>
-        <p className="text-[11px] text-slate-500">
-          Used for settlement payouts alongside your Shop UPI ID. Account numbers are automatically masked on save.
-        </p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <input
-            value={bankHolderName}
-            onChange={(e) => setBankHolderName(e.target.value)}
-            placeholder="Account Holder Name"
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-          />
-          <input
-            value={bankAccountNumber}
-            onChange={(e) => setBankAccountNumber(e.target.value)}
-            placeholder="Bank Account Number"
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-          />
-          <input
-            value={bankIfsc}
-            onChange={(e) => setBankIfsc(e.target.value.toUpperCase())}
-            placeholder="IFSC Code (e.g. SBIN0001234)"
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm uppercase"
-          />
-          <input
-            value={bankName}
-            onChange={(e) => setBankName(e.target.value)}
-            placeholder="Bank Name"
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-          />
-        </div>
-      </div>
-
-      {/* Fulfillment Rules */}
-      <div id="settings-delivery" className="scroll-mt-24 space-y-3 rounded-xl bg-slate-50 p-4">
-        <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
-          {isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ಹೇಗೆ ಪೂರೈಸುತ್ತೀರಿ?' : 'How will you fulfill orders?'}
-        </h3>
-
-        <div className="grid gap-2 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => setHasOwnDelivery(true)}
-            className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
-              hasOwnDelivery
-                ? 'border-[#1E3A8A] bg-white shadow-xs'
-                : 'border-slate-200 bg-transparent text-slate-600'
-            }`}
-          >
-            <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
-            <div>
-              <p className="text-xs font-bold text-slate-900">Store-Owned Delivery + Self-Pickup</p>
-              <p className="text-[11px] text-slate-500">
-                You deliver with your own staff and keep 100% of your delivery fee.
-              </p>
+            <div className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2">
+              <ProductImageUploader
+                images={logoUrls}
+                onChange={setLogoUrls}
+                maxImages={1}
+                compactSingle
+                label={isKn ? 'ಅಂಗಡಿ ಲೋಗೋ (ಐಚ್ಛಿಕ)' : 'Store Logo (Optional)'}
+                helperText="Square logo compressed automatically to WebP."
+              />
+              <ProductImageUploader
+                images={bannerUrls}
+                onChange={setBannerUrls}
+                maxImages={1}
+                compactSingle
+                label={isKn ? 'ಅಂಗಡಿ ಬ್ಯಾನರ್ (ಐಚ್ಛಿಕ)' : 'Store Banner (Optional)'}
+                helperText="Wide cover image shown on your shop page."
+              />
             </div>
-          </button>
 
-          <button
-            type="button"
-            onClick={() => setHasOwnDelivery(false)}
-            className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
-              !hasOwnDelivery
-                ? 'border-[#10B981] bg-white shadow-xs'
-                : 'border-slate-200 bg-transparent text-slate-600'
-            }`}
-          >
-            <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
-            <div>
-              <p className="text-xs font-bold text-slate-900">Self-Pickup + HyloDirect Runner</p>
-              <p className="text-[11px] text-slate-500">
-                Shoppers pick up at counter or HyloDirect assigns a runner.
-              </p>
-            </div>
-          </button>
-        </div>
-
-        <div className="grid gap-3 pt-2 sm:grid-cols-4">
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-              Min Order (INR)
-            </label>
-            <input
-              type="number"
-              min={0}
-              value={minOrderValue}
-              onChange={(e) => setMinOrderValue(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-            />
-          </div>
-
-          {hasOwnDelivery && (
-            <>
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  Delivery Fee (INR)
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  {isKn ? 'ಅಂಗಡಿ ಹೆಸರು (ಇಂಗ್ಲಿಷ್) *' : 'Shop Name (English) *'}
                 </label>
                 <input
-                  type="number"
-                  min={0}
-                  value={deliveryFee}
-                  onChange={(e) => setDeliveryFee(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                  required
+                  value={nameEn}
+                  onChange={(e) => setNameEn(e.target.value)}
+                  placeholder="e.g. Siddharth Kirana Store"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                  Free Delivery Above (INR)
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  {isKn ? 'ಅಂಗಡಿ ಹೆಸರು (ಕನ್ನಡ)' : 'Shop Name (Kannada)'}
                 </label>
                 <input
-                  type="number"
-                  min={0}
-                  value={freeDeliveryMinCart}
-                  onChange={(e) => setFreeDeliveryMinCart(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                  value={nameKn}
+                  onChange={(e) => setNameKn(e.target.value)}
+                  placeholder="ಕನ್ನಡ ಅಂಗಡಿ ಹೆಸರು (ಐಚ್ಛಿಕ)"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
-            </>
-          )}
-
-          <div>
-            <label className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-slate-600">
-              <Clock className="h-3 w-3" /> Pickup Prep (mins)
-            </label>
-            <input
-              type="number"
-              min={5}
-              max={60}
-              value={pickupPrepMinutes}
-              onChange={(e) => setPickupPrepMinutes(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-            />
+              <div className="sm:col-span-2">
+                <label className="mb-1 flex items-center gap-1 text-[11px] font-bold text-slate-700">
+                  <Building2 className="h-3.5 w-3.5" /> {isKn ? 'ಅಂಗಡಿ ವರ್ಗ *' : 'Store Category *'}
+                </label>
+                <select
+                  value={storeCategory}
+                  onChange={(e) => setStoreCategory(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                >
+                  {STORE_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        )}
 
-      <div className="hidden" />
+        {/* STEP 2 (or Full Mode): Contact & Location */}
+        {(!isWizard || wizardStep === 2) && (
+          <div id="settings-details" className="scroll-mt-24 space-y-4">
+            {isWizard && (
+              <div>
+                <h2 className="text-base font-extrabold text-slate-950">
+                  {isKn ? 'ಸಂಪರ್ಕ ಮತ್ತು ಅಂಗಡಿ ವಿಳಾಸ' : 'Contact & Location'}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  {isKn
+                    ? 'ಆರ್ಡರ್ ಸಂಪರ್ಕ ಮತ್ತು ಸ್ಥಳೀಯ ಪಿನ್‌ಕೋಡ್ ವ್ಯಾಪ್ತಿಯನ್ನು ಸೇರಿಸಿ.'
+                    : 'Where should orders be picked up or delivered from?'}
+                </p>
+              </div>
+            )}
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  {isKn ? 'WhatsApp / ಮೊಬೈಲ್ ಸಂಖ್ಯೆ *' : 'WhatsApp / Mobile Number *'}
+                </label>
+                <input
+                  required
+                  type="tel"
+                  inputMode="numeric"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  placeholder="10-digit mobile number"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  {isKn ? 'ಕಾರ್ಯನಿರ್ವಹಿಸುವ ನಗರ *' : 'Operating City *'}
+                </label>
+                <select
+                  value={cityId}
+                  onChange={(e) => setCityId(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                >
+                  {cities.length === 0 && <option value="shiggaon">Shiggaon</option>}
+                  {cities.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name?.en} ({c.name?.kn})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  {isKn ? 'ಡೆಲಿವರಿ ಪಿನ್‌ಕೋಡ್‌ಗಳು *' : 'Delivery Pincodes *'}
+                </label>
+                <input
+                  required
+                  value={pincodesRaw}
+                  onChange={(e) => setPincodesRaw(e.target.value)}
+                  placeholder="e.g. 581205, 581206"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  {isKn ? 'ಅಂಗಡಿ ಬೀದಿ ವಿಳಾಸ *' : 'Shop Street Address *'}
+                </label>
+                <input
+                  required
+                  value={addressLine}
+                  onChange={(e) => setAddressLine(e.target.value)}
+                  placeholder="e.g. Main Market Road, Shiggaon"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  {isKn ? 'ಹತ್ತಿರದ ಗುರುತು (ಐಚ್ಛಿಕ)' : 'Nearby Landmark (Optional)'}
+                </label>
+                <input
+                  value={landmark}
+                  onChange={(e) => setLandmark(e.target.value)}
+                  placeholder="Near Bus Stand"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  {isKn ? 'Google Maps ಲಿಂಕ್ (ಐಚ್ಛಿಕ)' : 'Google Maps Link (Optional)'}
+                </label>
+                <input
+                  value={googleMapsUrl}
+                  onChange={(e) => setGoogleMapsUrl(e.target.value)}
+                  placeholder="Auto-extracts GPS coordinates"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3 (or Full Mode): Hours & Fulfillment */}
+        {(!isWizard || wizardStep === 3) && (
+          <div id="settings-delivery" className="scroll-mt-24 space-y-4">
+            {isWizard && (
+              <div>
+                <h2 className="text-base font-extrabold text-slate-950">
+                  {isKn ? 'ತೆರೆಯುವ ಸಮಯ ಮತ್ತು ವಿತರಣಾ ವಿಧಾನ' : 'Hours & Fulfillment'}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  {isKn
+                    ? 'ನಿಮ್ಮ ಅಂಗಡಿ ಸಮಯ, ಕನಿಷ್ಠ ಆರ್ಡರ್ ಮತ್ತು ಡೆಲಿವರಿ ಶುಲ್ಕವನ್ನು ನಿಗದಿಪಡಿಸಿ.'
+                    : 'Choose how shoppers receive orders and your store hours.'}
+                </p>
+              </div>
+            )}
+
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                {isKn ? 'ತೆರೆಯುವ ಸಮಯ' : 'Opening Hours'}
+              </label>
+              <input
+                value={openingHours}
+                onChange={(e) => setOpeningHours(e.target.value)}
+                placeholder="07:30 AM - 09:30 PM"
+                className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="space-y-3 rounded-xl bg-slate-50 p-4">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+                {isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ಹೇಗೆ ಪೂರೈಸುತ್ತೀರಿ?' : 'How will you fulfill orders?'}
+              </h3>
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setHasOwnDelivery(true)}
+                  className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
+                    hasOwnDelivery
+                      ? 'border-[#1E3A8A] bg-white shadow-xs'
+                      : 'border-slate-200 bg-transparent text-slate-600'
+                  }`}
+                >
+                  <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Store-Owned Delivery + Self-Pickup</p>
+                    <p className="text-[11px] text-slate-500">
+                      You deliver with your own staff and keep 100% of your delivery fee.
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setHasOwnDelivery(false)}
+                  className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
+                    !hasOwnDelivery
+                      ? 'border-[#10B981] bg-white shadow-xs'
+                      : 'border-slate-200 bg-transparent text-slate-600'
+                  }`}
+                >
+                  <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Self-Pickup + HyloDirect Runner</p>
+                    <p className="text-[11px] text-slate-500">
+                      Shoppers pick up at counter or HyloDirect assigns a runner.
+                    </p>
+                  </div>
+                </button>
+              </div>
+
+              <div className="grid gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                    Min Order (INR)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={minOrderValue}
+                    onChange={(e) => setMinOrderValue(e.target.value)}
+                    className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                  />
+                </div>
+
+                {hasOwnDelivery && (
+                  <>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                        Delivery Fee (INR)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={deliveryFee}
+                        onChange={(e) => setDeliveryFee(e.target.value)}
+                        className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                        Free Delivery Above (INR)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={freeDeliveryMinCart}
+                        onChange={(e) => setFreeDeliveryMinCart(e.target.value)}
+                        className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                      />
+                    </div>
+                  </>
+                )}
+
+                <div>
+                  <label className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-slate-700">
+                    <Clock className="h-3 w-3" /> Pickup Prep (mins)
+                  </label>
+                  <input
+                    type="number"
+                    min={5}
+                    max={60}
+                    value={pickupPrepMinutes}
+                    onChange={(e) => setPickupPrepMinutes(e.target.value)}
+                    className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 4 (or Full Mode): Payments & Payouts */}
+        {(!isWizard || wizardStep === 4) && (
+          <div id="settings-bank" className="scroll-mt-24 space-y-4">
+            {isWizard && (
+              <div>
+                <h2 className="text-base font-extrabold text-slate-950">
+                  {isKn ? 'ಪಾವತಿಗಳು ಮತ್ತು UPI ವಿವರಗಳು' : 'Payments & Payouts'}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  {isKn
+                    ? 'ಗ್ರಾಹಕರಿಂದ ನೇರವಾಗಿ UPI ಪಾವತಿ ಪಡೆಯಲು ನಿಮ್ಮ ಅಂಗಡಿ UPI ID ಸೇರಿಸಿ.'
+                    : 'Enter your Shop UPI ID for direct customer payments. Bank details are optional.'}
+                </p>
+              </div>
+            )}
+
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                {isKn ? 'ಅಂಗಡಿ UPI ID *' : 'Shop UPI ID *'}
+              </label>
+              <input
+                required
+                value={upiId}
+                onChange={(e) => setUpiId(e.target.value)}
+                placeholder="e.g. shop@ybl"
+                className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <button
+                type="button"
+                onClick={() => setShowOptionalBank((v) => !v)}
+                aria-expanded={showOptionalBank}
+                className="flex w-full items-center justify-between gap-2 text-left"
+              >
+                <div className="flex items-center gap-2">
+                  <Landmark className="h-4 w-4 text-[#1E3A8A]" />
+                  <div>
+                    <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+                      {isKn ? 'ಬ್ಯಾಂಕ್ ವಿವರಗಳು (ಐಚ್ಛಿಕ — ಬಿಡಬಹುದು)' : 'Bank Settlement Details (Optional — Skippable)'}
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      {isKn
+                        ? 'ಅಗತ್ಯವಿದ್ದರೆ ಮಾತ್ರ ಸೇರಿಸಿ. ನೀವು ಈಗಲೇ ಮುಂದುವರಿಯಬಹುದು.'
+                        : 'Account numbers are masked on save. You can add or skip this now.'}
+                    </p>
+                  </div>
+                </div>
+                {showOptionalBank ? (
+                  <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" />
+                )}
+              </button>
+
+              {(showOptionalBank || !isWizard) && (
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <input
+                    value={bankHolderName}
+                    onChange={(e) => setBankHolderName(e.target.value)}
+                    placeholder="Account Holder Name"
+                    className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  />
+                  <input
+                    value={bankAccountNumber}
+                    onChange={(e) => setBankAccountNumber(e.target.value)}
+                    placeholder="Bank Account Number"
+                    className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  />
+                  <input
+                    value={bankIfsc}
+                    onChange={(e) => setBankIfsc(e.target.value.toUpperCase())}
+                    placeholder="IFSC Code (e.g. SBIN0001234)"
+                    className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm uppercase"
+                  />
+                  <input
+                    value={bankName}
+                    onChange={(e) => setBankName(e.target.value)}
+                    placeholder="Bank Name"
+                    className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* STEP 5 (Wizard Only): Account, Language, Notification Preferences & Final Review */}
+        {isWizard && wizardStep === 5 && (
+          <div className="space-y-4">
+            <div>
+              <h2 className="text-base font-extrabold text-slate-950">
+                {isKn ? 'ಖಾತೆ, ಆದ್ಯತೆಗಳು ಮತ್ತು ಅಂತಿಮ ಪರಿಶೀಲನೆ' : 'Account, Preferences & Final Review'}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-600">
+                {isKn
+                  ? 'ಭಾಷೆ ಮತ್ತು ಆರ್ಡರ್ ಎಚ್ಚರಿಕೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ನಂತರ ನಿಮ್ಮ ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧಪಡಿಸಿ.'
+                  : 'Confirm your language, alert preferences, and store summary before creating your profile.'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div>
+                <p className="text-xs font-extrabold text-slate-900">
+                  {isKn ? 'ಪೋರ್ಟಲ್ ಭಾಷೆ' : 'Portal Language'}
+                </p>
+                <p className="text-[11px] text-slate-600">
+                  {isKn ? 'ಇಂಗ್ಲಿಷ್ ಅಥವಾ ಕನ್ನಡದಲ್ಲಿ ಬಳಸಿ' : 'Choose English or Kannada for your console'}
+                </p>
+              </div>
+              <LanguageSwitcher />
+            </div>
+
+            <NotificationPreferencesPanel portal="store_owner" />
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-xs">
+              <p className="font-extrabold uppercase tracking-wide text-[#1E3A8A]">
+                {isKn ? 'ಅಂಗಡಿ ಸಾರಾಂಶ' : 'Store Profile Summary'}
+              </p>
+              <dl className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                <div>
+                  <dt className="text-[11px] text-slate-500">{isKn ? 'ಅಂಗಡಿ ಹೆಸರು' : 'Shop Name'}</dt>
+                  <dd className="font-bold text-slate-900">{nameEn}{nameKn ? ` (${nameKn})` : ''}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-slate-500">{isKn ? 'ವರ್ಗ' : 'Category'}</dt>
+                  <dd className="font-bold text-slate-900">{storeCategory}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-slate-500">{isKn ? 'ಸಂಪರ್ಕ & ಪಿನ್‌ಕೋಡ್' : 'Phone & Pincodes'}</dt>
+                  <dd className="font-bold text-slate-900">+91 {phone} · {pincodesRaw}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-slate-500">{isKn ? 'ಅಂಗಡಿ UPI ID' : 'Shop UPI ID'}</dt>
+                  <dd className="font-mono font-bold text-slate-900">{upiId}</dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-[11px] text-slate-500">{isKn ? 'ವಿಳಾಸ & ವಿತರಣೆ' : 'Address & Fulfillment'}</dt>
+                  <dd className="font-semibold text-slate-800">
+                    {addressLine} · {openingHours} ·{' '}
+                    {hasOwnDelivery ? 'Store Delivery + Pickup' : 'Self-Pickup + Runner'}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        )}
       </form>
 
       <StickyBottomBar
@@ -575,49 +981,78 @@ export function VendorStoreSettingsPanel({
         maxWidthClass="max-w-5xl"
         ariaLabel="Store settings actions"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="text-xs">
-            {isDirty ? (
-              <span className="inline-flex items-center gap-1.5 font-bold text-amber-800">
-                <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
-                {isKn ? 'ಉಳಿಸದ ಬದಲಾವಣೆಗಳಿವೆ' : 'Unsaved changes'}
-              </span>
-            ) : (
-              <span className="font-semibold text-emerald-700">
-                {isKn ? 'ಎಲ್ಲಾ ವಿವರಗಳು ಉಳಿಸಲ್ಪಟ್ಟಿವೆ' : 'All store settings saved'}
-              </span>
-            )}
-          </div>
+        {isWizard ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              {wizardStep > 1 && (
+                <StickyButton variant="secondary" onClick={handleWizardBack}>
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>{isKn ? 'ಹಿಂದೆ' : 'Back'}</span>
+                </StickyButton>
+              )}
+              <StickyButton variant="secondary" onClick={() => persistWizardDraft(wizardStep)}>
+                <Save className="h-3.5 w-3.5" />
+                <span>{isKn ? 'ಡ್ರಾಫ್ಟ್ ಉಳಿಸಿ' : 'Save Draft'}</span>
+              </StickyButton>
+            </div>
 
-          <div className="flex items-center gap-2">
-            {store && (
-              <Link
-                href={`/${locale}/store/${store.id}`}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            {wizardStep < 5 ? (
+              <StickyButton variant="primary" onClick={handleWizardNext} className="text-[#F59E0B]">
+                <span>{isKn ? 'ಉಳಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ' : 'Save & Continue'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </StickyButton>
+            ) : (
+              <StickyButton
+                type="submit"
+                form="vendor-store-settings-form"
+                variant="accent"
+                loading={saving}
+                loadingLabel={isKn ? 'ಉಳಿಸುತ್ತಿದೆ...' : 'Saving...'}
               >
-                <ExternalLink className="h-3.5 w-3.5" />
-                <span>{isKn ? 'ಅಂಗಡಿ ನೋಡಿ' : 'Preview Store'}</span>
-              </Link>
+                <span>{isKn ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಉಳಿಸಿ' : 'Complete Profile'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </StickyButton>
             )}
-            <StickyButton
-              type="submit"
-              form="vendor-store-settings-form"
-              variant="accent"
-              loading={saving}
-              loadingLabel={isKn ? 'ಉಳಿಸುತ್ತಿದೆ...' : 'Saving...'}
-              disabled={!isDirty}
-              disabledReason="No changes to save yet"
-            >
-              {store
-                ? isKn
-                  ? 'ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿ'
-                  : 'Save Changes'
-                : isKn
-                  ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಉಳಿಸಿ'
-                  : 'Complete Profile'}
-            </StickyButton>
           </div>
-        </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="text-xs">
+              {isDirty ? (
+                <span className="inline-flex items-center gap-1.5 font-bold text-amber-800">
+                  <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+                  {isKn ? 'ಉಳಿಸದ ಬದಲಾವಣೆಗಳಿವೆ' : 'Unsaved changes'}
+                </span>
+              ) : (
+                <span className="font-semibold text-emerald-700">
+                  {isKn ? 'ಎಲ್ಲಾ ವಿವರಗಳು ಉಳಿಸಲ್ಪಟ್ಟಿವೆ' : 'All store settings saved'}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              {store && (
+                <Link
+                  href={`/${locale}/store/${store.id}`}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>{isKn ? 'ಅಂಗಡಿ ನೋಡಿ' : 'Preview Store'}</span>
+                </Link>
+              )}
+              <StickyButton
+                type="submit"
+                form="vendor-store-settings-form"
+                variant="accent"
+                loading={saving}
+                loadingLabel={isKn ? 'ಉಳಿಸುತ್ತಿದೆ...' : 'Saving...'}
+                disabled={!isDirty}
+                disabledReason="No changes to save yet"
+              >
+                {isKn ? 'ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿ' : 'Save Changes'}
+              </StickyButton>
+            </div>
+          </div>
+        )}
       </StickyBottomBar>
     </StickyContainer>
   );

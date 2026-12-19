@@ -70,7 +70,101 @@ export async function POST(req: NextRequest) {
       challengeId?: unknown;
       otp?: unknown;
       linkToCurrentSession?: unknown;
+      firebasePhoneIdToken?: unknown;
     };
+
+    if (
+      body.linkToCurrentSession === true &&
+      typeof body.firebasePhoneIdToken === 'string' &&
+      body.firebasePhoneIdToken.trim()
+    ) {
+      const identity = await requireApiIdentity(req);
+      let decodedPhoneToken;
+      try {
+        decodedPhoneToken = await adminAuth.verifyIdToken(body.firebasePhoneIdToken.trim(), true);
+      } catch {
+        return NextResponse.json(
+          { error: 'Phone verification token expired. Please request a fresh OTP.', code: 'PHONE_TOKEN_INVALID' },
+          { status: 401, headers: { 'Cache-Control': 'no-store' } }
+        );
+      }
+
+      const tokenPhone10 =
+        typeof decodedPhoneToken.phone_number === 'string'
+          ? decodedPhoneToken.phone_number.replace(/\D/g, '').slice(-10)
+          : '';
+      if (tokenPhone10.length !== 10) {
+        return NextResponse.json(
+          { error: 'Verified Firebase phone number is missing.', code: 'INVALID_PHONE_TOKEN' },
+          { status: 400, headers: { 'Cache-Control': 'no-store' } }
+        );
+      }
+
+      const existingOwnerUid = await findExistingSellerUidByPhone(tokenPhone10);
+      if (existingOwnerUid && existingOwnerUid !== identity.uid) {
+        await recordVerificationAudit({
+          uid: identity.uid,
+          event: 'PHONE_LINK_CONFLICT',
+          outcome: 'BLOCKED',
+          maskedSubject: maskMobile(tokenPhone10),
+          ip,
+        });
+        return NextResponse.json(
+          {
+            error:
+              'This mobile number is already linked to another seller account. Sign in with Mobile OTP instead, or use a different mobile number.',
+            code: 'PHONE_ALREADY_LINKED',
+          },
+          { status: 409, headers: { 'Cache-Control': 'no-store' } }
+        );
+      }
+
+      const nowIso = new Date().toISOString();
+      await adminDb.collection('users').doc(identity.uid).set(
+        {
+          phone: tokenPhone10,
+          phoneVerified: true,
+          verifiedPhoneAt: nowIso,
+          updatedAt: nowIso,
+        },
+        { merge: true }
+      );
+
+      const onboardingRef = adminDb.collection('seller_onboarding').doc(identity.uid);
+      const onboardingSnap = await onboardingRef.get();
+      const existingStep = Number(onboardingSnap.get('currentStep') || 1);
+      await onboardingRef.set(
+        {
+          uid: identity.uid,
+          verifiedPhone: tokenPhone10,
+          phoneVerifiedAt: nowIso,
+          status: onboardingSnap.exists ? onboardingSnap.get('status') || 'IN_PROGRESS' : 'IN_PROGRESS',
+          currentStep: existingStep < 2 ? 2 : existingStep,
+          updatedAt: nowIso,
+          ...(onboardingSnap.exists ? {} : { createdAt: nowIso }),
+        },
+        { merge: true }
+      );
+
+      await recordVerificationAudit({
+        uid: identity.uid,
+        event: 'PHONE_LINKED',
+        outcome: 'SUCCESS',
+        maskedSubject: maskMobile(tokenPhone10),
+        source: 'firebase_phone',
+        ip,
+      });
+
+      return NextResponse.json(
+        {
+          mode: 'linked',
+          verifiedPhone: tokenPhone10,
+          maskedPhone: maskMobile(tokenPhone10),
+        },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
     const challengeId = typeof body.challengeId === 'string' ? body.challengeId.trim() : '';
     const otp = typeof body.otp === 'string' ? body.otp.replace(/\D/g, '') : '';
 

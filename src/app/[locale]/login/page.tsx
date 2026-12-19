@@ -18,6 +18,7 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Mail,
   Smartphone,
 } from 'lucide-react';
 import { clientAuth } from '@/lib/firebase/client';
@@ -155,7 +156,7 @@ function CustomerAuthContent() {
   const { user: sessionUser, completeFirebaseSignIn, completeCustomTokenSignIn } = useAuthSession();
 
   const [mode, setMode] = useState<AuthMode>('signin');
-  const [authChannel, setAuthChannel] = useState<'standard' | 'otp'>('standard');
+  const [authChannel, setAuthChannel] = useState<'otp' | 'email'>('otp');
   const [rawNextParam, setRawNextParam] = useState<string | null>(null);
   const [isAdminRecoveryMode, setIsAdminRecoveryMode] = useState(false);
   const safeNext = getSafeNextPath(rawNextParam, locale);
@@ -180,7 +181,6 @@ function CustomerAuthContent() {
   );
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [pincode, setPincode] = useState('581205');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -260,12 +260,24 @@ function CustomerAuthContent() {
   };
 
   const handleCustomerOtpSuccess = async (payload: OtpVerifiedPayload) => {
-    if (!payload.customToken) return;
     setAuthStage(getHyloMessage('session', 'loading', locale));
     try {
-      const session = await completeCustomTokenSignIn(payload.customToken, {
-        requestedRole: 'customer',
-      });
+      let session: SessionUser;
+      if (payload.firebaseUser) {
+        session = await completeFirebaseSignIn(payload.firebaseUser, {
+          requestedRole: mode === 'signup' ? 'customer' : undefined,
+          profile: {
+            fullName: mode === 'signup' ? fullName.trim() || undefined : undefined,
+            phone: payload.verifiedPhone,
+          },
+        });
+      } else if (payload.customToken) {
+        session = await completeCustomTokenSignIn(payload.customToken, {
+          requestedRole: 'customer',
+        });
+      } else {
+        return;
+      }
       redirectAfterAuth(session);
     } catch (err) {
       setErrorMsg(mapFirebaseError(err, isKn));
@@ -295,7 +307,7 @@ function CustomerAuthContent() {
       const session = await withTimeout(
         completeFirebaseSignIn(cred.user, {
           requestedRole: mode === 'signup' ? 'customer' : undefined,
-          profile: mode === 'signup' ? { phone, pincode } : undefined,
+          profile: mode === 'signup' && phone ? { phone } : undefined,
         }),
         30_000,
         isKn
@@ -328,24 +340,13 @@ function CustomerAuthContent() {
 
     if (mode === 'signup') {
       const cleanName = fullName.trim();
-      const cleanPhone = phone.replace(/\D/g, '');
-      const cleanPin = pincode.trim();
-
       if (!cleanName) {
         setErrorMsg(isKn ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.' : 'Please enter your full name.');
         return;
       }
-      if (!/^\d{10}$/.test(cleanPhone)) {
+      if (password.length < 6) {
         setErrorMsg(
-          isKn
-            ? 'ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.'
-            : 'Please enter a valid 10-digit mobile number.'
-        );
-        return;
-      }
-      if (!/^\d{6}$/.test(cleanPin)) {
-        setErrorMsg(
-          isKn ? 'ಮಾನ್ಯವಾದ 6-ಅಂಕಿಯ ಪಿನ್‌ಕೋಡ್ ನಮೂದಿಸಿ.' : 'Please enter a valid 6-digit pincode.'
+          isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.' : 'Password must be at least 6 characters.'
         );
         return;
       }
@@ -354,10 +355,14 @@ function CustomerAuthContent() {
     setBusy(true);
     try {
       if (mode === 'signup') {
+        const cleanPhone = phone.replace(/\D/g, '');
         const cred = await createUserWithEmailAndPassword(clientAuth, cleanEmail, password);
         const session = await completeFirebaseSignIn(cred.user, {
           requestedRole: 'customer',
-          profile: { fullName: fullName.trim(), phone, pincode },
+          profile: {
+            fullName: fullName.trim(),
+            ...(cleanPhone.length === 10 ? { phone: cleanPhone } : {}),
+          },
         });
         redirectAfterAuth(session);
       } else {
@@ -472,287 +477,272 @@ function CustomerAuthContent() {
             </div>
           )}
 
-          {/* Redirect Context Helper */}
-          {isProtectedRedirect && (
-            <div
-              role="status"
-              className="mt-4 flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs font-semibold text-[#1E3A8A]"
-            >
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
-              <span>
-                {safeNext?.includes('/checkout')
-                  ? isKn
-                    ? 'ನಿಮ್ಮ ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಲು ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ — ನಿಮ್ಮ ಬುಟ್ಟಿಯಲ್ಲಿರುವ ಸಾಮಾನುಗಳು ಸುರಕ್ಷಿತವಾಗಿವೆ.'
-                    : 'Sign in to complete your order — your cart items are saved and waiting.'
-                  : isKn
-                    ? 'ನಿಮ್ಮ ಆರ್ಡರ್‌ಗಳು ಮತ್ತು ಖಾತೆಯನ್ನು ನೋಡಲು ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ.'
-                    : 'Please sign in to access your orders and account details.'}
-              </span>
-            </div>
-          )}
+          {/* Concise Shiggaon Context Subtitle */}
+          <p className="mt-3 text-center text-xs font-medium text-slate-600">
+            {isProtectedRedirect && safeNext?.includes('/checkout')
+              ? isKn
+                ? 'ನಿಮ್ಮ ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ — ಬುಟ್ಟಿಯ ಸಾಮಾನುಗಳು ಸುರಕ್ಷಿತವಾಗಿವೆ.'
+                : 'Sign in to finish your order — your cart is saved.'
+              : isKn
+                ? 'ಶಿಗ್ಗಾಂವ್‌ನ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳಿಂದ ವೇಗವಾಗಿ ಆರ್ಡರ್ ಮಾಡಿ'
+                : 'Quick local shopping from verified Shiggaon stores'}
+          </p>
 
           {/* Alerts */}
           {errorMsg && (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800">
+            <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {infoMsg && (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800">
+            <div role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
               <span>{infoMsg}</span>
             </div>
           )}
 
-          {/* Quick Auth Channel Selector (Mobile OTP vs Email / Google) */}
-          {!isAdminRecoveryMode && (
-            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2 text-xs">
-              <span className="font-semibold text-slate-700">
-                {authChannel === 'otp'
-                  ? isKn
-                    ? 'ಮೊಬೈಲ್ OTP ಮೂಲಕ ಪ್ರವೇಶ'
-                    : 'Signing in with Mobile OTP'
-                  : isKn
-                    ? 'OTP ಮೂಲಕ ತ್ವರಿತ ಲಾಗಿನ್ ಬೇಕೇ?'
-                    : 'Prefer instant Mobile OTP?'}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthChannel((prev) => (prev === 'otp' ? 'standard' : 'otp'));
-                  setErrorMsg(null);
-                  setInfoMsg(null);
-                }}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#1E3A8A] ring-1 ring-slate-200 hover:bg-blue-50"
-              >
-                <Smartphone className="h-3.5 w-3.5 text-[#10B981]" />
-                <span>
-                  {authChannel === 'otp'
-                    ? isKn
-                      ? 'ಇಮೇಲ್ / Google ಬಳಸಿ'
-                      : 'Use Email / Google'
-                    : isKn
-                      ? 'ಮೊಬೈಲ್ OTP ಬಳಸಿ'
-                      : 'Continue with Mobile OTP'}
-                </span>
-              </button>
-            </div>
-          )}
-
+          {/* Primary Mobile OTP Flow (Default) vs Secondary Email Flow */}
           {authChannel === 'otp' && !isAdminRecoveryMode ? (
-            <div className="mt-4">
+            <div className="mt-4 space-y-4">
+              {mode === 'signup' && (
+                <div>
+                  <label htmlFor="customer-signup-name" className="mb-1.5 block text-xs font-bold text-slate-700">
+                    {isKn ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full Name'}
+                  </label>
+                  <input
+                    id="customer-signup-name"
+                    type="text"
+                    autoComplete="name"
+                    value={fullName}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      setErrorMsg(null);
+                    }}
+                    placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
+                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                  />
+                </div>
+              )}
+
               <MobileOtpWidget
                 locale={locale}
                 mode="login"
                 portal="customer"
-                title={
-                  mode === 'signup'
-                    ? isKn
-                      ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಖಾತೆ ತೆರೆಯಿರಿ'
-                      : 'Register with Mobile OTP'
-                    : isKn
-                      ? 'ಮೊಬೈಲ್ OTP ಮೂಲಕ ಸೈನ್ ಇನ್'
-                      : 'Sign In with Mobile OTP'
-                }
-                subtitle={
-                  isKn
-                    ? 'ನಿಮ್ಮ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ — ತಕ್ಷಣ ಪರಿಶೀಲನೆ ಕೋಡ್ ಪಡೆಯಿರಿ.'
-                    : 'Enter your 10-digit Indian mobile number for instant 1-tap verification.'
-                }
+                onBeforeSend={() => {
+                  if (mode === 'signup' && !fullName.trim()) {
+                    setErrorMsg(
+                      isKn ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.' : 'Please enter your full name first.'
+                    );
+                    return false;
+                  }
+                  return true;
+                }}
                 onVerified={handleCustomerOtpSuccess}
                 onSmsFallback={() => {
-                  setAuthChannel('standard');
+                  setAuthChannel('email');
                   setErrorMsg(null);
                 }}
               />
-            </div>
-          ) : (
-            <>
-          {/* Google Sign-In Button */}
-          <button
-            type="button"
-            disabled={googleBusy || busy}
-            onClick={handleGoogleAuth}
-            className="mt-4 flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
-          >
-            {googleBusy ? (
-              <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A]" />
-            ) : (
-              <GoogleGIcon />
-            )}
-            <span>
-              {mode === 'signup'
-                ? isKn
-                  ? 'Google ಮೂಲಕ ಖಾತೆ ತೆರೆಯಿರಿ'
-                  : 'Sign up with Google'
-                : isKn
-                ? 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ'
-                : 'Continue with Google'}
-            </span>
-          </button>
 
-          {/* Divider */}
-          <div className="my-4 flex items-center gap-3">
-            <span className="h-px flex-1 bg-slate-200" />
-            <span className="text-[11px] font-medium text-slate-400">
-              {mode === 'signup'
-                ? isKn
-                  ? 'ಅಥವಾ ಇಮೇಲ್‌ನೊಂದಿಗೆ ತೆರೆಯಿರಿ'
-                  : 'or create with email'
-                : isKn
-                ? 'ಅಥವಾ ಇಮೇಲ್‌ನೊಂದಿಗೆ ಸೈನ್ ಇನ್'
-                : 'or sign in with email'}
-            </span>
-            <span className="h-px flex-1 bg-slate-200" />
-          </div>
+              <div className="flex items-center gap-3">
+                <span className="h-px flex-1 bg-slate-200" />
+                <span className="text-[11px] font-medium text-slate-400">
+                  {isKn ? 'ಅಥವಾ' : 'or'}
+                </span>
+                <span className="h-px flex-1 bg-slate-200" />
+              </div>
 
-          {/* Email / Profile Form */}
-          <form onSubmit={handleEmailSubmit} className="space-y-3.5">
-            {mode === 'signup' && (
-              <>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
-                    {isKn ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full Name'}
-                  </label>
-                  <input
-                    required
-                    type="text"
-                    autoComplete="name"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
-                  />
-                </div>
+              <button
+                type="button"
+                disabled={googleBusy || busy}
+                onClick={handleGoogleAuth}
+                className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                {googleBusy ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A]" />
+                ) : (
+                  <GoogleGIcon />
+                )}
+                <span>
+                  {isKn ? 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ' : 'Continue with Google'}
+                </span>
+              </button>
 
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
-                    {isKn ? '10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (+91)' : '10-Digit Mobile Number (+91)'}
-                  </label>
-                  <input
-                    required
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    autoComplete="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    placeholder="9845012345"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
-                    {isKn ? 'ಡಿಫಾಲ್ಟ್ ಪಿನ್‌ಕೋಡ್' : 'Default Pincode'}
-                  </label>
-                  <input
-                    required
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={pincode}
-                    onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="581205"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
-                  />
-                  <div className="mt-1.5 flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
-                    <span>
-                      {isKn
-                        ? 'ಚೆಕ್‌ಔಟ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಫೋನ್ & ಪಿನ್‌ಕೋಡ್ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಭರ್ತಿಯಾಗುತ್ತದೆ'
-                        : 'Auto-fills your phone & pincode at checkout'}
-                    </span>
-                  </div>
-                </div>
-              </>
-            )}
-
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
-                {isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email Address'}
-              </label>
-              <input
-                required
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
-                {isKn ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password'}
-              </label>
-              <div className="relative">
-                <input
-                  required
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-10 pl-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
-                />
+              <div className="border-t border-slate-100 pt-2.5 text-center">
                 <button
                   type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute top-2.5 right-2.5 rounded-lg p-1 text-slate-400 hover:text-slate-700"
+                  onClick={() => {
+                    setAuthChannel('email');
+                    setErrorMsg(null);
+                    setInfoMsg(null);
+                  }}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 hover:underline"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  <Mail className="h-3.5 w-3.5" />
+                  <span>{isKn ? 'ಬದಲಿಗೆ ಇಮೇಲ್ ಬಳಸಿ' : 'Use Email instead'}</span>
                 </button>
               </div>
-              {mode === 'signin' && (
-                <div className="mt-1.5 text-right">
+            </div>
+          ) : (
+            <div className="mt-4 space-y-4">
+              {!isAdminRecoveryMode && (
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                  <span className="font-semibold text-slate-600">
+                    {isKn ? 'ಇಮೇಲ್ & ಪಾಸ್‌ವರ್ಡ್' : 'Email & Password'}
+                  </span>
                   <button
                     type="button"
-                    onClick={handleForgotPassword}
-                    className="text-[11px] font-bold text-[#1E3A8A] hover:underline"
+                    onClick={() => {
+                      setAuthChannel('otp');
+                      setErrorMsg(null);
+                      setInfoMsg(null);
+                    }}
+                    className="inline-flex min-h-9 items-center gap-1 font-extrabold text-[#1E3A8A] hover:underline"
                   >
-                    {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?' : 'Forgot password?'}
+                    <Smartphone className="h-3.5 w-3.5 text-[#10B981]" />
+                    <span>{isKn ? 'ಮೊಬೈಲ್ OTP ಬಳಸಿ' : 'Use Mobile OTP'}</span>
                   </button>
                 </div>
               )}
-            </div>
 
-            <button
-              type="submit"
-              disabled={busy || googleBusy}
-              className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#1E3A8A]/95 disabled:opacity-50"
-            >
-              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-              <span>
-                {mode === 'signup'
-                  ? isKn
-                    ? 'ಖಾತೆ ತೆರೆಯಿರಿ'
-                    : 'Create Account'
-                  : isKn
-                  ? 'ಸೈನ್ ಇನ್'
-                  : 'Sign In'}
-              </span>
-            </button>
-          </form>
-
-          {mode === 'signup' && (
-            <p className="mt-4 text-center text-xs text-slate-500">
-              {isKn ? 'ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ' : 'Already have an account? '}
               <button
                 type="button"
-                onClick={() => setMode('signin')}
-                className="font-bold text-[#1E3A8A] hover:underline"
+                disabled={googleBusy || busy}
+                onClick={handleGoogleAuth}
+                className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
               >
-                {isKn ? 'ಸೈನ್ ಇನ್' : 'Sign In'}
+                {googleBusy ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A]" />
+                ) : (
+                  <GoogleGIcon />
+                )}
+                <span>{isKn ? 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ' : 'Continue with Google'}</span>
               </button>
-            </p>
-          )}
-            </>
+
+              <div className="flex items-center gap-3">
+                <span className="h-px flex-1 bg-slate-200" />
+                <span className="text-[11px] font-medium text-slate-400">
+                  {isKn ? 'ಅಥವಾ ಇಮೇಲ್‌ನೊಂದಿಗೆ' : 'or with email'}
+                </span>
+                <span className="h-px flex-1 bg-slate-200" />
+              </div>
+
+              <form onSubmit={handleEmailSubmit} className="space-y-3">
+                {mode === 'signup' && (
+                  <>
+                    <div>
+                      <label htmlFor="email-signup-name" className="mb-1 block text-xs font-bold text-slate-700">
+                        {isKn ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full Name'}
+                      </label>
+                      <input
+                        id="email-signup-name"
+                        required
+                        type="text"
+                        autoComplete="name"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
+                        className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="email-signup-phone" className="mb-1 block text-xs font-bold text-slate-700">
+                        {isKn ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ, +91)' : 'Mobile Number (Optional, +91)'}
+                      </label>
+                      <input
+                        id="email-signup-phone"
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        autoComplete="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        placeholder="9845012345"
+                        className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                      />
+                    </div>
+                  </>
+                )}
+
+                <div>
+                  <label htmlFor="customer-email" className="mb-1 block text-xs font-bold text-slate-700">
+                    {isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email Address'}
+                  </label>
+                  <input
+                    id="customer-email"
+                    required
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="customer-password" className="mb-1 block text-xs font-bold text-slate-700">
+                    {isKn ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password'}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="customer-password"
+                      required
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-11 pl-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                  {mode === 'signup' ? (
+                    <p className="mt-1 text-[11px] font-medium text-slate-500">
+                      {isKn ? 'ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು ಅಗತ್ಯ' : 'Minimum 6 characters required'}
+                    </p>
+                  ) : (
+                    <div className="mt-1.5 text-right">
+                      <button
+                        type="button"
+                        onClick={handleForgotPassword}
+                        className="text-[11px] font-bold text-[#1E3A8A] hover:underline"
+                      >
+                        {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?' : 'Forgot password?'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={busy || googleBusy}
+                  className="mt-1 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#1E3A8A]/95 disabled:opacity-50"
+                >
+                  {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                  <span>
+                    {mode === 'signup'
+                      ? isKn
+                        ? 'ಖಾತೆ ತೆರೆಯಿರಿ'
+                        : 'Create Account'
+                      : isKn
+                      ? 'ಸೈನ್ ಇನ್'
+                      : 'Sign In'}
+                  </span>
+                </button>
+              </form>
+            </div>
           )}
         </div>
 

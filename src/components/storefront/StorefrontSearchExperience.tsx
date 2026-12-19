@@ -1,6 +1,7 @@
 'use client';
 
 import { VoiceSearchButton } from '@/components/storefront/VoiceSearchButton';
+import { formatStandardUnit, shouldShowUnitLabel } from '@/lib/catalog/display-helpers';
 
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -267,7 +268,11 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
                       <span className="flex min-w-0 items-center gap-2 font-semibold text-slate-800">
                         <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                         <span className="truncate">{label}</span>
-                        <span className="shrink-0 text-[10px] text-slate-400">({item.unit})</span>
+                        {shouldShowUnitLabel(label, item.unit) && (
+                          <span className="shrink-0 text-[10px] text-slate-500">
+                            ({formatStandardUnit(item.unit)})
+                          </span>
+                        )}
                       </span>
                       <span className="shrink-0 font-extrabold text-[#1E3A8A] tabular-nums">
                         ₹{item.sellingPrice}

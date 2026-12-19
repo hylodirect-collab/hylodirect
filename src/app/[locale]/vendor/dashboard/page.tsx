@@ -768,7 +768,7 @@ export default function VendorDashboardPage() {
               />
             )}
 
-            {(!store || storeSubView === 'account') && (
+            {store && storeSubView === 'account' && (
               <div className="space-y-4">
                 <GlowCard variant="subtle" className="flex flex-wrap items-center justify-between gap-3 p-4">
                   <div className="space-y-1.5">

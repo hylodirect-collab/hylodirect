@@ -29,6 +29,11 @@ import { StickyCartBar } from '@/components/storefront/StickyCartBar';
 import { SellerBannersCarousel } from '@/components/storefront/SellerBannersCarousel';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
+import {
+  formatStandardUnit,
+  getLowStockBadge,
+  shouldShowUnitLabel,
+} from '@/lib/catalog/display-helpers';
 import { DEFAULT_STORE_THEME, getStoreFontClass } from '@/lib/store/theme-guardrails';
 import { getVerticalMeta, resolveStoreVertical } from '@/lib/store/verticals';
 
@@ -764,6 +769,14 @@ export default function StorefrontPage() {
                     ? Math.round(((activeItem.mrp - activeItem.sellingPrice) / activeItem.mrp) * 100)
                     : 0;
                 const itemName = (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
+                const formattedUnit = formatStandardUnit(activeItem.unit);
+                const showStandaloneUnit =
+                  variants.length <= 1 && shouldShowUnitLabel(itemName, formattedUnit);
+                const stockBadge = getLowStockBadge(
+                  activeItem.stockQty,
+                  !stockOut,
+                  locale
+                );
 
                 return (
                   <div
@@ -781,9 +794,20 @@ export default function StorefrontPage() {
                         {itemName}
                       </Link>
 
-                      <p className="line-clamp-2 text-xs text-slate-600">
-                        {activeItem.description || activeItem.unit}
-                      </p>
+                      {(activeItem.description || showStandaloneUnit) && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {showStandaloneUnit && (
+                            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                              {formattedUnit}
+                            </span>
+                          )}
+                          {activeItem.description && (
+                            <p className="line-clamp-2 text-xs text-slate-600">
+                              {activeItem.description}
+                            </p>
+                          )}
+                        </div>
+                      )}
 
                       <div className="flex flex-wrap items-baseline gap-2">
                         <span className="text-base font-extrabold tabular-nums" style={{ color: themeAccent }}>
@@ -799,27 +823,19 @@ export default function StorefrontPage() {
                             {discountPct}% OFF
                           </span>
                         )}
-                        {stockOut ? (
-                          <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
-                            {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock'}
-                          </span>
-                        ) : typeof activeItem.stockQty === 'number' && activeItem.stockQty > 0 ? (
+                        {stockBadge && (
                           <span
                             className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                              activeItem.stockQty <= 5
-                                ? 'bg-amber-50 text-amber-800'
-                                : 'bg-slate-100 text-slate-600'
+                              stockBadge.tone === 'out'
+                                ? 'bg-rose-50 text-rose-700'
+                                : stockBadge.tone === 'critical'
+                                  ? 'bg-rose-50 text-rose-700'
+                                  : 'bg-amber-50 text-amber-800'
                             }`}
                           >
-                            {activeItem.stockQty <= 5
-                              ? isKn
-                                ? `ಕೇವಲ ${activeItem.stockQty} ಬಾಕಿ`
-                                : `Only ${activeItem.stockQty} left`
-                              : isKn
-                                ? `${activeItem.stockQty} ಲಭ್ಯ`
-                                : `${activeItem.stockQty} left`}
+                            {stockBadge.text}
                           </span>
-                        ) : null}
+                        )}
                       </div>
 
                       {variants.length > 1 && (
@@ -830,8 +846,9 @@ export default function StorefrontPage() {
                         >
                           {variants.map((v) => {
                             const active = v.id === activeItem.id;
-                            const label =
-                              (isKn ? v.variantLabel?.kn : v.variantLabel?.en) || v.unit;
+                            const label = formatStandardUnit(
+                              (isKn ? v.variantLabel?.kn : v.variantLabel?.en) || v.unit
+                            );
                             return (
                               <button
                                 key={v.id}
@@ -886,9 +903,13 @@ export default function StorefrontPage() {
                       </div>
 
                       {stockOut ? (
-                        <span className="w-full rounded-xl bg-slate-100 py-2 text-center text-[11px] font-bold text-slate-500">
-                          {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of Stock'}
-                        </span>
+                        <button
+                          type="button"
+                          disabled
+                          className="w-full cursor-not-allowed rounded-xl bg-rose-50 py-2 text-center text-[11px] font-bold text-rose-700 opacity-85"
+                        >
+                          {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock'}
+                        </button>
                       ) : !storeAvailability.isOpen ? (
                         <span className="w-full rounded-xl bg-rose-50 py-2 text-center text-[11px] font-bold text-rose-700">
                           {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}

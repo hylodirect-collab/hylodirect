@@ -19,6 +19,11 @@ import {
 } from 'lucide-react';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { useCart } from '@/components/customer/CartProvider';
+import {
+  formatStandardUnit,
+  getLowStockBadge,
+  shouldShowUnitLabel,
+} from '@/lib/catalog/display-helpers';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import type {
@@ -214,9 +219,12 @@ export function DiscoveryProductCard({
         returnTo
       )}`;
 
-  const selectedUnitLabel =
+  const rawSelectedUnit =
     (isKn ? activeVariant.variantLabel?.kn : activeVariant.variantLabel?.en) ||
     activeVariant.unit;
+  const selectedUnitLabel = formatStandardUnit(rawSelectedUnit);
+  const showUnitPill = shouldShowUnitLabel(displayName, selectedUnitLabel);
+  const stockBadge = getLowStockBadge(activeOffer.stockQty, activeOffer.inStock, locale);
 
   const withTapGuard = (fn: () => void) => {
     if (tapLockRef.current) return;
@@ -550,9 +558,10 @@ export function DiscoveryProductCard({
                   className="min-h-7 rounded-lg border border-[#1E3A8A]/30 bg-blue-50/70 px-2 py-0.5 text-[11px] font-extrabold text-[#1E3A8A]"
                 >
                   {variants.map((variant) => {
-                    const label =
+                    const label = formatStandardUnit(
                       (isKn ? variant.variantLabel?.kn : variant.variantLabel?.en) ||
-                      variant.unit;
+                      variant.unit
+                    );
                     const vPrice = variant.storeOffers[0]?.sellingPrice ?? '';
                     return (
                       <option key={variant.variantKey} value={variant.variantKey}>
@@ -562,11 +571,11 @@ export function DiscoveryProductCard({
                   })}
                 </select>
               )
-            ) : (
+            ) : showUnitPill ? (
               <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
                 {selectedUnitLabel}
               </span>
-            )}
+            ) : null}
 
             {hasSufficientReviews && (
               <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900">
@@ -627,27 +636,19 @@ export function DiscoveryProductCard({
                   ₹{activeOffer.mrp}
                 </span>
               )}
-              {(!activeOffer.inStock || activeOffer.stockQty === 0) ? (
-                <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[9.5px] font-bold text-rose-700">
-                  {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock'}
-                </span>
-              ) : typeof activeOffer.stockQty === 'number' && activeOffer.stockQty > 0 ? (
+              {stockBadge && (
                 <span
                   className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold tabular-nums ${
-                    activeOffer.stockQty <= 5
-                      ? 'bg-amber-50 text-amber-800'
-                      : 'bg-slate-100 text-slate-600'
+                    stockBadge.tone === 'out'
+                      ? 'bg-rose-50 text-rose-700'
+                      : stockBadge.tone === 'critical'
+                        ? 'bg-rose-50 text-rose-700'
+                        : 'bg-amber-50 text-amber-800'
                   }`}
                 >
-                  {activeOffer.stockQty <= 5
-                    ? isKn
-                      ? `ಕೇವಲ ${activeOffer.stockQty} ಬಾಕಿ`
-                      : `Only ${activeOffer.stockQty} left`
-                    : isKn
-                      ? `${activeOffer.stockQty} ಲಭ್ಯ`
-                      : `${activeOffer.stockQty} left`}
+                  {stockBadge.text}
                 </span>
-              ) : null}
+              )}
             </div>
           </div>
 
@@ -655,10 +656,14 @@ export function DiscoveryProductCard({
             <span className="inline-flex min-h-10 shrink-0 items-center rounded-xl bg-slate-100 px-2.5 text-[10px] font-bold text-slate-600">
               {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
             </span>
-          ) : !activeOffer.inStock ? (
-            <span className="inline-flex min-h-10 shrink-0 items-center rounded-xl bg-rose-50 px-2.5 text-[10px] font-bold text-rose-700">
+          ) : !activeOffer.inStock || activeOffer.stockQty === 0 ? (
+            <button
+              type="button"
+              disabled
+              className="inline-flex min-h-10 shrink-0 cursor-not-allowed items-center rounded-xl bg-rose-50 px-2.5 text-[10px] font-bold text-rose-700 opacity-85"
+            >
               {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock'}
-            </span>
+            </button>
           ) : qty > 0 ? (
             <div
               onClick={(e) => {

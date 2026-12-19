@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
         ? 'google'
         : signInProvider === 'password'
           ? 'email'
-          : signInProvider === 'custom'
+          : signInProvider === 'custom' || signInProvider === 'phone'
             ? 'mobile_otp'
             : signInProvider || 'firebase';
     const existingProviders = Array.isArray(existingData.authProviders)
@@ -93,14 +93,26 @@ export async function POST(req: NextRequest) {
       : [];
     const authProviders = [...new Set([...existingProviders, normalizedProvider])];
 
+    const tokenPhone10 =
+      typeof decoded.phone_number === 'string'
+        ? decoded.phone_number.replace(/\D/g, '').slice(-10)
+        : '';
+    const phone =
+      body.profile?.phone?.replace(/\D/g, '').slice(-10) ||
+      (tokenPhone10.length === 10 ? tokenPhone10 : '');
+    const pincode = body.profile?.pincode?.trim();
     const displayName =
       body.profile?.fullName?.trim() ||
       decoded.name ||
       existingData.displayName ||
       decoded.email?.split('@')[0] ||
-      (typeof existingData.phone === 'string' ? `Seller ${existingData.phone.slice(-4)}` : 'User');
-    const phone = body.profile?.phone?.replace(/\D/g, '').slice(-10);
-    const pincode = body.profile?.pincode?.trim();
+      (phone.length === 10
+        ? roles.includes('vendor')
+          ? `Seller ${phone.slice(-4)}`
+          : `HyloDirect Shopper ${phone.slice(-4)}`
+        : typeof existingData.phone === 'string'
+          ? `Seller ${existingData.phone.slice(-4)}`
+          : 'User');
     const nowIso = new Date().toISOString();
     const gainedVendor = isVendor && !preservedRoles.includes('vendor');
     const profilePatch: Record<string, unknown> = {
@@ -130,7 +142,13 @@ export async function POST(req: NextRequest) {
       profilePatch.codRestricted = false;
       profilePatch.walletBalance = 0;
     }
-    if (phone && phone.length === 10) profilePatch.phone = phone;
+    if (phone && phone.length === 10) {
+      profilePatch.phone = phone;
+      if (signInProvider === 'phone' || tokenPhone10 === phone) {
+        profilePatch.phoneVerified = true;
+        profilePatch.verifiedPhoneAt = existingData.verifiedPhoneAt || nowIso;
+      }
+    }
     if (pincode && /^\d{6}$/.test(pincode)) profilePatch.pincode = pincode;
 
     await userRef.set(profilePatch, { merge: true });

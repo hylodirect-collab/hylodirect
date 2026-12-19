@@ -207,17 +207,40 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   }, [forceOnboardingView, locale, ready, router, safeNext, user]);
 
   const handleOtpLoginSuccess = async (payload: OtpVerifiedPayload) => {
-    if (!payload.customToken) return;
     setAuthStage(getHyloMessage('session', 'loading', locale));
     try {
-      await completeCustomTokenSignIn(payload.customToken, {
-        requestedRole: 'vendor',
-      });
-      if (payload.isExistingSeller && !forceOnboardingView) {
+      let existingSeller = Boolean(payload.isExistingSeller);
+      if (payload.firebaseUser) {
+        await completeFirebaseSignIn(payload.firebaseUser, {
+          requestedRole: 'vendor',
+          upgradeToVendor: true,
+          profile: { phone: payload.verifiedPhone },
+        });
+        const onboardingRes = await apiFetch('/api/v1/seller/onboarding').catch(() => null);
+        if (onboardingRes?.ok) {
+          const obData = (await onboardingRes.json().catch(() => null)) as {
+            hasStore?: boolean;
+            onboarding?: { status?: string };
+          } | null;
+          existingSeller =
+            Boolean(obData?.hasStore) ||
+            ['SUBMITTED', 'VERIFIED', 'PENDING_REVIEW'].includes(
+              String(obData?.onboarding?.status || '')
+            );
+        }
+      } else if (payload.customToken) {
+        await completeCustomTokenSignIn(payload.customToken, {
+          requestedRole: 'vendor',
+        });
+      } else {
+        return;
+      }
+
+      if (existingSeller && !forceOnboardingView) {
         router.replace(safeNext || `/${locale}/vendor/dashboard`);
         return;
       }
-      setNewSellerReadyCard(Boolean(payload.isNewAccount));
+      setNewSellerReadyCard(Boolean(payload.isNewAccount ?? !existingSeller));
       setShowOnboardingWizard(true);
     } finally {
       setAuthStage(null);
