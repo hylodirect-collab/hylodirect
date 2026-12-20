@@ -14,6 +14,7 @@ import {
   storeBundlesTag,
 } from '@/lib/cache/phase4-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
+import { isValidDisplayTemplate, isValidTemplateAccent } from '@/lib/store/display-templates';
 import type { StoreProfile } from '@/types/catalog';
 import type { StoreItem } from '@/types/inventory';
 import type { StoreBundle } from '@/types/phase4';
@@ -31,6 +32,11 @@ function toPublicStoreProfile(id: string, d: Record<string, unknown>): StoreProf
     storeCategory: typeof d.storeCategory === 'string' ? d.storeCategory : undefined,
     logoUrl: typeof d.logoUrl === 'string' ? d.logoUrl : undefined,
     bannerUrl: typeof d.bannerUrl === 'string' ? d.bannerUrl : undefined,
+    displayTemplate: isValidDisplayTemplate(d.displayTemplate) ? d.displayTemplate : undefined,
+    adminTemplateOverride: isValidDisplayTemplate(d.adminTemplateOverride)
+      ? d.adminTemplateOverride
+      : undefined,
+    templateAccent: isValidTemplateAccent(d.templateAccent) ? d.templateAccent : undefined,
     theme: (d.theme as StoreProfile['theme']) ?? null,
     isOpen: Boolean(d.isOpen),
     closedNote: typeof d.closedNote === 'string' ? d.closedNote : '',

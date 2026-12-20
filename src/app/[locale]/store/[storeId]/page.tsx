@@ -23,19 +23,19 @@ import { StoreProfile } from '@/types/catalog';
 import { StoreItem } from '@/types/inventory';
 import type { SellerOfferBanner, StoreBundle } from '@/types/phase4';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { HyloCategorySkeleton, HyloProductListingSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
-import { WishlistButton } from '@/components/customer/WishlistButton';
 import { useCart } from '@/components/customer/CartProvider';
 import { VoiceSearchButton } from '@/components/storefront/VoiceSearchButton';
 import { StickyCartBar } from '@/components/storefront/StickyCartBar';
 import { SellerBannersCarousel } from '@/components/storefront/SellerBannersCarousel';
+import { StoreTemplateCatalogue } from '@/components/storefront/StoreTemplateCatalogue';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import {
-  formatStandardUnit,
-  getLowStockBadge,
-  shouldShowUnitLabel,
-} from '@/lib/catalog/display-helpers';
+  resolveActiveDisplayTemplate,
+  resolveTemplateAccentPalette,
+} from '@/lib/store/display-templates';
 import { DEFAULT_STORE_THEME, getStoreFontClass } from '@/lib/store/theme-guardrails';
 import { getStoreCatalogueHeading, getVerticalMeta, resolveStoreVertical } from '@/lib/store/verticals';
 
@@ -46,6 +46,7 @@ export default function StorefrontPage() {
   const storeId = params.storeId;
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { config: publicConfig } = usePublicConfig();
   const { cart, getItemQty: getGlobalItemQty, addItem, updateQty } = useCart();
 
   const [store, setStore] = useState<StoreProfile | null>(null);
@@ -61,7 +62,7 @@ export default function StorefrontPage() {
   const urlQuery = searchParams.get('q') || '';
   const [filterText, setFilterText] = useState(urlQuery);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [viewModeOverride, setViewModeOverride] = useState<'auto' | 'list' | 'grid'>('auto');
   const [headerCollapsed, setHeaderCollapsed] = useState(false);
   const headerSentinelRef = useRef<HTMLDivElement | null>(null);
 
@@ -78,27 +79,8 @@ export default function StorefrontPage() {
     return () => observer.disconnect();
   }, [store?.id]);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const saved = window.localStorage.getItem('hylodirect:store_view_mode');
-      if (saved === 'grid' || saved === 'list') {
-        setViewMode(saved);
-      }
-    } catch {
-      // ignore storage access errors
-    }
-  }, []);
-
   const handleChangeViewMode = (nextMode: 'list' | 'grid') => {
-    setViewMode(nextMode);
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem('hylodirect:store_view_mode', nextMode);
-      } catch {
-        // ignore storage access errors
-      }
-    }
+    setViewModeOverride((prev) => (prev === nextMode ? 'auto' : nextMode));
   };
 
   useEffect(() => {
@@ -319,8 +301,40 @@ export default function StorefrontPage() {
 
   const activeTheme =
     store?.theme && store.theme.status === 'APPROVED' ? store.theme : DEFAULT_STORE_THEME;
-  const themeAccent = activeTheme.accentHex || '#1E3A8A';
-  const themeAccentFg = activeTheme.accentForegroundHex || '#FFFFFF';
+  const accentPalette = resolveTemplateAccentPalette(
+    store.templateAccent,
+    activeTheme.accentHex || '#1E3A8A',
+    activeTheme.accentForegroundHex || '#FFFFFF',
+    activeTheme.softSurfaceHex || '#EFF6FF'
+  );
+  const themeAccent = store.templateAccent ? accentPalette.hex : activeTheme.accentHex || '#1E3A8A';
+  const themeAccentFg = store.templateAccent
+    ? accentPalette.fgHex
+    : activeTheme.accentForegroundHex || '#FFFFFF';
+  const themeSoftSurface = store.templateAccent
+    ? accentPalette.softHex
+    : activeTheme.softSurfaceHex || '#EFF6FF';
+  const resolvedTemplateInfo = resolveActiveDisplayTemplate({
+    store: {
+      id: store.id,
+      name: store.name,
+      storeCategory: store.storeCategory,
+      topCategoryIds: storeCategories,
+      displayTemplate: store.displayTemplate,
+      adminTemplateOverride: store.adminTemplateOverride,
+    },
+    adminVerticalMap: publicConfig.verticalTemplateDefaults || null,
+  });
+  const effectiveTemplate =
+    viewModeOverride === 'grid'
+      ? 'bazaar_grid'
+      : viewModeOverride === 'list'
+        ? 'ledger_list'
+        : resolvedTemplateInfo.template;
+  const storeCartSubtotal =
+    cart && cart.storeId === store.id
+      ? cart.items.reduce((sum, ci) => sum + ci.sellingPrice * ci.qty, 0)
+      : 0;
   const themeLogo = activeTheme.logoUrl || store?.logoUrl || '';
   const themeCover = activeTheme.coverBannerUrl || store?.bannerUrl || '';
   const verticalMeta = getVerticalMeta(
@@ -833,7 +847,7 @@ export default function StorefrontPage() {
                 </span>
               </div>
 
-              {/* SSR-Safe List | Grid View Toggle */}
+              {/* Explicit List | Grid View Toggle (preserves resolved template default until clicked) */}
               <div
                 role="group"
                 aria-label={isKn ? 'ಪಟ್ಟಿ ಅಥವಾ ಗ್ರಿಡ್ ನೋಟ' : 'Switch product view'}
@@ -841,10 +855,10 @@ export default function StorefrontPage() {
               >
                 <button
                   type="button"
-                  aria-pressed={viewMode === 'list'}
+                  aria-pressed={viewModeOverride === 'list'}
                   onClick={() => handleChangeViewMode('list')}
                   className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
-                    viewMode === 'list'
+                    viewModeOverride === 'list'
                       ? 'bg-[#1E3A8A] text-[#F59E0B]'
                       : 'text-slate-600 hover:text-slate-950'
                   }`}
@@ -854,10 +868,10 @@ export default function StorefrontPage() {
                 </button>
                 <button
                   type="button"
-                  aria-pressed={viewMode === 'grid'}
+                  aria-pressed={viewModeOverride === 'grid'}
                   onClick={() => handleChangeViewMode('grid')}
                   className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
-                    viewMode === 'grid'
+                    viewModeOverride === 'grid'
                       ? 'bg-[#1E3A8A] text-[#F59E0B]'
                       : 'text-slate-600 hover:text-slate-950'
                   }`}
@@ -868,425 +882,30 @@ export default function StorefrontPage() {
               </div>
             </div>
 
-            {viewMode === 'grid' ? (
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5">
-                {menuGroups.map(({ groupKey, variants }) => {
-                  const selectedId = selectedVariantByGroup[groupKey];
-                  const activeItem = variants.find((v) => v.id === selectedId) || variants[0];
-                  const qty = getItemQty(activeItem.id);
-                  const stockOut =
-                    !activeItem.isAvailable ||
-                    (typeof activeItem.stockQty === 'number' && activeItem.stockQty <= 0);
-                  const canOrder = storeAvailability.isOpen && !stockOut;
-                  const discountPct =
-                    activeItem.mrp > activeItem.sellingPrice && activeItem.mrp > 0
-                      ? Math.round(((activeItem.mrp - activeItem.sellingPrice) / activeItem.mrp) * 100)
-                      : 0;
-                  const itemName = (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
-                  const formattedUnit = formatStandardUnit(activeItem.unit);
-                  const stockBadge = getLowStockBadge(activeItem.stockQty, !stockOut, locale);
-
-                  return (
-                    <div
-                      key={groupKey}
-                      className={`flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xs transition hover:border-[#1E3A8A]/40 ${
-                        stockOut ? 'opacity-70' : ''
-                      }`}
-                    >
-                      <div className="min-w-0 space-y-2">
-                        <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
-                          <Link
-                            href={`/${locale}/store/${store.id}/product/${activeItem.id}?returnTo=${encodeURIComponent(getStoreReturnPath())}`}
-                            className="block h-full w-full"
-                          >
-                            <HyloShimmerImage
-                              src={activeItem.imageUrl || '/assets/placeholders/products/default-product.svg'}
-                              fallbackSrc="/assets/placeholders/products/default-product.svg"
-                              alt={itemName || 'Product'}
-                              className="h-full w-full"
-                              imgClassName="object-contain p-2"
-                            />
-                          </Link>
-                          <WishlistButton
-                            itemId={activeItem.id}
-                            locale={locale}
-                            className="absolute top-1.5 right-1.5 h-8 w-8 bg-white/95"
-                          />
-                          {discountPct > 0 && (
-                            <span className="absolute top-1.5 left-1.5 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow-2xs">
-                              {discountPct}% OFF
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="min-w-0 space-y-1">
-                          <Link
-                            href={`/${locale}/store/${store.id}/product/${activeItem.id}?returnTo=${encodeURIComponent(getStoreReturnPath())}`}
-                            className="line-clamp-2 min-h-[2.25rem] text-xs font-extrabold leading-snug text-slate-950 hover:text-[#1E3A8A] hover:underline"
-                          >
-                            {itemName}
-                          </Link>
-
-                          <div className="flex flex-wrap items-center gap-1">
-                            {variants.length > 1 ? (
-                              variants.length <= 3 ? (
-                                <div
-                                  role="radiogroup"
-                                  aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆ' : 'Choose variant'}
-                                  className="flex flex-wrap gap-1"
-                                >
-                                  {variants.map((v) => {
-                                    const active = v.id === activeItem.id;
-                                    const label = formatStandardUnit(
-                                      (isKn ? v.variantLabel?.kn : v.variantLabel?.en) || v.unit
-                                    );
-                                    return (
-                                      <button
-                                        key={v.id}
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={active}
-                                        onClick={() =>
-                                          setSelectedVariantByGroup((prev) => ({
-                                            ...prev,
-                                            [groupKey]: v.id,
-                                          }))
-                                        }
-                                        className={`min-h-7 rounded-md border px-1.5 text-[10px] font-extrabold transition ${
-                                          active
-                                            ? 'shadow-2xs'
-                                            : 'border-slate-200 bg-slate-50 text-slate-700'
-                                        }`}
-                                        style={
-                                          active
-                                            ? {
-                                                backgroundColor: themeAccent,
-                                                borderColor: themeAccent,
-                                                color: themeAccentFg,
-                                              }
-                                            : undefined
-                                        }
-                                      >
-                                        {label}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              ) : (
-                                <select
-                                  aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆ' : 'Select pack size'}
-                                  value={activeItem.id}
-                                  onChange={(e) =>
-                                    setSelectedVariantByGroup((prev) => ({
-                                      ...prev,
-                                      [groupKey]: e.target.value,
-                                    }))
-                                  }
-                                  className="min-h-7 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 text-[11px] font-extrabold text-[#1E3A8A]"
-                                >
-                                  {variants.map((v) => {
-                                    const label = formatStandardUnit(
-                                      (isKn ? v.variantLabel?.kn : v.variantLabel?.en) || v.unit
-                                    );
-                                    return (
-                                      <option key={v.id} value={v.id}>
-                                        {label} · ₹{v.sellingPrice}
-                                      </option>
-                                    );
-                                  })}
-                                </select>
-                              )
-                            ) : (
-                              formattedUnit && (
-                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
-                                  {formattedUnit}
-                                </span>
-                              )
-                            )}
-
-                            {stockBadge && (
-                              <span
-                                className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold tabular-nums ${
-                                  stockBadge.tone === 'out'
-                                    ? 'bg-rose-50 text-rose-700'
-                                    : stockBadge.tone === 'critical'
-                                      ? 'bg-rose-50 text-rose-700'
-                                      : 'bg-amber-50 text-amber-800'
-                                }`}
-                              >
-                                {stockBadge.text}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mt-2.5 space-y-2 border-t border-slate-100 pt-2">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="text-sm font-extrabold tabular-nums" style={{ color: themeAccent }}>
-                            ₹{activeItem.sellingPrice}
-                          </span>
-                          {activeItem.mrp > activeItem.sellingPrice && (
-                            <span className="text-[11px] text-slate-400 line-through tabular-nums">
-                              ₹{activeItem.mrp}
-                            </span>
-                          )}
-                        </div>
-
-                        {stockOut ? (
-                          <button
-                            type="button"
-                            disabled
-                            className="min-h-11 w-full cursor-not-allowed rounded-xl bg-rose-50 py-2 text-center text-[11px] font-bold text-rose-700 opacity-85"
-                          >
-                            {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock'}
-                          </button>
-                        ) : !storeAvailability.isOpen ? (
-                          <span className="flex min-h-11 w-full items-center justify-center rounded-xl bg-rose-50 text-[11px] font-bold text-rose-700">
-                            {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
-                          </span>
-                        ) : qty === 0 ? (
-                          <button
-                            type="button"
-                            disabled={!canOrder}
-                            onClick={() => updateItemQty(activeItem, 1)}
-                            className="inline-flex min-h-11 w-full items-center justify-center gap-1 rounded-xl border border-[#1E3A8A]/20 text-xs font-extrabold shadow-xs transition active:scale-95"
-                            style={{ backgroundColor: themeAccent, color: themeAccentFg }}
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            {isKn ? 'ಸೇರಿಸಿ' : 'Add'}
-                          </button>
-                        ) : (
-                          <div
-                            className="inline-flex min-h-11 w-full items-center justify-between rounded-xl px-2 shadow-xs"
-                            style={{ backgroundColor: themeAccent, color: themeAccentFg }}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => updateItemQty(activeItem, -1)}
-                              aria-label="Decrease quantity"
-                              className="flex h-9 w-8 items-center justify-center"
-                            >
-                              <Minus className="h-3.5 w-3.5" />
-                            </button>
-                            <span className="text-xs font-extrabold tabular-nums">{qty}</span>
-                            <button
-                              type="button"
-                              onClick={() => updateItemQty(activeItem, 1)}
-                              aria-label="Increase quantity"
-                              className="flex h-9 w-8 items-center justify-center"
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-            <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
-              {menuGroups.map(({ groupKey, variants }) => {
-                const selectedId = selectedVariantByGroup[groupKey];
-                const activeItem = variants.find((v) => v.id === selectedId) || variants[0];
-                const qty = getItemQty(activeItem.id);
-                const stockOut =
-                  !activeItem.isAvailable ||
-                  (typeof activeItem.stockQty === 'number' && activeItem.stockQty <= 0);
-                const canOrder =
-                  store.isApproved && !store.isPausedForDues && storeAvailability.isOpen && !stockOut;
-                const discountPct =
-                  activeItem.mrp > activeItem.sellingPrice && activeItem.mrp > 0
-                    ? Math.round(((activeItem.mrp - activeItem.sellingPrice) / activeItem.mrp) * 100)
-                    : 0;
-                const itemName = (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
-                const formattedUnit = formatStandardUnit(activeItem.unit);
-                const showStandaloneUnit =
-                  variants.length <= 1 && shouldShowUnitLabel(itemName, formattedUnit);
-                const stockBadge = getLowStockBadge(
-                  activeItem.stockQty,
-                  !stockOut,
-                  locale
-                );
-
-                return (
-                  <div
-                    key={groupKey}
-                    className={`flex items-start justify-between gap-3.5 p-4 transition hover:bg-slate-50/50 ${
-                      stockOut ? 'opacity-65' : ''
-                    }`}
-                  >
-                    {/* Left Side: Title (2 lines max), concise pack/desc, discount badge, price + MRP, inline variant pills */}
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <Link
-                        href={`/${locale}/store/${store.id}/product/${activeItem.id}?returnTo=${encodeURIComponent(getStoreReturnPath())}`}
-                        className="line-clamp-2 text-sm font-extrabold leading-snug text-slate-950 hover:text-[#1E3A8A] hover:underline sm:text-base"
-                      >
-                        {itemName}
-                      </Link>
-
-                      {(activeItem.description || showStandaloneUnit) && (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {showStandaloneUnit && (
-                            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
-                              {formattedUnit}
-                            </span>
-                          )}
-                          {activeItem.description && (
-                            <p className="line-clamp-2 text-xs text-slate-600">
-                              {activeItem.description}
-                            </p>
-                          )}
-                        </div>
-                      )}
-
-                      <div className="flex flex-wrap items-baseline gap-2">
-                        <span className="text-base font-extrabold tabular-nums" style={{ color: themeAccent }}>
-                          ₹{activeItem.sellingPrice}
-                        </span>
-                        {activeItem.mrp > activeItem.sellingPrice && (
-                          <span className="text-xs text-slate-400 line-through tabular-nums">
-                            ₹{activeItem.mrp}
-                          </span>
-                        )}
-                        {discountPct > 0 && (
-                          <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
-                            {discountPct}% OFF
-                          </span>
-                        )}
-                        {stockBadge && (
-                          <span
-                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                              stockBadge.tone === 'out'
-                                ? 'bg-rose-50 text-rose-700'
-                                : stockBadge.tone === 'critical'
-                                  ? 'bg-rose-50 text-rose-700'
-                                  : 'bg-amber-50 text-amber-800'
-                            }`}
-                          >
-                            {stockBadge.text}
-                          </span>
-                        )}
-                      </div>
-
-                      {variants.length > 1 && (
-                        <div
-                          role="radiogroup"
-                          aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆ' : 'Choose variant'}
-                          className="flex flex-wrap gap-1.5 pt-1"
-                        >
-                          {variants.map((v) => {
-                            const active = v.id === activeItem.id;
-                            const label = formatStandardUnit(
-                              (isKn ? v.variantLabel?.kn : v.variantLabel?.en) || v.unit
-                            );
-                            return (
-                              <button
-                                key={v.id}
-                                type="button"
-                                role="radio"
-                                aria-checked={active}
-                                onClick={() =>
-                                  setSelectedVariantByGroup((prev) => ({
-                                    ...prev,
-                                    [groupKey]: v.id,
-                                  }))
-                                }
-                                className={`min-h-[32px] rounded-lg border px-2.5 text-[11px] font-extrabold transition ${
-                                  active
-                                    ? 'shadow-2xs'
-                                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
-                                }`}
-                                style={
-                                  active
-                                    ? {
-                                        backgroundColor: themeAccent,
-                                        borderColor: themeAccent,
-                                        color: themeAccentFg,
-                                      }
-                                    : undefined
-                                }
-                              >
-                                {label} · ₹{v.sellingPrice}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Right Side: Crisp square thumbnail + anchored + Add / - 1 + stepper */}
-                    <div className="relative flex w-24 shrink-0 flex-col items-center gap-2">
-                      <div className="relative h-24 w-24">
-                        <img
-                          src={activeItem.imageUrl || '/assets/placeholders/products/default-product.svg'}
-                          alt={itemName || 'Product'}
-                          className="h-24 w-24 rounded-2xl border border-slate-100 bg-slate-50 object-contain p-1.5"
-                          onError={(event) => {
-                            event.currentTarget.src = '/assets/placeholders/products/default-product.svg';
-                          }}
-                        />
-                        <WishlistButton
-                          itemId={activeItem.id}
-                          locale={locale}
-                          className="absolute -top-2 -right-2 h-8 w-8 bg-white/95"
-                        />
-                      </div>
-
-                      {stockOut ? (
-                        <button
-                          type="button"
-                          disabled
-                          className="w-full cursor-not-allowed rounded-xl bg-rose-50 py-2 text-center text-[11px] font-bold text-rose-700 opacity-85"
-                        >
-                          {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock'}
-                        </button>
-                      ) : !storeAvailability.isOpen ? (
-                        <span className="w-full rounded-xl bg-rose-50 py-2 text-center text-[11px] font-bold text-rose-700">
-                          {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
-                        </span>
-                      ) : qty === 0 ? (
-                        <button
-                          type="button"
-                          disabled={!canOrder}
-                          onClick={() => updateItemQty(activeItem, 1)}
-                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-[#1E3A8A]/20 text-xs font-extrabold shadow-xs transition active:scale-95"
-                          style={{ backgroundColor: themeAccent, color: themeAccentFg }}
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          {isKn ? 'ಸೇರಿಸಿ' : 'Add'}
-                        </button>
-                      ) : (
-                        <div
-                          className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl px-2 shadow-xs"
-                          style={{ backgroundColor: themeAccent, color: themeAccentFg }}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => updateItemQty(activeItem, -1)}
-                            aria-label="Decrease quantity"
-                            className="flex h-9 w-7 items-center justify-center"
-                          >
-                            <Minus className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="text-xs font-extrabold tabular-nums">{qty}</span>
-                          <button
-                            type="button"
-                            onClick={() => updateItemQty(activeItem, 1)}
-                            aria-label="Increase quantity"
-                            className="flex h-9 w-7 items-center justify-center"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            )}
+            <StoreTemplateCatalogue
+              template={effectiveTemplate}
+              locale={locale}
+              storeId={store.id}
+              storeIsApproved={store.isApproved}
+              storePausedForDues={store.isPausedForDues}
+              storeIsOpen={storeAvailability.isOpen}
+              freeDeliveryMinCart={store.freeDeliveryMinCart}
+              cartSubtotal={storeCartSubtotal}
+              hasOwnDelivery={store.hasOwnDelivery}
+              storeTagline={activeTheme.tagline}
+              storeStory={activeTheme.story}
+              themeAccent={themeAccent}
+              themeAccentFg={themeAccentFg}
+              softSurfaceHex={themeSoftSurface}
+              menuGroups={menuGroups}
+              selectedVariantByGroup={selectedVariantByGroup}
+              onSelectVariant={(groupKey, itemId) =>
+                setSelectedVariantByGroup((prev) => ({ ...prev, [groupKey]: itemId }))
+              }
+              getItemQty={getItemQty}
+              onUpdateQty={updateItemQty}
+              returnPath={getStoreReturnPath()}
+            />
             {hasMore && (
               <button
                 type="button"

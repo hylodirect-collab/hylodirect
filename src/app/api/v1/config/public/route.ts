@@ -99,6 +99,8 @@ export async function GET(req: NextRequest) {
         sellerBgTheme: settings.uiAppearance?.sellerBgTheme || 'merchant_slate',
       },
       policyOverrides: settings.policyOverrides || {},
+      footerCreditCopy: settings.footerCreditCopy || 'Crafted with ❤️',
+      verticalTemplateDefaults: settings.verticalTemplateDefaults || {},
       cities,
     };
     g.__hyloPublicConfigCache = {

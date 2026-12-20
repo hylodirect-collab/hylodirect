@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { BadgeCheck, Lock, ShieldCheck } from 'lucide-react';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { HYLO_TRUST_COPY, type TrustVariant } from '@/lib/constants/trust';
 
 export interface HyloTrustFooterProps {
@@ -22,8 +23,10 @@ export function HyloTrustFooter({
   customMessage,
   className = '',
 }: HyloTrustFooterProps) {
+  const { config } = usePublicConfig();
   const copy = HYLO_TRUST_COPY[variant][locale] || HYLO_TRUST_COPY[variant].en;
   const message = customMessage || copy.tagline;
+  const creditCopy = (config.footerCreditCopy || 'Crafted with ❤️').trim();
 
   return (
     <footer
@@ -133,7 +136,7 @@ export function HyloTrustFooter({
         </div>
 
         <p className="text-[10.5px] font-semibold text-slate-500">
-          {copy.rights}
+          {creditCopy} · {copy.rights}
         </p>
       </div>
     </footer>

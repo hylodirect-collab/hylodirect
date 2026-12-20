@@ -4,6 +4,7 @@ import type { VariantOption } from './customer';
 import type { ProductDiscoveryBadge, StorefrontMerchandisingConfig } from './merchandising';
 import type { SellerProductStatus, SkuSyncStatus } from './platform';
 import type { BundleConstituent, StoreThemeConfig } from './phase4';
+import type { StorefrontDisplayTemplate, TemplateAccentToken } from '@/lib/store/display-templates';
 
 export interface StoreItem {
   id: string; // `${storeId}_${masterItemId}`
@@ -81,6 +82,9 @@ export interface PublicStoreSummary {
     nameKn: string;
     sellingPrice: number;
   }>;
+  displayTemplate?: StorefrontDisplayTemplate;
+  adminTemplateOverride?: StorefrontDisplayTemplate;
+  templateAccent?: TemplateAccentToken;
   theme?: Partial<Pick<StoreThemeConfig, 'accentHex' | 'tagline' | 'highlightBadges' | 'presetId' | 'status'>> | null;
 }
 

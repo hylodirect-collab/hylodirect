@@ -1,0 +1,275 @@
+import type { PublicStoreSummary } from '@/types/inventory';
+import { resolveStoreVertical, type StoreVerticalId } from '@/lib/store/verticals';
+
+export type StorefrontDisplayTemplate =
+  | 'rack_spotlight'
+  | 'bazaar_grid'
+  | 'editorial_hero'
+  | 'ledger_list'
+  | 'combo_shelf'
+  | 'classic_card';
+
+export type TemplateAccentToken = 'navy' | 'gold' | 'emerald' | 'slate';
+
+export type VerticalTemplateMapping = Partial<
+  Record<Exclude<StoreVerticalId, 'all'>, StorefrontDisplayTemplate>
+>;
+
+export interface DisplayTemplateMeta {
+  id: StorefrontDisplayTemplate;
+  labelEn: string;
+  labelKn: string;
+  descriptionEn: string;
+  descriptionKn: string;
+  bestForEn: string;
+}
+
+export const DISPLAY_TEMPLATES_META: ReadonlyArray<DisplayTemplateMeta> = [
+  {
+    id: 'rack_spotlight',
+    labelEn: 'Rack Spotlight',
+    labelKn: 'ರ್ಯಾಕ್ ಸ್ಪಾಟ್‌ಲೈಟ್',
+    descriptionEn: 'Scroll-snap horizontal rack + active stage card with instant bag add.',
+    descriptionKn: 'ಹೊರಿಜಾಂಟಲ್ ರ್ಯಾಕ್ ರೈಲ್ + ತ್ವರಿತ ಬ್ಯಾಗ್ ಸೇರ್ಪಡೆ ಕಾರ್ಡ್.',
+    bestForEn: 'Featured picks, snacks & impulse browsing',
+  },
+  {
+    id: 'bazaar_grid',
+    labelEn: 'Bazaar Grid',
+    labelKn: 'ಬಜಾರ್ ಗ್ರಿಡ್',
+    descriptionEn: 'Crisp 2-column mobile grid with savings pill, unit size & stepper.',
+    descriptionKn: '2-ಕಾಲಂ ಗ್ರಿಡ್, ಉಳಿತಾಯ ಪಿಲ್, ಗಾತ್ರ ಮತ್ತು ವೇಗದ ಸ್ಟೆಪ್ಪರ್.',
+    bestForEn: 'Kirana, dairy & farm fresh produce',
+  },
+  {
+    id: 'editorial_hero',
+    labelEn: 'Editorial Hero',
+    labelKn: 'ಎಡಿಟೋರಿಯಲ್ ಹೀರೋ',
+    descriptionEn: 'Story-led spotlight cards with bilingual intro & full-width CTA.',
+    descriptionKn: 'ಕಥೆ ಆಧಾರಿತ ಸ್ಪಾಟ್‌ಲೈಟ್ ಕಾರ್ಡ್ ಮತ್ತು ಪೂರ್ಣ CTA.',
+    bestForEn: 'Specialty bakery, artisan & gift shops',
+  },
+  {
+    id: 'ledger_list',
+    labelEn: 'Ledger List',
+    labelKn: 'ಲೆಡ್ಜರ್ ಪಟ್ಟಿ',
+    descriptionEn: 'High-density scannable rows built for fast menus & repeat refills.',
+    descriptionKn: 'ಮೆನು ಮತ್ತು ವೇಗದ ಮರು-ಆರ್ಡರ್‌ಗಾಗಿ ಸಾಂದ್ರ ಪಟ್ಟಿ ಸಾಲುಗಳು.',
+    bestForEn: 'Hotels & tiffins, pharmacy & hardware',
+  },
+  {
+    id: 'combo_shelf',
+    labelEn: 'Combo Shelf',
+    labelKn: 'ಕಾಂಬೊ ಶೆಲ್ಫ್',
+    descriptionEn: 'Highlights value combos, multi-pack savings & free-delivery meter.',
+    descriptionKn: 'ಬಂಡಲ್ ಉಳಿತಾಯ ಮತ್ತು ಉಚಿತ ವಿತರಣಾ ಮಿತಿಯನ್ನು ಎತ್ತಿ ತೋರಿಸುತ್ತದೆ.',
+    bestForEn: 'Value packs & family bundles',
+  },
+  {
+    id: 'classic_card',
+    labelEn: 'Classic Card',
+    labelKn: 'ಕ್ಲಾಸಿಕ್ ಕಾರ್ಡ್',
+    descriptionEn: 'Balanced HyloDirect default rows with clean thumbnails and variants.',
+    descriptionKn: 'ಸಮತೋಲಿತ ಡೀಫಾಲ್ಟ್ ಕಾರ್ಡ್ ಸಾಲುಗಳು.',
+    bestForEn: 'General & multi-vertical stores',
+  },
+];
+
+export const TEMPLATE_ACCENT_META: ReadonlyArray<{
+  id: TemplateAccentToken;
+  labelEn: string;
+  labelKn: string;
+  hex: string;
+  fgHex: string;
+  softHex: string;
+}> = [
+  {
+    id: 'navy',
+    labelEn: 'Hylo Navy',
+    labelKn: 'ಹೈಲೋ ನೇವಿ',
+    hex: '#1E3A8A',
+    fgHex: '#FFFFFF',
+    softHex: '#EFF6FF',
+  },
+  {
+    id: 'gold',
+    labelEn: 'Marigold Gold',
+    labelKn: 'ಚೆಂಡು ಹೂವು ಗೋಲ್ಡ್',
+    hex: '#B45309',
+    fgHex: '#FFFFFF',
+    softHex: '#FFFBEB',
+  },
+  {
+    id: 'emerald',
+    labelEn: 'Local Emerald',
+    labelKn: 'ಎಮರಾಲ್ಡ್ ಹಸಿರು',
+    hex: '#065F46',
+    fgHex: '#FFFFFF',
+    softHex: '#ECFDF5',
+  },
+  {
+    id: 'slate',
+    labelEn: 'Merchant Slate',
+    labelKn: 'ಮರ್ಚೆಂಟ್ ಸ್ಲೇಟ್',
+    hex: '#1E293B',
+    fgHex: '#FFFFFF',
+    softHex: '#F1F5F9',
+  },
+];
+
+export const DEFAULT_VERTICAL_TEMPLATE_MAP: Record<
+  Exclude<StoreVerticalId, 'all'>,
+  StorefrontDisplayTemplate
+> = {
+  hotels_tiffins: 'ledger_list',
+  kirana_groceries: 'bazaar_grid',
+  dairy_bakery: 'bazaar_grid',
+  farm_fresh: 'bazaar_grid',
+  pharmacy_health: 'ledger_list',
+  hardware_electricals: 'ledger_list',
+  stationery_books: 'ledger_list',
+  home_general: 'classic_card',
+};
+
+const VALID_DISPLAY_TEMPLATES = new Set<StorefrontDisplayTemplate>([
+  'rack_spotlight',
+  'bazaar_grid',
+  'editorial_hero',
+  'ledger_list',
+  'combo_shelf',
+  'classic_card',
+]);
+
+const VALID_TEMPLATE_ACCENTS = new Set<TemplateAccentToken>(['navy', 'gold', 'emerald', 'slate']);
+
+export function isValidDisplayTemplate(val: unknown): val is StorefrontDisplayTemplate {
+  return typeof val === 'string' && VALID_DISPLAY_TEMPLATES.has(val as StorefrontDisplayTemplate);
+}
+
+export function isValidTemplateAccent(val: unknown): val is TemplateAccentToken {
+  return typeof val === 'string' && VALID_TEMPLATE_ACCENTS.has(val as TemplateAccentToken);
+}
+
+export function normalizeDisplayTemplate(
+  val: unknown,
+  fallback: StorefrontDisplayTemplate = 'classic_card'
+): StorefrontDisplayTemplate {
+  return isValidDisplayTemplate(val) ? val : fallback;
+}
+
+export function normalizeTemplateAccent(
+  val: unknown,
+  fallback: TemplateAccentToken = 'navy'
+): TemplateAccentToken {
+  return isValidTemplateAccent(val) ? val : fallback;
+}
+
+export function mergeVerticalTemplateMap(
+  raw?: Record<string, unknown> | null
+): Record<Exclude<StoreVerticalId, 'all'>, StorefrontDisplayTemplate> {
+  const merged = { ...DEFAULT_VERTICAL_TEMPLATE_MAP };
+  if (!raw || typeof raw !== 'object') return merged;
+  for (const key of Object.keys(DEFAULT_VERTICAL_TEMPLATE_MAP) as Array<
+    Exclude<StoreVerticalId, 'all'>
+  >) {
+    const candidate = raw[key];
+    if (isValidDisplayTemplate(candidate)) {
+      merged[key] = candidate;
+    }
+  }
+  return merged;
+}
+
+export function resolveSystemDefaultTemplate(
+  storeLike: Pick<PublicStoreSummary, 'id' | 'name' | 'storeCategory' | 'topCategoryIds'>,
+  adminVerticalMap?: VerticalTemplateMapping | null
+): {
+  verticalId: StoreVerticalId;
+  template: StorefrontDisplayTemplate;
+} {
+  const rawCategory = `${storeLike.storeCategory || ''} ${storeLike.name?.en || ''}`.toLowerCase();
+  const verticalId = resolveStoreVertical(storeLike as PublicStoreSummary);
+
+  // Specialty / gift / artisanal bakery shops default to editorial_hero unless explicitly overridden
+  if (
+    verticalId !== 'all' &&
+    /(specialty|boutique|gift|artisan|craft|patisserie|sweets|cake shop)/.test(rawCategory) &&
+    !adminVerticalMap?.[verticalId]
+  ) {
+    return { verticalId, template: 'editorial_hero' };
+  }
+
+  if (verticalId === 'all') {
+    return { verticalId, template: 'classic_card' };
+  }
+
+  const mapped =
+    adminVerticalMap?.[verticalId] || DEFAULT_VERTICAL_TEMPLATE_MAP[verticalId] || 'classic_card';
+  return { verticalId, template: mapped };
+}
+
+export function resolveActiveDisplayTemplate(params: {
+  store: Pick<
+    PublicStoreSummary,
+    'id' | 'name' | 'storeCategory' | 'topCategoryIds' | 'displayTemplate' | 'adminTemplateOverride'
+  >;
+  adminVerticalMap?: VerticalTemplateMapping | null;
+}): {
+  template: StorefrontDisplayTemplate;
+  source: 'admin_override' | 'seller' | 'vertical_default' | 'fallback';
+  recommendedTemplate: StorefrontDisplayTemplate;
+  verticalId: StoreVerticalId;
+} {
+  const { store, adminVerticalMap } = params;
+  const sys = resolveSystemDefaultTemplate(store, adminVerticalMap);
+
+  if (isValidDisplayTemplate(store.adminTemplateOverride)) {
+    return {
+      template: store.adminTemplateOverride,
+      source: 'admin_override',
+      recommendedTemplate: sys.template,
+      verticalId: sys.verticalId,
+    };
+  }
+
+  if (isValidDisplayTemplate(store.displayTemplate)) {
+    return {
+      template: store.displayTemplate,
+      source: 'seller',
+      recommendedTemplate: sys.template,
+      verticalId: sys.verticalId,
+    };
+  }
+
+  return {
+    template: sys.template || 'classic_card',
+    source: sys.template === 'classic_card' && sys.verticalId === 'all' ? 'fallback' : 'vertical_default',
+    recommendedTemplate: sys.template,
+    verticalId: sys.verticalId,
+  };
+}
+
+export function resolveTemplateAccentPalette(
+  accentToken?: TemplateAccentToken | null,
+  fallbackHex = '#1E3A8A',
+  fallbackFgHex = '#FFFFFF',
+  fallbackSoftHex = '#EFF6FF'
+) {
+  if (isValidTemplateAccent(accentToken)) {
+    const found = TEMPLATE_ACCENT_META.find((a) => a.id === accentToken);
+    if (found) {
+      return {
+        id: found.id,
+        hex: found.hex,
+        fgHex: found.fgHex,
+        softHex: found.softHex,
+      };
+    }
+  }
+  return {
+    id: 'navy' as TemplateAccentToken,
+    hex: fallbackHex,
+    fgHex: fallbackFgHex,
+    softHex: fallbackSoftHex,
+  };
+}

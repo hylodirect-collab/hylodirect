@@ -2,6 +2,7 @@ import { ActiveSubscriptionSnapshot } from './growth';
 import { BilingualText } from './admin';
 import type { StoreApprovalHistoryEntry, StoreApprovalStatus } from './platform';
 import type { StoreThemeConfig } from './phase4';
+import type { StorefrontDisplayTemplate, TemplateAccentToken } from '@/lib/store/display-templates';
 
 export interface MasterItem {
   id: string;
@@ -99,6 +100,9 @@ export interface StoreProfile {
   storeCategory?: string;
   logoUrl?: string;
   bannerUrl?: string;
+  displayTemplate?: StorefrontDisplayTemplate;
+  adminTemplateOverride?: StorefrontDisplayTemplate;
+  templateAccent?: TemplateAccentToken;
   theme?: StoreThemeConfig | null;
   bankDetails?: {
     accountHolderName: string;

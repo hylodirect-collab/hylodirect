@@ -71,6 +71,16 @@ const FIELD_LABEL_MAP: Record<string, string> = {
   privacyEn: 'Privacy Policy Copy',
   refundEn: 'Refund Policy Copy',
   helpEn: 'Help & Support Copy',
+  footerCreditCopy: 'Footer Credit Copy',
+  verticalTemplateDefaults: 'Vertical Default Store Templates',
+  hotels_tiffins: 'Default Template: Hotels & Tiffins',
+  kirana_groceries: 'Default Template: Kirana & Groceries',
+  dairy_bakery: 'Default Template: Dairy & Bakery',
+  farm_fresh: 'Default Template: Farm Fresh Produce',
+  pharmacy_health: 'Default Template: Pharmacy & Health',
+  hardware_electricals: 'Default Template: Hardware & Electricals',
+  stationery_books: 'Default Template: Stationery & Books',
+  home_general: 'Default Template: Home & General',
 };
 
 function formatScalar(fieldKey: string, value: unknown): string {

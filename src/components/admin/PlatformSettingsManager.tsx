@@ -31,6 +31,13 @@ import {
   normalizeSellerBgTheme,
   SELLER_BG_PRESETS,
 } from '@/lib/theme/smart-backgrounds';
+import {
+  DEFAULT_VERTICAL_TEMPLATE_MAP,
+  DISPLAY_TEMPLATES_META,
+  mergeVerticalTemplateMap,
+  type StorefrontDisplayTemplate,
+} from '@/lib/store/display-templates';
+import { STORE_VERTICALS, type StoreVerticalId } from '@/lib/store/verticals';
 import type {
   CustomerBgTheme,
   PlatformSettings,
@@ -761,6 +768,53 @@ export function PlatformSettingsManager({
                 Animated KPI Card Highlights
               </label>
             </div>
+
+            {/* Store Vertical -> Default Display Template Mapping */}
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+                  Store Type → Default Storefront Template
+                </h3>
+                <p className="mt-0.5 text-[11px] text-slate-600">
+                  Stores without a custom Seller template or Admin override inherit these smart defaults automatically.
+                </p>
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {STORE_VERTICALS.filter((v) => v.id !== 'all').map((vertical) => {
+                  const vKey = vertical.id as Exclude<StoreVerticalId, 'all'>;
+                  const currentMap = mergeVerticalTemplateMap(
+                    settings.verticalTemplateDefaults as Record<string, unknown> | undefined
+                  );
+                  return (
+                    <div key={vKey}>
+                      <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                        {vertical.labelEn}
+                      </label>
+                      <select
+                        disabled={!canManageSettings}
+                        value={currentMap[vKey]}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            verticalTemplateDefaults: {
+                              ...currentMap,
+                              [vKey]: e.target.value as StorefrontDisplayTemplate,
+                            },
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+                      >
+                        {DISPLAY_TEMPLATES_META.map((tpl) => (
+                          <option key={tpl.id} value={tpl.id}>
+                            {tpl.labelEn}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
 
@@ -815,6 +869,26 @@ export function PlatformSettingsManager({
         {/* SECTION 4: POLICY & SUPPORT COPY */}
         {section === 'policies' && (
           <div className="hd-surface space-y-3 p-4 sm:p-5">
+            <div>
+              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                Global Footer Credit Copy (Default: Crafted with ❤️)
+              </label>
+              <input
+                type="text"
+                maxLength={80}
+                disabled={!canManageSettings}
+                placeholder="Crafted with ❤️"
+                value={settings.footerCreditCopy ?? 'Crafted with ❤️'}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    footerCreditCopy: e.target.value,
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+              />
+            </div>
+
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-[11px] font-bold text-slate-700">Support Phone</label>
@@ -940,6 +1014,8 @@ export function PlatformSettingsManager({
             maxImagesPerProduct: 5,
             trashRetentionDays: 30,
             platformFeeInr: 0,
+            footerCreditCopy: 'Crafted with ❤️',
+            verticalTemplateDefaults: { ...DEFAULT_VERTICAL_TEMPLATE_MAP },
             launchAnimation: {
               enabled: true,
               mode: 'auto',

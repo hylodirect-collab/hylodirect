@@ -23,6 +23,10 @@ import { listAdminData } from '@/lib/api/admin-client';
 import { apiFetch } from '@/lib/api/client';
 import { DEFAULT_MERCHANDISING_CONFIG, DEFAULT_STORE_VERTICAL_RULES } from '@/lib/merchandising/defaults';
 import { STORE_THEME_PRESETS, type StoreThemePreset } from '@/lib/store/theme-guardrails';
+import {
+  DISPLAY_TEMPLATES_META,
+  type StorefrontDisplayTemplate,
+} from '@/lib/store/display-templates';
 import { STORE_VERTICALS } from '@/lib/store/verticals';
 import type { CategoryConfig } from '@/types/admin';
 import type { StorefrontMerchandisingConfig, StoreVerticalRule } from '@/types/merchandising';
@@ -52,6 +56,7 @@ interface SelectedStoreDetail {
   pickupPrepMinutes: number;
   searchBoostWeight: number;
   openingHours: string;
+  adminTemplateOverride?: StorefrontDisplayTemplate | '';
 }
 
 interface StoreMenuItem {
@@ -306,6 +311,7 @@ export function StorefrontMerchandisingManager({
           pickupPrepMinutes: storeForm.pickupPrepMinutes,
           searchBoostWeight: storeForm.searchBoostWeight,
           openingHours: storeForm.openingHours,
+          adminTemplateOverride: storeForm.adminTemplateOverride || '',
           pinnedPopularItemIds: config.storePopularPins?.[storeForm.id] || [],
           bestsellerItemIds: config.storeBestsellers?.[storeForm.id] || [],
           bundleUpdates: storeBundles.map((b) => ({ id: b.id, isAvailable: b.isAvailable !== false })),
@@ -642,6 +648,30 @@ export function StorefrontMerchandisingManager({
                       ))}
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                    Admin Storefront Template Override
+                  </label>
+                  <select
+                    value={storeForm.adminTemplateOverride || ''}
+                    aria-label="Admin Storefront Template Override"
+                    onChange={(e) =>
+                      setStoreForm({
+                        ...storeForm,
+                        adminTemplateOverride: e.target.value as StorefrontDisplayTemplate | '',
+                      })
+                    }
+                    className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
+                  >
+                    <option value="">Use Seller / Vertical Default</option>
+                    {DISPLAY_TEMPLATES_META.map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>
+                        Override: {tpl.labelEn}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">

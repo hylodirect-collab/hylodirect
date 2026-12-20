@@ -17,6 +17,7 @@ import {
   normalizeCustomerBgTheme,
   normalizeSellerBgTheme,
 } from '@/lib/theme/smart-backgrounds';
+import { mergeVerticalTemplateMap } from '@/lib/store/display-templates';
 import type { PlatformSettings, PlatformSettingsAuditLog } from '@/types/platform';
 
 export async function GET(req: NextRequest) {
@@ -209,6 +210,15 @@ export async function PUT(req: NextRequest) {
       launchAnimation: nextLaunchAnimation,
       uiAppearance: nextUiAppearance,
       policyOverrides: nextPolicyOverrides,
+      footerCreditCopy:
+        typeof body.footerCreditCopy === 'string' && body.footerCreditCopy.trim()
+          ? body.footerCreditCopy.trim().slice(0, 80)
+          : current.footerCreditCopy || 'Crafted with ❤️',
+      verticalTemplateDefaults: mergeVerticalTemplateMap(
+        body.verticalTemplateDefaults && typeof body.verticalTemplateDefaults === 'object'
+          ? (body.verticalTemplateDefaults as Record<string, unknown>)
+          : (current.verticalTemplateDefaults as Record<string, unknown> | undefined)
+      ),
       storeSuspensionRules: {
         maxPendingDuesInr: Math.max(
           0,
@@ -250,6 +260,8 @@ export async function PUT(req: NextRequest) {
       'launchAnimation',
       'uiAppearance',
       'policyOverrides',
+      'footerCreditCopy',
+      'verticalTemplateDefaults',
       'allowedImageMimeTypes',
       'storeSuspensionRules',
       'notificationTemplates',

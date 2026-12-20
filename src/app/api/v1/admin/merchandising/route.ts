@@ -16,6 +16,11 @@ import { adminDb } from '@/lib/firebase/admin';
 import { mergeMerchandisingConfig } from '@/lib/merchandising/defaults';
 import { bumpPublicConfigVersion } from '@/lib/platform/settings.server';
 import { isValidHexColor, sanitizeSafeText, STORE_THEME_PRESETS } from '@/lib/store/theme-guardrails';
+import {
+  isValidDisplayTemplate,
+  normalizeDisplayTemplate,
+  normalizeTemplateAccent,
+} from '@/lib/store/display-templates';
 import { STORE_VERTICALS, type StoreVerticalId } from '@/lib/store/verticals';
 import type { StorefrontMerchandisingConfig } from '@/types/merchandising';
 import type { SellerOfferBanner, StoreBundle } from '@/types/phase4';
@@ -149,6 +154,9 @@ export async function GET(req: NextRequest) {
           pickupPrepMinutes: Number(d.pickupPrepMinutes ?? 15),
           searchBoostWeight: Number(d.searchBoostWeight ?? 1),
           openingHours: String(d.place?.openingHours || ''),
+          displayTemplate: d.displayTemplate || undefined,
+          adminTemplateOverride: d.adminTemplateOverride || '',
+          templateAccent: d.templateAccent || 'navy',
           theme: d.theme || null,
         };
       }
@@ -344,29 +352,46 @@ export async function PATCH(req: NextRequest) {
         updatedAt: nowIso,
       };
 
-      await storeRef.set(
-        {
-          storeCategory: validVertical,
-          logoUrl,
-          bannerUrl,
-          primaryOfferPill,
-          accentHex,
-          hasOwnDelivery:
-            typeof body.hasOwnDelivery === 'boolean' ? body.hasOwnDelivery : Boolean(current.hasOwnDelivery),
-          deliveryFee,
-          freeDeliveryMinCart,
-          minOrderValue,
-          pickupPrepMinutes,
-          searchBoostWeight,
-          place: {
-            ...(current.place || {}),
-            openingHours,
-          },
-          theme: nextTheme,
-          updatedAt: nowIso,
+      const rawAdminTemplateOverride =
+        typeof body.adminTemplateOverride === 'string' ? body.adminTemplateOverride.trim() : undefined;
+      const nextAdminTemplateOverride =
+        rawAdminTemplateOverride === undefined
+          ? (current.adminTemplateOverride as string | undefined) || ''
+          : isValidDisplayTemplate(rawAdminTemplateOverride)
+            ? rawAdminTemplateOverride
+            : '';
+
+      const storeUpdatePayload: Record<string, unknown> = {
+        storeCategory: validVertical,
+        logoUrl,
+        bannerUrl,
+        primaryOfferPill,
+        accentHex,
+        hasOwnDelivery:
+          typeof body.hasOwnDelivery === 'boolean' ? body.hasOwnDelivery : Boolean(current.hasOwnDelivery),
+        deliveryFee,
+        freeDeliveryMinCart,
+        minOrderValue,
+        pickupPrepMinutes,
+        searchBoostWeight,
+        place: {
+          ...(current.place || {}),
+          openingHours,
         },
-        { merge: true }
-      );
+        theme: nextTheme,
+        updatedAt: nowIso,
+      };
+      if (rawAdminTemplateOverride !== undefined) {
+        storeUpdatePayload.adminTemplateOverride = nextAdminTemplateOverride || null;
+      }
+      if (isValidDisplayTemplate(body.displayTemplate)) {
+        storeUpdatePayload.displayTemplate = normalizeDisplayTemplate(body.displayTemplate);
+      }
+      if (typeof body.templateAccent === 'string') {
+        storeUpdatePayload.templateAccent = normalizeTemplateAccent(body.templateAccent);
+      }
+
+      await storeRef.set(storeUpdatePayload, { merge: true });
 
       const pinnedPopularItemIds = Array.isArray(body.pinnedPopularItemIds)
         ? body.pinnedPopularItemIds

@@ -45,6 +45,13 @@ export type SellerBgTheme =
   | 'clean_minimal'
   | 'fresh_green_accent';
 
+import type { StorefrontDisplayTemplate } from '@/lib/store/display-templates';
+import type { StoreVerticalId } from '@/lib/store/verticals';
+
+export type VerticalTemplateDefaultsConfig = Partial<
+  Record<Exclude<StoreVerticalId, 'all'>, StorefrontDisplayTemplate>
+>;
+
 export interface UiAppearanceConfig {
   glowIntensity: UiGlowIntensity;
   accentToken: UiAccentToken;
@@ -88,6 +95,8 @@ export interface PlatformSettings {
   launchAnimation?: LaunchAnimationConfig;
   uiAppearance?: UiAppearanceConfig;
   policyOverrides?: PolicyOverridesConfig;
+  footerCreditCopy?: string;
+  verticalTemplateDefaults?: VerticalTemplateDefaultsConfig;
   storeSuspensionRules: {
     maxPendingDuesInr: number;
     autoPauseOnHighCancellations: number;

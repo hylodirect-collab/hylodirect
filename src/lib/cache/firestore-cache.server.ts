@@ -12,6 +12,7 @@ import { resolveServerCategoryImage, resolveServerProductImage } from '@/lib/med
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import type { CategoryConfig } from '@/types/admin';
 import type { CatalogSearchItem, PublicStoreSummary } from '@/types/inventory';
+import { isValidDisplayTemplate, isValidTemplateAccent } from '@/lib/store/display-templates';
 
 export const CACHE_TAGS = {
   CATEGORIES: 'categories',
@@ -381,6 +382,11 @@ export const getCachedPublicStoresByCity = unstable_cache(
           typeof data.primaryOfferPill === 'string' && data.primaryOfferPill.trim()
             ? data.primaryOfferPill.trim()
             : undefined,
+        displayTemplate: isValidDisplayTemplate(data.displayTemplate) ? data.displayTemplate : undefined,
+        adminTemplateOverride: isValidDisplayTemplate(data.adminTemplateOverride)
+          ? data.adminTemplateOverride
+          : undefined,
+        templateAccent: isValidTemplateAccent(data.templateAccent) ? data.templateAccent : undefined,
         theme:
           data.theme && data.theme.status === 'APPROVED'
             ? {

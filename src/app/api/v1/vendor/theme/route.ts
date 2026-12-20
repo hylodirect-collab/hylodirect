@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
-import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
+import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
+import {
+  isValidDisplayTemplate,
+  isValidTemplateAccent,
+  normalizeDisplayTemplate,
+  normalizeTemplateAccent,
+  resolveSystemDefaultTemplate,
+} from '@/lib/store/display-templates';
 import { DEFAULT_STORE_THEME, validateAndSanitizeTheme } from '@/lib/store/theme-guardrails';
 import type { StoreThemeStatus } from '@/types/phase4';
 
@@ -27,10 +34,28 @@ async function getOwnerStore(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
-    const [{ data }, settings] = await Promise.all([getOwnerStore(req), getPlatformSettings()]);
+    const [{ snap, data }, settings] = await Promise.all([getOwnerStore(req), getPlatformSettings()]);
+    const sys = resolveSystemDefaultTemplate(
+      {
+        id: snap.id,
+        name: data.name || { en: 'Store', kn: 'ಅಂಗಡಿ' },
+        storeCategory: typeof data.storeCategory === 'string' ? data.storeCategory : undefined,
+        topCategoryIds: Array.isArray(data.topCategoryIds) ? data.topCategoryIds : undefined,
+      },
+      settings.verticalTemplateDefaults || null
+    );
     return NextResponse.json({
       theme: data.theme || DEFAULT_STORE_THEME,
       requireThemeApproval: Boolean(settings.requireThemeApproval),
+      storeCategory: typeof data.storeCategory === 'string' ? data.storeCategory : '',
+      name: data.name || { en: 'My Store', kn: '' },
+      displayTemplate: isValidDisplayTemplate(data.displayTemplate) ? data.displayTemplate : undefined,
+      adminTemplateOverride: isValidDisplayTemplate(data.adminTemplateOverride)
+        ? data.adminTemplateOverride
+        : undefined,
+      templateAccent: isValidTemplateAccent(data.templateAccent) ? data.templateAccent : 'navy',
+      recommendedTemplate: sys.template,
+      verticalId: sys.verticalId,
     });
   } catch (error) {
     return failure(error);
@@ -57,11 +82,24 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: errors[0], errors }, { status: 400 });
     }
 
+    const displayTemplate = isValidDisplayTemplate(body.displayTemplate)
+      ? normalizeDisplayTemplate(body.displayTemplate)
+      : undefined;
+    const templateAccent = isValidTemplateAccent(body.templateAccent)
+      ? normalizeTemplateAccent(body.templateAccent)
+      : undefined;
+
     const nowIso = new Date().toISOString();
     const updatePayload: Record<string, unknown> = {
       theme,
       updatedAt: nowIso,
     };
+    if (displayTemplate) {
+      updatePayload.displayTemplate = displayTemplate;
+    }
+    if (templateAccent) {
+      updatePayload.templateAccent = templateAccent;
+    }
 
     if (nextStatus === 'APPROVED') {
       updatePayload.accentHex = theme.accentHex;
@@ -77,23 +115,28 @@ export async function PUT(req: NextRequest) {
       action: nextStatus === 'DRAFT' ? 'THEME_SAVED_DRAFT' : `THEME_${nextStatus}`,
       presetId: theme.presetId,
       accentHex: theme.accentHex,
+      ...(displayTemplate ? { displayTemplate } : {}),
+      ...(templateAccent ? { templateAccent } : {}),
       createdAt: nowIso,
     });
 
     revalidateCacheTags([
       CACHE_TAGS_P4.STORE_THEMES,
       CACHE_TAGS.STORES,
+      storeTag(snap.id),
       cityCatalogTag(String(data.cityId || 'shiggaon')),
     ]);
 
     return NextResponse.json({
       theme,
+      displayTemplate: displayTemplate || data.displayTemplate,
+      templateAccent: templateAccent || data.templateAccent || 'navy',
       message:
         nextStatus === 'PENDING_REVIEW'
-          ? 'Store theme submitted for Admin review.'
+          ? 'Store design & theme submitted for Admin review.'
           : nextStatus === 'APPROVED'
-            ? 'Store theme is now live on your storefront!'
-            : 'Store theme saved as draft.',
+            ? 'Store design & template is now live on your storefront!'
+            : 'Store design saved as draft.',
     });
   } catch (error) {
     return failure(error);

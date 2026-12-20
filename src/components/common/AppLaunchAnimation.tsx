@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import type { LaunchAnimationMode } from '@/types/platform';
 import {
   readLaunchEnvironmentSignals,
@@ -31,6 +32,7 @@ export function AppLaunchAnimation({
   bootstrapReady = true,
   locale = 'en',
 }: AppLaunchAnimationProps) {
+  const { config } = usePublicConfig();
   const [effectiveMode, setEffectiveMode] = useState<'full' | 'reduced' | 'instant'>(() =>
     mode === 'instant' || mode === 'reduced' ? mode : 'full'
   );
@@ -141,19 +143,18 @@ export function AppLaunchAnimation({
   if (effectiveMode === 'instant') return null;
 
   const isKn = locale === 'kn';
+  const creditCopy = (config.footerCreditCopy || 'Crafted with ❤️').trim();
   const copy = isKn
     ? {
         regionLabel: 'ಹೈಲೋಡೈರೆಕ್ಟ್ ಪ್ರಾರಂಭ ಪರದೆ',
         statusAnnouncement: 'ಹೈಲೋಡೈರೆಕ್ಟ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
         tagline: 'ನಿಮ್ಮ ಊರಿನ ಮಾರುಕಟ್ಟೆ, ಈಗ ನಿಮ್ಮ ಕೈಯಲ್ಲಿ',
-        footer: 'ಶಿಗ್ಗಾಂವಿಯಲ್ಲಿ ಪ್ರೀತಿಯಿಂದ ನಿರ್ಮಿಸಲಾಗಿದೆ',
         skip: 'ಮುಂದುವರಿಸಿ',
       }
     : {
         regionLabel: 'HyloDirect launch screen',
         statusAnnouncement: 'Loading HyloDirect...',
         tagline: "Your Town's Market, Now in Your Hands",
-        footer: 'Crafted with care in Shiggaon',
         skip: 'Skip intro',
       };
 
@@ -241,9 +242,7 @@ export function AppLaunchAnimation({
             {copy.skip}
           </button>
         )}
-        <p aria-hidden="true">
-          Crafted with <span role="img" aria-label="love">❤️</span> in Shiggaon{isKn ? ` · ${copy.footer}` : ''}
-        </p>
+        <p aria-hidden="true">{creditCopy}</p>
       </div>
     </div>
   );

@@ -19,11 +19,13 @@ import {
   SELLER_BG_OVERRIDE_STORAGE_KEY,
   type CanonicalCustomerBgTheme,
 } from '@/lib/theme/smart-backgrounds';
+import { DEFAULT_VERTICAL_TEMPLATE_MAP } from '@/lib/store/display-templates';
 import type {
   LaunchAnimationConfig,
   PolicyOverridesConfig,
   SellerBgTheme,
   UiAppearanceConfig,
+  VerticalTemplateDefaultsConfig,
 } from '@/types/platform';
 
 export interface PublicCityRule {
@@ -45,6 +47,8 @@ export interface PublicRuntimeConfig {
   launchAnimation: LaunchAnimationConfig;
   uiAppearance: UiAppearanceConfig;
   policyOverrides?: PolicyOverridesConfig;
+  footerCreditCopy?: string;
+  verticalTemplateDefaults?: VerticalTemplateDefaultsConfig;
   cities: Record<string, PublicCityRule>;
 }
 
@@ -70,6 +74,8 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
     sellerBgTheme: 'merchant_slate',
   },
   policyOverrides: {},
+  footerCreditCopy: 'Crafted with ❤️',
+  verticalTemplateDefaults: { ...DEFAULT_VERTICAL_TEMPLATE_MAP },
   cities: {
     shiggaon: {
       id: 'shiggaon',

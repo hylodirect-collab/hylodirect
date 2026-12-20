@@ -2,6 +2,10 @@ import { revalidatePath, unstable_cache } from 'next/cache';
 import { adminDb } from '@/lib/firebase/admin';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
 import { normalizeCustomerBgTheme, normalizeSellerBgTheme } from '@/lib/theme/smart-backgrounds';
+import {
+  DEFAULT_VERTICAL_TEMPLATE_MAP,
+  mergeVerticalTemplateMap,
+} from '@/lib/store/display-templates';
 import type { NotificationCategoryId } from '@/types/notifications';
 import type { PlatformSettings, StoreApprovalStatus } from '@/types/platform';
 
@@ -42,6 +46,8 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     supportPhone: '',
     supportEmail: '',
   },
+  footerCreditCopy: 'Crafted with ❤️',
+  verticalTemplateDefaults: { ...DEFAULT_VERTICAL_TEMPLATE_MAP },
   storeSuspensionRules: {
     maxPendingDuesInr: 2500,
     autoPauseOnHighCancellations: 5,
@@ -142,6 +148,15 @@ export const getPlatformSettings = unstable_cache(
         ...DEFAULT_PLATFORM_SETTINGS.policyOverrides,
         ...(typeof raw.policyOverrides === 'object' && raw.policyOverrides ? raw.policyOverrides : {}),
       },
+      footerCreditCopy:
+        typeof raw.footerCreditCopy === 'string' && raw.footerCreditCopy.trim()
+          ? raw.footerCreditCopy.trim().slice(0, 80)
+          : DEFAULT_PLATFORM_SETTINGS.footerCreditCopy,
+      verticalTemplateDefaults: mergeVerticalTemplateMap(
+        typeof raw.verticalTemplateDefaults === 'object' && raw.verticalTemplateDefaults
+          ? (raw.verticalTemplateDefaults as Record<string, unknown>)
+          : null
+      ),
       storeSuspensionRules: {
         ...DEFAULT_PLATFORM_SETTINGS.storeSuspensionRules,
         ...(typeof raw.storeSuspensionRules === 'object' && raw.storeSuspensionRules ? raw.storeSuspensionRules : {}),
