@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { WishlistProvider } from '@/components/customer/WishlistProvider';
@@ -8,6 +8,14 @@ import { BackNavigationProvider } from '@/components/navigation/BackNavigationPr
 import { PublicConfigProvider } from '@/components/common/PublicConfigProvider';
 import { AppLaunchProvider } from '@/components/common/AppLaunchOrchestrator';
 import '../globals.css';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: 'cover',
+};
 
 export const metadata: Metadata = {
   title: 'HyloDirect — Local Market • Direct to Home',

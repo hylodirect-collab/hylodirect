@@ -122,8 +122,11 @@ export async function GET(req: NextRequest) {
         return {
           id: s.id,
           name: (raw.name as { en?: string; kn?: string }) || { en: s.id, kn: s.id },
+          ownerName: String(raw.ownerName || ''),
           cityId: String(raw.cityId || 'shiggaon'),
           storeCategory: String(raw.storeCategory || ''),
+          logoUrl: String(raw.logoUrl || ''),
+          isOpen: typeof raw.isOpen === 'boolean' ? raw.isOpen : true,
           itemCount: s.productStats?.approved ?? s.productStats?.total ?? 0,
         };
       });

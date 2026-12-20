@@ -2,6 +2,7 @@ import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { NextRequest } from 'next/server';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { getPlatformSettings } from '@/lib/platform/settings.server';
 import {
   normalizeUserRoles,
   resolveExperienceAccess,
@@ -10,12 +11,19 @@ import type { ExperienceAccess, UserRole } from '@/types/domain';
 
 export const SESSION_COOKIE_NAME = 'hylo_session';
 export const CSRF_COOKIE_NAME = 'hylo_csrf';
-export const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-export const SESSION_ABSOLUTE_TIMEOUT_MS = 7 * 24 * 60 * 60 * 1000;
-const SESSION_TOUCH_INTERVAL_MS = 5 * 60 * 1000;
+export const DEFAULT_SESSION_DURATION_DAYS = 7;
+export const SESSION_ABSOLUTE_TIMEOUT_MS = DEFAULT_SESSION_DURATION_DAYS * 24 * 60 * 60 * 1000;
+const FIREBASE_SESSION_COOKIE_MAX_MS = 14 * 24 * 60 * 60 * 1000;
 const SESSION_CACHE_TTL_MS = 30 * 1000;
 const SESSION_CACHE_MAX_ENTRIES = 500;
 const SESSION_COLLECTION = 'auth_sessions';
+
+function clampSessionDurationDays(days?: number): number {
+  if (typeof days === 'number' && Number.isFinite(days) && days >= 1 && days <= 30) {
+    return Math.floor(days);
+  }
+  return DEFAULT_SESSION_DURATION_DAYS;
+}
 
 interface CachedSessionEntry {
   uid: string;
@@ -67,23 +75,26 @@ export function hashSessionValue(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
-export function getSessionCookieOptions() {
+export function getSessionCookieOptions(durationDays = DEFAULT_SESSION_DURATION_DAYS) {
+  const days = clampSessionDurationDays(durationDays);
+  const maxAgeSeconds = Math.min(days * 86400, Math.floor(FIREBASE_SESSION_COOKIE_MAX_MS / 1000));
   return {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax' as const,
     path: '/',
-    maxAge: Math.floor(SESSION_ABSOLUTE_TIMEOUT_MS / 1000),
+    maxAge: maxAgeSeconds,
   };
 }
 
-export function getCsrfCookieOptions() {
+export function getCsrfCookieOptions(durationDays = DEFAULT_SESSION_DURATION_DAYS) {
+  const days = clampSessionDurationDays(durationDays);
   return {
     httpOnly: false,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax' as const,
     path: '/',
-    maxAge: Math.floor(SESSION_ABSOLUTE_TIMEOUT_MS / 1000),
+    maxAge: days * 86400,
   };
 }
 
@@ -121,14 +132,25 @@ export function requireDoubleSubmitCsrf(req: NextRequest): void {
 export async function issueApiSession(
   idToken: string,
   identity: DecodedIdToken
-): Promise<{ sessionCookie: string; csrfToken: string }> {
+): Promise<{
+  sessionCookie: string;
+  csrfToken: string;
+  sessionExpiresAt: number;
+  sessionDurationDays: number;
+}> {
+  const settings = await getPlatformSettings().catch(() => null);
+  const sessionDurationDays = clampSessionDurationDays(settings?.sessionDurationDays);
+  const durationMs = sessionDurationDays * 24 * 60 * 60 * 1000;
+  const firebaseExpiresIn = Math.min(durationMs, FIREBASE_SESSION_COOKIE_MAX_MS);
+
   const sessionCookie = await adminAuth.createSessionCookie(idToken, {
-    expiresIn: SESSION_ABSOLUTE_TIMEOUT_MS,
+    expiresIn: firebaseExpiresIn,
   });
   const csrfToken = hashSessionValue(`${sessionCookie}:csrf`);
   const sessionHash = hashSessionValue(sessionCookie);
   const csrfHash = hashSessionValue(csrfToken);
   const now = Date.now();
+  const absoluteExpiresAt = now + durationMs;
   const sessionRef = adminDb.collection(SESSION_COLLECTION).doc(sessionHash);
 
   const existing = await sessionRef.get();
@@ -141,21 +163,28 @@ export async function issueApiSession(
       uid: identity.uid,
       createdAt: now,
       lastActivityAt: now,
-      absoluteExpiresAt: now + SESSION_ABSOLUTE_TIMEOUT_MS,
+      absoluteExpiresAt,
+      durationDays: sessionDurationDays,
       csrfHash,
     });
   }
 
+  const resolvedExpiresAt = Number(existing.data()?.absoluteExpiresAt || absoluteExpiresAt);
   setSessionCache(sessionHash, {
     uid: identity.uid,
     createdAt: Number(existing.data()?.createdAt || now),
     lastActivityAt: Number(existing.data()?.lastActivityAt || now),
-    absoluteExpiresAt: Number(existing.data()?.absoluteExpiresAt || now + SESSION_ABSOLUTE_TIMEOUT_MS),
+    absoluteExpiresAt: resolvedExpiresAt,
     csrfHash,
     cachedAt: now,
   });
 
-  return { sessionCookie, csrfToken };
+  return {
+    sessionCookie,
+    csrfToken,
+    sessionExpiresAt: resolvedExpiresAt,
+    sessionDurationDays,
+  };
 }
 
 export async function revokeApiSession(sessionCookie?: string): Promise<void> {
@@ -198,29 +227,13 @@ async function resolveVerifiedSession(
     setSessionCache(sessionHash, session);
   }
 
-  if (
-    session.uid !== uid ||
-    session.absoluteExpiresAt <= now ||
-    now - session.lastActivityAt > SESSION_IDLE_TIMEOUT_MS
-  ) {
+  if (session.uid !== uid || session.absoluteExpiresAt <= now) {
     cache.delete(sessionHash);
     return false;
   }
 
   if (csrfHashRequired && session.csrfHash !== csrfHashRequired) {
     return false;
-  }
-
-  // Throttle activity timestamp writes to at most once every 5 minutes instead of every request
-  if (now - session.lastActivityAt >= SESSION_TOUCH_INTERVAL_MS) {
-    session.lastActivityAt = now;
-    session.cachedAt = now;
-    setSessionCache(sessionHash, session);
-    void adminDb
-      .collection(SESSION_COLLECTION)
-      .doc(sessionHash)
-      .update({ lastActivityAt: now })
-      .catch(() => undefined);
   }
 
   return true;

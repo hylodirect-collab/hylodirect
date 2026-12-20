@@ -36,8 +36,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (!ready || !user || !hasAdminAccess) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--hd-canvas)] text-xs font-medium text-slate-500">
-        Verifying admin session...
+      <div className="flex min-h-screen items-center justify-center bg-[var(--hd-canvas)] text-xs font-medium text-slate-600">
+        {!ready ? 'Restoring session...' : 'Verifying admin session...'}
       </div>
     );
   }

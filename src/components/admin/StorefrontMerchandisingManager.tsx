@@ -23,6 +23,8 @@ import {
   X,
 } from 'lucide-react';
 import { FormSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
+import { BrandedPickerTrigger, BrandedSelectionSheet } from '@/components/common/BrandedSelectionSheet';
+import { StickyBottomBar, StickyButton, StickySummary } from '@/components/common/StickyActionSystem';
 import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
 import { listAdminData } from '@/lib/api/admin-client';
 import { apiFetch } from '@/lib/api/client';
@@ -45,8 +47,11 @@ import type { SellerOfferBanner, StoreBundle } from '@/types/phase4';
 interface StoreOption {
   id: string;
   name: { en?: string; kn?: string };
+  ownerName?: string;
   cityId: string;
   storeCategory: string;
+  logoUrl?: string;
+  isOpen?: boolean;
   itemCount: number;
 }
 
@@ -167,6 +172,11 @@ export function StorefrontMerchandisingManager({
   const [loadingPickerItems, setLoadingPickerItems] = useState(false);
   const [loadingMoreItems, setLoadingMoreItems] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [storeSelectorOpen, setStoreSelectorOpen] = useState(false);
+  const [verticalTagSheetOpen, setVerticalTagSheetOpen] = useState(false);
+  const [themeAccentSheetOpen, setThemeAccentSheetOpen] = useState(false);
+  const [templateSheetOpen, setTemplateSheetOpen] = useState(false);
+  const [verticalIconEditIdx, setVerticalIconEditIdx] = useState<number | null>(null);
   const [pickerSearch, setPickerSearch] = useState('');
   const [pickerFilter, setPickerFilter] = useState<'all' | 'pinned' | 'bestsellers'>('all');
   const [storeBundles, setStoreBundles] = useState<StoreBundle[]>([]);
@@ -546,6 +556,11 @@ export function StorefrontMerchandisingManager({
     });
   }, [storeItems, pickerSearch, pickerFilter, pinnedForStore, bestsellersForStore]);
 
+  const selectedStoreMeta = useMemo(
+    () => stores.find((s) => s.id === selectedStoreId) || null,
+    [stores, selectedStoreId]
+  );
+
   const handleRetryLoad = () => {
     setError(null);
     setLoading(true);
@@ -568,7 +583,7 @@ export function StorefrontMerchandisingManager({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-[calc(9.5rem+env(safe-area-inset-bottom))] lg:pb-24">
       {/* Compact Header + Section Selector */}
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:p-4">
         <div className="flex items-center justify-between gap-2">
@@ -585,18 +600,6 @@ export function StorefrontMerchandisingManager({
               </p>
             </div>
           </div>
-
-          {(subTab === 'verticals' || subTab === 'sections' || subTab === 'carousel') && (
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void handleSaveGlobalConfig()}
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
-            >
-              <Save className="h-3.5 w-3.5" />
-              <span>{saving ? 'Syncing...' : 'Save Sync'}</span>
-            </button>
-          )}
         </div>
 
         {/* Compact Segmented Control */}
@@ -750,19 +753,11 @@ export function StorefrontMerchandisingManager({
                   placeholder="Subtitle"
                   className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium"
                 />
-                <select
-                  value={v.iconKey}
-                  onChange={(e) =>
-                    updateVertical(idx, { iconKey: e.target.value as StoreVerticalRule['iconKey'] })
-                  }
-                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold"
-                >
-                  {ICON_OPTIONS.map((opt) => (
-                    <option key={opt.key} value={opt.key}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                <BrandedPickerTrigger
+                  label={ICON_OPTIONS.find((opt) => opt.key === v.iconKey)?.label || v.iconKey}
+                  ariaLabel={`Select icon for ${v.labelEn}`}
+                  onClick={() => setVerticalIconEditIdx(idx)}
+                />
               </div>
             </div>
           ))}
@@ -778,30 +773,24 @@ export function StorefrontMerchandisingManager({
                 No approved stores found yet. Approve a store first to customize its Store Card and Menu pins.
               </p>
             ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={selectedStoreId}
-                  aria-label="Select Approved Store to Merchandise"
-                  onChange={(e) => setSelectedStoreId(e.target.value)}
-                  className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
-                >
-                  {stores.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name?.en || s.id} ({s.itemCount ?? 0} items)
-                    </option>
-                  ))}
-                </select>
-                {storeForm && (
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void handleSaveStoreMerchandise()}
-                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
-                  >
-                    <Save className="h-3.5 w-3.5" />
-                    <span>{saving ? 'Syncing...' : 'Sync Store Card & Menu'}</span>
-                  </button>
-                )}
+              <div className="space-y-1.5">
+                <span className="block text-[11px] font-bold text-slate-600">
+                  Selected Store to Merchandise
+                </span>
+                <BrandedPickerTrigger
+                  label={selectedStoreMeta?.name?.en || selectedStoreId || 'Select store'}
+                  metadata={`${selectedStoreMeta?.itemCount ?? 0} items${
+                    selectedStoreMeta?.storeCategory
+                      ? ` · ${
+                          STORE_VERTICALS.find((v) => v.id === selectedStoreMeta.storeCategory)?.labelEn ||
+                          selectedStoreMeta.storeCategory
+                        }`
+                      : ''
+                  }${selectedStoreMeta?.ownerName ? ` · ${selectedStoreMeta.ownerName}` : ''}`}
+                  leading={<Store className="h-4 w-4" />}
+                  ariaLabel="Select Approved Store to Merchandise"
+                  onClick={() => setStoreSelectorOpen(true)}
+                />
               </div>
             )}
           </div>
@@ -814,25 +803,21 @@ export function StorefrontMerchandisingManager({
               <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
                 <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-950">
                   <ImageIcon className="h-4 w-4 text-[#1E3A8A]" />
-                  Store Card Appearance & Delivery Metadata
+                  Store Card Appearance &amp; Delivery Metadata
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-[11px] font-bold text-slate-600">
                       Store Vertical Tag
                     </label>
-                    <select
-                      value={storeForm.storeCategory}
-                      onChange={(e) => setStoreForm({ ...storeForm, storeCategory: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold"
-                    >
-                      <option value="">Auto-detect from store name/items</option>
-                      {STORE_VERTICALS.filter((v) => v.id !== 'all').map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.labelEn}
-                        </option>
-                      ))}
-                    </select>
+                    <BrandedPickerTrigger
+                      label={
+                        STORE_VERTICALS.find((v) => v.id === storeForm.storeCategory)?.labelEn ||
+                        'Auto-detect from store name/items'
+                      }
+                      ariaLabel="Select Store Vertical Tag"
+                      onClick={() => setVerticalTagSheetOpen(true)}
+                    />
                   </div>
                   <div>
                     <label className="mb-1 block text-[11px] font-bold text-slate-600">
@@ -870,63 +855,47 @@ export function StorefrontMerchandisingManager({
                   </div>
                 </div>
 
-                {/* WCAG AA Theme Accent Dropdown with Swatch */}
+                {/* WCAG AA Theme Accent Picker */}
                 <div>
                   <label className="mb-1 flex items-center gap-1 text-[11px] font-bold text-slate-600">
                     <Palette className="h-3.5 w-3.5" />
                     WCAG AA Store Theme Accent
                   </label>
-                  <div className="flex items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="h-9 w-9 shrink-0 rounded-xl border border-slate-200 shadow-2xs"
-                      style={{ backgroundColor: storeForm.accentHex || '#1E3A8A' }}
-                    />
-                    <select
-                      value={storeForm.accentHex}
-                      aria-label="Store Theme Accent"
-                      onChange={(e) => setStoreForm({ ...storeForm, accentHex: e.target.value })}
-                      className="min-h-[40px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
-                    >
-                      {themePresets.map((p) => (
-                        <option key={p.id} value={p.accentHex}>
-                          ● {p.label} ({p.accentHex})
-                        </option>
-                      ))}
-                      {!themePresets.some(
+                  <BrandedPickerTrigger
+                    swatchHex={storeForm.accentHex || '#1E3A8A'}
+                    label={
+                      themePresets.find(
                         (p) => p.accentHex.toLowerCase() === (storeForm.accentHex || '').toLowerCase()
-                      ) &&
-                        storeForm.accentHex && (
-                          <option value={storeForm.accentHex}>
-                            ● Custom ({storeForm.accentHex})
-                          </option>
-                        )}
-                    </select>
-                  </div>
+                      )?.label || 'Custom Theme Accent'
+                    }
+                    metadata={storeForm.accentHex || '#1E3A8A'}
+                    ariaLabel="Store Theme Accent"
+                    onClick={() => setThemeAccentSheetOpen(true)}
+                  />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-[11px] font-bold text-slate-600">
                     Admin Storefront Template Override
                   </label>
-                  <select
-                    value={storeForm.adminTemplateOverride || ''}
-                    aria-label="Admin Storefront Template Override"
-                    onChange={(e) =>
-                      setStoreForm({
-                        ...storeForm,
-                        adminTemplateOverride: e.target.value as StorefrontDisplayTemplate | '',
-                      })
+                  <BrandedPickerTrigger
+                    label={
+                      storeForm.adminTemplateOverride
+                        ? `Override: ${
+                            DISPLAY_TEMPLATES_META.find((t) => t.id === storeForm.adminTemplateOverride)
+                              ?.labelEn || storeForm.adminTemplateOverride
+                          }`
+                        : 'Use Seller / Vertical Default'
                     }
-                    className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
-                  >
-                    <option value="">Use Seller / Vertical Default</option>
-                    {DISPLAY_TEMPLATES_META.map((tpl) => (
-                      <option key={tpl.id} value={tpl.id}>
-                        Override: {tpl.labelEn}
-                      </option>
-                    ))}
-                  </select>
+                    metadata={
+                      storeForm.adminTemplateOverride
+                        ? DISPLAY_TEMPLATES_META.find((t) => t.id === storeForm.adminTemplateOverride)
+                            ?.descriptionEn
+                        : 'Follows store owner design or vertical smart default'
+                    }
+                    ariaLabel="Admin Storefront Template Override"
+                    onClick={() => setTemplateSheetOpen(true)}
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
@@ -1555,6 +1524,183 @@ export function StorefrontMerchandisingManager({
           </div>
         </div>
       )}
+      {/* Consistent Unified Sticky Save/Sync Bar Across All 4 Tabs */}
+      <StickyBottomBar
+        visible={!pickerOpen}
+        aboveDock
+        ariaLabel="Save storefront merchandising changes"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <StickySummary
+            primaryText={
+              subTab === 'stores'
+                ? storeForm?.name?.en || 'Select a store'
+                : subTab === 'verticals'
+                  ? 'Explore Local Stores Verticals'
+                  : subTab === 'carousel'
+                    ? 'Homepage Carousel Rules'
+                    : 'Homepage Sections & Categories'
+            }
+            secondaryText={
+              subTab === 'stores'
+                ? `Pinned ${pinnedForStore.length}/3 · Bestsellers ${bestsellersForStore.length}`
+                : 'Applies live to Customer Portal'
+            }
+          />
+          <StickyButton
+            variant="primary"
+            loading={saving}
+            disabled={subTab === 'stores' && !storeForm}
+            onClick={() => {
+              if (subTab === 'stores') {
+                void handleSaveStoreMerchandise();
+              } else {
+                void handleSaveGlobalConfig();
+              }
+            }}
+            className="shrink-0"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span>{subTab === 'stores' ? 'Save & Sync Store' : 'Save & Sync'}</span>
+          </StickyButton>
+        </div>
+      </StickyBottomBar>
+
+      {/* Branded Searchable Store Selector */}
+      <BrandedSelectionSheet
+        open={storeSelectorOpen}
+        onClose={() => setStoreSelectorOpen(false)}
+        title="Select Store to Merchandise"
+        subtitle="Search by English or Kannada store name, owner, or Store ID"
+        searchable
+        searchPlaceholder="Search stores, owners, or ID..."
+        value={selectedStoreId}
+        onChange={(val) => setSelectedStoreId(val)}
+        options={stores.map((s) => {
+          const verticalLabel =
+            STORE_VERTICALS.find((v) => v.id === s.storeCategory)?.labelEn ||
+            s.storeCategory ||
+            'General Store';
+          return {
+            value: s.id,
+            label: s.name?.en || s.id,
+            secondaryLabel: s.name?.kn && s.name.kn !== s.name?.en ? s.name.kn : undefined,
+            metadata: `${s.itemCount ?? 0} items · ${verticalLabel} · ${
+              s.isOpen === false ? 'Closed' : 'Open'
+            }${s.ownerName ? ` · ${s.ownerName}` : ''}`,
+            searchText: `${s.id} ${s.ownerName || ''} ${s.cityId}`,
+            badge: s.isOpen === false ? 'Closed' : 'Open',
+            badgeTone: s.isOpen === false ? 'rose' : 'emerald',
+            logoUrl: s.logoUrl || undefined,
+            icon: <Store className="h-4 w-4" />,
+          };
+        })}
+      />
+
+      {/* Branded Store Vertical Picker */}
+      <BrandedSelectionSheet
+        open={verticalTagSheetOpen}
+        onClose={() => setVerticalTagSheetOpen(false)}
+        title="Select Store Vertical Tag"
+        searchable
+        searchPlaceholder="Search vertical category..."
+        value={storeForm?.storeCategory || ''}
+        onChange={(val) => {
+          if (storeForm) setStoreForm({ ...storeForm, storeCategory: val });
+        }}
+        options={[
+          {
+            value: '',
+            label: 'Auto-detect',
+            metadata: 'Infer automatically from store name and items',
+          },
+          ...STORE_VERTICALS.filter((v) => v.id !== 'all').map((v) => ({
+            value: v.id,
+            label: v.labelEn,
+            secondaryLabel: v.labelKn,
+            metadata: v.subtitleEn,
+          })),
+        ]}
+      />
+
+      {/* Branded WCAG AA Theme Accent Picker */}
+      <BrandedSelectionSheet
+        open={themeAccentSheetOpen}
+        onClose={() => setThemeAccentSheetOpen(false)}
+        title="WCAG AA Store Theme Accent"
+        value={storeForm?.accentHex || '#1E3A8A'}
+        onChange={(val) => {
+          if (storeForm) setStoreForm({ ...storeForm, accentHex: val });
+        }}
+        options={[
+          ...themePresets.map((p) => ({
+            value: p.accentHex,
+            label: p.label,
+            metadata: `${p.accentHex} · WCAG AA verified foreground contrast`,
+            swatchHex: p.accentHex,
+          })),
+          ...(!themePresets.some(
+            (p) => p.accentHex.toLowerCase() === (storeForm?.accentHex || '').toLowerCase()
+          ) && storeForm?.accentHex
+            ? [
+                {
+                  value: storeForm.accentHex,
+                  label: 'Custom Accent',
+                  metadata: storeForm.accentHex,
+                  swatchHex: storeForm.accentHex,
+                },
+              ]
+            : []),
+        ]}
+      />
+
+      {/* Branded Storefront Template Override Picker */}
+      <BrandedSelectionSheet
+        open={templateSheetOpen}
+        onClose={() => setTemplateSheetOpen(false)}
+        title="Admin Storefront Template Override"
+        value={storeForm?.adminTemplateOverride || ''}
+        onChange={(val) => {
+          if (storeForm) {
+            setStoreForm({
+              ...storeForm,
+              adminTemplateOverride: val as StorefrontDisplayTemplate | '',
+            });
+          }
+        }}
+        options={[
+          {
+            value: '',
+            label: 'Use Seller / Vertical Default',
+            metadata: 'Follows seller Store Design choice or vertical default',
+          },
+          ...DISPLAY_TEMPLATES_META.map((tpl) => ({
+            value: tpl.id,
+            label: `Override: ${tpl.labelEn}`,
+            secondaryLabel: tpl.labelKn,
+            metadata: tpl.descriptionEn,
+          })),
+        ]}
+      />
+
+      {/* Branded Vertical Icon Picker */}
+      <BrandedSelectionSheet
+        open={verticalIconEditIdx !== null}
+        onClose={() => setVerticalIconEditIdx(null)}
+        title="Select Vertical Icon"
+        value={verticalIconEditIdx !== null ? verticals[verticalIconEditIdx]?.iconKey || '' : ''}
+        onChange={(val) => {
+          if (verticalIconEditIdx !== null) {
+            updateVertical(verticalIconEditIdx, {
+              iconKey: val as StoreVerticalRule['iconKey'],
+            });
+          }
+        }}
+        options={ICON_OPTIONS.map((opt) => ({
+          value: opt.key,
+          label: opt.label,
+        }))}
+      />
     </div>
   );
 }

@@ -62,8 +62,8 @@ export const SETTINGS_SECTIONS_META: ReadonlyArray<{
 }> = [
   {
     id: 'business-rules',
-    title: 'Business Rules & Approvals',
-    subtitle: 'Min SKU rule, upload caps, fees, approval & suspension thresholds',
+    title: 'Business Rules, Security & Approvals',
+    subtitle: '7-day auth session, min SKU rule, upload caps, fees & approval thresholds',
     icon: ShieldCheck,
     iconCls: 'bg-blue-50 text-[#1E3A8A]',
   },
@@ -421,6 +421,28 @@ export function PlatformSettingsManager({
                   }
                   className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
                 />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-800">
+                  Security / Auth Session Duration (Days, 1–30)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  disabled={!canManageSettings}
+                  value={settings.sessionDurationDays ?? 7}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      sessionDurationDays: Math.max(1, Math.min(30, Math.floor(Number(e.target.value || 7)))),
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Default 7 days. Cached in platform_settings with zero per-request session writes.
+                </p>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-bold text-slate-800">

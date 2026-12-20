@@ -53,7 +53,10 @@ export function proxy(request: NextRequest) {
   const protectedRoute = request.nextUrl.pathname.match(
     /^\/(en|kn)\/(account|orders|admin|vendor\/dashboard)(?:\/|$)/
   );
-  if (protectedRoute && !publicPolicyRoute && !request.cookies.get('hylo_session')?.value) {
+  const hasSessionOrCsrf = Boolean(
+    request.cookies.get('hylo_session')?.value || request.cookies.get('hylo_csrf')?.value
+  );
+  if (protectedRoute && !publicPolicyRoute && !hasSessionOrCsrf) {
     const destination = request.nextUrl.clone();
     destination.pathname =
       protectedRoute[2] === 'vendor/dashboard'

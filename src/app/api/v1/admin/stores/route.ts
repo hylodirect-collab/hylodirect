@@ -13,10 +13,13 @@ import {
   storeTag,
 } from '@/lib/cache/firestore-cache.server';
 import {
+  bumpPublicConfigVersion,
   deriveStoreApprovalStatus,
   getPlatformSettings,
   pushUserNotification,
 } from '@/lib/platform/settings.server';
+import { sanitizeSafeText } from '@/lib/store/theme-guardrails';
+import { STORE_VERTICALS } from '@/lib/store/verticals';
 import type { StoreApprovalStatus } from '@/types/platform';
 
 export async function GET(req: NextRequest) {
@@ -105,9 +108,32 @@ type StoreAction =
   | 'REQUEST_CHANGES'
   | 'REJECT'
   | 'SUSPEND'
-  | 'REACTIVATE';
+  | 'REACTIVATE'
+  | 'EDIT_STORE';
 
-const ACTION_TO_STATUS: Record<StoreAction, StoreApprovalStatus> = {
+interface EditStorePayload {
+  nameEn?: string;
+  nameKn?: string;
+  ownerEmail?: string;
+  phone?: string;
+  storeCategory?: string;
+  addressLine?: string;
+  pincodes?: string[];
+  hasOwnDelivery?: boolean;
+  deliveryFee?: number;
+  freeDeliveryMinCart?: number;
+  minOrderValue?: number;
+  pickupPrepMinutes?: number;
+  selfPickupEnabled?: boolean;
+  upiId?: string;
+  registrationType?: 'gst_registered' | 'non_gst';
+  gstinMasked?: string;
+  legalOrRegisteredName?: string;
+  manualOverrideMode?: 'auto' | 'open' | 'closed';
+  closedNote?: string;
+}
+
+const ACTION_TO_STATUS: Record<Exclude<StoreAction, 'EDIT_STORE'>, StoreApprovalStatus> = {
   UNDER_REVIEW: 'UNDER_REVIEW',
   APPROVE: 'APPROVED',
   REQUEST_CHANGES: 'CHANGES_REQUESTED',
@@ -135,10 +161,170 @@ export async function PATCH(req: NextRequest) {
       approvePendingProducts?: boolean;
       expectedUpdatedAt?: string;
       expectedStatus?: StoreApprovalStatus;
+      editData?: EditStorePayload;
     };
 
     const action = body.action;
-    if (!action || !ACTION_TO_STATUS[action]) {
+    if (action === 'EDIT_STORE') {
+      const storeId = typeof body.storeId === 'string' ? body.storeId.trim() : '';
+      if (!storeId || storeId.includes('/')) {
+        return NextResponse.json({ error: 'Valid storeId is required.' }, { status: 400 });
+      }
+      const ed = body.editData || {};
+      const nameEn = sanitizeSafeText(ed.nameEn, 80);
+      if (!nameEn) {
+        return NextResponse.json({ error: 'English store name is required.' }, { status: 400 });
+      }
+      const nameKn = sanitizeSafeText(ed.nameKn, 80) || nameEn;
+      const phone = sanitizeSafeText(ed.phone, 24);
+      const ownerEmail = sanitizeSafeText(ed.ownerEmail, 120);
+      const upiId = sanitizeSafeText(ed.upiId, 80);
+      if (upiId && !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/.test(upiId)) {
+        return NextResponse.json({ error: 'Enter a valid UPI ID (e.g. store@okaxis).' }, { status: 400 });
+      }
+
+      const rawVertical = typeof ed.storeCategory === 'string' ? ed.storeCategory.trim() : '';
+      const validVertical = STORE_VERTICALS.some((v) => v.id === rawVertical && v.id !== 'all')
+        ? rawVertical
+        : sanitizeSafeText(rawVertical, 48);
+      const addressLine = sanitizeSafeText(ed.addressLine, 180);
+      const pincodes = Array.isArray(ed.pincodes)
+        ? ed.pincodes
+            .map((p) => sanitizeSafeText(p, 10))
+            .filter((p) => /^\d{6}$/.test(p))
+            .slice(0, 10)
+        : undefined;
+
+      const deliveryFee = Math.max(0, Math.min(500, Number(ed.deliveryFee ?? 0)));
+      const freeDeliveryMinCart = Math.max(0, Math.min(10000, Number(ed.freeDeliveryMinCart ?? 0)));
+      const minOrderValue = Math.max(0, Math.min(5000, Number(ed.minOrderValue ?? 0)));
+      const pickupPrepMinutes = Math.max(5, Math.min(120, Math.round(Number(ed.pickupPrepMinutes ?? 15))));
+      const closedNote = sanitizeSafeText(ed.closedNote, 120);
+      const nowIso = new Date().toISOString();
+
+      const storeRef = adminDb.collection('stores').doc(storeId);
+      const txResult = await adminDb.runTransaction(async (tx) => {
+        const snap = await tx.get(storeRef);
+        if (!snap.exists) return null;
+        const current = snap.data()!;
+        const cityId = String(current.cityId || 'shiggaon').trim().toLowerCase() || 'shiggaon';
+        const overrideMode = ed.manualOverrideMode;
+        const nextManualOverride =
+          overrideMode === 'open' || overrideMode === 'closed'
+            ? {
+                mode: overrideMode,
+                autoResumeNextOpen: overrideMode === 'closed',
+                updatedAt: nowIso,
+                reason: closedNote || `Set to ${overrideMode} by Admin`,
+              }
+            : overrideMode === 'auto'
+              ? null
+              : current.manualOverride ?? null;
+
+        const currentPlace =
+          current.place && typeof current.place === 'object'
+            ? (current.place as Record<string, unknown>)
+            : {};
+        const currentKyc =
+          current.kycSummary && typeof current.kycSummary === 'object'
+            ? (current.kycSummary as Record<string, unknown>)
+            : {};
+
+        const patch: Record<string, unknown> = {
+          name: { en: nameEn, kn: nameKn },
+          ownerEmail,
+          phone,
+          upiId,
+          storeCategory: validVertical,
+          hasOwnDelivery:
+            typeof ed.hasOwnDelivery === 'boolean' ? ed.hasOwnDelivery : Boolean(current.hasOwnDelivery),
+          deliveryFee: Number.isFinite(deliveryFee) ? deliveryFee : Number(current.deliveryFee ?? 0),
+          freeDeliveryMinCart: Number.isFinite(freeDeliveryMinCart)
+            ? freeDeliveryMinCart
+            : Number(current.freeDeliveryMinCart ?? 0),
+          minOrderValue: Number.isFinite(minOrderValue)
+            ? minOrderValue
+            : Number(current.minOrderValue ?? 0),
+          pickupPrepMinutes: Number.isFinite(pickupPrepMinutes)
+            ? pickupPrepMinutes
+            : Number(current.pickupPrepMinutes ?? 15),
+          selfPickupEnabled:
+            typeof ed.selfPickupEnabled === 'boolean'
+              ? ed.selfPickupEnabled
+              : current.selfPickupEnabled !== false,
+          place: {
+            ...currentPlace,
+            addressLine,
+          },
+          manualOverride: nextManualOverride,
+          closedNote,
+          ...(overrideMode === 'open'
+            ? { isOpen: true }
+            : overrideMode === 'closed'
+              ? { isOpen: false }
+              : {}),
+          kycSummary: {
+            ...currentKyc,
+            ...(ed.registrationType ? { registrationType: ed.registrationType } : {}),
+            ...(typeof ed.gstinMasked === 'string'
+              ? { gstinMasked: sanitizeSafeText(ed.gstinMasked, 24) }
+              : {}),
+            ...(typeof ed.legalOrRegisteredName === 'string'
+              ? { legalOrRegisteredName: sanitizeSafeText(ed.legalOrRegisteredName, 100) }
+              : {}),
+          },
+          updatedAt: nowIso,
+        };
+        if (pincodes && pincodes.length > 0) {
+          patch.pincodes = pincodes;
+        }
+
+        tx.set(storeRef, patch, { merge: true });
+        tx.set(adminDb.collection('admin_audit_logs').doc(), {
+          actorUid: identity.uid,
+          actorEmail: identity.email || '',
+          module: 'store_management',
+          action: 'EDIT_STORE',
+          targetId: storeId,
+          updatedFields: Object.keys(patch),
+          createdAt: nowIso,
+        });
+        return { cityId, nameEn };
+      });
+
+      if (!txResult) {
+        return NextResponse.json({ error: 'Store not found.' }, { status: 404 });
+      }
+
+      await bumpPublicConfigVersion('admin_edit_store', identity.email || '');
+      revalidateCacheTags([
+        CACHE_TAGS.STORES,
+        CACHE_TAGS.STORE_ITEMS,
+        CACHE_TAGS.CITY_CATALOG,
+        CACHE_TAGS.ADMIN_OVERVIEW,
+        storeTag(storeId),
+        cityCatalogTag(txResult.cityId),
+      ]);
+      try {
+        revalidatePath('/en', 'layout');
+        revalidatePath('/kn', 'layout');
+        revalidatePath(`/en/store/${storeId}`);
+        revalidatePath(`/kn/store/${storeId}`);
+        revalidatePath(`/api/v1/catalog/${txResult.cityId}`);
+        revalidatePath(`/api/v1/stores/${storeId}`);
+      } catch {
+        // ignore outside request cache context
+      }
+
+      return NextResponse.json({
+        ok: true,
+        storeId,
+        action: 'EDIT_STORE',
+        nameEn: txResult.nameEn,
+      });
+    }
+
+    if (!action || !(action in ACTION_TO_STATUS)) {
       return NextResponse.json({ error: 'Provide a valid store review action.' }, { status: 400 });
     }
 
@@ -163,7 +349,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     const settings = await getPlatformSettings();
-    const targetStatus = ACTION_TO_STATUS[action];
+    const targetStatus = ACTION_TO_STATUS[action as Exclude<StoreAction, 'EDIT_STORE'>];
     const nowIso = new Date().toISOString();
     const touchedCities = new Set<string>();
     const expectedUpdatedAt =

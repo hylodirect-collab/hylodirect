@@ -91,7 +91,7 @@ const messages: Record<HyloOperation, Record<HyloMessageKind, BilingualMessages>
     empty: { en: ['Choose Google to continue.'], kn: ['ಮುಂದುವರಿಯಲು Google ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ.'] },
   },
   session: {
-    loading: { en: ['Preparing your secure session...', 'Getting your account ready...', 'Just a moment. We’re checking securely!'], kn: ['ನಿಮ್ಮ ಸುರಕ್ಷಿತ ಸೆಷನ್ ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇವೆ...', 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇವೆ...', 'ಒಂದು ಕ್ಷಣ. ಸುರಕ್ಷಿತವಾಗಿ ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ!'] },
+    loading: { en: ['Restoring session...', 'Preparing your secure session...', 'Getting your account ready...'], kn: ['ಸೆಷನ್ ಮರುಸ್ಥಾಪಿಸಲಾಗುತ್ತಿದೆ...', 'ನಿಮ್ಮ ಸುರಕ್ಷಿತ ಸೆಷನ್ ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇವೆ...', 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇವೆ...'] },
     success: { en: ['Your account is ready.'], kn: ['ನಿಮ್ಮ ಖಾತೆ ಸಿದ್ಧವಾಗಿದೆ.'] },
     error: { en: ['Your session has expired. Let’s get you signed in again.'], kn: ['ನಿಮ್ಮ ಸೆಷನ್ ಅವಧಿ ಮೀರಿದೆ. ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡೋಣ.'] },
     warning: { en: ['We’re refreshing securely. Please stay with us.'], kn: ['ನಾವು ಸುರಕ್ಷಿತವಾಗಿ ನವೀಕರಿಸುತ್ತಿದ್ದೇವೆ. ದಯವಿಟ್ಟು ಕಾಯಿರಿ.'] },

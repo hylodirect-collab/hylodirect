@@ -45,6 +45,7 @@ const FIELD_LABEL_MAP: Record<string, string> = {
   maxImageSizeMb: 'Max Upload Size (MB)',
   maxImagesPerProduct: 'Max Images / Product',
   trashRetentionDays: 'Trash Retention (Days)',
+  sessionDurationDays: 'Persistent Session Duration (Days)',
   platformFeeInr: 'Customer Platform Fee (₹)',
   allowedImageMimeTypes: 'Allowed Image MIME Types',
   glowIntensity: 'Glow Intensity',

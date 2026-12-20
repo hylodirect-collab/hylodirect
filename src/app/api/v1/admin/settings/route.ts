@@ -103,6 +103,14 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    const sessionDurationDays = Number(body.sessionDurationDays ?? current.sessionDurationDays ?? 7);
+    if (!Number.isInteger(sessionDurationDays) || sessionDurationDays < 1 || sessionDurationDays > 30) {
+      return NextResponse.json(
+        { error: 'Login session duration must be a whole number between 1 and 30 days.' },
+        { status: 400 }
+      );
+    }
+
     const platformFeeInr = Number(body.platformFeeInr ?? current.platformFeeInr ?? 0);
     if (!Number.isFinite(platformFeeInr) || platformFeeInr < 0 || platformFeeInr > 100) {
       return NextResponse.json(
@@ -206,6 +214,7 @@ export async function PUT(req: NextRequest) {
       maxImageSizeMb: maxSizeMb,
       maxImagesPerProduct: maxPerProduct,
       trashRetentionDays,
+      sessionDurationDays,
       platformFeeInr,
       launchAnimation: nextLaunchAnimation,
       uiAppearance: nextUiAppearance,
@@ -256,6 +265,7 @@ export async function PUT(req: NextRequest) {
       'maxImageSizeMb',
       'maxImagesPerProduct',
       'trashRetentionDays',
+      'sessionDurationDays',
       'platformFeeInr',
       'launchAnimation',
       'uiAppearance',

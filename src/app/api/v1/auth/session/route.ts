@@ -16,6 +16,7 @@ import {
 } from '@/lib/api/auth';
 import { normalizeUserRoles, pickPrimaryRole, rolesEqual } from '@/lib/auth/rbac';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { getPlatformSettings } from '@/lib/platform/settings.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -77,9 +78,17 @@ export async function GET(req: NextRequest) {
 
     const roles = tokenRoles;
     const experiences = getIdentityExperiences(identity);
+    const settings = await getPlatformSettings().catch(() => null);
+    const sessionDurationDays =
+      typeof settings?.sessionDurationDays === 'number' &&
+      settings.sessionDurationDays >= 1 &&
+      settings.sessionDurationDays <= 30
+        ? Math.floor(settings.sessionDurationDays)
+        : 7;
 
     return NextResponse.json(
       {
+        sessionDurationDays,
         user: {
           uid: identity.uid,
           email: identity.email || profile.email || null,
@@ -119,7 +128,10 @@ export async function POST(req: NextRequest) {
       throw new ApiAuthenticationError('Invalid or expired sign-in token.', 401, 'TOKEN_INVALID');
     }
 
-    const { sessionCookie, csrfToken } = await issueApiSession(idToken, identity);
+    const { sessionCookie, csrfToken, sessionExpiresAt, sessionDurationDays } = await issueApiSession(
+      idToken,
+      identity
+    );
     const [profileSnapshot, storeSnapshot] = await Promise.all([
       adminDb.collection('users').doc(identity.uid).get(),
       adminDb.collection('stores').doc(identity.uid).get(),
@@ -130,6 +142,8 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.json(
       {
         csrfToken,
+        sessionExpiresAt,
+        sessionDurationDays,
         user: {
           uid: identity.uid,
           email: identity.email || profile.email || null,
@@ -148,8 +162,8 @@ export async function POST(req: NextRequest) {
       },
       { headers: { 'Cache-Control': 'no-store' } }
     );
-    response.cookies.set(SESSION_COOKIE_NAME, sessionCookie, getSessionCookieOptions());
-    response.cookies.set(CSRF_COOKIE_NAME, csrfToken, getCsrfCookieOptions());
+    response.cookies.set(SESSION_COOKIE_NAME, sessionCookie, getSessionCookieOptions(sessionDurationDays));
+    response.cookies.set(CSRF_COOKIE_NAME, csrfToken, getCsrfCookieOptions(sessionDurationDays));
     return response;
   } catch (error) {
     return authErrorResponse(error);

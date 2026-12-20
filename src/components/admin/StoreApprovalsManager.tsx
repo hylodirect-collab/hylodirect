@@ -6,11 +6,15 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Copy,
   Download,
   Eye,
+  MoreVertical,
   PauseCircle,
+  Pencil,
   PlayCircle,
   RefreshCw,
+  Save,
   Search,
   ShieldAlert,
   Store as StoreIcon,
@@ -20,6 +24,9 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { BrandedPickerTrigger, BrandedSelectionSheet } from '@/components/common/BrandedSelectionSheet';
+import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
+import { STORE_VERTICALS } from '@/lib/store/verticals';
 import type { StoreApprovalHistoryEntry, StoreApprovalStatus } from '@/types/platform';
 import { GlowBadge, GlowSection } from '@/components/common/GlowSystem';
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
@@ -47,6 +54,11 @@ interface StoreRow {
   deliveryFee?: number;
   freeDeliveryMinCart?: number;
   minOrderValue?: number;
+  pickupPrepMinutes?: number;
+  selfPickupEnabled?: boolean;
+  closedNote?: string;
+  manualOverride?: { mode?: 'open' | 'closed' } | null;
+  place?: { addressLine?: string } | null;
   isApproved?: boolean;
   isActive?: boolean;
   approvalStatus: StoreApprovalStatus;
@@ -119,7 +131,34 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
   const [approvePendingProducts, setApprovePendingProducts] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deletingStoreId, setDeletingStoreId] = useState<string | null>(null);
+  const [openMenuStoreId, setOpenMenuStoreId] = useState<string | null>(null);
   const [bulkConfirmAction, setBulkConfirmAction] = useState<'APPROVE' | 'SUSPEND' | null>(null);
+  const [editingStore, setEditingStore] = useState<StoreRow | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editVerticalPickerOpen, setEditVerticalPickerOpen] = useState(false);
+  const [editOverridePickerOpen, setEditOverridePickerOpen] = useState(false);
+  const [editForm, setEditForm] = useState({
+    nameEn: '',
+    nameKn: '',
+    ownerEmail: '',
+    phone: '',
+    storeCategory: '',
+    addressLine: '',
+    pincodesRaw: '581205',
+    hasOwnDelivery: false,
+    deliveryFee: '0',
+    freeDeliveryMinCart: '249',
+    minOrderValue: '0',
+    pickupPrepMinutes: '15',
+    selfPickupEnabled: true,
+    upiId: '',
+    registrationType: 'non_gst' as 'gst_registered' | 'non_gst',
+    gstinMasked: '',
+    legalOrRegisteredName: '',
+    manualOverrideMode: 'auto' as 'auto' | 'open' | 'closed',
+    closedNote: '',
+  });
 
   const loadStores = useCallback(async () => {
     setErrorMsg(null);
@@ -242,6 +281,108 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
     }
   };
 
+  const openEditStore = (store: StoreRow) => {
+    setOpenMenuStoreId(null);
+    setEditError(null);
+    setEditingStore(store);
+    setEditForm({
+      nameEn: store.name?.en || '',
+      nameKn: store.name?.kn || '',
+      ownerEmail: store.ownerEmail || '',
+      phone: store.phone || '',
+      storeCategory: store.storeCategory || '',
+      addressLine: store.addressLine || store.place?.addressLine || '',
+      pincodesRaw: Array.isArray(store.pincodes) && store.pincodes.length > 0 ? store.pincodes.join(', ') : '581205',
+      hasOwnDelivery: Boolean(store.hasOwnDelivery),
+      deliveryFee: String(store.deliveryFee ?? 0),
+      freeDeliveryMinCart: String(store.freeDeliveryMinCart ?? 249),
+      minOrderValue: String(store.minOrderValue ?? 0),
+      pickupPrepMinutes: String(store.pickupPrepMinutes ?? 15),
+      selfPickupEnabled: store.selfPickupEnabled !== false,
+      upiId: store.upiId || '',
+      registrationType: store.kycSummary?.registrationType === 'gst_registered' ? 'gst_registered' : 'non_gst',
+      gstinMasked: store.kycSummary?.gstinMasked || '',
+      legalOrRegisteredName: store.kycSummary?.legalOrRegisteredName || store.ownerName || '',
+      manualOverrideMode:
+        store.manualOverride?.mode === 'open' || store.manualOverride?.mode === 'closed'
+          ? store.manualOverride.mode
+          : 'auto',
+      closedNote: store.closedNote || '',
+    });
+  };
+
+  const handleSaveEditStore = async () => {
+    if (!editingStore) return;
+    if (!editForm.nameEn.trim()) {
+      setEditError('English store name is required.');
+      return;
+    }
+    const pincodes = editForm.pincodesRaw
+      .split(',')
+      .map((p) => p.trim())
+      .filter((p) => /^\d{6}$/.test(p));
+    if (pincodes.length === 0) {
+      setEditError('Enter at least one valid 6-digit pincode (e.g. 581205).');
+      return;
+    }
+    setSavingEdit(true);
+    setEditError(null);
+    setFeedbackBanner(null);
+    try {
+      const res = await apiFetch('/api/v1/admin/stores', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'EDIT_STORE',
+          storeId: editingStore.id,
+          editData: {
+            nameEn: editForm.nameEn.trim(),
+            nameKn: editForm.nameKn.trim() || editForm.nameEn.trim(),
+            ownerEmail: editForm.ownerEmail.trim(),
+            phone: editForm.phone.trim(),
+            storeCategory: editForm.storeCategory,
+            addressLine: editForm.addressLine.trim(),
+            pincodes,
+            hasOwnDelivery: editForm.hasOwnDelivery,
+            deliveryFee: Number(editForm.deliveryFee) || 0,
+            freeDeliveryMinCart: Number(editForm.freeDeliveryMinCart) || 0,
+            minOrderValue: Number(editForm.minOrderValue) || 0,
+            pickupPrepMinutes: Number(editForm.pickupPrepMinutes) || 15,
+            selfPickupEnabled: editForm.selfPickupEnabled,
+            upiId: editForm.upiId.trim(),
+            registrationType: editForm.registrationType,
+            gstinMasked: editForm.gstinMasked.trim(),
+            legalOrRegisteredName: editForm.legalOrRegisteredName.trim(),
+            manualOverrideMode: editForm.manualOverrideMode,
+            closedNote: editForm.closedNote.trim(),
+          },
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not update store details.');
+
+      broadcastPublicConfigChange('admin_edit_store');
+      setFeedbackBanner(`Updated "${editForm.nameEn.trim()}" and invalidated storefront caches.`);
+      const savedId = editingStore.id;
+      setEditingStore(null);
+      await loadStores();
+      onDataChanged?.();
+      if (expandedStoreId === savedId) {
+        const refreshed = await apiFetch(`/api/v1/admin/stores?storeId=${encodeURIComponent(savedId)}`, {
+          cache: 'no-store',
+        });
+        const detailData = await refreshed.json().catch(() => ({}));
+        if (refreshed.ok && Array.isArray(detailData.stores)) {
+          setDetailStore((detailData.stores as StoreRow[]).find((s) => s.id === savedId) || null);
+        }
+      }
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'Failed to save store.');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   const handleConfirmDeleteStore = async (store: StoreRow) => {
     setBusyId(store.id);
     setErrorMsg(null);
@@ -346,7 +487,10 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
   };
 
   return (
-    <StickyContainer hasBottomBar={selectedIds.length > 0} className="min-w-0 space-y-4">
+    <StickyContainer
+      hasBottomBar={selectedIds.length > 0}
+      className={`min-w-0 space-y-4 ${selectedIds.length > 0 ? 'pb-24 sm:pb-20' : ''}`}
+    >
       <StickyBar position="inline-top" ariaLabel="Store owners search and filters" className="min-w-0 space-y-3">
         {/* Title Row + Compact Utility Toolbar */}
         <div className="flex min-w-0 items-center justify-between gap-2">
@@ -598,14 +742,14 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                     </div>
                   </div>
 
-                  <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[272px]">
+                  <div className="flex w-full items-center gap-1.5 sm:w-auto">
                     <button
                       type="button"
                       onClick={() => void openInspector(store)}
-                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#1E3A8A] bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/5"
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-xl border border-[#1E3A8A] bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/5 sm:flex-initial sm:px-3"
                     >
                       <Eye className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{isExpanded ? 'Hide Details' : 'Inspect'}</span>
+                      <span className="truncate">{isExpanded ? 'Hide' : 'Inspect'}</span>
                       {isExpanded ? (
                         <ChevronUp className="h-3.5 w-3.5 shrink-0" />
                       ) : (
@@ -613,15 +757,24 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                       )}
                     </button>
 
+                    <button
+                      type="button"
+                      onClick={() => openEditStore(store)}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100 sm:flex-initial sm:px-3"
+                    >
+                      <Pencil className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
+                      <span>Edit Store</span>
+                    </button>
+
                     {store.approvalStatus !== 'APPROVED' ? (
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => void runStoreAction([store.id], 'APPROVE', '', '')}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#10B981] px-3 text-xs font-extrabold text-white hover:bg-emerald-600 disabled:opacity-50"
+                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-xl bg-[#10B981] px-2.5 text-xs font-extrabold text-white hover:bg-emerald-600 disabled:opacity-50 sm:flex-initial sm:px-3"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                        <span>Approve Store</span>
+                        <span>Approve</span>
                       </button>
                     ) : (
                       <button
@@ -635,36 +788,86 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                             ''
                           )
                         }
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-2.5 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50 sm:flex-initial sm:px-3"
                       >
                         <PauseCircle className="h-3.5 w-3.5 shrink-0" />
                         <span>Suspend</span>
                       </button>
                     )}
 
-                    {store.approvalStatus === 'SUSPENDED' && (
+                    <div className="relative shrink-0">
                       <button
                         type="button"
-                        disabled={isBusy}
-                        onClick={() => void runStoreAction([store.id], 'REACTIVATE', '', '')}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                        aria-label={`More actions for ${store.name?.en || store.id}`}
+                        aria-expanded={openMenuStoreId === store.id}
+                        onClick={() =>
+                          setOpenMenuStoreId((prev) => (prev === store.id ? null : store.id))
+                        }
+                        className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       >
-                        <PlayCircle className="h-3.5 w-3.5 shrink-0" />
-                        <span>Reactivate</span>
+                        <MoreVertical className="h-4 w-4" aria-hidden="true" />
                       </button>
-                    )}
 
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => setDeletingStoreId(isDeleting ? null : store.id)}
-                      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50 ${
-                        store.approvalStatus === 'SUSPENDED' ? '' : 'col-span-2 sm:col-span-2'
-                      }`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                      <span>Move to Trash</span>
-                    </button>
+                      {openMenuStoreId === store.id && (
+                        <>
+                          <button
+                            type="button"
+                            aria-label="Close store actions menu"
+                            onClick={() => setOpenMenuStoreId(null)}
+                            className="fixed inset-0 z-20 cursor-default"
+                          />
+                          <div className="absolute top-12 right-0 z-30 w-48 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                            <button
+                              type="button"
+                              onClick={() => openEditStore(store)}
+                              className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-bold text-slate-800 hover:bg-slate-50"
+                            >
+                              <Pencil className="h-3.5 w-3.5 text-[#1E3A8A]" />
+                              <span>Edit Store Details</span>
+                            </button>
+                            {store.approvalStatus === 'SUSPENDED' && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => {
+                                  setOpenMenuStoreId(null);
+                                  void runStoreAction([store.id], 'REACTIVATE', '', '');
+                                }}
+                                className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                              >
+                                <PlayCircle className="h-3.5 w-3.5" />
+                                <span>Reactivate Store</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuStoreId(null);
+                                void navigator.clipboard?.writeText(store.id).catch(() => {});
+                                setFeedbackBanner(`Copied Store ID "${store.id}" to clipboard.`);
+                              }}
+                              className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-bold text-slate-700 hover:bg-slate-50"
+                            >
+                              <Copy className="h-3.5 w-3.5 text-slate-500" />
+                              <span>Copy Store ID</span>
+                            </button>
+                            <div className="my-1 border-t border-slate-100" />
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => {
+                                setOpenMenuStoreId(null);
+                                setDeletingStoreId(isDeleting ? null : store.id);
+                              }}
+                              className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              <span>Move to Trash</span>
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -886,7 +1089,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
       )}
       <StickyBulkActionBar
         selectedCount={selectedIds.length}
-        itemLabel="stores selected"
+        itemLabel="selected"
         aboveDock
         onClear={() => setSelectedIds([])}
       >
@@ -894,26 +1097,328 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
           variant="success"
           loading={Boolean(busyId)}
           onClick={() => setBulkConfirmAction('APPROVE')}
-          className="min-h-9 px-3 py-1.5 text-[11px]"
+          className="min-h-9 shrink-0 px-2.5 py-1 text-[11px]"
         >
-          Approve Selected
+          Approve
         </StickyButton>
         <StickyButton
           variant="danger"
           loading={Boolean(busyId)}
           onClick={() => setBulkConfirmAction('SUSPEND')}
-          className="min-h-9 px-3 py-1.5 text-[11px]"
+          className="min-h-9 shrink-0 px-2.5 py-1 text-[11px]"
         >
-          Suspend Selected
+          Suspend
         </StickyButton>
         <StickyButton
           variant="secondary"
           onClick={() => exportStoresCsv(stores.filter((s) => selectedIds.includes(s.id)))}
-          className="min-h-9 px-3 py-1.5 text-[11px]"
+          className="min-h-9 shrink-0 px-2.5 py-1 text-[11px]"
         >
-          Export Selected
+          Export
         </StickyButton>
       </StickyBulkActionBar>
+
+      {/* Edit Store Modal / Bottom Sheet */}
+      {editingStore && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-store-title"
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
+        >
+          <div className="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-xl sm:rounded-3xl">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+              <div className="min-w-0">
+                <h3 id="edit-store-title" className="truncate text-sm font-extrabold text-slate-950">
+                  Edit Store: {editingStore.name?.en || editingStore.id}
+                </h3>
+                <p className="truncate text-[11px] font-medium text-slate-500">
+                  Updates PublicStoreSummary, audits change &amp; invalidates storefront caches
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingStore(null)}
+                aria-label="Close edit store dialog"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-3 overflow-y-auto p-4">
+              {editError && (
+                <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+                  {editError}
+                </div>
+              )}
+
+              <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Store Name (English) *
+                  </label>
+                  <input
+                    value={editForm.nameEn}
+                    onChange={(e) => setEditForm({ ...editForm, nameEn: e.target.value })}
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-xs font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Store Name (ಕನ್ನಡ)
+                  </label>
+                  <input
+                    value={editForm.nameKn}
+                    onChange={(e) => setEditForm({ ...editForm, nameKn: e.target.value })}
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-xs font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Owner Phone
+                  </label>
+                  <input
+                    value={editForm.phone}
+                    onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-xs font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Owner Contact Email
+                  </label>
+                  <input
+                    type="email"
+                    value={editForm.ownerEmail}
+                    onChange={(e) => setEditForm({ ...editForm, ownerEmail: e.target.value })}
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-xs font-semibold"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Category / Store Vertical
+                  </label>
+                  <BrandedPickerTrigger
+                    label={
+                      STORE_VERTICALS.find((v) => v.id === editForm.storeCategory)?.labelEn ||
+                      'Auto-detect from store name/items'
+                    }
+                    onClick={() => setEditVerticalPickerOpen(true)}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Address Line
+                  </label>
+                  <input
+                    value={editForm.addressLine}
+                    onChange={(e) => setEditForm({ ...editForm, addressLine: e.target.value })}
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Service Pincodes (comma-separated)
+                  </label>
+                  <input
+                    value={editForm.pincodesRaw}
+                    onChange={(e) => setEditForm({ ...editForm, pincodesRaw: e.target.value })}
+                    placeholder="581205"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-xs font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Pickup ETA (min)
+                  </label>
+                  <input
+                    type="number"
+                    min={5}
+                    max={120}
+                    value={editForm.pickupPrepMinutes}
+                    onChange={(e) => setEditForm({ ...editForm, pickupPrepMinutes: e.target.value })}
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-xs font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Shop UPI ID
+                  </label>
+                  <input
+                    value={editForm.upiId}
+                    onChange={(e) => setEditForm({ ...editForm, upiId: e.target.value })}
+                    placeholder="store@okaxis"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-xs font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    GSTIN / Tax Ref (Masked or Verified)
+                  </label>
+                  <input
+                    value={editForm.gstinMasked}
+                    onChange={(e) => setEditForm({ ...editForm, gstinMasked: e.target.value })}
+                    placeholder="29ABCDE1234F1Z5 or Exempt"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-xs font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Delivery Fee (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editForm.deliveryFee}
+                    onChange={(e) => setEditForm({ ...editForm, deliveryFee: e.target.value })}
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-xs font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Free Delivery Above (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editForm.freeDeliveryMinCart}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, freeDeliveryMinCart: e.target.value })
+                    }
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-xs font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Min Order Value (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editForm.minOrderValue}
+                    onChange={(e) => setEditForm({ ...editForm, minOrderValue: e.target.value })}
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-xs font-bold"
+                  />
+                </div>
+                <div className="flex flex-col justify-end gap-2">
+                  <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800">
+                    <input
+                      type="checkbox"
+                      checked={editForm.hasOwnDelivery}
+                      onChange={(e) => setEditForm({ ...editForm, hasOwnDelivery: e.target.checked })}
+                      className="h-4 w-4 accent-[#1E3A8A]"
+                    />
+                    Own Store Delivery Enabled
+                  </label>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Open / Closed Override
+                  </label>
+                  <BrandedPickerTrigger
+                    label={
+                      editForm.manualOverrideMode === 'open'
+                        ? 'Force Open (Override)'
+                        : editForm.manualOverrideMode === 'closed'
+                          ? 'Force Closed (Paused)'
+                          : 'Follow Store Schedule'
+                    }
+                    onClick={() => setEditOverridePickerOpen(true)}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                    Closed / Status Note
+                  </label>
+                  <input
+                    value={editForm.closedNote}
+                    onChange={(e) => setEditForm({ ...editForm, closedNote: e.target.value })}
+                    placeholder="Optional notice for customers"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={() => setEditingStore(null)}
+                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={() => void handleSaveEditStore()}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>{savingEdit ? 'Saving...' : 'Save Changes'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <BrandedSelectionSheet
+        open={editVerticalPickerOpen}
+        onClose={() => setEditVerticalPickerOpen(false)}
+        title="Select Store Vertical"
+        searchable
+        searchPlaceholder="Search category or vertical..."
+        value={editForm.storeCategory}
+        onChange={(val) => setEditForm({ ...editForm, storeCategory: val })}
+        options={[
+          { value: '', label: 'Auto-detect', metadata: 'Infer from store name and items' },
+          ...STORE_VERTICALS.filter((v) => v.id !== 'all').map((v) => ({
+            value: v.id,
+            label: v.labelEn,
+            secondaryLabel: v.labelKn,
+            metadata: v.subtitleEn,
+          })),
+        ]}
+      />
+
+      <BrandedSelectionSheet
+        open={editOverridePickerOpen}
+        onClose={() => setEditOverridePickerOpen(false)}
+        title="Open / Closed Override"
+        value={editForm.manualOverrideMode}
+        onChange={(val) =>
+          setEditForm({
+            ...editForm,
+            manualOverrideMode: val as 'auto' | 'open' | 'closed',
+          })
+        }
+        options={[
+          {
+            value: 'auto',
+            label: 'Follow Store Schedule',
+            metadata: 'Use configured weekly opening hours',
+          },
+          {
+            value: 'open',
+            label: 'Force Open (Override)',
+            metadata: 'Mark store open immediately for customers',
+            badge: 'Open',
+            badgeTone: 'emerald',
+          },
+          {
+            value: 'closed',
+            label: 'Force Closed (Paused)',
+            metadata: 'Pause incoming orders immediately',
+            badge: 'Closed',
+            badgeTone: 'rose',
+          },
+        ]}
+      />
 
       <ConfirmModal
         open={Boolean(deletingStoreId)}

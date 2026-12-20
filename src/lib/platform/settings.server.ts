@@ -22,6 +22,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   maxImageSizeMb: 5,
   maxImagesPerProduct: 5,
   trashRetentionDays: 30,
+  sessionDurationDays: 7,
   platformFeeInr: 0,
   launchAnimation: {
     enabled: true,
@@ -90,6 +91,10 @@ export const getPlatformSettings = unstable_cache(
         Number.isFinite(Number(raw.trashRetentionDays)) && Number(raw.trashRetentionDays) >= 7 && Number(raw.trashRetentionDays) <= 365
           ? Math.floor(Number(raw.trashRetentionDays))
           : DEFAULT_PLATFORM_SETTINGS.trashRetentionDays,
+      sessionDurationDays:
+        Number.isFinite(Number(raw.sessionDurationDays)) && Number(raw.sessionDurationDays) >= 1 && Number(raw.sessionDurationDays) <= 30
+          ? Math.floor(Number(raw.sessionDurationDays))
+          : DEFAULT_PLATFORM_SETTINGS.sessionDurationDays,
       platformFeeInr:
         Number.isFinite(Number(raw.platformFeeInr)) && Number(raw.platformFeeInr) >= 0 && Number(raw.platformFeeInr) <= 100
           ? Number(raw.platformFeeInr)

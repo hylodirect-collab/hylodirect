@@ -82,7 +82,7 @@ export function StickyBar({
   }
 
   const bottomOffsetClass = aboveDock
-    ? 'bottom-[4.35rem] sm:bottom-4'
+    ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-4'
     : 'bottom-0 sm:bottom-4';
 
   return (
@@ -470,26 +470,28 @@ export function StickyBulkActionBar({
       aboveDock={aboveDock}
       ariaLabel="Bulk selection actions"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-nowrap items-center justify-between gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           <span
             role="status"
             aria-live="polite"
-            className="inline-flex min-h-8 items-center rounded-lg bg-[#1E3A8A] px-2.5 text-xs font-extrabold text-white tabular-nums"
+            className="inline-flex min-h-8 items-center rounded-lg bg-[#1E3A8A] px-2.5 text-[11px] font-extrabold text-white tabular-nums whitespace-nowrap"
           >
             {selectedCount} {itemLabel}
           </span>
+        </div>
+
+        <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {children}
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Clear</span>
           </button>
         </div>
-
-        <StickyButtonGroup>{children}</StickyButtonGroup>
       </div>
     </StickyBottomBar>
   );

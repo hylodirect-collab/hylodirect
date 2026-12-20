@@ -33,6 +33,12 @@
 }
 
 @layer base {
+  html,
+  body {
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     background-color: var(--hd-canvas);
     color: var(--hd-ink);
@@ -40,10 +46,35 @@
   }
 
   button,
+  a,
+  [role="button"],
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  button,
   input,
   select,
   textarea {
     font: inherit;
+  }
+
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
+  /* Preserve multi-touch pinch-zoom & pan inside Leaflet Maps Modal */
+  .leaflet-container,
+  .leaflet-container *,
+  .hd-allow-pinch,
+  .hd-allow-pinch * {
+    touch-action: auto !important;
   }
 
   :focus-visible {

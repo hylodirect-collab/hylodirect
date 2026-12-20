@@ -91,6 +91,7 @@ export interface PlatformSettings {
   maxImageSizeMb: number;
   maxImagesPerProduct: number;
   trashRetentionDays?: number;
+  sessionDurationDays?: number;
   platformFeeInr?: number;
   launchAnimation?: LaunchAnimationConfig;
   uiAppearance?: UiAppearanceConfig;

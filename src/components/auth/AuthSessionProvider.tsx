@@ -11,7 +11,7 @@ import {
   useState,
 } from 'react';
 import {
-  inMemoryPersistence,
+  browserLocalPersistence,
   onAuthStateChanged,
   setPersistence,
   signInWithCustomToken,
@@ -71,6 +71,64 @@ type AuthSessionContextValue = {
 const AuthSessionContext = createContext<AuthSessionContextValue | null>(null);
 const SESSION_EVENT = 'hylo:session-expired';
 const AUTH_CHANNEL_NAME = 'hylo-auth-state';
+const LOCAL_SESSION_META_KEY = 'hylo_auth_session_meta_v1';
+
+interface LocalSessionMeta {
+  uid: string;
+  issuedAt: number;
+  expiresAt: number;
+  durationDays: number;
+}
+
+function readLocalSessionMeta(): LocalSessionMeta | null {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_SESSION_META_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<LocalSessionMeta>;
+    if (
+      typeof parsed?.uid === 'string' &&
+      typeof parsed?.issuedAt === 'number' &&
+      typeof parsed?.expiresAt === 'number'
+    ) {
+      return {
+        uid: parsed.uid,
+        issuedAt: parsed.issuedAt,
+        expiresAt: parsed.expiresAt,
+        durationDays: typeof parsed.durationDays === 'number' ? parsed.durationDays : 7,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalSessionMeta(uid: string, durationDays = 7, expiresAtOverride?: number): void {
+  try {
+    const existing = readLocalSessionMeta();
+    const now = Date.now();
+    const days = Math.max(1, Math.min(30, Math.floor(durationDays || 7)));
+    const issuedAt = existing && existing.uid === uid ? existing.issuedAt : now;
+    const expiresAt =
+      typeof expiresAtOverride === 'number' && expiresAtOverride > now
+        ? expiresAtOverride
+        : issuedAt + days * 24 * 60 * 60 * 1000;
+    window.localStorage.setItem(
+      LOCAL_SESSION_META_KEY,
+      JSON.stringify({ uid, issuedAt, expiresAt, durationDays: days })
+    );
+  } catch {
+    // ignore storage restriction
+  }
+}
+
+function clearLocalSessionMeta(): void {
+  try {
+    window.localStorage.removeItem(LOCAL_SESSION_META_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 function getErrorMessage(data: unknown, fallback: string): string {
   if (typeof data === 'object' && data !== null && 'error' in data) {
@@ -95,17 +153,38 @@ async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit, tim
 }
 
 async function waitForFirebaseAuth(): Promise<User | null> {
-  return new Promise((resolve, reject) => {
+  if (typeof clientAuth.authStateReady === 'function') {
+    await clientAuth.authStateReady().catch(() => undefined);
+  }
+  if (clientAuth.currentUser) return clientAuth.currentUser;
+
+  return new Promise((resolve) => {
+    let settled = false;
     let unsubscribe = () => {};
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      unsubscribe();
+      resolve(clientAuth.currentUser);
+    }, 1_500);
+
     unsubscribe = onAuthStateChanged(
       clientAuth,
       (user) => {
-        unsubscribe();
-        resolve(user);
+        if (user && !settled) {
+          settled = true;
+          window.clearTimeout(timer);
+          unsubscribe();
+          resolve(user);
+        }
       },
-      (error) => {
-        unsubscribe();
-        reject(error);
+      () => {
+        if (!settled) {
+          settled = true;
+          window.clearTimeout(timer);
+          unsubscribe();
+          resolve(null);
+        }
       }
     );
   });
@@ -121,7 +200,40 @@ async function fetchCurrentSession(): Promise<SessionUser | null> {
   if (!response.ok) {
     throw new Error(getErrorMessage(data, 'Unable to verify your sign-in.'));
   }
-  return (data as { user: SessionUser }).user;
+  const parsed = data as { user: SessionUser; sessionDurationDays?: number };
+  if (parsed?.user?.uid) {
+    writeLocalSessionMeta(parsed.user.uid, parsed.sessionDurationDays ?? 7);
+  }
+  return parsed.user;
+}
+
+async function mintServerSessionFromUser(firebaseUser: User): Promise<SessionUser | null> {
+  const refreshedIdToken = await firebaseUser.getIdToken(true);
+  const sessionResponse = await fetchWithTimeout('/api/v1/auth/session', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      Authorization: `Bearer ${refreshedIdToken}`,
+    },
+  });
+  if (sessionResponse.status === 401) return null;
+  const sessionData = await readJson(sessionResponse);
+  if (!sessionResponse.ok) {
+    throw new Error(getErrorMessage(sessionData, 'Unable to restore your secure session.'));
+  }
+  const parsed = sessionData as {
+    user?: SessionUser;
+    sessionExpiresAt?: number;
+    sessionDurationDays?: number;
+  };
+  if (parsed?.user?.uid) {
+    writeLocalSessionMeta(
+      parsed.user.uid,
+      parsed.sessionDurationDays ?? 7,
+      parsed.sessionExpiresAt
+    );
+  }
+  return parsed.user || null;
 }
 
 async function createServerSession(
@@ -160,11 +272,20 @@ async function createServerSession(
     throw new Error(getErrorMessage(sessionData, 'Unable to start a secure session.'));
   }
 
-  const currentSession = (sessionData as { user?: SessionUser }).user;
+  const parsed = sessionData as {
+    user?: SessionUser;
+    sessionExpiresAt?: number;
+    sessionDurationDays?: number;
+  };
+  const currentSession = parsed.user;
   if (!currentSession) {
     throw new Error('The secure session could not be verified. Please sign in again.');
   }
-  await signOut(clientAuth);
+  writeLocalSessionMeta(
+    currentSession.uid,
+    parsed.sessionDurationDays ?? 7,
+    parsed.sessionExpiresAt
+  );
   return currentSession;
 }
 
@@ -276,6 +397,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
         console.error('[auth/session] Failed to clear client auth on logout:', signOutError);
         logoutError = new Error('Unable to clear the local sign-in state.');
       }
+      clearLocalSessionMeta();
       clearAllCartStorage();
       clearGuestCartStorage();
       setCurrentUser(null);
@@ -295,30 +417,41 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     let active = true;
     const bootstrap = async () => {
       try {
-        await setPersistence(clientAuth, inMemoryPersistence);
+        await setPersistence(clientAuth, browserLocalPersistence).catch(() => undefined);
+
+        const localMeta = readLocalSessionMeta();
+        if (localMeta && Date.now() >= localMeta.expiresAt) {
+          clearLocalSessionMeta();
+          await fetch('/api/v1/auth/session', {
+            method: 'DELETE',
+            credentials: 'same-origin',
+            headers: { 'x-csrf-token': getCsrfToken() },
+          }).catch(() => undefined);
+          await signOut(clientAuth).catch(() => undefined);
+          if (active) setCurrentUser(null);
+          return;
+        }
+
         const existingSession = await fetchCurrentSession();
         if (existingSession) {
-          if (clientAuth.currentUser) await signOut(clientAuth);
           if (active) setCurrentUser(existingSession);
         } else {
           const restoredFirebaseUser = await waitForFirebaseAuth();
           if (restoredFirebaseUser) {
-            const migratedSession = await createServerSession(restoredFirebaseUser);
-            if (active) setCurrentUser(migratedSession);
+            const restoredSession =
+              (await mintServerSessionFromUser(restoredFirebaseUser).catch(() => null)) ||
+              (await createServerSession(restoredFirebaseUser));
+            if (active) setCurrentUser(restoredSession);
           }
         }
       } catch (caught) {
-        if (clientAuth.currentUser) {
-          await signOut(clientAuth).catch((signOutError) => {
-            console.error('[auth/session] Failed to clear legacy client auth:', signOutError);
-          });
-        }
+        // Keep browserLocalPersistence intact on transient network errors instead of logging user out
         if (active) {
           const message =
             caught instanceof Error
               ? caught.message
-              : 'Unable to initialize your secure session.';
-          setError(message);
+              : 'Unable to verify your session right now.';
+          console.warn('[auth/session] Bootstrap hydration warning:', message);
         }
       } finally {
         if (active) setReady(true);
@@ -336,6 +469,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     const channel = new BroadcastChannel(AUTH_CHANNEL_NAME);
     channel.onmessage = (event: MessageEvent<{ type?: string }>) => {
       if (event.data?.type === 'logout' || event.data?.type === 'session-expired') {
+        clearLocalSessionMeta();
         setCurrentUser(null);
         void signOut(clientAuth).catch((signOutError) => {
           console.error('[auth/session] Failed to clear client auth in another tab:', signOutError);
@@ -361,11 +495,30 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       }
       sessionCheckInFlightRef.current = true;
       try {
+        const localMeta = readLocalSessionMeta();
+        if (localMeta && Date.now() >= localMeta.expiresAt) {
+          window.dispatchEvent(new CustomEvent(SESSION_EVENT));
+          return;
+        }
+
         const currentSession = await fetchCurrentSession();
-        if (currentSession) setCurrentUser(currentSession);
-        else window.dispatchEvent(new CustomEvent(SESSION_EVENT));
+        if (currentSession) {
+          setCurrentUser(currentSession);
+          return;
+        }
+
+        // Server cookie returned 401: try silent restore via persisted Firebase Auth before expiring
+        const firebaseUser = clientAuth.currentUser || (await waitForFirebaseAuth());
+        if (firebaseUser) {
+          const restored = await mintServerSessionFromUser(firebaseUser).catch(() => null);
+          if (restored) {
+            setCurrentUser(restored);
+            return;
+          }
+        }
+        window.dispatchEvent(new CustomEvent(SESSION_EVENT));
       } catch (sessionError) {
-        console.error('[auth/session] Failed to revalidate session:', sessionError);
+        console.warn('[auth/session] Transient session check error (preserving session):', sessionError);
       } finally {
         sessionCheckInFlightRef.current = false;
       }
@@ -383,6 +536,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     const handleExpiredSession = () => {
       if (!userRef.current || redirectingRef.current) return;
       redirectingRef.current = true;
+      clearLocalSessionMeta();
       setCurrentUser(null);
       markForceNextLaunch();
       void signOut(clientAuth).catch((signOutError) => {
