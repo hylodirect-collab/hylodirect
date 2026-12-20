@@ -43,6 +43,7 @@ import { StoreApprovalsManager } from '@/components/admin/StoreApprovalsManager'
 import { StorefrontMerchandisingManager } from '@/components/admin/StorefrontMerchandisingManager';
 import { TestDataSeederBar } from '@/components/admin/TestDataSeederBar';
 import { TrashManager } from '@/components/admin/TrashManager';
+import { AdminSectionErrorBoundary } from '@/components/admin/AdminSectionErrorBoundary';
 import { UserManagementManager } from '@/components/admin/UserManagementManager';
 import { NotificationAnalyticsManager } from '@/components/admin/NotificationAnalyticsManager';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -635,7 +636,15 @@ export default function AdminDashboardPage() {
             )}
             {moreSubView === 'reviews' && <ProductReviewsModeration />}
             {moreSubView === 'growth' && <PlansAndReferralsManager />}
-            {moreSubView === 'merch' && <StorefrontMerchandisingManager onDataChanged={refreshMetrics} />}
+            {moreSubView === 'merch' && (
+              <AdminSectionErrorBoundary
+                sectionName="Storefront Merchandise & Sync"
+                onOpenFallbackTab={() => setMoreSubView('merch')}
+                fallbackTabLabel="Reload Storefront Merch"
+              >
+                <StorefrontMerchandisingManager onDataChanged={refreshMetrics} />
+              </AdminSectionErrorBoundary>
+            )}
             {moreSubView === 'notifications' && (
               <div className="space-y-5">
                 <NotificationAnalyticsManager />

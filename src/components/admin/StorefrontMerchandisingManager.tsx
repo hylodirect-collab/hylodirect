@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   BadgePercent,
@@ -13,6 +14,8 @@ import {
   Megaphone,
   Package,
   Palette,
+  RefreshCw,
+  RotateCcw,
   Save,
   Search,
   Sparkles,
@@ -23,10 +26,15 @@ import { FormSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeleton
 import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
 import { listAdminData } from '@/lib/api/admin-client';
 import { apiFetch } from '@/lib/api/client';
-import { DEFAULT_MERCHANDISING_CONFIG, DEFAULT_STORE_VERTICAL_RULES } from '@/lib/merchandising/defaults';
-import { STORE_THEME_PRESETS, type StoreThemePreset } from '@/lib/store/theme-guardrails';
+import {
+  DEFAULT_MERCHANDISING_CONFIG,
+  DEFAULT_STORE_VERTICAL_RULES,
+  mergeMerchandisingConfig,
+} from '@/lib/merchandising/defaults';
+import { isValidHexColor, STORE_THEME_PRESETS, type StoreThemePreset } from '@/lib/store/theme-guardrails';
 import {
   DISPLAY_TEMPLATES_META,
+  tryNormalizeDisplayTemplate,
   type StorefrontDisplayTemplate,
 } from '@/lib/store/display-templates';
 import { STORE_VERTICALS } from '@/lib/store/verticals';
@@ -88,6 +96,55 @@ const ICON_OPTIONS: Array<{ key: StoreVerticalRule['iconKey']; label: string }> 
   { key: 'home', label: 'Home (General)' },
 ];
 
+function normalizeSelectedStore(raw: unknown): SelectedStoreDetail | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const id = typeof r.id === 'string' ? r.id.trim() : '';
+  if (!id) return null;
+
+  const rawName = r.name && typeof r.name === 'object' ? (r.name as { en?: unknown; kn?: unknown }) : {};
+  const rawAccent = typeof r.accentHex === 'string' ? r.accentHex.trim() : '';
+  const presetMatch = STORE_THEME_PRESETS.find(
+    (p) =>
+      p.accentHex.toLowerCase() === rawAccent.toLowerCase() ||
+      p.id.toLowerCase() === rawAccent.toLowerCase() ||
+      p.label.toLowerCase() === rawAccent.toLowerCase()
+  );
+  const accentHex = isValidHexColor(rawAccent)
+    ? rawAccent
+    : presetMatch?.accentHex || '#1E3A8A';
+
+  return {
+    id,
+    name: {
+      en: typeof rawName.en === 'string' && rawName.en ? rawName.en : id,
+      kn: typeof rawName.kn === 'string' && rawName.kn ? rawName.kn : id,
+    },
+    cityId: typeof r.cityId === 'string' && r.cityId ? r.cityId : 'shiggaon',
+    storeCategory: typeof r.storeCategory === 'string' ? r.storeCategory : '',
+    logoUrl: typeof r.logoUrl === 'string' ? r.logoUrl : '',
+    bannerUrl: typeof r.bannerUrl === 'string' ? r.bannerUrl : '',
+    primaryOfferPill: typeof r.primaryOfferPill === 'string' ? r.primaryOfferPill : '',
+    accentHex,
+    hasOwnDelivery: Boolean(r.hasOwnDelivery),
+    deliveryFee: Number.isFinite(Number(r.deliveryFee)) ? Number(r.deliveryFee) : 0,
+    freeDeliveryMinCart: Number.isFinite(Number(r.freeDeliveryMinCart))
+      ? Number(r.freeDeliveryMinCart)
+      : 0,
+    minOrderValue: Number.isFinite(Number(r.minOrderValue)) ? Number(r.minOrderValue) : 0,
+    pickupPrepMinutes:
+      Number.isFinite(Number(r.pickupPrepMinutes)) && Number(r.pickupPrepMinutes) > 0
+        ? Number(r.pickupPrepMinutes)
+        : 15,
+    searchBoostWeight:
+      Number.isFinite(Number(r.searchBoostWeight)) && Number(r.searchBoostWeight) > 0
+        ? Number(r.searchBoostWeight)
+        : 1,
+    openingHours: typeof r.openingHours === 'string' ? r.openingHours : '',
+    adminTemplateOverride: tryNormalizeDisplayTemplate(r.adminTemplateOverride) || '',
+  };
+}
+
 export function StorefrontMerchandisingManager({
   onDataChanged,
 }: {
@@ -123,24 +180,48 @@ export function StorefrontMerchandisingManager({
 
   const loadMerchandising = useCallback(async (storeIdToLoad?: string) => {
     const qs = storeIdToLoad ? `?storeId=${encodeURIComponent(storeIdToLoad)}` : '';
-    const [merchRes, catList] = await Promise.all([
-      apiFetch(`/api/v1/admin/merchandising${qs}`).then((r) => r.json()),
-      listAdminData<CategoryConfig>('categories'),
+    const [merchResponse, catList] = await Promise.all([
+      apiFetch(`/api/v1/admin/merchandising${qs}`),
+      listAdminData<CategoryConfig>('categories').catch((catErr) => {
+        console.error('[StorefrontMerchandising] categories fallback', {
+          error: catErr instanceof Error ? catErr.message : String(catErr),
+        });
+        return [] as CategoryConfig[];
+      }),
     ]);
-    if (merchRes?.config) setConfig(merchRes.config);
-    if (Array.isArray(merchRes?.stores)) setStores(merchRes.stores);
-    if (Array.isArray(merchRes?.banners)) setBanners(merchRes.banners);
-    if (Array.isArray(merchRes?.themePresets)) setThemePresets(merchRes.themePresets);
-    setCategories(catList.filter((c) => c.isActive));
+
+    const merchRes = (await merchResponse.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!merchResponse.ok) {
+      const msg = typeof merchRes?.error === 'string' ? merchRes.error : 'Failed to load merchandising rules.';
+      console.error('[StorefrontMerchandising] GET failed', {
+        route: '/api/v1/admin/merchandising',
+        storeId: storeIdToLoad || null,
+        status: merchResponse.status,
+        error: msg,
+      });
+      throw new Error(msg);
+    }
+
+    setConfig(mergeMerchandisingConfig((merchRes?.config as Partial<StorefrontMerchandisingConfig>) || null));
+    if (Array.isArray(merchRes?.stores)) setStores(merchRes.stores as StoreOption[]);
+    if (Array.isArray(merchRes?.banners)) setBanners(merchRes.banners as SellerOfferBanner[]);
+    if (Array.isArray(merchRes?.themePresets) && merchRes.themePresets.length > 0) {
+      setThemePresets(merchRes.themePresets as StoreThemePreset[]);
+    }
+    setCategories(Array.isArray(catList) ? catList.filter((c) => c && c.isActive) : []);
 
     if (storeIdToLoad) {
-      setStoreForm(merchRes?.selectedStore || null);
+      setStoreForm(normalizeSelectedStore(merchRes?.selectedStore));
       if (merchRes?.pinnedItemMeta && typeof merchRes.pinnedItemMeta === 'object') {
-        setItemMetaMap((prev) => ({ ...prev, ...merchRes.pinnedItemMeta }));
+        setItemMetaMap((prev) => ({
+          ...prev,
+          ...(merchRes.pinnedItemMeta as Record<string, StoreMenuItem>),
+        }));
       }
-      setStoreBundles(Array.isArray(merchRes?.storeBundles) ? merchRes.storeBundles : []);
+      setStoreBundles(Array.isArray(merchRes?.storeBundles) ? (merchRes.storeBundles as StoreBundle[]) : []);
     } else if (Array.isArray(merchRes?.stores) && merchRes.stores.length > 0) {
-      setSelectedStoreId((prev) => prev || merchRes.stores[0].id);
+      const firstStore = merchRes.stores[0] as StoreOption;
+      setSelectedStoreId((prev) => prev || firstStore.id);
     }
   }, []);
 
@@ -170,14 +251,31 @@ export function StorefrontMerchandisingManager({
     setHasMoreItems(false);
     setItemsLoadedForStoreId(null);
     apiFetch(`/api/v1/admin/merchandising?storeId=${encodeURIComponent(selectedStoreId)}`)
-      .then((r) => r.json())
+      .then(async (r) => {
+        const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+        if (!r.ok) {
+          const msg = typeof data?.error === 'string' ? data.error : 'Failed to load store details.';
+          console.error('[StorefrontMerchandising] store detail fetch failed', {
+            route: '/api/v1/admin/merchandising',
+            storeId: selectedStoreId,
+            status: r.status,
+            error: msg,
+          });
+          throw new Error(msg);
+        }
+        return data;
+      })
       .then((data) => {
         if (!active) return;
-        setStoreForm(data.selectedStore || null);
+        setError(null);
+        setStoreForm(normalizeSelectedStore(data.selectedStore));
         if (data?.pinnedItemMeta && typeof data.pinnedItemMeta === 'object') {
-          setItemMetaMap((prev) => ({ ...prev, ...data.pinnedItemMeta }));
+          setItemMetaMap((prev) => ({
+            ...prev,
+            ...(data.pinnedItemMeta as Record<string, StoreMenuItem>),
+          }));
         }
-        setStoreBundles(Array.isArray(data.storeBundles) ? data.storeBundles : []);
+        setStoreBundles(Array.isArray(data.storeBundles) ? (data.storeBundles as StoreBundle[]) : []);
       })
       .catch((err: unknown) => {
         if (active) setError(err instanceof Error ? err.message : 'Failed to load store details.');
@@ -418,12 +516,20 @@ export function StorefrontMerchandisingManager({
     }
   };
 
-  if (loading) {
-    return <FormSkeleton />;
-  }
-
-  const pinnedForStore = config.storePopularPins?.[selectedStoreId] || [];
-  const bestsellersForStore = config.storeBestsellers?.[selectedStoreId] || [];
+  const pinnedForStore = useMemo(
+    () =>
+      selectedStoreId && Array.isArray(config.storePopularPins?.[selectedStoreId])
+        ? config.storePopularPins[selectedStoreId]
+        : [],
+    [config.storePopularPins, selectedStoreId]
+  );
+  const bestsellersForStore = useMemo(
+    () =>
+      selectedStoreId && Array.isArray(config.storeBestsellers?.[selectedStoreId])
+        ? config.storeBestsellers[selectedStoreId]
+        : [],
+    [config.storeBestsellers, selectedStoreId]
+  );
 
   const filteredPickerItems = useMemo(() => {
     const q = pickerSearch.trim().toLowerCase();
@@ -432,13 +538,34 @@ export function StorefrontMerchandisingManager({
       if (pickerFilter === 'bestsellers' && !bestsellersForStore.includes(it.id)) return false;
       if (!q) return true;
       return (
-        it.nameEn.toLowerCase().includes(q) ||
-        it.nameKn.toLowerCase().includes(q) ||
-        it.categoryId.toLowerCase().includes(q) ||
-        it.unit.toLowerCase().includes(q)
+        String(it.nameEn || '').toLowerCase().includes(q) ||
+        String(it.nameKn || '').toLowerCase().includes(q) ||
+        String(it.categoryId || '').toLowerCase().includes(q) ||
+        String(it.unit || '').toLowerCase().includes(q)
       );
     });
   }, [storeItems, pickerSearch, pickerFilter, pinnedForStore, bestsellersForStore]);
+
+  const handleRetryLoad = () => {
+    setError(null);
+    setLoading(true);
+    void loadMerchandising(subTab === 'stores' ? selectedStoreId || undefined : undefined)
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : 'Failed to load merchandising rules.');
+      })
+      .finally(() => setLoading(false));
+  };
+
+  const handleResetToDefaults = () => {
+    setConfig(mergeMerchandisingConfig(DEFAULT_MERCHANDISING_CONFIG));
+    setError(null);
+    setPickerOpen(false);
+    setToast('Restored default merchandising layout in the editor. Save Sync when ready.');
+  };
+
+  if (loading) {
+    return <FormSkeleton />;
+  }
 
   return (
     <div className="space-y-4">
@@ -505,8 +632,47 @@ export function StorefrontMerchandisingManager({
         </div>
       )}
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-700">
-          {error}
+        <div
+          role="alert"
+          className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900"
+        >
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">{error}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={handleRetryLoad}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-white px-3 text-[11px] font-extrabold text-rose-800 ring-1 ring-rose-200 hover:bg-rose-100/60"
+                >
+                  <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                  <span>Retry</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetToDefaults}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-white px-3 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  <span>Reset to Default Config</span>
+                </button>
+                {subTab !== 'stores' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setSubTab('stores');
+                    }}
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-white px-3 text-[11px] font-bold text-[#1E3A8A] ring-1 ring-blue-200 hover:bg-blue-50"
+                  >
+                    <Store className="h-3 w-3" aria-hidden="true" />
+                    <span>Open Store Card</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
@@ -607,31 +773,37 @@ export function StorefrontMerchandisingManager({
       {subTab === 'stores' && (
         <div className="space-y-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
-            <div className="flex items-center gap-2">
-              <select
-                value={selectedStoreId}
-                aria-label="Select Approved Store to Merchandise"
-                onChange={(e) => setSelectedStoreId(e.target.value)}
-                className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
-              >
-                {stores.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name?.en || s.id} ({s.itemCount} items)
-                  </option>
-                ))}
-              </select>
-              {storeForm && (
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void handleSaveStoreMerchandise()}
-                  className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+            {stores.length === 0 ? (
+              <p className="py-1 text-xs font-semibold text-slate-600">
+                No approved stores found yet. Approve a store first to customize its Store Card and Menu pins.
+              </p>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={selectedStoreId}
+                  aria-label="Select Approved Store to Merchandise"
+                  onChange={(e) => setSelectedStoreId(e.target.value)}
+                  className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
                 >
-                  <Save className="h-3.5 w-3.5" />
-                  <span>{saving ? 'Saving...' : 'Save'}</span>
-                </button>
-              )}
-            </div>
+                  {stores.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name?.en || s.id} ({s.itemCount ?? 0} items)
+                    </option>
+                  ))}
+                </select>
+                {storeForm && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void handleSaveStoreMerchandise()}
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>{saving ? 'Syncing...' : 'Sync Store Card & Menu'}</span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {loadingStoreDetail ? (
@@ -721,6 +893,14 @@ export function StorefrontMerchandisingManager({
                           ● {p.label} ({p.accentHex})
                         </option>
                       ))}
+                      {!themePresets.some(
+                        (p) => p.accentHex.toLowerCase() === (storeForm.accentHex || '').toLowerCase()
+                      ) &&
+                        storeForm.accentHex && (
+                          <option value={storeForm.accentHex}>
+                            ● Custom ({storeForm.accentHex})
+                          </option>
+                        )}
                     </select>
                   </div>
                 </div>

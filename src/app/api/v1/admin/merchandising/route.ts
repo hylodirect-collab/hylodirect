@@ -130,7 +130,11 @@ export async function GET(req: NextRequest) {
 
     const banners = bannersPage.items
       .filter((b) => !b.isDeleted)
-      .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || b.updatedAt.localeCompare(a.updatedAt));
+      .sort(
+        (a, b) =>
+          (b.priority ?? 0) - (a.priority ?? 0) ||
+          String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))
+      );
 
     let selectedStore: Record<string, unknown> | null = null;
     let storeItems: Array<Record<string, unknown>> = [];
@@ -199,6 +203,7 @@ export async function GET(req: NextRequest) {
 
       if (storeSnap && storeSnap.exists) {
         const d = storeSnap.data()!;
+        const rawAccent = String(d.theme?.accentHex || d.accentHex || '#1E3A8A').trim();
         selectedStore = {
           id: storeSnap.id,
           name: d.name || { en: storeSnap.id, kn: storeSnap.id },
@@ -207,7 +212,7 @@ export async function GET(req: NextRequest) {
           logoUrl: String(d.logoUrl || ''),
           bannerUrl: String(d.bannerUrl || ''),
           primaryOfferPill: String(d.primaryOfferPill || ''),
-          accentHex: String(d.theme?.accentHex || d.accentHex || '#1E3A8A'),
+          accentHex: isValidHexColor(rawAccent) ? rawAccent : '#1E3A8A',
           hasOwnDelivery: Boolean(d.hasOwnDelivery),
           deliveryFee: Number(d.deliveryFee ?? 0),
           freeDeliveryMinCart: Number(d.freeDeliveryMinCart ?? 0),
@@ -215,9 +220,9 @@ export async function GET(req: NextRequest) {
           pickupPrepMinutes: Number(d.pickupPrepMinutes ?? 15),
           searchBoostWeight: Number(d.searchBoostWeight ?? 1),
           openingHours: String(d.place?.openingHours || ''),
-          displayTemplate: d.displayTemplate || undefined,
-          adminTemplateOverride: d.adminTemplateOverride || '',
-          templateAccent: d.templateAccent || 'navy',
+          displayTemplate: tryNormalizeDisplayTemplate(d.displayTemplate),
+          adminTemplateOverride: tryNormalizeDisplayTemplate(d.adminTemplateOverride) || '',
+          templateAccent: String(d.templateAccent || 'navy'),
           theme: d.theme || null,
         };
       }
