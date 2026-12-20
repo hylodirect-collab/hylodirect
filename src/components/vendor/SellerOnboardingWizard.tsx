@@ -31,7 +31,9 @@ import {
   StickyContainer,
 } from '@/components/common/StickyActionSystem';
 import { GstinAssistanceDrawer } from '@/components/vendor/GstinAssistanceDrawer';
+import { GoogleMapsPlaceImporter, type ImportedGooglePlace } from '@/components/vendor/GoogleMapsPlaceImporter';
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
+import { DeliveryMapPickerModal } from '@/components/customer/DeliveryMapPickerModal';
 import { apiFetch } from '@/lib/api/client';
 import {
   evaluateNonGstEligibility,
@@ -54,6 +56,7 @@ import type {
   SellerRegistrationType,
   SellerStoreSetupDraft,
 } from '@/types/seller-onboarding';
+import type { DeliveryLocation } from '@/types/order';
 
 interface Props {
   locale: 'en' | 'kn';
@@ -66,12 +69,9 @@ const DEFAULT_STORE_SETUP: SellerStoreSetupDraft = {
   upiId: '',
   cityId: 'shiggaon',
   pincode: '581205',
-  openingHours: '07:30 AM - 09:30 PM',
-  hasOwnDelivery: true,
-  deliveryFee: 20,
-  freeDeliveryMinCart: 299,
-  minOrderValue: 99,
+  openingHours: '',
   pickupPrepMinutes: 15,
+  locationConfirmed: false,
 };
 
 const DEFAULT_ELIGIBILITY: EligibilityDeclarationDraft = {
@@ -105,6 +105,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
   const [showWhyMobile, setShowWhyMobile] = useState(false);
   const [showWhyTax, setShowWhyTax] = useState(false);
   const [showWhyUpi, setShowWhyUpi] = useState(false);
+  const [mapPickerOpen, setMapPickerOpen] = useState(false);
 
   const [cities, setCities] = useState<CityConfig[]>([]);
   const [step, setStep] = useState<OnboardingStep>(1);
@@ -126,6 +127,28 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
   const [eligibility, setEligibility] = useState<EligibilityDeclarationDraft>(DEFAULT_ELIGIBILITY);
 
   const [storeSetup, setStoreSetup] = useState<SellerStoreSetupDraft>(DEFAULT_STORE_SETUP);
+
+  const applyImportedPlace = useCallback((place: ImportedGooglePlace) => {
+    setStoreSetup((current) => ({
+      ...current,
+      storeNameEn: place.nameEn,
+      storeNameKn: place.nameKn,
+      addressLine: place.formattedAddress,
+      pincode: place.pincode || current.pincode,
+      openingHours: place.openingHours,
+      googlePlaceId: place.placeId,
+      googleMapsUrl: place.googleMapsUri,
+      location: { lat: place.lat, lng: place.lng },
+      locationConfirmed: false,
+      placePhone: place.phone,
+    }));
+    setNoticeMsg(
+      locale === 'kn'
+        ? 'ಸ್ಥಳದ ವಿವರಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ. ಮುಂದುವರಿಯುವ ಮೊದಲು ಎಲ್ಲವನ್ನೂ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ನಕ್ಷೆಯ ಪಿನ್ ದೃಢೀಕರಿಸಿ.'
+        : 'Place details added. Review everything and confirm the map pin before continuing.'
+    );
+    setErrorMsg(null);
+  }, [locale]);
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
@@ -594,6 +617,10 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
       );
       return;
     }
+    if (!storeSetup.addressLine?.trim()) {
+      setErrorMsg(isKn ? 'ದಯವಿಟ್ಟು ಅಂಗಡಿಯ ವಿಳಾಸ ನಮೂದಿಸಿ.' : 'Please enter the store address.');
+      return;
+    }
     if (!isValidUpiId(storeSetup.upiId)) {
       setErrorMsg(
         isKn
@@ -602,9 +629,40 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
       );
       return;
     }
+    if (!storeSetup.openingHours.trim()) {
+      setErrorMsg(isKn ? 'ಅಂಗಡಿಯ ತೆರೆಯುವ ಸಮಯ ನಮೂದಿಸಿ.' : 'Please enter the store opening hours.');
+      return;
+    }
     if (!/^\d{6}$/.test(storeSetup.pincode)) {
       setErrorMsg(
         isKn ? 'ಮಾನ್ಯವಾದ 6-ಅಂಕಿಯ ಪಿನ್‌ಕೋಡ್ ನಮೂದಿಸಿ.' : 'Please enter a valid 6-digit delivery pincode.'
+      );
+      return;
+    }
+    if (!storeSetup.location || storeSetup.locationConfirmed !== true) {
+      setErrorMsg(
+        isKn
+          ? 'ದಯವಿಟ್ಟು OSM ನಕ್ಷೆಯಲ್ಲಿ ಅಂಗಡಿಯ ಸ್ಥಳವನ್ನು ಪರಿಶೀಲಿಸಿ ಉಳಿಸಿ.'
+          : 'Please confirm and save the store location on the OpenStreetMap pin.'
+      );
+      return;
+    }
+    if (typeof storeSetup.hasOwnDelivery !== 'boolean') {
+      setErrorMsg(
+        isKn ? 'ಡೆಲಿವರಿ ವಿಧಾನವನ್ನು ಆಯ್ಕೆಮಾಡಿ.' : 'Please choose how orders will be fulfilled.'
+      );
+      return;
+    }
+    const manualAmounts = [
+      storeSetup.deliveryFee,
+      storeSetup.freeDeliveryMinCart,
+      storeSetup.minOrderValue,
+    ];
+    if (manualAmounts.some((amount) => typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0)) {
+      setErrorMsg(
+        isKn
+          ? 'ಡೆಲಿವರಿ ಶುಲ್ಕ, ಉಚಿತ ಡೆಲಿವರಿ ಮಿತಿ ಮತ್ತು ಕನಿಷ್ಠ ಆರ್ಡರ್ ಮೊತ್ತವನ್ನು ನಮೂದಿಸಿ.'
+          : 'Enter the delivery fee, free-delivery threshold, and minimum order value. Use 0 when not applicable.'
       );
       return;
     }
@@ -629,10 +687,17 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         customToken?: string | null;
         store?: { name?: { en?: string } };
         error?: string;
+        code?: string;
       } | null;
 
       if (!res.ok || !data?.ok) {
-        throw new Error(data?.error || 'Could not complete seller registration.');
+        const message =
+          data?.code === 'DUPLICATE_STORE'
+            ? isKn
+              ? 'ಇದೇ ರೀತಿಯ ವಿವರಗಳ ಅಂಗಡಿ ಈಗಾಗಲೇ ನೋಂದಾಯಿತವಾಗಿದೆ. ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.'
+              : 'A store with matching details is already registered. Contact HyloDirect support.'
+            : data?.error || 'Could not complete seller registration.';
+        throw new Error(message);
       }
 
       if (data.customToken) {
@@ -1422,10 +1487,12 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             </h3>
             <p className="mt-1 text-xs text-slate-600">
               {isKn
-                ? 'ನಿಮ್ಮ ಪರಿಶೀಲಿಸಿದ ಮಾಹಿತಿಯಿಂದ ಹೆಚ್ಚಿನ ವಿವರಗಳನ್ನು ಈಗಾಗಲೇ ಭರ್ತಿ ಮಾಡಲಾಗಿದೆ.'
-                : 'We pre-filled everything we could — confirm your store name and UPI. Logo, banner & bank details can be added anytime in Store Console.'}
+                ? 'ಅಂಗಡಿಯ ಹೆಸರು, UPI, ವಿಳಾಸ ಮತ್ತು ಡೆಲಿವರಿ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ. ಸ್ಥಳವನ್ನು ನಕ್ಷೆಯಲ್ಲಿ ದೃಢೀಕರಿಸಿ.'
+                : 'Enter your store name, UPI and delivery choices. Confirm the location on the map; logo, banner and bank details can be added later.'}
             </p>
           </div>
+
+          <GoogleMapsPlaceImporter onApply={applyImportedPlace} />
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -1450,6 +1517,81 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 placeholder={isKn ? 'ಉದಾ: ಸಿದ್ಧಾರ್ಥ್ ಕಿರಾಣಿ ಅಂಗಡಿ' : 'Auto-uses English name if left blank'}
                 className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
               />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                {isKn ? 'ಅಂಗಡಿಯ ವಿಳಾಸ' : 'Store Address'}
+              </label>
+              <input
+                value={storeSetup.addressLine || ''}
+                onChange={(e) =>
+                  setStoreSetup({
+                    ...storeSetup,
+                    addressLine: e.target.value,
+                    locationConfirmed: false,
+                  })
+                }
+                autoComplete="street-address"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                {isKn ? 'ವ್ಯಾಪಾರದ ಫೋನ್ (ಐಚ್ಛಿಕ)' : 'Business Phone (Optional)'}
+              </label>
+              <input
+                type="tel"
+                value={storeSetup.placePhone || ''}
+                onChange={(e) => setStoreSetup({ ...storeSetup, placePhone: e.target.value })}
+                autoComplete="tel"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                {isKn ? 'ಅಂಗಡಿಯ ತೆರೆಯುವ ಸಮಯ' : 'Store Opening Hours'}
+              </label>
+              <input
+                value={storeSetup.openingHours}
+                onChange={(e) => setStoreSetup({ ...storeSetup, openingHours: e.target.value })}
+                placeholder={isKn ? 'ಉದಾ: ಬೆಳಿಗ್ಗೆ 9 - ರಾತ್ರಿ 9' : 'e.g. 9:00 AM - 9:00 PM'}
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <p className="mb-1 text-xs font-bold text-slate-700">
+                {isKn ? 'ಅಂಗಡಿಯ ನಿಖರ ಸ್ಥಳ' : 'Exact Store Location'}
+              </p>
+              {storeSetup.location ? (
+                <p className="mb-2 text-xs text-slate-600">
+                  {storeSetup.location.lat.toFixed(5)}, {storeSetup.location.lng.toFixed(5)}
+                  {' • '}
+                  {storeSetup.locationConfirmed
+                    ? isKn
+                      ? 'ನಕ್ಷೆಯಲ್ಲಿ ದೃಢೀಕರಿಸಲಾಗಿದೆ'
+                      : 'confirmed on map'
+                    : isKn
+                      ? 'ನಕ್ಷೆಯಲ್ಲಿ ದೃಢೀಕರಿಸಿ'
+                      : 'confirmation required on map'}
+                </p>
+              ) : (
+                <p className="mb-2 text-xs text-slate-600">
+                  {isKn
+                    ? 'OSM ನಕ್ಷೆಯಲ್ಲಿ ಅಂಗಡಿಯ ಸ್ಥಳವನ್ನು ಪಿನ್ ಮಾಡಿ.'
+                    : 'Pin the store on the OpenStreetMap fallback map.'}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => setMapPickerOpen(true)}
+                className="min-h-11 rounded-xl border border-[#1E3A8A] bg-white px-4 text-sm font-bold text-[#1E3A8A]"
+              >
+                {isKn ? 'ನಕ್ಷೆಯಲ್ಲಿ ಸ್ಥಳ ಪಿನ್ ಮಾಡಿ' : 'Pin or confirm on map'}
+              </button>
             </div>
 
             <div className="sm:col-span-2">
@@ -1514,6 +1656,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                     setStoreSetup({
                       ...storeSetup,
                       pincode: e.target.value.replace(/\D/g, '').slice(0, 6),
+                      locationConfirmed: false,
                     })
                   }
                   placeholder="581205"
@@ -1531,8 +1674,9 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               <button
                 type="button"
                 onClick={() => setStoreSetup({ ...storeSetup, hasOwnDelivery: true })}
+                aria-pressed={storeSetup.hasOwnDelivery === true}
                 className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
-                  storeSetup.hasOwnDelivery
+                  storeSetup.hasOwnDelivery === true
                     ? 'border-[#1E3A8A] bg-white shadow-2xs'
                     : 'border-slate-200 bg-transparent text-slate-600'
                 }`}
@@ -1553,8 +1697,9 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               <button
                 type="button"
                 onClick={() => setStoreSetup({ ...storeSetup, hasOwnDelivery: false })}
+                aria-pressed={storeSetup.hasOwnDelivery === false}
                 className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
-                  !storeSetup.hasOwnDelivery
+                  storeSetup.hasOwnDelivery === false
                     ? 'border-[#10B981] bg-white shadow-2xs'
                     : 'border-slate-200 bg-transparent text-slate-600'
                 }`}
@@ -1571,6 +1716,24 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                   </p>
                 </div>
               </button>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <ManualAmountField
+                label={isKn ? 'ಡೆಲಿವರಿ ಶುಲ್ಕ (₹)' : 'Delivery Fee (INR)'}
+                value={storeSetup.deliveryFee}
+                onChange={(value) => setStoreSetup({ ...storeSetup, deliveryFee: value })}
+              />
+              <ManualAmountField
+                label={isKn ? 'ಉಚಿತ ಡೆಲಿವರಿಯ ಕನಿಷ್ಠ ಕಾರ್ಟ್ (₹)' : 'Free Delivery Minimum Cart (INR)'}
+                value={storeSetup.freeDeliveryMinCart}
+                onChange={(value) => setStoreSetup({ ...storeSetup, freeDeliveryMinCart: value })}
+              />
+              <ManualAmountField
+                label={isKn ? 'ಕನಿಷ್ಠ ಆರ್ಡರ್ ಮೊತ್ತ (₹)' : 'Minimum Order Value (INR)'}
+                value={storeSetup.minOrderValue}
+                onChange={(value) => setStoreSetup({ ...storeSetup, minOrderValue: value })}
+              />
             </div>
           </div>
         </div>
@@ -1733,6 +1896,35 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         }}
       />
 
+      <DeliveryMapPickerModal
+        key={`${storeSetup.location?.lat ?? ''}:${storeSetup.location?.lng ?? ''}`}
+        open={mapPickerOpen}
+        locale={locale}
+        addressQuery={
+          storeSetup.googlePlaceId ? '' : storeSetup.addressLine || storeSetup.storeNameEn
+        }
+        pincode={storeSetup.pincode}
+        initialLocation={
+          storeSetup.location && storeSetup.locationConfirmed
+            ? {
+                ...storeSetup.location,
+                label: storeSetup.googlePlaceId
+                  ? ''
+                  : storeSetup.addressLine || storeSetup.storeNameEn,
+              }
+            : null
+        }
+        onClose={() => setMapPickerOpen(false)}
+        onSave={(location: DeliveryLocation) => {
+          setStoreSetup((current) => ({
+            ...current,
+            location: { lat: location.lat, lng: location.lng },
+            locationConfirmed: true,
+          }));
+          setMapPickerOpen(false);
+        }}
+      />
+
       {phase >= 2 && (
         <StickyBottomBar
           visible
@@ -1793,5 +1985,33 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         </StickyBottomBar>
       )}
     </StickyContainer>
+  );
+}
+
+function ManualAmountField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value?: number;
+  onChange: (value: number | undefined) => void;
+}) {
+  return (
+    <label>
+      <span className="mb-1 block text-xs font-bold text-slate-700">{label}</span>
+      <input
+        type="number"
+        min="0"
+        step="0.01"
+        inputMode="decimal"
+        value={value ?? ''}
+        onChange={(event) => {
+          const raw = event.target.value;
+          onChange(raw === '' ? undefined : Number(raw));
+        }}
+        className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900"
+      />
+    </label>
   );
 }

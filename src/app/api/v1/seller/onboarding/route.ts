@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import type { Query, QuerySnapshot } from 'firebase-admin/firestore';
 import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/lib/api/auth';
 import { pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
 import { getClientIp } from '@/lib/api/rate-limit';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
 import { recordVerificationAudit } from '@/lib/verification/audit';
 import {
   evaluateNonGstEligibility,
@@ -48,6 +50,44 @@ function clampStep(step: unknown): OnboardingStep {
   return 1;
 }
 
+function normalizePlacePhone(value: string): string {
+  let digits = value.replace(/\D/g, '');
+  if (digits.startsWith('0091')) digits = digits.slice(2);
+  if (digits.startsWith('91') && digits.length > 10) return digits;
+  if (digits.startsWith('0')) digits = digits.slice(1);
+  return digits.length === 10 ? `91${digits}` : digits.slice(0, 15);
+}
+
+function normalizePlaceAddress(value: string): string {
+  return value
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .slice(0, 300);
+}
+
+function isGoogleMapsUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === 'https:' &&
+      !url.username &&
+      !url.password &&
+      (!url.port || url.port === '443') &&
+      ['maps.app.goo.gl', 'goo.gl', 'google.com', 'www.google.com', 'maps.google.com', 'google.co.in', 'www.google.co.in', 'maps.google.co.in'].includes(url.hostname.toLowerCase()) &&
+      (url.hostname.toLowerCase() === 'maps.app.goo.gl' ||
+        (url.hostname.toLowerCase() === 'goo.gl' && /^\/maps(?:\/|$)/i.test(url.pathname)) ||
+        (url.hostname.toLowerCase().startsWith('maps.google.') &&
+          (url.pathname === '/' || /^\/maps(?:\/|$)/i.test(url.pathname))) ||
+        /^\/maps(?:\/|$)/i.test(url.pathname))
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
@@ -55,7 +95,7 @@ export async function GET(req: NextRequest) {
       adminDb.collection('seller_onboarding').doc(identity.uid).get(),
       adminDb.collection('users').doc(identity.uid).get(),
       adminDb.collection('stores').doc(identity.uid).get(),
-      adminDb.collection('cities').where('isActive', '==', true).get(),
+      adminDb.collection('cities').where('isActive', '==', true).limit(50).get(),
     ]);
 
     const userData = userSnap.exists ? userSnap.data()! : {};
@@ -194,18 +234,64 @@ export async function PUT(req: NextRequest) {
 
     if (body.storeSetup && typeof body.storeSetup === 'object') {
       const s = body.storeSetup;
+      const previous = (existing.storeSetup || {}) as Record<string, unknown>;
+      const resolveAmount = (value: unknown, fallback: unknown): number | undefined => {
+        const candidate = value === undefined ? fallback : value;
+        if (candidate === undefined || candidate === null || candidate === '') return undefined;
+        const amount = Number(candidate);
+        if (!Number.isFinite(amount) || amount < 0) {
+          throw new ApiAuthenticationError('Store amounts must be valid non-negative numbers.', 400, 'INVALID_STORE_AMOUNT');
+        }
+        return amount;
+      };
+      const hasOwnDelivery =
+        typeof s.hasOwnDelivery === 'boolean'
+          ? s.hasOwnDelivery
+          : typeof previous.hasOwnDelivery === 'boolean'
+            ? previous.hasOwnDelivery
+            : undefined;
+      const locationInput = s.location === undefined ? previous.location : s.location;
+      const location = locationInput ? sanitizeDeliveryLocation(locationInput) : undefined;
+      const locationConfirmed =
+        typeof s.locationConfirmed === 'boolean'
+          ? s.locationConfirmed
+          : previous.locationConfirmed === true;
+      if (locationInput && !location) {
+        throw new ApiAuthenticationError('Enter a valid store map location.', 400, 'INVALID_STORE_LOCATION');
+      }
+      const deliveryFee = resolveAmount(s.deliveryFee, previous.deliveryFee);
+      const freeDeliveryMinCart = resolveAmount(
+        s.freeDeliveryMinCart,
+        previous.freeDeliveryMinCart
+      );
+      const minOrderValue = resolveAmount(s.minOrderValue, previous.minOrderValue);
+
       patch.storeSetup = {
         storeNameEn: String(s.storeNameEn || '').trim().slice(0, 100),
         storeNameKn: String(s.storeNameKn || '').trim().slice(0, 100),
         upiId: String(s.upiId || '').trim().slice(0, 100),
         cityId: String(s.cityId || 'shiggaon').trim().slice(0, 60),
         pincode: String(s.pincode || '').replace(/\D/g, '').slice(0, 6),
-        openingHours: String(s.openingHours || '07:30 AM - 09:30 PM').trim().slice(0, 100),
-        hasOwnDelivery: Boolean(s.hasOwnDelivery),
-        deliveryFee: Math.max(0, Number(s.deliveryFee) || 0),
-        freeDeliveryMinCart: Math.max(0, Number(s.freeDeliveryMinCart) || 0),
-        minOrderValue: Math.max(0, Number(s.minOrderValue) || 0),
-        pickupPrepMinutes: Math.max(5, Math.min(120, Number(s.pickupPrepMinutes) || 15)),
+        openingHours: String(s.openingHours ?? previous.openingHours ?? '').trim().slice(0, 1000),
+        ...(hasOwnDelivery !== undefined ? { hasOwnDelivery } : {}),
+        ...(deliveryFee !== undefined ? { deliveryFee } : {}),
+        ...(freeDeliveryMinCart !== undefined ? { freeDeliveryMinCart } : {}),
+        ...(minOrderValue !== undefined ? { minOrderValue } : {}),
+        pickupPrepMinutes: Math.max(5, Math.min(120, Number(s.pickupPrepMinutes ?? previous.pickupPrepMinutes) || 15)),
+        addressLine: String(s.addressLine ?? previous.addressLine ?? '').trim().slice(0, 300),
+        ...(typeof s.googlePlaceId === 'string'
+          ? { googlePlaceId: s.googlePlaceId.trim().slice(0, 300) }
+          : typeof previous.googlePlaceId === 'string'
+            ? { googlePlaceId: previous.googlePlaceId }
+            : {}),
+        ...(typeof s.googleMapsUrl === 'string'
+          ? { googleMapsUrl: s.googleMapsUrl.trim().slice(0, 2048) }
+          : typeof previous.googleMapsUrl === 'string'
+            ? { googleMapsUrl: previous.googleMapsUrl }
+            : {}),
+        ...(location ? { location: { lat: location.lat, lng: location.lng } } : {}),
+        locationConfirmed,
+        placePhone: String(s.placePhone ?? previous.placePhone ?? '').trim().slice(0, 40),
       };
     }
 
@@ -261,10 +347,22 @@ export async function POST(req: NextRequest) {
     const gstInput = body.gstData || existingOnboarding.gstData;
     const panInput = body.panData || existingOnboarding.panData;
     const storeSetup = body.storeSetup || existingOnboarding.storeSetup;
+    const storeNameEn =
+      typeof storeSetup?.storeNameEn === 'string' ? storeSetup.storeNameEn.trim() : '';
+    const storeAddressLine =
+      typeof storeSetup?.addressLine === 'string' ? storeSetup.addressLine.trim() : '';
+    const storeOpeningHours =
+      typeof storeSetup?.openingHours === 'string' ? storeSetup.openingHours.trim() : '';
 
-    if (!storeSetup || !storeSetup.storeNameEn?.trim()) {
+    if (!storeSetup || !storeNameEn) {
       return NextResponse.json(
         { error: 'Please provide your store display name.', code: 'STORE_NAME_REQUIRED' },
+        { status: 400 }
+      );
+    }
+    if (!storeAddressLine) {
+      return NextResponse.json(
+        { error: 'Please provide your store address.', code: 'STORE_ADDRESS_REQUIRED' },
         { status: 400 }
       );
     }
@@ -289,13 +387,136 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+    if (!storeOpeningHours) {
+      return NextResponse.json(
+        { error: 'Please provide the store opening hours.', code: 'OPENING_HOURS_REQUIRED' },
+        { status: 400 }
+      );
+    }
+    if (typeof storeSetup.hasOwnDelivery !== 'boolean') {
+      return NextResponse.json(
+        { error: 'Please choose how orders will be fulfilled.', code: 'DELIVERY_MODE_REQUIRED' },
+        { status: 400 }
+      );
+    }
+    const requiredAmounts = [
+      storeSetup.deliveryFee,
+      storeSetup.freeDeliveryMinCart,
+      storeSetup.minOrderValue,
+    ];
+    if (
+      requiredAmounts.some(
+        (amount) => typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0
+      )
+    ) {
+      return NextResponse.json(
+        { error: 'Enter valid delivery and minimum-order amounts. Use 0 when not applicable.', code: 'INVALID_STORE_AMOUNT' },
+        { status: 400 }
+      );
+    }
+    const storeLocation = sanitizeDeliveryLocation(storeSetup.location);
+    if (!storeLocation) {
+      return NextResponse.json(
+        { error: 'Please confirm the store location using the map pin.', code: 'STORE_LOCATION_REQUIRED' },
+        { status: 400 }
+      );
+    }
+    if (storeSetup.locationConfirmed !== true) {
+      return NextResponse.json(
+        { error: 'Please confirm the store location using the OpenStreetMap pin.', code: 'STORE_LOCATION_UNCONFIRMED' },
+        { status: 400 }
+      );
+    }
+    const googlePlaceId =
+      typeof storeSetup.googlePlaceId === 'string' ? storeSetup.googlePlaceId.trim() : '';
+    const googleMapsUrl =
+      typeof storeSetup.googleMapsUrl === 'string' ? storeSetup.googleMapsUrl.trim() : '';
+    if (googlePlaceId && !/^[A-Za-z0-9_-]{10,300}$/.test(googlePlaceId)) {
+      return NextResponse.json(
+        { error: 'The Google Place ID is invalid.', code: 'INVALID_PLACE_ID' },
+        { status: 400 }
+      );
+    }
+    if (googleMapsUrl && !isGoogleMapsUrl(googleMapsUrl)) {
+      return NextResponse.json(
+        { error: 'The Google Maps URL is invalid.', code: 'INVALID_MAPS_URL' },
+        { status: 400 }
+      );
+    }
+
+    const normalizedPlacePhone = normalizePlacePhone(String(storeSetup.placePhone || ''));
+    const normalizedPlaceAddress = normalizePlaceAddress(storeAddressLine);
+    const dedupQueries: Query[] = [];
+    if (googlePlaceId) {
+      dedupQueries.push(
+        adminDb.collection('store_dedup_registry').where('placeId', '==', googlePlaceId).limit(1),
+        adminDb.collection('stores').where('place.googlePlaceId', '==', googlePlaceId).limit(1)
+      );
+    }
+    if (normalizedPlacePhone) {
+      dedupQueries.push(
+        adminDb.collection('store_dedup_registry')
+          .where('normalizedPhone', '==', normalizedPlacePhone)
+          .limit(1),
+        adminDb.collection('stores')
+          .where('place.normalizedPhone', '==', normalizedPlacePhone)
+          .limit(1),
+        adminDb.collection('stores')
+          .where('place.phone', '==', String(storeSetup.placePhone || '').trim())
+          .limit(1)
+      );
+      if (normalizedPlacePhone.startsWith('91') && normalizedPlacePhone.length === 12) {
+        dedupQueries.push(
+          adminDb.collection('stores')
+            .where('phone', '==', normalizedPlacePhone.slice(2))
+            .limit(1)
+        );
+      }
+    }
+    if (normalizedPlaceAddress) {
+      dedupQueries.push(
+        adminDb.collection('store_dedup_registry')
+          .where('normalizedAddress', '==', normalizedPlaceAddress)
+          .limit(1),
+        adminDb.collection('stores')
+          .where('place.normalizedAddress', '==', normalizedPlaceAddress)
+          .limit(1),
+        adminDb.collection('stores')
+          .where('place.addressLine', '==', storeAddressLine)
+          .limit(1)
+      );
+    }
+    const duplicateSnapshots = await Promise.all(dedupQueries.map((query) => query.get()));
+    const duplicateStoreId = duplicateSnapshots
+      .flatMap((snapshot) =>
+        snapshot.docs.map((document) =>
+          typeof document.get('storeId') === 'string'
+            ? String(document.get('storeId'))
+            : document.id
+        )
+      )
+      .find((storeId) => storeId !== identity.uid);
+    if (duplicateStoreId) {
+      const duplicateStore = await adminDb.collection('stores').doc(duplicateStoreId).get();
+      const duplicateData = duplicateStore.data() || {};
+      return NextResponse.json(
+        {
+          error: 'A store with matching details is already registered. Contact HyloDirect support before creating another listing.',
+          code: 'DUPLICATE_STORE',
+          duplicate: {
+            storeId: duplicateStoreId,
+            status: String(duplicateData.approvalStatus || (duplicateData.isApproved ? 'APPROVED' : 'PENDING_REVIEW')),
+          },
+        },
+        { status: 409, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
 
     const nowIso = new Date().toISOString();
     const taxRegistryKeysToClaim: Array<{ key: string; type: 'gstin' | 'pan'; masked: string }> = [];
 
     let kycSummary: Record<string, unknown>;
     let lifecycleStatus: 'SUBMITTED' | 'PENDING_REVIEW' = 'SUBMITTED';
-    let addressLine = '';
     let landmark = '';
 
     if (registrationType === 'gst_registered') {
@@ -335,7 +556,6 @@ export async function POST(req: NextRequest) {
       const taxStatus = gstInput.verificationStatus === 'VERIFIED' ? 'VERIFIED' : 'PENDING_PROVIDER';
       if (taxStatus !== 'VERIFIED') lifecycleStatus = 'PENDING_REVIEW';
 
-      addressLine = gstInput.registeredAddress.trim();
       kycSummary = {
         registrationType: 'gst_registered',
         taxVerificationStatus: taxStatus,
@@ -407,7 +627,6 @@ export async function POST(req: NextRequest) {
             : 'PENDING_PROVIDER';
       lifecycleStatus = 'PENDING_REVIEW';
 
-      addressLine = panInput.businessAddress.trim();
       landmark = (panInput.landmark || '').trim();
       kycSummary = {
         registrationType: 'non_gst',
@@ -446,6 +665,7 @@ export async function POST(req: NextRequest) {
 
     const onboardingRef = adminDb.collection('seller_onboarding').doc(identity.uid);
     const storeRef = adminDb.collection('stores').doc(identity.uid);
+    const dedupRef = adminDb.collection('store_dedup_registry').doc(identity.uid);
     const userRef = adminDb.collection('users').doc(identity.uid);
 
     await adminDb.runTransaction(async (tx) => {
@@ -464,6 +684,23 @@ export async function POST(req: NextRequest) {
       }
 
       const existingStoreSnap = await tx.get(storeRef);
+      const currentDedupSnapshots = await Promise.all(dedupQueries.map((query) => tx.get(query)));
+      const concurrentDuplicate = currentDedupSnapshots
+        .flatMap((snapshot) =>
+          snapshot.docs.map((document) =>
+            typeof document.get('storeId') === 'string'
+              ? String(document.get('storeId'))
+              : document.id
+          )
+        )
+        .find((storeId) => storeId !== identity.uid);
+      if (concurrentDuplicate) {
+        throw new ApiAuthenticationError(
+          'A store with matching details is already registered. Contact HyloDirect support before creating another listing.',
+          409,
+          'DUPLICATE_STORE'
+        );
+      }
 
       for (const item of taxRegistryKeysToClaim) {
         const regRef = adminDb.collection('seller_tax_registry').doc(item.key);
@@ -518,12 +755,13 @@ export async function POST(req: NextRequest) {
           closedNote: '',
           kycSummary,
           place: {
-            addressLine: addressLine.slice(0, 300),
+            addressLine: storeAddressLine.slice(0, 300),
             landmark: landmark.slice(0, 200),
-            openingHours: (storeSetup.openingHours || '07:30 AM - 09:30 PM').slice(0, 100),
-            googleMapsUrl: '',
-            googlePlaceId: null,
-            location: null,
+            openingHours: storeOpeningHours.slice(0, 1000),
+            googleMapsUrl: googleMapsUrl || null,
+            googlePlaceId: googlePlaceId || null,
+            location: { lat: storeLocation.lat, lng: storeLocation.lng },
+            phone: String(storeSetup.placePhone || '').trim().slice(0, 40),
           },
           updatedAt: nowIso,
           ...(!existingStoreSnap.exists
@@ -537,6 +775,18 @@ export async function POST(req: NextRequest) {
                 createdAt: nowIso,
               }
             : {}),
+        },
+        { merge: true }
+      );
+      tx.set(
+        dedupRef,
+        {
+          storeId: identity.uid,
+          ownerUid: identity.uid,
+          placeId: googlePlaceId || '',
+          normalizedPhone: normalizedPlacePhone,
+          normalizedAddress: normalizedPlaceAddress,
+          updatedAt: nowIso,
         },
         { merge: true }
       );

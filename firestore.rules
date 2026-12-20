@@ -122,6 +122,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /place_import_cache/{placeId} {
+      allow read, write: if false;
+    }
+
+    match /store_dedup_registry/{storeId} {
+      allow read, write: if false;
+    }
+
     match /product_metrics/{itemId} {
       allow read: if true;
       allow write: if false;

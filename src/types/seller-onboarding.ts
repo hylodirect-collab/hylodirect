@@ -80,11 +80,17 @@ export interface SellerStoreSetupDraft {
   cityId: string;
   pincode: string;
   openingHours: string;
-  hasOwnDelivery: boolean;
-  deliveryFee: number;
-  freeDeliveryMinCart: number;
-  minOrderValue: number;
-  pickupPrepMinutes: number;
+  hasOwnDelivery?: boolean;
+  deliveryFee?: number;
+  freeDeliveryMinCart?: number;
+  minOrderValue?: number;
+  pickupPrepMinutes?: number;
+  addressLine?: string;
+  googlePlaceId?: string;
+  googleMapsUrl?: string;
+  location?: { lat: number; lng: number };
+  locationConfirmed?: boolean;
+  placePhone?: string;
 }
 
 export type OnboardingStep = 1 | 2 | 3 | 4 | 5;
