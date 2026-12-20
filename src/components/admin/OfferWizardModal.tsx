@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
 import {
   AlertTriangle,
@@ -8,8 +8,11 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Eye,
+  Save,
   Send,
   Sparkles,
   X,
@@ -39,8 +42,16 @@ interface OfferWizardModalProps {
   onClose: () => void;
   onSave: (
     offer: Omit<PromotionalOffer, 'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'>,
-    targetStatus: OfferStatus
-  ) => Promise<void>;
+    targetStatus: OfferStatus,
+    options?: { closeAfter?: boolean }
+  ) => Promise<PromotionalOffer | void>;
+}
+
+interface ValidationIssue {
+  id: string;
+  step: number;
+  fieldId: string;
+  message: string;
 }
 
 const STEPS = [
@@ -99,7 +110,7 @@ export function OfferWizardModal({
   onClose,
   onSave,
 }: OfferWizardModalProps) {
-  const dismiss = useBackDismiss(true, onClose);
+  const bodyScrollRef = useRef<HTMLDivElement | null>(null);
   const perms = getPromoPermissions(subRole);
   const isContentOnly = perms.canEditCreativeAndCopyOnly;
 
@@ -107,6 +118,11 @@ export function OfferWizardModal({
   const [previewLocale, setPreviewLocale] = useState<'en' | 'kn'>('en');
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [draftSavedNotice, setDraftSavedNotice] = useState<string | null>(null);
+  const [showNotesSheet, setShowNotesSheet] = useState(false);
+  const [showUnsavedModal, setShowUnsavedModal] = useState(false);
+  const [attemptedSteps, setAttemptedSteps] = useState<Record<number, boolean>>({});
+  const [imageLoadFailed, setImageLoadFailed] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState<CampaignGoalPresetId | ''>('');
   const [verticalChoice, setVerticalChoice] = useState<CampaignVerticalChoice>('general');
 
@@ -195,6 +211,47 @@ export function OfferWizardModal({
   const [priority, setPriority] = useState(String(existingOffer?.priority ?? 100));
   const [displayOrder, setDisplayOrder] = useState(String(existingOffer?.displayOrder ?? 1));
   const [isFallback, setIsFallback] = useState(Boolean(existingOffer?.isFallback));
+
+  const currentSnapshot = JSON.stringify({
+    audience,
+    placements: [...placements].sort(),
+    campaignName,
+    titleEn,
+    titleKn,
+    subtitleEn,
+    subtitleKn,
+    badgeEn,
+    badgeKn,
+    ctaLabelEn,
+    ctaLabelKn,
+    ctaDestinationType,
+    ctaDestinationValue,
+    offerType,
+    couponCode,
+    discountType,
+    discountValue,
+    termsEn,
+    themeColor,
+    mediaUrl,
+    mediaType,
+    altText,
+    aspectRatio,
+    userSegment,
+    pincodesRaw,
+    soStatuses: [...soStatuses].sort(),
+    minOrderValue,
+    maxRedemptions,
+    perUserLimit,
+    newUserOnly,
+    dailyImpressionCap,
+    startAt,
+    endAt,
+    priority,
+    displayOrder,
+    isFallback,
+  });
+  const [baselineSnapshot, setBaselineSnapshot] = useState<string>(currentSnapshot);
+  const isDirty = currentSnapshot !== baselineSnapshot;
 
   const togglePlacement = (p: OfferPlacement) => {
     setPlacements((prev) => (prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p]));
@@ -290,15 +347,129 @@ export function OfferWizardModal({
     return out.slice(0, 3);
   }, [allOffers, existingOffer?.id, startAt, endAt, couponCode, titleEn, audience, placements]);
 
-  const warnings = useMemo(() => {
-    const list: string[] = [];
-    if (!campaignName.trim()) list.push('Campaign name is required (Step 2).');
-    if (!titleEn.trim()) list.push('English card title is required (Step 2).');
-    if (!altText.trim()) list.push('Alt text is mandatory (Step 3).');
-    if (placements.length === 0) list.push('Select at least one placement (Step 1).');
-    if (Date.parse(endAt) <= Date.parse(startAt)) list.push('End date must be after start date (Step 5).');
+  const validationIssues = useMemo<ValidationIssue[]>(() => {
+    const list: ValidationIssue[] = [];
+    if (placements.length === 0) {
+      list.push({
+        id: 'placements',
+        step: 1,
+        fieldId: 'wizard-placements',
+        message: 'Select at least one placement.',
+      });
+    }
+    if (!campaignName.trim()) {
+      list.push({
+        id: 'campaignName',
+        step: 2,
+        fieldId: 'wizard-campaign-name',
+        message: 'Internal campaign name is required.',
+      });
+    }
+    if (!titleEn.trim()) {
+      list.push({
+        id: 'titleEn',
+        step: 2,
+        fieldId: 'wizard-title-en',
+        message: 'English card title is required.',
+      });
+    }
+    if (mediaUrl.trim() && !/^(\/|https?:\/\/)/i.test(mediaUrl.trim())) {
+      list.push({
+        id: 'mediaUrl',
+        step: 3,
+        fieldId: 'wizard-media-url',
+        message: 'Creative URL must start with https:// or /.',
+      });
+    }
+    if (!altText.trim()) {
+      list.push({
+        id: 'altText',
+        step: 3,
+        fieldId: 'wizard-alt-text',
+        message: 'Alt text is mandatory for accessibility.',
+      });
+    }
+    const cleanPincodes = pincodesRaw
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (cleanPincodes.length === 0) {
+      list.push({
+        id: 'pincodes',
+        step: 4,
+        fieldId: 'wizard-pincodes',
+        message: 'Enter at least one delivery pincode (e.g. 581205).',
+      });
+    }
+    const startMs = Date.parse(startAt);
+    const endMs = Date.parse(endAt);
+    if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs <= startMs) {
+      list.push({
+        id: 'endAt',
+        step: 5,
+        fieldId: 'wizard-end-at',
+        message: 'End date must be after start date.',
+      });
+    }
     return list;
-  }, [campaignName, titleEn, altText, placements, startAt, endAt]);
+  }, [placements, campaignName, titleEn, mediaUrl, altText, pincodesRaw, startAt, endAt]);
+
+  const warnings = useMemo(
+    () => validationIssues.map((v) => `${v.message} (Step ${v.step})`),
+    [validationIssues]
+  );
+
+  const stepIssues = useMemo(
+    () => validationIssues.filter((v) => v.step === step),
+    [validationIssues, step]
+  );
+
+  const hasFieldError = (issueId: string) =>
+    (Boolean(attemptedSteps[step]) || showNotesSheet) &&
+    validationIssues.some((v) => v.id === issueId);
+
+  const focusField = (fieldId: string) => {
+    setTimeout(() => {
+      const el = document.getElementById(fieldId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (
+          el instanceof HTMLInputElement ||
+          el instanceof HTMLSelectElement ||
+          el instanceof HTMLTextAreaElement
+        ) {
+          el.focus();
+        }
+      }
+    }, 50);
+  };
+
+  const jumpToIssue = (issue: ValidationIssue) => {
+    setStep(issue.step);
+    setAttemptedSteps((prev) => ({ ...prev, [issue.step]: true }));
+    setSubmitError(issue.message);
+    focusField(issue.fieldId);
+  };
+
+  const handleAttemptClose = () => {
+    if (isDirty) {
+      setShowUnsavedModal(true);
+    } else {
+      onClose();
+    }
+  };
+
+  const handleTopBack = () => {
+    if (step > 1) {
+      setSubmitError(null);
+      setStep((s) => s - 1);
+      bodyScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      handleAttemptClose();
+    }
+  };
+
+  useBackDismiss(true, handleTopBack);
 
   const buildPayload = (): Omit<
     PromotionalOffer,
@@ -367,10 +538,13 @@ export function OfferWizardModal({
     };
   };
 
-  const handleSubmit = async (targetStatus: OfferStatus) => {
+  const handleSubmit = async (targetStatus: OfferStatus, closeAfter?: boolean) => {
     setSubmitError(null);
-    if (warnings.length > 0 && targetStatus !== 'draft') {
-      setSubmitError(warnings[0]);
+    setDraftSavedNotice(null);
+    if (validationIssues.length > 0 && targetStatus !== 'draft') {
+      const firstIssue = validationIssues[0];
+      setShowNotesSheet(true);
+      jumpToIssue(firstIssue);
       return;
     }
     setSaving(true);
@@ -382,7 +556,13 @@ export function OfferWizardModal({
         targetStatus === 'live' && !Number.isNaN(startMs) && startMs > nowMs
           ? 'scheduled'
           : targetStatus;
-      await onSave(payload, resolvedStatus);
+      const shouldClose = closeAfter ?? targetStatus !== 'draft';
+      await onSave(payload, resolvedStatus, { closeAfter: shouldClose });
+      setBaselineSnapshot(currentSnapshot);
+      setShowUnsavedModal(false);
+      if (!shouldClose) {
+        setDraftSavedNotice('Draft saved safely (hidden from public feeds).');
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to save offer. Check Firestore rules.';
       console.error('[OfferWizardModal] save failed:', err);
@@ -390,6 +570,19 @@ export function OfferWizardModal({
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleNextStep = () => {
+    if (stepIssues.length > 0) {
+      setAttemptedSteps((prev) => ({ ...prev, [step]: true }));
+      setShowNotesSheet(true);
+      setSubmitError(stepIssues[0].message);
+      focusField(stepIssues[0].fieldId);
+      return;
+    }
+    setSubmitError(null);
+    setStep((s) => Math.min(6, s + 1));
+    bodyScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const isAmberTheme = themeColor.toLowerCase() === '#f59e0b';
@@ -411,36 +604,82 @@ export function OfferWizardModal({
     >
       <div className="flex h-full w-full flex-col overflow-hidden bg-[#F8FAFC] sm:max-h-[92vh] sm:max-w-xl sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-2xl">
         {/* Top Bar */}
-        <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
-              onClick={dismiss}
-              className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-100"
-              aria-label="Close wizard"
+              onClick={handleTopBack}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100"
+              aria-label={step > 1 ? 'Previous step' : 'Close wizard'}
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <h2 className="text-sm font-extrabold text-slate-900">
+            <h2 className="truncate text-sm font-extrabold text-slate-900">
               {existingOffer ? 'Edit Promotional Offer' : 'Create Promotional Offer'}
             </h2>
           </div>
-          <div className="flex items-center gap-2">
-            {warnings.length > 0 && (
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-900">
-                {warnings.length} validation note{warnings.length === 1 ? '' : 's'}
-              </span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {validationIssues.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowNotesSheet((v) => !v)}
+                aria-expanded={showNotesSheet}
+                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-extrabold text-amber-950 transition hover:bg-amber-200"
+              >
+                <span>
+                  {validationIssues.length} validation note{validationIssues.length === 1 ? '' : 's'}
+                </span>
+                {showNotesSheet ? (
+                  <ChevronUp className="h-3 w-3" />
+                ) : (
+                  <ChevronDown className="h-3 w-3" />
+                )}
+              </button>
             )}
             <button
               type="button"
-              onClick={dismiss}
-              className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100"
+              onClick={handleAttemptClose}
+              className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
               aria-label="Close"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
+
+        {/* Clickable Validation Notes Checklist Sheet */}
+        {showNotesSheet && validationIssues.length > 0 && (
+          <div className="border-b border-amber-200 bg-amber-50 px-4 py-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-extrabold text-amber-950">
+                Missing or invalid fields ({validationIssues.length}) — tap to jump
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowNotesSheet(false)}
+                className="text-[10px] font-bold text-amber-900 underline"
+              >
+                Hide
+              </button>
+            </div>
+            <ul className="mt-1.5 space-y-1">
+              {validationIssues.map((issue) => (
+                <li key={issue.id}>
+                  <button
+                    type="button"
+                    onClick={() => jumpToIssue(issue)}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg bg-white/80 px-2.5 py-1.5 text-left text-[11px] font-semibold text-amber-950 ring-1 ring-amber-200 hover:bg-white"
+                  >
+                    <span>
+                      <strong className="text-[#1E3A8A]">Step {issue.step}:</strong> {issue.message}
+                    </span>
+                    <ArrowRight className="h-3 w-3 shrink-0 text-amber-800" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* 6-Step Progress Bar */}
         <div className="border-b border-slate-200 bg-white px-3 py-2.5">
@@ -480,7 +719,23 @@ export function OfferWizardModal({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+        <div ref={bodyScrollRef} className="flex-1 space-y-4 overflow-y-auto p-4 pb-6">
+          {draftSavedNotice && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
+                {draftSavedNotice}
+              </span>
+              <button
+                type="button"
+                onClick={() => setDraftSavedNotice(null)}
+                aria-label="Dismiss saved notice"
+                className="text-emerald-700 hover:text-emerald-950"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
           {submitError && (
             <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
@@ -546,12 +801,38 @@ export function OfferWizardModal({
                     {previewSub}
                   </p>
                 </div>
-                {mediaUrl && mediaType !== 'video_url' && (
+                {mediaUrl.trim() && mediaType !== 'video_url' && !imageLoadFailed ? (
                   <img
-                    src={mediaUrl}
-                    alt={altText || 'Preview'}
-                    className="h-16 w-16 shrink-0 rounded-xl bg-white/15 object-cover"
+                    src={mediaUrl.trim()}
+                    alt={altText.trim() || previewTitle}
+                    onError={() => setImageLoadFailed(true)}
+                    className={`shrink-0 rounded-xl bg-white/15 object-cover ${
+                      aspectRatio === '4:3'
+                        ? 'h-16 w-20'
+                        : aspectRatio === '21:9'
+                        ? 'h-12 w-24'
+                        : 'h-14 w-24'
+                    }`}
                   />
+                ) : (
+                  <div
+                    className={`flex shrink-0 flex-col items-center justify-center rounded-xl border border-dashed px-2 text-center ${
+                      isAmberTheme
+                        ? 'border-[#1E3A8A]/35 bg-white/40 text-[#1E3A8A]'
+                        : 'border-white/35 bg-white/10 text-white/90'
+                    } ${
+                      aspectRatio === '4:3'
+                        ? 'h-16 w-20'
+                        : aspectRatio === '21:9'
+                        ? 'h-12 w-24'
+                        : 'h-14 w-24'
+                    }`}
+                  >
+                    <Sparkles className="h-3.5 w-3.5 opacity-80" />
+                    <span className="mt-0.5 text-[9px] font-bold uppercase leading-tight">
+                      {mediaType === 'video_url' ? 'Video' : mediaType.toUpperCase()} · {aspectRatio}
+                    </span>
+                  </div>
                 )}
               </div>
 
@@ -666,11 +947,15 @@ export function OfferWizardModal({
                 </div>
               </div>
 
-              <div>
+              <div id="wizard-placements">
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Placements
+                  Placements *
                 </label>
-                <div className="space-y-1.5">
+                <div
+                  className={`space-y-1.5 rounded-xl p-0.5 ${
+                    hasFieldError('placements') ? 'ring-2 ring-rose-400' : ''
+                  }`}
+                >
                   {PLACEMENT_OPTIONS.filter(
                     (p) => audience === 'both' || p.audience === audience
                   ).map((opt) => (
@@ -699,26 +984,52 @@ export function OfferWizardModal({
               <h3 className="text-sm font-bold text-slate-900">2. Bilingual Offer Details</h3>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label
+                    htmlFor="wizard-campaign-name"
+                    className="mb-1 block text-xs font-semibold text-slate-700"
+                  >
                     Internal Campaign Name *
                   </label>
                   <input
+                    id="wizard-campaign-name"
                     value={campaignName}
                     onChange={(e) => setCampaignName(e.target.value)}
                     placeholder="e.g. Shiggaon New User ₹50 Off"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className={`w-full rounded-xl border px-3 py-2 text-xs ${
+                      hasFieldError('campaignName')
+                        ? 'border-rose-500 bg-rose-50/40'
+                        : 'border-slate-300'
+                    }`}
                   />
+                  {hasFieldError('campaignName') && (
+                    <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                      Internal campaign name is required.
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label
+                    htmlFor="wizard-title-en"
+                    className="mb-1 block text-xs font-semibold text-slate-700"
+                  >
                     Card Title (English) *
                   </label>
                   <input
+                    id="wizard-title-en"
                     value={titleEn}
                     onChange={(e) => setTitleEn(e.target.value)}
                     placeholder="Flat ₹50 OFF"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className={`w-full rounded-xl border px-3 py-2 text-xs ${
+                      hasFieldError('titleEn')
+                        ? 'border-rose-500 bg-rose-50/40'
+                        : 'border-slate-300'
+                    }`}
                   />
+                  {hasFieldError('titleEn') && (
+                    <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                      English card title is required.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -955,26 +1266,55 @@ export function OfferWizardModal({
                   </select>
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label
+                    htmlFor="wizard-media-url"
+                    className="mb-1 block text-xs font-semibold text-slate-700"
+                  >
                     Creative URL (Cloudinary WebP / GIF)
                   </label>
                   <input
+                    id="wizard-media-url"
                     value={mediaUrl}
-                    onChange={(e) => setMediaUrl(e.target.value)}
+                    onChange={(e) => {
+                      setMediaUrl(e.target.value);
+                      setImageLoadFailed(false);
+                    }}
                     placeholder="https://res.cloudinary.com/... (optional)"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className={`w-full rounded-xl border px-3 py-2 text-xs ${
+                      hasFieldError('mediaUrl')
+                        ? 'border-rose-500 bg-rose-50/40'
+                        : 'border-slate-300'
+                    }`}
                   />
+                  {hasFieldError('mediaUrl') && (
+                    <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                      Creative URL must start with https:// or /.
+                    </p>
+                  )}
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label
+                    htmlFor="wizard-alt-text"
+                    className="mb-1 block text-xs font-semibold text-slate-700"
+                  >
                     Alt Text (Mandatory) *
                   </label>
                   <input
+                    id="wizard-alt-text"
                     value={altText}
                     onChange={(e) => setAltText(e.target.value)}
-                    placeholder="Flat 50 rupees off on first grocery order in Shiggaon"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    placeholder="Flat ₹50 off on your first order in Shiggaon"
+                    className={`w-full rounded-xl border px-3 py-2 text-xs ${
+                      hasFieldError('altText')
+                        ? 'border-rose-500 bg-rose-50/40'
+                        : 'border-slate-300'
+                    }`}
                   />
+                  {hasFieldError('altText') && (
+                    <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                      Alt text is mandatory for accessibility.
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -1001,16 +1341,29 @@ export function OfferWizardModal({
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label
+                    htmlFor="wizard-pincodes"
+                    className="mb-1 block text-xs font-semibold text-slate-700"
+                  >
                     Pincodes (comma-separated)
                   </label>
                   <input
+                    id="wizard-pincodes"
                     disabled={isContentOnly}
                     value={pincodesRaw}
                     onChange={(e) => setPincodesRaw(e.target.value)}
                     placeholder="581205"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                    className={`w-full rounded-xl border px-3 py-2 text-xs disabled:opacity-50 ${
+                      hasFieldError('pincodes')
+                        ? 'border-rose-500 bg-rose-50/40'
+                        : 'border-slate-300'
+                    }`}
                   />
+                  {hasFieldError('pincodes') && (
+                    <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                      Enter at least one delivery pincode (e.g. 581205).
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -1126,16 +1479,29 @@ export function OfferWizardModal({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label
+                    htmlFor="wizard-end-at"
+                    className="mb-1 block text-xs font-semibold text-slate-700"
+                  >
                     End Date &amp; Time *
                   </label>
                   <input
+                    id="wizard-end-at"
                     disabled={isContentOnly}
                     type="datetime-local"
                     value={endAt}
                     onChange={(e) => setEndAt(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                    className={`w-full rounded-xl border px-3 py-2 text-xs disabled:opacity-50 ${
+                      hasFieldError('endAt')
+                        ? 'border-rose-500 bg-rose-50/40'
+                        : 'border-slate-300'
+                    }`}
                   />
+                  {hasFieldError('endAt') && (
+                    <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                      End date must be after start date.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -1235,64 +1601,120 @@ export function OfferWizardModal({
           )}
         </div>
 
-        {/* Sticky Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3">
-          {step > 1 ? (
-            <button
-              type="button"
-              onClick={() => setStep((s) => s - 1)}
-              className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
-            >
-              Back
-            </button>
-          ) : (
+        {/* Sticky Footer Actions: Back · Save Draft · Next / Publish */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <button
+            type="button"
+            disabled={step === 1 || saving}
+            onClick={() => {
+              setSubmitError(null);
+              setStep((s) => Math.max(1, s - 1));
+              bodyScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back</span>
+          </button>
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
               disabled={saving}
-              onClick={() => handleSubmit('draft')}
-              className="min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              onClick={() => handleSubmit('draft', false)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
             >
-              {saving ? 'Saving...' : 'Save Draft'}
+              <Save className="h-3.5 w-3.5 text-slate-500" />
+              <span>{saving ? 'Saving...' : 'Save Draft'}</span>
             </button>
-          )}
 
-          {step < 6 ? (
-            <button
-              type="button"
-              onClick={() => setStep((s) => s + 1)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#1E3A8A]/95"
-            >
-              Next: {STEPS[step].label}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          ) : (
-            <div className="flex items-center gap-2">
-              {perms.canSubmitForApproval && (
-                <button
-                  type="button"
-                  disabled={saving || warnings.length > 0}
-                  onClick={() => handleSubmit('pending_approval')}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-40"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  {saving ? 'Saving...' : 'Submit'}
-                </button>
-              )}
-              {perms.canApproveAndPublish && (
-                <button
-                  type="button"
-                  disabled={saving || warnings.length > 0}
-                  onClick={() => handleSubmit('live')}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-emerald-600 disabled:opacity-40"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  {saving ? 'Publishing...' : 'Approve & Publish'}
-                </button>
-              )}
-            </div>
-          )}
+            {step < 6 ? (
+              <button
+                type="button"
+                onClick={handleNextStep}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#1E3A8A]/95"
+              >
+                <span>Next: {STEPS[step].label}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <div className="flex items-center gap-2">
+                {perms.canSubmitForApproval && (
+                  <button
+                    type="button"
+                    disabled={saving || warnings.length > 0}
+                    onClick={() => handleSubmit('pending_approval', true)}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-40"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    <span>{saving ? 'Saving...' : 'Submit'}</span>
+                  </button>
+                )}
+                {perms.canApproveAndPublish && (
+                  <button
+                    type="button"
+                    disabled={saving || warnings.length > 0}
+                    onClick={() => handleSubmit('live', true)}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-emerald-600 disabled:opacity-40"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>{saving ? 'Publishing...' : 'Approve & Publish'}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
+
+      {/* Unsaved Changes Confirmation Dialog (Top-right X / Step-1 exit) */}
+      {showUnsavedModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="unsaved-wizard-title"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
+            <h3 id="unsaved-wizard-title" className="text-sm font-extrabold text-slate-900">
+              Unsaved campaign changes
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+              Save your progress as a draft (stays hidden from customers) or discard changes before closing.
+            </p>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setShowUnsavedModal(false)}
+                className="min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  setShowUnsavedModal(false);
+                  onClose();
+                }}
+                className="min-h-11 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+              >
+                Discard
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleSubmit('draft', true)}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-white hover:bg-[#14295F] disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>{saving ? 'Saving...' : 'Save Draft'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

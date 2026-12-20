@@ -117,6 +117,7 @@ export default function AdminDashboardPage() {
     status: 'all' | 'live';
     openWizard: boolean;
   }>({ tab: 'campaigns', status: 'all', openWizard: false });
+  const [campaignWizardOpen, setCampaignWizardOpen] = useState(false);
   const [approvalsSubTab, setApprovalsSubTab] = useState<'promos' | 'skus'>('promos');
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [refreshSignal, setRefreshSignal] = useState(0);
@@ -212,7 +213,7 @@ export default function AdminDashboardPage() {
     {
       id: 'users',
       title: 'Users & Sub-Admins',
-      subtitle: `${metrics.totalCustomers + metrics.totalSOs} accounts · Add Customer/SO/Sub-Admin`,
+      subtitle: `${metrics.totalCustomers + metrics.totalSOs} accounts · Roles & access`,
       icon: Users,
       iconCls: 'bg-blue-50 text-[#1E3A8A]',
       allowed: permissions.canManageUsers || callerSubRole === 'analyst',
@@ -408,13 +409,14 @@ export default function AdminDashboardPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-3.5 overflow-x-clip px-3 py-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 lg:pb-12">
+      <main className="mx-auto max-w-6xl space-y-3.5 overflow-x-clip px-3 py-3 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 lg:pb-12">
         <AdminBottomDock
           variant="desktop"
           activeTab={activeTab}
           pendingApprovalsCount={pendingApprovalsTotal}
           pendingOrdersCount={pendingOrdersTotal}
           onSelectTab={(tab) => {
+            setCampaignWizardOpen(false);
             setActiveTab(tab);
             if (tab === 'more') setMoreSubView('hub');
           }}
@@ -557,7 +559,10 @@ export default function AdminDashboardPage() {
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => setMoreSubView('hub')}
+                  onClick={() => {
+                    setCampaignWizardOpen(false);
+                    setMoreSubView('hub');
+                  }}
                   className="inline-flex min-h-[36px] items-center gap-1 text-xs font-extrabold text-[#1E3A8A] hover:underline"
                 >
                   <ArrowLeft className="h-4 w-4" />
@@ -567,97 +572,42 @@ export default function AdminDashboardPage() {
             )}
 
             {moreSubView === 'hub' && (
-              <div className="space-y-3.5">
-                {/* Featured Smart & Intelligent Campaigns Primary Hub Tile */}
-                <div className="rounded-2xl border border-[#1E3A8A]/20 bg-white p-4 shadow-2xs">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
-                        <Megaphone className="h-3 w-3" />
-                        Smart &amp; Intelligent Campaigns
-                      </span>
-                      <p className="mt-1.5 truncate text-xs font-bold text-slate-900">
-                        {metrics.topCampaignSummary
-                          ? `Top: ${metrics.topCampaignSummary.title} (${metrics.topCampaignSummary.status})`
-                          : 'Launch goal-based Customer & Store Owner campaigns'}
-                      </p>
-                      <p className="mt-0.5 text-[11px] font-medium text-slate-600 tabular-nums">
-                        {metrics.liveOffers} Active · {metrics.scheduledOffers ?? 0} Scheduled ·{' '}
-                        {metrics.pausedOrDraftOffers ?? 0} Paused / Draft
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {moreTiles
+                  .filter((t) => t.allowed)
+                  .map((tile) => {
+                    const TileIcon = tile.icon;
+                    return (
                       <button
+                        key={tile.id}
                         type="button"
                         onClick={() => {
-                          setCampaignsLaunchMode({ tab: 'campaigns', status: 'all', openWizard: true });
-                          setMoreSubView('offers');
+                          if (tile.id === 'offers') {
+                            setCampaignsLaunchMode({ tab: 'campaigns', status: 'all', openWizard: false });
+                          }
+                          setMoreSubView(tile.id);
                         }}
-                        className="min-h-[38px] rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+                        className="group flex h-full min-h-[114px] min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-2xs transition hover:border-[#1E3A8A]/40 hover:shadow-sm active:scale-[0.98]"
                       >
-                        Create Campaign
+                        <div className="flex items-start justify-between gap-2">
+                          <span
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tile.iconCls}`}
+                          >
+                            <TileIcon className="h-4.5 w-4.5" aria-hidden="true" />
+                          </span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A]" />
+                        </div>
+                        <div className="mt-2.5 min-w-0">
+                          <p className="truncate text-xs font-extrabold text-slate-950 sm:text-sm">
+                            {tile.title}
+                          </p>
+                          <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">
+                            {tile.subtitle}
+                          </p>
+                        </div>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCampaignsLaunchMode({ tab: 'campaigns', status: 'live', openWizard: false });
-                          setMoreSubView('offers');
-                        }}
-                        className="min-h-[38px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800 hover:bg-slate-100"
-                      >
-                        Manage Active
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCampaignsLaunchMode({ tab: 'analytics', status: 'all', openWizard: false });
-                          setMoreSubView('offers');
-                        }}
-                        className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
-                      >
-                        View Analytics
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                  {moreTiles
-                    .filter((t) => t.allowed)
-                    .map((tile) => {
-                      const TileIcon = tile.icon;
-                      return (
-                        <button
-                          key={tile.id}
-                          type="button"
-                          onClick={() => {
-                            if (tile.id === 'offers') {
-                              setCampaignsLaunchMode({ tab: 'campaigns', status: 'all', openWizard: false });
-                            }
-                            setMoreSubView(tile.id);
-                          }}
-                          className="group flex min-h-[112px] flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-2xs transition hover:border-[#1E3A8A]/40 hover:shadow-sm active:scale-[0.98]"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <span
-                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tile.iconCls}`}
-                            >
-                              <TileIcon className="h-4.5 w-4.5" aria-hidden="true" />
-                            </span>
-                            <ChevronRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A]" />
-                          </div>
-                          <div className="mt-2.5 min-w-0">
-                            <p className="truncate text-xs font-extrabold text-slate-950 sm:text-sm">
-                              {tile.title}
-                            </p>
-                            <p className="mt-0.5 line-clamp-2 text-[11px] font-medium text-slate-600">
-                              {tile.subtitle}
-                            </p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                </div>
+                    );
+                  })}
               </div>
             )}
 
@@ -679,6 +629,7 @@ export default function AdminDashboardPage() {
                 initialSubTab={campaignsLaunchMode.tab}
                 initialStatusFilter={campaignsLaunchMode.status}
                 initialOpenWizard={campaignsLaunchMode.openWizard}
+                onWizardOpenChange={setCampaignWizardOpen}
                 onDataChanged={handleDataUpdate}
               />
             )}
@@ -704,17 +655,20 @@ export default function AdminDashboardPage() {
         />
       </main>
 
-      {/* Mobile Fixed 5-Option Bottom Dock */}
-      <AdminBottomDock
-        variant="mobile"
-        activeTab={activeTab}
-        pendingApprovalsCount={pendingApprovalsTotal}
-        pendingOrdersCount={pendingOrdersTotal}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          if (tab === 'more') setMoreSubView('hub');
-        }}
-      />
+      {/* Mobile Fixed 5-Option Bottom Dock (hidden inside Campaign Wizard) */}
+      {!campaignWizardOpen && (
+        <AdminBottomDock
+          variant="mobile"
+          activeTab={activeTab}
+          pendingApprovalsCount={pendingApprovalsTotal}
+          pendingOrdersCount={pendingOrdersTotal}
+          onSelectTab={(tab) => {
+            setCampaignWizardOpen(false);
+            setActiveTab(tab);
+            if (tab === 'more') setMoreSubView('hub');
+          }}
+        />
+      )}
 
       <ConfirmModal
         open={logoutModalOpen}

@@ -142,8 +142,43 @@ const VALID_DISPLAY_TEMPLATES = new Set<StorefrontDisplayTemplate>([
 
 const VALID_TEMPLATE_ACCENTS = new Set<TemplateAccentToken>(['navy', 'gold', 'emerald', 'slate']);
 
+export function tryNormalizeDisplayTemplate(val: unknown): StorefrontDisplayTemplate | undefined {
+  if (typeof val !== 'string') return undefined;
+  const cleaned = val
+    .trim()
+    .toLowerCase()
+    .replace(/^override:\s*/i, '')
+    .replace(/[\s-]+/g, '_');
+  if (!cleaned || cleaned === 'default' || cleaned === 'auto' || cleaned === 'none') {
+    return undefined;
+  }
+  if (VALID_DISPLAY_TEMPLATES.has(cleaned as StorefrontDisplayTemplate)) {
+    return cleaned as StorefrontDisplayTemplate;
+  }
+  if (cleaned === 'compact_list' || cleaned === 'list') return 'ledger_list';
+  if (cleaned === 'grid' || cleaned === '2_col_grid' || cleaned === 'compact_grid') return 'bazaar_grid';
+  if (cleaned === 'spotlight' || cleaned === 'rack') return 'rack_spotlight';
+  if (cleaned === 'featured_hero' || cleaned === 'hero' || cleaned === 'editorial') return 'editorial_hero';
+  if (cleaned === 'combo' || cleaned === 'combos') return 'combo_shelf';
+  if (cleaned === 'classic' || cleaned === 'classic_grid' || cleaned === 'default_card') return 'classic_card';
+  return undefined;
+}
+
 export function isValidDisplayTemplate(val: unknown): val is StorefrontDisplayTemplate {
   return typeof val === 'string' && VALID_DISPLAY_TEMPLATES.has(val as StorefrontDisplayTemplate);
+}
+
+export function tryNormalizeTemplateAccent(val: unknown): TemplateAccentToken | undefined {
+  if (typeof val !== 'string') return undefined;
+  const cleaned = val.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (VALID_TEMPLATE_ACCENTS.has(cleaned as TemplateAccentToken)) {
+    return cleaned as TemplateAccentToken;
+  }
+  if (cleaned === 'hylo_navy') return 'navy';
+  if (cleaned === 'marigold_gold' || cleaned === 'hylo_gold') return 'gold';
+  if (cleaned === 'local_emerald' || cleaned === 'emerald_fresh') return 'emerald';
+  if (cleaned === 'merchant_slate') return 'slate';
+  return undefined;
 }
 
 export function isValidTemplateAccent(val: unknown): val is TemplateAccentToken {
@@ -154,14 +189,14 @@ export function normalizeDisplayTemplate(
   val: unknown,
   fallback: StorefrontDisplayTemplate = 'classic_card'
 ): StorefrontDisplayTemplate {
-  return isValidDisplayTemplate(val) ? val : fallback;
+  return tryNormalizeDisplayTemplate(val) ?? fallback;
 }
 
 export function normalizeTemplateAccent(
   val: unknown,
   fallback: TemplateAccentToken = 'navy'
 ): TemplateAccentToken {
-  return isValidTemplateAccent(val) ? val : fallback;
+  return tryNormalizeTemplateAccent(val) ?? fallback;
 }
 
 export function mergeVerticalTemplateMap(
@@ -223,18 +258,20 @@ export function resolveActiveDisplayTemplate(params: {
   const { store, adminVerticalMap } = params;
   const sys = resolveSystemDefaultTemplate(store, adminVerticalMap);
 
-  if (isValidDisplayTemplate(store.adminTemplateOverride)) {
+  const normalizedOverride = tryNormalizeDisplayTemplate(store.adminTemplateOverride);
+  if (normalizedOverride) {
     return {
-      template: store.adminTemplateOverride,
+      template: normalizedOverride,
       source: 'admin_override',
       recommendedTemplate: sys.template,
       verticalId: sys.verticalId,
     };
   }
 
-  if (isValidDisplayTemplate(store.displayTemplate)) {
+  const normalizedSeller = tryNormalizeDisplayTemplate(store.displayTemplate);
+  if (normalizedSeller) {
     return {
-      template: store.displayTemplate,
+      template: normalizedSeller,
       source: 'seller',
       recommendedTemplate: sys.template,
       verticalId: sys.verticalId,
@@ -250,13 +287,14 @@ export function resolveActiveDisplayTemplate(params: {
 }
 
 export function resolveTemplateAccentPalette(
-  accentToken?: TemplateAccentToken | null,
+  accentToken?: TemplateAccentToken | string | null,
   fallbackHex = '#1E3A8A',
   fallbackFgHex = '#FFFFFF',
   fallbackSoftHex = '#EFF6FF'
 ) {
-  if (isValidTemplateAccent(accentToken)) {
-    const found = TEMPLATE_ACCENT_META.find((a) => a.id === accentToken);
+  const normalizedToken = tryNormalizeTemplateAccent(accentToken);
+  if (normalizedToken) {
+    const found = TEMPLATE_ACCENT_META.find((a) => a.id === normalizedToken);
     if (found) {
       return {
         id: found.id,

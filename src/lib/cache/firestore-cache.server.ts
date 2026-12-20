@@ -12,7 +12,7 @@ import { resolveServerCategoryImage, resolveServerProductImage } from '@/lib/med
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import type { CategoryConfig } from '@/types/admin';
 import type { CatalogSearchItem, PublicStoreSummary } from '@/types/inventory';
-import { isValidDisplayTemplate, isValidTemplateAccent } from '@/lib/store/display-templates';
+import { tryNormalizeDisplayTemplate, tryNormalizeTemplateAccent } from '@/lib/store/display-templates';
 
 export const CACHE_TAGS = {
   CATEGORIES: 'categories',
@@ -382,20 +382,21 @@ export const getCachedPublicStoresByCity = unstable_cache(
           typeof data.primaryOfferPill === 'string' && data.primaryOfferPill.trim()
             ? data.primaryOfferPill.trim()
             : undefined,
-        displayTemplate: isValidDisplayTemplate(data.displayTemplate) ? data.displayTemplate : undefined,
-        adminTemplateOverride: isValidDisplayTemplate(data.adminTemplateOverride)
-          ? data.adminTemplateOverride
-          : undefined,
-        templateAccent: isValidTemplateAccent(data.templateAccent) ? data.templateAccent : undefined,
+        displayTemplate: tryNormalizeDisplayTemplate(data.displayTemplate),
+        adminTemplateOverride: tryNormalizeDisplayTemplate(data.adminTemplateOverride),
+        templateAccent: tryNormalizeTemplateAccent(data.templateAccent),
         theme:
           data.theme && data.theme.status === 'APPROVED'
             ? {
-                accentHex: data.theme.accentHex,
-                tagline: data.theme.tagline,
+                accentHex:
+                  typeof data.theme.accentHex === 'string' && /^#[0-9a-fA-F]{6}$/.test(data.theme.accentHex.trim())
+                    ? data.theme.accentHex.trim()
+                    : '#1E3A8A',
+                tagline: typeof data.theme.tagline === 'string' ? data.theme.tagline : undefined,
                 highlightBadges: Array.isArray(data.theme.highlightBadges)
-                  ? data.theme.highlightBadges.slice(0, 3)
-                  : undefined,
-                presetId: data.theme.presetId,
+                  ? data.theme.highlightBadges.filter((b: unknown): b is string => typeof b === 'string').slice(0, 3)
+                  : [],
+                presetId: typeof data.theme.presetId === 'string' ? data.theme.presetId : 'hylo_navy',
                 status: data.theme.status,
               }
             : null,

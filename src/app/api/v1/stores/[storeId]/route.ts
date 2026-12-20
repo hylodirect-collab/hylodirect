@@ -14,10 +14,56 @@ import {
   storeBundlesTag,
 } from '@/lib/cache/phase4-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
-import { isValidDisplayTemplate, isValidTemplateAccent } from '@/lib/store/display-templates';
+import { tryNormalizeDisplayTemplate, tryNormalizeTemplateAccent } from '@/lib/store/display-templates';
+import { DEFAULT_STORE_THEME, getReadableForegroundHex, isValidHexColor } from '@/lib/store/theme-guardrails';
 import type { StoreProfile } from '@/types/catalog';
 import type { StoreItem } from '@/types/inventory';
 import type { StoreBundle } from '@/types/phase4';
+
+function normalizeStoreTheme(raw: unknown): StoreProfile['theme'] {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const rawHex = typeof r.accentHex === 'string' ? r.accentHex.trim() : '';
+  const accentHex = isValidHexColor(rawHex) ? rawHex : DEFAULT_STORE_THEME.accentHex;
+  const rawSoft = typeof r.softSurfaceHex === 'string' ? r.softSurfaceHex.trim() : '';
+  const rawFg = typeof r.accentForegroundHex === 'string' ? r.accentForegroundHex.trim() : '';
+  return {
+    ...DEFAULT_STORE_THEME,
+    presetId: typeof r.presetId === 'string' && r.presetId ? r.presetId : DEFAULT_STORE_THEME.presetId,
+    accentHex,
+    accentForegroundHex: isValidHexColor(rawFg) ? rawFg : getReadableForegroundHex(accentHex),
+    softSurfaceHex: isValidHexColor(rawSoft) ? rawSoft : DEFAULT_STORE_THEME.softSurfaceHex,
+    layoutTemplate:
+      r.layoutTemplate === 'compact_list' ||
+      r.layoutTemplate === 'featured_hero' ||
+      r.layoutTemplate === 'classic_grid'
+        ? r.layoutTemplate
+        : DEFAULT_STORE_THEME.layoutTemplate,
+    fontPreset:
+      r.fontPreset === 'editorial_serif' ||
+      r.fontPreset === 'rounded_friendly' ||
+      r.fontPreset === 'hylo_sans'
+        ? r.fontPreset
+        : DEFAULT_STORE_THEME.fontPreset,
+    tagline: typeof r.tagline === 'string' ? r.tagline : '',
+    story: typeof r.story === 'string' ? r.story : '',
+    highlightBadges: Array.isArray(r.highlightBadges)
+      ? r.highlightBadges.filter((b): b is string => typeof b === 'string' && b.trim().length > 0).slice(0, 3)
+      : [],
+    logoUrl: typeof r.logoUrl === 'string' ? r.logoUrl : '',
+    coverBannerUrl: typeof r.coverBannerUrl === 'string' ? r.coverBannerUrl : '',
+    status:
+      r.status === 'DRAFT' ||
+      r.status === 'PENDING_REVIEW' ||
+      r.status === 'CHANGES_REQUESTED' ||
+      r.status === 'REJECTED' ||
+      r.status === 'APPROVED'
+        ? r.status
+        : 'APPROVED',
+    updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt : '',
+    ...(typeof r.rejectionNote === 'string' ? { rejectionNote: r.rejectionNote } : {}),
+  };
+}
 
 function toPublicStoreProfile(id: string, d: Record<string, unknown>): StoreProfile {
   return {
@@ -32,12 +78,10 @@ function toPublicStoreProfile(id: string, d: Record<string, unknown>): StoreProf
     storeCategory: typeof d.storeCategory === 'string' ? d.storeCategory : undefined,
     logoUrl: typeof d.logoUrl === 'string' ? d.logoUrl : undefined,
     bannerUrl: typeof d.bannerUrl === 'string' ? d.bannerUrl : undefined,
-    displayTemplate: isValidDisplayTemplate(d.displayTemplate) ? d.displayTemplate : undefined,
-    adminTemplateOverride: isValidDisplayTemplate(d.adminTemplateOverride)
-      ? d.adminTemplateOverride
-      : undefined,
-    templateAccent: isValidTemplateAccent(d.templateAccent) ? d.templateAccent : undefined,
-    theme: (d.theme as StoreProfile['theme']) ?? null,
+    displayTemplate: tryNormalizeDisplayTemplate(d.displayTemplate),
+    adminTemplateOverride: tryNormalizeDisplayTemplate(d.adminTemplateOverride),
+    templateAccent: tryNormalizeTemplateAccent(d.templateAccent),
+    theme: normalizeStoreTheme(d.theme),
     isOpen: Boolean(d.isOpen),
     closedNote: typeof d.closedNote === 'string' ? d.closedNote : '',
     schedule: (d.schedule as StoreProfile['schedule']) ?? null,

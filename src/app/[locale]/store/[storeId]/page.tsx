@@ -36,7 +36,12 @@ import {
   resolveActiveDisplayTemplate,
   resolveTemplateAccentPalette,
 } from '@/lib/store/display-templates';
-import { DEFAULT_STORE_THEME, getStoreFontClass } from '@/lib/store/theme-guardrails';
+import {
+  DEFAULT_STORE_THEME,
+  getReadableForegroundHex,
+  getStoreFontClass,
+  isValidHexColor,
+} from '@/lib/store/theme-guardrails';
 import { getStoreCatalogueHeading, getVerticalMeta, resolveStoreVertical } from '@/lib/store/verticals';
 
 export default function StorefrontPage() {
@@ -299,8 +304,32 @@ export default function StorefrontPage() {
     );
   }
 
-  const activeTheme =
-    store?.theme && store.theme.status === 'APPROVED' ? store.theme : DEFAULT_STORE_THEME;
+  const rawApprovedTheme =
+    store?.theme && store.theme.status === 'APPROVED' ? store.theme : null;
+  const activeThemeAccentHex =
+    rawApprovedTheme && isValidHexColor(rawApprovedTheme.accentHex)
+      ? rawApprovedTheme.accentHex
+      : DEFAULT_STORE_THEME.accentHex;
+  const activeTheme = rawApprovedTheme
+    ? {
+        ...DEFAULT_STORE_THEME,
+        ...rawApprovedTheme,
+        accentHex: activeThemeAccentHex,
+        accentForegroundHex: isValidHexColor(rawApprovedTheme.accentForegroundHex)
+          ? rawApprovedTheme.accentForegroundHex
+          : getReadableForegroundHex(activeThemeAccentHex),
+        softSurfaceHex: isValidHexColor(rawApprovedTheme.softSurfaceHex)
+          ? rawApprovedTheme.softSurfaceHex
+          : DEFAULT_STORE_THEME.softSurfaceHex,
+        highlightBadges: Array.isArray(rawApprovedTheme.highlightBadges)
+          ? rawApprovedTheme.highlightBadges
+          : [],
+      }
+    : {
+        ...DEFAULT_STORE_THEME,
+        accentHex: activeThemeAccentHex,
+        accentForegroundHex: getReadableForegroundHex(activeThemeAccentHex),
+      };
   const accentPalette = resolveTemplateAccentPalette(
     store.templateAccent,
     activeTheme.accentHex || '#1E3A8A',

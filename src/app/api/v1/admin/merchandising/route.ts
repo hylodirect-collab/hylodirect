@@ -10,16 +10,23 @@ import {
   getCachedCities,
   queryCollectionCursorPage,
   revalidateCacheTags,
+  storeTag,
 } from '@/lib/cache/firestore-cache.server';
 import { CACHE_TAGS_P4, storeBannersTag, storeBundlesTag } from '@/lib/cache/phase4-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { mergeMerchandisingConfig } from '@/lib/merchandising/defaults';
 import { bumpPublicConfigVersion } from '@/lib/platform/settings.server';
-import { isValidHexColor, sanitizeSafeText, STORE_THEME_PRESETS } from '@/lib/store/theme-guardrails';
 import {
-  isValidDisplayTemplate,
+  DEFAULT_STORE_THEME,
+  getReadableForegroundHex,
+  isValidHexColor,
+  sanitizeSafeText,
+  STORE_THEME_PRESETS,
+} from '@/lib/store/theme-guardrails';
+import {
   normalizeDisplayTemplate,
   normalizeTemplateAccent,
+  tryNormalizeDisplayTemplate,
 } from '@/lib/store/display-templates';
 import { STORE_VERTICALS, type StoreVerticalId } from '@/lib/store/verticals';
 import type { StorefrontMerchandisingConfig } from '@/types/merchandising';
@@ -36,7 +43,11 @@ function isSafeImageAssetUrl(url: string): boolean {
   }
 }
 
-async function revalidateCatalogEverywhere(cityIds: string[], extraTags: string[] = []) {
+async function revalidateCatalogEverywhere(
+  cityIds: string[],
+  extraTags: string[] = [],
+  extraStoreIds: string[] = []
+) {
   const uniqueCities = [...new Set(cityIds.map((c) => c.trim().toLowerCase()).filter(Boolean))];
   if (uniqueCities.length === 0) uniqueCities.push('shiggaon');
 
@@ -60,6 +71,12 @@ async function revalidateCatalogEverywhere(cityIds: string[], extraTags: string[
     for (const c of uniqueCities) {
       revalidatePath(`/api/v1/catalog/${c}`);
       revalidatePath(`/api/v1/stores/public`);
+    }
+    for (const sid of extraStoreIds) {
+      if (!sid) continue;
+      revalidatePath(`/en/store/${sid}`);
+      revalidatePath(`/kn/store/${sid}`);
+      revalidatePath(`/api/v1/stores/${sid}`);
     }
   } catch {
     // Non-fatal outside request cache context
@@ -309,12 +326,21 @@ export async function PATCH(req: NextRequest) {
         ? rawVertical
         : sanitizeSafeText(rawVertical, 48);
 
-      const rawHex =
+      const rawAccentInput =
         typeof body.accentHex === 'string' ? body.accentHex.trim() : String(current.accentHex || '#1E3A8A');
-      const accentHex = isValidHexColor(rawHex) ? rawHex : '#1E3A8A';
-      const matchingPreset = STORE_THEME_PRESETS.find(
-        (p) => p.accentHex.toLowerCase() === accentHex.toLowerCase()
+      const presetByLabelOrId = STORE_THEME_PRESETS.find(
+        (p) =>
+          p.accentHex.toLowerCase() === rawAccentInput.toLowerCase() ||
+          p.id.toLowerCase() === rawAccentInput.toLowerCase() ||
+          p.label.toLowerCase() === rawAccentInput.toLowerCase()
       );
+      const accentHex = isValidHexColor(rawAccentInput)
+        ? rawAccentInput
+        : presetByLabelOrId?.accentHex || '#1E3A8A';
+      const matchingPreset =
+        presetByLabelOrId ||
+        STORE_THEME_PRESETS.find((p) => p.accentHex.toLowerCase() === accentHex.toLowerCase());
+      const accentForegroundHex = getReadableForegroundHex(accentHex);
       const primaryOfferPill = sanitizeSafeText(body.primaryOfferPill, 60);
       const openingHours = sanitizeSafeText(body.openingHours, 60);
 
@@ -340,26 +366,46 @@ export async function PATCH(req: NextRequest) {
         string,
         unknown
       >;
+      const existingBadges = Array.isArray(currentTheme.highlightBadges)
+        ? currentTheme.highlightBadges
+            .filter((b): b is string => typeof b === 'string' && b.trim().length > 0)
+            .map((b) => sanitizeSafeText(b, 24))
+            .filter(Boolean)
+            .slice(0, 3)
+        : [];
       const nextTheme = {
+        ...DEFAULT_STORE_THEME,
         ...currentTheme,
-        presetId: matchingPreset?.id || String(currentTheme.presetId || 'hylo_navy'),
+        presetId: matchingPreset?.id || String(currentTheme.presetId || DEFAULT_STORE_THEME.presetId),
         accentHex,
-        accentForegroundHex: '#FFFFFF',
-        softSurfaceHex: matchingPreset?.softSurfaceHex || String(currentTheme.softSurfaceHex || '#EFF6FF'),
-        logoUrl: logoUrl || String(currentTheme.logoUrl || ''),
-        coverBannerUrl: bannerUrl || String(currentTheme.coverBannerUrl || ''),
-        status: String(currentTheme.status || 'APPROVED'),
+        accentForegroundHex,
+        softSurfaceHex:
+          matchingPreset?.softSurfaceHex ||
+          (isValidHexColor(String(currentTheme.softSurfaceHex || ''))
+            ? String(currentTheme.softSurfaceHex)
+            : DEFAULT_STORE_THEME.softSurfaceHex),
+        highlightBadges: existingBadges,
+        tagline: sanitizeSafeText(currentTheme.tagline, 100),
+        story: sanitizeSafeText(currentTheme.story, 280),
+        logoUrl: logoUrl || sanitizeSafeText(currentTheme.logoUrl, 300),
+        coverBannerUrl: bannerUrl || sanitizeSafeText(currentTheme.coverBannerUrl, 300),
+        status:
+          currentTheme.status === 'PENDING_APPROVAL' || currentTheme.status === 'REJECTED'
+            ? currentTheme.status
+            : 'APPROVED',
         updatedAt: nowIso,
       };
 
       const rawAdminTemplateOverride =
         typeof body.adminTemplateOverride === 'string' ? body.adminTemplateOverride.trim() : undefined;
+      const normalizedOverride =
+        rawAdminTemplateOverride !== undefined
+          ? tryNormalizeDisplayTemplate(rawAdminTemplateOverride)
+          : undefined;
       const nextAdminTemplateOverride =
         rawAdminTemplateOverride === undefined
-          ? (current.adminTemplateOverride as string | undefined) || ''
-          : isValidDisplayTemplate(rawAdminTemplateOverride)
-            ? rawAdminTemplateOverride
-            : '';
+          ? tryNormalizeDisplayTemplate(current.adminTemplateOverride) || ''
+          : normalizedOverride || '';
 
       const storeUpdatePayload: Record<string, unknown> = {
         storeCategory: validVertical,
@@ -384,11 +430,18 @@ export async function PATCH(req: NextRequest) {
       if (rawAdminTemplateOverride !== undefined) {
         storeUpdatePayload.adminTemplateOverride = nextAdminTemplateOverride || null;
       }
-      if (isValidDisplayTemplate(body.displayTemplate)) {
-        storeUpdatePayload.displayTemplate = normalizeDisplayTemplate(body.displayTemplate);
+      const normalizedDisplayTemplate = tryNormalizeDisplayTemplate(body.displayTemplate);
+      if (normalizedDisplayTemplate) {
+        storeUpdatePayload.displayTemplate = normalizeDisplayTemplate(normalizedDisplayTemplate);
       }
       if (typeof body.templateAccent === 'string') {
         storeUpdatePayload.templateAccent = normalizeTemplateAccent(body.templateAccent);
+      } else if (
+        typeof body.accentHex === 'string' &&
+        accentHex.toLowerCase() !== String(current.accentHex || '').toLowerCase()
+      ) {
+        // Clear legacy Seller templateAccent override when Admin saves a new WCAG theme accent
+        storeUpdatePayload.templateAccent = null;
       }
 
       await storeRef.set(storeUpdatePayload, { merge: true });
@@ -460,7 +513,11 @@ export async function PATCH(req: NextRequest) {
         createdAt: nowIso,
       });
 
-      await revalidateCatalogEverywhere([cityId], [storeBundlesTag(storeId)]);
+      await revalidateCatalogEverywhere(
+        [cityId],
+        [storeTag(storeId), storeBannersTag(storeId), storeBundlesTag(storeId)],
+        [storeId]
+      );
       return NextResponse.json({ ok: true, storeId });
     }
 

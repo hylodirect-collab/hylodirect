@@ -60,6 +60,7 @@ type CampaignViewTab = 'campaigns' | 'calendar' | 'analytics' | 'audit';
 
 interface Props {
   onDataChanged?: () => void;
+  onWizardOpenChange?: (open: boolean) => void;
   initialSubTab?: CampaignViewTab;
   initialStatusFilter?: OfferStatus | 'all';
   initialOpenWizard?: boolean;
@@ -77,6 +78,7 @@ const STATUS_BADGES: Record<OfferStatus, string> = {
 
 export function PromotionalOffersManager({
   onDataChanged,
+  onWizardOpenChange,
   initialSubTab = 'campaigns',
   initialStatusFilter = 'all',
   initialOpenWizard = false,
@@ -99,6 +101,13 @@ export function PromotionalOffersManager({
   const [openMenuOfferId, setOpenMenuOfferId] = useState<string | null>(null);
 
   const [wizardOpen, setWizardOpen] = useState(initialOpenWizard);
+
+  useEffect(() => {
+    onWizardOpenChange?.(wizardOpen);
+    return () => {
+      onWizardOpenChange?.(false);
+    };
+  }, [wizardOpen, onWizardOpenChange]);
   const [editingOffer, setEditingOffer] = useState<PromotionalOffer | null>(null);
   const [previewOffer, setPreviewOffer] = useState<PromotionalOffer | null>(null);
   const [previewDevice, setPreviewDevice] = useState<'mobile' | 'tablet' | 'desktop'>('mobile');
@@ -237,9 +246,11 @@ export function PromotionalOffersManager({
 
   const handleSaveWizard = async (
     payload: Omit<PromotionalOffer, 'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'>,
-    targetStatus: OfferStatus
-  ) => {
+    targetStatus: OfferStatus,
+    options?: { closeAfter?: boolean }
+  ): Promise<PromotionalOffer> => {
     setErrorMsg(null);
+    let savedOffer: PromotionalOffer;
     try {
       const isPublished = targetStatus === 'live' || targetStatus === 'scheduled';
       const action = isPublished
@@ -262,6 +273,7 @@ export function PromotionalOffersManager({
       if (!response.ok || !result.offer) {
         throw new Error(result.error || 'Could not save this offer.');
       }
+      savedOffer = result.offer;
       setToast(
         `${editingOffer ? 'Updated' : 'Created'} "${result.offer.campaignName}" (${result.offer.status}).`
       );
@@ -270,10 +282,16 @@ export function PromotionalOffersManager({
       throw saveError;
     }
 
-    setWizardOpen(false);
-    setEditingOffer(null);
+    const shouldClose = options?.closeAfter ?? targetStatus !== 'draft';
+    if (shouldClose) {
+      setWizardOpen(false);
+      setEditingOffer(null);
+    } else {
+      setEditingOffer(savedOffer);
+    }
     await loadAll();
     onDataChanged?.();
+    return savedOffer;
   };
 
   const handleStatusChange = async (
