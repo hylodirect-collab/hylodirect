@@ -25,10 +25,17 @@ import type {
   StoreOwnerStatusTarget,
 } from '@/types/promotional-offers';
 import { canCreateAudience, getPromoPermissions } from '@/lib/auth/promo-rbac';
+import {
+  adaptCtaByVertical,
+  CAMPAIGN_GOAL_PRESETS,
+  type CampaignGoalPresetId,
+  type CampaignVerticalChoice,
+} from '@/lib/offers/campaign-presets';
 
 interface OfferWizardModalProps {
   subRole: AdminSubRole;
   existingOffer?: PromotionalOffer | null;
+  allOffers?: PromotionalOffer[];
   onClose: () => void;
   onSave: (
     offer: Omit<PromotionalOffer, 'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'>,
@@ -88,6 +95,7 @@ function toDatetimeLocal(iso?: string, fallbackOffsetDays = 0): string {
 export function OfferWizardModal({
   subRole,
   existingOffer,
+  allOffers = [],
   onClose,
   onSave,
 }: OfferWizardModalProps) {
@@ -99,6 +107,8 @@ export function OfferWizardModal({
   const [previewLocale, setPreviewLocale] = useState<'en' | 'kn'>('en');
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [selectedGoal, setSelectedGoal] = useState<CampaignGoalPresetId | ''>('');
+  const [verticalChoice, setVerticalChoice] = useState<CampaignVerticalChoice>('general');
 
   // Step 1: Audience & Placement
   const defaultAudience: OfferAudience =
@@ -193,6 +203,92 @@ export function OfferWizardModal({
   const toggleSoStatus = (s: StoreOwnerStatusTarget) => {
     setSoStatuses((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
   };
+
+  const applyGoalPreset = (goalId: CampaignGoalPresetId | '') => {
+    setSelectedGoal(goalId);
+    if (!goalId) return;
+    const preset = CAMPAIGN_GOAL_PRESETS.find((g) => g.id === goalId);
+    if (!preset) return;
+    const allowedAudience =
+      canCreateAudience(subRole, preset.audience) || Boolean(existingOffer)
+        ? preset.audience
+        : defaultAudience;
+    setAudience(allowedAudience);
+    setPlacements(
+      preset.placements.filter((p) => allowedAudience === 'both' || p.startsWith(allowedAudience))
+    );
+    setOfferType(preset.offerType);
+    setThemeColor(preset.themeColor);
+    setPriority(String(preset.priority));
+    setStartAt(toDatetimeLocal(undefined, 0));
+    setEndAt(toDatetimeLocal(undefined, preset.durationDays));
+    setUserSegment(preset.userSegment);
+    setPincodesRaw(preset.pincodes);
+    setSoStatuses(preset.soStatuses);
+    setCouponCode(preset.couponCode);
+    setDiscountType(preset.discountType);
+    setDiscountValue(String(preset.discountValue));
+    setMinOrderValue(String(preset.minOrderValue));
+    setNewUserOnly(preset.newUserOnly);
+    setCtaDestinationType(preset.ctaDestinationType);
+    setCtaDestinationValue(preset.ctaDestinationValue);
+    setCampaignName(preset.campaignName);
+    setTitleEn(preset.titleEn);
+    setTitleKn(preset.titleKn);
+    setSubtitleEn(preset.subtitleEn);
+    setSubtitleKn(preset.subtitleKn);
+    setBadgeEn(preset.badgeEn);
+    setBadgeKn(preset.badgeKn);
+    setCtaLabelEn(preset.ctaLabelEn);
+    setCtaLabelKn(preset.ctaLabelKn);
+    setAltText(preset.altText);
+  };
+
+  const handleVerticalChange = (nextVertical: CampaignVerticalChoice) => {
+    setVerticalChoice(nextVertical);
+    if (audience === 'store_owner') return;
+    setCtaLabelEn(adaptCtaByVertical(nextVertical, 'en'));
+    setCtaLabelKn(adaptCtaByVertical(nextVertical, 'kn'));
+  };
+
+  const overlapWarnings = useMemo(() => {
+    const out: string[] = [];
+    const sMs = Date.parse(startAt);
+    const eMs = Date.parse(endAt);
+    const normCode = couponCode.trim().toUpperCase();
+    const normTitle = titleEn.trim().toLowerCase();
+
+    for (const other of allOffers) {
+      if (other.id === existingOffer?.id || other.status === 'archived') continue;
+      const isLiveOrSched = other.status === 'live' || other.status === 'scheduled';
+      if (!isLiveOrSched) continue;
+
+      if (normCode && (other.coupon?.code || '').trim().toUpperCase() === normCode) {
+        out.push(`Coupon "${normCode}" is already active on "${other.campaignName}".`);
+      } else if (normTitle && (other.copy?.title?.en || '').trim().toLowerCase() === normTitle) {
+        out.push(`Duplicate headline with active campaign "${other.campaignName}".`);
+      } else {
+        const sameAud =
+          audience === other.audience || audience === 'both' || other.audience === 'both';
+        const sharedPlacement = placements.some((p) => (other.placements || []).includes(p));
+        const oStart = Date.parse(other.schedule?.startAt || '');
+        const oEnd = Date.parse(other.schedule?.endAt || '');
+        if (
+          sameAud &&
+          sharedPlacement &&
+          !Number.isNaN(sMs) &&
+          !Number.isNaN(eMs) &&
+          !Number.isNaN(oStart) &&
+          !Number.isNaN(oEnd) &&
+          sMs < oEnd &&
+          oStart < eMs
+        ) {
+          out.push(`Schedule overlaps "${other.campaignName}" on the same placement.`);
+        }
+      }
+    }
+    return out.slice(0, 3);
+  }, [allOffers, existingOffer?.id, startAt, endAt, couponCode, titleEn, audience, placements]);
 
   const warnings = useMemo(() => {
     const list: string[] = [];
@@ -489,7 +585,51 @@ export function OfferWizardModal({
           {/* STEP 1 */}
           {step === 1 && (
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-              <h3 className="text-sm font-bold text-slate-900">1. Audience &amp; Placement</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-slate-900">1. Smart Goal Preset &amp; Placement</h3>
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                  Auto-fills targeting &amp; CTA
+                </span>
+              </div>
+
+              {!isContentOnly && (
+                <div className="grid gap-2.5 rounded-xl border border-blue-200/80 bg-blue-50/50 p-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-[#1E3A8A]">
+                      Campaign Goal Preset
+                    </label>
+                    <select
+                      value={selectedGoal}
+                      onChange={(e) => applyGoalPreset(e.target.value as CampaignGoalPresetId | '')}
+                      className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-900"
+                    >
+                      <option value="">Custom Campaign (Manual)</option>
+                      {CAMPAIGN_GOAL_PRESETS.map((preset) => (
+                        <option key={preset.id} value={preset.id}>
+                          {preset.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold text-[#1E3A8A]">
+                      Store Vertical CTA Adaptation
+                    </label>
+                    <select
+                      value={verticalChoice}
+                      disabled={audience === 'store_owner'}
+                      onChange={(e) => handleVerticalChange(e.target.value as CampaignVerticalChoice)}
+                      className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-900 disabled:opacity-50"
+                    >
+                      <option value="general">All Verticals (Explore Offers)</option>
+                      <option value="hotels_tiffins">Hotels &amp; Tiffins (View Menu)</option>
+                      <option value="kirana_groceries">Kirana &amp; Dairy (View Catalogue)</option>
+                      <option value="pharmacy_health">Pharmacy &amp; Health (View Medicines)</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                   Target Audience
@@ -1054,6 +1194,20 @@ export function OfferWizardModal({
                 <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
                   All validations passed. Ready to submit or publish.
+                </div>
+              )}
+
+              {overlapWarnings.length > 0 && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-3 text-xs text-amber-950">
+                  <p className="flex items-center gap-1.5 font-extrabold">
+                    <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />
+                    Guardrail Advisory (Non-blocking):
+                  </p>
+                  <ul className="mt-1 list-disc pl-4 text-[11px]">
+                    {overlapWarnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
                 </div>
               )}
 

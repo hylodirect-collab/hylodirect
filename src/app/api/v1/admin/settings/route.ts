@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
-import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
+import {
+  getCallerAdminPermissions,
+  requireAdminModulePermission,
+} from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { CACHE_TAGS, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 import {
@@ -21,7 +24,8 @@ export async function GET(req: NextRequest) {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
 
-    const [settings, auditSnap] = await Promise.all([
+    const [caller, settings, auditSnap] = await Promise.all([
+      getCallerAdminPermissions(identity),
       getPlatformSettings(),
       adminDb
         .collection('platform_settings_audit_logs')
@@ -36,7 +40,12 @@ export async function GET(req: NextRequest) {
       ...(d.data() as Omit<PlatformSettingsAuditLog, 'id'>),
     }));
 
-    return NextResponse.json({ settings, auditLogs });
+    return NextResponse.json({
+      settings,
+      auditLogs,
+      callerSubRole: caller.subRole,
+      canManageSettings: caller.permissions.canManageSettings,
+    });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
       return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });

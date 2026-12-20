@@ -164,6 +164,7 @@ export type AuditAction =
   | 'approve_and_publish'
   | 'pause'
   | 'resume'
+  | 'prioritize'
   | 'duplicate'
   | 'archive';
 

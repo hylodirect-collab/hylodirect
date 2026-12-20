@@ -175,9 +175,39 @@ const getCachedOverviewBase = unstable_cache(
     const totalCustomers = Number(customersAgg.data().count || 0) || Number(usersCountAgg.data().count || 0);
     const liveVendors = Number(vendorsAgg.data().count || 0);
     const totalOffers = offersSnap?.size ?? 0;
-    const liveOffers = offersSnap
-      ? offersSnap.docs.filter((offer) => offer.get('status') === 'live').length
-      : 0;
+    const offerDocs = offersSnap?.docs.filter((d) => d.get('isDeleted') !== true) ?? [];
+    const liveOffersList = offerDocs.filter((offer) => offer.get('status') === 'live');
+    const liveOffers = liveOffersList.length;
+    const scheduledOffers = offerDocs.filter((offer) => offer.get('status') === 'scheduled').length;
+    const pausedOrDraftOffers = offerDocs.filter((offer) => {
+      const st = String(offer.get('status') || '');
+      return st === 'paused' || st === 'draft' || st === 'pending_approval';
+    }).length;
+    const topOfferDoc = [...offerDocs]
+      .filter((d) => {
+        const st = String(d.get('status') || '');
+        return st === 'live' || st === 'scheduled';
+      })
+      .sort((a, b) => {
+        const aLive = a.get('status') === 'live' ? 1 : 0;
+        const bLive = b.get('status') === 'live' ? 1 : 0;
+        if (aLive !== bLive) return bLive - aLive;
+        return Number(b.get('priority') || 0) - Number(a.get('priority') || 0);
+      })[0];
+    const topCampaignSummary = topOfferDoc
+      ? {
+          id: topOfferDoc.id,
+          name: String(topOfferDoc.get('campaignName') || topOfferDoc.id),
+          title: String(
+            (topOfferDoc.get('copy') as { title?: { en?: string } } | undefined)?.title?.en ||
+              topOfferDoc.get('campaignName') ||
+              topOfferDoc.id
+          ),
+          status: String(topOfferDoc.get('status') || 'live'),
+          priority: Number(topOfferDoc.get('priority') || 0),
+          audience: String(topOfferDoc.get('audience') || 'customer'),
+        }
+      : null;
 
     return {
       metrics: {
@@ -206,6 +236,9 @@ const getCachedOverviewBase = unstable_cache(
         plansCount: Number(plansAgg.data().count || 0),
         totalOffers,
         liveOffers,
+        scheduledOffers,
+        pausedOrDraftOffers,
+        topCampaignSummary,
         totalOrdersInRange,
         totalRevenueInr: Math.round(totalRevenueInr),
         minProductsBeforeSubmission: settings.minProductsBeforeSubmission,

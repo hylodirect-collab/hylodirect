@@ -12,12 +12,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
+  ArrowUp,
   BarChart3,
   Calendar,
   CheckCircle2,
   Copy,
   Download,
   History,
+  MoreVertical,
   PauseCircle,
   Pencil,
   PlayCircle,
@@ -26,6 +28,7 @@ import {
   Send,
   Share2,
   Smartphone,
+  Sparkles,
   Tablet,
   Monitor,
   Eye,
@@ -38,8 +41,11 @@ import { apiFetch } from '@/lib/api/client';
 import type {
   AdminSubRole,
   OfferAuditLog,
+  OfferAudience,
   OfferDailyStats,
+  OfferPlacement,
   OfferStatus,
+  OfferType,
   PromotionalOffer,
 } from '@/types/promotional-offers';
 import {
@@ -47,12 +53,16 @@ import {
   canEditAudience,
   getPromoPermissions,
 } from '@/lib/auth/promo-rbac';
+import { detectCampaignGuardrailWarnings } from '@/lib/offers/campaign-presets';
 import { OfferWizardModal } from './OfferWizardModal';
 
-type PromoSubTab = 'customer' | 'store_owner' | 'shared' | 'calendar' | 'analytics' | 'audit';
+type CampaignViewTab = 'campaigns' | 'calendar' | 'analytics' | 'audit';
 
 interface Props {
   onDataChanged?: () => void;
+  initialSubTab?: CampaignViewTab;
+  initialStatusFilter?: OfferStatus | 'all';
+  initialOpenWizard?: boolean;
 }
 
 const STATUS_BADGES: Record<OfferStatus, string> = {
@@ -65,8 +75,13 @@ const STATUS_BADGES: Record<OfferStatus, string> = {
   archived: 'bg-slate-200 text-slate-500',
 };
 
-export function PromotionalOffersManager({ onDataChanged }: Props) {
-  const [subTab, setSubTab] = useState<PromoSubTab>('customer');
+export function PromotionalOffersManager({
+  onDataChanged,
+  initialSubTab = 'campaigns',
+  initialStatusFilter = 'all',
+  initialOpenWizard = false,
+}: Props) {
+  const [subTab, setSubTab] = useState<CampaignViewTab>(initialSubTab);
   const [subRole, setSubRole] = useState<AdminSubRole>('super_admin');
   const [offers, setOffers] = useState<PromotionalOffer[]>([]);
   const [stats, setStats] = useState<OfferDailyStats[]>([]);
@@ -76,10 +91,14 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<OfferStatus | 'all'>('all');
+  const [audienceFilter, setAudienceFilter] = useState<OfferAudience | 'all'>('all');
+  const [placementFilter, setPlacementFilter] = useState<OfferPlacement | 'all'>('all');
+  const [statusFilter, setStatusFilter] = useState<OfferStatus | 'all'>(initialStatusFilter);
+  const [offerTypeFilter, setOfferTypeFilter] = useState<OfferType | 'all'>('all');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [openMenuOfferId, setOpenMenuOfferId] = useState<string | null>(null);
 
-  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(initialOpenWizard);
   const [editingOffer, setEditingOffer] = useState<PromotionalOffer | null>(null);
   const [previewOffer, setPreviewOffer] = useState<PromotionalOffer | null>(null);
   const [previewDevice, setPreviewDevice] = useState<'mobile' | 'tablet' | 'desktop'>('mobile');
@@ -171,13 +190,19 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
     return { impressions, clicks, redemptions, ctr };
   }, [stats]);
 
+  const guardrailsByOffer = useMemo(() => detectCampaignGuardrailWarnings(offers), [offers]);
+  const totalGuardrailWarnings = useMemo(
+    () => Object.values(guardrailsByOffer).reduce((sum, list) => sum + list.length, 0),
+    [guardrailsByOffer]
+  );
+
   const filteredOffers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return offers.filter((o) => {
-      if (subTab === 'customer' && o.audience !== 'customer') return false;
-      if (subTab === 'store_owner' && o.audience !== 'store_owner') return false;
-      if (subTab === 'shared' && o.audience !== 'both') return false;
+      if (audienceFilter !== 'all' && o.audience !== audienceFilter) return false;
+      if (placementFilter !== 'all' && !(o.placements || []).includes(placementFilter)) return false;
       if (statusFilter !== 'all' && o.status !== statusFilter) return false;
+      if (offerTypeFilter !== 'all' && o.offerType !== offerTypeFilter) return false;
       if (!q) return true;
       return (
         o.campaignName.toLowerCase().includes(q) ||
@@ -185,7 +210,30 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
         (o.coupon?.code || '').toLowerCase().includes(q)
       );
     });
-  }, [offers, subTab, statusFilter, searchQuery]);
+  }, [offers, audienceFilter, placementFilter, statusFilter, offerTypeFilter, searchQuery]);
+
+  const handlePrioritize = async (offer: PromotionalOffer, nextPriority: number) => {
+    setErrorMsg(null);
+    setOpenMenuOfferId(null);
+    try {
+      const response = await apiFetch('/api/v1/admin/offers', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          offerId: offer.id,
+          action: 'prioritize',
+          offer: { priority: nextPriority },
+        }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Could not update priority.');
+      setToast(`Updated "${offer.campaignName}" priority to ${nextPriority}.`);
+      await loadAll();
+      onDataChanged?.();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Priority update failed.');
+    }
+  };
 
   const handleSaveWizard = async (
     payload: Omit<PromotionalOffer, 'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'>,
@@ -324,14 +372,28 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
     URL.revokeObjectURL(url);
   };
 
-  const counts = {
-    customer: offers.filter((o) => o.audience === 'customer').length,
-    store_owner: offers.filter((o) => o.audience === 'store_owner').length,
-    shared: offers.filter((o) => o.audience === 'both').length,
-  };
+  const counts = useMemo(() => {
+    const active = offers.filter((o) => o.status === 'live').length;
+    const scheduled = offers.filter((o) => o.status === 'scheduled').length;
+    const pausedOrDraft = offers.filter(
+      (o) => o.status === 'paused' || o.status === 'draft' || o.status === 'pending_approval'
+    ).length;
+    const topOffer =
+      offers.find((o) => o.status === 'live') ||
+      offers.find((o) => o.status === 'scheduled') ||
+      offers[0] ||
+      null;
+    return { active, scheduled, pausedOrDraft, topOffer };
+  }, [offers]);
+
+  const availableOfferTypes = useMemo(() => {
+    const set = new Set<OfferType>();
+    for (const o of offers) set.add(o.offerType);
+    return Array.from(set);
+  }, [offers]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5" onClick={() => openMenuOfferId && setOpenMenuOfferId(null)}>
       {toast && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
@@ -346,57 +408,123 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
         </div>
       )}
 
-      {/* Top Role Badge + Create Offer CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A]">
-          Role: {ADMIN_ROLE_LABELS[subRole]}
-        </span>
+      {/* Unified Smart & Intelligent Campaigns Hub Summary */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#F59E0B]">
+              <Sparkles className="h-4.5 w-4.5" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h2 className="truncate text-sm font-extrabold text-slate-950 sm:text-base">
+                  Smart &amp; Intelligent Campaigns
+                </h2>
+                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#1E3A8A]">
+                  {ADMIN_ROLE_LABELS[subRole]}
+                </span>
+              </div>
+              <p className="truncate text-[11px] text-slate-500">
+                {counts.topOffer
+                  ? `Top: ${counts.topOffer.campaignName} (${counts.topOffer.status})`
+                  : 'Create goal-based Customer & Store Owner campaigns'}
+              </p>
+            </div>
+          </div>
 
-        <div className="flex items-center gap-2">
-          {perms.canExportCsv && (
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50"
-            >
-              <Download className="h-3.5 w-3.5" />
-              CSV
-            </button>
-          )}
-          {(perms.canCreateCustomerOffer || perms.canCreateStoreOwnerOffer) && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingOffer(null);
-                setWizardOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#1E3A8A]/95"
-            >
-              <Plus className="h-3.5 w-3.5 text-[#F59E0B]" />
-              Create Offer
-            </button>
-          )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {perms.canExportCsv && (
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                aria-label="Export Campaigns CSV"
+                title="Export CSV"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">CSV</span>
+              </button>
+            )}
+            {(perms.canCreateCustomerOffer || perms.canCreateStoreOwnerOffer) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingOffer(null);
+                  setWizardOpen(true);
+                }}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-[#F59E0B] shadow-2xs hover:bg-[#14295F]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Create Campaign</span>
+              </button>
+            )}
+          </div>
         </div>
+
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSubTab('campaigns');
+              setStatusFilter('live');
+            }}
+            className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3 py-2 text-left transition hover:bg-emerald-50"
+          >
+            <span className="block text-[10px] font-extrabold uppercase text-emerald-800">Active</span>
+            <span className="text-lg font-extrabold text-emerald-950 tabular-nums">{counts.active}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSubTab('campaigns');
+              setStatusFilter('scheduled');
+            }}
+            className="rounded-xl border border-indigo-200/80 bg-indigo-50/60 px-3 py-2 text-left transition hover:bg-indigo-50"
+          >
+            <span className="block text-[10px] font-extrabold uppercase text-indigo-800">Scheduled</span>
+            <span className="text-lg font-extrabold text-indigo-950 tabular-nums">{counts.scheduled}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSubTab('campaigns');
+              setStatusFilter('paused');
+            }}
+            className="rounded-xl border border-amber-200/80 bg-amber-50/60 px-3 py-2 text-left transition hover:bg-amber-50"
+          >
+            <span className="block text-[10px] font-extrabold uppercase text-amber-900">Paused / Draft</span>
+            <span className="text-lg font-extrabold text-amber-950 tabular-nums">{counts.pausedOrDraft}</span>
+          </button>
+        </div>
+
+        {totalGuardrailWarnings > 0 && (
+          <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-950">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+            <span>
+              {totalGuardrailWarnings} guardrail alert(s) detected across campaigns (schedule overlap, duplicates, or caps).
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* Horizontally Scrollable Sub-Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {[
-          { id: 'customer' as PromoSubTab, label: `Customer Offers (${counts.customer})` },
-          { id: 'store_owner' as PromoSubTab, label: `Store Owner (${counts.store_owner})` },
-          { id: 'shared' as PromoSubTab, label: `Shared (${counts.shared})` },
-          { id: 'calendar' as PromoSubTab, label: 'Calendar' },
-          { id: 'analytics' as PromoSubTab, label: 'Analytics' },
-          { id: 'audit' as PromoSubTab, label: 'Audit Log' },
-        ].map((t) => (
+      {/* Compact Segmented View Control */}
+      <div className="grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+        {(
+          [
+            { id: 'campaigns', label: `Campaigns (${offers.length})` },
+            { id: 'calendar', label: 'Timeline' },
+            { id: 'analytics', label: 'Analytics' },
+            { id: 'audit', label: 'Audit' },
+          ] as const
+        ).map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setSubTab(t.id)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+            className={`min-h-[38px] rounded-lg px-2 text-[11px] font-extrabold transition ${
               subTab === t.id
-                ? 'bg-[#1E3A8A] text-white'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
+                : 'text-slate-700 hover:bg-white/70'
             }`}
           >
             {t.label}
@@ -404,25 +532,61 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
         ))}
       </div>
 
-      {/* OFFER LIST VIEWS */}
-      {(subTab === 'customer' || subTab === 'store_owner' || subTab === 'shared') && (
+      {/* CAMPAIGNS LIST VIEW */}
+      {subTab === 'campaigns' && (
         <StickyContainer hasBottomBar={selectedIds.length > 0}>
-          <StickyBar position="inline-top" ariaLabel="Offer search and filters" className="mb-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[180px] flex-1">
-                <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
-                <input
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search campaign, title, or coupon..."
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-3 pl-9 text-xs"
-                />
-              </div>
+          <StickyBar position="inline-top" ariaLabel="Campaign search and filters" className="mb-3 space-y-2">
+            <div className="relative w-full">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search campaign, title, or coupon..."
+                className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white pr-9 pl-9 text-xs"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+              <select
+                value={audienceFilter}
+                aria-label="Filter by audience"
+                onChange={(e) => setAudienceFilter(e.target.value as OfferAudience | 'all')}
+                className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700"
+              >
+                <option value="all">All Audiences</option>
+                <option value="customer">Customer</option>
+                <option value="store_owner">Store Owner</option>
+                <option value="both">Shared (Both)</option>
+              </select>
+
+              <select
+                value={placementFilter}
+                aria-label="Filter by placement"
+                onChange={(e) => setPlacementFilter(e.target.value as OfferPlacement | 'all')}
+                className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700"
+              >
+                <option value="all">All Placements</option>
+                <option value="customer_landing_carousel">Customer Carousel</option>
+                <option value="customer_search_banner">Customer Search</option>
+                <option value="store_owner_landing_carousel">SO Carousel</option>
+                <option value="store_owner_dashboard_banner">SO Dashboard</option>
+              </select>
 
               <select
                 value={statusFilter}
+                aria-label="Filter by status"
                 onChange={(e) => setStatusFilter(e.target.value as OfferStatus | 'all')}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+                className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700"
               >
                 <option value="all">All Statuses</option>
                 <option value="live">Live</option>
@@ -434,19 +598,19 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
                 <option value="archived">Archived</option>
               </select>
 
-              {(perms.canCreateCustomerOffer || perms.canCreateStoreOwnerOffer) && (
-                <StickyButton
-                  variant="primary"
-                  onClick={() => {
-                    setEditingOffer(null);
-                    setWizardOpen(true);
-                  }}
-                  className="min-h-9 px-3 py-1.5 text-[11px]"
-                >
-                  <Plus className="h-3.5 w-3.5 text-[#F59E0B]" />
-                  <span>Create Offer</span>
-                </StickyButton>
-              )}
+              <select
+                value={offerTypeFilter}
+                aria-label="Filter by offer type"
+                onChange={(e) => setOfferTypeFilter(e.target.value as OfferType | 'all')}
+                className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700"
+              >
+                <option value="all">All Offer Types</option>
+                {availableOfferTypes.map((ot) => (
+                  <option key={ot} value={ot}>
+                    {ot.replace(/_/g, ' ')}
+                  </option>
+                ))}
+              </select>
             </div>
           </StickyBar>
 
@@ -454,7 +618,7 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
             <TableSkeleton rows={4} />
           ) : filteredOffers.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">
-              No offers found. Tap &ldquo;Create Offer&rdquo; to launch your first campaign.
+              No campaigns match the active filters.
             </div>
           ) : (
             <div className="space-y-3">
@@ -467,6 +631,8 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
                 const redPct = maxRed > 0 ? Math.min(100, Math.round((usedRed / maxRed) * 100)) : 0;
                 const canEditThis =
                   offer.status !== 'archived' && canEditAudience(subRole, offer.audience);
+                const cardGuardrails = guardrailsByOffer[offer.id] || [];
+                const menuOpen = openMenuOfferId === offer.id;
 
                 return (
                   <div
@@ -488,10 +654,11 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
                           className="mt-1 h-4 w-4 accent-[#1E3A8A]"
                         />
                         <div className="min-w-0">
-                          <h3 className="text-sm font-bold text-slate-900">
+                          <h3 className="truncate text-sm font-bold text-slate-900">
                             {offer.copy?.title?.en || offer.campaignName}
                           </h3>
-                          <p className="text-xs text-slate-500">
+                          <p className="truncate text-xs text-slate-500">
+                            {offer.audience.replace('_', ' ')} · {offer.offerType.replace(/_/g, ' ')} ·{' '}
                             {offer.copy?.subtitle?.en || offer.campaignName}
                           </p>
                         </div>
@@ -505,6 +672,24 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
                         {offer.status.replace('_', ' ')}
                       </span>
                     </div>
+
+                    {cardGuardrails.length > 0 && (
+                      <div className="mt-2 space-y-1">
+                        {cardGuardrails.map((gw) => (
+                          <p
+                            key={gw.code}
+                            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                              gw.severity === 'error'
+                                ? 'bg-rose-50 text-rose-800'
+                                : 'bg-amber-50 text-amber-900'
+                            }`}
+                          >
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                            <span>{gw.message}</span>
+                          </p>
+                        ))}
+                      </div>
+                    )}
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
                       {offer.coupon?.code && (
@@ -537,111 +722,143 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
                       </div>
                     )}
 
-                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPreviewOffer(offer);
-                          setPreviewDevice('mobile');
-                        }}
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#1E3A8A]/25 bg-[#1E3A8A]/5 px-2.5 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/10"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                        Preview
-                      </button>
-                      {offer.status === 'pending_approval' && perms.canApproveAndPublish && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleStatusChange(offer, 'live', 'approve_and_publish')
-                          }
-                          className="inline-flex items-center gap-1 rounded-xl bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          Approve &amp; Publish
-                        </button>
-                      )}
+                    {/* Compact Action Row: Primary Status Action + Overflow Menu */}
+                    <div className="relative mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {offer.status === 'pending_approval' && perms.canApproveAndPublish ? (
+                          <button
+                            type="button"
+                            onClick={() => handleStatusChange(offer, 'live', 'approve_and_publish')}
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#10B981] px-3 text-xs font-extrabold text-white hover:bg-emerald-600"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Approve &amp; Publish
+                          </button>
+                        ) : offer.status === 'draft' && perms.canSubmitForApproval ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleStatusChange(offer, 'pending_approval', 'submit_for_approval')
+                            }
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-900"
+                          >
+                            <Send className="h-3.5 w-3.5" />
+                            Submit for Approval
+                          </button>
+                        ) : perms.canPauseOrResume && offer.status === 'live' ? (
+                          <button
+                            type="button"
+                            onClick={() => handleStatusChange(offer, 'paused', 'pause')}
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-900 hover:bg-amber-100"
+                          >
+                            <PauseCircle className="h-3.5 w-3.5" />
+                            Pause
+                          </button>
+                        ) : perms.canPauseOrResume && offer.status === 'paused' ? (
+                          <button
+                            type="button"
+                            onClick={() => handleStatusChange(offer, 'live', 'resume')}
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#10B981] px-3 text-xs font-extrabold text-white hover:bg-emerald-600"
+                          >
+                            <PlayCircle className="h-3.5 w-3.5" />
+                            Resume
+                          </button>
+                        ) : null}
 
-                      {offer.status === 'draft' && perms.canSubmitForApproval && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleStatusChange(offer, 'pending_approval', 'submit_for_approval')
-                          }
-                          className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900"
-                        >
-                          <Send className="h-3 w-3" />
-                          Submit
-                        </button>
-                      )}
-
-                      {canEditThis && (
                         <button
                           type="button"
                           onClick={() => {
-                            setEditingOffer(offer);
-                            setWizardOpen(true);
+                            setPreviewOffer(offer);
+                            setPreviewDevice('mobile');
                           }}
-                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
                         >
-                          <Pencil className="h-3 w-3" />
-                          Edit
+                          <Eye className="h-3.5 w-3.5" />
+                          Preview
                         </button>
-                      )}
+                      </div>
 
-                      {perms.canPauseOrResume && offer.status === 'live' && (
+                      <div className="relative" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
-                          onClick={() => handleStatusChange(offer, 'paused', 'pause')}
-                          className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-900"
+                          aria-label={`More actions for ${offer.campaignName}`}
+                          aria-expanded={menuOpen}
+                          onClick={() => setOpenMenuOfferId(menuOpen ? null : offer.id)}
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                         >
-                          <PauseCircle className="h-3.5 w-3.5" />
-                          Pause
+                          <MoreVertical className="h-4 w-4" />
                         </button>
-                      )}
 
-                      {perms.canPauseOrResume && offer.status === 'paused' && (
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(offer, 'live', 'resume')}
-                          className="inline-flex items-center gap-1 rounded-xl bg-[#10B981] px-2.5 py-1.5 text-xs font-bold text-white"
-                        >
-                          <PlayCircle className="h-3.5 w-3.5" />
-                          Resume
-                        </button>
-                      )}
-
-                      {canEditThis && (
-                        <button
-                          type="button"
-                          onClick={() => handleDuplicate(offer)}
-                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                        >
-                          <Copy className="h-3 w-3" />
-                          Duplicate
-                        </button>
-                      )}
-
-                      {perms.canArchive && offer.status !== 'archived' && (
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(offer, 'archived', 'archive')}
-                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-500 hover:bg-rose-50 hover:text-rose-700"
-                        >
-                          <Archive className="h-3 w-3" />
-                          Archive
-                        </button>
-                      )}
-                      {perms.canArchive && (
-                        <button
-                          type="button"
-                          onClick={() => setDeleteOfferTarget(offer)}
-                          className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                          Trash
-                        </button>
-                      )}
+                        {menuOpen && (
+                          <div className="absolute right-0 bottom-11 z-30 w-48 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1 shadow-xl">
+                            {canEditThis && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuOfferId(null);
+                                  setEditingOffer(offer);
+                                  setWizardOpen(true);
+                                }}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                              >
+                                <Pencil className="h-3.5 w-3.5 text-slate-500" />
+                                Edit Campaign
+                              </button>
+                            )}
+                            {perms.canEditScheduleAndTargeting && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handlePrioritize(offer, Number(offer.priority || 100) + 10)
+                                }
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-[#1E3A8A] hover:bg-slate-50"
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                                Prioritize (+10)
+                              </button>
+                            )}
+                            {canEditThis && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuOfferId(null);
+                                  void handleDuplicate(offer);
+                                }}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                              >
+                                <Copy className="h-3.5 w-3.5 text-slate-500" />
+                                Duplicate Draft
+                              </button>
+                            )}
+                            {perms.canArchive && offer.status !== 'archived' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuOfferId(null);
+                                  void handleStatusChange(offer, 'archived', 'archive');
+                                }}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                              >
+                                <Archive className="h-3.5 w-3.5 text-slate-500" />
+                                Archive
+                              </button>
+                            )}
+                            {perms.canArchive && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuOfferId(null);
+                                  setDeleteOfferTarget(offer);
+                                }}
+                                className="flex w-full items-center gap-2 border-t border-slate-100 px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                Move to Trash
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -984,11 +1201,12 @@ export function PromotionalOffersManager({ onDataChanged }: Props) {
         </div>
       )}
 
-      {/* 6-Step Wizard Modal */}
+      {/* Wizard Modal */}
       {wizardOpen && (
         <OfferWizardModal
           subRole={subRole}
           existingOffer={editingOffer}
+          allOffers={offers}
           onClose={() => {
             setWizardOpen(false);
             setEditingOffer(null);

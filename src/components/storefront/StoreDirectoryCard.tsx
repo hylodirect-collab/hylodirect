@@ -15,6 +15,30 @@ import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { getVerticalMeta, resolveStoreVertical } from '@/lib/store/verticals';
 import type { PublicStoreSummary } from '@/types/inventory';
 
+function getStoreCtaLabel(
+  verticalId: ReturnType<typeof resolveStoreVertical>,
+  itemCount: number | undefined,
+  isKn: boolean
+): string {
+  const countSuffix = itemCount ? ` (${itemCount})` : '';
+  switch (verticalId) {
+    case 'hotels_tiffins':
+      return isKn ? `ಮೆನು ನೋಡಿ${countSuffix}` : `View Menu${countSuffix}`;
+    case 'kirana_groceries':
+    case 'dairy_bakery':
+    case 'farm_fresh':
+      return isKn ? `ಕ್ಯಾಟಲಾಗ್ ನೋಡಿ${countSuffix}` : `View Catalogue${countSuffix}`;
+    case 'pharmacy_health':
+      return isKn ? `ಔಷಧಿಗಳನ್ನು ನೋಡಿ${countSuffix}` : `View Medicines${countSuffix}`;
+    case 'hardware_electricals':
+      return isKn ? `ಸಾಮಗ್ರಿ ನೋಡಿ${countSuffix}` : `View Supplies${countSuffix}`;
+    case 'stationery_books':
+      return isKn ? `ಪುಸ್ತಕಗಳನ್ನು ನೋಡಿ${countSuffix}` : `View Books${countSuffix}`;
+    default:
+      return isKn ? `ಅಂಗಡಿ ನೋಡಿ${countSuffix}` : `View Store${countSuffix}`;
+  }
+}
+
 interface StoreDirectoryCardProps {
   store: PublicStoreSummary;
   locale: 'en' | 'kn';
@@ -44,7 +68,7 @@ export function StoreDirectoryCard({
       : null);
 
   const accent = store.accentHex || '#1E3A8A';
-  const popularChips = (store.popularItems || []).slice(0, 3);
+  const popularChips = (store.popularItems || []).slice(0, 2);
 
   return (
     <Link
@@ -202,11 +226,7 @@ export function StoreDirectoryCard({
         </div>
 
         <div className="flex min-h-[44px] items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-extrabold text-[#1E3A8A] transition group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-[#F59E0B]">
-          <span>
-            {isKn
-              ? `ಮೆನು / ಕ್ಯಾಟಲಾಗ್ ನೋಡಿ${store.itemCount ? ` (${store.itemCount})` : ''}`
-              : `View Menu / Catalogue${store.itemCount ? ` (${store.itemCount})` : ''}`}
-          </span>
+          <span>{getStoreCtaLabel(verticalId, store.itemCount, isKn)}</span>
           <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </div>
       </div>

@@ -361,63 +361,60 @@ export function StorefrontMerchandisingManager({
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-[#F59E0B]">
-            <Sparkles className="h-5 w-5" />
+      {/* Compact Header + Section Selector */}
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:p-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#F59E0B]">
+              <Sparkles className="h-4.5 w-4.5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-extrabold text-slate-950 sm:text-base">
+                Storefront Merchandise &amp; Sync
+              </h2>
+              <p className="truncate text-[11px] text-slate-500">
+                Verticals, store cards, carousels &amp; menu pins
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-base font-extrabold text-slate-950">
-              Storefront Merchandise & Discovery Sync
-            </h2>
-            <p className="text-xs text-slate-600">
-              Controls “Explore Local Stores” verticals, Store Card chips, Menu bestsellers & homepage carousel.
-            </p>
-          </div>
+
+          {(subTab === 'verticals' || subTab === 'sections' || subTab === 'carousel') && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSaveGlobalConfig()}
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>{saving ? 'Syncing...' : 'Save Sync'}</span>
+            </button>
+          )}
         </div>
 
-        {(subTab === 'verticals' || subTab === 'sections' || subTab === 'carousel') && (
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void handleSaveGlobalConfig()}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
-          >
-            <Save className="h-3.5 w-3.5" />
-            {saving ? 'Syncing...' : 'Save Global Sync'}
-          </button>
-        )}
-      </div>
-
-      {/* Sub-navigation Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            { id: 'verticals', label: 'Store Verticals Rail', icon: Layers },
-            { id: 'stores', label: 'Store Card & Menu', icon: Store },
-            { id: 'carousel', label: 'Carousel Banners', icon: Megaphone },
-            { id: 'sections', label: 'Homepage Sections', icon: Sparkles },
-          ] as const
-        ).map((t) => {
-          const Icon = t.icon;
-          const active = subTab === t.id;
-          return (
+        {/* Compact Segmented Control */}
+        <div className="grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+          {(
+            [
+              { id: 'verticals', label: 'Verticals' },
+              { id: 'stores', label: 'Store Card' },
+              { id: 'carousel', label: 'Carousel' },
+              { id: 'sections', label: 'Sections' },
+            ] as const
+          ).map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id)}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition ${
-                active
+              className={`min-h-[38px] rounded-lg px-2 text-[11px] font-extrabold transition ${
+                subTab === t.id
                   ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  : 'text-slate-700 hover:bg-white/70'
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
               {t.label}
             </button>
-          );
-        })}
+          ))}
+        </div>
       </div>
 
       {toast && (
@@ -528,19 +525,17 @@ export function StorefrontMerchandisingManager({
       {/* TAB 2: Store Card & Menu Merchandise */}
       {subTab === 'stores' && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-            <label className="mb-1.5 block text-xs font-extrabold text-slate-800">
-              Select Approved Store to Merchandise
-            </label>
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+            <div className="flex items-center gap-2">
               <select
                 value={selectedStoreId}
+                aria-label="Select Approved Store to Merchandise"
                 onChange={(e) => setSelectedStoreId(e.target.value)}
-                className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
+                className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
               >
                 {stores.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name?.en || s.id} ({s.itemCount} items · {s.storeCategory || 'auto'})
+                    {s.name?.en || s.id} ({s.itemCount} items)
                   </option>
                 ))}
               </select>
@@ -549,10 +544,10 @@ export function StorefrontMerchandisingManager({
                   type="button"
                   disabled={saving}
                   onClick={() => void handleSaveStoreMerchandise()}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+                  className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  {saving ? 'Saving...' : 'Save Store Merch'}
+                  <span>{saving ? 'Saving...' : 'Save'}</span>
                 </button>
               )}
             </div>
@@ -622,38 +617,36 @@ export function StorefrontMerchandisingManager({
                   </div>
                 </div>
 
-                {/* WCAG AA Theme Accent Presets */}
+                {/* WCAG AA Theme Accent Dropdown with Swatch */}
                 <div>
-                  <label className="mb-1.5 flex items-center gap-1 text-[11px] font-bold text-slate-600">
+                  <label className="mb-1 flex items-center gap-1 text-[11px] font-bold text-slate-600">
                     <Palette className="h-3.5 w-3.5" />
                     WCAG AA Store Theme Accent
                   </label>
-                  <div className="flex flex-wrap gap-2">
-                    {themePresets.map((p) => {
-                      const active = storeForm.accentHex.toLowerCase() === p.accentHex.toLowerCase();
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => setStoreForm({ ...storeForm, accentHex: p.accentHex })}
-                          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold ${
-                            active ? 'border-slate-950 bg-slate-950 text-white' : 'border-slate-200 bg-white text-slate-700'
-                          }`}
-                        >
-                          <span
-                            className="h-3 w-3 rounded-full border border-white/40"
-                            style={{ backgroundColor: p.accentHex }}
-                          />
-                          {p.label}
-                        </button>
-                      );
-                    })}
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="h-9 w-9 shrink-0 rounded-xl border border-slate-200 shadow-2xs"
+                      style={{ backgroundColor: storeForm.accentHex || '#1E3A8A' }}
+                    />
+                    <select
+                      value={storeForm.accentHex}
+                      aria-label="Store Theme Accent"
+                      onChange={(e) => setStoreForm({ ...storeForm, accentHex: e.target.value })}
+                      className="min-h-[40px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
+                    >
+                      {themePresets.map((p) => (
+                        <option key={p.id} value={p.accentHex}>
+                          ● {p.label} ({p.accentHex})
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-slate-600">Pickup ETA (m)</label>
+                    <label className="mb-1 block text-[11px] font-bold text-slate-600">Pickup ETA (min)</label>
                     <input
                       type="number"
                       min={5}
@@ -662,7 +655,7 @@ export function StorefrontMerchandisingManager({
                       onChange={(e) =>
                         setStoreForm({ ...storeForm, pickupPrepMinutes: Number(e.target.value) || 15 })
                       }
-                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold"
+                      className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 text-xs font-bold"
                     />
                   </div>
                   <div>
@@ -674,7 +667,7 @@ export function StorefrontMerchandisingManager({
                       onChange={(e) =>
                         setStoreForm({ ...storeForm, minOrderValue: Number(e.target.value) || 0 })
                       }
-                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold"
+                      className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 text-xs font-bold"
                     />
                   </div>
                   <div>
@@ -686,7 +679,7 @@ export function StorefrontMerchandisingManager({
                       onChange={(e) =>
                         setStoreForm({ ...storeForm, freeDeliveryMinCart: Number(e.target.value) || 0 })
                       }
-                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold"
+                      className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 text-xs font-bold"
                     />
                   </div>
                   <div>
@@ -700,17 +693,18 @@ export function StorefrontMerchandisingManager({
                       onChange={(e) =>
                         setStoreForm({ ...storeForm, searchBoostWeight: Number(e.target.value) || 1 })
                       }
-                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold"
+                      className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 text-xs font-bold"
                     />
                   </div>
-                  <div className="flex items-end">
-                    <label className="inline-flex w-full cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800">
+                  <div className="col-span-2">
+                    <label className="inline-flex min-h-[40px] w-full cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-bold text-slate-800">
                       <input
                         type="checkbox"
                         checked={storeForm.hasOwnDelivery}
                         onChange={(e) => setStoreForm({ ...storeForm, hasOwnDelivery: e.target.checked })}
+                        className="h-4 w-4 accent-[#1E3A8A]"
                       />
-                      Own Delivery
+                      Store offers its own local delivery
                     </label>
                   </div>
                 </div>

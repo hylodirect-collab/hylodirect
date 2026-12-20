@@ -94,6 +94,9 @@ function assertCanSetStatus(
   if (action === 'archive' && !permissions.canArchive) {
     throw new ApiAuthenticationError('You cannot archive offers.', 403, 'FORBIDDEN');
   }
+  if (action === 'prioritize' && !permissions.canEditScheduleAndTargeting) {
+    throw new ApiAuthenticationError('You cannot reprioritize offers.', 403, 'FORBIDDEN');
+  }
   if (
     (status === 'live' || status === 'scheduled') &&
     (isCreate ||

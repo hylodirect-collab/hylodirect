@@ -86,6 +86,16 @@ interface AdminMetrics {
   plansCount: number;
   totalOffers: number;
   liveOffers: number;
+  scheduledOffers?: number;
+  pausedOrDraftOffers?: number;
+  topCampaignSummary?: {
+    id: string;
+    name: string;
+    title: string;
+    status: string;
+    priority: number;
+    audience: string;
+  } | null;
   pendingSkuSync?: number;
   productsPendingApproval?: number;
   pendingBannersCount?: number;
@@ -102,6 +112,11 @@ export default function AdminDashboardPage() {
 
   const [activeTab, setActiveTab] = useState<AdminRootTab>('home');
   const [moreSubView, setMoreSubView] = useState<MoreSubView>('hub');
+  const [campaignsLaunchMode, setCampaignsLaunchMode] = useState<{
+    tab: 'campaigns' | 'analytics';
+    status: 'all' | 'live';
+    openWizard: boolean;
+  }>({ tab: 'campaigns', status: 'all', openWizard: false });
   const [approvalsSubTab, setApprovalsSubTab] = useState<'promos' | 'skus'>('promos');
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [refreshSignal, setRefreshSignal] = useState(0);
@@ -236,8 +251,8 @@ export default function AdminDashboardPage() {
     },
     {
       id: 'offers',
-      title: 'Promotional Offers',
-      subtitle: `${metrics.liveOffers}/${metrics.totalOffers} coupons & carousels`,
+      title: 'Smart Campaigns',
+      subtitle: `${metrics.liveOffers} live · ${metrics.scheduledOffers ?? 0} scheduled`,
       icon: Megaphone,
       iconCls: 'bg-amber-50 text-[#D97706]',
       allowed: true,
@@ -319,7 +334,7 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="relative flex shrink-0 items-center gap-1.5">
             <LanguageSwitcher compact />
             <NotificationsBellDrawer refreshSignal={refreshSignal} />
             <button
@@ -332,44 +347,65 @@ export default function AdminDashboardPage() {
               <UserCircle2 className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Menu</span>
             </button>
+
+            {/* Compact Top-Right Popover Menu */}
+            {accountSheetOpen && (
+              <>
+                <div
+                  aria-hidden="true"
+                  className="fixed inset-0 z-30"
+                  onClick={() => setAccountSheetOpen(false)}
+                />
+                <div
+                  role="menu"
+                  aria-label="Admin Account & Portal Switcher"
+                  className="absolute top-12 right-0 z-40 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
+                >
+                  <div className="border-b border-slate-100 bg-slate-50/80 px-3.5 py-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-extrabold text-slate-900">
+                        {user?.email || 'Admin'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setAccountSheetOpen(false)}
+                        aria-label="Close account menu"
+                        className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#1E3A8A]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#1E3A8A]">
+                      <ClipboardCheck className="h-3 w-3" />
+                      {ADMIN_ROLE_LABELS[callerSubRole] || callerSubRole}
+                    </span>
+                  </div>
+
+                  <RoleExperienceSwitcher
+                    currentExperience="admin"
+                    locale={locale}
+                    variant="menu"
+                    onNavigate={() => setAccountSheetOpen(false)}
+                  />
+
+                  <div className="border-t border-slate-100 p-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountSheetOpen(false);
+                        setLogoutModalOpen(true);
+                      }}
+                      className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-2.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
+                    >
+                      <LogOut className="h-4 w-4 shrink-0" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
-
-        {/* Unified Profile, Portal Switcher & Sign Out Menu */}
-        {accountSheetOpen && (
-          <div className="border-t border-slate-200 bg-slate-50/95 px-3 py-3 sm:px-6">
-            <div className="mx-auto flex max-w-6xl flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200">
-                  <ClipboardCheck className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
-                  <span className="truncate">{user?.email || 'Admin'}</span>
-                </span>
-                <RoleExperienceSwitcher currentExperience="admin" locale={locale} />
-              </div>
-              <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAccountSheetOpen(false);
-                    setLogoutModalOpen(true);
-                  }}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-extrabold text-rose-700 hover:bg-rose-100"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>Sign Out</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAccountSheetOpen(false)}
-                  aria-label="Close account menu"
-                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/70"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </header>
 
       <main className="mx-auto max-w-6xl space-y-3.5 overflow-x-clip px-3 py-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 lg:pb-12">
@@ -516,20 +552,75 @@ export default function AdminDashboardPage() {
 
         {/* 5. MORE / MANAGE HUB + SUB-VIEWS */}
         {activeTab === 'more' && (
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             {moreSubView !== 'hub' && (
-              <button
-                type="button"
-                onClick={() => setMoreSubView('hub')}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-extrabold text-[#1E3A8A] shadow-2xs hover:bg-slate-50"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                <span>Back to More</span>
-              </button>
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMoreSubView('hub')}
+                  className="inline-flex min-h-[36px] items-center gap-1 text-xs font-extrabold text-[#1E3A8A] hover:underline"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  <span>More Tools</span>
+                </button>
+              </div>
             )}
 
             {moreSubView === 'hub' && (
-              <div className="space-y-4">
+              <div className="space-y-3.5">
+                {/* Featured Smart & Intelligent Campaigns Primary Hub Tile */}
+                <div className="rounded-2xl border border-[#1E3A8A]/20 bg-white p-4 shadow-2xs">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                        <Megaphone className="h-3 w-3" />
+                        Smart &amp; Intelligent Campaigns
+                      </span>
+                      <p className="mt-1.5 truncate text-xs font-bold text-slate-900">
+                        {metrics.topCampaignSummary
+                          ? `Top: ${metrics.topCampaignSummary.title} (${metrics.topCampaignSummary.status})`
+                          : 'Launch goal-based Customer & Store Owner campaigns'}
+                      </p>
+                      <p className="mt-0.5 text-[11px] font-medium text-slate-600 tabular-nums">
+                        {metrics.liveOffers} Active · {metrics.scheduledOffers ?? 0} Scheduled ·{' '}
+                        {metrics.pausedOrDraftOffers ?? 0} Paused / Draft
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCampaignsLaunchMode({ tab: 'campaigns', status: 'all', openWizard: true });
+                          setMoreSubView('offers');
+                        }}
+                        className="min-h-[38px] rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+                      >
+                        Create Campaign
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCampaignsLaunchMode({ tab: 'campaigns', status: 'live', openWizard: false });
+                          setMoreSubView('offers');
+                        }}
+                        className="min-h-[38px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800 hover:bg-slate-100"
+                      >
+                        Manage Active
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCampaignsLaunchMode({ tab: 'analytics', status: 'all', openWizard: false });
+                          setMoreSubView('offers');
+                        }}
+                        className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
+                      >
+                        View Analytics
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {moreTiles
                     .filter((t) => t.allowed)
@@ -539,7 +630,12 @@ export default function AdminDashboardPage() {
                         <button
                           key={tile.id}
                           type="button"
-                          onClick={() => setMoreSubView(tile.id)}
+                          onClick={() => {
+                            if (tile.id === 'offers') {
+                              setCampaignsLaunchMode({ tab: 'campaigns', status: 'all', openWizard: false });
+                            }
+                            setMoreSubView(tile.id);
+                          }}
                           className="group flex min-h-[112px] flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-2xs transition hover:border-[#1E3A8A]/40 hover:shadow-sm active:scale-[0.98]"
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -562,22 +658,30 @@ export default function AdminDashboardPage() {
                       );
                     })}
                 </div>
-
-                {/* More hub keeps only feature tiles; portal switcher & sign-out live in the header Account drawer */}
               </div>
             )}
 
             {moreSubView === 'users' && <UserManagementManager onDataChanged={handleDataUpdate} />}
             {moreSubView === 'master' && <MasterItemManager onDataChanged={handleDataUpdate} />}
             {moreSubView === 'categories' && <CategoriesManager />}
-            {moreSubView === 'settings' && <PlatformSettingsManager onDataChanged={handleDataUpdate} />}
+            {moreSubView === 'settings' && (
+              <PlatformSettingsManager section="hub" onDataChanged={handleDataUpdate} />
+            )}
             {moreSubView === 'cities' && (
               <div className="space-y-4">
                 <TestDataSeederBar onSeeded={refreshMetrics} />
                 <CitiesManager onDataChanged={refreshMetrics} />
               </div>
             )}
-            {moreSubView === 'offers' && <PromotionalOffersManager onDataChanged={refreshMetrics} />}
+            {moreSubView === 'offers' && (
+              <PromotionalOffersManager
+                key={`${campaignsLaunchMode.tab}_${campaignsLaunchMode.status}_${campaignsLaunchMode.openWizard}`}
+                initialSubTab={campaignsLaunchMode.tab}
+                initialStatusFilter={campaignsLaunchMode.status}
+                initialOpenWizard={campaignsLaunchMode.openWizard}
+                onDataChanged={handleDataUpdate}
+              />
+            )}
             {moreSubView === 'reviews' && <ProductReviewsModeration />}
             {moreSubView === 'growth' && <PlansAndReferralsManager />}
             {moreSubView === 'merch' && <StorefrontMerchandisingManager onDataChanged={refreshMetrics} />}

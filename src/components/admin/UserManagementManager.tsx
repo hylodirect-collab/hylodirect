@@ -5,8 +5,6 @@ import { StickyBar } from '@/components/common/StickyActionSystem';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Users,
-  Store,
   Flag,
   ShieldAlert,
   CheckCircle2,
@@ -17,6 +15,8 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
+  Download,
+  MoreVertical,
   UserPlus,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
@@ -87,6 +87,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const [flagReasonInput, setFlagReasonInput] = useState('');
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
+  const [openMenuUserId, setOpenMenuUserId] = useState<string | null>(null);
 
   // Provisioning new Customer / Store Owner / Sub-Admin
   const [provisionOpen, setProvisionOpen] = useState(false);
@@ -357,7 +358,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5" onClick={() => openMenuUserId && setOpenMenuUserId(null)}>
       {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       {toast && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
@@ -366,24 +367,60 @@ export function UserManagementManager({ onDataChanged }: Props) {
         </div>
       )}
 
-      {/* Provisioning Action Header (Customer / Store Owner / Sub-Admin) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
-        <div>
-          <h2 className="text-sm font-extrabold text-slate-950">Users, Store Owners & Sub-Admins</h2>
-          <p className="text-xs text-slate-600">
-            Provision accounts with scoped sub-admin roles & audited permission updates.
-          </p>
+      {/* Compact Header Toolbar + Summary */}
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-extrabold text-slate-950 sm:text-base">
+              Users &amp; Sub-Admins
+            </h2>
+            <p className="truncate text-[11px] text-slate-500">
+              {liveCustomersCount} Customers · {storeOwnersCount} SOs · {adminUsersCount} Admins · {flaggedCount} Flagged
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              disabled={filteredUsers.length === 0}
+              onClick={() => {
+                const rows = [
+                  ['uid', 'name', 'email', 'phone', 'roles', 'flagged'],
+                  ...filteredUsers.map((u) => [
+                    u.id,
+                    u.name || '',
+                    u.email || '',
+                    u.phone || '',
+                    getUserRoles(u).join('|'),
+                    u.isFlagged ? 'true' : 'false',
+                  ]),
+                ];
+                const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'hylodirect-users.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              aria-label="Export Users CSV"
+              title="Export CSV"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45"
+            >
+              <Download className="h-4 w-4" />
+            </button>
+            {canManageUsers && (
+              <button
+                type="button"
+                onClick={() => setProvisionOpen((o) => !o)}
+                className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B] shadow-2xs hover:bg-[#14295F]"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                <span>{provisionOpen ? 'Close' : '+ Add'}</span>
+              </button>
+            )}
+          </div>
         </div>
-        {canManageUsers && (
-          <button
-            type="button"
-            onClick={() => setProvisionOpen((o) => !o)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] shadow-2xs hover:bg-[#14295F]"
-          >
-            <UserPlus className="h-4 w-4" />
-            <span>{provisionOpen ? 'Close Form' : '+ Add Account'}</span>
-          </button>
-        )}
       </div>
 
       {provisionOpen && canManageUsers && (
@@ -547,171 +584,56 @@ export function UserManagementManager({ onDataChanged }: Props) {
         </form>
       )}
 
-      {/* Read-Only Registered Accounts Summary */}
-      <div>
-        <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-700 uppercase">
-          Registered Accounts Summary
-        </h2>
-        <div className="grid grid-cols-2 gap-2.5">
-          <div className="flex items-center gap-3 rounded-2xl border border-blue-200/80 bg-blue-50/70 px-3.5 py-3 shadow-2xs">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#1E3A8A] shadow-2xs">
-              <Users className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <span className="block truncate text-[11px] font-medium text-slate-600">
-                Customers
-              </span>
-              <span className="block text-base font-extrabold text-slate-900 tabular-nums">
-                {liveCustomersCount} <span className="text-xs font-bold text-[#1E3A8A]">Live</span>
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/80 px-3.5 py-3 shadow-2xs">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#F59E0B] shadow-2xs">
-              <Store className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <span className="block truncate text-[11px] font-medium text-slate-600">
-                Store Owners (SO)
-              </span>
-              <span className="block text-base font-extrabold text-slate-900 tabular-nums">
-                {storeOwnersCount} <span className="text-xs font-bold text-amber-700">Live</span>
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Sticky Search, Role Filters & Export */}
-      <StickyBar position="inline-top" ariaLabel="User directory search and filters" className="space-y-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-52 flex-1">
-            <Search className="pointer-events-none absolute top-2.5 left-3.5 h-4 w-4 text-slate-400" />
+      {/* Compact Search + Dropdown Filters */}
+      <StickyBar position="inline-top" ariaLabel="User directory search and filters">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               value={searchQuery}
               onChange={(e) => updateSearchQuery(e.target.value)}
-              placeholder="Search by name, phone, email, or UID..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-xs text-slate-900 shadow-2xs focus:border-[#1E3A8A] focus:outline-none"
+              placeholder="Search name, phone, email, or UID..."
+              className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white pr-9 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
             />
-          </div>
-          <button
-            type="button"
-            disabled={filteredUsers.length === 0}
-            onClick={() => {
-              const rows = [
-                ['uid', 'name', 'email', 'phone', 'roles', 'flagged'],
-                ...filteredUsers.map((u) => [
-                  u.id,
-                  u.name || '',
-                  u.email || '',
-                  u.phone || '',
-                  getUserRoles(u).join('|'),
-                  u.isFlagged ? 'true' : 'false',
-                ]),
-              ];
-              const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = 'hylodirect-users.csv';
-              a.click();
-              URL.revokeObjectURL(url);
-            }}
-            className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-45"
-          >
-            Export CSV
-          </button>
-        </div>
-
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <button
-              type="button"
-              onClick={() => updateRoleFilter('all')}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                roleFilter === 'all'
-                  ? 'bg-[#1E3A8A] text-white'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              All ({users.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => updateRoleFilter('customer')}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                roleFilter === 'customer'
-                  ? 'bg-[#1E3A8A] text-white'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              Customers ({liveCustomersCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => updateRoleFilter('vendor')}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                roleFilter === 'vendor'
-                  ? 'bg-[#1E3A8A] text-white'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              SOs ({users.filter((u) => getUserRoles(u).includes('vendor')).length})
-            </button>
-            <button
-              type="button"
-              onClick={() => updateRoleFilter('admin')}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                roleFilter === 'admin'
-                  ? 'bg-[#1E3A8A] text-white'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              Admins ({adminUsersCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => updateRoleFilter('subadmin')}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                roleFilter === 'subadmin'
-                  ? 'bg-[#1E3A8A] text-white'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              Sub-Admins ({users.filter((u) => getUserRoles(u).includes('admin') && u.adminRole && u.adminRole !== 'super_admin').length})
-            </button>
-            <button
-              type="button"
-              onClick={() => updateRoleFilter('flagged')}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                roleFilter === 'flagged'
-                  ? 'bg-rose-600 text-white'
-                  : 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-              }`}
-            >
-              <Flag className="h-3 w-3" />
-              Flagged ({flaggedCount})
-            </button>
-          </div>
-
-          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-0.5 text-[11px] shadow-2xs">
-            <span className="px-1.5 font-semibold text-slate-500">Show:</span>
-            {([10, 20, 30] as PageSize[]).map((size) => (
+            {searchQuery && (
               <button
-                key={size}
                 type="button"
-                onClick={() => updatePageSize(size)}
-                className={`rounded-lg px-2 py-1 font-bold tabular-nums transition ${
-                  pageSize === size
-                    ? 'bg-blue-50 text-[#1E3A8A] ring-1 ring-[#1E3A8A]/30'
-                    : 'text-slate-600 hover:bg-slate-50'
-                }`}
+                aria-label="Clear user search"
+                onClick={() => updateSearchQuery('')}
+                className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700"
               >
-                {size}
+                <X className="h-3.5 w-3.5" />
               </button>
-            ))}
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 sm:flex sm:shrink-0 sm:items-center">
+            <select
+              value={roleFilter}
+              aria-label="Filter accounts by role"
+              onChange={(e) => updateRoleFilter(e.target.value as typeof roleFilter)}
+              className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
+            >
+              <option value="all">All Roles ({users.length})</option>
+              <option value="customer">Customers ({liveCustomersCount})</option>
+              <option value="vendor">Store Owners ({storeOwnersCount})</option>
+              <option value="admin">Admins ({adminUsersCount})</option>
+              <option value="subadmin">
+                Sub-Admins ({users.filter((u) => getUserRoles(u).includes('admin') && u.adminRole && u.adminRole !== 'super_admin').length})
+              </option>
+              <option value="flagged">Flagged ({flaggedCount})</option>
+            </select>
+
+            <select
+              value={pageSize}
+              aria-label="Accounts per page"
+              onChange={(e) => updatePageSize(Number(e.target.value) as PageSize)}
+              className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
+            >
+              <option value={10}>Show: 10</option>
+              <option value={20}>Show: 20</option>
+              <option value={30}>Show: 30</option>
+            </select>
           </div>
         </div>
       </StickyBar>
@@ -880,45 +802,66 @@ export function UserManagementManager({ onDataChanged }: Props) {
                           )}
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-start">
+                        <div
+                          className="relative flex shrink-0 items-center gap-1.5 self-end sm:self-start"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <button
                             type="button"
                             disabled={isBusy}
-                            onClick={() => startEditingUser(u)}
-                            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                            onClick={() => {
+                              setOpenMenuUserId(null);
+                              startEditingUser(u);
+                            }}
+                            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 disabled:opacity-50"
                           >
-                            <Pencil className="h-3 w-3 text-slate-500" />
-                            Edit
+                            <Pencil className="h-3.5 w-3.5" />
+                            <span>Edit</span>
                           </button>
 
                           <button
                             type="button"
                             disabled={isBusy}
-                            onClick={() => openFlagPrompt(u)}
-                            className={
-                              u.isFlagged
-                                ? 'inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50'
-                                : 'inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-900 disabled:opacity-50'
+                            aria-label={`More actions for ${u.name || u.email || u.id}`}
+                            aria-expanded={openMenuUserId === u.id}
+                            onClick={() =>
+                              setOpenMenuUserId(openMenuUserId === u.id ? null : u.id)
                             }
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                           >
-                            <Flag className="h-3 w-3" />
-                            {u.isFlagged ? 'Unflag' : 'Flag'}
+                            <MoreVertical className="h-4 w-4" />
                           </button>
 
-                          {u.role !== 'admin' && (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => {
-                                setFlaggingUserId(null);
-                                setDeletingUserId(isDeleting ? null : u.id);
-                              }}
-                              aria-label={`Delete user ${u.name || u.email || u.id}`}
-                              title="Delete user"
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-600 hover:text-white disabled:opacity-50"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                          {openMenuUserId === u.id && (
+                            <div className="absolute top-11 right-0 z-30 w-44 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1 shadow-xl">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => {
+                                  setOpenMenuUserId(null);
+                                  openFlagPrompt(u);
+                                }}
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                              >
+                                <Flag className="h-3.5 w-3.5 text-amber-600" />
+                                <span>{u.isFlagged ? 'Unflag Account' : 'Flag Account'}</span>
+                              </button>
+                              {u.role !== 'admin' && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => {
+                                    setOpenMenuUserId(null);
+                                    setFlaggingUserId(null);
+                                    setDeletingUserId(isDeleting ? null : u.id);
+                                  }}
+                                  className="flex w-full items-center gap-2 border-t border-slate-100 px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                  <span>Delete Account</span>
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
                       </div>
