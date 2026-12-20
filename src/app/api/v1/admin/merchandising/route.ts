@@ -92,7 +92,9 @@ export async function GET(req: NextRequest) {
     const storeId = sp.get('storeId')?.trim() || '';
     const bannerCursor = sp.get('bannerCursor')?.trim() || null;
     const itemCursor = sp.get('itemCursor')?.trim() || null;
+    const includeItems = sp.get('includeItems') === '1';
     const bannerLimit = clampPageSize(sp.get('bannerLimit'), 20, 5, 40);
+    const itemLimit = clampPageSize(sp.get('itemLimit'), 15, 5, 30);
 
     const [merchSnap, storesSummary, bannersPage] = await Promise.all([
       adminDb.collection('platform_settings').doc('storefront_merchandising').get(),
@@ -132,28 +134,70 @@ export async function GET(req: NextRequest) {
 
     let selectedStore: Record<string, unknown> | null = null;
     let storeItems: Array<Record<string, unknown>> = [];
+    let pinnedItemMeta: Record<string, Record<string, unknown>> = {};
     let storeBundles: StoreBundle[] = [];
     let nextItemCursor: string | null = null;
     let hasMoreItems = false;
 
+    const mapStoreMenuItem = (it: Record<string, unknown> & { id: string }) => ({
+      id: it.id,
+      nameEn: String((it.name as { en?: string } | undefined)?.en || it.id),
+      nameKn: String((it.name as { kn?: string } | undefined)?.kn || ''),
+      unit: String(it.unit || ''),
+      mrp: Number(it.mrp ?? it.sellingPrice ?? 0),
+      sellingPrice: Number(it.sellingPrice ?? 0),
+      stockQty: typeof it.stockQty === 'number' ? it.stockQty : null,
+      isAvailable: it.isAvailable !== false,
+      status: String(it.status || 'APPROVED'),
+      categoryId: String(it.categoryId || ''),
+    });
+
     if (storeId && !storeId.includes('/')) {
-      const [storeSnap, itemsPage, bundlesPage] = await Promise.all([
-        adminDb.collection('stores').doc(storeId).get(),
-        queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
-          collectionName: 'store_items',
-          baseQuery: adminDb.collection('store_items').where('storeId', '==', storeId),
-          pageSize: 30,
-          cursor: itemCursor,
-        }),
-        queryCollectionCursorPage<StoreBundle>({
-          collectionName: 'store_bundles',
-          baseQuery: adminDb.collection('store_bundles').where('storeId', '==', storeId),
-          pageSize: 20,
-          cursor: null,
-        }),
+      const pinnedAndBestsellerIds = [
+        ...new Set([
+          ...(config.storePopularPins?.[storeId] || []),
+          ...(config.storeBestsellers?.[storeId] || []),
+        ]),
+      ]
+        .filter((id) => typeof id === 'string' && id.trim().length > 0 && !id.includes('/'))
+        .slice(0, 18);
+
+      const storeSnapPromise = itemCursor
+        ? Promise.resolve(null)
+        : adminDb.collection('stores').doc(storeId).get();
+      const bundlesPromise = itemCursor
+        ? Promise.resolve({ items: [] as StoreBundle[] })
+        : queryCollectionCursorPage<StoreBundle>({
+            collectionName: 'store_bundles',
+            baseQuery: adminDb.collection('store_bundles').where('storeId', '==', storeId),
+            pageSize: 20,
+            cursor: null,
+          });
+      const itemsPromise = includeItems
+        ? queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
+            collectionName: 'store_items',
+            baseQuery: adminDb.collection('store_items').where('storeId', '==', storeId),
+            pageSize: itemLimit,
+            cursor: itemCursor,
+          })
+        : Promise.resolve({
+            items: [] as Array<Record<string, unknown> & { id: string }>,
+            nextCursor: null,
+            hasMore: false,
+          });
+      const pinnedMetaPromise =
+        !includeItems && pinnedAndBestsellerIds.length > 0
+          ? adminDb.getAll(...pinnedAndBestsellerIds.map((id) => adminDb.collection('store_items').doc(id)))
+          : Promise.resolve([]);
+
+      const [storeSnap, itemsPage, bundlesPage, pinnedSnaps] = await Promise.all([
+        storeSnapPromise,
+        itemsPromise,
+        bundlesPromise,
+        pinnedMetaPromise,
       ]);
 
-      if (storeSnap.exists) {
+      if (storeSnap && storeSnap.exists) {
         const d = storeSnap.data()!;
         selectedStore = {
           id: storeSnap.id,
@@ -178,22 +222,24 @@ export async function GET(req: NextRequest) {
         };
       }
 
-      storeItems = itemsPage.items
-        .filter((it) => it.isDeleted !== true)
-        .map((it) => ({
-          id: it.id,
-          nameEn: String((it.name as { en?: string } | undefined)?.en || it.id),
-          nameKn: String((it.name as { kn?: string } | undefined)?.kn || ''),
-          unit: String(it.unit || ''),
-          mrp: Number(it.mrp ?? it.sellingPrice ?? 0),
-          sellingPrice: Number(it.sellingPrice ?? 0),
-          stockQty: typeof it.stockQty === 'number' ? it.stockQty : null,
-          isAvailable: it.isAvailable !== false,
-          status: String(it.status || 'APPROVED'),
-          categoryId: String(it.categoryId || ''),
-        }));
-      nextItemCursor = itemsPage.nextCursor;
-      hasMoreItems = itemsPage.hasMore;
+      if (includeItems) {
+        storeItems = itemsPage.items
+          .filter((it) => it.isDeleted !== true)
+          .map(mapStoreMenuItem);
+        nextItemCursor = itemsPage.nextCursor;
+        hasMoreItems = itemsPage.hasMore;
+      }
+
+      for (const snap of pinnedSnaps) {
+        if (!snap.exists) continue;
+        const d = snap.data();
+        if (!d || d.isDeleted === true) continue;
+        pinnedItemMeta[snap.id] = mapStoreMenuItem({ id: snap.id, ...d });
+      }
+      for (const item of storeItems) {
+        pinnedItemMeta[String(item.id)] = item;
+      }
+
       storeBundles = bundlesPage.items.filter((b) => !b.isDeleted);
     }
 
@@ -205,6 +251,7 @@ export async function GET(req: NextRequest) {
       hasMoreBanners: bannersPage.hasMore,
       selectedStore,
       storeItems,
+      pinnedItemMeta,
       nextItemCursor,
       hasMoreItems,
       storeBundles,

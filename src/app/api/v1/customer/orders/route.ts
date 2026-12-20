@@ -6,16 +6,36 @@ export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireCustomerRole(identity);
-    const snapshot = await adminDb
+
+    const sp = req.nextUrl.searchParams;
+    const cursor = sp.get('cursor')?.trim() || '';
+    const rawLimit = Number(sp.get('limit') || 20);
+    const pageSize = Number.isFinite(rawLimit)
+      ? Math.max(5, Math.min(40, Math.round(rawLimit)))
+      : 20;
+
+    const baseQuery = adminDb
       .collection('orders')
       .where('customerUid', '==', identity.uid)
-      .get();
-    const orders: Array<Record<string, unknown>> = snapshot.docs
-      .map((order) => ({ id: order.id, ...order.data() }) as Record<string, unknown>)
-      .sort((left, right) =>
-        String(right.createdAt || '').localeCompare(String(left.createdAt || ''))
-      );
-    return NextResponse.json({ orders });
+      .orderBy('createdAt', 'desc');
+
+    let pagedQuery = baseQuery.limit(pageSize + 1);
+    if (cursor && !cursor.includes('/')) {
+      const cursorSnap = await adminDb.collection('orders').doc(cursor).get();
+      if (cursorSnap.exists && cursorSnap.get('customerUid') === identity.uid) {
+        pagedQuery = baseQuery.startAfter(cursorSnap).limit(pageSize + 1);
+      }
+    }
+
+    const snapshot = await pagedQuery.get();
+    const hasMore = snapshot.docs.length > pageSize;
+    const pageDocs = hasMore ? snapshot.docs.slice(0, pageSize) : snapshot.docs;
+    const nextCursor = hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1].id : null;
+
+    const orders: Array<Record<string, unknown>> = pageDocs.map(
+      (order) => ({ id: order.id, ...order.data() }) as Record<string, unknown>
+    );
+    return NextResponse.json({ orders, nextCursor, hasMore });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
       return NextResponse.json(

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -14,8 +14,10 @@ import {
   Package,
   Palette,
   Save,
+  Search,
   Sparkles,
   Store,
+  X,
 } from 'lucide-react';
 import { FormSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
@@ -101,8 +103,15 @@ export function StorefrontMerchandisingManager({
   const [selectedStoreId, setSelectedStoreId] = useState('');
   const [storeForm, setStoreForm] = useState<SelectedStoreDetail | null>(null);
   const [storeItems, setStoreItems] = useState<StoreMenuItem[]>([]);
+  const [itemMetaMap, setItemMetaMap] = useState<Record<string, StoreMenuItem>>({});
   const [itemCursor, setItemCursor] = useState<string | null>(null);
   const [hasMoreItems, setHasMoreItems] = useState(false);
+  const [itemsLoadedForStoreId, setItemsLoadedForStoreId] = useState<string | null>(null);
+  const [loadingPickerItems, setLoadingPickerItems] = useState(false);
+  const [loadingMoreItems, setLoadingMoreItems] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerSearch, setPickerSearch] = useState('');
+  const [pickerFilter, setPickerFilter] = useState<'all' | 'pinned' | 'bestsellers'>('all');
   const [storeBundles, setStoreBundles] = useState<StoreBundle[]>([]);
   const [loadingStoreDetail, setLoadingStoreDetail] = useState(false);
 
@@ -126,9 +135,9 @@ export function StorefrontMerchandisingManager({
 
     if (storeIdToLoad) {
       setStoreForm(merchRes?.selectedStore || null);
-      setStoreItems(Array.isArray(merchRes?.storeItems) ? merchRes.storeItems : []);
-      setItemCursor(merchRes?.nextItemCursor || null);
-      setHasMoreItems(Boolean(merchRes?.hasMoreItems));
+      if (merchRes?.pinnedItemMeta && typeof merchRes.pinnedItemMeta === 'object') {
+        setItemMetaMap((prev) => ({ ...prev, ...merchRes.pinnedItemMeta }));
+      }
       setStoreBundles(Array.isArray(merchRes?.storeBundles) ? merchRes.storeBundles : []);
     } else if (Array.isArray(merchRes?.stores) && merchRes.stores.length > 0) {
       setSelectedStoreId((prev) => prev || merchRes.stores[0].id);
@@ -153,14 +162,21 @@ export function StorefrontMerchandisingManager({
     if (!selectedStoreId || subTab !== 'stores') return;
     let active = true;
     setLoadingStoreDetail(true);
+    setPickerOpen(false);
+    setPickerSearch('');
+    setPickerFilter('all');
+    setStoreItems([]);
+    setItemCursor(null);
+    setHasMoreItems(false);
+    setItemsLoadedForStoreId(null);
     apiFetch(`/api/v1/admin/merchandising?storeId=${encodeURIComponent(selectedStoreId)}`)
       .then((r) => r.json())
       .then((data) => {
         if (!active) return;
         setStoreForm(data.selectedStore || null);
-        setStoreItems(Array.isArray(data.storeItems) ? data.storeItems : []);
-        setItemCursor(data.nextItemCursor || null);
-        setHasMoreItems(Boolean(data.hasMoreItems));
+        if (data?.pinnedItemMeta && typeof data.pinnedItemMeta === 'object') {
+          setItemMetaMap((prev) => ({ ...prev, ...data.pinnedItemMeta }));
+        }
         setStoreBundles(Array.isArray(data.storeBundles) ? data.storeBundles : []);
       })
       .catch((err: unknown) => {
@@ -174,15 +190,59 @@ export function StorefrontMerchandisingManager({
     };
   }, [selectedStoreId, subTab]);
 
+  const openPopularBestsellersPicker = async () => {
+    if (!selectedStoreId) return;
+    setPickerOpen(true);
+    if (itemsLoadedForStoreId === selectedStoreId) return;
+
+    setLoadingPickerItems(true);
+    setError(null);
+    try {
+      const res = await apiFetch(
+        `/api/v1/admin/merchandising?storeId=${encodeURIComponent(selectedStoreId)}&includeItems=1&itemLimit=15`
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || 'Could not load store items.');
+      const fetched: StoreMenuItem[] = Array.isArray(data.storeItems) ? data.storeItems : [];
+      setStoreItems(fetched);
+      setItemCursor(data.nextItemCursor || null);
+      setHasMoreItems(Boolean(data.hasMoreItems));
+      setItemsLoadedForStoreId(selectedStoreId);
+      setItemMetaMap((prev) => {
+        const next = { ...prev, ...(data?.pinnedItemMeta || {}) };
+        for (const it of fetched) next[it.id] = it;
+        return next;
+      });
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load store items.');
+    } finally {
+      setLoadingPickerItems(false);
+    }
+  };
+
   const loadMoreStoreItems = async () => {
-    if (!selectedStoreId || !itemCursor) return;
-    const res = await apiFetch(
-      `/api/v1/admin/merchandising?storeId=${encodeURIComponent(selectedStoreId)}&itemCursor=${encodeURIComponent(itemCursor)}`
-    );
-    const data = await res.json();
-    setStoreItems((prev) => [...prev, ...(Array.isArray(data.storeItems) ? data.storeItems : [])]);
-    setItemCursor(data.nextItemCursor || null);
-    setHasMoreItems(Boolean(data.hasMoreItems));
+    if (!selectedStoreId || !itemCursor || loadingMoreItems) return;
+    setLoadingMoreItems(true);
+    try {
+      const res = await apiFetch(
+        `/api/v1/admin/merchandising?storeId=${encodeURIComponent(selectedStoreId)}&includeItems=1&itemLimit=15&itemCursor=${encodeURIComponent(itemCursor)}`
+      );
+      const data = await res.json();
+      const fetched: StoreMenuItem[] = Array.isArray(data.storeItems) ? data.storeItems : [];
+      setStoreItems((prev) => {
+        const seen = new Set(prev.map((x) => x.id));
+        return [...prev, ...fetched.filter((x) => !seen.has(x.id))];
+      });
+      setItemMetaMap((prev) => {
+        const next = { ...prev };
+        for (const it of fetched) next[it.id] = it;
+        return next;
+      });
+      setItemCursor(data.nextItemCursor || null);
+      setHasMoreItems(Boolean(data.hasMoreItems));
+    } finally {
+      setLoadingMoreItems(false);
+    }
   };
 
   const verticals = config.verticals && config.verticals.length > 0 ? config.verticals : DEFAULT_STORE_VERTICAL_RULES;
@@ -364,6 +424,21 @@ export function StorefrontMerchandisingManager({
 
   const pinnedForStore = config.storePopularPins?.[selectedStoreId] || [];
   const bestsellersForStore = config.storeBestsellers?.[selectedStoreId] || [];
+
+  const filteredPickerItems = useMemo(() => {
+    const q = pickerSearch.trim().toLowerCase();
+    return storeItems.filter((it) => {
+      if (pickerFilter === 'pinned' && !pinnedForStore.includes(it.id)) return false;
+      if (pickerFilter === 'bestsellers' && !bestsellersForStore.includes(it.id)) return false;
+      if (!q) return true;
+      return (
+        it.nameEn.toLowerCase().includes(q) ||
+        it.nameKn.toLowerCase().includes(q) ||
+        it.categoryId.toLowerCase().includes(q) ||
+        it.unit.toLowerCase().includes(q)
+      );
+    });
+  }, [storeItems, pickerSearch, pickerFilter, pinnedForStore, bestsellersForStore]);
 
   return (
     <div className="space-y-4">
@@ -784,82 +859,259 @@ export function StorefrontMerchandisingManager({
                 )}
               </div>
 
-              {/* Product Row Merchandising: Popular Chips + Bestsellers */}
+              {/* Product Row Merchandising: Compact Summary Card + On-Demand Picker */}
               <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
                     <h3 className="text-sm font-extrabold text-slate-950">
-                      Popular Store Card Chips ({pinnedForStore.length}/3) & Menu Bestsellers (
-                      {bestsellersForStore.length})
+                      Popular Store Card Chips ({pinnedForStore.length}/3) &amp; Menu Bestsellers ({bestsellersForStore.length})
                     </h3>
-                    <p className="text-xs text-slate-600">
-                      Pin up to 3 items as “Popular from this store” chips and flag Bestsellers on the digital menu.
+                    <p className="mt-0.5 text-xs text-slate-600">
+                      Pin up to 3 items on the store card and highlight Bestsellers on the digital menu.
                     </p>
                   </div>
-                </div>
-
-                <div className="space-y-2">
-                  {storeItems.map((it) => {
-                    const isPinned = pinnedForStore.includes(it.id);
-                    const isBestseller = bestsellersForStore.includes(it.id);
-                    const discountPct =
-                      it.mrp > it.sellingPrice && it.mrp > 0
-                        ? Math.round(((it.mrp - it.sellingPrice) / it.mrp) * 100)
-                        : 0;
-                    return (
-                      <div
-                        key={it.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-bold text-slate-900">
-                            {it.nameEn} <span className="font-normal text-slate-500">({it.unit})</span>
-                          </p>
-                          <p className="text-[11px] text-slate-600">
-                            ₹{it.sellingPrice}
-                            {discountPct > 0 ? ` (${discountPct}% OFF)` : ''} ·{' '}
-                            {it.stockQty !== null ? `Stock: ${it.stockQty}` : it.isAvailable ? 'In stock' : 'Out'}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => toggleStorePin(it.id)}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
-                              isPinned
-                                ? 'bg-[#1E3A8A] text-[#F59E0B]'
-                                : 'border border-slate-200 bg-white text-slate-700'
-                            }`}
-                          >
-                            {isPinned ? 'Pinned Chip' : 'Pin Popular'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleStoreBestseller(it.id)}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
-                              isBestseller
-                                ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-300'
-                                : 'border border-slate-200 bg-white text-slate-700'
-                            }`}
-                          >
-                            {isBestseller ? 'Bestseller' : 'Mark Bestseller'}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {hasMoreItems && (
                   <button
                     type="button"
-                    onClick={() => void loadMoreStoreItems()}
-                    className="w-full rounded-xl border border-slate-200 py-2 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
+                    onClick={() => void openPopularBestsellersPicker()}
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-[#F59E0B] shadow-2xs transition hover:bg-[#14295F]"
                   >
-                    Load More Store Items
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Manage Popular &amp; Bestsellers</span>
                   </button>
+                </div>
+
+                {(pinnedForStore.length > 0 || bestsellersForStore.length > 0) ? (
+                  <div className="space-y-2.5 border-t border-slate-100 pt-3">
+                    {pinnedForStore.length > 0 && (
+                      <div className="space-y-1">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                          Pinned Popular Chips ({pinnedForStore.length}/3)
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {pinnedForStore.map((id) => {
+                            const meta = itemMetaMap[id];
+                            return (
+                              <span
+                                key={`pin-${id}`}
+                                className="inline-flex items-center gap-1.5 rounded-full bg-[#1E3A8A]/10 py-1 pr-1.5 pl-2.5 text-xs font-bold text-[#1E3A8A]"
+                              >
+                                <span className="max-w-[180px] truncate">
+                                  {meta ? `${meta.nameEn}${meta.unit ? ` (${meta.unit})` : ''}` : `Item #${id.slice(0, 8)}`}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleStorePin(id)}
+                                  aria-label={`Remove ${meta?.nameEn || id} from pinned popular chips`}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/80 text-slate-600 hover:bg-white hover:text-rose-600"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {bestsellersForStore.length > 0 && (
+                      <div className="space-y-1">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                          Menu Bestsellers ({bestsellersForStore.length})
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {bestsellersForStore.map((id) => {
+                            const meta = itemMetaMap[id];
+                            return (
+                              <span
+                                key={`bs-${id}`}
+                                className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 py-1 pr-1.5 pl-2.5 text-xs font-bold text-amber-950"
+                              >
+                                <span className="max-w-[180px] truncate">
+                                  {meta ? `${meta.nameEn}${meta.unit ? ` (${meta.unit})` : ''}` : `Item #${id.slice(0, 8)}`}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleStoreBestseller(id)}
+                                  aria-label={`Remove ${meta?.nameEn || id} from menu bestsellers`}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/80 text-amber-900 hover:bg-white hover:text-rose-600"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3 py-2.5 text-xs text-slate-500">
+                    No items pinned yet. Tap <strong>Manage Popular &amp; Bestsellers</strong> to search and select products on demand.
+                  </p>
                 )}
               </div>
+
+              {/* Lazy-Loaded Popular & Bestsellers Picker Modal / Bottom Sheet */}
+              {pickerOpen && (
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="merch-picker-title"
+                  className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/55 sm:items-center sm:justify-center sm:p-4 sm:backdrop-blur-xs"
+                >
+                  <div className="flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-xl sm:rounded-3xl">
+                    <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+                      <div className="min-w-0">
+                        <h3 id="merch-picker-title" className="truncate text-sm font-extrabold text-slate-950">
+                          Manage Popular &amp; Bestsellers
+                        </h3>
+                        <p className="truncate text-[11px] font-semibold text-slate-600">
+                          {storeForm?.name?.en || selectedStoreId} · Pinned {pinnedForStore.length}/3 · Bestsellers {bestsellersForStore.length}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPickerOpen(false)}
+                        aria-label="Close product picker"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="space-y-2 border-b border-slate-200 bg-white px-4 py-2.5">
+                      <div className="relative">
+                        <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <input
+                          value={pickerSearch}
+                          onChange={(e) => setPickerSearch(e.target.value)}
+                          placeholder="Filter loaded products by name, category, or unit..."
+                          className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pr-9 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+                        />
+                        {pickerSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setPickerSearch('')}
+                            aria-label="Clear search"
+                            className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {(
+                          [
+                            { id: 'all', label: `All (${storeItems.length})` },
+                            { id: 'pinned', label: `Pinned (${pinnedForStore.length}/3)` },
+                            { id: 'bestsellers', label: `Bestsellers (${bestsellersForStore.length})` },
+                          ] as const
+                        ).map((f) => (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => setPickerFilter(f.id)}
+                            className={`min-h-8 rounded-full px-3 text-[11px] font-extrabold transition ${
+                              pickerFilter === f.id
+                                ? 'bg-[#1E3A8A] text-[#F59E0B]'
+                                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex-1 space-y-2 overflow-y-auto p-4">
+                      {loadingPickerItems ? (
+                        <FormSkeleton />
+                      ) : filteredPickerItems.length === 0 ? (
+                        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-xs text-slate-500">
+                          {storeItems.length === 0
+                            ? 'No active items found for this store yet.'
+                            : 'No loaded items match your filter. Try clearing the search or loading more items.'}
+                        </div>
+                      ) : (
+                        filteredPickerItems.map((it) => {
+                          const isPinned = pinnedForStore.includes(it.id);
+                          const isBestseller = bestsellersForStore.includes(it.id);
+                          const discountPct =
+                            it.mrp > it.sellingPrice && it.mrp > 0
+                              ? Math.round(((it.mrp - it.sellingPrice) / it.mrp) * 100)
+                              : 0;
+                          return (
+                            <div
+                              key={it.id}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-xs font-bold text-slate-900">
+                                  {it.nameEn} <span className="font-normal text-slate-500">({it.unit})</span>
+                                </p>
+                                <p className="text-[11px] text-slate-600">
+                                  ₹{it.sellingPrice}
+                                  {discountPct > 0 ? ` (${discountPct}% OFF)` : ''} ·{' '}
+                                  {it.stockQty !== null ? `Stock: ${it.stockQty}` : it.isAvailable ? 'In stock' : 'Out'}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleStorePin(it.id)}
+                                  className={`min-h-[40px] rounded-xl px-3 text-[11px] font-extrabold ${
+                                    isPinned
+                                      ? 'bg-[#1E3A8A] text-[#F59E0B]'
+                                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                                  }`}
+                                >
+                                  {isPinned ? 'Pinned Chip' : 'Pin Popular'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleStoreBestseller(it.id)}
+                                  className={`min-h-[40px] rounded-xl px-3 text-[11px] font-extrabold ${
+                                    isBestseller
+                                      ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-300'
+                                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                                  }`}
+                                >
+                                  {isBestseller ? 'Bestseller' : 'Mark Bestseller'}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+
+                      {hasMoreItems && !loadingPickerItems && (
+                        <button
+                          type="button"
+                          disabled={loadingMoreItems}
+                          onClick={() => void loadMoreStoreItems()}
+                          className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50 disabled:opacity-50"
+                        >
+                          {loadingMoreItems ? 'Loading next 15 items...' : 'Load More Store Items'}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+                      <span className="text-[11px] font-medium text-slate-600">
+                        Remember to click <strong>Sync Store Card &amp; Menu</strong> after finishing.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPickerOpen(false)}
+                        className="min-h-[44px] shrink-0 rounded-xl bg-[#1E3A8A] px-5 text-xs font-extrabold text-white hover:bg-[#14295F]"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           ) : null}
         </div>

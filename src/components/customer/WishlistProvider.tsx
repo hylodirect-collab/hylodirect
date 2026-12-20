@@ -150,7 +150,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           const result = await fetchWishlist('POST', [itemId]);
           if (result.skippedItemCount > 0) throw new Error('This product is no longer available.');
         }
-        setSuccess(getHyloMessage('wishlist', 'success', locale));
+        if (!removing) {
+          setSuccess(getHyloMessage('wishlist', 'success', locale));
+        }
       } catch (toggleError) {
         setItemIds(previous);
         setError(toggleError instanceof Error ? toggleError.message : 'Could not update your wishlist.');
@@ -177,7 +179,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         <HyloToast tone="error" message={error} onDismiss={() => setError(null)} />
       )}
       {success && (
-        <HyloToast tone="success" message={success} onDismiss={() => setSuccess(null)} />
+        <HyloToast
+          tone="success"
+          message={success}
+          durationMs={2_200}
+          onDismiss={() => setSuccess(null)}
+        />
       )}
     </WishlistContext.Provider>
   );
