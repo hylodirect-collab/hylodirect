@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   BellRing,
   ChevronRight,
@@ -13,6 +13,7 @@ import {
   Save,
   ShieldCheck,
   Sliders,
+  Smartphone,
   Sparkles,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
@@ -38,16 +39,20 @@ import {
   type StorefrontDisplayTemplate,
 } from '@/lib/store/display-templates';
 import { STORE_VERTICALS, type StoreVerticalId } from '@/lib/store/verticals';
+import { DEFAULT_PHONE_OTP_SETTINGS } from '@/types/platform';
 import type {
   CustomerBgTheme,
   PlatformSettings,
   PlatformSettingsAuditLog,
+  PhoneOtpProviderReadiness,
+  PhoneOtpVerificationSettings,
   SellerBgTheme,
 } from '@/types/platform';
 
 export type SettingsSectionKey =
   | 'hub'
   | 'business-rules'
+  | 'verification'
   | 'appearance'
   | 'notifications'
   | 'policies'
@@ -66,6 +71,13 @@ export const SETTINGS_SECTIONS_META: ReadonlyArray<{
     subtitle: '7-day auth session, min SKU rule, upload caps, fees & approval thresholds',
     icon: ShieldCheck,
     iconCls: 'bg-blue-50 text-[#1E3A8A]',
+  },
+  {
+    id: 'verification',
+    title: 'Verification & OTP',
+    subtitle: 'Phone OTP providers, DLT readiness, rate limits & checkout enforcement',
+    icon: Smartphone,
+    iconCls: 'bg-violet-50 text-violet-800',
   },
   {
     id: 'appearance',
@@ -105,6 +117,7 @@ export function PlatformSettingsManager({
   onDataChanged?: () => void;
 } = {}) {
   const locale = (useLocale() === 'kn' ? 'kn' : 'en') as 'en' | 'kn';
+  const verificationT = useTranslations('adminVerification');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [canManageSettings, setCanManageSettings] = useState(true);
@@ -112,6 +125,11 @@ export function PlatformSettingsManager({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [settings, setSettings] = useState<PlatformSettings | null>(null);
   const [savedSnapshot, setSavedSnapshot] = useState<string>('');
+  const [verificationSettings, setVerificationSettings] =
+    useState<PhoneOtpVerificationSettings | null>(null);
+  const [savedVerificationSnapshot, setSavedVerificationSnapshot] = useState('');
+  const [providerReadiness, setProviderReadiness] =
+    useState<PhoneOtpProviderReadiness | null>(null);
   const [auditLogs, setAuditLogs] = useState<PlatformSettingsAuditLog[]>([]);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
@@ -124,6 +142,11 @@ export function PlatformSettingsManager({
       if (!res.ok) throw new Error(data.error || 'Could not load platform settings.');
       setSettings(data.settings || null);
       if (data.settings) setSavedSnapshot(JSON.stringify(data.settings));
+      setVerificationSettings(data.verificationSettings || null);
+      if (data.verificationSettings) {
+        setSavedVerificationSnapshot(JSON.stringify(data.verificationSettings));
+      }
+      setProviderReadiness(data.providerReadiness || null);
       setAuditLogs(Array.isArray(data.auditLogs) ? data.auditLogs : []);
       if (typeof data.canManageSettings === 'boolean') {
         setCanManageSettings(data.canManageSettings);
@@ -144,7 +167,7 @@ export function PlatformSettingsManager({
   }, [loadSettings]);
 
   const executeSave = async () => {
-    if (!settings || !canManageSettings) return;
+    if (!settings || !canManageSettings || (section === 'verification' && !verificationSettings)) return;
     setSaving(true);
     setErrorMsg(null);
     setFeedback(null);
@@ -152,14 +175,27 @@ export function PlatformSettingsManager({
       const res = await apiFetch('/api/v1/admin/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settings),
+        body: JSON.stringify(
+          section === 'verification'
+            ? { ...settings, verificationSettings }
+            : settings
+        ),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not update platform settings.');
       setSettings(data.settings);
       setSavedSnapshot(JSON.stringify(data.settings));
+      if (data.verificationSettings) {
+        setVerificationSettings(data.verificationSettings);
+        setSavedVerificationSnapshot(JSON.stringify(data.verificationSettings));
+      }
+      setProviderReadiness(data.providerReadiness || null);
       setConfirmSaveOpen(false);
-      setFeedback('Settings saved and synced across Customer, Seller & Admin portals.');
+      setFeedback(
+        section === 'verification'
+          ? verificationT('saveFeedback')
+          : 'Settings saved and synced across Customer, Seller & Admin portals.'
+      );
       broadcastPublicConfigChange('platform_settings_updated');
       await loadSettings();
       onDataChanged?.();
@@ -172,11 +208,17 @@ export function PlatformSettingsManager({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!settings || !canManageSettings) return;
+    if (!settings || !canManageSettings || (section === 'verification' && !verificationSettings)) return;
     setConfirmSaveOpen(true);
   };
 
-  const isDirty = Boolean(settings && savedSnapshot && JSON.stringify(settings) !== savedSnapshot);
+  const isDirty =
+    Boolean(settings && savedSnapshot && JSON.stringify(settings) !== savedSnapshot) ||
+    Boolean(
+      verificationSettings &&
+        savedVerificationSnapshot &&
+        JSON.stringify(verificationSettings) !== savedVerificationSnapshot
+    );
 
   useEffect(() => {
     if (!isDirty) return;
@@ -256,8 +298,12 @@ export function PlatformSettingsManager({
                     <Icon className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-extrabold text-slate-950">{item.title}</p>
-                    <p className="line-clamp-1 text-xs text-slate-500">{item.subtitle}</p>
+                    <p className="truncate text-sm font-extrabold text-slate-950">
+                      {item.id === 'verification' ? verificationT('sectionTitle') : item.title}
+                    </p>
+                    <p className="line-clamp-1 text-xs text-slate-500">
+                      {item.id === 'verification' ? verificationT('sectionSubtitle') : item.subtitle}
+                    </p>
                   </div>
                 </div>
                 <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A]" />
@@ -271,22 +317,42 @@ export function PlatformSettingsManager({
 
   const activeSectionMeta = SETTINGS_SECTIONS_META.find((s) => s.id === section);
   const isEditableSection = section !== 'audit-log';
+  const verificationProvider = verificationSettings?.phoneOtpProvider || 'none';
+  const selectedProviderReadiness =
+    verificationProvider === 'msg91'
+      ? providerReadiness?.msg91
+      : verificationProvider === 'fast2sms'
+        ? providerReadiness?.fast2sms
+        : null;
+  const isSelectedSmsProvider = verificationProvider === 'msg91' || verificationProvider === 'fast2sms';
+  const showDltWarning =
+    Boolean(verificationSettings?.phoneOtpEnabled) &&
+    isSelectedSmsProvider &&
+    (!selectedProviderReadiness?.configured || !selectedProviderReadiness.dltConfigured);
+  const showMissingProviderWarning =
+    Boolean(verificationSettings?.phoneOtpEnabled) && verificationProvider === 'none';
 
   return (
     <StickyContainer hasBottomBar={isEditableSection && canManageSettings} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
         <div className="min-w-0">
           <h2 className="truncate text-base font-extrabold text-[#1E3A8A]">
-            {activeSectionMeta?.title || 'Platform Settings'}
+            {section === 'verification'
+              ? verificationT('sectionTitle')
+              : activeSectionMeta?.title || 'Platform Settings'}
           </h2>
-          <p className="truncate text-xs text-slate-500">{activeSectionMeta?.subtitle}</p>
+          <p className="truncate text-xs text-slate-500">
+            {section === 'verification'
+              ? verificationT('sectionSubtitle')
+              : activeSectionMeta?.subtitle}
+          </p>
         </div>
         <div className="flex items-center gap-1.5">
           {isEditableSection && canManageSettings && (
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
               Reset Defaults
             </button>
@@ -518,6 +584,172 @@ export function PlatformSettingsManager({
                 ))}
               </div>
             </div>
+          </div>
+        )}
+
+        {section === 'verification' && verificationSettings && (
+          <div className="hd-surface space-y-4 p-4 sm:p-5">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold text-slate-900">
+                <input
+                  type="checkbox"
+                  disabled={!canManageSettings}
+                  checked={verificationSettings.phoneOtpEnabled}
+                  onChange={(e) =>
+                    setVerificationSettings({
+                      ...verificationSettings,
+                      phoneOtpEnabled: e.target.checked,
+                      ...(e.target.checked ? {} : { enforceCustomerOtpOnCheckout: false }),
+                    })
+                  }
+                  className="h-5 w-5 accent-[#1E3A8A]"
+                />
+                <span>{verificationT('enabled')}</span>
+              </label>
+
+              <div>
+                <label
+                  htmlFor="phone-otp-provider"
+                  className="mb-1 block text-xs font-bold text-slate-800"
+                >
+                  {verificationT('provider')}
+                </label>
+                <select
+                  id="phone-otp-provider"
+                  disabled={!canManageSettings}
+                  value={verificationSettings.phoneOtpProvider}
+                  onChange={(e) => {
+                    const provider = e.target.value as PhoneOtpVerificationSettings['phoneOtpProvider'];
+                    setVerificationSettings({
+                      ...verificationSettings,
+                      phoneOtpProvider: provider,
+                      ...(provider === 'msg91' || provider === 'fast2sms'
+                        ? {}
+                        : { enforceCustomerOtpOnCheckout: false }),
+                    });
+                  }}
+                  className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 focus:border-[#1E3A8A] focus:outline-hidden focus:ring-2 focus:ring-blue-200"
+                >
+                  <option value="none">{verificationT('providerNone')}</option>
+                  <option value="msg91">{verificationT('providerMsg91')}</option>
+                  <option value="fast2sms">{verificationT('providerFast2Sms')}</option>
+                  <option value="wa_assisted">{verificationT('providerWaAssisted')}</option>
+                </select>
+              </div>
+
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold text-slate-900 sm:col-span-2">
+                <input
+                  type="checkbox"
+                  disabled={
+                    !canManageSettings ||
+                    !verificationSettings.phoneOtpEnabled ||
+                    !isSelectedSmsProvider
+                  }
+                  checked={verificationSettings.enforceCustomerOtpOnCheckout}
+                  onChange={(e) =>
+                    setVerificationSettings({
+                      ...verificationSettings,
+                      enforceCustomerOtpOnCheckout: e.target.checked,
+                    })
+                  }
+                  className="h-5 w-5 accent-[#1E3A8A]"
+                />
+                <span>{verificationT('enforceCheckout')}</span>
+              </label>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {(
+                [
+                  ['otpLength', 'otpLength', 4, 9],
+                  ['otpExpirySeconds', 'otpExpiry', 60, 600],
+                  ['resendCooldownSeconds', 'resendCooldown', 15, 300],
+                  ['maxVerificationAttempts', 'maxAttempts', 1, 10],
+                  ['dailySendLimit', 'dailyLimit', 1, 20],
+                  ['hourlySendLimit', 'hourlyLimit', 1, 10],
+                ] as const
+              ).map(([key, labelKey, min, max]) => (
+                <div key={key}>
+                  <label
+                    htmlFor={`phone-otp-${key}`}
+                    className="mb-1 block text-xs font-bold text-slate-800"
+                  >
+                    {verificationT(labelKey)}
+                  </label>
+                  <input
+                    id={`phone-otp-${key}`}
+                    type="number"
+                    min={min}
+                    max={max}
+                    step={1}
+                    disabled={!canManageSettings}
+                    value={verificationSettings[key]}
+                    onChange={(e) =>
+                      setVerificationSettings({
+                        ...verificationSettings,
+                        [key]: Number(e.target.value),
+                      })
+                    }
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 focus:border-[#1E3A8A] focus:outline-hidden focus:ring-2 focus:ring-blue-200"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <h3 className="text-sm font-extrabold text-slate-900">
+                {verificationT('providerReadiness')}
+              </h3>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                {(
+                  [
+                    ['msg91', verificationT('providerMsg91')],
+                    ['fast2sms', verificationT('providerFast2Sms')],
+                  ] as const
+                ).map(([key, label]) => {
+                  const readiness = providerReadiness?.[key];
+                  return (
+                    <div
+                      key={key}
+                      className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-3 text-xs"
+                    >
+                      <p className="font-extrabold text-slate-900">{label}</p>
+                      <p className={readiness?.configured ? 'text-emerald-800' : 'text-rose-800'}>
+                        {verificationT('configured')}: {verificationT(readiness?.configured ? 'ready' : 'notReady')}
+                      </p>
+                      <p className={readiness?.dltConfigured ? 'text-emerald-800' : 'text-rose-800'}>
+                        {verificationT('dltConfigured')}: {verificationT(readiness?.dltConfigured ? 'ready' : 'notReady')}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+              <p
+                className={`mt-3 text-xs font-semibold ${
+                  providerReadiness?.otpHashSecretConfigured ? 'text-emerald-800' : 'text-rose-800'
+                }`}
+              >
+                {verificationT('hashSecret')}:{' '}
+                {verificationT(providerReadiness?.otpHashSecretConfigured ? 'ready' : 'notReady')}
+              </p>
+            </div>
+
+            {showDltWarning && (
+              <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-950">
+                {verificationT('dltWarning')}
+              </p>
+            )}
+            {showMissingProviderWarning && (
+              <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-950">
+                {verificationT('providerMissing')}
+              </p>
+            )}
+            {verificationSettings.phoneOtpProvider === 'wa_assisted' && (
+              <p className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-950">
+                {verificationT('manualNote')}
+              </p>
+            )}
+            <p className="text-xs leading-relaxed text-slate-700">{verificationT('dltNote')}</p>
           </div>
         )}
 
@@ -1024,35 +1256,43 @@ export function PlatformSettingsManager({
         open={confirmReset}
         onClose={() => setConfirmReset(false)}
         onConfirm={() => {
-          setSettings({
-            ...settings,
-            minProductsBeforeSubmission: 10,
-            requireStoreLogoAndBanner: false,
-            requireBankDetails: false,
-            requireProductApproval: true,
-            requireNewSkuReview: true,
-            autoSyncMasterUpdatesToSeller: true,
-            maxImageSizeMb: 5,
-            maxImagesPerProduct: 5,
-            trashRetentionDays: 30,
-            platformFeeInr: 0,
-            footerCreditCopy: 'Crafted with ❤️',
-            verticalTemplateDefaults: { ...DEFAULT_VERTICAL_TEMPLATE_MAP },
-            launchAnimation: {
-              enabled: true,
-              mode: 'auto',
-              minDurationMs: 1200,
-              maxDurationMs: 3200,
-            },
-          });
+          if (section === 'verification') {
+            setVerificationSettings({ ...DEFAULT_PHONE_OTP_SETTINGS });
+          } else {
+            setSettings({
+              ...settings,
+              minProductsBeforeSubmission: 10,
+              requireStoreLogoAndBanner: false,
+              requireBankDetails: false,
+              requireProductApproval: true,
+              requireNewSkuReview: true,
+              autoSyncMasterUpdatesToSeller: true,
+              maxImageSizeMb: 5,
+              maxImagesPerProduct: 5,
+              trashRetentionDays: 30,
+              platformFeeInr: 0,
+              footerCreditCopy: 'Crafted with ❤️',
+              verticalTemplateDefaults: { ...DEFAULT_VERTICAL_TEMPLATE_MAP },
+              launchAnimation: {
+                enabled: true,
+                mode: 'auto',
+                minDurationMs: 1200,
+                maxDurationMs: 3200,
+              },
+            });
+          }
           setConfirmReset(false);
         }}
         severity="warning"
-        title="Reset platform settings to defaults?"
-        entityName="Global Platform Settings"
-        description="This resets onboarding rules, trash retention (30 days), and platform fees back to system defaults in the form."
+        title={section === 'verification' ? verificationT('resetTitle') : 'Reset platform settings to defaults?'}
+        entityName={section === 'verification' ? verificationT('confirmEntity') : 'Global Platform Settings'}
+        description={
+          section === 'verification'
+            ? verificationT('resetDescription')
+            : 'This resets onboarding rules, trash retention (30 days), and platform fees back to system defaults in the form.'
+        }
         recoveryHint="Changes are not persisted until you click Save Changes."
-        confirmLabel="Reset Form Values"
+        confirmLabel={section === 'verification' ? verificationT('resetConfirm') : 'Reset Form Values'}
       />
 
       <ConfirmModal
@@ -1061,10 +1301,22 @@ export function PlatformSettingsManager({
         onConfirm={() => void executeSave()}
         busy={saving}
         severity="warning"
-        title="Apply updated platform settings?"
-        entityName={`Min Products: ${settings.minProductsBeforeSubmission} • Retention: ${settings.trashRetentionDays ?? 30}d • Fee: ₹${settings.platformFeeInr ?? 0}`}
-        description="These rules take effect immediately across Customer checkout, Store Owner onboarding, and Admin Trash without a deployment."
-        confirmLabel="Save & Sync Settings"
+        title={
+          section === 'verification'
+            ? verificationT('confirmTitle')
+            : 'Apply updated platform settings?'
+        }
+        entityName={
+          section === 'verification'
+            ? verificationT('confirmEntity')
+            : `Min Products: ${settings.minProductsBeforeSubmission} • Retention: ${settings.trashRetentionDays ?? 30}d • Fee: ₹${settings.platformFeeInr ?? 0}`
+        }
+        description={
+          section === 'verification'
+            ? verificationT('confirmDescription')
+            : 'These rules take effect immediately across Customer checkout, Store Owner onboarding, and Admin Trash without a deployment.'
+        }
+        confirmLabel={section === 'verification' ? verificationT('saveButton') : 'Save & Sync Settings'}
       />
 
       {isEditableSection && canManageSettings && (
@@ -1098,6 +1350,7 @@ export function PlatformSettingsManager({
                 loadingLabel="Saving..."
                 disabled={!isDirty}
                 disabledReason="Modify a setting above to save"
+                className="min-h-11"
               >
                 <Save className="h-4 w-4" />
                 <span>Save Changes</span>

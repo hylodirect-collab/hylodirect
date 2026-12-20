@@ -21,6 +21,41 @@
     "categoriesTab": "Categories",
     "signOut": "Sign Out"
   },
+  "adminVerification": {
+    "sectionTitle": "Verification & OTP",
+    "sectionSubtitle": "Configure phone OTP providers, limits, and checkout enforcement",
+    "enabled": "Enable phone OTP",
+    "provider": "SMS OTP provider",
+    "providerNone": "Disabled (None)",
+    "providerMsg91": "MSG91",
+    "providerFast2Sms": "Fast2SMS",
+    "providerWaAssisted": "WhatsApp / Manual Assisted",
+    "enforceCheckout": "Enforce customer OTP at checkout",
+    "otpLength": "OTP length (digits)",
+    "otpExpiry": "OTP expiry (seconds)",
+    "resendCooldown": "Resend cooldown (seconds)",
+    "maxAttempts": "Maximum verification attempts",
+    "dailyLimit": "Maximum sends per day",
+    "hourlyLimit": "Maximum sends per hour",
+    "providerReadiness": "Provider readiness",
+    "providerMissing": "OTP is enabled, but no SMS provider is selected. Choose a configured SMS provider or use manual assistance where OTP is optional.",
+    "configured": "API credentials configured",
+    "dltConfigured": "DLT sender and template configured",
+    "hashSecret": "OTP hash secret configured",
+    "ready": "Configured",
+    "notReady": "Not configured",
+    "dltWarning": "SMS OTP is enabled, but the selected provider is missing credentials or DLT sender/template configuration. Complete setup before enabling OTP in production.",
+    "manualNote": "WhatsApp / Manual Assisted is non-cryptographic. It does not verify a phone or issue a phone verification token.",
+    "dltNote": "Before production use, register the business Entity, sender Header, and OTP Content Template with a TRAI DLT operator and configure the approved IDs with your provider.",
+    "confirmTitle": "Save Verification & OTP settings?",
+    "confirmDescription": "These settings control phone OTP availability and checkout enforcement.",
+    "confirmEntity": "Phone Verification",
+    "saveButton": "Save Changes",
+    "resetTitle": "Reset Verification & OTP settings?",
+    "resetDescription": "This restores phone OTP to disabled with safe default limits.",
+    "resetConfirm": "Reset Verification Defaults",
+    "saveFeedback": "Verification settings saved."
+  },
   "language": {
     "label": "Language",
     "english": "English",
@@ -111,4 +146,3 @@
       "tryImport": "Use Google Maps lookup"
     }
   }
-}

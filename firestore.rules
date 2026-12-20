@@ -102,11 +102,27 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /platform_config/{configId} {
+      allow read, write: if false;
+    }
+
     match /seller_onboarding/{uid} {
       allow read, write: if false;
     }
 
     match /seller_otp_challenges/{challengeId} {
+      allow read, write: if false;
+    }
+
+    match /otp_challenges/{challengeId} {
+      allow read, write: if false;
+    }
+
+    match /phone_otp_rate_limits/{limitId} {
+      allow read, write: if false;
+    }
+
+    match /phone_verified_tokens/{tokenId} {
       allow read, write: if false;
     }
 

@@ -12,28 +12,108 @@ import {
   getPlatformSettings,
 } from '@/lib/platform/settings.server';
 import {
+  getPhoneOtpProviderReadiness,
+} from '@/lib/verification/phone-otp-provider.server';
+import {
+  getPhoneOtpVerificationSettings,
+  VERIFICATION_SETTINGS_CACHE_TAG,
+} from '@/lib/platform/verification-settings.server';
+import {
   isValidCustomerBgThemeInput,
   isValidSellerBgThemeInput,
   normalizeCustomerBgTheme,
   normalizeSellerBgTheme,
 } from '@/lib/theme/smart-backgrounds';
 import { mergeVerticalTemplateMap } from '@/lib/store/display-templates';
-import type { PlatformSettings, PlatformSettingsAuditLog } from '@/types/platform';
+import type {
+  PhoneOtpProviderType,
+  PhoneOtpVerificationSettings,
+  PlatformSettings,
+  PlatformSettingsAuditLog,
+} from '@/types/platform';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isPhoneOtpProvider(value: unknown): value is PhoneOtpProviderType {
+  return value === 'none' || value === 'msg91' || value === 'fast2sms' || value === 'wa_assisted';
+}
+
+function parsePhoneOtpSettings(
+  value: unknown,
+  current: PhoneOtpVerificationSettings
+): { settings?: PhoneOtpVerificationSettings; error?: string } {
+  if (!isRecord(value)) {
+    return { error: 'Provide valid phone verification settings.' };
+  }
+  const raw = value;
+  const phoneOtpEnabled = raw.phoneOtpEnabled;
+  const enforceCustomerOtpOnCheckout = raw.enforceCustomerOtpOnCheckout;
+  if (typeof phoneOtpEnabled !== 'boolean' || typeof enforceCustomerOtpOnCheckout !== 'boolean') {
+    return { error: 'Phone verification toggles must be enabled or disabled.' };
+  }
+
+  const provider = raw.phoneOtpProvider;
+  if (!isPhoneOtpProvider(provider)) {
+    return { error: 'Choose a supported phone OTP provider.' };
+  }
+
+  const numericFields = [
+    ['otpLength', 4, 9],
+    ['otpExpirySeconds', 60, 600],
+    ['resendCooldownSeconds', 15, 300],
+    ['maxVerificationAttempts', 1, 10],
+    ['dailySendLimit', 1, 20],
+    ['hourlySendLimit', 1, 10],
+  ] as const;
+  const parsedNumbers: Partial<PhoneOtpVerificationSettings> = {};
+  for (const [key, min, max] of numericFields) {
+    const candidate = raw[key];
+    if (
+      typeof candidate !== 'number' ||
+      !Number.isInteger(candidate) ||
+      candidate < min ||
+      candidate > max
+    ) {
+      return { error: `Phone OTP ${key} must be a whole number between ${min} and ${max}.` };
+    }
+    parsedNumbers[key] = candidate;
+  }
+
+  const settings: PhoneOtpVerificationSettings = {
+    ...current,
+    ...parsedNumbers,
+    phoneOtpEnabled,
+    phoneOtpProvider: provider,
+    enforceCustomerOtpOnCheckout,
+  };
+  if (
+    settings.enforceCustomerOtpOnCheckout &&
+    (!settings.phoneOtpEnabled ||
+      (settings.phoneOtpProvider !== 'msg91' && settings.phoneOtpProvider !== 'fast2sms'))
+  ) {
+    return {
+      error: 'Checkout OTP enforcement requires enabled SMS OTP with MSG91 or Fast2SMS.',
+    };
+  }
+  return { settings };
+}
 
 export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
 
-    const [caller, settings, auditSnap] = await Promise.all([
+    const [caller, settings, verificationSettings, auditSnap] = await Promise.all([
       getCallerAdminPermissions(identity),
       getPlatformSettings(),
+      getPhoneOtpVerificationSettings(),
       adminDb
         .collection('platform_settings_audit_logs')
         .orderBy('createdAt', 'desc')
         .limit(40)
-        .get()
-        .catch(() => ({ docs: [] })),
+        .get(),
     ]);
 
     const auditLogs: PlatformSettingsAuditLog[] = auditSnap.docs.map((d) => ({
@@ -41,12 +121,17 @@ export async function GET(req: NextRequest) {
       ...(d.data() as Omit<PlatformSettingsAuditLog, 'id'>),
     }));
 
-    return NextResponse.json({
-      settings,
-      auditLogs,
-      callerSubRole: caller.subRole,
-      canManageSettings: caller.permissions.canManageSettings,
-    });
+    return NextResponse.json(
+      {
+        settings,
+        verificationSettings,
+        providerReadiness: getPhoneOtpProviderReadiness(),
+        auditLogs,
+        callerSubRole: caller.subRole,
+        canManageSettings: caller.permissions.canManageSettings,
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
       return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
@@ -66,8 +151,24 @@ export async function PUT(req: NextRequest) {
       'Only Settings Admin or Super Admin can modify platform settings.'
     );
 
-    const body = (await req.json()) as Partial<PlatformSettings>;
+    const body = (await req.json()) as Partial<PlatformSettings> & {
+      verificationSettings?: unknown;
+    };
     const current = await getPlatformSettings();
+    const currentVerification =
+      body.verificationSettings === undefined
+        ? undefined
+        : await getPhoneOtpVerificationSettings();
+    const verificationResult =
+      currentVerification && body.verificationSettings !== undefined
+        ? parsePhoneOtpSettings(body.verificationSettings, currentVerification)
+        : undefined;
+    if (verificationResult?.error) {
+      return NextResponse.json(
+        { error: verificationResult.error, code: 'INVALID_VERIFICATION_SETTINGS' },
+        { status: 400 }
+      );
+    }
 
     const minProducts = Number(
       body.minProductsBeforeSubmission ?? current.minProductsBeforeSubmission
@@ -183,6 +284,12 @@ export async function PUT(req: NextRequest) {
     };
 
     const nowIso = new Date().toISOString();
+    const nextVerificationSettings = verificationResult?.settings
+      ? {
+          ...verificationResult.settings,
+          lastProviderCheckAt: nowIso,
+        }
+      : undefined;
     const nextSettings: PlatformSettings = {
       ...DEFAULT_PLATFORM_SETTINGS,
       ...current,
@@ -279,6 +386,18 @@ export async function PUT(req: NextRequest) {
 
     const batch = adminDb.batch();
     batch.set(adminDb.collection('platform_settings').doc('global'), nextSettings);
+    if (nextVerificationSettings && currentVerification) {
+      batch.set(
+        adminDb.collection('platform_config').doc('verification'),
+        {
+          ...nextVerificationSettings,
+          updatedAt: nowIso,
+          updatedByUid: identity.uid,
+          updatedByEmail: identity.email || '',
+        },
+        { merge: true }
+      );
+    }
 
     for (const key of keysToAudit) {
       const prevStr = JSON.stringify(current[key]);
@@ -294,6 +413,33 @@ export async function PUT(req: NextRequest) {
         });
       }
     }
+    if (nextVerificationSettings && currentVerification) {
+      const verificationKeys: Array<keyof PhoneOtpVerificationSettings> = [
+        'phoneOtpEnabled',
+        'phoneOtpProvider',
+        'enforceCustomerOtpOnCheckout',
+        'otpLength',
+        'otpExpirySeconds',
+        'resendCooldownSeconds',
+        'maxVerificationAttempts',
+        'dailySendLimit',
+        'hourlySendLimit',
+      ];
+      for (const key of verificationKeys) {
+        const previousValue = currentVerification[key];
+        const nextValue = nextVerificationSettings[key];
+        if (JSON.stringify(previousValue) !== JSON.stringify(nextValue)) {
+          batch.set(adminDb.collection('platform_settings_audit_logs').doc(), {
+            actorUid: identity.uid,
+            actorEmail: identity.email || '',
+            settingKey: `verification.${key}`,
+            previousValue,
+            nextValue,
+            createdAt: nowIso,
+          });
+        }
+      }
+    }
 
     await batch.commit();
     await bumpPublicConfigVersion('platform_settings_updated', identity.email || '');
@@ -302,9 +448,14 @@ export async function PUT(req: NextRequest) {
       CACHE_TAGS.CITY_CATALOG,
       CACHE_TAGS.CITIES,
       CACHE_TAGS.ADMIN_OVERVIEW,
+      ...(nextVerificationSettings ? [VERIFICATION_SETTINGS_CACHE_TAG] : []),
     ]);
 
-    return NextResponse.json({ settings: nextSettings });
+    return NextResponse.json({
+      settings: nextSettings,
+      ...(nextVerificationSettings ? { verificationSettings: nextVerificationSettings } : {}),
+      providerReadiness: getPhoneOtpProviderReadiness(),
+    });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
       return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });

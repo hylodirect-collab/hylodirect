@@ -78,6 +78,45 @@ export interface LaunchAnimationConfig {
   maxDurationMs: number;
 }
 
+export type PhoneOtpProviderType = 'none' | 'msg91' | 'fast2sms' | 'wa_assisted';
+
+export interface PhoneOtpVerificationSettings {
+  phoneOtpEnabled: boolean;
+  phoneOtpProvider: PhoneOtpProviderType;
+  enforceCustomerOtpOnCheckout: boolean;
+  otpLength: number;
+  otpExpirySeconds: number;
+  resendCooldownSeconds: number;
+  maxVerificationAttempts: number;
+  dailySendLimit: number;
+  hourlySendLimit: number;
+  lastProviderCheckAt?: string;
+}
+
+export const DEFAULT_PHONE_OTP_SETTINGS: PhoneOtpVerificationSettings = {
+  phoneOtpEnabled: false,
+  phoneOtpProvider: 'none',
+  enforceCustomerOtpOnCheckout: false,
+  otpLength: 6,
+  otpExpirySeconds: 300,
+  resendCooldownSeconds: 30,
+  maxVerificationAttempts: 5,
+  dailySendLimit: 5,
+  hourlySendLimit: 3,
+};
+
+export interface PhoneOtpProviderReadiness {
+  msg91: {
+    configured: boolean;
+    dltConfigured: boolean;
+  };
+  fast2sms: {
+    configured: boolean;
+    dltConfigured: boolean;
+  };
+  otpHashSecretConfigured: boolean;
+}
+
 export interface PlatformSettings {
   minProductsBeforeSubmission: number;
   requireStoreLogoAndBanner: boolean;
