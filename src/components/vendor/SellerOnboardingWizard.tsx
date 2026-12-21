@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
@@ -34,7 +35,6 @@ import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { GstinAssistanceDrawer } from '@/components/vendor/GstinAssistanceDrawer';
 import { GoogleMapsPlaceImporter, type ImportedGooglePlace } from '@/components/vendor/GoogleMapsPlaceImporter';
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
-import { DeliveryMapPickerModal } from '@/components/customer/DeliveryMapPickerModal';
 import { apiFetch } from '@/lib/api/client';
 import {
   evaluateNonGstEligibility,
@@ -58,6 +58,14 @@ import type {
   SellerStoreSetupDraft,
 } from '@/types/seller-onboarding';
 import type { DeliveryLocation } from '@/types/order';
+
+const DeliveryMapPickerModal = dynamic(
+  () =>
+    import('@/components/customer/DeliveryMapPickerModal').then(
+      (module) => module.DeliveryMapPickerModal
+    ),
+  { ssr: false }
+);
 
 interface Props {
   locale: 'en' | 'kn';
