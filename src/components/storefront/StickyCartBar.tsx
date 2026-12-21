@@ -31,7 +31,7 @@ export function StickyCartBar({ locale, hasBottomDock }: StickyCartBarProps) {
       }`}
     >
       <Link
-        href={`/${locale}/checkout`}
+        href={`/${locale}/cart`}
         className="pointer-events-auto flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-[#1E3A8A] px-4 py-2.5 text-white shadow-xl ring-1 ring-white/15 transition hover:bg-[#14295F] active:scale-[0.99]"
       >
         <div className="flex min-w-0 items-center gap-3">

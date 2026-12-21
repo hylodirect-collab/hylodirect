@@ -35,7 +35,7 @@ export function LiveSearchPill({
 
   return (
     <div
-      className={`flex min-h-11 min-w-0 items-center gap-1.5 rounded-2xl border border-white/80 bg-white/85 px-2 shadow-sm dark:border-slate-700 dark:bg-slate-900/85 ${className}`}
+      className={`flex min-h-11 min-w-0 items-center gap-1.5 rounded-2xl border border-white/80 bg-white/85 px-2 shadow-sm transition-[box-shadow,border-color] focus-within:border-[#1E3A8A] focus-within:ring-2 focus-within:ring-[#1E3A8A]/30 dark:border-slate-700 dark:bg-slate-900/85 dark:focus-within:border-[#F59E0B] dark:focus-within:ring-[#F59E0B]/35 ${className}`}
     >
       <Search className="ml-1 h-4 w-4 shrink-0 text-slate-500 dark:text-slate-300" aria-hidden="true" />
       <input
@@ -44,7 +44,7 @@ export function LiveSearchPill({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="min-h-11 min-w-0 flex-1 bg-transparent px-1 text-xs text-slate-950 focus-visible:outline-none placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1E3A8A] dark:text-slate-50 dark:placeholder:text-slate-300"
+        className="min-h-11 min-w-0 flex-1 bg-transparent px-1 text-base text-slate-950 outline-none placeholder:text-slate-500 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 sm:text-sm dark:text-slate-50 dark:placeholder:text-slate-300"
       />
       <span
         aria-hidden="true"

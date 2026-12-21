@@ -9,6 +9,7 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { AddressManager } from '@/components/customer/AddressManager';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
+import { createSignInHref } from '@/lib/auth/return-to';
 
 export default function AccountAddressesPage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -18,7 +19,7 @@ export default function AccountAddressesPage() {
 
   useEffect(() => {
     if (authReady && !user) {
-      router.replace(`/${locale}/login?next=${encodeURIComponent(`/${locale}/account/addresses`)}`);
+      router.replace(createSignInHref(locale, `/${locale}/account/addresses`));
     }
   }, [authReady, locale, router, user]);
 

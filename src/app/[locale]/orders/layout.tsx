@@ -16,6 +16,7 @@ export async function generateMetadata({
       en: 'Track your HyloDirect orders, pickup details, and delivery status.',
       kn: 'ನಿಮ್ಮ HyloDirect ಆರ್ಡರ್‌ಗಳು, ಪಿಕಪ್ ವಿವರಗಳು ಮತ್ತು ಡೆಲಿವರಿ ಸ್ಥಿತಿಯನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ.',
     },
+    noIndex: true,
   });
 }
 

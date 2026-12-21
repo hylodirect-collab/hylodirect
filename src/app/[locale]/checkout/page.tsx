@@ -23,6 +23,7 @@ import { StoreProfile } from '@/types/catalog';
 import { LocalCartItem, LocalCartState } from '@/types/inventory';
 import { FulfillmentMode, type DeliveryLocation } from '@/types/order';
 import { formatCoordinates } from '@/lib/location/delivery-pin';
+import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 
 const DeliveryMapPickerModal = dynamic(
   () =>
@@ -55,6 +56,7 @@ import { HyloAsset } from '@/components/common/HyloBrandAssets';
 import { GlowCard } from '@/components/common/GlowSystem';
 import { HyloCheckoutSkeleton } from '@/components/common/HyloSkeletons';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
+import { createSignInHref } from '@/lib/auth/return-to';
 
 interface CachedCheckoutAddress {
   address?: string;
@@ -615,8 +617,10 @@ export default function CheckoutPage() {
     );
   }
 
-  const activeStoreName =
-    (isKn ? cart.storeName.kn : cart.storeName.en) || cart.storeName.en;
+  const activeStoreName = sanitizeCustomerDisplayLabel(
+    (isKn ? cart.storeName.kn : cart.storeName.en) || cart.storeName.en,
+    isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
+  );
 
   const subtotal = cart.items.reduce((sum, item) => sum + item.sellingPrice * item.qty, 0);
   const totalCount = cart.items.reduce((sum, item) => sum + item.qty, 0);
@@ -668,7 +672,7 @@ export default function CheckoutPage() {
     if (submittingRef.current) return;
 
     if (!user) {
-      router.push(`/${locale}/login?next=${encodeURIComponent(`/${locale}/checkout`)}`);
+      router.push(createSignInHref(locale, `/${locale}/checkout`));
       return;
     }
 
@@ -976,44 +980,53 @@ export default function CheckoutPage() {
               </button>
             </div>
           )}
-          {cart.items.map((item) => (
-            <div key={item.storeItemId} className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="min-w-0 flex-1 text-slate-700">
-                {(isKn ? item.name.kn : item.name.en) || item.name.en} ({item.unit})
-              </span>
-              <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-1.5 py-1">
+          {cart.items.map((item) => {
+            const displayName = sanitizeCustomerDisplayLabel(
+              (isKn ? item.name.kn : item.name.en) || item.name.en,
+              isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
+            );
+            return (
+              <div
+                key={item.storeItemId}
+                className="flex flex-wrap items-center justify-between gap-2 text-xs"
+              >
+                <span className="min-w-0 flex-1 text-slate-700">
+                  {displayName} ({item.unit})
+                </span>
+                <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-1.5 py-1">
+                  <button
+                    type="button"
+                    aria-label={isKn ? 'ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ' : 'Decrease quantity'}
+                    onClick={() => updateCartQuantity(item.storeItemId, -1)}
+                    className="rounded p-1 text-slate-600 hover:bg-slate-100"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="min-w-4 text-center font-bold">{item.qty}</span>
+                  <button
+                    type="button"
+                    aria-label={isKn ? 'ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ' : 'Increase quantity'}
+                    onClick={() => updateCartQuantity(item.storeItemId, 1)}
+                    className="rounded p-1 text-slate-600 hover:bg-slate-100"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <span className="min-w-[4.5rem] text-right font-bold text-slate-900">
+                  INR {item.sellingPrice * item.qty}
+                </span>
                 <button
                   type="button"
-                  aria-label={isKn ? 'ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ' : 'Decrease quantity'}
-                  onClick={() => updateCartQuantity(item.storeItemId, -1)}
-                  className="rounded p-1 text-slate-600 hover:bg-slate-100"
+                  aria-label={isKn ? `${displayName} ತೆಗೆಯಿರಿ` : `Remove ${displayName}`}
+                  title={isKn ? 'ತೆಗೆಯಿರಿ' : 'Remove item'}
+                  onClick={() => handleRemoveCartItem(item.storeItemId)}
+                  className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
                 >
-                  <Minus className="h-3.5 w-3.5" />
-                </button>
-                <span className="min-w-4 text-center font-bold">{item.qty}</span>
-                <button
-                  type="button"
-                  aria-label={isKn ? 'ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ' : 'Increase quantity'}
-                  onClick={() => updateCartQuantity(item.storeItemId, 1)}
-                  className="rounded p-1 text-slate-600 hover:bg-slate-100"
-                >
-                  <Plus className="h-3.5 w-3.5" />
+                  <Trash2 className="h-4 w-4" />
                 </button>
               </div>
-              <span className="min-w-[4.5rem] text-right font-bold text-slate-900">
-                INR {item.sellingPrice * item.qty}
-              </span>
-              <button
-                type="button"
-                aria-label={isKn ? `${item.name.kn || item.name.en} ತೆಗೆಯಿರಿ` : `Remove ${item.name.en}`}
-                title={isKn ? 'ತೆಗೆಯಿರಿ' : 'Remove item'}
-                onClick={() => handleRemoveCartItem(item.storeItemId)}
-                className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Promotional Coupon Code Box */}

@@ -3,21 +3,91 @@ import type { LocalCartState } from '@/types/inventory';
 export const LEGACY_CART_STORAGE_KEY = 'hylodirect_cart_v1';
 const GUEST_CART_STORAGE_KEY = 'hylodirect_cart_guest_v1';
 
+export type CartReadIssue = 'invalid' | 'read';
+
+export interface CartReadResult {
+  cart: LocalCartState | null;
+  issue: CartReadIssue | null;
+}
+
 export function getCartStorageKey(uid: string | null | undefined): string {
   return uid ? `hylodirect_cart_user_v1:${uid}` : GUEST_CART_STORAGE_KEY;
 }
 
-export function readCart(uid: string | null | undefined): LocalCartState | null {
-  if (typeof window === 'undefined') return null;
+function isLocalCartState(value: unknown): value is LocalCartState {
+  if (!value || typeof value !== 'object') return false;
+  const cart = value as Partial<LocalCartState>;
+  if (
+    typeof cart.storeId !== 'string' ||
+    typeof cart.cityId !== 'string' ||
+    typeof cart.updatedAt !== 'string' ||
+    !cart.storeName ||
+    typeof cart.storeName.en !== 'string' ||
+    typeof cart.storeName.kn !== 'string' ||
+    !Array.isArray(cart.items)
+  ) {
+    return false;
+  }
+
+  return cart.items.every((item) => {
+    if (!item || typeof item !== 'object') return false;
+    return (
+      typeof item.storeItemId === 'string' &&
+      typeof item.masterItemId === 'string' &&
+      typeof item.name?.en === 'string' &&
+      typeof item.name?.kn === 'string' &&
+      typeof item.unit === 'string' &&
+      typeof item.imageUrl === 'string' &&
+      Number.isFinite(item.mrp) &&
+      Number.isFinite(item.sellingPrice) &&
+      Number.isFinite(item.qty) &&
+      item.qty > 0
+    );
+  });
+}
+
+export function readCartWithStatus(uid: string | null | undefined): CartReadResult {
+  if (typeof window === 'undefined') return { cart: null, issue: null };
+  let sourceKey = getCartStorageKey(uid);
+  let raw: string | null;
   try {
-    let raw = window.localStorage.getItem(getCartStorageKey(uid));
+    raw = window.localStorage.getItem(sourceKey);
     if (!uid && !raw) {
+      sourceKey = LEGACY_CART_STORAGE_KEY;
       raw = window.localStorage.getItem(LEGACY_CART_STORAGE_KEY);
     }
-    return raw ? (JSON.parse(raw) as LocalCartState) : null;
   } catch {
-    return null;
+    return { cart: null, issue: 'read' };
   }
+
+  if (!raw) return { cart: null, issue: null };
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    try {
+      window.localStorage.removeItem(sourceKey);
+    } catch {
+      return { cart: null, issue: 'read' };
+    }
+    return { cart: null, issue: 'invalid' };
+  }
+
+  if (!isLocalCartState(parsed)) {
+    try {
+      window.localStorage.removeItem(sourceKey);
+    } catch {
+      return { cart: null, issue: 'read' };
+    }
+    return { cart: null, issue: 'invalid' };
+  }
+
+  return { cart: parsed, issue: null };
+}
+
+export function readCart(uid: string | null | undefined): LocalCartState | null {
+  return readCartWithStatus(uid).cart;
 }
 
 export function writeCart(uid: string | null | undefined, cart: LocalCartState | null): void {

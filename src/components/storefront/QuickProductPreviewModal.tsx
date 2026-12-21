@@ -7,6 +7,7 @@ import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { useCart } from '@/components/customer/CartProvider';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
+import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import type { CatalogSearchItem } from '@/types/inventory';
 
 interface Props {
@@ -25,8 +26,14 @@ export function QuickProductPreviewModal({ item, locale, cityId, returnTo, onClo
   if (!item) return null;
 
   const qty = getItemQty(item.id);
-  const name = (isKn ? item.nameKn : item.nameEn) || item.nameEn;
-  const storeName = (isKn ? item.storeNameKn : item.storeNameEn) || item.storeNameEn;
+  const name = sanitizeCustomerDisplayLabel(
+    (isKn ? item.nameKn : item.nameEn) || item.nameEn,
+    isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
+  );
+  const storeName = sanitizeCustomerDisplayLabel(
+    (isKn ? item.storeNameKn : item.storeNameEn) || item.storeNameEn,
+    isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
+  );
   const productHref = `/${locale}/store/${encodeURIComponent(item.storeId)}/product/${encodeURIComponent(item.id)}?returnTo=${encodeURIComponent(returnTo)}`;
 
   const handleAdd = () => {
@@ -61,7 +68,7 @@ export function QuickProductPreviewModal({ item, locale, cityId, returnTo, onClo
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
             className="absolute top-3 right-3 rounded-full border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
           >
             <X className="h-4 w-4" />

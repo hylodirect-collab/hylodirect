@@ -139,7 +139,7 @@ export function isValidCustomerBgThemeInput(raw: unknown): raw is CustomerBgThem
 
 export function normalizeSellerBgTheme(raw: unknown): SellerBgTheme {
   const key = typeof raw === 'string' ? (raw.trim() as SellerBgTheme) : '';
-  return SELLER_BG_SET.has(key as SellerBgTheme) ? (key as SellerBgTheme) : 'merchant_slate';
+  return SELLER_BG_SET.has(key as SellerBgTheme) ? (key as SellerBgTheme) : 'trust_blue_mist';
 }
 
 export function isValidSellerBgThemeInput(raw: unknown): raw is SellerBgTheme {

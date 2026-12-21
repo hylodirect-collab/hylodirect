@@ -10,8 +10,10 @@ import {
   Store,
   Truck,
 } from 'lucide-react';
-import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
+import { SmoothImage } from '@/components/common/SmoothImage';
+import { formatStandardUnit } from '@/lib/catalog/display-helpers';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
+import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { getVerticalMeta, resolveStoreVertical } from '@/lib/store/verticals';
 import type { PublicStoreSummary } from '@/types/inventory';
 
@@ -53,7 +55,10 @@ export function StoreDirectoryCard({
   activeBannerBadge,
 }: StoreDirectoryCardProps) {
   const isKn = locale === 'kn';
-  const storeName = (isKn ? store.name.kn : store.name.en) || store.name.en;
+  const storeName = sanitizeCustomerDisplayLabel(
+    (isKn ? store.name.kn : store.name.en) || store.name.en,
+    isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
+  );
   const avail = evaluateStoreAvailability(store, locale);
   const verticalId = resolveStoreVertical(store);
   const verticalMeta = getVerticalMeta(verticalId);
@@ -79,11 +84,12 @@ export function StoreDirectoryCard({
       {/* Card Top: High-Aspect Cover / Banner + Logo Badge + Offer Pill + Open/Closed Status */}
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
         {store.bannerUrl ? (
-          <HyloShimmerImage
+          <SmoothImage
             src={store.bannerUrl}
-            alt={storeName}
+            alt=""
+            fallbackSrc="/assets/placeholders/categories/default-category.svg"
             className="h-full w-full"
-            imgClassName="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+            imageClassName="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
           />
         ) : (
           <div
@@ -129,10 +135,12 @@ export function StoreDirectoryCard({
         {/* Store Logo Badge */}
         <div className="absolute bottom-2.5 left-3 flex items-center gap-2">
           {store.logoUrl ? (
-            <img
+            <SmoothImage
               src={store.logoUrl}
-              alt={`${storeName} logo`}
-              className="h-11 w-11 rounded-xl border-2 border-white bg-white object-cover shadow-md"
+              alt=""
+              fallbackSrc="/assets/placeholders/categories/default-category.svg"
+              className="h-11 w-11 shrink-0 rounded-xl border-2 border-white bg-white shadow-md"
+              imageClassName="rounded-xl object-cover"
             />
           ) : (
             <div
@@ -218,7 +226,11 @@ export function StoreDirectoryCard({
                   key={chip.id}
                   className="shrink-0 rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-700"
                 >
-                  {(isKn ? chip.nameKn : chip.nameEn) || chip.nameEn} · ₹{chip.sellingPrice}
+                  {sanitizeCustomerDisplayLabel(
+                    (isKn ? chip.nameKn : chip.nameEn) || chip.nameEn,
+                    isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
+                  )}
+                  {chip.unit && ` (${formatStandardUnit(chip.unit)})`} · ₹{chip.sellingPrice}
                 </span>
               ))}
             </div>

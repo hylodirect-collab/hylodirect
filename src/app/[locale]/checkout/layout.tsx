@@ -16,6 +16,7 @@ export async function generateMetadata({
       en: 'Review your basket and complete your HyloDirect order.',
       kn: 'ನಿಮ್ಮ ಬುಟ್ಟಿಯನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು HyloDirect ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಿ.',
     },
+    noIndex: true,
   });
 }
 

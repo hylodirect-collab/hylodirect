@@ -43,6 +43,7 @@ import type { LocalCartState, StoreItem } from '@/types/inventory';
 import { readCart, writeCart } from '@/lib/cart/storage';
 import { recordRecentlyViewed } from '@/lib/customer/recentlyViewed';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
+import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { useCart } from '@/components/customer/CartProvider';
 
 function getSafeProductReturnPath(
@@ -194,10 +195,16 @@ export default function ProductPage() {
         }
 
         if (active) {
+          const seenRelatedIds = new Set([loadedItem.id]);
+          const uniqueRelatedItems = relatedPool.filter((relatedItem) => {
+            if (!relatedItem.id || seenRelatedIds.has(relatedItem.id)) return false;
+            seenRelatedIds.add(relatedItem.id);
+            return true;
+          });
           setStore(storeData);
           setItem(loadedItem);
           setVariants(matchingVariants);
-          setRelatedItems(relatedPool.slice(0, 4));
+          setRelatedItems(uniqueRelatedItems.slice(0, 4));
         }
       } catch {
         if (active) setPageError(isKn ? 'ಉತ್ಪನ್ನವನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not load this product.');
@@ -364,7 +371,14 @@ export default function ProductPage() {
     );
   }
 
-  const productName = (isKn ? item.name.kn : item.name.en) || item.name.en;
+  const productName = sanitizeCustomerDisplayLabel(
+    (isKn ? item.name.kn : item.name.en) || item.name.en,
+    isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
+  );
+  const storeName = sanitizeCustomerDisplayLabel(
+    (isKn ? store.name.kn : store.name.en) || store.name.en,
+    isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
+  );
   const productReturnPath = returnTo;
   const storeAvailability = evaluateStoreAvailability(store, locale);
   const canOrder =
@@ -406,7 +420,7 @@ export default function ProductPage() {
               <span className="hidden sm:inline">{sharedOk ? (isKn ? 'ನಕಲಿಸಲಾಗಿದೆ' : 'Shared') : (isKn ? 'ಹಂಚಿಕೊಳ್ಳಿ' : 'Share')}</span>
             </button>
             {cartCount > 0 && (
-              <Link href={`/${locale}/checkout`} className="hidden min-h-10 items-center gap-2 rounded-xl bg-[#1E3A8A] px-3 text-xs font-bold text-white sm:inline-flex">
+              <Link href={`/${locale}/cart`} className="hidden min-h-10 items-center gap-2 rounded-xl bg-[#1E3A8A] px-3 text-xs font-bold text-white sm:inline-flex">
                 <ShoppingBag className="h-4 w-4" />
                 {isKn ? `ಬುಟ್ಟಿ (${cartCount}) · ₹${cartTotal}` : `Cart (${cartCount}) · ₹${cartTotal}`}
               </Link>
@@ -477,10 +491,10 @@ export default function ProductPage() {
 
           <div className="space-y-5">
             <div>
-              <p className="hd-eyebrow">{(isKn ? store.name.kn : store.name.en) || store.name.en}</p>
+              <p className="hd-eyebrow">{storeName}</p>
               <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{productName}</h1>
               <p className="mt-1 text-sm text-slate-600">
-                {(isKn ? item.name.en : item.name.kn) || item.name.en} · {item.unit}
+                {productName} · {item.unit}
               </p>
               <div className="mt-3 flex items-center gap-2 text-sm">
                 <span className="inline-flex items-center gap-1 font-bold text-amber-700">
@@ -846,7 +860,7 @@ export default function ProductPage() {
           )}
 
           {cartCount > 0 && (
-            <Link href={`/${locale}/checkout`} className="flex min-h-9 items-center justify-center gap-2 rounded-xl border border-[#1E3A8A]/15 bg-[#1E3A8A]/5 text-xs font-extrabold text-[#1E3A8A]">
+            <Link href={`/${locale}/cart`} className="flex min-h-9 items-center justify-center gap-2 rounded-xl border border-[#1E3A8A]/15 bg-[#1E3A8A]/5 text-xs font-extrabold text-[#1E3A8A]">
               <ShoppingBag className="h-3.5 w-3.5" />
               {isKn ? `ಬುಟ್ಟಿಗೆ ಹೋಗಿ (${cartCount}) · ₹${cartTotal}` : `View cart (${cartCount}) · ₹${cartTotal}`}
             </Link>

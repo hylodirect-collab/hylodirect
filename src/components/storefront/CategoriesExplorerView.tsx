@@ -261,7 +261,7 @@ export function CategoriesExplorerView({
               <span>{isKn ? 'ಅಂಗಡಿಗಳು' : 'All Stores'}</span>
             </Link>
             <Link
-              href={`/${locale}/checkout`}
+              href={`/${locale}/cart`}
               aria-label={isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
               className="hidden min-h-10 items-center gap-1.5 rounded-xl bg-[#F59E0B] px-3 text-xs font-extrabold text-[#14295F] sm:inline-flex"
             >

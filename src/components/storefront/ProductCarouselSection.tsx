@@ -17,6 +17,7 @@ interface Props {
   priorityBadge?: ProductDiscoveryBadge;
   onQuickPreview?: (item: CatalogSearchItem) => void;
   action?: ReactNode;
+  displayMode?: 'carousel' | 'grid';
 }
 
 export function ProductCarouselSection({
@@ -31,6 +32,7 @@ export function ProductCarouselSection({
   priorityBadge,
   onQuickPreview,
   action,
+  displayMode = 'carousel',
 }: Props) {
   if (items.length === 0) return null;
 
@@ -50,8 +52,13 @@ export function ProductCarouselSection({
         {action}
       </div>
 
-      {/* Mobile: horizontal snap discovery carousel; Desktop: balanced 4-col grid */}
-      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1.5 [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
+      <div
+        className={
+          displayMode === 'grid'
+            ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
+            : 'flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1.5 [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4 [&::-webkit-scrollbar]:hidden'
+        }
+      >
         {items.map((item) => (
           <DiscoveryProductCard
             key={item.id}
@@ -61,7 +68,7 @@ export function ProductCarouselSection({
             returnTo={returnTo}
             priorityBadge={priorityBadge}
             onQuickPreview={onQuickPreview}
-            layout="carousel"
+            layout={displayMode === 'grid' ? 'grid' : 'carousel'}
           />
         ))}
       </div>

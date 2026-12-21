@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { normalizeUserRoles } from '@/lib/auth/rbac';
+import { createSignInHref } from '@/lib/auth/return-to';
 
 export function AdminLayoutGate({ children }: { children: ReactNode }) {
   const { user, ready } = useAuthSession();
@@ -26,7 +27,7 @@ export function AdminLayoutGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     if (!user) {
-      router.replace(`/${locale}/login?next=${encodeURIComponent(pathname || `/${locale}/admin`)}`);
+      router.replace(createSignInHref(locale, pathname || `/${locale}/admin`));
       return;
     }
     if (!hasAdminAccess) {

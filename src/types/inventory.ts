@@ -81,6 +81,7 @@ export interface PublicStoreSummary {
     nameEn: string;
     nameKn: string;
     sellingPrice: number;
+    unit?: string;
   }>;
   displayTemplate?: StorefrontDisplayTemplate;
   adminTemplateOverride?: StorefrontDisplayTemplate;

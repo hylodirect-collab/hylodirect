@@ -20,6 +20,7 @@ import type { StoreItem } from '@/types/inventory';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
 import { HyloWishlistSkeleton } from '@/components/common/HyloSkeletons';
+import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 
 interface WishlistProduct {
   id: string;
@@ -218,43 +219,56 @@ function WishlistContent() {
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
-            {products.map(({ id, item }) => (
-              <article key={id} className="hd-surface flex min-w-0 items-center gap-3 p-3">
-                {item?.imageUrl ? (
-                  <img
-                    src={item.imageUrl || '/assets/placeholders/products/default-product.svg'}
-                    alt={item.name.en}
-                    className="h-16 w-16 shrink-0 rounded-xl object-cover"
-                    onError={(event) => {
-                      event.currentTarget.src = '/assets/placeholders/products/default-product.svg';
-                    }}
-                  />
-                ) : (
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-500">
-                    {item?.unit || '—'}
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-sm font-bold text-slate-900">
-                    {item ? (isKn ? item.name.kn : item.name.en) : isKn ? 'ಉತ್ಪನ್ನ ಲಭ್ಯವಿಲ್ಲ' : 'Product unavailable'}
-                  </h2>
-                  {item ? (
-                    <>
-                      <p className="mt-0.5 text-xs text-slate-500">{item.unit}</p>
-                      <p className="mt-1 font-extrabold text-[#1E3A8A]">INR {item.sellingPrice}</p>
-                    </>
+            {products.map(({ id, item }) => {
+              const displayName = item
+                ? sanitizeCustomerDisplayLabel(
+                    (isKn ? item.name.kn : item.name.en) || item.name.en,
+                    isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
+                  )
+                : isKn
+                  ? 'ಉತ್ಪನ್ನ ಲಭ್ಯವಿಲ್ಲ'
+                  : 'Product unavailable';
+              return (
+                <article key={id} className="hd-surface flex min-w-0 items-center gap-3 p-3">
+                  {item?.imageUrl ? (
+                    <img
+                      src={item.imageUrl || '/assets/placeholders/products/default-product.svg'}
+                      alt={displayName}
+                      className="h-16 w-16 shrink-0 rounded-xl object-cover"
+                      onError={(event) => {
+                        event.currentTarget.src = '/assets/placeholders/products/default-product.svg';
+                      }}
+                    />
                   ) : (
-                    <p className="mt-1 text-xs text-slate-500">{isKn ? 'ಪಟ್ಟಿಯಿಂದ ತೆಗೆದುಹಾಕಿ' : 'Remove this item from your saved list.'}</p>
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-500">
+                      {item?.unit || '—'}
+                    </div>
                   )}
-                  {item && (
-                    <Link href={`/${locale}/store/${item.storeId}`} className="mt-1 inline-block text-xs font-bold text-[#1E3A8A] underline">
-                      {isKn ? 'ಅಂಗಡಿಯಲ್ಲಿ ನೋಡಿ' : 'View in store'}
-                    </Link>
-                  )}
-                </div>
-                <WishlistButton itemId={id} locale={locale} />
-              </article>
-            ))}
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-sm font-bold text-slate-900">{displayName}</h2>
+                    {item ? (
+                      <>
+                        <p className="mt-0.5 text-xs text-slate-500">{item.unit}</p>
+                        <p className="mt-1 font-extrabold text-[#1E3A8A]">INR {item.sellingPrice}</p>
+                      </>
+                    ) : (
+                      <p className="mt-1 text-xs text-slate-500">
+                        {isKn ? 'ಪಟ್ಟಿಯಿಂದ ತೆಗೆದುಹಾಕಿ' : 'Remove this item from your saved list.'}
+                      </p>
+                    )}
+                    {item && (
+                      <Link
+                        href={`/${locale}/store/${item.storeId}`}
+                        className="mt-1 inline-block text-xs font-bold text-[#1E3A8A] underline"
+                      >
+                        {isKn ? 'ಅಂಗಡಿಯಲ್ಲಿ ನೋಡಿ' : 'View in store'}
+                      </Link>
+                    )}
+                  </div>
+                  <WishlistButton itemId={id} locale={locale} />
+                </article>
+              );
+            })}
           </div>
         )}
         <HyloTrustFooter locale={locale} variant="customer" className="mt-6" />

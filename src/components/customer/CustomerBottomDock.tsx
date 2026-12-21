@@ -7,6 +7,7 @@ import { Home, LayoutGrid, ReceiptText, ShoppingBag, User as UserIcon } from 'lu
 import { SessionUser } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { readCart } from '@/lib/cart/storage';
+import { createSignInHref } from '@/lib/auth/return-to';
 
 interface CustomerBottomDockProps {
   locale: 'en' | 'kn';
@@ -96,7 +97,7 @@ export function CustomerBottomDock({
 
   const navigateAccount = () => {
     if (!user) {
-      router.push(`/${locale}/login?next=${encodeURIComponent(`/${locale}/account`)}`);
+      router.push(createSignInHref(locale, `/${locale}/account`));
       return;
     }
     router.push(`/${locale}/account`);
@@ -141,7 +142,7 @@ export function CustomerBottomDock({
         </Link>
 
         <Link
-          href={`/${locale}/checkout`}
+          href={`/${locale}/cart`}
           prefetch
           aria-current={activeTab === 'cart' ? 'page' : undefined}
           className={itemClass(activeTab === 'cart')}

@@ -95,31 +95,31 @@ export function HyloTrustFooter({
               {locale === 'kn' ? 'ಎಲ್ಲಾ ವರ್ಗಗಳು' : 'Categories'}
             </Link>
             <Link
-              href={`/${locale}/account/about`}
+              href={`/${locale}/about`}
               className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
             >
               {copy.links.about}
             </Link>
             <Link
-              href={`/${locale}/account/help`}
+              href={`/${locale}/help`}
               className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
             >
               {copy.links.help}
             </Link>
             <Link
-              href={`/${locale}/account/privacy`}
+              href={`/${locale}/privacy`}
               className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
             >
               {copy.links.privacy}
             </Link>
             <Link
-              href={`/${locale}/account/terms`}
+              href={`/${locale}/terms`}
               className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
             >
               {copy.links.terms}
             </Link>
             <Link
-              href={`/${locale}/account/refund`}
+              href={`/${locale}/refunds`}
               className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
             >
               {copy.links.refund}

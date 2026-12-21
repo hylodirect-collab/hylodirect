@@ -42,6 +42,11 @@ interface ProgressSummary {
   outOfStockCount: number;
 }
 
+function normalizeCount(value: unknown): number {
+  const count = Number(value);
+  return Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0;
+}
+
 interface DuesLedgerEntry {
   id: string;
   orderId?: string;
@@ -105,12 +110,12 @@ export function VendorOperationalOverview({
       const result = (await response.json()) as ProgressSummary & { error?: string };
       if (!response.ok) throw new Error(result.error || 'Could not load catalogue metrics.');
       setProgressStats({
-        productsCount: result.productsCount,
-        approvedCount: result.approvedCount,
-        draftCount: result.draftCount,
-        pendingCount: result.pendingCount,
-        changesRequestedCount: result.changesRequestedCount,
-        outOfStockCount: result.outOfStockCount,
+        productsCount: normalizeCount(result.productsCount),
+        approvedCount: normalizeCount(result.approvedCount),
+        draftCount: normalizeCount(result.draftCount),
+        pendingCount: normalizeCount(result.pendingCount),
+        changesRequestedCount: normalizeCount(result.changesRequestedCount),
+        outOfStockCount: normalizeCount(result.outOfStockCount),
       });
     } catch (error) {
       setProgressError(
@@ -165,10 +170,10 @@ export function VendorOperationalOverview({
   const pendingActionCount = pendingAcceptanceCount + cancellationRequestCount;
   const deliveredOrders = orders.filter((o) => o.status === 'COMPLETED');
   const totalSalesInr = deliveredOrders.reduce((acc, o) => acc + Number(o.grandTotal || 0), 0);
-  const attentionCount =
-    (progressStats?.outOfStockCount || 0) +
-    (progressStats?.pendingCount || 0) +
-    (progressStats?.changesRequestedCount || 0);
+  const outOfStockCount = progressStats?.outOfStockCount ?? 0;
+  const reviewItemCount =
+    (progressStats?.pendingCount ?? 0) + (progressStats?.changesRequestedCount ?? 0);
+  const attentionCount = outOfStockCount + reviewItemCount;
 
   useEffect(() => {
     onPendingActionsCount?.(pendingActionCount);
@@ -397,7 +402,9 @@ export function VendorOperationalOverview({
                 {progressStats.productsCount}
               </p>
               <p className="mt-1.5 text-xs font-medium text-slate-600">
-                {progressStats.approvedCount} active · {progressStats.draftCount} draft
+                {isKn
+                  ? `${progressStats.approvedCount} ಸಕ್ರಿಯ · ${progressStats.draftCount} ಕರಡು`
+                  : `${progressStats.approvedCount} active · ${progressStats.draftCount} draft`}
               </p>
             </div>
           </GlowCard>
@@ -422,8 +429,9 @@ export function VendorOperationalOverview({
                 {attentionCount}
               </p>
               <p className="mt-1.5 text-xs font-medium text-slate-600">
-                {progressStats.outOfStockCount} out of stock ·{' '}
-                {progressStats.pendingCount + progressStats.changesRequestedCount} review items
+                {isKn
+                  ? `${outOfStockCount} ಸ್ಟಾಕ್ ಇಲ್ಲ · ${reviewItemCount} ಪರಿಶೀಲನೆಗೆ`
+                  : `${outOfStockCount} out of stock · ${reviewItemCount} review items`}
               </p>
             </div>
           </GlowCard>

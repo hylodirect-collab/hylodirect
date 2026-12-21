@@ -327,6 +327,7 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
         nameEn: String(data.name?.en ?? ''),
         nameKn: String(data.name?.kn ?? data.name?.en ?? ''),
         sellingPrice,
+        unit: String(data.unit ?? ''),
       });
     }
   }
@@ -417,6 +418,7 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
           nameEn: it.nameEn,
           nameKn: it.nameKn || it.nameEn,
           sellingPrice: it.sellingPrice,
+          unit: it.unit,
         }));
       const remaining = (store.popularItems || []).filter(
         (p) => !pinnedEntries.some((pe) => pe.id === p.id)

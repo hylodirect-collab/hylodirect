@@ -268,7 +268,7 @@ export function StickyButton({
         }
         onClick?.(e);
       }}
-      className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 ${focusRingClass} active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`inline-flex min-h-11 min-w-0 max-w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 ${focusRingClass} active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${
         fullWidthOnMobile ? 'flex-1 sm:flex-initial' : ''
       } ${VARIANT_CLASSES[variant]} ${className}`}
       {...rest}

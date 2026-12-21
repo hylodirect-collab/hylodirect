@@ -38,6 +38,7 @@ import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
 import { apiFetch } from '@/lib/api/client';
 import { normalizeUserRoles, resolveExperienceAccess } from '@/lib/auth/rbac';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
+import { createSignInHref } from '@/lib/auth/return-to';
 
 type Tile = {
   href: string;
@@ -74,7 +75,7 @@ function CustomerAccountContent() {
   useEffect(() => {
     if (!authReady) return;
     if (!user) {
-      router.replace(`/${locale}/login?next=${encodeURIComponent(`/${locale}/account`)}`);
+      router.replace(createSignInHref(locale, `/${locale}/account`));
       return;
     }
     if (!experiences.customer) return;
@@ -145,7 +146,7 @@ function CustomerAccountContent() {
           tone: 'emerald',
         },
         {
-          href: `/${locale}/checkout`,
+          href: `/${locale}/cart`,
           label: isKn ? 'ನನ್ನ ಬುಟ್ಟಿ' : 'My Cart',
           description: isKn ? 'ಉತ್ಪನ್ನಗಳು ಮತ್ತು ಮೊತ್ತವನ್ನು ಪರಿಶೀಲಿಸಿ' : 'Review products and totals',
           icon: ShoppingBag,

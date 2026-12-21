@@ -68,6 +68,8 @@
   body {
     touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   body {
@@ -954,13 +956,18 @@ blockquote,
 /* ==========================================================================
    HyloDirect Luminous Gradient Border System
    ========================================================================== */
-@keyframes hdGlowPulse {
-  0%,
-  100% {
-    opacity: 0.72;
+@property --angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes hdGlowTravel {
+  from {
+    --angle: 0deg;
   }
-  50% {
-    opacity: 1;
+  to {
+    --angle: 360deg;
   }
 }
 
@@ -1007,7 +1014,7 @@ blockquote,
   padding: var(--glow-border-width, 1.5px);
   border-radius: inherit;
   background: conic-gradient(
-    from 0deg,
+    from var(--angle),
     rgb(30 58 138 / 24%) 0deg,
     rgb(56 189 248 / 32%) 120deg,
     rgb(16 185 129 / 28%) 230deg,
@@ -1024,12 +1031,12 @@ blockquote,
   mask-composite: exclude;
   pointer-events: none;
   z-index: 2;
-  animation: hdGlowPulse 3.8s ease-in-out infinite;
+  animation: hdGlowTravel 5s linear infinite;
 }
 
 .hd-glow-shell--amber.hd-glow-shell--prominent::before {
   background: conic-gradient(
-    from 0deg,
+    from var(--angle),
     rgb(245 158 11 / 28%) 0deg,
     rgb(30 58 138 / 26%) 150deg,
     rgb(245 158 11 / 32%) 290deg,
@@ -1044,7 +1051,7 @@ blockquote,
 
 .hd-glow-shell--emerald.hd-glow-shell--prominent::before {
   background: conic-gradient(
-    from 0deg,
+    from var(--angle),
     rgb(16 185 129 / 28%) 0deg,
     rgb(30 58 138 / 24%) 150deg,
     rgb(16 185 129 / 32%) 290deg,
@@ -1403,6 +1410,14 @@ html[data-portal="seller"] body > .min-h-screen {
       rgb(245 158 11 / 42%) 52%,
       rgb(16 185 129 / 38%) 100%
     );
+  }
+
+  .hd-search-glow:focus-within {
+    box-shadow: 0 0 0 3px rgb(30 58 138 / 24%);
+  }
+
+  .dark .hd-search-glow:focus-within {
+    box-shadow: 0 0 0 3px rgb(245 158 11 / 35%);
   }
 }
 

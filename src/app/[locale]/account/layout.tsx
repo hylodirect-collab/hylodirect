@@ -16,6 +16,7 @@ export async function generateMetadata({
       en: 'Manage your HyloDirect profile and delivery preferences.',
       kn: 'ನಿಮ್ಮ HyloDirect ಪ್ರೊಫೈಲ್ ಮತ್ತು ಡೆಲಿವರಿ ಆಯ್ಕೆಗಳನ್ನು ನಿರ್ವಹಿಸಿ.',
     },
+    noIndex: true,
   });
 }
 

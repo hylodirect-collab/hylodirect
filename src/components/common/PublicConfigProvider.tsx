@@ -73,7 +73,7 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
     cardElevation: 'soft',
     animatedPendingHighlights: true,
     customerBgTheme: 'shiggaon_ivory',
-    sellerBgTheme: 'merchant_slate',
+    sellerBgTheme: 'trust_blue_mist',
   },
   policyOverrides: {},
   footerCreditCopy: 'Crafted with ❤️',

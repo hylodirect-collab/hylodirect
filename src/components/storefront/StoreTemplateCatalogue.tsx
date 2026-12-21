@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Sparkles, Tag, Truck } from 'lucide-react';
-import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
+import { SmoothImage } from '@/components/common/SmoothImage';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { CartStepper } from '@/components/ui/glass-controls';
@@ -12,6 +12,7 @@ import {
   getLowStockBadge,
   shouldShowUnitLabel,
 } from '@/lib/catalog/display-helpers';
+import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import type { StorefrontDisplayTemplate } from '@/lib/store/display-templates';
 import type { StoreItem } from '@/types/inventory';
 
@@ -28,6 +29,7 @@ interface StoreTemplateCatalogueProps {
   storeIsApproved: boolean;
   storePausedForDues: boolean;
   storeIsOpen: boolean;
+  storeClosedLabel?: string;
   freeDeliveryMinCart: number;
   cartSubtotal: number;
   hasOwnDelivery: boolean;
@@ -44,6 +46,13 @@ interface StoreTemplateCatalogueProps {
   returnPath: string;
 }
 
+function getDisplayItemName(item: StoreItem, isKn: boolean): string {
+  return sanitizeCustomerDisplayLabel(
+    (isKn ? item.name?.kn : item.name?.en) || item.name?.en,
+    isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
+  );
+}
+
 export function StoreTemplateCatalogue({
   template,
   catalogueViewMode = 'grid',
@@ -52,6 +61,7 @@ export function StoreTemplateCatalogue({
   storeIsApproved,
   storePausedForDues,
   storeIsOpen,
+  storeClosedLabel,
   freeDeliveryMinCart,
   cartSubtotal,
   hasOwnDelivery,
@@ -80,6 +90,16 @@ export function StoreTemplateCatalogue({
     const stockOut =
       !item.isAvailable || (typeof item.stockQty === 'number' && item.stockQty <= 0);
     const canOrder = storeIsApproved && !storePausedForDues && storeIsOpen && !stockOut;
+    const openingTime = storeClosedLabel?.match(/\d{1,2}:\d{2}/)?.[0];
+    const closedLabel = !storeIsOpen
+      ? `${isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}${
+          openingTime ? ` · ${isKn ? 'ತೆರೆಯುವುದು' : 'Opens'} ${openingTime}` : ''
+        }`
+      : stockOut
+        ? isKn
+          ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ'
+          : 'Out of stock'
+        : undefined;
 
     return (
       <CartStepper
@@ -88,13 +108,7 @@ export function StoreTemplateCatalogue({
         disabled={qty === 0 && !canOrder}
         accentColor={themeAccent}
         accentForeground={themeAccentFg}
-        closedLabel={
-          !storeIsOpen
-            ? (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed')
-            : stockOut
-              ? (isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock')
-              : undefined
-        }
+        closedLabel={closedLabel}
         addLabel={labelOverride || (isKn ? 'ಚೀಲಕ್ಕೆ ಸೇರಿಸಿ' : 'Add to Bag')}
         inBagLabel={isKn ? 'ಚೀಲದಲ್ಲಿ' : 'in bag'}
         decreaseLabel={isKn ? 'ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ' : 'Decrease quantity'}
@@ -182,8 +196,7 @@ export function StoreTemplateCatalogue({
       activeItem.mrp > activeItem.sellingPrice && activeItem.mrp > 0
         ? Math.round((savingsInr / activeItem.mrp) * 100)
         : 0;
-    const itemName =
-      (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
+    const itemName = getDisplayItemName(activeItem, isKn);
     const stockBadge = getLowStockBadge(activeItem.stockQty, !stockOut, locale);
 
     return (
@@ -199,12 +212,12 @@ export function StoreTemplateCatalogue({
               href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
               className="block h-full w-full"
             >
-              <HyloShimmerImage
+              <SmoothImage
                 src={activeItem.imageUrl || '/assets/placeholders/products/default-product.svg'}
                 fallbackSrc="/assets/placeholders/products/default-product.svg"
                 alt={itemName || 'Product'}
                 className="h-full w-full"
-                imgClassName="object-contain p-2"
+                imageClassName="object-contain p-2"
               />
             </Link>
             <WishlistButton
@@ -234,10 +247,10 @@ export function StoreTemplateCatalogue({
                       {formatStandardUnit(activeItem.unit)}
                     </span>
                   )}
-              {stockBadge && (
+              {stockBadge && stockBadge.tone !== 'out' && (
                 <span
                   className={`rounded px-1.5 py-0.5 text-xs font-bold tabular-nums ${
-                    stockBadge.tone === 'out' || stockBadge.tone === 'critical'
+                    stockBadge.tone === 'critical'
                       ? 'bg-rose-50 text-rose-700'
                       : 'bg-amber-50 text-amber-800'
                   }`}
@@ -311,9 +324,7 @@ export function StoreTemplateCatalogue({
     const safeIdx = Math.min(activeRackIndex, Math.max(0, menuGroups.length - 1));
     const stageGroup = menuGroups[safeIdx];
     const stageItem = stageGroup ? getActiveVariant(stageGroup) : null;
-    const stageName = stageItem
-      ? (isKn ? stageItem.name?.kn : stageItem.name?.en) || stageItem.name?.en
-      : '';
+    const stageName = stageItem ? getDisplayItemName(stageItem, isKn) : '';
     const stageOut =
       stageItem &&
       (!stageItem.isAvailable ||
@@ -341,12 +352,12 @@ export function StoreTemplateCatalogue({
                 href={`/${locale}/store/${storeId}/product/${stageItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
                 className="relative mx-auto aspect-square w-36 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50"
               >
-                <HyloShimmerImage
+                <SmoothImage
                   src={stageItem.imageUrl || '/assets/placeholders/products/default-product.svg'}
                   fallbackSrc="/assets/placeholders/products/default-product.svg"
                   alt={stageName || 'Product'}
                   className="h-full w-full"
-                  imgClassName="object-contain p-2"
+                  imageClassName="object-contain p-2"
                 />
               </Link>
 
@@ -359,7 +370,7 @@ export function StoreTemplateCatalogue({
                 </Link>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {renderVariantPills(stageGroup, stageItem, stageName)}
-                  {stageStockBadge && (
+                  {stageStockBadge && stageStockBadge.tone !== 'out' && (
                     <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-800">
                       {stageStockBadge.text}
                     </span>
@@ -384,7 +395,7 @@ export function StoreTemplateCatalogue({
               {menuGroups.map((g, idx) => {
                 const it = getActiveVariant(g);
                 const selected = idx === safeIdx;
-                const nm = (isKn ? it.name?.kn : it.name?.en) || it.name?.en;
+                const nm = getDisplayItemName(it, isKn);
                 return (
                   <button
                     key={g.groupKey}
@@ -396,10 +407,12 @@ export function StoreTemplateCatalogue({
                         : 'border-slate-200 bg-white/80 hover:bg-white'
                     }`}
                   >
-                    <img
+                    <SmoothImage
                       src={it.imageUrl || '/assets/placeholders/products/default-product.svg'}
-                      alt={nm}
-                      className="h-9 w-9 shrink-0 rounded-lg bg-slate-50 object-contain"
+                      alt=""
+                      fallbackSrc="/assets/placeholders/products/default-product.svg"
+                      className="h-9 w-9 shrink-0 rounded-lg bg-slate-50"
+                      imageClassName="rounded-lg object-contain"
                     />
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold text-slate-900">{nm}</p>
@@ -434,7 +447,7 @@ export function StoreTemplateCatalogue({
               {menuGroups.map((group) => {
                 const activeItem = getActiveVariant(group);
                 const itemName =
-                  (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
+                  getDisplayItemName(activeItem, isKn);
                 return (
                   <div key={group.groupKey} className="flex items-center justify-between gap-3 p-3.5">
                     <div className="min-w-0 flex-1">
@@ -473,7 +486,7 @@ export function StoreTemplateCatalogue({
           {leadGroups.map((group) => {
             const activeItem = getActiveVariant(group);
             const itemName =
-              (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
+              getDisplayItemName(activeItem, isKn);
             const stockOut =
               !activeItem.isAvailable ||
               (typeof activeItem.stockQty === 'number' && activeItem.stockQty <= 0);
@@ -491,12 +504,12 @@ export function StoreTemplateCatalogue({
                       href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
                       className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white bg-white shadow-2xs"
                     >
-                      <HyloShimmerImage
+                      <SmoothImage
                         src={activeItem.imageUrl || '/assets/placeholders/products/default-product.svg'}
                         fallbackSrc="/assets/placeholders/products/default-product.svg"
                         alt={itemName}
                         className="h-full w-full"
-                        imgClassName="object-contain p-1.5"
+                        imageClassName="object-contain p-1.5"
                       />
                     </Link>
                     <div className="min-w-0 flex-1 space-y-1">
@@ -532,7 +545,7 @@ export function StoreTemplateCatalogue({
                     </div>
                     <div className="flex flex-wrap items-center gap-1">
                       {renderVariantPills(group, activeItem, itemName)}
-                      {stockBadge && (
+                      {stockBadge && stockBadge.tone !== 'out' && (
                         <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-800">
                           {stockBadge.text}
                         </span>
@@ -558,7 +571,7 @@ export function StoreTemplateCatalogue({
               {restGroups.map((group) => {
                 const activeItem = getActiveVariant(group);
                 const itemName =
-                  (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
+                  getDisplayItemName(activeItem, isKn);
                 return (
                   <div key={group.groupKey} className="flex items-center justify-between gap-3 p-3.5">
                     <div className="min-w-0 flex-1 space-y-1">
@@ -617,7 +630,7 @@ export function StoreTemplateCatalogue({
             ? Math.round(((activeItem.mrp - activeItem.sellingPrice) / activeItem.mrp) * 100)
             : 0;
         const itemName =
-          (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
+          getDisplayItemName(activeItem, isKn);
         const stockBadge = getLowStockBadge(activeItem.stockQty, !stockOut, locale);
 
         if (isLedger) {
@@ -652,7 +665,7 @@ export function StoreTemplateCatalogue({
                       {discountPct}% OFF
                     </span>
                   )}
-                  {stockBadge && (
+                  {stockBadge && stockBadge.tone !== 'out' && (
                     <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-800">
                       {stockBadge.text}
                     </span>
@@ -703,10 +716,10 @@ export function StoreTemplateCatalogue({
                     {discountPct}% OFF
                   </span>
                 )}
-                {stockBadge && (
+                {stockBadge && stockBadge.tone !== 'out' && (
                   <span
                     className={`rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums ${
-                      stockBadge.tone === 'out' || stockBadge.tone === 'critical'
+                      stockBadge.tone === 'critical'
                         ? 'bg-rose-50 text-rose-700'
                         : 'bg-amber-50 text-amber-800'
                     }`}
@@ -721,13 +734,12 @@ export function StoreTemplateCatalogue({
 
             <div className="relative flex w-24 shrink-0 flex-col items-center gap-2">
               <div className="relative h-24 w-24">
-                <img
+                <SmoothImage
                   src={activeItem.imageUrl || '/assets/placeholders/products/default-product.svg'}
+                  fallbackSrc="/assets/placeholders/products/default-product.svg"
                   alt={itemName || 'Product'}
-                  className="h-24 w-24 rounded-2xl border border-slate-100 bg-slate-50 object-contain p-1.5"
-                  onError={(event) => {
-                    event.currentTarget.src = '/assets/placeholders/products/default-product.svg';
-                  }}
+                  className="h-24 w-24 rounded-2xl border border-slate-100 bg-slate-50"
+                  imageClassName="object-contain p-1.5"
                 />
                 <WishlistButton
                   itemId={activeItem.id}

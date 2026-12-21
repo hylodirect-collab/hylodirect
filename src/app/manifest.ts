@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'HyloDirect',
     short_name: 'HyloDirect',
     description: 'Local Market - Direct to Home',
-    start_url: '/',
+    start_url: '/en/',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',

@@ -345,7 +345,7 @@ export function PolicySupportView({
           ).map(([slug, label]) => (
             <Link
               key={slug}
-              href={`/${locale}/account/${slug}`}
+              href={`/${locale}/${slug === 'refund' ? 'refunds' : slug === 'faq' ? 'help' : slug}`}
               className={`rounded-lg px-2.5 py-1.5 transition ${
                 section === slug
                   ? 'bg-[#1E3A8A]/10 font-bold text-[#1E3A8A]'

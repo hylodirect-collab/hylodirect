@@ -30,6 +30,7 @@ import {
   type RecentlyViewedEntry,
 } from '@/lib/customer/recentlyViewed';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
+import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import type { CategoryConfig } from '@/types/admin';
 import type { CatalogSearchItem, PublicStoreSummary } from '@/types/inventory';
 
@@ -125,7 +126,10 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
         return {
           entry,
           live,
-          name: (isKn ? live?.nameKn || entry.nameKn : live?.nameEn || entry.nameEn) || entry.nameEn,
+          name: sanitizeCustomerDisplayLabel(
+            (isKn ? live?.nameKn || entry.nameKn : live?.nameEn || entry.nameEn) || entry.nameEn,
+            isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
+          ),
           imageUrl: live?.imageUrl ? resolveProductImage(live.imageUrl, 'thumbnail') : '',
           sellingPrice: live?.sellingPrice ?? null,
           isAvailable: live ? live.storeIsOpen : true,
@@ -156,7 +160,10 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
     const seen = new Set<string>();
     const terms: string[] = [];
     for (const item of ranked) {
-      const label = ((isKn ? item.nameKn : item.nameEn) || item.nameEn).trim();
+      const label = sanitizeCustomerDisplayLabel(
+        ((isKn ? item.nameKn : item.nameEn) || item.nameEn).trim(),
+        isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
+      );
       if (!label || seen.has(label.toLowerCase())) continue;
       seen.add(label.toLowerCase());
       terms.push(label);
@@ -209,11 +216,11 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
             }}
             placeholder={
               isKn
-                ? 'ಅಂಗಡಿ, ಹೋಟೆಲ್, ಉತ್ಪನ್ನ ಅಥವಾ ವರ್ಗ ಹುಡುಕಿ...'
-                : 'Search stores, hotels, items, or categories...'
+                ? 'ಅಂಗಡಿ ಅಥವಾ ಉತ್ಪನ್ನ ಹುಡುಕಿ...'
+                : 'Search stores or products...'
             }
             aria-label={isKn ? 'ಅಂಗಡಿಗಳು, ಹೋಟೆಲ್ ಅಥವಾ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search stores, hotels, items, or categories'}
-            className="min-h-11 w-full rounded-[0.95rem] border border-slate-200 bg-slate-50/85 py-2.5 pr-22 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
+            className="min-h-11 w-full min-w-0 rounded-[0.95rem] border border-transparent bg-slate-50/85 py-2.5 pr-22 pl-10 text-base text-slate-900 placeholder:text-ellipsis placeholder:text-slate-500 outline-none focus:border-transparent focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus:ring-0 sm:text-sm"
           />
           {queryText && (
             <button
@@ -253,7 +260,10 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
               </p>
               <div className="space-y-1">
                 {autocompleteSuggestions.map((item) => {
-                  const label = (isKn ? item.nameKn : item.nameEn) || item.nameEn;
+                  const label = sanitizeCustomerDisplayLabel(
+                    (isKn ? item.nameKn : item.nameEn) || item.nameEn,
+                    isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
+                  );
                   return (
                     <button
                       key={item.id}

@@ -779,7 +779,7 @@ export function HomeStorefrontClient({
               </Link>
 
               <Link
-                href={`/${locale}/checkout`}
+                href={`/${locale}/cart`}
                 aria-label={isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#F59E0B] px-3 py-1.5 text-xs font-extrabold text-[#14295F] shadow-2xs hover:bg-amber-400"
               >
@@ -1173,6 +1173,7 @@ export function HomeStorefrontClient({
                 items={collections.bestValue.slice(0, 10)}
                 priorityBadge="best_value"
                 onQuickPreview={handleQuickPreview}
+                displayMode="grid"
               />
             )}
           </div>

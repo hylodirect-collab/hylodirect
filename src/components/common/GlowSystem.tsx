@@ -138,7 +138,7 @@ export function GlowButton({
     <button
       type={type}
       disabled={disabled}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold ${fillClass} ${resolveGlowClasses(
+      className={`inline-flex min-h-11 min-w-0 max-w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-extrabold ${fillClass} ${resolveGlowClasses(
         variant,
         tone,
         false,

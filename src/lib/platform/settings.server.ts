@@ -38,7 +38,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     cardElevation: 'soft',
     animatedPendingHighlights: true,
     customerBgTheme: 'shiggaon_ivory',
-    sellerBgTheme: 'merchant_slate',
+    sellerBgTheme: 'trust_blue_mist',
   },
   policyOverrides: {
     aboutEn: '',

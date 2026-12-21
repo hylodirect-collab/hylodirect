@@ -28,6 +28,7 @@ import { SessionUser, useAuthSession } from '@/components/auth/AuthSessionProvid
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
 import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
 import { getHyloMessage } from '@/lib/messages/catalog';
+import { getSafeReturnPath } from '@/lib/auth/return-to';
 
 type AuthMode = 'signin' | 'signup';
 
@@ -52,30 +53,6 @@ function GoogleGIcon() {
       />
     </svg>
   );
-}
-
-function getSafeNextPath(rawNext: string | null, locale: 'en' | 'kn'): string | null {
-  if (!rawNext) return null;
-  if (
-    rawNext.startsWith('/') &&
-    !rawNext.startsWith('//') &&
-    !rawNext.includes('\\') &&
-    !/[\u0000-\u001f]/.test(rawNext)
-  ) {
-    try {
-      const destination = new URL(rawNext, 'https://hylodirect.invalid');
-      const isSameLocale =
-        destination.pathname === `/${locale}` ||
-        destination.pathname.startsWith(`/${locale}/`);
-      const isLoginPage = destination.pathname === `/${locale}/login`;
-      if (destination.origin === 'https://hylodirect.invalid' && isSameLocale && !isLoginPage) {
-        return `${destination.pathname}${destination.search}${destination.hash}`;
-      }
-    } catch {
-      return null;
-    }
-  }
-  return null;
 }
 
 function mapFirebaseError(err: unknown, isKn: boolean): string {
@@ -134,18 +111,24 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string)
 function LoginQuerySync({
   onSync,
 }: {
-  onSync: (params: { modeParam: string | null; nextParam: string | null; recoveryParam: string | null }) => void;
+  onSync: (params: {
+    modeParam: string | null;
+    nextParam: string | null;
+    returnToParam: string | null;
+    recoveryParam: string | null;
+  }) => void;
 }) {
   const searchParams = useSearchParams();
   const modeParam = searchParams.get('mode');
   const nextParam = searchParams.get('next');
+  const returnToParam = searchParams.get('returnTo');
   const recoveryParam = searchParams.get('recovery');
   useEffect(() => {
     const id = window.setTimeout(() => {
-      onSync({ modeParam, nextParam, recoveryParam });
+      onSync({ modeParam, nextParam, returnToParam, recoveryParam });
     }, 0);
     return () => window.clearTimeout(id);
-  }, [modeParam, nextParam, recoveryParam, onSync]);
+  }, [modeParam, nextParam, returnToParam, recoveryParam, onSync]);
   return null;
 }
 
@@ -159,15 +142,17 @@ function CustomerAuthContent() {
   const [authChannel, setAuthChannel] = useState<'otp' | 'email'>('otp');
   const [rawNextParam, setRawNextParam] = useState<string | null>(null);
   const [isAdminRecoveryMode, setIsAdminRecoveryMode] = useState(false);
-  const safeNext = getSafeNextPath(rawNextParam, locale);
+  const safeNext = getSafeReturnPath(rawNextParam, locale);
   const handleQuerySync = useCallback(
     ({
       modeParam,
       nextParam,
+      returnToParam,
       recoveryParam,
     }: {
       modeParam: string | null;
       nextParam: string | null;
+      returnToParam: string | null;
       recoveryParam: string | null;
     }) => {
       if (modeParam === 'signup' && recoveryParam !== 'admin') setMode('signup');
@@ -175,7 +160,7 @@ function CustomerAuthContent() {
         setIsAdminRecoveryMode(true);
         setMode('signin');
       }
-      setRawNextParam(nextParam);
+      setRawNextParam(returnToParam ?? nextParam);
     },
     []
   );

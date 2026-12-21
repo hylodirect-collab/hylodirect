@@ -45,9 +45,9 @@ export function CartStepper({
     return (
       <span
         aria-disabled="true"
-        className={`inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-100/90 px-2 text-center text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 ${className}`}
+        className={`inline-flex min-h-11 w-full min-w-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100/90 px-2 text-center text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 ${className}`}
       >
-        {closedLabel || 'Out of stock'}
+        <span className="truncate whitespace-nowrap">{closedLabel || 'Out of stock'}</span>
       </span>
     );
   }
@@ -59,7 +59,7 @@ export function CartStepper({
         disabled={disabled}
         onClick={onAdd}
         style={{ backgroundColor: accentColor, color: accentForeground }}
-        className={`inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-white/60 bg-[#1E3A8A]/95 px-2.5 text-xs font-extrabold text-white shadow-sm transition-colors hover:bg-[#14295f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-55 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-50 dark:hover:bg-slate-700 motion-reduce:transition-none ${className}`}
+        className={`inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/60 bg-[#1E3A8A]/95 px-2.5 text-xs font-extrabold text-white shadow-sm transition-colors hover:bg-[#14295f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-55 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-50 dark:hover:bg-slate-700 motion-reduce:transition-none ${className}`}
       >
         <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className="truncate">{addLabel}</span>

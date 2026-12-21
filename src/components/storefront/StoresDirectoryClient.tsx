@@ -27,6 +27,7 @@ import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { getSwrCache, setSwrCache } from '@/lib/cache/client-swr-cache';
+import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import type { CategoryConfig } from '@/types/admin';
 import type { PublicStoreSummary } from '@/types/inventory';
@@ -439,7 +440,10 @@ export function StoresDirectoryClient({
           <>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3">
               {stores.map((store) => {
-                const storeName = (isKn ? store.name.kn : store.name.en) || store.name.en;
+                const storeName = sanitizeCustomerDisplayLabel(
+                  (isKn ? store.name.kn : store.name.en) || store.name.en,
+                  isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
+                );
                 const storeAvail = evaluateStoreAvailability(store, locale);
                 return (
                   <Link

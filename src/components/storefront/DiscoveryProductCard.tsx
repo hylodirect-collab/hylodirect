@@ -17,7 +17,7 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
+import { SmoothImage } from '@/components/common/SmoothImage';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { useCart } from '@/components/customer/CartProvider';
 import {
@@ -25,6 +25,7 @@ import {
   getLowStockBadge,
   shouldShowUnitLabel,
 } from '@/lib/catalog/display-helpers';
+import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import type {
@@ -189,7 +190,10 @@ export function DiscoveryProductCard({
   }, [storeSheetOpen]);
 
   const qty = getItemQty(activeOffer.storeItemId);
-  const displayName = (isKn ? item.nameKn : item.nameEn) || item.nameEn;
+  const displayName = sanitizeCustomerDisplayLabel(
+    (isKn ? item.nameKn : item.nameEn) || item.nameEn,
+    isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
+  );
   const storeName =
     (isKn ? activeOffer.storeNameKn : activeOffer.storeNameEn) || activeOffer.storeNameEn;
   const categoryName =
@@ -298,12 +302,12 @@ export function DiscoveryProductCard({
       <div className="relative overflow-hidden rounded-t-2xl">
         <Link href={productHref} className="block bg-slate-50/90">
           <div className="relative flex aspect-[4/3] w-full items-center justify-center p-2.5">
-            <HyloShimmerImage
+            <SmoothImage
               src={resolveProductImage(activeOffer.imageUrl, 'medium')}
               fallbackSrc={DEFAULT_PRODUCT_PLACEHOLDER}
               alt={displayName}
               className="h-full w-full rounded-xl"
-              imgClassName="object-contain transition-transform duration-300 group-hover:scale-105"
+              imageClassName="object-contain transition-transform duration-300 group-hover:scale-105"
             />
           </div>
         </Link>
@@ -426,11 +430,7 @@ export function DiscoveryProductCard({
                         ? 'ತೆರೆದಿದೆ'
                         : 'Open'}
                   </span>
-                ) : (
-                  <span className="shrink-0 rounded bg-rose-50 px-1.5 py-0.5 text-xs font-bold text-rose-700">
-                    {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
-                  </span>
-                )}
+                ) : null}
               </div>
             )}
 
@@ -634,14 +634,12 @@ export function DiscoveryProductCard({
                   ₹{activeOffer.mrp}
                 </span>
               )}
-              {stockBadge && (
+              {stockBadge && stockBadge.tone !== 'out' && (
                 <span
                   className={`rounded px-1.5 py-0.5 text-xs font-bold tabular-nums ${
-                    stockBadge.tone === 'out'
+                    stockBadge.tone === 'critical'
                       ? 'bg-rose-50 text-rose-700'
-                      : stockBadge.tone === 'critical'
-                        ? 'bg-rose-50 text-rose-700'
-                        : 'bg-amber-50 text-amber-800'
+                      : 'bg-amber-50 text-amber-800'
                   }`}
                 >
                   {stockBadge.text}

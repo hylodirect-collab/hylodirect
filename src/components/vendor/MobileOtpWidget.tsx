@@ -580,7 +580,7 @@ export function MobileOtpWidget({
                 setErrorMsg(null);
               }}
               placeholder="• • • • • •"
-              className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center font-mono text-xl font-extrabold tracking-[0.45em] text-slate-900 placeholder:tracking-[0.3em] placeholder:text-slate-300 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
+              className="font-code-id min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-xl font-extrabold tracking-[0.45em] text-slate-900 placeholder:tracking-[0.3em] placeholder:text-slate-300 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
             />
           </div>
 

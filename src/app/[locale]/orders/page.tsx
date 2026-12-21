@@ -36,7 +36,9 @@ import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
 import { HyloOrderSkeleton } from '@/components/common/HyloSkeletons';
 import { CopyChip } from '@/components/ui/glass-controls';
+import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { CodeText } from '@/components/common/CodeText';
+import { createSignInHref } from '@/lib/auth/return-to';
 
 type OrderQuickFilter = 'all' | 'active' | 'pickup' | 'delivery' | 'cancelled' | 'completed';
 
@@ -391,7 +393,7 @@ export default function CustomerOrdersPage() {
   useEffect(() => {
     if (!ready) return;
     if (!user) {
-      router.replace(`/${locale}/login?next=${encodeURIComponent(`/${locale}/orders`)}`);
+      router.replace(createSignInHref(locale, `/${locale}/orders`));
       return;
     }
 
@@ -640,7 +642,10 @@ export default function CustomerOrdersPage() {
               </div>
             ) : (
               filteredOrders.map((ord) => {
-                const storeLabel = (isKn ? ord.storeName.kn : ord.storeName.en) || ord.storeName.en;
+                const storeLabel = sanitizeCustomerDisplayLabel(
+                  (isKn ? ord.storeName.kn : ord.storeName.en) || ord.storeName.en,
+                  isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
+                );
                 const storePhone = ord.storePhone?.replace(/[^\d+]/g, '');
                 const whatsappPhone = storePhone?.replace(/\D/g, '');
                 const normalizedWhatsappPhone =
@@ -1165,7 +1170,11 @@ export default function CustomerOrdersPage() {
         onConfirm={handleConfirmCancelOrder}
         busy={cancelling}
         severity="danger"
-        title={isKn ? 'ಆರ್ಡರ್ ರದ್ದುಮಾಡುವಿರಾ?' : `Cancel order from "${cancelOrderTarget?.storeName?.en || ''}"?`}
+        title={
+          isKn
+            ? 'ಆರ್ಡರ್ ರದ್ದುಮಾಡುವಿರಾ?'
+            : `Cancel order from "${sanitizeCustomerDisplayLabel(cancelOrderTarget?.storeName?.en, 'Local store')}"?`
+        }
         entityName={cancelOrderTarget ? `#${cancelOrderTarget.id.slice(0, 8)} • INR ${cancelOrderTarget.grandTotal}` : undefined}
         description={
           isKn
@@ -1209,8 +1218,10 @@ export default function CustomerOrdersPage() {
             <div className="mt-4 space-y-4">
               <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                 {detailsOrderTarget.items.map((item, index) => {
-                  const name =
-                    (isKn ? item.name?.kn : item.name?.en) || item.name?.en || 'Item';
+                  const name = sanitizeCustomerDisplayLabel(
+                    (isKn ? item.name?.kn : item.name?.en) || item.name?.en,
+                    isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
+                  );
                   const savings =
                     typeof item.mrp === 'number' && item.mrp > item.unitPrice
                       ? (item.mrp - item.unitPrice) * item.qty
@@ -1296,7 +1307,7 @@ export default function CustomerOrdersPage() {
                 )}
                 <p>
                   {detailsOrderTarget.fulfillmentMode === 'SELF_PICKUP'
-                    ? `${isKn ? 'ಪಿಕಪ್ ಸ್ಥಳ:' : 'Pickup location:'} ${detailsOrderTarget.storePickupAddress || detailsOrderTarget.storeName?.en || 'Store'}`
+                    ? `${isKn ? 'ಪಿಕಪ್ ಸ್ಥಳ:' : 'Pickup location:'} ${detailsOrderTarget.storePickupAddress || sanitizeCustomerDisplayLabel(detailsOrderTarget.storeName?.en, isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store')}`
                     : `${isKn ? 'ವಿತರಣೆ ವಿಳಾಸ:' : 'Delivery address:'} ${detailsOrderTarget.deliveryAddress}, ${detailsOrderTarget.pincode}`}
                 </p>
               </div>

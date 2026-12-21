@@ -16,6 +16,7 @@ export async function generateMetadata({
       en: 'Sign in to shop and manage your HyloDirect account.',
       kn: 'ಖರೀದಿ ಮಾಡಲು ಮತ್ತು ನಿಮ್ಮ HyloDirect ಖಾತೆಯನ್ನು ನಿರ್ವಹಿಸಲು ಲಾಗಿನ್ ಮಾಡಿ.',
     },
+    noIndex: true,
   });
 }
 

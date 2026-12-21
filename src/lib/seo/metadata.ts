@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getPathname } from '@/i18n/navigation';
 
 export type AppLocale = 'en' | 'kn';
 
@@ -8,11 +9,7 @@ export function normalizeAppLocale(locale: string): AppLocale {
 
 export function getSiteOrigin(): URL {
   const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  const deploymentHost =
-    process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() || process.env.VERCEL_URL?.trim();
-  const siteUrl =
-    configuredUrl ||
-    (deploymentHost ? `https://${deploymentHost}` : 'http://localhost:3000');
+  const siteUrl = configuredUrl || 'https://hylodirect.vercel.app';
 
   return new URL(new URL(siteUrl).origin);
 }
@@ -37,13 +34,15 @@ export function createRouteMetadata({
     descriptionCopy[locale] ||
     descriptionCopy.en ||
     'Shop from trusted neighborhood stores in Shiggaon.';
-  const routePath = path ? `/${locale}/${path}` : `/${locale}`;
-  const url = new URL(routePath, siteOrigin);
-  const englishUrl = new URL(path ? `/en/${path}` : '/en', siteOrigin);
-  const kannadaUrl = new URL(path ? `/kn/${path}` : '/kn', siteOrigin);
+  const routePath = path ? `/${path}` : '/';
+  const localizedUrl = (targetLocale: AppLocale) =>
+    new URL(getPathname({ locale: targetLocale, href: routePath }), siteOrigin);
+  const url = localizedUrl(locale);
+  const englishUrl = localizedUrl('en');
+  const kannadaUrl = localizedUrl('kn');
   const image = new URL(`/${locale}/opengraph-image`, siteOrigin);
   const descriptionText = description.trim();
-  const localizedTitle = `${title} | HyloDirect`;
+  const localizedTitle = `${title} | HyloDirect Shiggaon`;
 
   return {
     title,
@@ -79,35 +78,38 @@ export function createLocaleMetadata(locale: string): Metadata {
   const normalizedLocale = normalizeAppLocale(locale);
   const title =
     normalizedLocale === 'kn'
-      ? 'ಸ್ಥಳೀಯ ಮಾರುಕಟ್ಟೆ — ಮನೆಗೆ ನೇರವಾಗಿ'
-      : 'Local Market — Direct to Home';
+      ? 'HyloDirect ಶಿಗ್ಗಾಂವ್ — ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು, ಹೋಟೆಲ್‌ಗಳು ಮತ್ತು ದಿನಸಿ'
+      : 'HyloDirect Shiggaon — Local Stores, Hotels & Daily Essentials';
   const description =
     normalizedLocale === 'kn'
       ? 'ಶಿಗ್ಗಾವಿಯ ವಿಶ್ವಾಸಾರ್ಹ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳಿಂದ ನೇರವಾಗಿ ಖರೀದಿಸಿ.'
       : 'Shop directly from trusted neighborhood stores in Shiggaon.';
   const siteOrigin = getSiteOrigin();
-  const url = new URL(`/${normalizedLocale}`, siteOrigin);
+  const routePath = '/';
+  const localizedUrl = (targetLocale: AppLocale) =>
+    new URL(getPathname({ locale: targetLocale, href: routePath }), siteOrigin);
+  const url = localizedUrl(normalizedLocale);
   const image = new URL(`/${normalizedLocale}/opengraph-image`, siteOrigin);
 
   return {
     metadataBase: siteOrigin,
     title: {
-      default: `${title} | HyloDirect`,
-      template: '%s | HyloDirect',
+      default: title,
+      template: '%s | HyloDirect Shiggaon',
     },
     description,
     alternates: {
       canonical: url,
       languages: {
-        en: new URL('/en', siteOrigin),
-        kn: new URL('/kn', siteOrigin),
-        'x-default': new URL('/en', siteOrigin),
+        en: localizedUrl('en'),
+        kn: localizedUrl('kn'),
+        'x-default': localizedUrl('en'),
       },
     },
     openGraph: {
       type: 'website',
       siteName: 'HyloDirect',
-      title: `${title} | HyloDirect`,
+      title,
       description,
       url,
       locale: normalizedLocale === 'kn' ? 'kn_IN' : 'en_IN',
@@ -115,7 +117,7 @@ export function createLocaleMetadata(locale: string): Metadata {
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${title} | HyloDirect`,
+      title,
       description,
       images: [image],
     },

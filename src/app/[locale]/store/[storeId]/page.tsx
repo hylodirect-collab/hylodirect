@@ -42,6 +42,7 @@ import {
   isValidHexColor,
 } from '@/lib/store/theme-guardrails';
 import { getStoreCatalogueHeading, getVerticalMeta, resolveStoreVertical } from '@/lib/store/verticals';
+import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 
 export default function StorefrontPage() {
   const locale = useLocale() as 'en' | 'kn';
@@ -408,7 +409,15 @@ export default function StorefrontPage() {
       topCategoryIds: storeCategories,
     })
   );
-  const storeDisplayName = (isKn ? store.name.kn : store.name.en) || store.name.en;
+  const storeDisplayName = sanitizeCustomerDisplayLabel(
+    (isKn ? store.name.kn : store.name.en) || store.name.en,
+    isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
+  );
+  const getBundleDisplayName = (name: { en?: string; kn?: string }) =>
+    sanitizeCustomerDisplayLabel(
+      (isKn ? name.kn : name.en) || name.en,
+      isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
+    );
 
   return (
     <div className={`hd-smart-bg min-h-screen pb-28 sm:pb-24 ${getStoreFontClass(activeTheme.fontPreset)}`}>
@@ -569,8 +578,7 @@ export default function StorefrontPage() {
               <LiveSearchPill
                 value={filterText}
                 matchCount={
-                  menuGroups.reduce((count, group) => count + group.variants.length, 0) +
-                  visibleBundles.length
+                  menuGroups.length + visibleBundles.length
                 }
                 locale={locale}
                 placeholder={
@@ -680,7 +688,7 @@ export default function StorefrontPage() {
             {themeCover && (
               <HyloShimmerImage
                 src={themeCover}
-                alt={`${store.name.en} cover`}
+                alt={`${storeDisplayName} cover`}
                 className="aspect-[5/2] max-h-52 w-full"
                 imgClassName="object-cover"
               />
@@ -763,7 +771,7 @@ export default function StorefrontPage() {
                       </div>
 
                       <h3 className="line-clamp-2 text-sm font-extrabold text-slate-950 sm:text-base">
-                        {(isKn ? bundle.name.kn : bundle.name.en) || bundle.name.en}
+                        {getBundleDisplayName(bundle.name)}
                       </h3>
 
                       {bundle.description && (
@@ -802,7 +810,7 @@ export default function StorefrontPage() {
                           <ul className="mt-1.5 space-y-0.5 rounded-xl bg-slate-50 p-2 text-xs text-slate-700">
                             {bundle.constituents.map((c) => (
                               <li key={c.storeItemId}>
-                                • {c.qtyPerBundle}× {(isKn ? c.name.kn : c.name.en) || c.name.en} ({c.unit})
+                                • {c.qtyPerBundle}× {getBundleDisplayName(c.name)} ({c.unit})
                               </li>
                             ))}
                           </ul>
@@ -813,7 +821,7 @@ export default function StorefrontPage() {
                     <div className="flex w-24 shrink-0 flex-col items-center gap-2">
                       <HyloShimmerImage
                         src={bundle.imageUrl}
-                        alt={bundle.name.en}
+                        alt={getBundleDisplayName(bundle.name)}
                         className="h-24 w-24 rounded-2xl border border-slate-100 bg-slate-50"
                         imgClassName="object-contain p-1.5"
                       />
@@ -943,6 +951,7 @@ export default function StorefrontPage() {
               storeIsApproved={store.isApproved}
               storePausedForDues={store.isPausedForDues}
               storeIsOpen={storeAvailability.isOpen}
+              storeClosedLabel={storeAvailability.nextEventLabel}
               freeDeliveryMinCart={store.freeDeliveryMinCart}
               cartSubtotal={storeCartSubtotal}
               hasOwnDelivery={store.hasOwnDelivery}

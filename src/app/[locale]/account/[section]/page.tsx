@@ -12,8 +12,10 @@ import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
 import { isPolicySectionSlug, PolicySupportView } from '@/components/customer/PolicySupportView';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { createSignInHref } from '@/lib/auth/return-to';
 import { clientDb } from '@/lib/firebase/client';
 import { fetchCityCatalogWithIndexedDB } from '@/lib/search/cityCatalogSearch';
+import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import {
   clearRecentlyViewed,
   RECENTLY_VIEWED_EVENT,
@@ -171,7 +173,10 @@ export default function AccountSectionPage() {
           ) : (
             <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {recentItems.map((item) => {
-                const label = (isKn ? item.nameKn : item.nameEn) || item.nameEn;
+                const label = sanitizeCustomerDisplayLabel(
+                  (isKn ? item.nameKn : item.nameEn) || item.nameEn,
+                  isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
+                );
                 return (
                   <div
                     key={`${item.storeId}:${item.itemId}`}
@@ -229,7 +234,7 @@ export default function AccountSectionPage() {
                   {isKn ? 'ಅಧಿಸೂಚನೆ ಆದ್ಯತೆಗಳನ್ನು ನಿರ್ವಹಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in to manage notification preferences'}
                 </p>
                 <Link
-                  href={`/${locale}/login?next=${encodeURIComponent(`/${locale}/account/${section}`)}`}
+                  href={createSignInHref(locale, `/${locale}/account/${section}`)}
                   className="mt-4 inline-flex rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-[#F59E0B]"
                 >
                   {isKn ? 'ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign In'}

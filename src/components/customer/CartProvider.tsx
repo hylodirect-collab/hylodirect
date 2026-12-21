@@ -12,8 +12,14 @@ import {
 import { useLocale } from 'next-intl';
 import { ShoppingBag, X } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { HyloToastStack, type HyloToastItem } from '@/components/common/HyloMessaging';
-import { readCart, writeCart } from '@/lib/cart/storage';
+import {
+  readCart,
+  readCartWithStatus,
+  writeCart,
+  type CartReadIssue,
+} from '@/lib/cart/storage';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import type { BilingualText } from '@/types/admin';
 import type { LocalCartItem, LocalCartState } from '@/types/inventory';
@@ -38,6 +44,9 @@ export interface AddToCartInput {
 
 interface CartContextValue {
   cart: LocalCartState | null;
+  cartReady: boolean;
+  cartIssue: CartReadIssue | 'write' | null;
+  retryCartStorage: () => void;
   totalCount: number;
   subtotal: number;
   totalSavings: number;
@@ -55,26 +64,58 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const isKn = locale === 'kn';
   const { user, ready: authReady } = useAuthSession();
 
-  const [cart, setCart] = useState<LocalCartState | null>(() => readCart(null));
+  const [cart, setCart] = useState<LocalCartState | null>(null);
+  const [cartReady, setCartReady] = useState(false);
+  const [cartIssue, setCartIssue] = useState<CartReadIssue | 'write' | null>(null);
   const [toasts, setToasts] = useState<HyloToastItem[]>([]);
   const [pendingSwitchItem, setPendingSwitchItem] = useState<AddToCartInput | null>(null);
 
+  const syncCartFromStorage = useCallback(() => {
+    const result = readCartWithStatus(user?.uid);
+    setCart(result.cart);
+    setCartIssue(result.issue);
+    setCartReady(true);
+  }, [user?.uid]);
+
   useEffect(() => {
-    if (!authReady) return;
-    const sync = () => setCart(readCart(user?.uid));
-    queueMicrotask(sync);
-    window.addEventListener('storage', sync);
-    window.addEventListener('hylodirect:cart-changed', sync);
+    if (!authReady) {
+      setCartReady(false);
+      return;
+    }
+    setCart(null);
+    setCartReady(false);
+    queueMicrotask(syncCartFromStorage);
+    window.addEventListener('storage', syncCartFromStorage);
+    window.addEventListener('hylodirect:cart-changed', syncCartFromStorage);
     return () => {
-      window.removeEventListener('storage', sync);
-      window.removeEventListener('hylodirect:cart-changed', sync);
+      window.removeEventListener('storage', syncCartFromStorage);
+      window.removeEventListener('hylodirect:cart-changed', syncCartFromStorage);
     };
-  }, [authReady, user?.uid]);
+  }, [authReady, syncCartFromStorage]);
+
+  const retryCartStorage = useCallback(() => {
+    if (cartIssue === 'write') {
+      try {
+        writeCart(user?.uid, cart);
+        setCartIssue(null);
+      } catch {
+        setCartIssue('write');
+      }
+      return;
+    }
+    syncCartFromStorage();
+  }, [cart, cartIssue, syncCartFromStorage, user?.uid]);
 
   const commitCart = useCallback(
     (next: LocalCartState | null, showAddedToast = false, addedLabel?: string) => {
       setCart(next);
-      writeCart(user?.uid, next);
+      setCartReady(true);
+      try {
+        writeCart(user?.uid, next);
+        setCartIssue(null);
+      } catch {
+        setCartIssue('write');
+      }
       if (showAddedToast && next && next.items.length > 0) {
         const count = next.items.reduce((sum, i) => sum + Number(i.qty || 0), 0);
         const sum = next.items.reduce(
@@ -273,6 +314,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       cart,
+      cartReady,
+      cartIssue,
+      retryCartStorage,
       totalCount,
       subtotal,
       totalSavings,
@@ -282,7 +326,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removeItem,
       clearActiveCart,
     }),
-    [cart, totalCount, subtotal, totalSavings, getItemQty, addItem, updateQty, removeItem, clearActiveCart]
+    [
+      cart,
+      cartReady,
+      cartIssue,
+      retryCartStorage,
+      totalCount,
+      subtotal,
+      totalSavings,
+      getItemQty,
+      addItem,
+      updateQty,
+      removeItem,
+      clearActiveCart,
+    ]
   );
 
   return (
@@ -317,15 +374,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
                   </h2>
                   <p className="mt-0.5 text-xs text-slate-600">
                     {isKn
-                      ? `ನಿಮ್ಮ ಬುಟ್ಟಿಯಲ್ಲಿ "${cart.storeName.kn || cart.storeName.en}" ಅಂಗಡಿಯ ಸಾಮಾನುಗಳಿವೆ.`
-                      : `Your cart currently has items from "${cart.storeName.en}".`}
+                      ? `ನಿಮ್ಮ ಬುಟ್ಟಿಯಲ್ಲಿ "${sanitizeCustomerDisplayLabel(cart.storeName.kn || cart.storeName.en, 'ಸ್ಥಳೀಯ ಅಂಗಡಿ')}" ಅಂಗಡಿಯ ಸಾಮಾನುಗಳಿವೆ.`
+                      : `Your cart currently has items from "${sanitizeCustomerDisplayLabel(cart.storeName.en, 'Local store')}".`}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setPendingSwitchItem(null)}
-                aria-label="Close"
+                aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
                 className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
@@ -334,8 +391,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
             <p className="mt-3 text-xs leading-relaxed text-slate-600">
               {isKn
-                ? `ಹೊಸದಾಗಿ "${pendingSwitchItem.storeName.kn || pendingSwitchItem.storeName.en}" ಅಂಗಡಿಯಿಂದ ಬುಟ್ಟಿ ಪ್ರಾರಂಭಿಸಲು ಹಳೆಯ ಬುಟ್ಟಿಯನ್ನು ತೆರವುಗೊಳಿಸಲಾಗುತ್ತದೆ.`
-                : `One store per order keeps delivery and direct UPI simple. Clear current cart and add from "${pendingSwitchItem.storeName.en}"?`}
+                ? `ಹೊಸದಾಗಿ "${sanitizeCustomerDisplayLabel(pendingSwitchItem.storeName.kn || pendingSwitchItem.storeName.en, 'ಸ್ಥಳೀಯ ಅಂಗಡಿ')}" ಅಂಗಡಿಯಿಂದ ಬುಟ್ಟಿ ಪ್ರಾರಂಭಿಸಲು ಹಳೆಯ ಬುಟ್ಟಿಯನ್ನು ತೆರವುಗೊಳಿಸಲಾಗುತ್ತದೆ.`
+                : `One store per order keeps delivery and direct UPI simple. Clear current cart and add from "${sanitizeCustomerDisplayLabel(pendingSwitchItem.storeName.en, 'Local store')}"?`}
             </p>
 
             <div className="mt-4 grid grid-cols-2 gap-2.5">
