@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Minus, Plus, ShieldCheck, Sparkles, Tag, Truck } from 'lucide-react';
+import { ShieldCheck, Sparkles, Tag, Truck } from 'lucide-react';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { WishlistButton } from '@/components/customer/WishlistButton';
+import { CartStepper } from '@/components/ui/glass-controls';
 import {
   formatStandardUnit,
   getLowStockBadge,
@@ -80,63 +81,29 @@ export function StoreTemplateCatalogue({
       !item.isAvailable || (typeof item.stockQty === 'number' && item.stockQty <= 0);
     const canOrder = storeIsApproved && !storePausedForDues && storeIsOpen && !stockOut;
 
-    if (stockOut) {
-      return (
-        <button
-          type="button"
-          disabled
-          className={`${fullWidth ? 'w-full' : 'px-3'} min-h-[44px] cursor-not-allowed rounded-xl bg-rose-50 py-2 text-center text-[11px] font-bold text-rose-700 opacity-85`}
-        >
-          {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock'}
-        </button>
-      );
-    }
-    if (!storeIsOpen) {
-      return (
-        <span
-          className={`${fullWidth ? 'w-full' : 'px-3'} flex min-h-[44px] items-center justify-center rounded-xl bg-rose-50 text-[11px] font-bold text-rose-700`}
-        >
-          {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
-        </span>
-      );
-    }
-    if (qty === 0) {
-      return (
-        <button
-          type="button"
-          disabled={!canOrder}
-          onClick={() => onUpdateQty(item, 1)}
-          className={`${fullWidth ? 'w-full' : 'px-3.5'} inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-[#1E3A8A]/20 text-xs font-extrabold shadow-xs transition active:scale-95`}
-          style={{ backgroundColor: themeAccent, color: themeAccentFg }}
-        >
-          <Plus className="h-3.5 w-3.5 shrink-0" />
-          <span>{labelOverride || (isKn ? 'ಸೇರಿಸಿ' : 'Add')}</span>
-        </button>
-      );
-    }
     return (
-      <div
-        className={`${fullWidth ? 'w-full' : 'min-w-[96px]'} inline-flex min-h-[44px] items-center justify-between rounded-xl px-2 shadow-xs`}
-        style={{ backgroundColor: themeAccent, color: themeAccentFg }}
-      >
-        <button
-          type="button"
-          onClick={() => onUpdateQty(item, -1)}
-          aria-label="Decrease quantity"
-          className="flex h-9 w-8 items-center justify-center"
-        >
-          <Minus className="h-3.5 w-3.5" />
-        </button>
-        <span className="text-xs font-extrabold tabular-nums">{qty}</span>
-        <button
-          type="button"
-          onClick={() => onUpdateQty(item, 1)}
-          aria-label="Increase quantity"
-          className="flex h-9 w-8 items-center justify-center"
-        >
-          <Plus className="h-3.5 w-3.5" />
-        </button>
-      </div>
+      <CartStepper
+        qty={qty}
+        maxStock={item.stockQty}
+        disabled={qty === 0 && !canOrder}
+        accentColor={themeAccent}
+        accentForeground={themeAccentFg}
+        closedLabel={
+          !storeIsOpen
+            ? (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed')
+            : stockOut
+              ? (isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock')
+              : undefined
+        }
+        addLabel={labelOverride || (isKn ? 'ಚೀಲಕ್ಕೆ ಸೇರಿಸಿ' : 'Add to Bag')}
+        inBagLabel={isKn ? 'ಚೀಲದಲ್ಲಿ' : 'in bag'}
+        decreaseLabel={isKn ? 'ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ' : 'Decrease quantity'}
+        increaseLabel={isKn ? 'ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ' : 'Increase quantity'}
+        className={fullWidth ? 'w-full' : 'min-w-[96px]'}
+        onAdd={() => onUpdateQty(item, 1)}
+        onIncrement={() => onUpdateQty(item, 1)}
+        onDecrement={() => onUpdateQty(item, -1)}
+      />
     );
   };
 

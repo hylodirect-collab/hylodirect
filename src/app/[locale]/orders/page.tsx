@@ -35,6 +35,7 @@ import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
 import { HyloOrderSkeleton } from '@/components/common/HyloSkeletons';
+import { CopyChip } from '@/components/ui/glass-controls';
 
 type OrderQuickFilter = 'all' | 'active' | 'pickup' | 'delivery' | 'cancelled' | 'completed';
 
@@ -480,17 +481,23 @@ export default function CustomerOrdersPage() {
       {pendingPayOrder && (
         <StickyBar position="top" maxWidthClass="max-w-4xl" ariaLabel="Pending UPI Payment">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#1E3A8A]">
+            <div className="flex min-w-0 items-center gap-2 text-xs font-bold text-[#1E3A8A]">
               <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" />
               <span>
                 {isKn
-                  ? `ಪಾವತಿ ಬಾಕಿ: INR ${pendingPayOrder.grandTotal} (${pendingPayOrder.storeUpiId})`
-                  : `Store accepted! Pay INR ${pendingPayOrder.grandTotal} via UPI (${pendingPayOrder.storeUpiId})`}
+                  ? `ಪಾವತಿ ಬಾಕಿ: INR ${pendingPayOrder.grandTotal} · UPI`
+                  : `Store accepted! Pay INR ${pendingPayOrder.grandTotal} via UPI`}
               </span>
             </div>
+            <CopyChip
+              value={pendingPayOrder.storeUpiId || ''}
+              locale={isKn ? 'kn' : 'en'}
+              label={isKn ? 'UPI ನಕಲಿಸಿ' : 'Copy UPI'}
+              className="min-h-11"
+            />
             <a
               href={`#order-${pendingPayOrder.id}`}
-              className="rounded-xl bg-[#10B981] px-3 py-1.5 text-xs font-extrabold text-white"
+              className="inline-flex min-h-11 items-center rounded-xl bg-[#10B981] px-3 py-1.5 text-xs font-extrabold text-white"
             >
               {isKn ? 'ಈಗ ಪಾವತಿಸಿ' : 'Pay Now'}
             </a>
@@ -853,9 +860,9 @@ export default function CustomerOrdersPage() {
                           ord.status
                         ) &&
                           ord.storeUpiId && (
-                            <div className="flex items-center gap-2 rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/5 px-3 py-2.5 text-xs text-[#1E3A8A]">
+                            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/5 px-3 py-2.5 text-xs text-[#1E3A8A]">
                               <Wallet className="h-4 w-4 shrink-0 text-[#10B981]" />
-                              <span>
+                              <span className="min-w-0 flex-1">
                                 {isKn ? (
                                   <>
                                     {'\u0C85\u0C82\u0C97\u0CA1\u0CBF \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0CA6\u0CC6! \u0C88\u0C97 \u0CA8\u0CC7\u0CB0\u0CB5\u0CBE\u0C97\u0CBF \u0C88 UPI \u0C97\u0CC6 '}
@@ -870,6 +877,12 @@ export default function CustomerOrdersPage() {
                                   </>
                                 )}
                               </span>
+                              <CopyChip
+                                value={ord.storeUpiId}
+                                locale={isKn ? 'kn' : 'en'}
+                                label={isKn ? 'UPI ನಕಲಿಸಿ' : 'Copy UPI'}
+                                className="min-h-11"
+                              />
                             </div>
                           )}
 
@@ -1007,7 +1020,7 @@ export default function CustomerOrdersPage() {
                         {ord.fulfillmentMode === 'SELF_PICKUP' &&
                           ord.pickupCode &&
                           ACTIVE_STATUSES.has(ord.status) && (
-                          <div className="flex items-center gap-2 rounded-xl bg-[#10B981]/10 px-3 py-2 text-xs font-bold text-[#10B981]">
+                          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#10B981]/10 px-3 py-2 text-xs font-bold text-[#10B981]">
                             <KeyRound className="h-4 w-4" />
                             <span>
                               {isKn
@@ -1015,6 +1028,12 @@ export default function CustomerOrdersPage() {
                                 : 'Self-Pickup OTP: '}
                               <span className="text-base tracking-widest">{ord.pickupCode}</span>
                             </span>
+                            <CopyChip
+                              value={ord.pickupCode}
+                              locale={isKn ? 'kn' : 'en'}
+                              label={isKn ? 'OTP ನಕಲಿಸಿ' : 'Copy code'}
+                              className="min-h-11"
+                            />
                           </div>
                         )}
 
@@ -1261,7 +1280,15 @@ export default function CustomerOrdersPage() {
                     : (isKn ? 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ UPI ಮೂಲಕ ಪಾವತಿಸಿ' : 'Pay via UPI after acceptance')}
                 </p>
                 {detailsOrderTarget.storeUpiId && (
-                  <p>{isKn ? 'ಅಂಗಡಿ UPI ID:' : 'Store UPI ID:'} {detailsOrderTarget.storeUpiId}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p>{isKn ? 'ಅಂಗಡಿ UPI ID:' : 'Store UPI ID:'} {detailsOrderTarget.storeUpiId}</p>
+                    <CopyChip
+                      value={detailsOrderTarget.storeUpiId}
+                      locale={isKn ? 'kn' : 'en'}
+                      label={isKn ? 'UPI ನಕಲಿಸಿ' : 'Copy UPI'}
+                      className="min-h-11"
+                    />
+                  </div>
                 )}
                 <p>
                   {detailsOrderTarget.fulfillmentMode === 'SELF_PICKUP'

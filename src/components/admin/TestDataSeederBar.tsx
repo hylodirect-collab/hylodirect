@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { useLocale } from 'next-intl';
 import { CheckCircle2, Database, Loader2, RotateCcw, Trash2 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
+import { HoldToConfirmButton } from '@/components/ui/glass-controls';
 
 interface TestDataSeederBarProps {
   onSeeded?: () => void;
@@ -14,6 +16,7 @@ type SeedPreset = 'minimal' | 'standard' | 'large';
 
 export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
   const { user } = useAuthSession();
+  const isKn = useLocale() === 'kn';
   const [preset, setPreset] = useState<SeedPreset>('standard');
   const [minProducts, setMinProducts] = useState<number>(10);
   const [busy, setBusy] = useState<'seed' | 'reset' | 'wipe' | null>(null);
@@ -127,33 +130,38 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
             Seed Data
           </button>
 
-          <button
-            type="button"
+          <HoldToConfirmButton
             disabled={busy !== null}
-            onClick={() => runAction('reset')}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            {busy === 'reset' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <RotateCcw className="h-3.5 w-3.5" />
-            )}
-            Reset &amp; Seed
-          </button>
+            busy={busy === 'reset'}
+            onConfirm={() => runAction('reset')}
+            label={isKn ? 'ಮರುಹೊಂದಿಸಿ ಮತ್ತು ಬೀಜ ಬಿತ್ತಿರಿ' : 'Reset & Seed'}
+            holdingLabel={isKn ? 'ಮರುಹೊಂದಿಸಲು ಹಿಡಿದುಕೊಳ್ಳಿ' : 'Keep holding to reset'}
+            busyLabel={isKn ? 'ಮರುಹೊಂದಿಸಲಾಗುತ್ತಿದೆ…' : 'Resetting…'}
+            assistiveConfirmPrompt={isKn ? 'QA ಡೇಟಾವನ್ನು ಮರುಹೊಂದಿಸಿ ತುಂಬಬೇಕೇ?' : 'Reset and reseed QA test data?'}
+            ariaLabel={
+              isKn
+                ? 'QA ಪರೀಕ್ಷಾ ಡೇಟಾವನ್ನು ಮರುಹೊಂದಿಸಿ ಮತ್ತೆ ತುಂಬಲು ಒತ್ತಿ ಹಿಡಿಯಿರಿ'
+                : 'Press and hold to reset and reseed QA test data'
+            }
+            locale={isKn ? 'kn' : 'en'}
+            icon={<RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />}
+            variant="neutral"
+            className="px-2.5 py-1.5"
+          />
 
-          <button
-            type="button"
+          <HoldToConfirmButton
             disabled={busy !== null}
-            onClick={() => runAction('wipe')}
-            className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-          >
-            {busy === 'wipe' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Trash2 className="h-3.5 w-3.5" />
-            )}
-            Wipe
-          </button>
+            busy={busy === 'wipe'}
+            onConfirm={() => runAction('wipe')}
+            label={isKn ? 'ಅಳಿಸಿ' : 'Wipe'}
+            holdingLabel={isKn ? 'ಅಳಿಸಲು ಹಿಡಿದುಕೊಳ್ಳಿ' : 'Keep holding to wipe'}
+            busyLabel={isKn ? 'ಅಳಿಸಲಾಗುತ್ತಿದೆ…' : 'Wiping…'}
+            assistiveConfirmPrompt={isKn ? 'QA ಪರೀಕ್ಷಾ ಡೇಟಾವನ್ನು ಅಳಿಸಬೇಕೇ?' : 'Wipe QA test data?'}
+            ariaLabel={isKn ? 'QA ಪರೀಕ್ಷಾ ಡೇಟಾವನ್ನು ಅಳಿಸಲು ಒತ್ತಿ ಹಿಡಿಯಿರಿ' : 'Press and hold to wipe QA test data'}
+            locale={isKn ? 'kn' : 'en'}
+            icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+            className="px-2.5 py-1.5"
+          />
         </div>
       </div>
 

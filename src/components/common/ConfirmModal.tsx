@@ -38,6 +38,11 @@ export interface ConfirmModalProps {
   reasonPlaceholder?: string;
   reasonRequired?: boolean;
   children?: ReactNode;
+  renderConfirmControl?: (state: {
+    disabled: boolean;
+    busy: boolean;
+    onConfirm: () => void;
+  }) => ReactNode;
 }
 
 export function ConfirmModal({
@@ -62,6 +67,7 @@ export function ConfirmModal({
   reasonPlaceholder = 'Optional reason or feedback note...',
   reasonRequired = false,
   children,
+  renderConfirmControl,
 }: ConfirmModalProps) {
   const titleId = useId();
   const descId = useId();
@@ -305,6 +311,12 @@ export function ConfirmModal({
             >
               {stepTwoLabel || 'Continue to Final Confirmation'}
             </button>
+          ) : renderConfirmControl ? (
+            renderConfirmControl({
+              disabled: !canExecuteFinal,
+              busy,
+              onConfirm: () => void onConfirm({ reason: reason.trim(), typedText: typedText.trim() }),
+            })
           ) : (
             <button
               type="button"

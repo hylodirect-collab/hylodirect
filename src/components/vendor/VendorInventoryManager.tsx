@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocale } from 'next-intl';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -30,6 +31,7 @@ import {
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { HoldToConfirmButton } from '@/components/ui/glass-controls';
 import { BundleBuilderModalOrPanel } from '@/components/vendor/BundleBuilderModalOrPanel';
 import {
   StickyBar,
@@ -74,6 +76,8 @@ export function VendorInventoryManager({
   initialSubTab = 'shelf',
   onInventoryChanged,
 }: Props) {
+  const locale = useLocale() === 'kn' ? 'kn' : 'en';
+  const isKn = locale === 'kn';
   const [subTab, setSubTab] = useState<'shelf' | 'master' | 'create_sku' | 'bundles' | 'restock'>(initialSubTab);
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [storeItems, setStoreItems] = useState<StoreItem[]>([]);
@@ -2057,6 +2061,18 @@ export function VendorInventoryManager({
         open={Boolean(removingItemTarget)}
         onClose={() => setRemovingItemTarget(null)}
         onConfirm={confirmRemoveItem}
+        renderConfirmControl={({ disabled, busy, onConfirm }) => (
+          <HoldToConfirmButton
+            onConfirm={onConfirm}
+            label={isKn ? 'ತೆಗೆದುಹಾಕಲು ಹಿಡಿದುಕೊಳ್ಳಿ' : 'Hold to remove'}
+            holdingLabel={isKn ? 'ತೆಗೆದುಹಾಕಲು ಮುಂದುವರಿಸಿ…' : 'Keep holding to remove…'}
+            assistiveConfirmPrompt={isKn ? 'ಈ ಉತ್ಪನ್ನವನ್ನು ತೆಗೆದುಹಾಕಬೇಕೇ?' : 'Remove this product?'}
+            ariaLabel={isKn ? 'ಉತ್ಪನ್ನ ಅಳಿಸಲು ಒತ್ತಿ ಹಿಡಿಯಿರಿ' : 'Press and hold to delete product'}
+            locale={locale}
+            disabled={disabled}
+            busy={busy}
+          />
+        )}
         busy={Boolean(removingItemTarget && busyItemId === removingItemTarget.id)}
         severity="danger"
         title={`Remove "${removingItemTarget?.name?.en || ''}" from your shelf?`}
@@ -2072,6 +2088,18 @@ export function VendorInventoryManager({
           await handleBulkDelete();
           setBulkDeleteModalOpen(false);
         }}
+        renderConfirmControl={({ disabled, busy, onConfirm }) => (
+          <HoldToConfirmButton
+            onConfirm={onConfirm}
+            label={isKn ? 'ಅಳಿಸಲು ಹಿಡಿದುಕೊಳ್ಳಿ' : 'Hold to delete'}
+            holdingLabel={isKn ? 'ಅಳಿಸಲು ಮುಂದುವರಿಸಿ…' : 'Keep holding to delete…'}
+            assistiveConfirmPrompt={isKn ? 'ಆಯ್ದ ಉತ್ಪನ್ನಗಳನ್ನು ಅಳಿಸಬೇಕೇ?' : 'Delete selected products?'}
+            ariaLabel={isKn ? 'ಆಯ್ದ ಉತ್ಪನ್ನಗಳನ್ನು ಅಳಿಸಲು ಒತ್ತಿ ಹಿಡಿಯಿರಿ' : 'Press and hold to delete selected products'}
+            locale={locale}
+            disabled={disabled}
+            busy={busy}
+          />
+        )}
         busy={bulkBusy}
         severity="danger"
         title={`Remove ${selectedShelfIds.length} products from your shelf?`}

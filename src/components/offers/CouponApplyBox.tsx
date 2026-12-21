@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, Sparkles, Tag, X } from 'lucide-react';
 import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 import type { PublicOfferCard } from '@/types/promotional-offers';
+import { CopyChip } from '@/components/ui/glass-controls';
 
 interface CouponApplyBoxProps {
   locale?: 'en' | 'kn';
@@ -130,10 +131,10 @@ export function CouponApplyBox({
 
   if (appliedCoupon?.valid) {
     return (
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/85 px-3.5 py-3 text-xs">
-        <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/85 px-3.5 py-3 text-xs">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
-          <div>
+          <div className="min-w-0">
             <p className="font-extrabold text-emerald-900">
               {appliedCoupon.code} — {isKn ? `₹${appliedCoupon.discountAmount} ಉಳಿತಾಯ` : `Saved ₹${appliedCoupon.discountAmount}`}
             </p>
@@ -142,19 +143,27 @@ export function CouponApplyBox({
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setCodeInput('');
-            setErrorMsg(null);
-            onClear();
-          }}
-          aria-label={isKn ? 'ಕೂಪನ್ ತೆಗೆದುಹಾಕಿ' : 'Remove coupon'}
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
-        >
-          <span>{isKn ? 'ತೆಗೆಯಿರಿ' : 'Remove'}</span>
-          <X className="h-3.5 w-3.5" />
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <CopyChip
+            value={appliedCoupon.code || ''}
+            locale={locale}
+            label={isKn ? 'ಕೋಡ್ ನಕಲಿಸಿ' : 'Copy code'}
+            className="min-h-11 px-2.5"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              setCodeInput('');
+              setErrorMsg(null);
+              onClear();
+            }}
+            aria-label={isKn ? 'ಕೂಪನ್ ತೆಗೆದುಹಾಕಿ' : 'Remove coupon'}
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
+          >
+            <span>{isKn ? 'ತೆಗೆಯಿರಿ' : 'Remove'}</span>
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
     );
   }

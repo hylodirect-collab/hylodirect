@@ -12,12 +12,10 @@ import {
   LayoutList,
   Minus,
   Plus,
-  Search,
   ShoppingBag,
   Sparkles,
   Tag,
   Truck,
-  X,
 } from 'lucide-react';
 import { StoreProfile } from '@/types/catalog';
 import { StoreItem } from '@/types/inventory';
@@ -30,6 +28,7 @@ import { VoiceSearchButton } from '@/components/storefront/VoiceSearchButton';
 import { StickyCartBar } from '@/components/storefront/StickyCartBar';
 import { SellerBannersCarousel } from '@/components/storefront/SellerBannersCarousel';
 import { StoreTemplateCatalogue } from '@/components/storefront/StoreTemplateCatalogue';
+import { LiveSearchPill, ShareBloom, ThemeModeSwitch } from '@/components/ui/glass-controls';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import {
@@ -425,7 +424,10 @@ export default function StorefrontPage() {
               <ArrowLeft className="h-4 w-4" />
               {isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}
             </Link>
-            <LanguageSwitcher compact />
+            <div className="flex shrink-0 items-center gap-1">
+              <ThemeModeSwitch locale={locale} />
+              <LanguageSwitcher compact />
+            </div>
           </div>
 
           <div className="flex flex-wrap items-start justify-between gap-2.5">
@@ -468,6 +470,17 @@ export default function StorefrontPage() {
                 </p>
               </div>
             </div>
+            <ShareBloom
+              url={`/${locale}/store/${encodeURIComponent(store.id)}`}
+              title={storeDisplayName}
+              text={
+                activeTheme.tagline ||
+                (isKn
+                  ? `HyloDirect ನಲ್ಲಿ ${storeDisplayName} ಸ್ಥಳೀಯ ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ.`
+                  : `Shop local products from ${storeDisplayName} on HyloDirect.`)
+              }
+              locale={locale}
+            />
           </div>
 
           {!storeAvailability.isOpen && (
@@ -553,36 +566,28 @@ export default function StorefrontPage() {
           {/* Sticky In-Store Search & Category Jump Bar */}
           <div className="space-y-2">
             <div className="hd-search-glow">
-              <div className="relative rounded-[0.95rem] bg-white">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  value={filterText}
-                  onChange={(e) => updateFilter(e.target.value)}
-                  placeholder={
-                    isKn
-                      ? `${storeDisplayName} ನಲ್ಲಿ ಹುಡುಕಿ...`
-                      : `Search in ${storeDisplayName}...`
-                  }
-                  aria-label={isKn ? `${storeDisplayName} ನಲ್ಲಿ ಹುಡುಕಿ` : `Search in ${storeDisplayName}`}
-                  className="min-h-[44px] w-full rounded-[0.95rem] border border-slate-200 bg-slate-50/80 py-2 pr-20 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
-                />
-                <div className="absolute top-1/2 right-1.5 flex -translate-y-1/2 items-center gap-0.5">
-                  {filterText && (
-                    <button
-                      type="button"
-                      onClick={() => updateFilter('')}
-                      aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear store search'}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
+              <LiveSearchPill
+                value={filterText}
+                matchCount={
+                  menuGroups.reduce((count, group) => count + group.variants.length, 0) +
+                  visibleBundles.length
+                }
+                locale={locale}
+                placeholder={
+                  isKn
+                    ? `${storeDisplayName} ನಲ್ಲಿ ಹುಡುಕಿ...`
+                    : `Search in ${storeDisplayName}...`
+                }
+                ariaLabel={isKn ? `${storeDisplayName} ನಲ್ಲಿ ಹುಡುಕಿ` : `Search in ${storeDisplayName}`}
+                clearLabel={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear store search'}
+                onChange={updateFilter}
+                trailingAction={
                   <VoiceSearchButton
                     locale={locale}
                     onTranscript={(text) => updateFilter(text)}
                   />
-                </div>
-              </div>
+                }
+              />
             </div>
 
             <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
