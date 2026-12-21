@@ -58,6 +58,46 @@ service cloud.firestore {
 
     match /orders/{orderId} {
       allow read, write: if false;
+
+      match /messages/{messageId} {
+        function hasOrderRole(role) {
+          return request.auth != null &&
+            (
+              request.auth.token.get('role', '') == role ||
+              request.auth.token.get('roles', []).hasAny([role])
+            );
+        }
+
+        function isOrderMessageParticipant() {
+          let order = get(/databases/$(database)/documents/orders/$(orderId)).data;
+          return order.get('status', '') in ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'] &&
+            (
+              request.auth.uid == order.get('customerUid', '') ||
+              request.auth.uid == order.get('storeOwnerUid', '') ||
+              hasOrderRole('admin') ||
+              (
+                request.auth.token.get('storeId', '') == order.get('storeId', '') &&
+                (hasOrderRole('store_manager') || hasOrderRole('staff'))
+              )
+            );
+        }
+
+        allow get: if request.auth != null && isOrderMessageParticipant();
+        allow list: if request.auth != null &&
+          isOrderMessageParticipant() &&
+          request.query.limit is int &&
+          request.query.limit <= 20;
+        allow create: if request.auth != null &&
+          isOrderMessageParticipant() &&
+          request.resource.data.keys().hasOnly(['senderUid', 'body', 'createdAt']) &&
+          request.resource.data.keys().hasAll(['senderUid', 'body', 'createdAt']) &&
+          request.resource.data.senderUid == request.auth.uid &&
+          request.resource.data.body is string &&
+          request.resource.data.body.size() > 0 &&
+          request.resource.data.body.size() <= 2000 &&
+          request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
     }
 
     match /ledger_entries/{entryId} {

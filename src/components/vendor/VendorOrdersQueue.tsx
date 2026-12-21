@@ -19,6 +19,7 @@ import {
   Search,
   MapPin,
   ExternalLink,
+  MessageCircle,
 } from 'lucide-react';
 import {
   StickyBar,
@@ -32,16 +33,24 @@ import { apiFetch } from '@/lib/api/client';
 import { StoreProfile } from '@/types/catalog';
 import { OrderRecord } from '@/types/order';
 import { buildGoogleMapsPinUrl, formatCoordinates } from '@/lib/location/delivery-pin';
+import { OrderChatSheet } from '@/components/common/OrderChatSheet';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 
 interface Props {
   store: StoreProfile;
   onStoreRefresh: () => Promise<void>;
+  onPendingActionsCount?: (count: number) => void;
 }
 
-export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
+export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount }: Props) {
   const isKn = useLocale() === 'kn';
+  const { user } = useAuthSession();
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMoreOrders, setHasMoreOrders] = useState(false);
+  const [pendingActionsCount, setPendingActionsCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMoreOrders, setLoadingMoreOrders] = useState(false);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [otpInputs, setOtpInputs] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -52,8 +61,17 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
   const [cutoffMs, setCutoffMs] = useState(0);
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
   const [bulkAccepting, setBulkAccepting] = useState(false);
+  const [chatOrderTarget, setChatOrderTarget] = useState<OrderRecord | null>(null);
 
-  const fetchOrders = async (runSweeper = true): Promise<OrderRecord[]> => {
+  const fetchOrders = async (
+    runSweeper = true,
+    cursor?: string
+  ): Promise<{
+    orders: OrderRecord[];
+    nextCursor: string | null;
+    hasMore: boolean;
+    pendingActionsCount: number;
+  }> => {
     if (runSweeper) {
       const sweepResponse = await apiFetch('/api/v1/orders/sweep-expired', { method: 'POST' });
       if (!sweepResponse.ok) {
@@ -62,20 +80,48 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
       }
     }
 
-    const response = await apiFetch(`/api/v1/vendor/orders?storeId=${encodeURIComponent(store.id)}`);
-    const result = (await response.json()) as { orders?: OrderRecord[]; error?: string };
+    const params = new URLSearchParams({ storeId: store.id });
+    if (cursor) params.set('cursor', cursor);
+    const response = await apiFetch(`/api/v1/vendor/orders?${params.toString()}`);
+    const result = (await response.json()) as {
+      orders?: OrderRecord[];
+      nextCursor?: string | null;
+      hasMore?: boolean;
+      pendingAcceptanceCount?: number;
+      cancellationRequestCount?: number;
+      error?: string;
+    };
     if (!response.ok) throw new Error(result.error || 'Failed to load store orders.');
-    return result.orders || [];
+    return {
+      orders: result.orders || [],
+      nextCursor: result.nextCursor || null,
+      hasMore: Boolean(result.hasMore),
+      pendingActionsCount:
+        Number(result.pendingAcceptanceCount || 0) +
+        Number(result.cancellationRequestCount || 0),
+    };
   };
 
-  const loadOrders = async (runSweeper = true) => {
+  const loadOrders = async (runSweeper = true, cursor?: string, append = false) => {
+    if (append) setLoadingMoreOrders(true);
     try {
-      const list = await fetchOrders(runSweeper);
+      const page = await fetchOrders(runSweeper, cursor);
       setErrorMsg(null);
-      setOrders(list);
+      setOrders((previous) => {
+        if (!append) return page.orders;
+        const seen = new Set(previous.map((order) => order.id));
+        return [
+          ...previous,
+          ...page.orders.filter((order) => !seen.has(order.id)),
+        ];
+      });
+      setNextCursor(page.nextCursor);
+      setHasMoreOrders(page.hasMore);
+      setPendingActionsCount(page.pendingActionsCount);
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'Failed to load store orders.');
     } finally {
+      if (append) setLoadingMoreOrders(false);
       setLoading(false);
     }
   };
@@ -83,9 +129,12 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
   useEffect(() => {
     let active = true;
     void fetchOrders(true)
-      .then((list) => {
+      .then((page) => {
         if (!active) return;
-        setOrders(list);
+        setOrders(page.orders);
+        setNextCursor(page.nextCursor);
+        setHasMoreOrders(page.hasMore);
+        setPendingActionsCount(page.pendingActionsCount);
         setErrorMsg(null);
       })
       .catch((error: unknown) => {
@@ -97,13 +146,22 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void fetchOrders(false)
-          .then((list) => {
+          .then((page) => {
             if (active) {
-              setOrders(list);
+              setOrders(page.orders);
+              setNextCursor(page.nextCursor);
+              setHasMoreOrders(page.hasMore);
+              setPendingActionsCount(page.pendingActionsCount);
               setErrorMsg(null);
             }
           })
-          .catch(() => undefined);
+          .catch((error: unknown) => {
+            if (active) {
+              setErrorMsg(
+                error instanceof Error ? error.message : 'Failed to refresh store orders.'
+              );
+            }
+          });
       }
     }, 20000);
 
@@ -114,9 +172,20 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.id]);
 
+  useEffect(() => {
+    onPendingActionsCount?.(pendingActionsCount);
+  }, [onPendingActionsCount, pendingActionsCount]);
+
   const runTransition = async (
     orderId: string,
-    action: 'ACCEPT' | 'REJECT' | 'MARK_READY' | 'OUT_FOR_DELIVERY' | 'COMPLETE'
+    action:
+      | 'ACCEPT'
+      | 'REJECT'
+      | 'ACCEPT_CANCELLATION'
+      | 'DECLINE_CANCELLATION'
+      | 'MARK_READY'
+      | 'OUT_FOR_DELIVERY'
+      | 'COMPLETE'
   ) => {
     setBusyOrderId(orderId);
     setFeedback(null);
@@ -145,6 +214,38 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
       setErrorMsg(error instanceof Error ? error.message : 'Could not update order.');
     } finally {
       setBusyOrderId(null);
+    }
+  };
+
+  const handleShareOrder = async (order: OrderRecord) => {
+    const address =
+      order.fulfillmentMode === 'SELF_PICKUP'
+        ? order.storePickupAddress || 'Pickup at store'
+        : order.deliveryAddress || 'Address unavailable';
+    const mapsUrl =
+      order.deliveryLocation && order.fulfillmentMode !== 'SELF_PICKUP'
+        ? buildGoogleMapsPinUrl(order.deliveryLocation)
+        : '';
+    const details = [
+      `Order #${order.id.slice(0, 8)}`,
+      `Store: ${store.name?.en || store.id}`,
+      `Customer: ${order.customerName} · ${order.customerPhone}`,
+      `Mode: ${order.fulfillmentMode.replace(/_/g, ' ')}`,
+      `Items: ${order.items.map((item) => `${item.qty}x ${item.name?.en} (${item.unit})`).join(', ')}`,
+      `Total: INR ${order.grandTotal}`,
+      `Address: ${address}${mapsUrl ? ` · ${mapsUrl}` : ''}`,
+    ].join('\n');
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `Order #${order.id.slice(0, 8)}`, text: details });
+      } else {
+        await navigator.clipboard.writeText(details);
+        setFeedback('Order details copied to clipboard.');
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      setErrorMsg(error instanceof Error ? error.message : 'Could not share order details.');
     }
   };
 
@@ -441,17 +542,36 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
                         {isKn ? 'ಆರ್ಡರ್' : 'Order'} #{ord.id.slice(0, 8)} - {ord.customerName}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-2">
-                        <a href={`tel:${encodeURIComponent(ord.customerPhone)}`} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-[#1E3A8A]">
+                        <a href={`tel:${ord.customerPhone.replace(/[^\d+]/g, '')}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-[#1E3A8A]">
                           <Phone className="h-3.5 w-3.5" />
                           {ord.customerPhone}
                         </a>
                         <button
                           type="button"
                           onClick={() => window.print()}
-                          className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                         >
                           <Printer className="h-3.5 w-3.5" />
                           Print Invoice
+                        </button>
+                        {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(
+                          ord.status
+                        ) && (
+                          <button
+                            type="button"
+                            onClick={() => setChatOrderTarget(ord)}
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-[#1E3A8A]"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            Chat
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void handleShareOrder(ord)}
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Share
                         </button>
                       </div>
                       <p className="mt-1 text-xs text-slate-500">
@@ -513,14 +633,48 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
                   ))}
                 </div>
 
+                {ord.cancellationRequested && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
+                  <p className="text-sm font-extrabold text-amber-950">
+                    Cancellation request · awaiting store decision
+                  </p>
+                  {ord.cancellationRequestReason && (
+                    <p className="mt-1 text-xs text-amber-900">
+                      Customer reason: {ord.cancellationRequestReason}
+                    </p>
+                  )}
+                </div>
+                )}
+
                 <div className="flex flex-wrap items-center gap-2 pt-1">
+                {ord.cancellationRequested ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => runTransition(ord.id, 'ACCEPT_CANCELLATION')}
+                      className="min-h-11 rounded-xl bg-rose-700 px-4 text-xs font-extrabold text-white disabled:opacity-50"
+                    >
+                      Accept Cancellation
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => runTransition(ord.id, 'DECLINE_CANCELLATION')}
+                      className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-slate-800 disabled:opacity-50"
+                    >
+                      Decline Request
+                    </button>
+                  </>
+                ) : (
+                  <>
                   {ord.status === 'PENDING_ACCEPTANCE' && (
                     <>
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => runTransition(ord.id, 'ACCEPT')}
-                        className="inline-flex items-center gap-1 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white hover:bg-[#10B981]/90 disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-[#10B981] px-4 text-xs font-bold text-white hover:bg-[#10B981]/90 disabled:opacity-50"
                       >
                         <Check className="h-3.5 w-3.5" />
                         Accept & Lock Order
@@ -529,7 +683,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
                         type="button"
                         disabled={busy}
                         onClick={() => runTransition(ord.id, 'REJECT')}
-                        className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3.5 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-50"
                       >
                         <X className="h-3.5 w-3.5" />
                         Reject
@@ -542,29 +696,28 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
                       type="button"
                       disabled={busy}
                       onClick={() => runTransition(ord.id, 'MARK_READY')}
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-white hover:bg-[#1E3A8A]/90 disabled:opacity-50"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-[#1E3A8A] px-4 text-xs font-bold text-white hover:bg-[#1E3A8A]/90 disabled:opacity-50"
                     >
                       <PackageCheck className="h-3.5 w-3.5" />
                       {ord.fulfillmentMode === 'SELF_PICKUP' ? 'Mark Ready for Pickup' : 'Start Packing'}
                     </button>
                   )}
 
-                  {['ACCEPTED', 'PREPARING'].includes(ord.status) &&
+                  {ord.status === 'PREPARING' &&
                     ord.fulfillmentMode !== 'SELF_PICKUP' && (
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => runTransition(ord.id, 'OUT_FOR_DELIVERY')}
-                        className="inline-flex items-center gap-1 rounded-xl bg-[#F59E0B] px-4 py-2 text-xs font-bold text-[#1E3A8A] hover:bg-[#F59E0B]/90 disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-[#F59E0B] px-4 text-xs font-bold text-[#1E3A8A] hover:bg-[#F59E0B]/90 disabled:opacity-50"
                       >
                         <Truck className="h-3.5 w-3.5" />
                         Out for Delivery
                       </button>
                     )}
 
-                  {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(
-                    ord.status
-                  ) && (
+                  {((ord.status === 'READY_FOR_PICKUP' && ord.fulfillmentMode === 'SELF_PICKUP') ||
+                    (ord.status === 'OUT_FOR_DELIVERY' && ord.fulfillmentMode !== 'SELF_PICKUP')) && (
                     <div className="flex flex-wrap items-center gap-2">
                       {ord.fulfillmentMode === 'SELF_PICKUP' && (
                         <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5">
@@ -576,7 +729,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
                             onChange={(e) =>
                               setOtpInputs((prev) => ({ ...prev, [ord.id]: e.target.value }))
                             }
-                            className="w-24 bg-transparent text-xs font-bold focus:outline-none"
+                            className="min-h-11 w-24 bg-transparent text-xs font-bold focus:outline-none"
                           />
                         </div>
                       )}
@@ -584,17 +737,32 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
                         type="button"
                         disabled={busy}
                         onClick={() => runTransition(ord.id, 'COMPLETE')}
-                        className="rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white hover:bg-[#10B981]/90 disabled:opacity-50"
+                        className="min-h-11 rounded-xl bg-[#10B981] px-4 text-xs font-bold text-white hover:bg-[#10B981]/90 disabled:opacity-50"
                       >
                         Verify & Complete Order
                       </button>
                     </div>
+                  )}
+                    </>
                   )}
                 </div>
               </div>
             );
           })}
         </div>
+      )}
+
+      {hasMoreOrders && nextCursor && (
+        <button
+          type="button"
+          disabled={loadingMoreOrders}
+          onClick={() => void loadOrders(false, nextCursor, true)}
+          className="min-h-11 w-full rounded-xl border border-slate-300 bg-white text-xs font-extrabold text-[#1E3A8A] disabled:opacity-50"
+        >
+          {loadingMoreOrders
+            ? (isKn ? 'ಲೋಡ್ ಆಗುತ್ತಿದೆ...' : 'Loading older orders...')
+            : (isKn ? 'ಹಳೆಯ ಆರ್ಡರ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಿ' : 'Load Older Orders')}
+        </button>
       )}
 
       <StickyBulkActionBar
@@ -621,6 +789,14 @@ export function VendorOrdersQueue({ store, onStoreRefresh }: Props) {
           Export Selected
         </StickyButton>
       </StickyBulkActionBar>
+      {chatOrderTarget && user && (
+        <OrderChatSheet
+          order={chatOrderTarget}
+          viewerUid={user.uid}
+          locale={isKn ? 'kn' : 'en'}
+          onClose={() => setChatOrderTarget(null)}
+        />
+      )}
     </StickyContainer>
   );
 }

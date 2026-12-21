@@ -63,9 +63,13 @@ export default function VendorDashboardPage() {
   const [storeSubView, setStoreSubView] = useState<
     'hub' | 'profile' | 'availability' | 'banners' | 'theme' | 'account'
   >('hub');
-  const [inventorySubTab, setInventorySubTab] = useState<'shelf' | 'master' | 'create_sku' | 'bundles'>('shelf');
+  const [inventorySubTab, setInventorySubTab] = useState<
+    'shelf' | 'master' | 'create_sku' | 'bundles' | 'restock'
+  >('shelf');
   const [refreshSignal, setRefreshSignal] = useState(0);
+  const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [availabilityConfirmOpen, setAvailabilityConfirmOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [loading, setLoading] = useState(true);
   const [togglingOpen, setTogglingOpen] = useState(false);
@@ -259,23 +263,6 @@ export default function VendorDashboardPage() {
       </header>
 
       <main className="mx-auto max-w-5xl space-y-4 overflow-x-clip px-3.5 py-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:pb-12">
-        <PromotionalOffersCarousel
-          audience="store_owner"
-          placement="store_owner_dashboard_banner"
-          locale={locale}
-          className="mb-1"
-          onCtaNavigate={(dest) => {
-            if (dest.includes('/vendor/dashboard') || dest.endsWith('/vendor')) {
-              setActiveTab('overview');
-              setStoreSubView('hub');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-              setToast(isKn ? 'ಅಂಗಡಿ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಲಾಗಿದೆ.' : 'Showing your Store Overview & KPIs.');
-              return true;
-            }
-            return false;
-          }}
-        />
-
         {toast && (
           <div
             role="status"
@@ -312,6 +299,7 @@ export default function VendorDashboardPage() {
               variant="desktop"
               locale={locale}
               activeTab={activeTab}
+              pendingOrdersCount={pendingOrdersCount}
               onSelectTab={(tab) => {
                 setActiveTab(tab);
                 if (tab === 'settings') setStoreSubView('hub');
@@ -355,6 +343,47 @@ export default function VendorDashboardPage() {
 
             {/* Full Store Availability & Schedule Card (shown on Home/Overview & Store > Availability) */}
             {(activeTab === 'overview' || (activeTab === 'settings' && storeSubView === 'availability')) && (
+            activeTab === 'overview' ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-3 shadow-2xs">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${availability.isOpen ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                <span className="text-sm font-extrabold text-slate-950">
+                  {availability.isOpen
+                    ? (isKn ? 'ಆರ್ಡರ್‌ಗಳಿಗೆ ತೆರೆದಿದೆ' : 'Open for Orders')
+                    : (isKn ? 'ಅಂಗಡಿ ಮುಚ್ಚಿದೆ' : 'Closed')}
+                </span>
+                <span className="hidden rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600 sm:inline-flex">
+                  {availability.overrideActive
+                    ? (isKn ? 'ಕೈಯಾರೆ' : 'Manual override')
+                    : (isKn ? 'ವೇಳಾಪಟ್ಟಿ ಮೋಡ್' : 'Schedule mode')}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('settings');
+                    setStoreSubView('availability');
+                  }}
+                  className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 px-3 text-xs font-bold text-slate-700"
+                >
+                  {isKn ? 'ಸಮಯ' : 'Hours'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAvailabilityConfirmOpen(true)}
+                  disabled={togglingOpen}
+                  className={`inline-flex min-h-11 items-center rounded-xl px-4 text-xs font-extrabold text-white disabled:opacity-50 ${
+                    availability.isOpen ? 'bg-rose-700' : 'bg-emerald-700'
+                  }`}
+                >
+                  {availability.isOpen
+                    ? (isKn ? 'ಅಂಗಡಿ ಮುಚ್ಚಿ' : 'Close Store')
+                    : (isKn ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Open Store')}
+                </button>
+              </div>
+            </div>
+            ) : (
             <GlowCard
               variant={!store.isApproved || store.isPausedForDues ? 'prominent' : 'subtle'}
               tone={!store.isApproved || store.isPausedForDues ? 'amber' : availability.isOpen ? 'emerald' : 'brand'}
@@ -469,7 +498,7 @@ export default function VendorDashboardPage() {
                     type="button"
                     disabled={togglingOpen}
                     aria-busy={togglingOpen}
-                    onClick={() => void handleToggleStoreOpen()}
+                    onClick={() => setAvailabilityConfirmOpen(true)}
                     className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold text-white shadow-xs transition disabled:opacity-50 ${
                       availability.isOpen
                         ? 'bg-rose-600 hover:bg-rose-700'
@@ -531,6 +560,7 @@ export default function VendorDashboardPage() {
                 />
               )}
             </GlowCard>
+            )
             )}
           </>
         )}
@@ -539,7 +569,8 @@ export default function VendorDashboardPage() {
           <VendorOperationalOverview
             store={store}
             refreshSignal={refreshSignal}
-            onNavigateTab={(tab, subTab) => {
+            onPendingActionsCount={setPendingOrdersCount}
+          onNavigateTab={(tab, subTab) => {
               if (subTab) setInventorySubTab(subTab);
               setActiveTab(tab);
             }}
@@ -547,16 +578,13 @@ export default function VendorDashboardPage() {
               setActiveTab('settings');
               setStoreSubView(subView);
             }}
-            onRefreshAll={async () => {
-              setRefreshSignal((s) => s + 1);
-              await loadVendorData();
-            }}
           />
         )}
 
         {store && activeTab === 'orders' && (
           <VendorOrdersQueue
             store={store}
+            onPendingActionsCount={setPendingOrdersCount}
             onStoreRefresh={async () => {
               setRefreshSignal((s) => s + 1);
               await loadVendorData();
@@ -573,12 +601,19 @@ export default function VendorDashboardPage() {
         )}
 
         {store && activeTab === 'plan' && (
-          <VendorPlanAndReferralCard
-            store={store}
-            onRefresh={async () => {
-              await loadVendorData();
-            }}
-          />
+          <>
+            <PromotionalOffersCarousel
+              audience="store_owner"
+              placement="store_owner_dashboard_banner"
+              locale={locale}
+            />
+            <VendorPlanAndReferralCard
+              store={store}
+              onRefresh={async () => {
+                await loadVendorData();
+              }}
+            />
+          </>
         )}
 
         {(!store || activeTab === 'settings') && (
@@ -733,6 +768,11 @@ export default function VendorDashboardPage() {
                 onSaved={async () => {
                   setRefreshSignal((s) => s + 1);
                   await loadVendorData();
+                  setToast(
+                    isKn
+                      ? 'ಅಂಗಡಿ ಬದಲಾವಣೆಗಳನ್ನು ಸಲ್ಲಿಸಿ ಸಿಂಕ್ ಮಾಡಲಾಗಿದೆ.'
+                      : 'Store changes submitted & synced.'
+                  );
                 }}
               />
             )}
@@ -812,6 +852,7 @@ export default function VendorDashboardPage() {
           variant="mobile"
           locale={locale}
           activeTab={activeTab}
+          pendingOrdersCount={pendingOrdersCount}
           onSelectTab={(tab) => {
             setActiveTab(tab);
             if (tab === 'settings') setStoreSubView('hub');
@@ -819,6 +860,32 @@ export default function VendorDashboardPage() {
         />
       )}
 
+      <ConfirmModal
+        open={availabilityConfirmOpen}
+        onClose={() => setAvailabilityConfirmOpen(false)}
+        busy={togglingOpen}
+        severity={availability.isOpen ? 'danger' : 'warning'}
+        title={
+          availability.isOpen
+            ? (isKn ? 'ಅಂಗಡಿಯನ್ನು ಮುಚ್ಚುವಿರಾ?' : 'Close your store?')
+            : (isKn ? 'ಅಂಗಡಿಯನ್ನು ತೆರೆಯುವಿರಾ?' : 'Open your store?')
+        }
+        description={
+          availability.isOpen
+            ? (isKn
+                ? 'ಮುಚ್ಚಿದಾಗ ಗ್ರಾಹಕರು ಹೊಸ ಆರ್ಡರ್‌ಗಳನ್ನು ಮಾಡಲು ಸಾಧ್ಯವಾಗುವುದಿಲ್ಲ.'
+                : 'Customers will not be able to place new orders while your store is closed.')
+            : (isKn
+                ? 'ತೆರೆದ ನಂತರ ಗ್ರಾಹಕರು ಹೊಸ ಆರ್ಡರ್‌ಗಳನ್ನು ಮಾಡಬಹುದು.'
+                : 'Customers will be able to place new orders when your store is open.')
+        }
+        confirmLabel={availability.isOpen ? (isKn ? 'ಮುಚ್ಚಿ' : 'Close Store') : (isKn ? 'ತೆರೆಯಿರಿ' : 'Open Store')}
+        cancelLabel={isKn ? 'ಹಿಂತಿರುಗಿ' : 'Go Back'}
+        onConfirm={async () => {
+          await handleToggleStoreOpen();
+          setAvailabilityConfirmOpen(false);
+        }}
+      />
       <ConfirmModal
         open={logoutModalOpen}
         onClose={() => setLogoutModalOpen(false)}

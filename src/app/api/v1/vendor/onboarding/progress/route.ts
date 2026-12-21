@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
+import { FieldPath } from 'firebase-admin/firestore';
 import {
   deriveStoreApprovalStatus,
   getPlatformSettings,
@@ -27,13 +28,34 @@ export async function GET(req: NextRequest) {
     const identity = await requireApiIdentity(req);
     requireStoreOwnerRole(identity);
 
-    const [storeSnap, itemsSnap, settings] = await Promise.all([
+    const itemsQuery = adminDb
+      .collection('store_items')
+      .where('storeId', '==', identity.uid);
+    const [storeSnap, counts, settings] = await Promise.all([
       adminDb.collection('stores').doc(identity.uid).get(),
-      adminDb.collection('store_items').where('storeId', '==', identity.uid).get(),
+      Promise.all([
+        itemsQuery.count().get(),
+        itemsQuery.where('status', '==', 'DRAFT').count().get(),
+        itemsQuery.where('status', '==', 'PENDING_APPROVAL').count().get(),
+        itemsQuery
+          .where('status', 'in', ['CHANGES_REQUESTED', 'REJECTED'])
+          .count()
+          .get(),
+        itemsQuery.where('stockQty', '==', 0).count().get(),
+        itemsQuery.where('imageUrl', '>', '').count().get(),
+      ]),
       getPlatformSettings(),
     ]);
 
     const storeData = storeSnap.exists ? storeSnap.data()! : null;
+    const [
+      productsCountSnapshot,
+      draftCountSnapshot,
+      pendingCountSnapshot,
+      changesRequestedCountSnapshot,
+      zeroStockCountSnapshot,
+      withImagesCountSnapshot,
+    ] = counts;
     const approvalStatus = deriveStoreApprovalStatus(storeData);
     const minProductsRequired =
       ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED'].includes(approvalStatus) &&
@@ -41,20 +63,16 @@ export async function GET(req: NextRequest) {
         ? storeData.requiredProductsSnapshot
         : settings.minProductsBeforeSubmission;
 
-    const items = itemsSnap.docs.map((d) => d.data());
-    const productsCount = items.length;
-    const withImagesCount = items.filter(
-      (i) => Boolean(i.imageUrl) || (Array.isArray(i.images) && i.images.length > 0)
-    ).length;
-    const draftCount = items.filter((i) => i.status === 'DRAFT').length;
-    const pendingCount = items.filter((i) => i.status === 'PENDING_APPROVAL').length;
-    const approvedCount = items.filter((i) => !i.status || i.status === 'APPROVED').length;
-    const changesRequestedCount = items.filter(
-      (i) => i.status === 'CHANGES_REQUESTED' || i.status === 'REJECTED'
-    ).length;
-    const outOfStockCount = items.filter(
-      (i) => i.isAvailable === false || (typeof i.stockQty === 'number' && i.stockQty <= 0)
-    ).length;
+    const productsCount = productsCountSnapshot.data().count;
+    const draftCount = draftCountSnapshot.data().count;
+    const pendingCount = pendingCountSnapshot.data().count;
+    const changesRequestedCount = changesRequestedCountSnapshot.data().count;
+    const approvedCount = Math.max(
+      0,
+      productsCount - draftCount - pendingCount - changesRequestedCount
+    );
+    const outOfStockCount = zeroStockCountSnapshot.data().count;
+    const withImagesCount = withImagesCountSnapshot.data().count;
 
     const storeProfileComplete = Boolean(
       storeData &&
@@ -120,11 +138,15 @@ export async function POST(req: NextRequest) {
     const identity = await requireApiIdentity(req);
     requireStoreOwnerRole(identity);
 
-    const [storeSnap, itemsSnap, settings] = await Promise.all([
+    const itemsQuery = adminDb
+      .collection('store_items')
+      .where('storeId', '==', identity.uid);
+    const [storeSnap, itemsCountSnapshot, settings] = await Promise.all([
       adminDb.collection('stores').doc(identity.uid).get(),
-      adminDb.collection('store_items').where('storeId', '==', identity.uid).get(),
+      itemsQuery.count().get(),
       getPlatformSettings(),
     ]);
+    const productCount = itemsCountSnapshot.data().count;
 
     if (!storeSnap.exists) {
       return NextResponse.json(
@@ -157,10 +179,10 @@ export async function POST(req: NextRequest) {
         ? Math.min(storeData.requiredProductsSnapshot, settings.minProductsBeforeSubmission)
         : settings.minProductsBeforeSubmission;
 
-    if (itemsSnap.size < requiredMin) {
+    if (productCount < requiredMin) {
       return NextResponse.json(
         {
-          error: `Add at least ${requiredMin} products (${itemsSnap.size}/${requiredMin} added) before submitting your store for Admin approval.`,
+          error: `Add at least ${requiredMin} products (${productCount}/${requiredMin} added) before submitting your store for Admin approval.`,
           code: 'MIN_PRODUCTS_NOT_MET',
         },
         { status: 400 }
@@ -182,6 +204,36 @@ export async function POST(req: NextRequest) {
 
     const prevHistory = Array.isArray(storeData.approvalHistory) ? storeData.approvalHistory : [];
     const batch = adminDb.batch();
+
+    const nextItemStatus = settings.requireProductApproval ? 'PENDING_APPROVAL' : 'APPROVED';
+    const itemPageSize = 300;
+    let itemCursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+    while (true) {
+      let itemPageQuery = itemsQuery
+        .orderBy(FieldPath.documentId())
+        .limit(itemPageSize);
+      if (itemCursor) itemPageQuery = itemPageQuery.startAfter(itemCursor);
+      const itemPage = await itemPageQuery.get();
+      if (itemPage.empty) break;
+
+      const itemBatch = adminDb.batch();
+      let updatedItems = 0;
+      for (const itemDoc of itemPage.docs) {
+        const status = itemDoc.get('status');
+        if (!status || status === 'DRAFT' || status === 'CHANGES_REQUESTED') {
+          itemBatch.update(itemDoc.ref, {
+            status: nextItemStatus,
+            updatedAt: nowIso,
+          });
+          updatedItems += 1;
+        }
+      }
+      if (updatedItems > 0) await itemBatch.commit();
+
+      itemCursor = itemPage.docs[itemPage.docs.length - 1];
+      if (itemPage.size < itemPageSize) break;
+    }
+
     batch.update(storeSnap.ref, {
       approvalStatus: 'SUBMITTED',
       isApproved: false,
@@ -195,29 +247,18 @@ export async function POST(req: NextRequest) {
           status: 'SUBMITTED',
           actorUid: identity.uid,
           actorEmail: identity.email || '',
-          note: `Submitted with ${itemsSnap.size} products.`,
+          note: `Submitted with ${productCount} products.`,
           at: nowIso,
         },
       ],
     });
-
-    const nextItemStatus = settings.requireProductApproval ? 'PENDING_APPROVAL' : 'APPROVED';
-    for (const itemDoc of itemsSnap.docs) {
-      const st = itemDoc.get('status');
-      if (!st || st === 'DRAFT' || st === 'CHANGES_REQUESTED') {
-        batch.update(itemDoc.ref, {
-          status: nextItemStatus,
-          updatedAt: nowIso,
-        });
-      }
-    }
 
     await batch.commit();
 
     await pushUserNotification({
       uid: identity.uid,
       title: settings.notificationTemplates.storeSubmittedTitle,
-      message: `Application ${submissionRef} (${itemsSnap.size} products) is now in the Admin review queue.`,
+      message: `Application ${submissionRef} (${productCount} products) is now in the Admin review queue.`,
       category: 'store_approval',
       referenceId: submissionRef,
       actionHref: '/en/vendor/dashboard',

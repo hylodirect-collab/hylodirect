@@ -10,6 +10,9 @@ type TransitionAction =
   | 'ACCEPT'
   | 'REJECT'
   | 'CANCEL'
+  | 'REQUEST_CANCELLATION'
+  | 'ACCEPT_CANCELLATION'
+  | 'DECLINE_CANCELLATION'
   | 'MARK_READY'
   | 'OUT_FOR_DELIVERY'
   | 'COMPLETE';
@@ -18,6 +21,7 @@ interface TransitionBody {
   orderId: string;
   action: TransitionAction;
   pickupOtp?: string;
+  cancellationReason?: string;
 }
 
 const DUES_AUTO_PAUSE_THRESHOLD = 500;
@@ -60,9 +64,17 @@ export async function POST(req: NextRequest) {
 
       const order = orderSnap.data()!;
       const actorRoles = getIdentityRoles(decoded);
+      const storeRoleClaims = [
+        String(decoded.role || ''),
+        ...(Array.isArray(decoded.roles) ? decoded.roles.map(String) : []),
+      ];
       const isVendorOwner =
+        actorRoles.includes('admin') ||
         (actorRoles.includes('vendor') && decoded.uid === order.storeOwnerUid) ||
-        actorRoles.includes('admin');
+        (
+          String(decoded.storeId || '') === String(order.storeId || '') &&
+          storeRoleClaims.some((role) => role === 'store_manager' || role === 'staff')
+        );
       const isCustomerOwner = actorRoles.includes('customer') && decoded.uid === order.customerUid;
 
       if (!isVendorOwner && !isCustomerOwner) {
@@ -104,6 +116,12 @@ export async function POST(req: NextRequest) {
         }
         return updates;
       };
+      const cancellationEligibleStatuses = [
+        'ACCEPTED',
+        'PREPARING',
+        'READY_FOR_PICKUP',
+        'OUT_FOR_DELIVERY',
+      ];
 
       if (
         order.status === 'PENDING_ACCEPTANCE' &&
@@ -188,7 +206,8 @@ export async function POST(req: NextRequest) {
           }
           tx.update(orderRef, {
             status: 'CANCELLED',
-            paymentStatus: 'AUTO_CANCELLED',
+            paymentStatus:
+              order.paymentStatus === 'PAID_CONFIRMED' ? 'PAID_CONFIRMED' : 'AUTO_CANCELLED',
             cancellationCode: isVendorOwner ? 'STORE_CLOSED' : 'CUSTOMER_CANCELLED',
             cancellationReason: isVendorOwner
               ? 'Cancelled by store before acceptance'
@@ -199,6 +218,85 @@ export async function POST(req: NextRequest) {
             updatedAt: nowIso,
           });
           return { status: 'CANCELLED' };
+        }
+
+        case 'REQUEST_CANCELLATION': {
+          if (!isCustomerOwner) throw new Error('FORBIDDEN');
+          if (!cancellationEligibleStatuses.includes(String(order.status))) {
+            throw new Error('CANNOT_REQUEST_CANCELLATION');
+          }
+          if (order.cancellationRequested) throw new Error('CANCELLATION_ALREADY_REQUESTED');
+
+          const cancellationReason =
+            typeof body.cancellationReason === 'string'
+              ? body.cancellationReason.trim().slice(0, 240)
+              : '';
+          tx.update(orderRef, {
+            cancellationRequested: true,
+            cancellationRequestReason: cancellationReason,
+            cancellationRequestedAt: nowIso,
+            cancellationDecisionAt: null,
+            cancellationDeclined: false,
+            updatedAt: nowIso,
+          });
+          return {
+            status: String(order.status),
+            cancellationRequested: true,
+          };
+        }
+
+        case 'ACCEPT_CANCELLATION': {
+          if (!isVendorOwner) throw new Error('FORBIDDEN');
+          if (
+            !cancellationEligibleStatuses.includes(String(order.status)) ||
+            !order.cancellationRequested
+          ) {
+            throw new Error('NO_CANCELLATION_REQUEST');
+          }
+          const restoreUpdates = await buildStockRestorePlan();
+          for (const u of restoreUpdates) {
+            tx.update(u.ref, {
+              stockQty: u.nextStock,
+              isAvailable: true,
+              updatedAt: nowIso,
+            });
+          }
+          tx.update(orderRef, {
+            status: 'CANCELLED',
+            paymentStatus:
+              order.paymentStatus === 'PAID_CONFIRMED' ? 'PAID_CONFIRMED' : 'AUTO_CANCELLED',
+            cancellationCode: 'CUSTOMER_CANCEL_REQUEST',
+            cancellationReason: 'Cancelled by Seller on Customer Request',
+            cancellationRequested: false,
+            cancellationDecisionAt: nowIso,
+            cancellationDeclined: false,
+            pickupCode: null,
+            isLockedForEdit: true,
+            isLockedForCancel: true,
+            ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
+            updatedAt: nowIso,
+          });
+          return { status: 'CANCELLED', cancellationDecision: 'ACCEPTED' };
+        }
+
+        case 'DECLINE_CANCELLATION': {
+          if (!isVendorOwner) throw new Error('FORBIDDEN');
+          if (
+            !cancellationEligibleStatuses.includes(String(order.status)) ||
+            !order.cancellationRequested
+          ) {
+            throw new Error('NO_CANCELLATION_REQUEST');
+          }
+          tx.update(orderRef, {
+            cancellationRequested: false,
+            cancellationDecisionAt: nowIso,
+            cancellationDeclined: true,
+            updatedAt: nowIso,
+          });
+          return {
+            status: String(order.status),
+            cancellationDeclined: true,
+          };
         }
 
         case 'MARK_READY': {
@@ -338,7 +436,41 @@ export async function POST(req: NextRequest) {
     const ownerUid = String(preData?.storeOwnerUid || '');
 
     if (preData) {
-      if (result.status === 'ACCEPTED' && customerUid) {
+      if ('cancellationRequested' in result && customerUid) {
+        await dispatchPersonalizedNotification({
+          uid: customerUid,
+          category: 'orders',
+          title: `Cancellation Requested (#HD-${shortId})`,
+          message: `Your request to cancel order #HD-${shortId} is waiting for ${storeTitle}'s approval.`,
+          referenceId: body.orderId,
+          actionHref: '/en/orders',
+          critical: true,
+        });
+      } else if ('cancellationDeclined' in result && customerUid) {
+        await dispatchPersonalizedNotification({
+          uid: customerUid,
+          category: 'orders',
+          title: `Cancellation Request Declined (#HD-${shortId})`,
+          message: `${storeTitle} declined your request to cancel order #HD-${shortId}. Contact the store if you need help.`,
+          referenceId: body.orderId,
+          actionHref: '/en/orders',
+          critical: true,
+        });
+      } else if (
+        'cancellationDecision' in result &&
+        result.cancellationDecision === 'ACCEPTED' &&
+        customerUid
+      ) {
+        await dispatchPersonalizedNotification({
+          uid: customerUid,
+          category: 'orders',
+          title: `Order Cancelled (#HD-${shortId})`,
+          message: `${storeTitle} approved your cancellation request for order #HD-${shortId}.`,
+          referenceId: body.orderId,
+          actionHref: '/en/orders',
+          critical: true,
+        });
+      } else if (result.status === 'ACCEPTED' && customerUid) {
         await dispatchPersonalizedNotification({
           uid: customerUid,
           category: 'orders',
@@ -435,6 +567,9 @@ export async function POST(req: NextRequest) {
       CANNOT_REJECT_AFTER_ACCEPTANCE: 409,
       ORDER_LOCKED_FOR_CANCEL: 409,
       ORDER_EXPIRED_AUTO_CANCELLED: 409,
+      CANNOT_REQUEST_CANCELLATION: 409,
+      CANCELLATION_ALREADY_REQUESTED: 409,
+      NO_CANCELLATION_REQUEST: 409,
     };
     return NextResponse.json({ error: msg }, { status: statusMap[msg] || 400 });
   }

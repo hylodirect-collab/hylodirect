@@ -66,6 +66,25 @@ export async function GET(req: NextRequest) {
     const brandFilter = (searchParams.get('brand') || 'all').trim();
     const searchQuery = (searchParams.get('q') || '').trim().toLowerCase();
 
+    if (scope === 'restock') {
+      const restockLimit = clampPageSize(searchParams.get('limit'), 20, 1, 20);
+      const restockPage = await queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
+        collectionName: 'store_items',
+        baseQuery: adminDb
+          .collection('store_items')
+          .where('storeId', '==', store.id)
+          .where('stockQty', '==', 0),
+        pageSize: restockLimit,
+        cursor: storeCursor,
+        useDocumentIdOrder: true,
+      });
+      return NextResponse.json({
+        storeItems: restockPage.items.filter((item) => item.isDeleted !== true),
+        nextStoreCursor: restockPage.nextCursor,
+        hasMoreStoreItems: restockPage.hasMore,
+      });
+    }
+
     // Dedicated paginated Master Catalogue fetch (default 10, max 20 items per load)
     if (scope === 'master') {
       const masterLimit = clampPageSize(searchParams.get('limit'), 10, 1, 20);
@@ -183,13 +202,18 @@ export async function GET(req: NextRequest) {
     const pageSize = clampPageSize(searchParams.get('limit'), 50, 10, 50);
     const includeMasters = searchParams.get('includeMasters') === '1';
 
-    const [storeItemsPage, categories, settings, masterTotalCount] = await Promise.all([
+    const [storeItemsPage, storeItemCount, categories, settings, masterTotalCount] = await Promise.all([
       queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
         collectionName: 'store_items',
         baseQuery: adminDb.collection('store_items').where('storeId', '==', store.id),
         pageSize,
         cursor: storeCursor,
       }),
+      adminDb
+        .collection('store_items')
+        .where('storeId', '==', store.id)
+        .count()
+        .get(),
       getCachedCategories(false),
       getPlatformSettings(),
       getCachedMasterItemCount(),
@@ -216,6 +240,7 @@ export async function GET(req: NextRequest) {
       nextMasterCursor,
       hasMoreMasters,
       storeItems: storeItemsPage.items.filter((i) => i.isDeleted !== true),
+      storeItemTotalCount: storeItemCount.data().count,
       nextStoreCursor: storeItemsPage.nextCursor,
       hasMoreStoreItems: storeItemsPage.hasMore,
       categories,

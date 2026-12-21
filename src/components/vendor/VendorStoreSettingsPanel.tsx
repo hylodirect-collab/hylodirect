@@ -75,7 +75,7 @@ export function VendorStoreSettingsPanel({
   const [wizardStep, setWizardStep] = useState<SetupStep>(1);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [showOptionalBank, setShowOptionalBank] = useState(
-    Boolean(store?.bankDetails?.accountHolderName || store?.bankDetails?.ifsc)
+    false
   );
 
   const [saving, setSaving] = useState(false);
@@ -206,8 +206,34 @@ export function VendorStoreSettingsPanel({
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [isDirty, store]);
+    const onInternalNavigation = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const control = target?.closest('a, button');
+      if (!control) return;
+      if (
+        control instanceof HTMLButtonElement &&
+        (control.type === 'submit' || control.form?.id === 'vendor-store-settings-form' ||
+          control.closest('#vendor-store-settings-form'))
+      ) {
+        return;
+      }
+      if (
+        !window.confirm(
+          isKn
+            ? 'ಉಳಿಸದ ಅಂಗಡಿ ಬದಲಾವಣೆಗಳಿವೆ. ಸಲ್ಲಿಸದೆ ಹೊರಹೋಗಬೇಕೆ?'
+            : 'You have unsaved store changes. Leave without submitting?'
+        )
+      ) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+    document.addEventListener('click', onInternalNavigation, true);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('click', onInternalNavigation, true);
+    };
+  }, [isDirty, isKn, store]);
 
   const persistWizardDraft = (nextStep: SetupStep = wizardStep) => {
     if (!isWizard || typeof window === 'undefined') return;
@@ -378,8 +404,8 @@ export function VendorStoreSettingsPanel({
       setSuccessMsg(
         store
           ? isKn
-            ? 'ಅಂಗಡಿ ವಿವರಗಳು ನವೀಕರಿಸಲ್ಪಟ್ಟಿವೆ.'
-            : 'Store profile & payout settings saved.'
+            ? 'ಅಂಗಡಿ ಬದಲಾವಣೆಗಳನ್ನು ಸಲ್ಲಿಸಿ ಸಿಂಕ್ ಮಾಡಲಾಗಿದೆ.'
+            : 'Store changes submitted & synced.'
           : isKn
             ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ! ಈಗ ಉತ್ಪನ್ನಗಳನ್ನು ಸೇರಿಸಿ.'
             : 'Store profile created! Next, add products to complete your submission.'
@@ -647,7 +673,7 @@ export function VendorStoreSettingsPanel({
                   ))}
                 </select>
               </div>
-              <div className="sm:col-span-2">
+              <div>
                 <label className="mb-1 block text-[11px] font-bold text-slate-700">
                   {isKn ? 'ಡೆಲಿವರಿ ಪಿನ್‌ಕೋಡ್‌ಗಳು *' : 'Delivery Pincodes *'}
                 </label>
@@ -656,6 +682,17 @@ export function VendorStoreSettingsPanel({
                   value={pincodesRaw}
                   onChange={(e) => setPincodesRaw(e.target.value)}
                   placeholder="e.g. 581205, 581206"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  {isKn ? 'ತೆರೆಯುವ ಸಮಯ' : 'Opening Hours'}
+                </label>
+                <input
+                  value={openingHours}
+                  onChange={(e) => setOpeningHours(e.target.value)}
+                  placeholder="07:30 AM - 09:30 PM"
                   className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
@@ -713,18 +750,6 @@ export function VendorStoreSettingsPanel({
               </div>
             )}
 
-            <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-700">
-                {isKn ? 'ತೆರೆಯುವ ಸಮಯ' : 'Opening Hours'}
-              </label>
-              <input
-                value={openingHours}
-                onChange={(e) => setOpeningHours(e.target.value)}
-                placeholder="07:30 AM - 09:30 PM"
-                className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              />
-            </div>
-
             <div className="space-y-3 rounded-xl bg-slate-50 p-4">
               <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
                 {isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ಹೇಗೆ ಪೂರೈಸುತ್ತೀರಿ?' : 'How will you fulfill orders?'}
@@ -779,7 +804,7 @@ export function VendorStoreSettingsPanel({
                 </button>
               </div>
 
-              <div className="grid gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-3 pt-2 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-slate-700">
                     Min Order (INR)
@@ -1038,7 +1063,7 @@ export function VendorStoreSettingsPanel({
                 </span>
               ) : (
                 <span className="font-semibold text-emerald-700">
-                  {isKn ? 'ಎಲ್ಲಾ ವಿವರಗಳು ಉಳಿಸಲ್ಪಟ್ಟಿವೆ' : 'All store settings saved'}
+                  {isKn ? 'ಲೈವ್ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ನೊಂದಿಗೆ ಸಿಂಕ್ ಆಗಿದೆ' : 'Synced with live platform'}
                 </span>
               )}
             </div>
@@ -1062,7 +1087,7 @@ export function VendorStoreSettingsPanel({
                 disabled={!isDirty}
                 disabledReason="No changes to save yet"
               >
-                {isKn ? 'ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿ' : 'Save Changes'}
+                {isKn ? 'ಬದಲಾವಣೆಗಳನ್ನು ಸಲ್ಲಿಸಿ' : 'Submit Changes'}
               </StickyButton>
             </div>
           </div>

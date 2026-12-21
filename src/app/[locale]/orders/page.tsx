@@ -14,6 +14,8 @@ import {
   Copy,
   KeyRound,
   Lock,
+  MessageCircle,
+  Phone,
   ShieldCheck,
   Wallet,
 } from 'lucide-react';
@@ -33,6 +35,7 @@ import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
 import { HyloOrderSkeleton } from '@/components/common/HyloSkeletons';
+import { OrderChatSheet } from '@/components/common/OrderChatSheet';
 
 type OrderQuickFilter = 'all' | 'active' | 'pickup' | 'delivery' | 'cancelled' | 'completed';
 
@@ -136,6 +139,10 @@ export default function CustomerOrdersPage() {
   const [copiedRef, setCopiedRef] = useState(false);
   const [cancelOrderTarget, setCancelOrderTarget] = useState<OrderRecord | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [chatOrderTarget, setChatOrderTarget] = useState<OrderRecord | null>(null);
+  const [cancelRequestOrderId, setCancelRequestOrderId] = useState<string | null>(null);
+  const [cancelRequestReason, setCancelRequestReason] = useState('');
+  const [requestingCancellation, setRequestingCancellation] = useState(false);
 
   const loadOrdersPage = useCallback(async (cursor?: string | null) => {
     const qs = cursor ? `?limit=20&cursor=${encodeURIComponent(cursor)}` : '?limit=20';
@@ -185,6 +192,47 @@ export default function CustomerOrdersPage() {
       setError(cancelErr instanceof Error ? cancelErr.message : 'Could not cancel order.');
     } finally {
       setCancelling(false);
+    }
+  };
+
+  const handleRequestCancellation = async (order: OrderRecord) => {
+    setRequestingCancellation(true);
+    setError(null);
+    try {
+      const response = await apiFetch('/api/v1/orders/transition', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: order.id,
+          action: 'REQUEST_CANCELLATION',
+          cancellationReason: cancelRequestReason.trim(),
+        }),
+      });
+      const result = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Could not request cancellation.');
+      setOrders((previous) =>
+        previous.map((entry) =>
+          entry.id === order.id
+            ? {
+                ...entry,
+                cancellationRequested: true,
+                cancellationRequestReason: cancelRequestReason.trim(),
+                cancellationRequestedAt: new Date().toISOString(),
+                cancellationDeclined: false,
+              }
+            : entry
+        )
+      );
+      setCancelRequestOrderId(null);
+      setCancelRequestReason('');
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not request cancellation.'
+      );
+    } finally {
+      setRequestingCancellation(false);
     }
   };
 
@@ -483,6 +531,12 @@ export default function CustomerOrdersPage() {
             ) : (
               filteredOrders.map((ord) => {
                 const storeLabel = (isKn ? ord.storeName.kn : ord.storeName.en) || ord.storeName.en;
+                const storePhone = ord.storePhone?.replace(/[^\d+]/g, '');
+                const whatsappPhone = storePhone?.replace(/\D/g, '');
+                const normalizedWhatsappPhone =
+                  whatsappPhone && whatsappPhone.length === 10
+                    ? `91${whatsappPhone}`
+                    : whatsappPhone;
                 const cancelled = isCancelledStatus(ord.status);
                 const paymentCaptured = ord.paymentStatus === 'PAID_CONFIRMED';
                 const statusBadgeCls = cancelled
@@ -680,6 +734,119 @@ export default function CustomerOrdersPage() {
                             </div>
                           )}
 
+                        {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(
+                          ord.status
+                        ) && (
+                          <section className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                            <p className="text-[11px] text-slate-600">
+                              {isKn
+                                ? 'ಒಪ್ಪಿಗೆಯ ನಂತರ ಐಟಂ ಬದಲಾವಣೆಗಳನ್ನು ಲಾಕ್ ಮಾಡಲಾಗಿದೆ. ಬದಲಾವಣೆ ಅಥವಾ ಸಮಯಕ್ಕಾಗಿ ಅಂಗಡಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.'
+                                : 'Item edits are locked after acceptance. Message or call the store about substitutions or timing.'}
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setChatOrderTarget(ord)}
+                                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-white"
+                              >
+                                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                                {isKn ? 'ಅಂಗಡಿಗೆ ಚಾಟ್ ಮಾಡಿ' : 'Chat with Seller'}
+                              </button>
+                              {storePhone && (
+                                <>
+                                  <a
+                                    href={`tel:${storePhone}`}
+                                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-800"
+                                  >
+                                    <Phone className="h-4 w-4" aria-hidden="true" />
+                                    {isKn ? 'ಕರೆ' : 'Call'}
+                                  </a>
+                                  {normalizedWhatsappPhone && (
+                                    <a
+                                      href={`https://wa.me/${normalizedWhatsappPhone}?text=${encodeURIComponent(`Order #${ord.id.slice(0, 8)}: `)}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex min-h-11 items-center rounded-xl border border-emerald-300 bg-white px-3.5 text-xs font-bold text-emerald-900"
+                                    >
+                                      WhatsApp
+                                    </a>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                            {ord.cancellationRequested ? (
+                              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">
+                                {isKn
+                                  ? 'ರದ್ದತಿ ವಿನಂತಿಸಲಾಗಿದೆ · ಅಂಗಡಿಯ ಅನುಮೋದನೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ'
+                                  : 'Cancellation Requested · Awaiting Store Approval'}
+                              </p>
+                            ) : (
+                              <>
+                                {ord.cancellationDeclined && (
+                                  <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
+                                    {isKn
+                                      ? 'ಅಂಗಡಿಯು ರದ್ದತಿ ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಿದೆ. ಸಹಾಯಕ್ಕಾಗಿ ಅಂಗಡಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.'
+                                      : 'The store declined your cancellation request. Contact the store if you need help.'}
+                                  </p>
+                                )}
+                                {cancelRequestOrderId === ord.id ? (
+                                  <form
+                                    onSubmit={(event) => {
+                                      event.preventDefault();
+                                      void handleRequestCancellation(ord);
+                                    }}
+                                    className="space-y-2"
+                                  >
+                                    <label
+                                      htmlFor={`cancel-reason-${ord.id}`}
+                                      className="block text-xs font-semibold text-slate-700"
+                                    >
+                                      {isKn ? 'ಕಾರಣ (ಐಚ್ಛಿಕ)' : 'Reason (optional)'}
+                                    </label>
+                                    <textarea
+                                      id={`cancel-reason-${ord.id}`}
+                                      maxLength={240}
+                                      rows={2}
+                                      value={cancelRequestReason}
+                                      onChange={(event) => setCancelRequestReason(event.target.value)}
+                                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                                    />
+                                    <div className="flex flex-wrap gap-2">
+                                      <button
+                                        type="submit"
+                                        disabled={requestingCancellation}
+                                        className="min-h-11 rounded-xl bg-rose-700 px-3.5 text-xs font-extrabold text-white disabled:opacity-50"
+                                      >
+                                        {requestingCancellation
+                                          ? (isKn ? 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Submitting...')
+                                          : (isKn ? 'ವಿನಂತಿ ಕಳುಹಿಸಿ' : 'Submit Request')}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setCancelRequestOrderId(null);
+                                          setCancelRequestReason('');
+                                        }}
+                                        className="min-h-11 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-700"
+                                      >
+                                        {isKn ? 'ರದ್ದುಮಾಡಿ' : 'Keep Order'}
+                                      </button>
+                                    </div>
+                                  </form>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => setCancelRequestOrderId(ord.id)}
+                                    className="min-h-11 rounded-xl border border-rose-200 bg-white px-3.5 text-xs font-bold text-rose-800"
+                                  >
+                                    {isKn ? 'ರದ್ದತಿಗೆ ವಿನಂತಿಸಿ' : 'Request Cancellation'}
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </section>
+                        )}
+
                         {ord.fulfillmentMode === 'SELF_PICKUP' &&
                           ord.pickupCode &&
                           ACTIVE_STATUSES.has(ord.status) && (
@@ -699,8 +866,8 @@ export default function CustomerOrdersPage() {
                             <Lock className="h-3.5 w-3.5" />
                             <span>
                               {isKn
-                                ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0CA6 \u0CA8\u0C82\u0CA4\u0CB0 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0CAC\u0CA6\u0CB2\u0CBE\u0CB5\u0CA3\u0CC6 \u0CB2\u0CBE\u0C95\u0CCD \u0C86\u0C97\u0CBF\u0CB0\u0CC1\u0CA4\u0CCD\u0CA4\u0CA6\u0CC6.'
-                                : 'Post-acceptance edit & cancellation lock active.'}
+                                ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0CA6 \u0CA8\u0C82\u0CA4\u0CB0 \u0C86\u0C87\u0C9F\u0C82 \u0CAC\u0CA6\u0CB2\u0CBE\u0CB5\u0CA3\u0CC6 \u0CB2\u0CBE\u0C95\u0CCD \u0C86\u0C97\u0CBF\u0CB0\u0CC1\u0CA4\u0CCD\u0CA4\u0CA6\u0CC6.'
+                                : 'Item edits are locked after acceptance; request cancellation for store approval.'}
                             </span>
                           </p>
                         )}
@@ -798,6 +965,14 @@ export default function CustomerOrdersPage() {
         confirmLabel={isKn ? 'ಆರ್ಡರ್ ರದ್ದುಮಾಡಿ' : 'Yes, Cancel Order'}
         cancelLabel={isKn ? 'ಬೇಡ, ಮುಂದುವರಿಸಿ' : 'Keep Order'}
       />
+      {chatOrderTarget && user && (
+        <OrderChatSheet
+          order={chatOrderTarget}
+          viewerUid={user.uid}
+          locale={locale}
+          onClose={() => setChatOrderTarget(null)}
+        />
+      )}
     </StickyContainer>
   );
 }

@@ -42,7 +42,7 @@ import { StoreItem } from '@/types/inventory';
 
 interface Props {
   store: StoreProfile;
-  initialSubTab?: 'shelf' | 'master' | 'create_sku' | 'bundles';
+  initialSubTab?: 'shelf' | 'master' | 'create_sku' | 'bundles' | 'restock';
   onInventoryChanged?: () => void;
 }
 
@@ -73,9 +73,13 @@ export function VendorInventoryManager({
   initialSubTab = 'shelf',
   onInventoryChanged,
 }: Props) {
-  const [subTab, setSubTab] = useState<'shelf' | 'master' | 'create_sku' | 'bundles'>(initialSubTab);
+  const [subTab, setSubTab] = useState<'shelf' | 'master' | 'create_sku' | 'bundles' | 'restock'>(initialSubTab);
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [storeItems, setStoreItems] = useState<StoreItem[]>([]);
+  const [restockItems, setRestockItems] = useState<StoreItem[]>([]);
+  const [restockCursor, setRestockCursor] = useState<string | null>(null);
+  const [restockHasMore, setRestockHasMore] = useState(false);
+  const [restockLoading, setRestockLoading] = useState(false);
   const [categories, setCategories] = useState<CategoryConfig[]>([]);
   const [maxImages, setMaxImages] = useState(5);
   const [maxSizeMb, setMaxSizeMb] = useState(5);
@@ -107,6 +111,7 @@ export function VendorInventoryManager({
   const [masterBrands, setMasterBrands] = useState<string[]>([]);
   const [masterPageSize, setMasterPageSize] = useState<10 | 20>(10);
   const [masterTotalCount, setMasterTotalCount] = useState<number | null>(null);
+  const [storeItemTotalCount, setStoreItemTotalCount] = useState<number | null>(null);
   const [masterNextCursor, setMasterNextCursor] = useState<string | null>(null);
   const [masterHasMore, setMasterHasMore] = useState(false);
   const [masterLoading, setMasterLoading] = useState(false);
@@ -194,6 +199,7 @@ export function VendorInventoryManager({
       const response = await apiFetch('/api/v1/vendor/inventory?scope=shelf');
       const result = (await response.json()) as {
         masterTotalCount?: number;
+        storeItemTotalCount?: number;
         storeItems?: StoreItem[];
         categories?: CategoryConfig[];
         settings?: { maxImagesPerProduct?: number; maxImageSizeMb?: number };
@@ -214,6 +220,9 @@ export function VendorInventoryManager({
       if (typeof result.masterTotalCount === 'number') {
         setMasterTotalCount(result.masterTotalCount);
       }
+      if (typeof result.storeItemTotalCount === 'number') {
+        setStoreItemTotalCount(result.storeItemTotalCount);
+      }
       setStoreItems(mine);
       setCategories(result.categories || []);
       if (result.categories?.[0] && !skuCategoryId) {
@@ -230,6 +239,45 @@ export function VendorInventoryManager({
       setLoading(false);
     }
   }, [skuCategoryId]);
+
+  const loadRestockPage = useCallback(
+    async (cursor: string | null = null, append = false) => {
+      setRestockLoading(true);
+      setErrorMsg(null);
+      try {
+        const params = new URLSearchParams({ scope: 'restock', limit: '20' });
+        if (cursor) params.set('storeCursor', cursor);
+        const response = await apiFetch(`/api/v1/vendor/inventory?${params.toString()}`);
+        const result = (await response.json()) as {
+          storeItems?: StoreItem[];
+          nextStoreCursor?: string | null;
+          hasMoreStoreItems?: boolean;
+          error?: string;
+        };
+        if (!response.ok) throw new Error(result.error || 'Could not load items to restock.');
+        const page = result.storeItems || [];
+        setRestockItems((previous) => {
+          if (!append) return page;
+          const seen = new Set(previous.map((item) => item.id));
+          return [...previous, ...page.filter((item) => !seen.has(item.id))];
+        });
+        const stockDraft: Record<string, string> = {};
+        for (const item of page) stockDraft[item.id] = String(item.stockQty ?? 0);
+        setInlineStock((previous) => ({ ...previous, ...stockDraft }));
+        setRestockCursor(result.nextStoreCursor || null);
+        setRestockHasMore(Boolean(result.hasMoreStoreItems));
+      } catch (error) {
+        setErrorMsg(error instanceof Error ? error.message : 'Could not load items to restock.');
+      } finally {
+        setRestockLoading(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (subTab === 'restock') void loadRestockPage();
+  }, [loadRestockPage, subTab, store.id]);
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -525,8 +573,8 @@ export function VendorInventoryManager({
     }
   };
 
-  const handleQuickPatch = async (item: StoreItem) => {
-    const rawQty = Number(inlineStock[item.id] ?? item.stockQty ?? 0);
+  const handleQuickPatch = async (item: StoreItem, stockOverride?: number) => {
+    const rawQty = stockOverride ?? Number(inlineStock[item.id] ?? item.stockQty ?? 0);
     if (!Number.isFinite(rawQty) || rawQty < 0) {
       setErrorMsg(`Stock quantity for "${item.name?.en}" must be 0 or more.`);
       return;
@@ -553,6 +601,9 @@ export function VendorInventoryManager({
       if (!res.ok) throw new Error(json.error || 'Could not update product.');
       await revalidateStoreCatalog();
       setToast(`Updated stock & price for "${item.name?.en}".`);
+      if (subTab === 'restock' && qty > 0) {
+        setRestockItems((previous) => previous.filter((entry) => entry.id !== item.id));
+      }
       await loadAll();
       onInventoryChanged?.();
     } catch (err) {
@@ -795,6 +846,22 @@ export function VendorInventoryManager({
       )}
 
       {/* De-scattered Inventory Controls: Segmented Switch + Primary Actions + Collapsible Bulk CSV */}
+      {subTab === 'restock' ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3.5">
+          <div>
+            <p className="text-sm font-extrabold text-amber-950">Restock Shelf</p>
+            <p className="text-xs text-amber-900">Showing only items with zero stock.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSubTab('shelf')}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 text-xs font-extrabold text-amber-950"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Back to My Shelf
+          </button>
+        </div>
+      ) : (
       <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
         <div
           role="tablist"
@@ -812,7 +879,7 @@ export function VendorInventoryManager({
                 : 'text-slate-700 hover:text-[#1E3A8A]'
             }`}
           >
-            My Shelf ({storeItems.length})
+            My Shelf ({storeItemTotalCount ?? storeItems.length})
           </button>
           <button
             type="button"
@@ -839,20 +906,8 @@ export function VendorInventoryManager({
                 : 'bg-[#1E3A8A] text-white hover:bg-[#14295F]'
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
-            Create New SKU
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('bundles')}
-            className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition sm:flex-initial ${
-              subTab === 'bundles'
-                ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
-                : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
-            }`}
-          >
-            <Package className="h-3.5 w-3.5 text-[#1E3A8A]" />
-            Create Bundle
+            <Plus className="h-4 w-4 text-[#F59E0B]" />
+            + Add SKU
           </button>
           <button
             type="button"
@@ -861,13 +916,24 @@ export function VendorInventoryManager({
             className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
           >
             <FileSpreadsheet className="h-3.5 w-3.5 text-[#10B981]" />
-            <span>CSV</span>
+            <span>More</span>
             <ChevronDown className={`h-3.5 w-3.5 transition ${bulkToolsOpen ? 'rotate-180' : ''}`} />
           </button>
         </div>
 
         {bulkToolsOpen && (
           <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setSubTab('bundles');
+                setBulkToolsOpen(false);
+              }}
+              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:flex-initial"
+            >
+              <Package className="h-3.5 w-3.5 text-[#1E3A8A]" />
+              Create Bundle
+            </button>
             <button
               type="button"
               onClick={() => exportCsv()}
@@ -888,8 +954,120 @@ export function VendorInventoryManager({
           </div>
         )}
       </div>
+      )}
 
-      {loading ? (
+      {subTab === 'restock' ? (
+        restockLoading && restockItems.length === 0 ? (
+          <ProductListSkeleton count={4} />
+        ) : errorMsg && restockItems.length === 0 ? (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
+            <p className="text-sm font-bold text-rose-900">{errorMsg}</p>
+            <button
+              type="button"
+              onClick={() => void loadRestockPage()}
+              className="mt-3 min-h-11 rounded-xl bg-rose-700 px-4 text-xs font-extrabold text-white"
+            >
+              Retry
+            </button>
+          </div>
+        ) : restockItems.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-emerald-300 bg-emerald-50 p-8 text-center">
+            {restockHasMore && restockCursor ? (
+              <>
+                <p className="text-sm font-extrabold text-emerald-950">
+                  Checking for out-of-stock shelf items…
+                </p>
+                <button
+                  type="button"
+                  disabled={restockLoading}
+                  onClick={() => void loadRestockPage(restockCursor, true)}
+                  className="mt-3 min-h-11 rounded-xl border border-emerald-400 bg-white px-4 text-xs font-extrabold text-emerald-950 disabled:opacity-50"
+                >
+                  {restockLoading ? 'Loading...' : 'Continue searching'}
+                </button>
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-700" />
+                <p className="mt-2 text-sm font-extrabold text-emerald-950">All shelf items are stocked</p>
+                <p className="mt-1 text-xs text-emerald-900">No products currently have zero stock.</p>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="space-y-2">
+              {restockItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3"
+                >
+                  <div className="flex min-w-[180px] flex-1 items-center gap-3">
+                    <HyloShimmerImage
+                      src={item.imageUrl}
+                      alt={item.name?.en || 'Product'}
+                      className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 bg-white"
+                      imgClassName="object-contain p-1"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-extrabold text-slate-900">{item.name?.en}</p>
+                      <p className="text-xs text-slate-600">{item.brand || item.unit} · INR {item.sellingPrice}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="text-[11px] font-semibold text-slate-600">
+                      Stock
+                      <input
+                        type="number"
+                        min={0}
+                        value={inlineStock[item.id] ?? '0'}
+                        onChange={(event) =>
+                          setInlineStock((previous) => ({
+                            ...previous,
+                            [item.id]: event.target.value,
+                          }))
+                        }
+                        className="ml-1 min-h-11 w-20 rounded-lg border border-slate-300 px-2 text-sm font-bold text-slate-900"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      disabled={busyItemId === item.id}
+                      onClick={() => void handleQuickPatch(item)}
+                      className="min-h-11 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-white disabled:opacity-50"
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyItemId === item.id}
+                      onClick={() =>
+                        void handleQuickPatch(
+                          item,
+                          Math.max(0, Number(inlineStock[item.id] ?? item.stockQty ?? 0)) + 1
+                        )
+                      }
+                      className="min-h-11 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 text-xs font-extrabold text-emerald-900 disabled:opacity-50"
+                    >
+                      + Stock
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {restockHasMore && restockCursor && (
+              <button
+                type="button"
+                disabled={restockLoading}
+                onClick={() => void loadRestockPage(restockCursor, true)}
+                className="min-h-11 w-full rounded-xl border border-slate-300 bg-white text-xs font-extrabold text-[#1E3A8A] disabled:opacity-50"
+              >
+                {restockLoading ? 'Loading...' : 'Load More Out-of-Stock Items'}
+              </button>
+            )}
+          </div>
+        )
+      ) : loading ? (
         <ProductListSkeleton count={5} />
       ) : subTab === 'bundles' ? (
         <BundleBuilderModalOrPanel
