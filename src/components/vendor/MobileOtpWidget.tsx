@@ -440,7 +440,7 @@ export function MobileOtpWidget({
                   setCaptchaMode('normal');
                   void sendOtp(false, 'normal');
                 }}
-                className="inline-flex min-h-9 items-center rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-[11px] font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+                className="inline-flex min-h-9 items-center rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
               >
                 {isKn ? 'ದೃಶ್ಯ ಪರಿಶೀಲನೆಯೊಂದಿಗೆ ಮರುಪ್ರಯತ್ನಿಸಿ' : 'Retry with Visible CAPTCHA'}
               </button>
@@ -449,7 +449,7 @@ export function MobileOtpWidget({
               <button
                 type="button"
                 onClick={onSmsFallback}
-                className="inline-flex min-h-9 items-center rounded-lg bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#1E3A8A] ring-1 ring-rose-200 hover:bg-blue-50"
+                className="inline-flex min-h-9 items-center rounded-lg bg-white px-3 py-1.5 text-xs font-extrabold text-[#1E3A8A] ring-1 ring-rose-200 hover:bg-blue-50"
               >
                 {isKn ? 'ಇಮೇಲ್ / Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ →' : 'Continue with Email or Google →'}
               </button>
@@ -498,7 +498,7 @@ export function MobileOtpWidget({
                   setSmsUnavailable(false);
                 }}
                 placeholder="9845012345"
-                className="min-h-11 w-full bg-transparent px-3.5 py-2.5 text-base font-bold tracking-wide text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none"
+                className="min-h-11 w-full bg-transparent px-3.5 py-2.5 text-base font-bold tracking-wide text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
               />
               {phoneLooksValid && (
                 <span className="pr-3 text-[#10B981]" aria-label={isKn ? 'ಮಾನ್ಯ ಸಂಖ್ಯೆ' : 'Valid mobile number'}>
@@ -506,7 +506,7 @@ export function MobileOtpWidget({
                 </span>
               )}
             </div>
-            {resolvedHelper && <p className="mt-1.5 text-[11px] text-slate-500">{resolvedHelper}</p>}
+            {resolvedHelper && <p className="mt-1.5 text-xs text-slate-500">{resolvedHelper}</p>}
           </div>
 
           <div
@@ -580,7 +580,7 @@ export function MobileOtpWidget({
                 setErrorMsg(null);
               }}
               placeholder="• • • • • •"
-              className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center font-mono text-xl font-extrabold tracking-[0.45em] text-slate-900 placeholder:tracking-[0.3em] placeholder:text-slate-300 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+              className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center font-mono text-xl font-extrabold tracking-[0.45em] text-slate-900 placeholder:tracking-[0.3em] placeholder:text-slate-300 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
             />
           </div>
 

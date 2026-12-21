@@ -7,28 +7,36 @@ import { AuthSessionProvider } from '@/components/auth/AuthSessionProvider';
 import { BackNavigationProvider } from '@/components/navigation/BackNavigationProvider';
 import { PublicConfigProvider } from '@/components/common/PublicConfigProvider';
 import { AppLaunchProvider } from '@/components/common/AppLaunchOrchestrator';
+import { createLocaleMetadata } from '@/lib/seo/metadata';
 import '../globals.css';
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: 'cover',
+  themeColor: '#1E3A8A',
 };
 
-export const metadata: Metadata = {
-  title: 'HyloDirect — Local Market • Direct to Home',
-  description: 'Shop directly from trusted neighborhood stores in Shiggaon.',
-  manifest: '/manifest.webmanifest',
-  icons: {
-    icon: [
-      { url: '/assets/branding/favicon/favicon.svg', type: 'image/svg+xml' },
-      { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
-    ],
-    apple: '/apple-touch-icon.png',
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const baseMetadata = createLocaleMetadata(locale);
+
+  return {
+    ...baseMetadata,
+    manifest: '/manifest.webmanifest',
+    icons: {
+      icon: [
+        { url: '/assets/branding/favicon/favicon.svg', type: 'image/svg+xml' },
+        { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+      ],
+      apple: '/apple-touch-icon.png',
+    },
+  };
+}
 
 export default async function LocaleLayout({
   children,

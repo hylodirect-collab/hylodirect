@@ -375,7 +375,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
               <p className="text-xs font-extrabold text-slate-900">
                 Included Items ({selected.length}/12 · min 2 required)
               </p>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                 <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-slate-700">
                   Combined MRP: ₹{totalConstituentMrp}
                 </span>
@@ -405,7 +405,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                       <p className="truncate text-xs font-bold text-slate-900">
                         {item.name.en} ({item.unit})
                       </p>
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-xs text-slate-500">
                         ₹{item.sellingPrice} each · Shelf stock:{' '}
                         {typeof item.stockQty === 'number' ? item.stockQty : '50+'}
                       </p>
@@ -477,7 +477,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-bold text-slate-900">{item.name.en}</p>
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-xs text-slate-500">
                         {item.unit} · ₹{item.sellingPrice}
                       </p>
                     </div>
@@ -492,7 +492,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
             </div>
 
             {totalPickerPages > 1 && (
-              <div className="flex items-center justify-between pt-1 text-[11px] font-bold text-slate-600">
+              <div className="flex items-center justify-between pt-1 text-xs font-bold text-slate-600">
                 <span>
                   Page {pickerPage} of {totalPickerPages}
                 </span>
@@ -546,7 +546,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
         <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
           <Package className="mx-auto h-6 w-6 text-slate-400" />
           <p className="mt-1.5 text-xs font-bold text-slate-700">No combos or bundles yet</p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-500">
             Increase average order value by bundling everyday staples together.
           </p>
         </div>
@@ -565,11 +565,11 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
               />
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full bg-[#1E3A8A] px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
+                  <span className="rounded-full bg-[#1E3A8A] px-2 py-0.5 text-xs font-extrabold text-[#F59E0B]">
                     COMBO · {b.constituents.length} items
                   </span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                    className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                       b.status === 'APPROVED' && b.isAvailable
                         ? 'bg-emerald-100 text-emerald-800'
                         : 'bg-amber-100 text-amber-900'
@@ -577,7 +577,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                   >
                     {b.isAvailable ? b.status : 'PAUSED'}
                   </span>
-                  <span className="text-[11px] font-bold text-slate-600">
+                  <span className="text-xs font-bold text-slate-600">
                     Derived Stock: {b.availableStock ?? 0}
                   </span>
                 </div>
@@ -585,7 +585,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                   {b.name.en} · ₹{b.bundlePrice}{' '}
                   <span className="text-xs font-medium text-slate-400 line-through">₹{b.mrp}</span>
                 </p>
-                <p className="truncate text-[11px] text-slate-600">
+                <p className="truncate text-xs text-slate-600">
                   Includes: {b.constituents.map((c) => `${c.qtyPerBundle}× ${c.name.en}`).join(', ')}
                 </p>
               </div>

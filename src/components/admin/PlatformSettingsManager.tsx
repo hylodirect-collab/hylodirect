@@ -569,7 +569,7 @@ export function PlatformSettingsManager({
                   }
                   className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
                 />
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-xs text-slate-500">
                   Default 7 days. Cached in platform_settings with zero per-request session writes.
                 </p>
               </div>
@@ -695,7 +695,7 @@ export function PlatformSettingsManager({
                   />
                 </div>
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Defaults: 3 reports in 30 days trigger a 7-day ordering restriction. Dismissed reports are excluded.
               </p>
             </div>
@@ -739,7 +739,7 @@ export function PlatformSettingsManager({
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Minutes of inactivity before automatic action. Set to 0 to disable; defaults are 20 minutes.
               </p>
             </div>
@@ -900,7 +900,7 @@ export function PlatformSettingsManager({
                   return (
                     <div
                       key={key}
-                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px]"
+                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                     >
                       <p className="font-extrabold text-slate-900">{label}</p>
                       <div className="flex flex-wrap gap-x-3 gap-y-1">
@@ -914,7 +914,7 @@ export function PlatformSettingsManager({
                     </div>
                   );
                 })}
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px]">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
                   <span className="font-extrabold text-slate-900">{verificationT('hashSecret')}</span>
                   <span
                     className={
@@ -1071,7 +1071,7 @@ export function PlatformSettingsManager({
                   Enable Launch Splash
                 </label>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">Motion Mode</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">Motion Mode</label>
                   <BrandedSelectField
                     disabled={!canManageSettings}
                     value={settings.launchAnimation?.mode || 'auto'}
@@ -1097,7 +1097,7 @@ export function PlatformSettingsManager({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">Min Duration (ms)</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">Min Duration (ms)</label>
                   <input
                     type="number"
                     min={0}
@@ -1120,7 +1120,7 @@ export function PlatformSettingsManager({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">Max Duration (ms)</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">Max Duration (ms)</label>
                   <input
                     type="number"
                     min={800}
@@ -1147,7 +1147,7 @@ export function PlatformSettingsManager({
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">Glow Intensity</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700">Glow Intensity</label>
                 <BrandedSelectField
                   disabled={!canManageSettings}
                   value={settings.uiAppearance?.glowIntensity || 'low'}
@@ -1174,7 +1174,7 @@ export function PlatformSettingsManager({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">Accent Palette Token</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700">Accent Palette Token</label>
                 <BrandedSelectField
                   disabled={!canManageSettings}
                   value={settings.uiAppearance?.accentToken || 'navy_amber'}
@@ -1202,7 +1202,7 @@ export function PlatformSettingsManager({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">Card Elevation</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700">Card Elevation</label>
                 <BrandedSelectField
                   disabled={!canManageSettings}
                   value={settings.uiAppearance?.cardElevation || 'soft'}
@@ -1229,7 +1229,7 @@ export function PlatformSettingsManager({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   Customer Smart Background
                 </label>
                 <BrandedSelectField
@@ -1258,7 +1258,7 @@ export function PlatformSettingsManager({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   Seller Console Background
                 </label>
                 <BrandedSelectField
@@ -1316,7 +1316,7 @@ export function PlatformSettingsManager({
                 <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
                   Store Type → Default Storefront Template
                 </h3>
-                <p className="mt-0.5 text-[11px] text-slate-600">
+                <p className="mt-0.5 text-xs text-slate-600">
                   Stores without a custom Seller template or Admin override inherit these smart defaults automatically.
                 </p>
               </div>
@@ -1328,7 +1328,7 @@ export function PlatformSettingsManager({
                   );
                   return (
                     <div key={vKey}>
-                      <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                      <label className="mb-1 block text-xs font-bold text-slate-700">
                         {vertical.labelEn}
                       </label>
                       <BrandedSelectField
@@ -1372,7 +1372,7 @@ export function PlatformSettingsManager({
                 ] as const
               ).map(([tplKey, label]) => (
                 <div key={tplKey}>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">{label}</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">{label}</label>
                   <input
                     type="text"
                     disabled={!canManageSettings}
@@ -1393,13 +1393,13 @@ export function PlatformSettingsManager({
             </div>
 
             <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-xs">
-              <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#1E3A8A]">
+              <p className="text-xs font-extrabold uppercase tracking-wide text-[#1E3A8A]">
                 Compact Notification Preview
               </p>
               <p className="mt-1 font-bold text-slate-900">
                 {settings.notificationTemplates.storeApprovedTitle}
               </p>
-              <p className="text-[11px] text-slate-600">
+              <p className="text-xs text-slate-600">
                 Sent to Store Owners via Push &amp; In-App Inbox immediately when approved.
               </p>
             </div>
@@ -1410,7 +1410,7 @@ export function PlatformSettingsManager({
         {section === 'policies' && (
           <div className="hd-surface space-y-3 p-4 sm:p-5">
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700">
                 Global Footer Credit Copy (Default: Crafted with ❤️)
               </label>
               <input
@@ -1431,7 +1431,7 @@ export function PlatformSettingsManager({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">Support Phone</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700">Support Phone</label>
                 <input
                   type="text"
                   disabled={!canManageSettings}
@@ -1450,7 +1450,7 @@ export function PlatformSettingsManager({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">Support Email</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700">Support Email</label>
                 <input
                   type="email"
                   disabled={!canManageSettings}
@@ -1478,7 +1478,7 @@ export function PlatformSettingsManager({
                 ] as const
               ).map(([fieldKey, label]) => (
                 <div key={fieldKey} className={fieldKey === 'helpEn' ? 'sm:col-span-2' : ''}>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">{label}</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">{label}</label>
                   <textarea
                     rows={3}
                     disabled={!canManageSettings}
@@ -1516,7 +1516,7 @@ export function PlatformSettingsManager({
                       <span className="font-extrabold text-[#1E3A8A]">
                         {log.actorEmail || 'Admin'}
                       </span>
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-xs text-slate-400">
                         {new Date(log.createdAt).toLocaleString()}
                       </span>
                     </div>

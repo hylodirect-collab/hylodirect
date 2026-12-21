@@ -67,7 +67,7 @@ export function AdminBottomDock({
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => onSelectTab(item.id)}
-                className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 text-xs font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F59E0B] ${
+                className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 text-xs font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1E3A8A] ${
                   active
                     ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
                     : 'text-slate-700 hover:bg-slate-50 hover:text-[#1E3A8A]'
@@ -76,7 +76,7 @@ export function AdminBottomDock({
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{item.label}</span>
                 {item.badge !== undefined && (
-                  <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold text-[#14295F] tabular-nums">
+                  <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-xs font-extrabold text-[#14295F] tabular-nums">
                     {item.badge}
                   </span>
                 )}
@@ -102,25 +102,25 @@ export function AdminBottomDock({
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => onSelectTab(item.id)}
-                  className={`relative flex min-h-[56px] flex-col items-center justify-center py-2 text-center transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F59E0B] ${
+                  className={`relative flex min-h-[56px] flex-col items-center justify-center py-2 text-center transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1E3A8A] ${
                     active ? 'text-[#1E3A8A]' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`absolute top-0 left-1/2 h-[3px] -translate-x-1/2 rounded-b-full transition-all ${
-                      active ? 'w-10 bg-[#F59E0B]' : 'w-0 bg-transparent'
+                    className={`absolute top-0 left-1/2 h-[3px] w-10 -translate-x-1/2 rounded-b-full bg-[#F59E0B] transition-[transform,opacity] ${
+                      active ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'
                     }`}
                   />
                   <span className="relative">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                     {item.badge !== undefined && (
-                      <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-extrabold text-white tabular-nums">
+                      <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-xs font-extrabold text-white tabular-nums">
                         {item.badge > 99 ? '99+' : item.badge}
                       </span>
                     )}
                   </span>
-                  <span className="mt-1 text-[10px] font-bold">{item.label}</span>
+                  <span className="mt-1 text-xs font-bold">{item.label}</span>
                 </button>
               );
             })}

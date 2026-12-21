@@ -74,7 +74,7 @@ export function StoreDirectoryCard({
     <Link
       href={`/${locale}/store/${encodeURIComponent(store.id)}`}
       prefetch
-      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xs transition hover:-translate-y-0.5 hover:border-[#1E3A8A]/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] motion-reduce:transition-none"
+      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xs transition hover:-translate-y-0.5 hover:border-[#1E3A8A]/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] motion-reduce:transition-none"
     >
       {/* Card Top: High-Aspect Cover / Banner + Logo Badge + Offer Pill + Open/Closed Status */}
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
@@ -92,7 +92,7 @@ export function StoreDirectoryCard({
               background: `linear-gradient(135deg, ${accent} 0%, #0F2359 68%, #1E3A8A 100%)`,
             }}
           >
-            <span className="text-[11px] font-bold uppercase tracking-wider text-white/75">
+            <span className="text-xs font-bold uppercase tracking-wider text-white/75">
               {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
             </span>
             <p className="mt-0.5 line-clamp-1 text-lg font-extrabold text-white">{storeName}</p>
@@ -101,12 +101,12 @@ export function StoreDirectoryCard({
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/60 to-transparent"
+          className="hd-gradient-edge pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/72 via-slate-950/45 to-transparent"
         />
 
         {/* Single Primary Offer Pill */}
         {offerPill && (
-          <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-[#F59E0B] px-2.5 py-1 text-[11px] font-extrabold text-[#14295F] shadow-sm">
+          <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-[#F59E0B] px-2.5 py-1 text-xs font-extrabold text-[#14295F] shadow-sm">
             <BadgePercent className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="max-w-[11rem] truncate">{offerPill}</span>
           </span>
@@ -114,7 +114,7 @@ export function StoreDirectoryCard({
 
         {/* Open / Closed Status Badge */}
         <span
-          className={`absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold shadow-sm ${
+          className={`absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold shadow-sm ${
             avail.isOpen
               ? 'bg-emerald-600 text-white'
               : 'bg-slate-900/85 text-amber-200 ring-1 ring-white/20'
@@ -158,11 +158,11 @@ export function StoreDirectoryCard({
               </h3>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <span
-                  className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-extrabold ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
+                  className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-extrabold ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
                 >
                   {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
                 </span>
-                <span className="truncate text-[11px] font-medium text-slate-600">
+                <span className="truncate text-xs font-medium text-slate-600">
                   {!avail.isOpen && avail.nextEventLabel
                     ? avail.nextEventLabel
                     : store.addressLine || cityName}
@@ -179,7 +179,7 @@ export function StoreDirectoryCard({
           </div>
 
           {/* Secondary Fulfillment Metadata Row */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-700">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-700">
             <span className="inline-flex items-center gap-1">
               <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
               {isKn
@@ -216,7 +216,7 @@ export function StoreDirectoryCard({
               {popularChips.map((chip) => (
                 <span
                   key={chip.id}
-                  className="shrink-0 rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-[10px] font-bold text-slate-700"
+                  className="shrink-0 rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-700"
                 >
                   {(isKn ? chip.nameKn : chip.nameEn) || chip.nameEn} · ₹{chip.sellingPrice}
                 </span>

@@ -78,7 +78,7 @@ export function AdminAuditLogsPanel() {
           <History className="h-4 w-4 text-[#1E3A8A]" />
           <div>
             <h3 className="text-sm font-extrabold text-slate-950">Admin &amp; Store Audit Trail</h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               Human-resolved actors, stores, and platform events
             </p>
           </div>
@@ -93,7 +93,7 @@ export function AdminAuditLogsPanel() {
       </div>
 
       {copiedId && (
-        <div className="rounded-xl bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-[#1E3A8A]">
+        <div className="rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#1E3A8A]">
           Copied ID: {copiedId}
         </div>
       )}
@@ -123,11 +123,11 @@ export function AdminAuditLogsPanel() {
             return (
               <div key={`${row.source}_${row.id}`} className="space-y-1.5 py-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#1E3A8A]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
                     <ShieldCheck className="h-3 w-3" />
                     {actionName.replace(/_/g, ' ')}
                   </span>
-                  <span className="text-[10px] font-semibold text-slate-500">
+                  <span className="text-xs font-semibold text-slate-500">
                     {row.createdAt ? new Date(row.createdAt).toLocaleString('en-IN') : ''}
                   </span>
                 </div>
@@ -142,7 +142,7 @@ export function AdminAuditLogsPanel() {
                       <button
                         type="button"
                         onClick={() => copyId(row.actorUid!)}
-                        className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-700"
+                        className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-700"
                       >
                         {row.actorUid.slice(0, 8)}… <Copy className="h-2.5 w-2.5" />
                       </button>
@@ -160,7 +160,7 @@ export function AdminAuditLogsPanel() {
                         <button
                           type="button"
                           onClick={() => copyId(row.targetUid!)}
-                          className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-700"
+                          className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-700"
                         >
                           {row.targetUid!.slice(0, 8)}… <Copy className="h-2.5 w-2.5" />
                         </button>
@@ -177,7 +177,7 @@ export function AdminAuditLogsPanel() {
                         <button
                           type="button"
                           onClick={() => copyId(row.storeId!)}
-                          className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-700"
+                          className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-700"
                         >
                           {row.storeId!.slice(0, 8)}… <Copy className="h-2.5 w-2.5" />
                         </button>
@@ -186,7 +186,7 @@ export function AdminAuditLogsPanel() {
                   )}
                 </div>
 
-                {row.note && <p className="text-[11px] text-slate-500">{row.note}</p>}
+                {row.note && <p className="text-xs text-slate-500">{row.note}</p>}
               </div>
             );
           })}

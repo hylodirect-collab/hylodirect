@@ -289,12 +289,12 @@ export function OrderChatSheet({ order, viewerUid, locale, onClose }: OrderChatS
                       : 'mr-auto bg-slate-100 text-slate-900'
                   }`}
                 >
-                  <p className="text-[10px] font-bold opacity-80">{sender}</p>
+                  <p className="text-xs font-bold opacity-80">{sender}</p>
                   <p className="mt-1 whitespace-pre-wrap break-words text-sm">{message.body}</p>
                   {createdAt && (
                     <time
                       dateTime={createdAt.toISOString()}
-                      className="mt-1 block text-right text-[10px] opacity-70"
+                      className="mt-1 block text-right text-xs opacity-70"
                     >
                       {createdAt.toLocaleTimeString(locale === 'kn' ? 'kn-IN' : 'en-IN', {
                         hour: '2-digit',
@@ -324,7 +324,7 @@ export function OrderChatSheet({ order, viewerUid, locale, onClose }: OrderChatS
             maxLength={2000}
             rows={2}
             placeholder={isKn ? 'ಸಂದೇಶ ಬರೆಯಿರಿ...' : 'Write a message...'}
-            className="min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+            className="min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
           />
           <button
             type="submit"

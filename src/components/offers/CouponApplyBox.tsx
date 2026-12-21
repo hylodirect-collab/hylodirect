@@ -138,7 +138,7 @@ export function CouponApplyBox({
             <p className="font-extrabold text-emerald-900">
               {appliedCoupon.code} — {isKn ? `₹${appliedCoupon.discountAmount} ಉಳಿತಾಯ` : `Saved ₹${appliedCoupon.discountAmount}`}
             </p>
-            <p className="text-[11px] text-emerald-700">
+            <p className="text-xs text-emerald-700">
               {appliedCoupon.reason || appliedCoupon.campaignName}
             </p>
           </div>
@@ -158,7 +158,7 @@ export function CouponApplyBox({
               onClear();
             }}
             aria-label={isKn ? 'ಕೂಪನ್ ತೆಗೆದುಹಾಕಿ' : 'Remove coupon'}
-            className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
           >
             <span>{isKn ? 'ತೆಗೆಯಿರಿ' : 'Remove'}</span>
             <X className="h-3.5 w-3.5" />
@@ -180,7 +180,7 @@ export function CouponApplyBox({
               setErrorMsg(null);
             }}
             placeholder={isKn ? 'ಪ್ರೋಮೋ ಕೋಡ್ ನಮೂದಿಸಿ (ಉದಾ: TEST50)' : 'Promo code (e.g. TEST50)'}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pr-3 pl-8 text-xs font-bold uppercase text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+            className="font-code-id w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pr-3 pl-8 text-xs font-bold uppercase text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
           />
         </div>
         <button
@@ -193,14 +193,14 @@ export function CouponApplyBox({
       </form>
 
       {errorMsg && (
-        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700">
+        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
           {errorMsg}
         </p>
       )}
 
       {availableCoupons.length > 0 && (
         <div className="space-y-1.5 border-t border-slate-100 pt-2">
-          <p className="inline-flex items-center gap-1 text-[10px] font-extrabold tracking-wide text-slate-500 uppercase">
+          <p className="inline-flex items-center gap-1 text-xs font-extrabold tracking-wide text-slate-500 uppercase">
             <Sparkles className="h-3 w-3 text-[#F59E0B]" />
             {isKn ? 'ಲಭ್ಯವಿರುವ ಕೂಪನ್‌ಗಳು' : 'Available Coupons'}
           </p>
@@ -211,9 +211,9 @@ export function CouponApplyBox({
                 type="button"
                 disabled={checking}
                 onClick={() => void validateCode(offer.couponCode!)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-[#1E3A8A]/30 bg-blue-50/60 px-2.5 py-1.5 text-left text-[11px] font-bold text-[#1E3A8A] transition hover:bg-blue-100 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-[#1E3A8A]/30 bg-blue-50/60 px-2.5 py-1.5 text-left text-xs font-bold text-[#1E3A8A] transition hover:bg-blue-100 disabled:opacity-50"
               >
-                <span className="font-mono font-extrabold">{offer.couponCode}</span>
+                <span className="font-code-id font-extrabold">{offer.couponCode}</span>
                 <span className="text-slate-600">• {offer.title}</span>
               </button>
             ))}

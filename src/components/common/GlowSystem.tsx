@@ -173,7 +173,7 @@ export function GlowBadge({
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full border-[1.5px] px-2.5 py-0.5 text-[11px] font-extrabold ${toneStyles} ${
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border-[1.5px] px-2.5 py-0.5 text-xs font-extrabold ${toneStyles} ${
         prominent ? 'shadow-2xs' : ''
       } ${className}`}
       {...props}

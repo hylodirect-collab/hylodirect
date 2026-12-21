@@ -5,20 +5,29 @@ import {
   type CategoriesApiResponse,
 } from '@/components/storefront/CategoriesExplorerView';
 import { getCachedDirectoryByCity } from '@/lib/cache/firestore-cache.server';
+import { createRouteMetadata } from '@/lib/seo/metadata';
 
 export const revalidate = 300;
 
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
+  const { locale, slug } = await params;
   const label = decodeURIComponent(slug).replace(/-/g, ' ');
-  return {
-    title: `${label} | Categories | HyloDirect`,
-    description: `Shop ${label} from trusted local neighbourhood stores on HyloDirect.`,
-  };
+  return createRouteMetadata({
+    locale,
+    path: `categories/${encodeURIComponent(slug)}`,
+    title: {
+      en: `${label} Categories`,
+      kn: `${label} ವರ್ಗಗಳು`,
+    },
+    description: {
+      en: `Shop ${label} from trusted local neighborhood stores.`,
+      kn: `ವಿಶ್ವಾಸಾರ್ಹ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳಿಂದ ${label} ಉತ್ಪನ್ನಗಳನ್ನು ಖರೀದಿಸಿ.`,
+    },
+  });
 }
 
 export default async function CategorySlugPage({

@@ -170,7 +170,7 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
             <span className="block font-bold text-slate-900">
               {isKn ? 'ಐಚ್ಛಿಕ ಅಧಿಸೂಚನೆಗಳನ್ನು ನಿಲ್ಲಿಸಿ (Opt-out)' : 'Global Optional Opt-Out'}
             </span>
-            <span className="mt-0.5 block text-[11px] text-slate-500">
+            <span className="mt-0.5 block text-xs text-slate-500">
               Mute all promotional and non-critical alerts across channels.
             </span>
           </div>
@@ -253,7 +253,7 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
             </div>
           )}
         </div>
-        <p className="mt-1 text-[11px] text-slate-500">
+        <p className="mt-1 text-xs text-slate-500">
           Non-urgent push alerts pause during quiet hours while still remaining visible inside your in-app inbox.
         </p>
       </div>
@@ -277,12 +277,12 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
                       {isKn ? cat.labelKn : cat.labelEn}
                     </span>
                     {cat.critical && (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-blue-50 px-1.5 py-0.5 text-[9px] font-extrabold text-[#1E3A8A]">
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-blue-50 px-1.5 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
                         <ShieldCheck className="h-2.5 w-2.5" /> Critical
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-[11px] text-slate-500">
+                  <p className="mt-0.5 text-xs text-slate-500">
                     {isKn ? cat.descKn : cat.descEn}
                   </p>
                 </div>

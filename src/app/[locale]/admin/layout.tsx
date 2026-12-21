@@ -1,46 +1,26 @@
-'use client';
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
+import { AdminLayoutGate } from '@/components/admin/AdminLayoutGate';
+import { createRouteMetadata } from '@/lib/seo/metadata';
 
-import { useEffect } from 'react';
-import { useParams, usePathname, useRouter } from 'next/navigation';
-import { useAuthSession } from '@/components/auth/AuthSessionProvider';
-import { normalizeUserRoles } from '@/lib/auth/rbac';
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return createRouteMetadata({
+    locale,
+    path: 'admin',
+    title: { en: 'Admin Console', kn: 'ನಿರ್ವಾಹಕ ಕನ್ಸೋಲ್' },
+    description: {
+      en: 'HyloDirect administration portal.',
+      kn: 'HyloDirect ನಿರ್ವಾಹಕ ಪೋರ್ಟಲ್.',
+    },
+    noIndex: true,
+  });
+}
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { user, ready } = useAuthSession();
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useParams();
-  const locale = ((params?.locale as string) || 'en') as 'en' | 'kn';
-
-  const hasAdminAccess = Boolean(
-    user &&
-      (user.experiences?.admin ??
-        normalizeUserRoles({
-          role: user.role,
-          roles: user.roles,
-          adminRole: user.adminRole,
-          hasStore: user.hasStore,
-        }).includes('admin'))
-  );
-
-  useEffect(() => {
-    if (!ready) return;
-    if (!user) {
-      router.replace(`/${locale}/login?next=${encodeURIComponent(pathname || `/${locale}/admin`)}`);
-      return;
-    }
-    if (!hasAdminAccess) {
-      router.replace(`/${locale}/account?denied=admin`);
-    }
-  }, [hasAdminAccess, ready, user, locale, pathname, router]);
-
-  if (!ready || !user || !hasAdminAccess) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--hd-canvas)] text-xs font-medium text-slate-600">
-        {!ready ? 'Restoring session...' : 'Verifying admin session...'}
-      </div>
-    );
-  }
-
-  return <>{children}</>;
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return <AdminLayoutGate>{children}</AdminLayoutGate>;
 }

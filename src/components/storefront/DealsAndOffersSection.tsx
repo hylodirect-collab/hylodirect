@@ -63,7 +63,7 @@ export function DealsAndOffersSection({
       />
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B]/20 px-2.5 py-0.5 text-[10px] font-extrabold text-[#14295F] uppercase">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B]/20 px-2.5 py-0.5 text-xs font-extrabold text-[#14295F] uppercase">
             <Percent className="h-3 w-3" />
             {isKn ? 'ನೈಜ ಉಳಿತಾಯ' : 'Verified Savings'}
           </span>
@@ -85,12 +85,12 @@ export function DealsAndOffersSection({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-extrabold text-[#1E3A8A]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
                       <Sparkles className="h-2.5 w-2.5 text-[#F59E0B]" />
                       {offer.badge || (isKn ? 'ಆಫರ್' : 'Offer')}
                     </span>
                     {validity && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
                         <CalendarClock className="h-3 w-3" />
                         {validity}
                       </span>
@@ -99,21 +99,21 @@ export function DealsAndOffersSection({
                   <p className="mt-2 line-clamp-1 text-sm font-extrabold text-slate-900">
                     {offer.title}
                   </p>
-                  <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-600">
+                  <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">
                     {offer.subtitle}
                   </p>
                 </div>
 
                 {offer.couponCode && (
                   <div className="mt-3 flex items-center justify-between rounded-xl border border-dashed border-[#1E3A8A]/30 bg-slate-50 px-2.5 py-1.5">
-                    <span className="inline-flex items-center gap-1 font-mono text-xs font-extrabold text-[#1E3A8A]">
+                    <span className="font-code-id inline-flex items-center gap-1 text-xs font-extrabold text-[#1E3A8A]">
                       <Tag className="h-3 w-3 text-[#F59E0B]" />
                       {offer.couponCode}
                     </span>
                     <button
                       type="button"
                       onClick={() => copyCode(offer.couponCode!)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-[10px] font-bold text-white hover:bg-[#14295F]"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#14295F]"
                     >
                       {copiedCode === offer.couponCode ? (
                         <>

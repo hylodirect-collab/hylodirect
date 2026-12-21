@@ -103,13 +103,13 @@ export function CustomerBottomDock({
   };
 
   const itemClass = (active: boolean) =>
-    `relative flex min-h-12 flex-col items-center justify-center py-2 text-center focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F59E0B] ${
+    `relative flex min-h-12 flex-col items-center justify-center py-2 text-center focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1E3A8A] ${
       active ? 'text-[#1E3A8A]' : 'text-slate-600 hover:text-slate-900'
     }`;
 
   const indicatorClass = (active: boolean) =>
-    `absolute top-0 left-1/2 h-[3px] -translate-x-1/2 rounded-b-full transition-all ${
-      active ? 'w-9 bg-[#F59E0B]' : 'w-0 bg-transparent'
+    `absolute top-0 left-1/2 h-[3px] w-9 -translate-x-1/2 rounded-b-full bg-[#F59E0B] transition-[transform,opacity] ${
+      active ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'
     }`;
 
   return (
@@ -126,7 +126,7 @@ export function CustomerBottomDock({
         >
           <span aria-hidden="true" className={indicatorClass(activeTab === 'home')} />
           <Home className="h-5 w-5" />
-          <span className="mt-1 text-[10px] font-semibold">{isKn ? 'ಮುಖಪುಟ' : 'Home'}</span>
+          <span className="mt-1 text-xs font-semibold">{isKn ? 'ಮುಖಪುಟ' : 'Home'}</span>
         </Link>
 
         <Link
@@ -137,7 +137,7 @@ export function CustomerBottomDock({
         >
           <span aria-hidden="true" className={indicatorClass(activeTab === 'categories')} />
           <LayoutGrid className="h-5 w-5" />
-          <span className="mt-1 text-[10px] font-semibold">{isKn ? 'ವರ್ಗಗಳು' : 'Categories'}</span>
+          <span className="mt-1 text-xs font-semibold">{isKn ? 'ವರ್ಗಗಳು' : 'Categories'}</span>
         </Link>
 
         <Link
@@ -150,12 +150,12 @@ export function CustomerBottomDock({
           <span className="relative">
             <ShoppingBag className="h-5 w-5" />
             {cartCount > 0 && (
-              <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white">
+              <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-xs font-extrabold text-white">
                 {cartCount}
               </span>
             )}
           </span>
-          <span className="mt-1 text-[10px] font-semibold">{isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}</span>
+          <span className="mt-1 text-xs font-semibold">{isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}</span>
         </Link>
 
         <Link
@@ -174,13 +174,13 @@ export function CustomerBottomDock({
             {activeOrdersCount !== null && activeOrdersCount > 0 && (
               <span
                 aria-hidden="true"
-                className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white"
+                className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-xs font-extrabold text-white"
               >
                 {activeOrdersCount}
               </span>
             )}
           </span>
-          <span className="mt-1 text-[10px] font-semibold">{isKn ? 'ಆರ್ಡರ್' : 'Orders'}</span>
+          <span className="mt-1 text-xs font-semibold">{isKn ? 'ಆರ್ಡರ್' : 'Orders'}</span>
         </Link>
 
         <button
@@ -191,7 +191,7 @@ export function CustomerBottomDock({
         >
           <span aria-hidden="true" className={indicatorClass(activeTab === 'account' || activeTab === 'wishlist')} />
           <UserIcon className="h-5 w-5" />
-          <span className="mt-1 text-[10px] font-semibold">
+          <span className="mt-1 text-xs font-semibold">
             {user
               ? isKn
                 ? 'ಖಾತೆ'

@@ -279,7 +279,7 @@ function CustomerAccountContent() {
               </span>
               <div className="flex items-center gap-1.5">
                 {tile.badge && (
-                  <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-700 tabular-nums">
+                  <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-extrabold text-rose-700 tabular-nums">
                     {tile.badge}
                   </span>
                 )}
@@ -290,7 +290,7 @@ function CustomerAccountContent() {
               <h3 className="mt-3 text-sm font-extrabold leading-tight text-slate-900">
                 {tile.label}
               </h3>
-              <p className="mt-1 text-[11px] leading-4 text-slate-500 sm:text-xs sm:leading-5">
+              <p className="mt-1 text-xs leading-4 text-slate-500 sm:text-xs sm:leading-5">
                 {tile.description}
               </p>
             </div>
@@ -351,17 +351,17 @@ function CustomerAccountContent() {
                     {isKn ? 'ನಿಮ್ಮ ಖಾತೆ' : 'Your account'}
                   </p>
                   {experiences.admin && (
-                    <span className="rounded-full bg-[#1E3A8A] px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
+                    <span className="rounded-full bg-[#1E3A8A] px-2 py-0.5 text-xs font-extrabold text-[#F59E0B]">
                       {isKn ? 'ಅಡ್ಮಿನ್' : 'Admin'}
                     </span>
                   )}
                   {experiences.storeOwner && (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-extrabold text-emerald-800">
                       {isKn ? 'ಅಂಗಡಿ ಮಾಲೀಕ' : 'Store Owner'}
                     </span>
                   )}
                   {experiences.customer && (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-amber-900">
                       {isKn ? 'ಗ್ರಾಹಕ' : 'Customer'}
                     </span>
                   )}

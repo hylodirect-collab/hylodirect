@@ -450,7 +450,7 @@ export function VendorStoreSettingsPanel({
                 />
               </div>
               {draftSavedAt && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
                   <CheckCircle2 className="h-3 w-3 text-[#10B981]" />
                   {isKn ? `ಉಳಿಸಲಾಗಿದೆ ${draftSavedAt}` : `Draft saved ${draftSavedAt}`}
                 </span>
@@ -484,7 +484,7 @@ export function VendorStoreSettingsPanel({
                       }`}
                     />
                     <span
-                      className={`mt-1 block truncate text-[10px] font-bold ${
+                      className={`mt-1 block truncate text-xs font-bold ${
                         isCurrent
                           ? 'text-[#1E3A8A]'
                           : isDone
@@ -512,7 +512,7 @@ export function VendorStoreSettingsPanel({
                 {store && (
                   <Link
                     href={`/${locale}/store/${store.id}`}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A8A]/8 px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A]"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A8A]/8 px-2.5 py-1 text-xs font-bold text-[#1E3A8A]"
                   >
                     <ExternalLink className="h-3 w-3" />
                     Preview Store
@@ -584,7 +584,7 @@ export function VendorStoreSettingsPanel({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   {isKn ? 'ಅಂಗಡಿ ಹೆಸರು (ಇಂಗ್ಲಿಷ್) *' : 'Shop Name (English) *'}
                 </label>
                 <input
@@ -596,7 +596,7 @@ export function VendorStoreSettingsPanel({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   {isKn ? 'ಅಂಗಡಿ ಹೆಸರು (ಕನ್ನಡ)' : 'Shop Name (Kannada)'}
                 </label>
                 <input
@@ -607,7 +607,7 @@ export function VendorStoreSettingsPanel({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 flex items-center gap-1 text-[11px] font-bold text-slate-700">
+                <label className="mb-1 flex items-center gap-1 text-xs font-bold text-slate-700">
                   <Building2 className="h-3.5 w-3.5" /> {isKn ? 'ಅಂಗಡಿ ವರ್ಗ *' : 'Store Category *'}
                 </label>
                 <BrandedSelectField
@@ -644,7 +644,7 @@ export function VendorStoreSettingsPanel({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   {isKn ? 'WhatsApp / ಮೊಬೈಲ್ ಸಂಖ್ಯೆ *' : 'WhatsApp / Mobile Number *'}
                 </label>
                 <input
@@ -658,7 +658,7 @@ export function VendorStoreSettingsPanel({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   {isKn ? 'ಕಾರ್ಯನಿರ್ವಹಿಸುವ ನಗರ *' : 'Operating City *'}
                 </label>
                 <BrandedSelectField
@@ -678,7 +678,7 @@ export function VendorStoreSettingsPanel({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   {isKn ? 'ಡೆಲಿವರಿ ಪಿನ್‌ಕೋಡ್‌ಗಳು *' : 'Delivery Pincodes *'}
                 </label>
                 <input
@@ -690,7 +690,7 @@ export function VendorStoreSettingsPanel({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   {isKn ? 'ತೆರೆಯುವ ಸಮಯ' : 'Opening Hours'}
                 </label>
                 <input
@@ -701,7 +701,7 @@ export function VendorStoreSettingsPanel({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   {isKn ? 'ಅಂಗಡಿ ಬೀದಿ ವಿಳಾಸ *' : 'Shop Street Address *'}
                 </label>
                 <input
@@ -713,7 +713,7 @@ export function VendorStoreSettingsPanel({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   {isKn ? 'ಹತ್ತಿರದ ಗುರುತು (ಐಚ್ಛಿಕ)' : 'Nearby Landmark (Optional)'}
                 </label>
                 <input
@@ -724,7 +724,7 @@ export function VendorStoreSettingsPanel({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   {isKn ? 'Google Maps ಲಿಂಕ್ (ಐಚ್ಛಿಕ)' : 'Google Maps Link (Optional)'}
                 </label>
                 <input
@@ -759,7 +759,7 @@ export function VendorStoreSettingsPanel({
                 {isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ಹೇಗೆ ಪೂರೈಸುತ್ತೀರಿ?' : 'How will you fulfill orders?'}
               </h3>
               {!fulfillmentSettings.runnerEnabled && (
-                <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] font-semibold text-amber-900">
+                <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs font-semibold text-amber-900">
                   {isKn
                     ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿಲ್ಲ. ಗ್ರಾಹಕರು ಅಂಗಡಿ-ಡೆಲಿವರಿ ಅಥವಾ ಸೆಲ್ಫ್-ಪಿಕಪ್ ಆಯ್ಕೆಮಾಡಬಹುದು.'
                     : 'HyloDirect Runner is currently unavailable. Customers can choose supported store delivery or self-pickup only.'}
@@ -779,7 +779,7 @@ export function VendorStoreSettingsPanel({
                   <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
                   <div>
                     <p className="text-xs font-bold text-slate-900">Store-Owned Delivery + Self-Pickup</p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       You deliver with your own staff and keep 100% of your delivery fee.
                     </p>
                   </div>
@@ -799,7 +799,7 @@ export function VendorStoreSettingsPanel({
                     <p className="text-xs font-bold text-slate-900">
                       {fulfillmentSettings.runnerEnabled ? 'Self-Pickup + HyloDirect Runner' : 'Self-Pickup Only'}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       {fulfillmentSettings.runnerEnabled
                         ? 'Shoppers pick up at counter or HyloDirect assigns a runner.'
                         : 'Shoppers collect orders at your counter; runner delivery is currently disabled.'}
@@ -810,7 +810,7 @@ export function VendorStoreSettingsPanel({
 
               <div className="grid gap-3 pt-2 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Min Order (INR)
                   </label>
                   <input
@@ -825,7 +825,7 @@ export function VendorStoreSettingsPanel({
                 {hasOwnDelivery && (
                   <>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
                         Delivery Fee (INR)
                       </label>
                       <input
@@ -837,7 +837,7 @@ export function VendorStoreSettingsPanel({
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                      <label className="mb-1 block text-xs font-semibold text-slate-700">
                         Free Delivery Above (INR)
                       </label>
                       <input
@@ -852,7 +852,7 @@ export function VendorStoreSettingsPanel({
                 )}
 
                 <div>
-                  <label className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-slate-700">
+                  <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-slate-700">
                     <Clock className="h-3 w-3" /> Pickup Prep (mins)
                   </label>
                   <input
@@ -886,7 +886,7 @@ export function VendorStoreSettingsPanel({
             )}
 
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700">
                 {isKn ? 'ಅಂಗಡಿ UPI ID *' : 'Shop UPI ID *'}
               </label>
               <input
@@ -911,7 +911,7 @@ export function VendorStoreSettingsPanel({
                     <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
                       {isKn ? 'ಬ್ಯಾಂಕ್ ವಿವರಗಳು (ಐಚ್ಛಿಕ — ಬಿಡಬಹುದು)' : 'Bank Settlement Details (Optional — Skippable)'}
                     </h3>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       {isKn
                         ? 'ಅಗತ್ಯವಿದ್ದರೆ ಮಾತ್ರ ಸೇರಿಸಿ. ನೀವು ಈಗಲೇ ಮುಂದುವರಿಯಬಹುದು.'
                         : 'Account numbers are masked on save. You can add or skip this now.'}
@@ -976,7 +976,7 @@ export function VendorStoreSettingsPanel({
                 <p className="text-xs font-extrabold text-slate-900">
                   {isKn ? 'ಪೋರ್ಟಲ್ ಭಾಷೆ' : 'Portal Language'}
                 </p>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-600">
                   {isKn ? 'ಇಂಗ್ಲಿಷ್ ಅಥವಾ ಕನ್ನಡದಲ್ಲಿ ಬಳಸಿ' : 'Choose English or Kannada for your console'}
                 </p>
               </div>
@@ -991,23 +991,23 @@ export function VendorStoreSettingsPanel({
               </p>
               <dl className="mt-2.5 grid gap-2 sm:grid-cols-2">
                 <div>
-                  <dt className="text-[11px] text-slate-500">{isKn ? 'ಅಂಗಡಿ ಹೆಸರು' : 'Shop Name'}</dt>
+                  <dt className="text-xs text-slate-500">{isKn ? 'ಅಂಗಡಿ ಹೆಸರು' : 'Shop Name'}</dt>
                   <dd className="font-bold text-slate-900">{nameEn}{nameKn ? ` (${nameKn})` : ''}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-slate-500">{isKn ? 'ವರ್ಗ' : 'Category'}</dt>
+                  <dt className="text-xs text-slate-500">{isKn ? 'ವರ್ಗ' : 'Category'}</dt>
                   <dd className="font-bold text-slate-900">{storeCategory}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-slate-500">{isKn ? 'ಸಂಪರ್ಕ & ಪಿನ್‌ಕೋಡ್' : 'Phone & Pincodes'}</dt>
+                  <dt className="text-xs text-slate-500">{isKn ? 'ಸಂಪರ್ಕ & ಪಿನ್‌ಕೋಡ್' : 'Phone & Pincodes'}</dt>
                   <dd className="font-bold text-slate-900">+91 {phone} · {pincodesRaw}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-slate-500">{isKn ? 'ಅಂಗಡಿ UPI ID' : 'Shop UPI ID'}</dt>
-                  <dd className="font-mono font-bold text-slate-900">{upiId}</dd>
+                  <dt className="text-xs text-slate-500">{isKn ? 'ಅಂಗಡಿ UPI ID' : 'Shop UPI ID'}</dt>
+                  <dd className="font-code-id font-bold text-slate-900">{upiId}</dd>
                 </div>
                 <div className="sm:col-span-2">
-                  <dt className="text-[11px] text-slate-500">{isKn ? 'ವಿಳಾಸ & ವಿತರಣೆ' : 'Address & Fulfillment'}</dt>
+                  <dt className="text-xs text-slate-500">{isKn ? 'ವಿಳಾಸ & ವಿತರಣೆ' : 'Address & Fulfillment'}</dt>
                   <dd className="font-semibold text-slate-800">
                     {addressLine} · {openingHours} ·{' '}
                     {hasOwnDelivery ? 'Store Delivery + Pickup' : 'Self-Pickup + Runner'}

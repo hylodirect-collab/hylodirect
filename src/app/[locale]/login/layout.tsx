@@ -1,0 +1,24 @@
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
+import { createRouteMetadata } from '@/lib/seo/metadata';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return createRouteMetadata({
+    locale,
+    path: 'login',
+    title: { en: 'Sign In', kn: 'ಲಾಗಿನ್' },
+    description: {
+      en: 'Sign in to shop and manage your HyloDirect account.',
+      kn: 'ಖರೀದಿ ಮಾಡಲು ಮತ್ತು ನಿಮ್ಮ HyloDirect ಖಾತೆಯನ್ನು ನಿರ್ವಹಿಸಲು ಲಾಗಿನ್ ಮಾಡಿ.',
+    },
+  });
+}
+
+export default function LoginMetadataLayout({ children }: { children: ReactNode }) {
+  return children;
+}

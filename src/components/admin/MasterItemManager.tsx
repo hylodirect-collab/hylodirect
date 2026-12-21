@@ -397,7 +397,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
                 setSearchQuery(e.target.value);
               }}
               placeholder="Search items in English or Kannada (ನಂದಿನಿ, ಅಕ್ಕಿ)..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-3 pl-10 text-xs text-slate-900 shadow-2xs focus:border-[#1E3A8A] focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-3 pl-10 text-xs text-slate-900 shadow-2xs focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
             />
           </div>
 
@@ -618,7 +618,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
 
       {/* Page Size Selector */}
       <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-0.5 text-[11px] shadow-2xs">
+        <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-0.5 text-xs shadow-2xs">
           <span className="px-1.5 font-semibold text-slate-500">Show:</span>
           {([10, 20, 30] as PageSize[]).map((size) => (
             <button
@@ -639,7 +639,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
           ))}
         </div>
 
-        <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+        <span className="text-xs font-medium text-slate-500 tabular-nums">
           {filteredItems.length} matching SKUs
         </span>
       </div>
@@ -788,7 +788,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
                                 {knName}
                               </p>
                             )}
-                            <p className="mt-1 text-[11px] text-slate-500 tabular-nums">
+                            <p className="mt-1 text-xs text-slate-500 tabular-nums">
                               Pack: {pack}
                               {typeof price === 'number' && price > 0 ? ` • Price: ₹${price}` : ''}
                               {cat ? ` • ${cat.en}${cat.kn ? ` (${cat.kn})` : ''}` : ''}

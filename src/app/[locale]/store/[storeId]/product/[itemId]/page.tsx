@@ -426,7 +426,7 @@ export default function ProductPage() {
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-xs font-extrabold text-slate-900">{productName}</p>
-            <p className="text-[11px] font-bold text-[#1E3A8A] tabular-nums">
+            <p className="text-xs font-bold text-[#1E3A8A] tabular-nums">
               ₹{item.sellingPrice} · {item.unit} · {canOrder ? (isKn ? 'ಲಭ್ಯವಿದೆ' : 'In stock') : (isKn ? 'ಲಭ್ಯವಿಲ್ಲ' : 'Unavailable')}
             </p>
           </div>
@@ -706,7 +706,7 @@ export default function ProductPage() {
                     </span>
                   </div>
                   <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{review.comment}</p>
-                  <p className="text-[11px] text-slate-500">{new Date(review.createdAt).toLocaleDateString(isKn ? 'kn-IN' : 'en-IN')}</p>
+                  <p className="text-xs text-slate-500">{new Date(review.createdAt).toLocaleDateString(isKn ? 'kn-IN' : 'en-IN')}</p>
                 </article>
               ))}
             </div>
@@ -750,7 +750,7 @@ export default function ProductPage() {
                           }}
                         />
                         {relDiscount > 0 && (
-                          <span className="absolute bottom-1.5 left-1.5 rounded bg-[#10B981] px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+                          <span className="absolute bottom-1.5 left-1.5 rounded bg-[#10B981] px-1.5 py-0.5 text-xs font-extrabold text-white">
                             {relDiscount}% OFF
                           </span>
                         )}
@@ -758,7 +758,7 @@ export default function ProductPage() {
                       <h3 className="mt-2 line-clamp-2 text-xs font-extrabold text-slate-900">
                         {relName}
                       </h3>
-                      <p className="mt-0.5 text-[11px] text-slate-500">{rel.unit}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">{rel.unit}</p>
                     </Link>
 
                     <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">

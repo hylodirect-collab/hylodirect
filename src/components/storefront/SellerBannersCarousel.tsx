@@ -91,16 +91,16 @@ export function SellerBannersCarousel({
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent p-3.5 flex flex-col justify-end">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {b.badgeText && (
-                    <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#14295F]">
+                    <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-xs font-extrabold text-[#14295F]">
                       {b.badgeText}
                     </span>
                   )}
-                  <span className="truncate text-[10px] font-bold text-slate-200">
+                  <span className="truncate text-xs font-bold text-slate-200">
                     {b.storeNameEn}
                   </span>
                 </div>
                 <p className="mt-1 truncate text-sm font-extrabold text-white">{b.title}</p>
-                <p className="line-clamp-1 text-[11px] text-slate-200">{b.offerCopy}</p>
+                <p className="line-clamp-1 text-xs text-slate-200">{b.offerCopy}</p>
               </div>
             </Link>
           ))}
@@ -126,7 +126,7 @@ export function SellerBannersCarousel({
           <div className="flex flex-wrap items-center gap-2">
             {active.badgeText && (
               <span
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold shadow-2xs"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold shadow-2xs"
                 style={{ backgroundColor: accentHex, color: accentForegroundHex }}
               >
                 <Tag className="h-2.5 w-2.5" aria-hidden="true" />
@@ -134,7 +134,7 @@ export function SellerBannersCarousel({
               </span>
             )}
             {active.promoCode && (
-              <span className="rounded-md bg-white/95 px-2 py-0.5 font-mono text-[10px] font-extrabold text-slate-900">
+              <span className="rounded-md bg-white/95 px-2 py-0.5 font-mono text-xs font-extrabold text-slate-900">
                 CODE: {active.promoCode}
               </span>
             )}
@@ -171,8 +171,10 @@ export function SellerBannersCarousel({
                 type="button"
                 aria-label={`Banner ${idx + 1}`}
                 onClick={() => setIndex(idx)}
-                className={`h-1.5 rounded-full transition-all ${
-                  idx === activeIndex ? 'w-5 bg-[#F59E0B]' : 'w-1.5 bg-white/60'
+                className={`h-1.5 w-5 origin-center rounded-full transition-[transform,opacity] ${
+                  idx === activeIndex
+                    ? 'scale-x-100 bg-[#F59E0B] opacity-100'
+                    : 'scale-x-[0.3] bg-white/60 opacity-70'
                 }`}
               />
             ))}

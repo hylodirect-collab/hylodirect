@@ -442,12 +442,12 @@ export default function StorefrontPage() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
-                    className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
+                    className={`rounded-md px-2 py-0.5 text-xs font-extrabold ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
                   >
                     {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
                       storeAvailability.isOpen
                         ? 'bg-emerald-100 text-emerald-800'
                         : 'bg-rose-100 text-rose-800'
@@ -495,7 +495,7 @@ export default function StorefrontPage() {
           )}
 
           {/* Compact Pickup / Delivery Terms */}
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-700">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700">
             {store.hasOwnDelivery ? (
               <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[#1E3A8A]">
                 <Truck className="h-3.5 w-3.5" />
@@ -552,7 +552,7 @@ export default function StorefrontPage() {
                 </span>
               </div>
               <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold ${
                   storeAvailability.isOpen
                     ? 'bg-emerald-100 text-emerald-800'
                     : 'bg-rose-100 text-rose-800'
@@ -594,7 +594,7 @@ export default function StorefrontPage() {
               <button
                 type="button"
                 onClick={() => setSelectedCategoryId('all')}
-                className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-extrabold transition ${
                   selectedCategoryId === 'all'
                     ? 'shadow-2xs'
                     : 'border border-slate-200 bg-white text-slate-700'
@@ -611,7 +611,7 @@ export default function StorefrontPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedCategoryId('__bestsellers')}
-                  className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                  className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-extrabold transition ${
                     selectedCategoryId === '__bestsellers'
                       ? 'shadow-2xs'
                       : 'border border-slate-200 bg-white text-slate-700'
@@ -629,7 +629,7 @@ export default function StorefrontPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedCategoryId('__combos')}
-                  className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+                  className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-extrabold transition ${
                     selectedCategoryId === '__combos'
                       ? 'shadow-2xs'
                       : 'border border-slate-200 bg-white text-slate-700'
@@ -648,7 +648,7 @@ export default function StorefrontPage() {
                   key={cid}
                   type="button"
                   onClick={() => setSelectedCategoryId(cid)}
-                  className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-[11px] font-extrabold capitalize transition ${
+                  className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-extrabold capitalize transition ${
                     selectedCategoryId === cid
                       ? 'shadow-2xs'
                       : 'border border-slate-200 bg-white text-slate-700'
@@ -692,7 +692,7 @@ export default function StorefrontPage() {
                     {activeTheme.highlightBadges.map((badge) => (
                       <span
                         key={badge}
-                        className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
+                        className="rounded-full px-2.5 py-0.5 text-xs font-extrabold"
                         style={{ backgroundColor: themeAccent, color: themeAccentFg }}
                       >
                         {badge}
@@ -749,14 +749,14 @@ export default function StorefrontPage() {
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
-                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold"
+                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-extrabold"
                           style={{ backgroundColor: themeAccent, color: themeAccentFg }}
                         >
                           <Tag className="h-2.5 w-2.5" aria-hidden="true" />
                           Combo · {bundle.constituents.length} items
                         </span>
                         {disc > 0 && (
-                          <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                          <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-extrabold text-emerald-700">
                             {disc}% OFF
                           </span>
                         )}
@@ -787,7 +787,7 @@ export default function StorefrontPage() {
                           onClick={() =>
                             setExpandedBundles((p) => ({ ...p, [bundle.id]: !p[bundle.id] }))
                           }
-                          className="text-[11px] font-bold underline-offset-2 hover:underline"
+                          className="text-xs font-bold underline-offset-2 hover:underline"
                           style={{ color: themeAccent }}
                         >
                           {expanded
@@ -799,7 +799,7 @@ export default function StorefrontPage() {
                               : `Show ${bundle.constituents.length} included items`}
                         </button>
                         {expanded && (
-                          <ul className="mt-1.5 space-y-0.5 rounded-xl bg-slate-50 p-2 text-[11px] text-slate-700">
+                          <ul className="mt-1.5 space-y-0.5 rounded-xl bg-slate-50 p-2 text-xs text-slate-700">
                             {bundle.constituents.map((c) => (
                               <li key={c.storeItemId}>
                                 • {c.qtyPerBundle}× {(isKn ? c.name.kn : c.name.en) || c.name.en} ({c.unit})
@@ -818,7 +818,7 @@ export default function StorefrontPage() {
                         imgClassName="object-contain p-1.5"
                       />
                       {!canOrderBundle ? (
-                        <span className="w-full rounded-xl bg-slate-100 py-2 text-center text-[11px] font-bold text-slate-600">
+                        <span className="w-full rounded-xl bg-slate-100 py-2 text-center text-xs font-bold text-slate-600">
                           {!storeAvailability.isOpen ? (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed') : isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock'}
                         </span>
                       ) : bQty === 0 ? (
@@ -910,7 +910,7 @@ export default function StorefrontPage() {
                   type="button"
                   aria-pressed={viewModeOverride === 'list'}
                   onClick={() => handleChangeViewMode('list')}
-                  className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
+                  className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-extrabold transition ${
                     viewModeOverride === 'list'
                       ? 'bg-[#1E3A8A] text-[#F59E0B]'
                       : 'text-slate-600 hover:text-slate-950'
@@ -923,7 +923,7 @@ export default function StorefrontPage() {
                   type="button"
                   aria-pressed={viewModeOverride === 'grid'}
                   onClick={() => handleChangeViewMode('grid')}
-                  className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
+                  className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-extrabold transition ${
                     viewModeOverride === 'grid'
                       ? 'bg-[#1E3A8A] text-[#F59E0B]'
                       : 'text-slate-600 hover:text-slate-950'

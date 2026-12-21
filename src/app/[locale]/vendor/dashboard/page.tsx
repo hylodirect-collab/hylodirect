@@ -230,7 +230,7 @@ export default function VendorDashboardPage() {
                     ? 'HyloDirect ನಲ್ಲಿ ಅಂಗಡಿ ನೋಂದಾಯಿಸಿ'
                     : 'Register Your Store on HyloDirect'}
               </h1>
-              <p className="truncate text-[11px] font-medium text-slate-600">
+              <p className="truncate text-xs font-medium text-slate-600">
                 {isKn ? 'ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್' : 'Store Partner Portal'}
               </p>
             </div>
@@ -332,7 +332,7 @@ export default function VendorDashboardPage() {
                     ? (isKn ? 'ಆರ್ಡರ್‌ಗಳಿಗೆ ತೆರೆದಿದೆ' : 'Open for Orders')
                     : (isKn ? 'ಅಂಗಡಿ ಮುಚ್ಚಿದೆ' : 'Closed')}
                 </span>
-                <span className="hidden rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600 sm:inline-flex">
+                <span className="hidden rounded-full bg-slate-100 px-2 py-1 text-xs font-bold text-slate-600 sm:inline-flex">
                   {availability.overrideActive
                     ? (isKn ? 'ಕೈಯಾರೆ' : 'Manual override')
                     : (isKn ? 'ವೇಳಾಪಟ್ಟಿ ಮೋಡ್' : 'Schedule mode')}
@@ -373,7 +373,7 @@ export default function VendorDashboardPage() {
                       {store.kycSummary.gstinMasked || store.kycSummary.panMasked}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                      className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                         store.kycSummary.taxVerificationStatus === 'VERIFIED'
                           ? 'bg-emerald-100 text-emerald-800'
                           : 'bg-amber-100 text-amber-900'
@@ -430,7 +430,7 @@ export default function VendorDashboardPage() {
                           ? 'ಮುಚ್ಚಲಾಗಿದೆ'
                           : 'CLOSED'}
                     </GlowBadge>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
                       {availability.overrideActive
                         ? isKn
                           ? 'ಕೈಯಾರೆ ಬದಲಾವಣೆ'
@@ -711,12 +711,12 @@ export default function VendorDashboardPage() {
                           </p>
                           {tile.badgeCls ? (
                             <span
-                              className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold ${tile.badgeCls}`}
+                              className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-extrabold ${tile.badgeCls}`}
                             >
                               {tile.subtitle}
                             </span>
                           ) : (
-                            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">
+                            <p className="mt-0.5 truncate text-xs font-medium text-slate-600">
                               {tile.subtitle}
                             </p>
                           )}

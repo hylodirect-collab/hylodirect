@@ -262,7 +262,7 @@ export function DeliveryMapPickerModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+        className="flex max-h-[92svh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5 sm:px-5">
@@ -274,7 +274,7 @@ export function DeliveryMapPickerModal({
               <h3 id="delivery-map-modal-title" className="truncate text-sm font-extrabold text-slate-950">
                 {isKn ? 'ಡೆಲಿವರಿ ಸ್ಥಳವನ್ನು ಪಿನ್ ಮಾಡಿ' : 'Pin Exact Delivery Location'}
               </h3>
-              <p className="truncate text-[11px] text-slate-500">
+              <p className="truncate text-xs text-slate-500">
                 {isKn
                   ? 'ನಕ್ಷೆಯ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ ಅಥವಾ ಪಿನ್ ಅನ್ನು ಎಳೆಯಿರಿ'
                   : 'Tap map or drag pin to your gate / doorstep'}
@@ -316,13 +316,13 @@ export function DeliveryMapPickerModal({
           </div>
 
           {statusHint && (
-            <p className="rounded-xl bg-blue-50/80 px-3 py-2 text-[11px] font-semibold text-[#1E3A8A]">
+            <p className="rounded-xl bg-blue-50/80 px-3 py-2 text-xs font-semibold text-[#1E3A8A]">
               {statusHint}
             </p>
           )}
 
           {tileError && (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900">
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
               {isKn
                 ? 'ನಕ್ಷೆ ಟೈಲ್ಸ್ ಲೋಡ್ ಆಗಲಿಲ್ಲ — ನಿಮ್ಮ ಪಠ್ಯ ವಿಳಾಸದಿಂದಲೇ ಆರ್ಡರ್ ತಲುಪಿಸಲಾಗುತ್ತದೆ.'
                 : 'Map tiles could not load cleanly on this network. Your text address will still work normally.'}
@@ -334,7 +334,7 @@ export function DeliveryMapPickerModal({
             className="h-64 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 sm:h-72"
           />
 
-          <div className="flex items-center justify-between text-[11px] text-slate-600">
+          <div className="flex items-center justify-between text-xs text-slate-600">
             <span className="inline-flex items-center gap-1 font-mono font-bold text-slate-800">
               <Navigation className="h-3 w-3 text-[#10B981]" />
               {formatCoordinates(coords)}
@@ -343,7 +343,7 @@ export function DeliveryMapPickerModal({
           </div>
 
           <div>
-            <label htmlFor="pin-landmark-note" className="mb-1 block text-[11px] font-bold text-slate-700">
+            <label htmlFor="pin-landmark-note" className="mb-1 block text-xs font-bold text-slate-700">
               {isKn ? 'ಹತ್ತಿರದ ಗುರುತು / ಗೇಟ್ ಟಿಪ್ಪಣಿ (ಐಚ್ಛಿಕ)' : 'Drop-off / Landmark Note (Optional)'}
             </label>
             <input

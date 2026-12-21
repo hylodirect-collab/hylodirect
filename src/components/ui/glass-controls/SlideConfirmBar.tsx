@@ -60,8 +60,8 @@ export function SlideConfirmBar({
       >
         <span
           aria-hidden="true"
-          className="absolute inset-y-0 left-0 rounded-full bg-emerald-500/20 motion-reduce:transition-none"
-          style={{ width: `${Math.min(100, progress * 100)}%` }}
+          className="absolute inset-y-0 left-0 w-full origin-left rounded-full bg-emerald-500/20"
+          style={{ transform: `scaleX(${Math.min(1, progress)})` }}
         />
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center px-14 text-xs font-bold text-slate-700 dark:text-slate-200">
           {slideLabel}
@@ -115,7 +115,7 @@ export function SlideConfirmBar({
               confirm();
             }
           }}
-          className="absolute left-0 top-0 z-10 flex h-12 w-12 touch-pan-y items-center justify-center rounded-full border border-white/80 bg-white/90 text-[#1E3A8A] shadow-md outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+          className="absolute left-0 top-0 z-10 flex h-12 w-12 touch-pan-y items-center justify-center rounded-full border border-white/80 bg-white/90 text-[#1E3A8A] shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
           style={{ left: `${progress * 100}%`, transform: `translateX(-${progress * 100}%)` }}
         >
           <span aria-hidden="true" className="text-xl leading-none">›</span>
@@ -125,7 +125,7 @@ export function SlideConfirmBar({
         type="button"
         disabled={disabled}
         onClick={confirm}
-        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-3 text-xs font-bold text-slate-800 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F59E0B] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 motion-reduce:transition-none"
+        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-3 text-xs font-bold text-slate-800 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A8A] dark:focus-visible:outline-[#F59E0B] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 motion-reduce:transition-none"
       >
         {actionLabel}
       </button>

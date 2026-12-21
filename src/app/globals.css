@@ -1,6 +1,19 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: clamp(1.5rem, 2.4vw, 1.75rem);
+  --text-3xl: clamp(1.5rem, 2.4vw, 1.75rem);
+  --text-4xl: clamp(1.5rem, 2.4vw, 1.75rem);
+  --text-5xl: clamp(1.5rem, 2.4vw, 1.75rem);
+  --text-6xl: clamp(1.5rem, 2.4vw, 1.75rem);
+}
+
 :root {
   color-scheme: light;
   --hd-navy: #1e3a8a;
@@ -12,8 +25,19 @@
   --hd-canvas: #f5f7fb;
   --hd-line: #e2e8f0;
   --hd-surface: #ffffff;
+  --hd-success: #047857;
+  --hd-success-surface: #ecfdf5;
+  --hd-warning: #92400e;
+  --hd-warning-surface: #fffbeb;
+  --hd-error: #be123c;
+  --hd-error-surface: #fff1f2;
+  --hd-info: #1d4ed8;
+  --hd-info-surface: #eff6ff;
   --hd-radius-card: 1.25rem;
-  --hd-shadow-card: 0 12px 32px -24px rgb(15 23 42 / 35%);
+  --hd-shadow-card: 0 12px 32px -24px rgb(30 58 138 / 24%);
+  --hd-shadow-brand: 0 10px 24px -16px rgb(30 58 138 / 52%);
+  --hd-shadow-gold: 0 10px 24px -16px rgb(245 158 11 / 52%);
+  --hd-shadow-emerald: 0 10px 24px -16px rgb(16 185 129 / 48%);
   --hd-z-sticky-top: 25;
   --hd-z-sticky-bar: 30;
   --hd-z-dock: 40;
@@ -26,7 +50,14 @@
   --glow-shadow-sm: 0 0 0 1px rgb(30 58 138 / 7%), 0 6px 18px -12px rgb(30 58 138 / 22%);
   --glow-shadow-md: 0 0 0 1px rgb(30 58 138 / 12%), 0 12px 28px -16px rgb(30 58 138 / 28%), 0 0 14px -6px rgb(245 158 11 / 22%);
   --glow-shadow-lg: 0 0 0 1px rgb(30 58 138 / 16%), 0 16px 36px -18px rgb(30 58 138 / 34%), 0 0 20px -6px rgb(245 158 11 / 28%);
-  --glow-gradient: linear-gradient(135deg, rgb(30 58 138 / 28%) 0%, rgb(245 158 11 / 34%) 52%, rgb(16 185 129 / 26%) 100%);
+  --glow-gradient: linear-gradient(
+    135deg,
+    rgb(30 58 138 / 24%) 0%,
+    rgb(30 58 138 / 19%) 24%,
+    rgb(245 158 11 / 27%) 52%,
+    rgb(16 185 129 / 20%) 78%,
+    rgb(16 185 129 / 16%) 100%
+  );
   --glow-hover: 0 0 0 1px rgb(245 158 11 / 42%), 0 14px 30px -16px rgb(30 58 138 / 30%);
   --glow-focus: 0 0 0 3px rgb(245 158 11 / 45%);
   --glow-active: 0 0 0 2px rgb(30 58 138 / 35%), 0 6px 14px -10px rgb(30 58 138 / 28%);
@@ -77,22 +108,131 @@
     touch-action: auto !important;
   }
 
-  :focus-visible {
-    outline: 3px solid rgb(245 158 11 / 75%);
+  :focus-visible:not([class*="focus-visible:ring"]):not([class*="focus-visible:outline"]) {
+    outline: 3px solid #1e3a8a;
     outline-offset: 3px;
   }
 }
 
 .hd-surface {
-  border: 1px solid var(--hd-line);
+  border: 1px solid rgb(30 58 138 / 5%);
   border-radius: var(--hd-radius-card);
   background: var(--hd-surface);
   box-shadow: var(--hd-shadow-card);
 }
 
+.hd-shadow-brand {
+  box-shadow: var(--hd-shadow-brand);
+}
+
+.hd-shadow-gold {
+  box-shadow: var(--hd-shadow-gold);
+}
+
+.hd-shadow-emerald {
+  box-shadow: var(--hd-shadow-emerald);
+}
+
+.font-code-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-variant-numeric: slashed-zero tabular-nums;
+}
+
+.hd-wrap-anywhere {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.hd-button-label {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-gradient-edge {
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 42%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 0%, #000 42%, transparent 100%);
+}
+
+.hd-hero-gradient {
+  background-image: linear-gradient(
+    135deg,
+    rgb(30 58 138 / 98%) 0%,
+    rgb(30 58 138 / 94%) 36%,
+    rgb(37 99 235 / 84%) 64%,
+    rgb(16 185 129 / 82%) 100%
+  );
+}
+
+.hd-status-pill {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  border: 1px solid currentColor;
+  border-radius: 9999px;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.hd-status-pill--success {
+  color: var(--hd-success);
+  background-color: var(--hd-success-surface);
+  border-color: rgb(16 185 129 / 35%);
+}
+
+.hd-status-pill--warning {
+  color: var(--hd-warning);
+  background-color: var(--hd-warning-surface);
+  border-color: rgb(245 158 11 / 42%);
+}
+
+.hd-status-pill--error {
+  color: var(--hd-error);
+  background-color: var(--hd-error-surface);
+  border-color: rgb(190 18 60 / 30%);
+}
+
+.hd-status-pill--info {
+  color: var(--hd-info);
+  background-color: var(--hd-info-surface);
+  border-color: rgb(29 78 216 / 28%);
+}
+
+.hd-status-pill--neutral {
+  color: #334155;
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.hd-status-pill--brand {
+  color: var(--hd-navy);
+  background-color: #eff6ff;
+  border-color: rgb(30 58 138 / 24%);
+}
+
+blockquote,
+.hd-hanging-punctuation {
+  padding-inline-start: 0.5em;
+  text-indent: -0.5em;
+}
+
+@supports (hanging-punctuation: first) {
+  blockquote,
+  .hd-hanging-punctuation {
+    hanging-punctuation: first last;
+    padding-inline-start: 0;
+    text-indent: 0;
+  }
+}
+
 .hd-eyebrow {
   color: var(--hd-muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -104,7 +244,6 @@
   border-radius: 0.875rem;
   background: var(--hd-surface);
   color: var(--hd-ink);
-  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .hd-field:focus {
@@ -139,6 +278,7 @@
   position: relative;
   display: block;
   height: 0.375rem;
+  width: 100%;
   min-width: 0;
   flex: 1;
   overflow: hidden;
@@ -154,9 +294,12 @@
   position: absolute;
   inset: 0 auto 0 0;
   display: block;
+  width: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, #1e3a8a 0%, #1e3a8a 72%, #f59e0b 100%);
-  transition: width 250ms ease-out;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 250ms ease-out;
 }
 
 .hd-progress__indeterminate {
@@ -222,7 +365,6 @@
     rgba(254, 243, 199, 0.72) 55%,
     rgba(241, 245, 249, 0.95) 78%
   );
-  background-size: 240% 100%;
   animation: hd-skeleton-shimmer 1.65s ease-in-out infinite;
 }
 
@@ -235,13 +377,11 @@
       rgba(51, 65, 85, 0.85) 45%,
       rgba(30, 41, 59, 0.9) 78%
     );
-    background-size: 240% 100%;
   }
 }
 
 .hd-banner-ambient {
-  background-size: 160% 160%;
-  animation: hd-banner-ambient 12s ease-in-out infinite alternate;
+  box-shadow: var(--hd-shadow-brand);
 }
 
 .hd-banner-float {
@@ -321,11 +461,9 @@
 @keyframes hd-spinner-trail {
   0%,
   100% {
-    stroke-dashoffset: 28;
     opacity: 0.5;
   }
   50% {
-    stroke-dashoffset: 0;
     opacity: 1;
   }
 }
@@ -340,17 +478,12 @@
 }
 
 @keyframes hd-skeleton-shimmer {
-  to {
-    background-position: -220% 0;
-  }
-}
-
-@keyframes hd-banner-ambient {
-  0% {
-    background-position: 0% 50%;
-  }
+  0%,
   100% {
-    background-position: 100% 50%;
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 1;
   }
 }
 
@@ -465,13 +598,13 @@
 
 .hd-launch-swoosh-curve {
   stroke-dasharray: 82;
-  stroke-dashoffset: 82;
+  stroke-dashoffset: 0;
   animation: hdLaunchCurveDraw 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .hd-launch-swoosh-head {
   stroke-dasharray: 22;
-  stroke-dashoffset: 22;
+  stroke-dashoffset: 0;
   animation: hdLaunchHeadDraw 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
@@ -485,7 +618,7 @@
 .hd-launch-wordmark {
   display: flex;
   justify-content: center;
-  font-size: clamp(2.125rem, 7vw, 3.375rem);
+  font-size: clamp(1.5rem, 7vw, 1.75rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.06;
@@ -512,7 +645,7 @@
 
 .hd-launch-tagline {
   display: inline-block;
-  font-size: clamp(0.8125rem, 2.5vw, 1.0625rem);
+  font-size: clamp(0.875rem, 2.5vw, 1rem);
   font-weight: 500;
   letter-spacing: 0.02em;
   color: #5a6782;
@@ -542,7 +675,7 @@
   align-items: center;
   gap: 0.5rem;
   text-align: center;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
   color: #7c879d;
   letter-spacing: 0.015em;
@@ -556,7 +689,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   color: #334155;
-  transition: opacity 200ms ease, background-color 150ms ease;
+  transition: opacity 200ms ease;
 }
 
 .hd-launch-skip:hover {
@@ -690,7 +823,6 @@
 @keyframes hdLaunchCurveDraw {
   0%,
   34% {
-    stroke-dashoffset: 82;
     opacity: 0;
   }
   36% {
@@ -698,7 +830,6 @@
   }
   64%,
   100% {
-    stroke-dashoffset: 0;
     opacity: 1;
   }
 }
@@ -706,7 +837,6 @@
 @keyframes hdLaunchHeadDraw {
   0%,
   56% {
-    stroke-dashoffset: 22;
     opacity: 0;
   }
   58% {
@@ -714,7 +844,6 @@
   }
   76%,
   100% {
-    stroke-dashoffset: 0;
     opacity: 1;
   }
 }
@@ -823,20 +952,15 @@
 }
 
 /* ==========================================================================
-   HyloDirect Running Shimmer Gradient Border & Luminous System
+   HyloDirect Luminous Gradient Border System
    ========================================================================== */
-@property --hd-glow-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
-@keyframes hdBorderOrbit {
-  from {
-    --hd-glow-angle: 0deg;
+@keyframes hdGlowPulse {
+  0%,
+  100% {
+    opacity: 0.72;
   }
-  to {
-    --hd-glow-angle: 360deg;
+  50% {
+    opacity: 1;
   }
 }
 
@@ -844,6 +968,14 @@
   --hd-surface: #0f172a;
   --hd-ink: #f8fafc;
   --hd-canvas: #020617;
+  --hd-success: #34d399;
+  --hd-success-surface: rgb(6 78 59 / 38%);
+  --hd-warning: #fbbf24;
+  --hd-warning-surface: rgb(120 53 15 / 38%);
+  --hd-error: #fda4af;
+  --hd-error-surface: rgb(136 19 55 / 38%);
+  --hd-info: #93c5fd;
+  --hd-info-surface: rgb(30 58 138 / 38%);
   --glow-border-color: rgb(96 165 250 / 32%);
   --glow-border-amber: rgb(251 191 36 / 45%);
   --glow-border-emerald: rgb(52 211 153 / 40%);
@@ -859,7 +991,7 @@
   position: relative;
   border: 1px solid rgb(30 58 138 / 15%);
   box-shadow: 0 6px 20px -14px rgb(15 23 42 / 18%);
-  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  transition: transform 180ms ease, opacity 180ms ease;
 }
 
 /* Crisp 1.5px running gradient border with a luminous comet-tail shiny point */
@@ -875,7 +1007,7 @@
   padding: var(--glow-border-width, 1.5px);
   border-radius: inherit;
   background: conic-gradient(
-    from var(--hd-glow-angle),
+    from 0deg,
     rgb(30 58 138 / 24%) 0deg,
     rgb(56 189 248 / 32%) 120deg,
     rgb(16 185 129 / 28%) 230deg,
@@ -892,12 +1024,12 @@
   mask-composite: exclude;
   pointer-events: none;
   z-index: 2;
-  animation: hdBorderOrbit 3.8s linear infinite;
+  animation: hdGlowPulse 3.8s ease-in-out infinite;
 }
 
 .hd-glow-shell--amber.hd-glow-shell--prominent::before {
   background: conic-gradient(
-    from var(--hd-glow-angle),
+    from 0deg,
     rgb(245 158 11 / 28%) 0deg,
     rgb(30 58 138 / 26%) 150deg,
     rgb(245 158 11 / 32%) 290deg,
@@ -912,7 +1044,7 @@
 
 .hd-glow-shell--emerald.hd-glow-shell--prominent::before {
   background: conic-gradient(
-    from var(--hd-glow-angle),
+    from 0deg,
     rgb(16 185 129 / 28%) 0deg,
     rgb(30 58 138 / 24%) 150deg,
     rgb(16 185 129 / 32%) 290deg,
@@ -984,7 +1116,6 @@ html[data-glow-animated="false"] .hd-glow-focal-pulse::before {
   box-shadow:
     0 4px 16px -10px rgb(30 58 138 / 22%),
     0 0 12px -4px rgb(245 158 11 / 20%);
-  transition: box-shadow 200ms ease, background 200ms ease;
 }
 
 .hd-search-glow:focus-within {
@@ -1272,5 +1403,38 @@ html[data-portal="seller"] body > .min-h-screen {
       rgb(245 158 11 / 42%) 52%,
       rgb(16 185 129 / 38%) 100%
     );
+  }
+}
+
+@supports (min-height: 100svh) {
+  .min-h-screen {
+    min-height: 100svh;
+  }
+}
+
+body {
+  min-height: 100svh;
+}
+
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+.transition,
+.transition-colors {
+  transition-property: transform, opacity !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition: none !important;
   }
 }

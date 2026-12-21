@@ -45,7 +45,7 @@ export function CartStepper({
     return (
       <span
         aria-disabled="true"
-        className={`inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-100/90 px-2 text-center text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 ${className}`}
+        className={`inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-100/90 px-2 text-center text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 ${className}`}
       >
         {closedLabel || 'Out of stock'}
       </span>
@@ -79,14 +79,14 @@ export function CartStepper({
         onClick={onDecrement}
         aria-label={decreaseLabel}
         style={{ color: accentColor }}
-        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#1E3A8A] transition-colors hover:bg-[#1E3A8A]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-100 dark:hover:bg-white/10 motion-reduce:transition-none"
+        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#1E3A8A] transition-colors hover:bg-[#1E3A8A]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A8A] dark:focus-visible:outline-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-100 dark:hover:bg-white/10 motion-reduce:transition-none"
       >
         <Minus className="h-4 w-4" aria-hidden="true" />
       </button>
       <span
         aria-live="polite"
         aria-atomic="true"
-        className="flex min-w-0 flex-1 items-center justify-center gap-0.5 overflow-hidden rounded-full bg-slate-100/90 px-1 py-1 text-[10px] font-extrabold tabular-nums text-slate-900 dark:bg-slate-800 dark:text-slate-50"
+        className="flex min-w-0 flex-1 items-center justify-center gap-0.5 overflow-hidden rounded-full bg-slate-100/90 px-1 py-1 text-xs font-extrabold tabular-nums text-slate-900 dark:bg-slate-800 dark:text-slate-50"
       >
         <span>{quantity}</span>
         <span className="truncate">{inBagLabel}</span>
@@ -97,7 +97,7 @@ export function CartStepper({
         onClick={onIncrement}
         aria-label={increaseLabel}
         style={{ color: accentColor }}
-        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#1E3A8A] transition-colors hover:bg-[#1E3A8A]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-100 dark:hover:bg-white/10 motion-reduce:transition-none"
+        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#1E3A8A] transition-colors hover:bg-[#1E3A8A]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A8A] dark:focus-visible:outline-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-100 dark:hover:bg-white/10 motion-reduce:transition-none"
       >
         <Plus className="h-4 w-4" aria-hidden="true" />
       </button>

@@ -248,6 +248,12 @@ export function StickyButton({
   ...rest
 }: StickyButtonProps) {
   const isDisabled = Boolean(disabled || loading);
+  const focusRingClass =
+    variant === 'primary'
+      ? 'focus-visible:outline-[#F59E0B]'
+      : variant === 'danger'
+        ? 'focus-visible:outline-white'
+        : 'focus-visible:outline-[#1E3A8A]';
 
   return (
     <button
@@ -262,7 +268,7 @@ export function StickyButton({
         }
         onClick?.(e);
       }}
-      className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 ${focusRingClass} active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${
         fullWidthOnMobile ? 'flex-1 sm:flex-initial' : ''
       } ${VARIANT_CLASSES[variant]} ${className}`}
       {...rest}
@@ -365,7 +371,7 @@ export function StickyDropdown({
                 setOpen(false);
                 opt.onSelect();
               }}
-              className={`flex min-h-10 w-full items-center px-3.5 py-2 text-left text-xs font-semibold transition hover:bg-slate-50 disabled:opacity-45 ${
+              className={`flex min-h-11 w-full items-center px-3.5 py-2 text-left text-xs font-semibold transition hover:bg-slate-50 disabled:opacity-45 ${
                 opt.tone === 'danger' ? 'text-rose-600 hover:bg-rose-50' : 'text-slate-700'
               }`}
             >
@@ -398,13 +404,13 @@ export function StickySummary({
           {primaryText}
         </span>
         {badge && (
-          <span className="rounded-full bg-[#10B981]/15 px-2 py-0.5 text-[10px] font-extrabold text-[#10B981]">
+          <span className="rounded-full bg-[#10B981]/15 px-2 py-0.5 text-xs font-extrabold text-[#10B981]">
             {badge}
           </span>
         )}
       </div>
       {secondaryText && (
-        <p className="truncate text-[11px] font-medium text-slate-500">
+        <p className="truncate text-xs font-medium text-slate-500">
           {secondaryText}
         </p>
       )}
@@ -442,8 +448,8 @@ export function StickyProgress({
         className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200"
       >
         <div
-          className="h-full rounded-full bg-gradient-to-r from-[#1E3A8A] via-[#2563EB] to-[#F59E0B] transition-all duration-300"
-          style={{ width: `${clamped}%` }}
+          className="h-full origin-left rounded-full bg-gradient-to-r from-[#1E3A8A] via-[#2563EB] to-[#F59E0B] transition-transform duration-300"
+          style={{ transform: `scaleX(${clamped / 100})` }}
         />
       </div>
     </div>
@@ -480,7 +486,7 @@ export function StickyBulkActionBar({
           <span
             role="status"
             aria-live="polite"
-            className="inline-flex min-h-8 items-center rounded-lg bg-[#1E3A8A] px-2.5 text-[11px] font-extrabold text-white tabular-nums whitespace-nowrap"
+            className="inline-flex min-h-8 items-center rounded-lg bg-[#1E3A8A] px-2.5 text-xs font-extrabold text-white tabular-nums whitespace-nowrap"
           >
             {selectedCount} {itemLabel}
           </span>
@@ -491,7 +497,7 @@ export function StickyBulkActionBar({
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Clear</span>

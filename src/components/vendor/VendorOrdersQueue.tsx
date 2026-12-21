@@ -29,6 +29,7 @@ import {
 import { StatusPill } from '@/components/common/BrandUI';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { apiFetch } from '@/lib/api/client';
+import { CodeText } from '@/components/common/CodeText';
 import { StoreProfile } from '@/types/catalog';
 import { OrderRecord } from '@/types/order';
 import { buildGoogleMapsPinUrl } from '@/lib/location/delivery-pin';
@@ -403,7 +404,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-bold text-[#1E3A8A]">{isKn ? `ಆರ್ಡರ್‌ಗಳು (${orders.length})` : `Store orders (${orders.length})`}</h2>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               {isKn ? `${activeOrders.length} ಸಕ್ರಿಯ · ${completedOrders.length} ಪೂರ್ಣ` : `${activeOrders.length} active · ${completedOrders.length} completed`}
             </p>
           </div>
@@ -498,7 +499,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
               setLoading(true);
               void loadOrders(true);
             }}
-            className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 shadow-xs"
+            className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-red-700 shadow-xs"
           >
             Retry
           </button>
@@ -555,7 +556,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                     </label>
                     <div>
                       <p className="text-sm font-bold text-slate-900">
-                        {isKn ? 'ಆರ್ಡರ್' : 'Order'} #{ord.id.slice(0, 8)} - {ord.customerName}
+                        {isKn ? 'ಆರ್ಡರ್' : 'Order'} #<CodeText>{ord.id.slice(0, 8)}</CodeText> - {ord.customerName}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <a
@@ -589,7 +590,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                         Mode: <strong>{ord.fulfillmentMode.replace('_', ' ')}</strong> - Payment:{' '}
                         <strong>{ord.paymentStatus}</strong>
                       </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-600">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
                         <span className="min-w-0 break-words">
                           {fulfillmentAddress}
                           {ord.fulfillmentMode !== 'SELF_PICKUP' && ord.pincode
@@ -731,7 +732,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                             onChange={(e) =>
                               setOtpInputs((prev) => ({ ...prev, [ord.id]: e.target.value }))
                             }
-                            className="min-h-11 w-24 bg-transparent text-xs font-bold focus:outline-none"
+                            className="min-h-11 w-24 bg-transparent text-xs font-bold focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                           />
                         </div>
                       )}
@@ -814,7 +815,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
             loading={bulkAccepting}
             loadingLabel="Accepting..."
             onClick={() => void handleBulkAccept()}
-            className="min-h-11 px-3 py-1.5 text-[11px]"
+            className="min-h-11 px-3 py-1.5 text-xs"
           >
             Accept Pending
           </StickyButton>
@@ -822,7 +823,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
         <StickyButton
           variant="secondary"
           onClick={() => exportOrdersCsv(orders.filter((o) => selectedOrderIds.includes(o.id)))}
-          className="min-h-11 px-3 py-1.5 text-[11px]"
+          className="min-h-11 px-3 py-1.5 text-xs"
         >
           Export Selected
         </StickyButton>
@@ -878,7 +879,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                     ? 'ಉದಾ: ಎರಡು ಬಾರಿ ಕರೆ ಮಾಡಿದೆ; ವಿತರಣಾ ವಿಳಾಸದಲ್ಲಿ ಉತ್ತರಿಸಲಿಲ್ಲ.'
                     : 'For example: Called twice; no answer at the delivery address.'
                 }
-                className="mt-1.5 w-full resize-y rounded-xl border border-slate-300 p-3 text-sm font-normal text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                className="mt-1.5 w-full resize-y rounded-xl border border-slate-300 p-3 text-sm font-normal text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
               />
             </label>
             {errorMsg && (
@@ -938,7 +939,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
               value={rejectionReason}
               onChange={(event) => setRejectionReason(event.target.value)}
               placeholder="Rejection reason (optional)"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
             />
           </div>
         }

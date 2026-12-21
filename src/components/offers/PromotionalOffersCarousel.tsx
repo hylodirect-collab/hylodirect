@@ -434,7 +434,7 @@ export function PromotionalOffersCarousel({
                   <div className="flex flex-wrap items-center gap-1.5">
                     {card.badge && (
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide shadow-2xs ${
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold tracking-wide shadow-2xs ${
                           isLight
                             ? 'bg-[#1E3A8A] text-white'
                             : 'bg-[#F59E0B] text-[#1E3A8A]'
@@ -446,7 +446,7 @@ export function PromotionalOffersCarousel({
                     )}
                     {timing && (
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold backdrop-blur-xs ${
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold backdrop-blur-xs ${
                           timing.isUrgent
                             ? isLight
                               ? 'bg-rose-600 text-white'
@@ -500,13 +500,13 @@ export function PromotionalOffersCarousel({
                   <button
                     type="button"
                     onClick={(e) => handleCopyCoupon(e, card)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border border-dashed px-2.5 py-1.5 text-[11px] font-extrabold tracking-wider transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-xl border border-dashed px-2.5 py-1.5 text-xs font-extrabold tracking-wider transition ${
                       isLight
                         ? 'border-[#1E3A8A]/50 bg-white/70 text-[#1E3A8A] hover:bg-white'
                         : 'border-white/50 bg-white/12 text-white hover:bg-white/20'
                     }`}
                   >
-                    <span>{card.couponCode}</span>
+                    <span className="font-code-id">{card.couponCode}</span>
                     {copiedId === card.campaignId ? (
                       <Check className="h-3 w-3 text-emerald-300" />
                     ) : (
@@ -544,8 +544,10 @@ export function PromotionalOffersCarousel({
           {activeOffers.map((o, idx) => (
             <span
               key={o.campaignId}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                idx === activeIndex ? 'w-5 bg-[#1E3A8A]' : 'w-1.5 bg-slate-300'
+              className={`h-1.5 w-5 origin-center rounded-full transition-[transform,opacity] duration-300 ${
+                idx === activeIndex
+                  ? 'scale-x-100 bg-[#1E3A8A] opacity-100'
+                  : 'scale-x-[0.3] bg-slate-300 opacity-70'
               }`}
             />
           ))}

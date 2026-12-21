@@ -115,7 +115,7 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold text-white">
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-xs font-extrabold text-white">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -137,7 +137,7 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
                 <h3 className="text-sm font-bold text-[#1E3A8A]">
                   {isKn ? 'ಅಧಿಸೂಚನೆಗಳು' : 'Notifications'}
                 </h3>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   {unreadCount > 0
                     ? `${unreadCount} unread`
                     : isKn
@@ -151,7 +151,7 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
                     type="button"
                     disabled={busyId === 'ALL'}
                     onClick={() => void markRead()}
-                    className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-[#1E3A8A] hover:bg-slate-200 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-[#1E3A8A] hover:bg-slate-200 disabled:opacity-50"
                   >
                     <CheckCheck className="h-3.5 w-3.5" />
                     {isKn ? 'ಎಲ್ಲಾ ಓದಿ' : 'Mark all read'}
@@ -198,7 +198,7 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
                   <p className="mt-2 text-xs font-semibold text-slate-600">
                     {isKn ? 'ಯಾವುದೇ ಅಧಿಸೂಚನೆಗಳಿಲ್ಲ.' : 'No notifications yet.'}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-400">
+                  <p className="mt-0.5 text-xs text-slate-400">
                     {isKn
                       ? 'ಅಂಗಡಿ ಮತ್ತು ಉತ್ಪನ್ನ ಅನುಮೋದನೆ ಅಪ್‌ಡೇಟ್‌ಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.'
                       : 'Updates on store approvals, products, and SKUs appear here.'}
@@ -226,7 +226,7 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
                           </div>
                           <p className="mt-1 text-xs leading-relaxed text-slate-600">{n.message}</p>
                           <div className="mt-2 flex items-center justify-between gap-2">
-                            <span className="text-[10px] text-slate-400">
+                            <span className="text-xs text-slate-400">
                               {new Date(n.createdAt).toLocaleString()}
                             </span>
                             <div className="flex items-center gap-2.5">
@@ -242,7 +242,7 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
                                     setOpen(false);
                                     router.push(n.actionHref!);
                                   }}
-                                  className="text-[11px] font-bold text-[#F59E0B] hover:underline"
+                                  className="text-xs font-bold text-[#F59E0B] hover:underline"
                                 >
                                   Open
                                 </button>
@@ -252,7 +252,7 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
                                   type="button"
                                   disabled={busyId === n.id}
                                   onClick={() => void markRead(n.id)}
-                                  className="text-[11px] font-bold text-[#1E3A8A] hover:underline disabled:opacity-50"
+                                  className="text-xs font-bold text-[#1E3A8A] hover:underline disabled:opacity-50"
                                 >
                                   {busyId === n.id ? 'Marking...' : 'Mark read'}
                                 </button>
@@ -271,12 +271,12 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
               <Link
                 href={`/${locale}/account/notifications`}
                 onClick={() => setOpen(false)}
-                className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1E3A8A] hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E3A8A] hover:underline"
               >
                 <Settings className="h-3.5 w-3.5" />
                 {isKn ? 'ಆದ್ಯತೆಗಳನ್ನು ನಿರ್ವಹಿಸಿ' : 'Manage preferences'}
               </Link>
-              <span className="text-[10px] font-semibold text-slate-400">Live synced</span>
+              <span className="text-xs font-semibold text-slate-400">Live synced</span>
             </div>
           </div>
         </>

@@ -272,7 +272,7 @@ export function PolicySupportView({
 
       {adminNote && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50/75 p-5">
-          <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
             {isKn ? 'ಸ್ಥಳೀಯ ಪ್ರಕಟಣೆ / ನವೀಕರಣ' : 'Official Platform Notice'}
           </p>
           <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-900">

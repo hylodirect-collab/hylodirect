@@ -232,7 +232,7 @@ export function CitiesManager({ onDataChanged }: Props) {
           <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
             <Bike className="h-4 w-4 text-[#1E3A8A]" />
             <p className="mt-1.5 text-xs font-bold text-slate-900">Store Delivery</p>
-            <p className="mt-0.5 text-[10px] leading-snug text-slate-500">
+            <p className="mt-0.5 text-xs leading-snug text-slate-500">
               Custom fees & free-delivery thresholds
             </p>
           </div>
@@ -240,7 +240,7 @@ export function CitiesManager({ onDataChanged }: Props) {
           <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
             <PackageCheck className="h-4 w-4 text-[#1E3A8A]" />
             <p className="mt-1.5 text-xs font-bold text-slate-900">Self-Pickup</p>
-            <p className="mt-0.5 text-[10px] leading-snug text-slate-500">
+            <p className="mt-0.5 text-xs leading-snug text-slate-500">
               ₹0 Fee • 4-digit OTP code
             </p>
           </div>
@@ -248,7 +248,7 @@ export function CitiesManager({ onDataChanged }: Props) {
           <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
             <Truck className="h-4 w-4 text-[#1E3A8A]" />
             <p className="mt-1.5 text-xs font-bold text-slate-900">System Delivery</p>
-            <p className="mt-0.5 text-[10px] leading-snug text-slate-500">
+            <p className="mt-0.5 text-xs leading-snug text-slate-500">
               Platform-managed town runner rate
             </p>
           </div>
@@ -290,12 +290,12 @@ export function CitiesManager({ onDataChanged }: Props) {
                           {c.name?.kn ? ` (${c.name.kn})` : ''}
                         </h3>
                         {c.isSeeded ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
                             <Check className="h-3 w-3" />
                             Seeded • {masterCount} SKUs
                           </span>
                         ) : (
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
                             Unseeded
                           </span>
                         )}
@@ -323,21 +323,21 @@ export function CitiesManager({ onDataChanged }: Props) {
                       <Bike className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1">
-                          <span className="truncate text-[10px] font-medium text-slate-500">
+                          <span className="truncate text-xs font-medium text-slate-500">
                             Runner Fee
                           </span>
                           {!isEditing && <Pencil className="h-3 w-3 shrink-0 text-slate-400" />}
                         </div>
                         {isEditing ? (
                           <div className="mt-1 flex items-center gap-1">
-                            <span className="text-[11px] font-bold text-slate-700">₹</span>
+                            <span className="text-xs font-bold text-slate-700">₹</span>
                             <input
                               type="number"
                               min={0}
                               value={editDeliveryFee}
                               onChange={(e) => setEditDeliveryFee(e.target.value)}
                               aria-label="Runner delivery fee"
-                              className="w-full rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-extrabold text-slate-900 tabular-nums focus:border-[#1E3A8A] focus:outline-none"
+                              className="w-full rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-extrabold text-slate-900 tabular-nums focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                             />
                           </div>
                         ) : (
@@ -361,7 +361,7 @@ export function CitiesManager({ onDataChanged }: Props) {
                       <Clock className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1">
-                          <span className="truncate text-[10px] font-medium text-slate-500">
+                          <span className="truncate text-xs font-medium text-slate-500">
                             Auto-Cancel
                           </span>
                           {!isEditing && <Pencil className="h-3 w-3 shrink-0 text-slate-400" />}
@@ -375,9 +375,9 @@ export function CitiesManager({ onDataChanged }: Props) {
                               value={editAutoCancel}
                               onChange={(e) => setEditAutoCancel(e.target.value)}
                               aria-label="Auto-cancel window in minutes"
-                              className="w-full rounded-lg border border-blue-300 bg-white px-2 py-1 text-xs font-extrabold text-slate-900 tabular-nums focus:border-[#1E3A8A] focus:outline-none"
+                              className="w-full rounded-lg border border-blue-300 bg-white px-2 py-1 text-xs font-extrabold text-slate-900 tabular-nums focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                             />
-                            <span className="text-[11px] font-bold text-slate-700">min</span>
+                            <span className="text-xs font-bold text-slate-700">min</span>
                           </div>
                         ) : (
                           <span className="block truncate text-xs font-extrabold text-slate-900 tabular-nums sm:text-sm">
@@ -506,7 +506,7 @@ export function CitiesManager({ onDataChanged }: Props) {
                   value={cityId}
                   onChange={(e) => setCityId(e.target.value)}
                   placeholder="e.g. bankapura"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                 />
               </div>
 
@@ -519,7 +519,7 @@ export function CitiesManager({ onDataChanged }: Props) {
                   value={nameEn}
                   onChange={(e) => setNameEn(e.target.value)}
                   placeholder="Bankapura"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                 />
               </div>
 
@@ -531,7 +531,7 @@ export function CitiesManager({ onDataChanged }: Props) {
                   value={nameKn}
                   onChange={(e) => setNameKn(e.target.value)}
                   placeholder="ಬಂಕಾಪುರ"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                 />
               </div>
 
@@ -544,7 +544,7 @@ export function CitiesManager({ onDataChanged }: Props) {
                   value={pincodesRaw}
                   onChange={(e) => setPincodesRaw(e.target.value)}
                   placeholder="581202"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                 />
               </div>
 
@@ -557,7 +557,7 @@ export function CitiesManager({ onDataChanged }: Props) {
                   min={0}
                   value={systemDeliveryFee}
                   onChange={(e) => setSystemDeliveryFee(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                 />
               </div>
 
@@ -571,7 +571,7 @@ export function CitiesManager({ onDataChanged }: Props) {
                   max={30}
                   value={autoCancelMinutes}
                   onChange={(e) => setAutoCancelMinutes(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                 />
               </div>
             </div>

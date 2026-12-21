@@ -112,7 +112,7 @@ export function StoreTemplateCatalogue({
     const showUnit = group.variants.length <= 1 && shouldShowUnitLabel(itemName, formattedUnit);
     if (group.variants.length <= 1) {
       return showUnit ? (
-        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-700">
           {formattedUnit}
         </span>
       ) : null;
@@ -136,7 +136,7 @@ export function StoreTemplateCatalogue({
                 role="radio"
                 aria-checked={active}
                 onClick={() => onSelectVariant(group.groupKey, v.id)}
-                className={`min-h-11 rounded-md border px-1.5 text-[10px] font-extrabold transition ${
+                className={`min-h-11 rounded-md border px-1.5 text-xs font-extrabold transition ${
                   active ? 'shadow-2xs' : 'border-slate-200 bg-slate-50 text-slate-700'
                 }`}
                 style={
@@ -167,7 +167,7 @@ export function StoreTemplateCatalogue({
             label: `${label} · ₹${variant.sellingPrice}`,
           };
         })}
-        className="min-h-11 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 text-[11px] font-extrabold text-[#1E3A8A]"
+        className="min-h-11 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 text-xs font-extrabold text-[#1E3A8A]"
       />
     );
   };
@@ -213,7 +213,7 @@ export function StoreTemplateCatalogue({
               className="absolute right-1.5 top-1.5 h-11 w-11 bg-white/95"
             />
             {discountPct > 0 && (
-              <span className="absolute left-1.5 top-1.5 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow-2xs">
+              <span className="absolute left-1.5 top-1.5 rounded-md bg-emerald-600 px-1.5 py-0.5 text-xs font-extrabold text-white shadow-2xs">
                 {savingsInr >= 10 ? `Save ₹${savingsInr}` : `${discountPct}% OFF`}
               </span>
             )}
@@ -230,13 +230,13 @@ export function StoreTemplateCatalogue({
               {group.variants.length > 1
                 ? renderVariantPills(group, activeItem, itemName)
                 : (
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-700">
                       {formatStandardUnit(activeItem.unit)}
                     </span>
                   )}
               {stockBadge && (
                 <span
-                  className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold tabular-nums ${
+                  className={`rounded px-1.5 py-0.5 text-xs font-bold tabular-nums ${
                     stockBadge.tone === 'out' || stockBadge.tone === 'critical'
                       ? 'bg-rose-50 text-rose-700'
                       : 'bg-amber-50 text-amber-800'
@@ -255,7 +255,7 @@ export function StoreTemplateCatalogue({
               ₹{activeItem.sellingPrice}
             </span>
             {activeItem.mrp > activeItem.sellingPrice && (
-              <span className="text-[11px] text-slate-400 line-through tabular-nums">
+              <span className="text-xs text-slate-400 line-through tabular-nums">
                 ₹{activeItem.mrp}
               </span>
             )}
@@ -293,7 +293,7 @@ export function StoreTemplateCatalogue({
                   ? 'ಉಚಿತ ಅಂಗಡಿ ವಿತರಣೆ ಅನ್‌ಲಾಕ್ ಆಗಿದೆ!'
                   : 'Free store delivery unlocked!'}
             </span>
-            <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 tabular-nums">
+            <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-xs font-extrabold text-emerald-800 tabular-nums">
               ₹{Math.min(cartSubtotal, freeDeliveryMinCart)}/{freeDeliveryMinCart}
             </span>
           </div>
@@ -326,7 +326,7 @@ export function StoreTemplateCatalogue({
       <div className="space-y-4">
         {stageGroup && stageItem && (
           <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2 text-[11px] font-extrabold text-slate-600">
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2 text-xs font-extrabold text-slate-600">
               <span className="inline-flex items-center gap-1 text-[#1E3A8A]">
                 <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
                 {isKn ? 'ಸ್ಪಾಟ್‌ಲೈಟ್ ರ್ಯಾಕ್' : 'Rack Spotlight'}
@@ -360,7 +360,7 @@ export function StoreTemplateCatalogue({
                 <div className="flex flex-wrap items-center gap-1.5">
                   {renderVariantPills(stageGroup, stageItem, stageName)}
                   {stageStockBadge && (
-                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-800">
                       {stageStockBadge.text}
                     </span>
                   )}
@@ -402,8 +402,8 @@ export function StoreTemplateCatalogue({
                       className="h-9 w-9 shrink-0 rounded-lg bg-slate-50 object-contain"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-[11px] font-bold text-slate-900">{nm}</p>
-                      <p className="text-[10px] font-extrabold" style={{ color: themeAccent }}>
+                      <p className="truncate text-xs font-bold text-slate-900">{nm}</p>
+                      <p className="text-xs font-extrabold" style={{ color: themeAccent }}>
                         ₹{it.sellingPrice}
                       </p>
                     </div>
@@ -413,7 +413,7 @@ export function StoreTemplateCatalogue({
             </div>
 
             {/* Subtle Reduced-Motion-Safe Trust Ticker */}
-            <div className="flex items-center justify-center gap-3 border-t border-slate-100 bg-slate-900 px-3 py-1.5 text-[10.5px] font-bold text-amber-200">
+            <div className="flex items-center justify-center gap-3 border-t border-slate-100 bg-slate-900 px-3 py-1.5 text-xs font-bold text-amber-200">
               <span className="inline-flex items-center gap-1">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
                 {isKn ? 'ಪರಿಶೀಲಿತ ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Verified Local Stock'}
@@ -501,7 +501,7 @@ export function StoreTemplateCatalogue({
                     </Link>
                     <div className="min-w-0 flex-1 space-y-1">
                       <span
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold"
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-extrabold"
                         style={{ backgroundColor: themeAccent, color: themeAccentFg }}
                       >
                         <Tag className="h-2.5 w-2.5" />
@@ -513,7 +513,7 @@ export function StoreTemplateCatalogue({
                       >
                         {itemName}
                       </Link>
-                      <p className="line-clamp-2 text-[11px] text-slate-600">
+                      <p className="line-clamp-2 text-xs text-slate-600">
                         {activeItem.description || storeStory || storeTagline || (isKn ? 'ಸ್ಥಳೀಯ ವಿಶೇಷ ಉತ್ಪನ್ನ' : 'Curated local specialty')}
                       </p>
                     </div>
@@ -533,7 +533,7 @@ export function StoreTemplateCatalogue({
                     <div className="flex flex-wrap items-center gap-1">
                       {renderVariantPills(group, activeItem, itemName)}
                       {stockBadge && (
-                        <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                        <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-800">
                           {stockBadge.text}
                         </span>
                       )}
@@ -601,7 +601,7 @@ export function StoreTemplateCatalogue({
                 ? 'ಉಚಿತ ಅಂಗಡಿ ವಿತರಣೆ ಅನ್‌ಲಾಕ್ ಆಗಿದೆ!'
                 : 'Free store delivery unlocked!'}
           </span>
-          <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 tabular-nums">
+          <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-xs font-extrabold text-emerald-800 tabular-nums">
             ₹{Math.min(cartSubtotal, freeDeliveryMinCart)}/{freeDeliveryMinCart}
           </span>
         </div>
@@ -640,7 +640,7 @@ export function StoreTemplateCatalogue({
                     ₹{activeItem.sellingPrice}
                   </span>
                   {activeItem.mrp > activeItem.sellingPrice && (
-                    <span className="text-[11px] text-slate-400 line-through tabular-nums">
+                    <span className="text-xs text-slate-400 line-through tabular-nums">
                       ₹{activeItem.mrp}
                     </span>
                   )}
@@ -648,12 +648,12 @@ export function StoreTemplateCatalogue({
                 <div className="flex flex-wrap items-center gap-1.5">
                   {renderVariantPills(group, activeItem, itemName)}
                   {discountPct > 0 && (
-                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-extrabold text-emerald-700">
                       {discountPct}% OFF
                     </span>
                   )}
                   {stockBadge && (
-                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-800">
                       {stockBadge.text}
                     </span>
                   )}
@@ -699,13 +699,13 @@ export function StoreTemplateCatalogue({
                   </span>
                 )}
                 {discountPct > 0 && (
-                  <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                  <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-extrabold text-emerald-700">
                     {discountPct}% OFF
                   </span>
                 )}
                 {stockBadge && (
                   <span
-                    className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                    className={`rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums ${
                       stockBadge.tone === 'out' || stockBadge.tone === 'critical'
                         ? 'bg-rose-50 text-rose-700'
                         : 'bg-amber-50 text-amber-800'

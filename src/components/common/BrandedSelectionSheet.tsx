@@ -134,7 +134,7 @@ export function BrandedSelectionSheet({
       }}
       className="fixed inset-0 z-[70] flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
     >
-      <div className="flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:max-w-lg sm:rounded-3xl">
+      <div className="flex max-h-[85svh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] text-slate-900 shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:max-w-lg sm:rounded-3xl">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3.5 dark:border-slate-800">
           <div className="min-w-0 flex-1">
@@ -171,7 +171,7 @@ export function BrandedSelectionSheet({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pr-11 pl-9 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:text-xs"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pr-11 pl-9 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:text-xs"
               />
               {query && (
                 <button
@@ -248,7 +248,7 @@ export function BrandedSelectionSheet({
                         )}
                         {opt.badge && (
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                            className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                               BADGE_CLASSES[opt.badgeTone || 'slate']
                             }`}
                           >
@@ -257,7 +257,7 @@ export function BrandedSelectionSheet({
                         )}
                       </div>
                       {opt.metadata && (
-                        <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                        <p className="mt-0.5 truncate text-xs font-medium text-slate-600 dark:text-slate-400">
                           {opt.metadata}
                         </p>
                       )}
@@ -336,7 +336,7 @@ export function BrandedPickerTrigger({
         event.stopPropagation();
         onClick();
       }}
-      className={`flex min-h-[44px] w-full items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-slate-900 shadow-2xs transition hover:border-[#1E3A8A]/45 focus-visible:outline-2 focus-visible:outline-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${className}`}
+      className={`flex min-h-[44px] w-full items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-slate-900 shadow-2xs transition hover:border-[#1E3A8A]/45 focus-visible:outline-2 focus-visible:outline-[#1E3A8A] dark:focus-visible:outline-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${className}`}
     >
       <span className="flex min-w-0 flex-1 items-center gap-2.5">
         {swatchHex ? (
@@ -353,7 +353,7 @@ export function BrandedPickerTrigger({
             {label}
           </span>
           {metadata && (
-            <span className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+            <span className="block text-xs font-medium text-slate-600 dark:text-slate-400">
               {metadata}
             </span>
           )}

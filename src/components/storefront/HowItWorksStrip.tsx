@@ -121,7 +121,7 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
                 className="w-[240px] shrink-0 p-3.5 sm:w-auto"
               >
                 <div className="flex items-center gap-2">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-[11px] font-extrabold text-[#F59E0B]">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] text-xs font-extrabold text-[#F59E0B]">
                     {st.stepNumber}
                   </span>
                   <StepIcon className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
@@ -129,7 +129,7 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
                     {isKn ? st.titleKn : st.titleEn}
                   </h3>
                 </div>
-                <p className="mt-2 text-[11.5px] leading-relaxed text-slate-700">
+                <p className="mt-2 text-xs leading-relaxed text-slate-700">
                   {isKn ? st.hintKn : st.hintEn}
                 </p>
               </GlowCard>

@@ -28,6 +28,7 @@ import { STORE_VERTICALS } from '@/lib/store/verticals';
 import type { StoreApprovalHistoryEntry, StoreApprovalStatus } from '@/types/platform';
 import { GlowBadge, GlowSection } from '@/components/common/GlowSystem';
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
+import { CodeText } from '@/components/common/CodeText';
 import {
   StickyBar,
   StickyBulkActionBar,
@@ -494,7 +495,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
             <h2 className="truncate text-sm font-extrabold text-[#1E3A8A] sm:text-base">
               Store Owners ({stores.length})
             </h2>
-            <p className="truncate text-[11px] text-slate-500">
+            <p className="truncate text-xs text-slate-500">
               Review KYC, UPI &amp; catalogues (min {minProductsRequired} items)
             </p>
           </div>
@@ -503,7 +504,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
               <button
                 type="button"
                 onClick={() => void openInspector(pendingStoresQueue[0])}
-                className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#F59E0B] px-2.5 text-[11px] font-extrabold text-slate-950 shadow-2xs transition hover:bg-amber-400"
+                className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#F59E0B] px-2.5 text-xs font-extrabold text-slate-950 shadow-2xs transition hover:bg-amber-400"
               >
                 <Eye className="h-3.5 w-3.5" />
                 <span>Next ({pendingStoresQueue.length})</span>
@@ -515,7 +516,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
               onClick={() => exportStoresCsv()}
               aria-label="Export CSV"
               title="Export CSV"
-              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               <Download className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Export CSV</span>
@@ -529,7 +530,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
               }}
               aria-label="Refresh stores"
               title="Refresh"
-              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-xl bg-[#1E3A8A] px-2.5 text-[11px] font-bold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-xl bg-[#1E3A8A] px-2.5 text-xs font-bold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
             >
               <RefreshCw className={`h-4 w-4 shrink-0 ${loading ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Refresh</span>
@@ -585,7 +586,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search store, owner, email, phone, ID..."
             aria-label="Search stores"
-            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-11 pl-9 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-11 pl-9 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
           />
           {searchTerm && (
             <button
@@ -640,7 +641,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
               setLoading(true);
               void loadStores();
             }}
-            className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 shadow-xs"
+            className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-red-700 shadow-xs"
           >
             Retry
           </button>
@@ -702,15 +703,15 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                           {store.name?.kn ? ` (${store.name.kn})` : ''}
                         </h3>
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${badgeForStatus(
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${badgeForStatus(
                             store.approvalStatus
                           )}`}
                         >
                           {store.approvalStatus.replace(/_/g, ' ')}
                         </span>
                         {store.submissionRef && (
-                          <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600">
-                            {store.submissionRef}
+                          <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600">
+                            <CodeText>{store.submissionRef}</CodeText>
                           </span>
                         )}
                       </div>
@@ -727,7 +728,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                           .join(' • ')}
                       </p>
 
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
                         <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
                           Products: {stats.total} / {store.requiredProductsSnapshot || minProductsRequired} (
                           {stats.approved} live, {stats.pending} pending, {stats.customSkus} custom SKUs)
@@ -822,9 +823,9 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                             <div className="grid gap-4 sm:grid-cols-2">
                               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1.5">
                                 <p className="font-bold text-[#1E3A8A]">Store & Settlement Info</p>
-                                <p>ID: <code className="font-mono">{det.id}</code></p>
+                                <p>ID: <CodeText>{det.id}</CodeText></p>
                                 <p>Address: {det.addressLine || '—'} ({(det.pincodes || []).join(', ')})</p>
-                                <p>UPI: <strong>{det.upiId || '—'}</strong></p>
+                                <p>UPI: <strong className="font-code-id">{det.upiId || '—'}</strong></p>
                                 {det.bankDetails?.accountNumberMasked && (
                                   <p>
                                     Bank: {det.bankDetails.bankName || '—'} • {det.bankDetails.accountNumberMasked}{' '}
@@ -878,7 +879,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                                             className="h-9 w-9 shrink-0 rounded-lg object-cover"
                                           />
                                         ) : (
-                                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-[9px] text-slate-500">
+                                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-xs text-slate-500">
                                             No img
                                           </div>
                                         )}
@@ -886,12 +887,12 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                                           <p className="truncate font-bold text-slate-900">
                                             {it.name?.en || it.id}
                                           </p>
-                                          <p className="text-[11px] text-slate-500">
+                                          <p className="text-xs text-slate-500">
                                             ₹{it.sellingPrice ?? 0} • Stock: {it.stockQty ?? 0}
                                           </p>
                                         </div>
                                       </div>
-                                      <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                                      <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-xs font-bold text-slate-600">
                                         {it.status || 'APPROVED'}
                                       </span>
                                     </div>
@@ -908,7 +909,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                             <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                               <div className="grid gap-3 sm:grid-cols-2">
                                 <div>
-                                  <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                                  <label className="mb-1 block text-xs font-bold text-slate-600">
                                     Feedback Shown to Seller (required for Request Changes / Reject)
                                   </label>
                                   <textarea
@@ -920,7 +921,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                                   />
                                 </div>
                                 <div>
-                                  <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                                  <label className="mb-1 block text-xs font-bold text-slate-600">
                                     Internal Admin Note (Hidden from Seller)
                                   </label>
                                   <textarea
@@ -1028,7 +1029,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                                 {det.approvalHistory.map((h, i) => (
                                   <div
                                     key={`${h.at}_${i}`}
-                                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px]"
+                                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-xs"
                                   >
                                     <span>
                                       <strong>{h.status}</strong> by {h.actorEmail || 'Admin'}
@@ -1063,7 +1064,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
           variant="success"
           loading={Boolean(busyId)}
           onClick={() => setBulkConfirmAction('APPROVE')}
-          className="min-h-9 shrink-0 px-2.5 py-1 text-[11px]"
+          className="min-h-9 shrink-0 px-2.5 py-1 text-xs"
         >
           Approve
         </StickyButton>
@@ -1071,14 +1072,14 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
           variant="danger"
           loading={Boolean(busyId)}
           onClick={() => setBulkConfirmAction('SUSPEND')}
-          className="min-h-9 shrink-0 px-2.5 py-1 text-[11px]"
+          className="min-h-9 shrink-0 px-2.5 py-1 text-xs"
         >
           Suspend
         </StickyButton>
         <StickyButton
           variant="secondary"
           onClick={() => exportStoresCsv(stores.filter((s) => selectedIds.includes(s.id)))}
-          className="min-h-9 shrink-0 px-2.5 py-1 text-[11px]"
+          className="min-h-9 shrink-0 px-2.5 py-1 text-xs"
         >
           Export
         </StickyButton>
@@ -1092,13 +1093,13 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
           aria-labelledby="edit-store-title"
           className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
         >
-          <div className="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-xl sm:rounded-3xl">
+          <div className="flex max-h-[90svh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-xl sm:rounded-3xl">
             <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
               <div className="min-w-0">
                 <h3 id="edit-store-title" className="truncate text-sm font-extrabold text-slate-950">
                   Edit Store: {editingStore.name?.en || editingStore.id}
                 </h3>
-                <p className="truncate text-[11px] font-medium text-slate-500">
+                <p className="truncate text-xs font-medium text-slate-500">
                   Updates PublicStoreSummary, audits change &amp; invalidates storefront caches
                 </p>
               </div>
@@ -1121,7 +1122,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
 
               <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     Store Name (English) *
                   </label>
                   <input
@@ -1131,7 +1132,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     Store Name (ಕನ್ನಡ)
                   </label>
                   <input
@@ -1141,7 +1142,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     Owner Phone
                   </label>
                   <input
@@ -1151,7 +1152,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     Owner Contact Email
                   </label>
                   <input
@@ -1162,7 +1163,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     Category / Store Vertical
                   </label>
                   <BrandedPickerTrigger
@@ -1174,7 +1175,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     Address Line
                   </label>
                   <input
@@ -1184,7 +1185,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     Service Pincodes (comma-separated)
                   </label>
                   <input
@@ -1195,7 +1196,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     Pickup ETA (min)
                   </label>
                   <input
@@ -1211,7 +1212,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
 
               <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     Shop UPI ID
                   </label>
                   <input
@@ -1222,7 +1223,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     GSTIN / Tax Ref (Masked or Verified)
                   </label>
                   <input
@@ -1233,7 +1234,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     Delivery Fee (₹)
                   </label>
                   <input
@@ -1245,7 +1246,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     Free Delivery Above (₹)
                   </label>
                   <input
@@ -1259,7 +1260,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     Min Order Value (₹)
                   </label>
                   <input
@@ -1282,7 +1283,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                   </label>
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     Open / Closed Override
                   </label>
                   <BrandedPickerTrigger
@@ -1297,7 +1298,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
                     Closed / Status Note
                   </label>
                   <input

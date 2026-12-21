@@ -47,12 +47,12 @@ export function StickyCartBar({ locale, hasBottomDock }: StickyCartBarProps) {
               <span className="text-white/50">•</span>
               <span className="text-sm text-[#F59E0B] tabular-nums">₹{subtotal}</span>
               {totalSavings > 0 && (
-                <span className="rounded-full bg-[#10B981] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                <span className="rounded-full bg-[#10B981] px-2 py-0.5 text-xs font-extrabold text-white">
                   {isKn ? `₹${totalSavings} ಉಳಿತಾಯ` : `Saved ₹${totalSavings}`}
                 </span>
               )}
             </div>
-            <p className="truncate text-[11px] text-blue-100">{storeLabel}</p>
+            <p className="truncate text-xs text-blue-100">{storeLabel}</p>
           </div>
         </div>
 

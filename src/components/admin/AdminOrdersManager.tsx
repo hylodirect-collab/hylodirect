@@ -221,7 +221,7 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search order ID, store, customer phone..."
-            className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-10 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+            className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-10 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
           />
           {searchInput && (
             <button
@@ -298,7 +298,7 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                         #HD-{ord.id.slice(0, 8).toUpperCase()}
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                        className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                           ord.status === 'DELIVERED'
                             ? 'bg-emerald-100 text-emerald-800'
                             : ord.status === 'PENDING_ACCEPTANCE' || ord.status === 'ACCEPTED'
@@ -311,12 +311,12 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                         {ord.status}
                       </span>
                       {cancelInfo && (
-                        <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-extrabold text-rose-800 ring-1 ring-rose-200">
+                        <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-extrabold text-rose-800 ring-1 ring-rose-200">
                           {cancelInfo.label}
                         </span>
                       )}
                       {isStuck && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-800">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-extrabold text-rose-800">
                           <AlertTriangle className="h-3 w-3" /> Past Deadline
                         </span>
                       )}
@@ -329,12 +329,12 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                       {ord.customerName} ({ord.customerPhone}) · {ord.fulfillmentMode.replace(/_/g, ' ')}
                     </p>
                     {ord.deliveryAddress && ord.fulfillmentMode !== 'SELF_PICKUP' && (
-                      <p className="mt-0.5 text-[11px] text-slate-500">
+                      <p className="mt-0.5 text-xs text-slate-500">
                         {ord.deliveryAddress} ({ord.pincode})
                       </p>
                     )}
                     {ord.deliveryLocation && ord.fulfillmentMode !== 'SELF_PICKUP' && (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-2.5 py-1.5 text-[11px]">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-2.5 py-1.5 text-xs">
                         <span className="inline-flex items-center gap-1 font-mono font-bold text-[#1E3A8A]">
                           <MapPin className="h-3.5 w-3.5 text-[#F59E0B]" />
                           {formatCoordinates(ord.deliveryLocation)}
@@ -359,20 +359,20 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                     <p className="text-base font-extrabold text-[#1E3A8A] tabular-nums">
                       ₹{ord.grandTotal}
                     </p>
-                    <p className="text-[10px] font-semibold text-slate-500">
+                    <p className="text-xs font-semibold text-slate-500">
                       {ord.paymentStatus}
                     </p>
                   </div>
                 </div>
 
                 {cancelInfo && (
-                  <p className="rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-1.5 text-[11px] font-semibold text-rose-900">
+                  <p className="rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-1.5 text-xs font-semibold text-rose-900">
                     Cancellation Reason: {cancelInfo.detail}
                   </p>
                 )}
 
                 {ord.status === 'NO_SHOW_DISPUTED' && (
-                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-950">
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
                     No-Show / Disputed · {ord.noShowType === 'PICKUP_NO_SHOW' ? 'Pickup no-show' : 'Customer unreachable'}
                     {ord.noShowAttemptNote ? ` · Attempt: ${ord.noShowAttemptNote}` : ''}
                     {ord.noShowReportedAt
@@ -382,7 +382,7 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                 )}
 
                 {ord.adminDisputeNote && (
-                  <p className="rounded-xl bg-amber-50 px-3 py-1.5 text-[11px] font-semibold text-amber-900">
+                  <p className="rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">
                     Admin Note: {ord.adminDisputeNote}
                   </p>
                 )}
@@ -414,7 +414,7 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
 
                 {expanded && (
                   <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-                    <div className="grid gap-1 text-[11px] text-slate-600 sm:grid-cols-2">
+                    <div className="grid gap-1 text-xs text-slate-600 sm:grid-cols-2">
                       <span>
                         Placed: <strong className="text-slate-800">{ord.createdAt ? new Date(ord.createdAt).toLocaleString('en-IN') : '—'}</strong>
                       </span>
@@ -429,7 +429,7 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                     </div>
                     <ul className="divide-y divide-slate-200/80 rounded-lg border border-slate-200 bg-white px-2.5">
                       {(ord.items || []).map((it, idx) => (
-                        <li key={`${it.storeItemId}_${idx}`} className="flex items-center justify-between py-1.5 text-[11px]">
+                        <li key={`${it.storeItemId}_${idx}`} className="flex items-center justify-between py-1.5 text-xs">
                           <span className="font-semibold text-slate-800">
                             {it.qty} × {it.name?.en || it.storeItemId} ({it.unit})
                           </span>

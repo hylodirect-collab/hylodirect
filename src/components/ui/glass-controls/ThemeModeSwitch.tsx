@@ -37,7 +37,7 @@ export function ThemeModeSwitch({ locale, className = '' }: ThemeModeSwitchProps
       }
       aria-pressed={mounted && isDark}
       onClick={toggle}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/70 bg-white/75 text-[#1E3A8A] shadow-sm transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] disabled:opacity-60 dark:border-slate-600 dark:bg-slate-900/80 dark:text-amber-200 dark:hover:bg-slate-800 motion-reduce:transition-none ${className}`}
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/70 bg-white/75 text-[#1E3A8A] shadow-sm transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] dark:focus-visible:outline-[#F59E0B] disabled:opacity-60 dark:border-slate-600 dark:bg-slate-900/80 dark:text-amber-200 dark:hover:bg-slate-800 motion-reduce:transition-none ${className}`}
     >
       {isDark ? (
         <Sun className="h-4 w-4" aria-hidden="true" />

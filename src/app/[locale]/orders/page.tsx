@@ -36,6 +36,7 @@ import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
 import { HyloOrderSkeleton } from '@/components/common/HyloSkeletons';
 import { CopyChip } from '@/components/ui/glass-controls';
+import { CodeText } from '@/components/common/CodeText';
 
 type OrderQuickFilter = 'all' | 'active' | 'pickup' | 'delivery' | 'cancelled' | 'completed';
 
@@ -586,7 +587,7 @@ export default function CustomerOrdersPage() {
                   >
                     <span>{isKn ? chip.labelKn : chip.labelEn}</span>
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                      className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
                         selected ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'
                       }`}
                     >
@@ -681,13 +682,13 @@ export default function CustomerOrdersPage() {
                       <div>
                         <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-slate-900">
                           {storeLabel}
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-800">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-xs font-bold text-emerald-800">
                             <BadgeCheck className="h-3 w-3" aria-hidden="true" />
                             {isKn ? 'ಪರಿಶೀಲಿತ' : 'Verified'}
                           </span>
                         </p>
-                        <p className="text-[11px] text-slate-500">
-                          Order #{ord.id.slice(0, 8)} • {ord.fulfillmentMode.replace(/_/g, ' ')}
+                        <p className="text-xs text-slate-500">
+                          Order #<CodeText>{ord.id.slice(0, 8)}</CodeText> • {ord.fulfillmentMode.replace(/_/g, ' ')}
                         </p>
                       </div>
                       <button
@@ -715,7 +716,7 @@ export default function CustomerOrdersPage() {
                             return (
                               <div key={step} className="min-w-0">
                                 <div className={`h-1.5 rounded-full ${index < progressStep ? 'bg-[#10B981]' : 'bg-slate-200'}`} />
-                                <p className={`mt-1 truncate text-[9px] font-semibold ${index < progressStep ? 'text-emerald-800' : 'text-slate-400'}`}>
+                                <p className={`mt-1 truncate text-xs font-semibold ${index < progressStep ? 'text-emerald-800' : 'text-slate-400'}`}>
                                   {localizedStep}
                                 </p>
                               </div>
@@ -726,7 +727,7 @@ export default function CustomerOrdersPage() {
 
                       <div className="flex items-center gap-2">
                         {ord.fulfillmentMode === 'SELF_PICKUP' && (
-                          <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-extrabold text-emerald-900">
+                          <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-extrabold text-emerald-900">
                             {isKn ? 'ಸ್ವಯಂ ಪಿಕಪ್' : 'SELF PICKUP'}
                           </span>
                         )}
@@ -734,8 +735,8 @@ export default function CustomerOrdersPage() {
                           {getLocalizedStatusLabel(ord.status, isKn)}
                         </span>
                         {ord.couponCode && (
-                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-[#10B981]">
-                            {ord.couponCode} (-INR {ord.discountAmount || 0})
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-[#10B981]">
+                            <CodeText>{ord.couponCode}</CodeText> (-INR {ord.discountAmount || 0})
                           </span>
                         )}
                         <span className="text-sm font-extrabold text-slate-900">INR {ord.grandTotal}</span>
@@ -763,28 +764,28 @@ export default function CustomerOrdersPage() {
                     {ord.fulfillmentMode === 'SELF_PICKUP' ? (
                       <div className="grid gap-2 rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 text-xs sm:grid-cols-2">
                         <div>
-                          <p className="text-[11px] font-semibold text-slate-600">{isKn ? 'ಪಿಕಪ್ ಸ್ಥಳ' : 'Pickup location'}</p>
+                          <p className="text-xs font-semibold text-slate-600">{isKn ? 'ಪಿಕಪ್ ಸ್ಥಳ' : 'Pickup location'}</p>
                           <p className="font-bold text-slate-900">{ord.storePickupAddress || (isKn ? 'ಅಂಗಡಿ ವಿಳಾಸ ಲಭ್ಯವಿಲ್ಲ' : 'Store address not available')}</p>
                         </div>
                         <div>
-                          <p className="text-[11px] font-semibold text-slate-600">{isKn ? 'ಇಂದಿನ ಸಮಯ / ಸಿದ್ಧತೆ' : "Today's hours / ready estimate"}</p>
+                          <p className="text-xs font-semibold text-slate-600">{isKn ? 'ಇಂದಿನ ಸಮಯ / ಸಿದ್ಧತೆ' : "Today's hours / ready estimate"}</p>
                           <p className="font-bold text-slate-900">
                             {ord.storePickupHours || (isKn ? 'ಅಂಗಡಿಯ ಸಮಯ ಪರಿಶೀಲಿಸಿ' : 'Check with store')}
                             {ord.pickupPrepMinutes ? ` · ~${ord.pickupPrepMinutes} min` : ''}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[11px] font-semibold text-slate-600">{isKn ? 'ಅಂಗಡಿ ಸಂಪರ್ಕ' : 'Store contact'}</p>
+                          <p className="text-xs font-semibold text-slate-600">{isKn ? 'ಅಂಗಡಿ ಸಂಪರ್ಕ' : 'Store contact'}</p>
                           <p className="font-bold text-slate-900">{ord.storePhone || (isKn ? 'ಲಭ್ಯವಿಲ್ಲ' : 'Not available')}</p>
                         </div>
                         <div>
-                          <p className="text-[11px] font-semibold text-slate-600">{isKn ? 'ಗ್ರಾಹಕರ ಸಂಪರ್ಕ' : 'Customer contact'}</p>
+                          <p className="text-xs font-semibold text-slate-600">{isKn ? 'ಗ್ರಾಹಕರ ಸಂಪರ್ಕ' : 'Customer contact'}</p>
                           <p className="font-bold text-slate-900">{ord.customerName} · {ord.customerPhone}</p>
                         </div>
                       </div>
                     ) : ord.deliveryAddress ? (
                       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-                        <p className="text-[11px] font-semibold text-slate-600">{isKn ? 'ಡೆಲಿವರಿ ವಿಳಾಸ' : 'Delivery address'}</p>
+                        <p className="text-xs font-semibold text-slate-600">{isKn ? 'ಡೆಲಿವರಿ ವಿಳಾಸ' : 'Delivery address'}</p>
                         <p className="font-semibold text-slate-900">{ord.deliveryAddress} · {ord.pincode}</p>
                       </div>
                     ) : null}
@@ -799,14 +800,14 @@ export default function CustomerOrdersPage() {
                           </span>
                         </p>
                         {paymentCaptured && (
-                          <p className="pl-6 text-[11px] font-semibold text-amber-900">
+                          <p className="pl-6 text-xs font-semibold text-amber-900">
                             {isKn
                               ? 'UPI ಪಾವತಿ ದೃಢೀಕರಿಸಲಾಗಿತ್ತು — ಮರುಪಾವತಿಗಾಗಿ ಅಂಗಡಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.'
                               : 'UPI payment was captured — refund / settlement with store applies.'}
                           </p>
                         )}
                         {ord.status === 'REJECTED' && ord.rejectionReason && (
-                          <p className="pl-6 text-[11px] font-semibold text-rose-900">
+                          <p className="pl-6 text-xs font-semibold text-rose-900">
                             {isKn ? 'ಅಂಗಡಿಯ ಕಾರಣ:' : 'Store reason:'} {ord.rejectionReason}
                           </p>
                         )}
@@ -911,7 +912,7 @@ export default function CustomerOrdersPage() {
                           ord.status
                         ) && (
                           <section className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                            <p className="text-[11px] text-slate-600">
+                            <p className="text-xs text-slate-600">
                               {isKn
                                 ? 'ಒಪ್ಪಿಗೆಯ ನಂತರ ಐಟಂ ಬದಲಾವಣೆಗಳನ್ನು ಲಾಕ್ ಮಾಡಲಾಗಿದೆ. ಬದಲಾವಣೆ ಅಥವಾ ಸಮಯಕ್ಕಾಗಿ ಅಂಗಡಿಯನ್ನು ನೆನಪಿಸಿ ಅಥವಾ ಕರೆ ಮಾಡಿ.'
                                 : 'Item edits are locked after acceptance. Nudge or call the store about substitutions or timing.'}
@@ -979,7 +980,7 @@ export default function CustomerOrdersPage() {
                                       rows={2}
                                       value={cancelRequestReason}
                                       onChange={(event) => setCancelRequestReason(event.target.value)}
-                                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                                     />
                                     <div className="flex flex-wrap gap-2">
                                       <button
@@ -1026,7 +1027,7 @@ export default function CustomerOrdersPage() {
                               {isKn
                                 ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF\u0CB2\u0CCD\u0CB2\u0CBF \u0CA4\u0CCB\u0CB0\u0CBF\u0CB8\u0CAC\u0CC7\u0C95\u0CBE\u0CA6 OTP: '
                                 : 'Self-Pickup OTP: '}
-                              <span className="text-base tracking-widest">{ord.pickupCode}</span>
+                              <CodeText className="text-base tracking-widest">{ord.pickupCode}</CodeText>
                             </span>
                             <CopyChip
                               value={ord.pickupCode}
@@ -1038,7 +1039,7 @@ export default function CustomerOrdersPage() {
                         )}
 
                         {(ord.isLockedForEdit || ord.isLockedForCancel) && (
-                          <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                          <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                             <Lock className="h-3.5 w-3.5" />
                             <span>
                               {isKn
@@ -1193,7 +1194,7 @@ export default function CustomerOrdersPage() {
                   {isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳು' : 'Order Details'}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  #{detailsOrderTarget.id.slice(0, 8)} · {detailsOrderTarget.items.length} items
+                  #<CodeText>{detailsOrderTarget.id.slice(0, 8)}</CodeText> · {detailsOrderTarget.items.length} items
                 </p>
               </div>
               <button
@@ -1229,11 +1230,11 @@ export default function CustomerOrdersPage() {
                       />
                       <div className="min-w-0 flex-1">
                         <p className="line-clamp-2 text-xs font-bold text-slate-900">{name}</p>
-                        <p className="text-[11px] text-slate-600">
+                        <p className="text-xs text-slate-600">
                           {item.unit || (isKn ? 'ಗಾತ್ರ ಲಭ್ಯವಿಲ್ಲ' : 'Unit unavailable')} · Qty {item.qty} · INR {item.unitPrice} each
                         </p>
                         {savings > 0 && (
-                          <p className="text-[10px] font-semibold text-emerald-700">
+                          <p className="text-xs font-semibold text-emerald-700">
                             {isKn ? 'MRP' : 'MRP'} INR {item.mrp} · {isKn ? 'ಉಳಿತಾಯ' : 'saved'} INR {savings}
                           </p>
                         )}
@@ -1261,7 +1262,7 @@ export default function CustomerOrdersPage() {
                 </div>
                 {detailsOrderTarget.couponCode && (
                   <div className="flex justify-between gap-3 text-emerald-800">
-                    <span>{detailsOrderTarget.couponCode}</span>
+                    <span><CodeText>{detailsOrderTarget.couponCode}</CodeText></span>
                     <strong>-INR {detailsOrderTarget.discountAmount || 0}</strong>
                   </div>
                 )}
@@ -1281,7 +1282,10 @@ export default function CustomerOrdersPage() {
                 </p>
                 {detailsOrderTarget.storeUpiId && (
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p>{isKn ? 'ಅಂಗಡಿ UPI ID:' : 'Store UPI ID:'} {detailsOrderTarget.storeUpiId}</p>
+                    <p>
+                      {isKn ? 'ಅಂಗಡಿ UPI ID:' : 'Store UPI ID:'}{' '}
+                      <CodeText>{detailsOrderTarget.storeUpiId}</CodeText>
+                    </p>
                     <CopyChip
                       value={detailsOrderTarget.storeUpiId}
                       locale={isKn ? 'kn' : 'en'}
@@ -1297,7 +1301,7 @@ export default function CustomerOrdersPage() {
                 </p>
               </div>
 
-              <div className="space-y-1 text-[11px] text-slate-600">
+              <div className="space-y-1 text-xs text-slate-600">
                 {[
                   { label: 'Placed', value: detailsOrderTarget.createdAt },
                   { label: 'Accepted', value: detailsOrderTarget.acceptedAt },

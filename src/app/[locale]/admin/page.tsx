@@ -328,11 +328,11 @@ export default function AdminDashboardPage() {
                 <h1 className="truncate text-sm font-extrabold text-[#1E3A8A]">
                   Hylo<span className="text-[#F59E0B]">Direct</span>
                 </h1>
-                <span className="shrink-0 rounded-full bg-[#1E3A8A]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#1E3A8A]">
+                <span className="shrink-0 rounded-full bg-[#1E3A8A]/10 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
                   {ADMIN_ROLE_LABELS[callerSubRole] || callerSubRole}
                 </span>
               </div>
-              <p className="hidden truncate text-[11px] font-medium text-slate-600 sm:block">
+              <p className="hidden truncate text-xs font-medium text-slate-600 sm:block">
                 Shiggaon Marketplace Operations
               </p>
             </div>
@@ -379,7 +379,7 @@ export default function AdminDashboardPage() {
                         <X className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#1E3A8A]/10 px-2 py-0.5 text-[10px] font-extrabold text-[#1E3A8A]">
+                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#1E3A8A]/10 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
                       <ClipboardCheck className="h-3 w-3" />
                       {ADMIN_ROLE_LABELS[callerSubRole] || callerSubRole}
                     </span>
@@ -445,10 +445,10 @@ export default function AdminDashboardPage() {
             {(pendingApprovalsTotal > 0 || metrics.pendingStores > 0 || pendingOrdersTotal > 0) && (
               <section className="rounded-2xl border border-amber-200 bg-amber-50/75 p-3.5 shadow-2xs">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
                     Pending Action Queue
                   </p>
-                  <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-extrabold text-amber-950">
+                  <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-xs font-extrabold text-amber-950">
                     {metrics.pendingStores + pendingApprovalsTotal + pendingOrdersTotal} urgent
                   </span>
                 </div>
@@ -460,7 +460,7 @@ export default function AdminDashboardPage() {
                       className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
                     >
                       <span className="min-w-0 truncate">
-                        <span className="mr-1.5 inline-block rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-rose-800">
+                        <span className="mr-1.5 inline-block rounded bg-rose-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-rose-800">
                           P1
                         </span>
                         {metrics.pendingStores} Store(s) KYC/approval
@@ -475,7 +475,7 @@ export default function AdminDashboardPage() {
                       className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
                     >
                       <span className="min-w-0 truncate">
-                        <span className="mr-1.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-amber-900">
+                        <span className="mr-1.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-amber-900">
                           Live
                         </span>
                         {pendingOrdersTotal} Order(s) awaiting accept
@@ -497,7 +497,7 @@ export default function AdminDashboardPage() {
                       className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
                     >
                       <span className="min-w-0 truncate">
-                        <span className="mr-1.5 inline-block rounded bg-blue-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-[#1E3A8A]">
+                        <span className="mr-1.5 inline-block rounded bg-blue-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-[#1E3A8A]">
                           Queue
                         </span>
                         {pendingApprovalsTotal} Banner/Bundle/SKU review
@@ -612,7 +612,7 @@ export default function AdminDashboardPage() {
                           <p className="truncate text-xs font-extrabold text-slate-950 sm:text-sm">
                             {tile.title}
                           </p>
-                          <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">
+                          <p className="mt-0.5 truncate text-xs font-medium text-slate-600">
                             {tile.subtitle}
                           </p>
                         </div>

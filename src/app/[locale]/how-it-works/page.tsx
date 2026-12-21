@@ -90,14 +90,14 @@ export default function HowItWorksPage() {
           <div className="mt-5 grid grid-cols-2 gap-2.5 sm:inline-grid sm:gap-3">
             <Link
               href={`/${locale}/stores`}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-2.5 py-2.5 text-center text-[11px] font-extrabold text-[#F59E0B] hover:bg-[#14295F] sm:px-4 sm:text-xs"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-2.5 py-2.5 text-center text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] sm:px-4 sm:text-xs"
             >
               <Store className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="truncate">{isKn ? 'ಎಲ್ಲಾ ಅಂಗಡಿಗಳು' : 'Browse All Stores'}</span>
             </Link>
             <Link
               href={`/${locale}/categories`}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2.5 text-center text-[11px] font-extrabold text-slate-800 hover:bg-slate-50 sm:px-4 sm:text-xs"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2.5 text-center text-xs font-extrabold text-slate-800 hover:bg-slate-50 sm:px-4 sm:text-xs"
             >
               <LayoutGrid className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
               <span className="truncate">{isKn ? 'ವರ್ಗಗಳನ್ನು ನೋಡಿ' : 'Explore Categories'}</span>

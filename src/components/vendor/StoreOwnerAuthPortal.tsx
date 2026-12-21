@@ -370,7 +370,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
               <span className="block text-base font-extrabold tracking-tight text-[#1E3A8A]">
                 Hylo<span className="text-[#F59E0B]">Direct</span>
               </span>
-              <span className="block text-[10px] font-bold text-slate-500">
+              <span className="block text-xs font-bold text-slate-500">
                 {isKn ? 'ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್ & ಆನ್‌ಬೋರ್ಡಿಂಗ್' : 'Seller Portal & Store Onboarding'}
               </span>
             </div>
@@ -414,7 +414,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         ? 'ನಿಮ್ಮ ಅಂಗಡಿ ನೋಂದಣಿ'
                         : 'Complete Your Store Registration'}
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     {user.displayName || user.email || (user.phone ? `+91 ${user.phone}` : '')}
                   </p>
                 </div>
@@ -442,7 +442,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
         ) : (
           <div className="space-y-5">
             <div className="text-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-extrabold text-[#1E3A8A] ring-1 ring-blue-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-extrabold text-[#1E3A8A] ring-1 ring-blue-200">
                 <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />
                 {isKn ? 'ತ್ವರಿತ ಮತ್ತು ಸುರಕ್ಷಿತ ಮಾರಾಟಗಾರರ ಪ್ರವೇಶ' : 'Fast, Hassle-Free Seller Access'}
               </span>
@@ -589,7 +589,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
 
                   <div className="flex items-center gap-3">
                     <span className="h-px flex-1 bg-slate-200" />
-                    <span className="text-[11px] font-medium text-slate-400">
+                    <span className="text-xs font-medium text-slate-400">
                       {isKn ? 'ಅಥವಾ ಇಮೇಲ್‌ನೊಂದಿಗೆ' : 'or continue with email'}
                     </span>
                     <span className="h-px flex-1 bg-slate-200" />
@@ -609,7 +609,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
                           placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು' : 'Your full name'}
-                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                         />
                       </div>
                     )}
@@ -626,7 +626,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="owner@store.com"
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                       />
                     </div>
 
@@ -644,7 +644,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="••••••••"
-                          className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-10 pl-3.5 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                          className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-10 pl-3.5 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                         />
                         <button
                           type="button"
@@ -660,7 +660,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                           <button
                             type="button"
                             onClick={() => void handleForgotPassword()}
-                            className="text-[11px] font-bold text-[#1E3A8A] hover:underline"
+                            className="text-xs font-bold text-[#1E3A8A] hover:underline"
                           >
                             {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?' : 'Forgot password?'}
                           </button>

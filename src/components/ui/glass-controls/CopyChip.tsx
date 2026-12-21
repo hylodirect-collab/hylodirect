@@ -48,7 +48,7 @@ export function CopyChip({ value, locale, label, className = '' }: CopyChipProps
       onClick={() => void handleCopy()}
       disabled={!value}
       aria-label={`${text}: ${value}`}
-      className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-white/70 bg-slate-100/85 px-3 text-[11px] font-bold text-slate-800 shadow-sm transition-colors hover:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 motion-reduce:transition-none ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-white/70 bg-slate-100/85 px-3 text-xs font-bold text-slate-800 shadow-sm transition-colors hover:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] dark:focus-visible:outline-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 motion-reduce:transition-none ${className}`}
     >
       {status === 'copied' ? (
         <Check className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />

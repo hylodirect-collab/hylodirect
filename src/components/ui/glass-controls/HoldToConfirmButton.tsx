@@ -135,7 +135,7 @@ export function HoldToConfirmButton({
           if (window.confirm(prompt)) void onConfirm();
         }
       }}
-      className={`relative isolate inline-flex min-h-11 items-center justify-center gap-1.5 overflow-hidden rounded-xl border px-4 py-2 text-xs font-extrabold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none ${styles} ${className}`}
+      className={`relative isolate inline-flex min-h-11 items-center justify-center gap-1.5 overflow-hidden rounded-xl border px-4 py-2 text-xs font-extrabold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] dark:focus-visible:outline-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none ${styles} ${className}`}
     >
       <span
         aria-hidden="true"

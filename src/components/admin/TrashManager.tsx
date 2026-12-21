@@ -407,17 +407,17 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
                   />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-extrabold text-[#1E3A8A]">
+                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
                         {TYPE_LABELS[item.entityType] || item.entityType}
                       </span>
                       <p className="text-sm font-extrabold text-slate-900">{item.name}</p>
                       {item.linkedCount > 0 && (
-                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800">
                           {item.linkedCount} linked record(s)
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-600">
+                    <p className="mt-1 text-xs text-slate-600">
                       Deleted by <strong>{item.deletedByEmail}</strong> on{' '}
                       {new Date(item.deletedAt).toLocaleString()} • Expires in{' '}
                       <strong className={daysLeft <= 3 ? 'text-rose-700' : 'text-slate-800'}>
@@ -425,7 +425,7 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
                       </strong>
                     </p>
                     {item.deleteReason && (
-                      <p className="mt-0.5 text-[11px] text-slate-500">Reason: {item.deleteReason}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">Reason: {item.deleteReason}</p>
                     )}
                   </div>
                 </div>

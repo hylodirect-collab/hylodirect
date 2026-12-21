@@ -375,7 +375,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
             <h2 className="truncate text-sm font-extrabold text-slate-950 sm:text-base">
               Users &amp; Sub-Admins
             </h2>
-            <p className="truncate text-[11px] text-slate-500">
+            <p className="truncate text-xs text-slate-500">
               {liveCustomersCount} Customers · {storeOwnersCount} SOs · {adminUsersCount} Admins · {flaggedCount} Flagged
             </p>
           </div>
@@ -516,7 +516,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                 ]}
                 className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
               />
-              <p className="text-[11px] text-slate-600">
+              <p className="text-xs text-slate-600">
                 Sub-Admins cannot alter Super Admin accounts or access permissions outside their scope.
               </p>
             </div>
@@ -601,7 +601,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
               value={searchQuery}
               onChange={(e) => updateSearchQuery(e.target.value)}
               placeholder="Search name, phone, email, or UID..."
-              className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white pr-9 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+              className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white pr-9 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
             />
             {searchQuery && (
               <button
@@ -692,7 +692,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                         />
                       </div>
                       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                        <span className="text-[11px] font-bold text-slate-600">Assigned roles:</span>
+                        <span className="text-xs font-bold text-slate-600">Assigned roles:</span>
                         {(
                           [
                             ['customer', 'Customer'],
@@ -760,7 +760,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             {userRoles.map((r) => (
                               <span
                                 key={r}
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                                   r === 'admin'
                                     ? 'bg-[#1E3A8A] text-[#F59E0B]'
                                     : r === 'vendor'
@@ -782,12 +782,12 @@ export function UserManagementManager({ onDataChanged }: Props) {
                               </span>
                             ))}
                             {u.isFlagged ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-bold text-rose-700 ring-1 ring-rose-200">
                                 <ShieldAlert className="h-3 w-3" />
                                 Flagged
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
                                 <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                                 Active
                               </span>
@@ -803,13 +803,13 @@ export function UserManagementManager({ onDataChanged }: Props) {
                                 setToast(`Copied UID: ${u.id}`);
                               }}
                               title="Tap to copy full UID"
-                              className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 hover:bg-slate-200"
+                              className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-bold text-slate-600 hover:bg-slate-200"
                             >
                               UID: {u.id.slice(0, 8)}…
                             </button>
                           </div>
                           {u.isFlagged && u.flagReason && (
-                            <p className="text-[11px] font-medium text-rose-700">
+                            <p className="text-xs font-medium text-rose-700">
                               {u.flagReason}
                             </p>
                           )}
@@ -885,7 +885,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             value={flagReasonInput}
                             onChange={(e) => setFlagReasonInput(e.target.value)}
                             placeholder="Reason for flagging user..."
-                            className="min-w-[180px] flex-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none"
+                            className="min-w-[180px] flex-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                           />
                           <button
                             type="button"

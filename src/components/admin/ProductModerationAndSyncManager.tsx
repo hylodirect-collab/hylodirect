@@ -325,7 +325,7 @@ export function ProductModerationAndSyncManager({
             <h2 className="text-sm font-extrabold text-[#1E3A8A] sm:text-base">
               Product Moderation &amp; Master SKU Sync
             </h2>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               Review seller SKUs safely and moderate store listings.
             </p>
           </div>
@@ -339,7 +339,7 @@ export function ProductModerationAndSyncManager({
                   setLoading(true);
                   void loadQueue('PENDING', productFilter);
                 }}
-                className="inline-flex min-h-[38px] items-center rounded-xl bg-[#F59E0B] px-3 text-[11px] font-extrabold text-[#172033] shadow-2xs hover:bg-amber-400"
+                className="inline-flex min-h-[38px] items-center rounded-xl bg-[#F59E0B] px-3 text-xs font-extrabold text-[#172033] shadow-2xs hover:bg-amber-400"
               >
                 Process Next ({pendingSkuCount})
               </a>
@@ -352,7 +352,7 @@ export function ProductModerationAndSyncManager({
                 void loadQueue(skuFilter, productFilter);
               }}
               aria-label="Refresh moderation queue"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-extrabold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -409,7 +409,7 @@ export function ProductModerationAndSyncManager({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search product, store, brand, barcode..."
-            className="min-h-[40px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-8 text-xs focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+            className="min-h-[40px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-8 text-xs focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
           />
         </div>
       </div>
@@ -428,7 +428,7 @@ export function ProductModerationAndSyncManager({
               setLoading(true);
               void loadQueue(skuFilter, productFilter);
             }}
-            className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 shadow-xs"
+            className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-red-700 shadow-xs"
           >
             Retry
           </button>
@@ -524,7 +524,7 @@ export function ProductModerationAndSyncManager({
                           {sub.unit ? ` • Pack: ${sub.unit}` : ''}
                           {sub.categoryId ? ` • Cat: ${sub.categoryId}` : ''}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-slate-500">
+                        <p className="mt-0.5 text-xs text-slate-500">
                           Seller SKU: <code className="font-mono">{sub.sellerSku || '—'}</code>
                           {sub.barcode ? ` • Barcode: ${sub.barcode}` : ''}
                           {sub.canonicalSystemSku || sub.canonicalSku ? ` • Canonical SKU: ${sub.canonicalSystemSku || sub.canonicalSku}` : ''}
@@ -538,7 +538,7 @@ export function ProductModerationAndSyncManager({
                     <div className="space-y-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3">
                       {sub.possibleMasterMatches && sub.possibleMasterMatches.length > 0 ? (
                         <div className="space-y-2">
-                          <p className="text-[11px] font-bold uppercase tracking-wide text-[#1E3A8A]">
+                          <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
                             Suggested Master Matches
                           </p>
                           <div className="grid gap-2 sm:grid-cols-2">
@@ -554,12 +554,12 @@ export function ProductModerationAndSyncManager({
                                   <p className="truncate text-xs font-bold text-slate-900">
                                     {cand.nameEn}
                                   </p>
-                                  <p className="truncate text-[11px] text-slate-500">
+                                  <p className="truncate text-xs text-slate-500">
                                     {cand.brand ? `${cand.brand} • ` : ''}
                                     {cand.unit} • Score {cand.score}
                                   </p>
                                 </div>
-                                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#1E3A8A] px-2.5 py-1.5 text-[11px] font-bold text-white">
+                                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#1E3A8A] px-2.5 py-1.5 text-xs font-bold text-white">
                                   <GitMerge className="h-3 w-3" /> Match
                                 </span>
                               </button>
@@ -567,7 +567,7 @@ export function ProductModerationAndSyncManager({
                           </div>
                         </div>
                       ) : (
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs text-slate-500">
                           No automatic Master match found. Match manually below or approve as a new Master SKU.
                         </p>
                       )}
@@ -721,7 +721,7 @@ export function ProductModerationAndSyncManager({
                           className="h-12 w-12 rounded-xl border border-slate-200 object-cover"
                         />
                       ) : (
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-[10px] font-bold text-slate-400">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-400">
                           No img
                         </div>
                       )}
@@ -730,11 +730,11 @@ export function ProductModerationAndSyncManager({
                           <h3 className="text-sm font-bold text-slate-900">
                             {item.name?.en || item.id}
                           </h3>
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
                             {item.status}
                           </span>
                           {item.isSellerCreated && (
-                            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#1E3A8A]">
+                            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#1E3A8A]">
                               Seller SKU
                             </span>
                           )}
@@ -816,11 +816,11 @@ export function ProductModerationAndSyncManager({
                       {log.action} • Master {log.masterItemId || '—'}{' '}
                       {log.systemSku || log.canonicalSku ? `(${log.systemSku || log.canonicalSku})` : ''}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       Actor: {log.actorEmail || 'Admin'} {log.note ? `• Note: ${log.note}` : ''}
                     </p>
                   </div>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-xs text-slate-400">
                     {log.createdAt ? new Date(log.createdAt).toLocaleString() : ''}
                   </span>
                 </div>
@@ -859,7 +859,7 @@ export function ProductModerationAndSyncManager({
           variant="success"
           loading={Boolean(busyId)}
           onClick={() => void handleModerateProducts(selectedProductIds, 'APPROVE')}
-          className="min-h-9 px-3 py-1.5 text-[11px]"
+          className="min-h-9 px-3 py-1.5 text-xs"
         >
           Approve Selected
         </StickyButton>

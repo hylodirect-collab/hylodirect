@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, type HTMLAttributes } from 'react';
+import type { HTMLAttributes } from 'react';
+import { SmoothImage } from './SmoothImage';
 
 export function HyloSkeleton({
   className = '',
@@ -101,42 +102,15 @@ function HyloShimmerImageInner({
   imgClassName: string;
   loading: 'lazy' | 'eager';
 }) {
-  const [resolvedSrc, setResolvedSrc] = useState(initialSrc);
-  const [loaded, setLoaded] = useState(false);
-  const imgRef = useRef<HTMLImageElement | null>(null);
-
-  useEffect(() => {
-    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
-      queueMicrotask(() => setLoaded(true));
-    }
-  }, []);
-
   return (
-    <div className={`relative overflow-hidden ${className}`}>
-      {!loaded && (
-        <div
-          aria-hidden="true"
-          className="hd-skeleton-brand absolute inset-0 rounded-[inherit]"
-        />
-      )}
-      <img
-        ref={imgRef}
-        src={resolvedSrc}
-        alt={alt}
-        loading={loading}
-        onLoad={() => setLoaded(true)}
-        onError={() => {
-          if (resolvedSrc !== fallbackSrc) {
-            setResolvedSrc(fallbackSrc);
-          } else {
-            setLoaded(true);
-          }
-        }}
-        className={`h-full w-full transition-opacity duration-300 ${
-          loaded ? 'opacity-100' : 'opacity-0'
-        } ${imgClassName}`}
-      />
-    </div>
+    <SmoothImage
+      src={initialSrc}
+      alt={alt}
+      fallbackSrc={fallbackSrc}
+      className={className}
+      imageClassName={imgClassName}
+      loading={loading}
+    />
   );
 }
 
@@ -158,7 +132,6 @@ export function HyloShimmerImage({
   const initialSrc = src?.trim() || fallbackSrc;
   return (
     <HyloShimmerImageInner
-      key={initialSrc}
       initialSrc={initialSrc}
       alt={alt}
       fallbackSrc={fallbackSrc}

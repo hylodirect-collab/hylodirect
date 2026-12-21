@@ -116,8 +116,11 @@ export function HyloProgressBar({
   tone?: LoaderTone;
   className?: string;
 }) {
-  const isDeterminate = typeof value === 'number' && Number.isFinite(value);
-  const progress = isDeterminate ? Math.round(Math.min(100, Math.max(0, value))) : undefined;
+  const progress =
+    typeof value === 'number' && Number.isFinite(value)
+      ? Math.round(Math.min(100, Math.max(0, value)))
+      : null;
+  const isDeterminate = progress !== null;
 
   return (
     <div className={`flex items-center gap-3 ${className}`}>
@@ -126,7 +129,7 @@ export function HyloProgressBar({
         aria-label={label}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={progress}
+        aria-valuenow={progress ?? undefined}
         className={`hd-progress__track ${tone === 'dark' ? 'hd-progress__track--dark' : ''}`}
       >
         <span
@@ -135,10 +138,10 @@ export function HyloProgressBar({
               ? `hd-progress__fill ${tone === 'dark' ? 'hd-progress__fill--dark' : ''}`
               : `hd-progress__fill hd-progress__indeterminate ${tone === 'dark' ? 'hd-progress__fill--dark' : ''}`
           }
-          style={isDeterminate ? { width: `${progress}%` } : undefined}
+          style={progress !== null ? { transform: `scaleX(${progress / 100})` } : undefined}
         />
       </div>
-      {isDeterminate && (
+      {progress !== null && (
         <span
           aria-hidden="true"
           className={`min-w-9 text-right text-xs font-bold tabular-nums ${tone === 'dark' ? 'text-white' : 'text-[#1E3A8A]'}`}

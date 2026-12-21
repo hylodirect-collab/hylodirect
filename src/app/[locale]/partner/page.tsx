@@ -21,7 +21,7 @@ export default function PartnerOnboardingPage() {
               <span className="block text-base font-extrabold text-[#1E3A8A]">
                 Hylo<span className="text-[#F59E0B]">Direct</span>
               </span>
-              <span className="block text-[10px] font-semibold text-slate-500">
+              <span className="block text-xs font-semibold text-slate-500">
                 {locale === 'kn' ? 'ಅಂಗಡಿ ಮಾಲೀಕರ ಪಾರ್ಟ್ನರ್ ಪೋರ್ಟಲ್' : 'Store Owner Partner Portal'}
               </span>
             </div>

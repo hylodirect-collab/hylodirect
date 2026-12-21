@@ -224,7 +224,7 @@ export function ConfirmModal({
           )}
 
           {recoveryHint && (
-            <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-900">
+            <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
               <RotateCcw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]" />
               <span>{recoveryHint}</span>
             </div>
@@ -235,13 +235,13 @@ export function ConfirmModal({
               <button
                 type="button"
                 onClick={() => setShowAffected((v) => !v)}
-                className="flex w-full items-center justify-between px-3 py-2 text-[11px] font-bold text-[#1E3A8A]"
+                className="flex w-full items-center justify-between px-3 py-2 text-xs font-bold text-[#1E3A8A]"
               >
                 <span>View affected items ({affectedItems.length})</span>
                 {showAffected ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
               </button>
               {showAffected && (
-                <ul className="max-h-28 space-y-1 overflow-y-auto border-t border-slate-200 px-3 py-2 text-[11px] text-slate-700">
+                <ul className="max-h-28 space-y-1 overflow-y-auto border-t border-slate-200 px-3 py-2 text-xs text-slate-700">
                   {affectedItems.map((item, idx) => (
                     <li key={idx} className="truncate">
                       • {item}
@@ -256,7 +256,7 @@ export function ConfirmModal({
 
           {showReasonInput && (
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700">
                 {reasonRequired ? 'Reason (required)' : 'Reason / Audit Note (optional)'}
               </label>
               <textarea
@@ -264,20 +264,20 @@ export function ConfirmModal({
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder={reasonPlaceholder}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#1E3A8A] focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:border-[#1E3A8A] focus:bg-white"
               />
             </div>
           )}
 
           {requireTwoStep && step === 2 && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-bold text-red-900">
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-900">
               Final step: This action cannot be undone once confirmed.
             </div>
           )}
 
           {requiredTypedText && isStepTwoActive && (
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-800">
+              <label className="mb-1 block text-xs font-bold text-slate-800">
                 {typedInputLabel || `Type "${requiredTypedText}" to confirm:`}
               </label>
               <input
@@ -286,7 +286,7 @@ export function ConfirmModal({
                 onChange={(e) => setTypedText(e.target.value)}
                 placeholder={requiredTypedText}
                 autoComplete="off"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-950 outline-none focus:border-red-600"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:border-red-600"
               />
             </div>
           )}

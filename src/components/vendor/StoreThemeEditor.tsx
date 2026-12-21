@@ -188,7 +188,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
           <div className="flex items-center gap-2">
             <Palette className="h-4 w-4 text-[#1E3A8A]" />
             <h3 className="text-base font-extrabold text-slate-900">Storefront Brand & Theme</h3>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-700">
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-extrabold text-slate-700">
               {theme.status}
             </span>
           </div>
@@ -268,7 +268,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
                       className="h-5 w-5 shrink-0 rounded-full border border-black/10"
                       style={{ backgroundColor: preset.accentHex }}
                     />
-                    <span className="truncate text-[11px] text-slate-800">{preset.label}</span>
+                    <span className="truncate text-xs text-slate-800">{preset.label}</span>
                   </button>
                 );
               })}
@@ -286,7 +286,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
                 className="h-8 w-10 cursor-pointer rounded-lg border border-slate-200 bg-white"
               />
               <div>
-                <label className="block text-[10px] font-bold text-slate-500">Accent Hex</label>
+                <label className="block text-xs font-bold text-slate-500">Accent Hex</label>
                 <input
                   value={theme.accentHex}
                   onChange={(e) => updateCustomHex(e.target.value)}
@@ -296,7 +296,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
               </div>
             </div>
             <div
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold ${
                 contrastPass ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
               }`}
             >
@@ -312,7 +312,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
                 <p className="text-xs font-extrabold text-[#1E3A8A]">
                   Storefront Layout Template
                 </p>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-600">
                   Recommended for {getVerticalMeta(verticalId).labelEn}:{' '}
                   <strong>
                     {DISPLAY_TEMPLATES_META.find((t) => t.id === recommendedTemplate)?.labelEn ||
@@ -321,7 +321,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
                 </p>
               </div>
               {adminOverrideTemplate && (
-                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-900">
+                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-900">
                   Admin Override Active: {adminOverrideTemplate}
                 </span>
               )}
@@ -329,7 +329,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   Display Template Variety
                 </label>
                 <BrandedSelectField
@@ -356,13 +356,13 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
                   searchable
                   className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
                 />
-                <p className="mt-1 text-[10.5px] text-slate-500">
+                <p className="mt-1 text-xs text-slate-500">
                   {DISPLAY_TEMPLATES_META.find((t) => t.id === displayTemplate)?.descriptionEn}
                 </p>
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   Template Accent Swatch (WCAG AA)
                 </label>
                 <div className="flex items-center gap-2">
@@ -452,7 +452,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
                       key={badge}
                       type="button"
                       onClick={() => toggleBadge(badge)}
-                      className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                      className={`rounded-full border px-2.5 py-1 text-xs font-bold transition ${
                         picked
                           ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
                           : 'border-slate-200 bg-slate-50 text-slate-700'
@@ -497,7 +497,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
               <button
                 type="button"
                 onClick={() => setPreviewViewport('mobile')}
-                className={`rounded-lg px-2 py-1 text-[11px] font-bold ${
+                className={`rounded-lg px-2 py-1 text-xs font-bold ${
                   previewViewport === 'mobile' ? 'bg-white text-[#1E3A8A] shadow-2xs' : 'text-slate-600'
                 }`}
               >
@@ -506,7 +506,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
               <button
                 type="button"
                 onClick={() => setPreviewViewport('desktop')}
-                className={`rounded-lg px-2 py-1 text-[11px] font-bold ${
+                className={`rounded-lg px-2 py-1 text-xs font-bold ${
                   previewViewport === 'desktop' ? 'bg-white text-[#1E3A8A] shadow-2xs' : 'text-slate-600'
                 }`}
               >
@@ -515,7 +515,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
               <button
                 type="button"
                 onClick={() => setPreviewLocale((l) => (l === 'en' ? 'kn' : 'en'))}
-                className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#1E3A8A] shadow-2xs"
+                className="rounded-lg bg-white px-2.5 py-1 text-xs font-extrabold text-[#1E3A8A] shadow-2xs"
                 aria-label="Toggle preview language EN or Kannada"
               >
                 {previewLocale === 'en' ? 'EN | ಕನ್ನಡ' : 'ಕನ್ನಡ | EN'}
@@ -523,7 +523,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
               <button
                 type="button"
                 onClick={() => setPreviewMode((m) => (m === 'light' ? 'dark' : 'light'))}
-                className="rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-slate-700 shadow-2xs"
+                className="rounded-lg bg-white px-2 py-1 text-xs font-bold text-slate-700 shadow-2xs"
                 aria-label="Toggle preview light/dark mode"
               >
                 {previewMode === 'light' ? (
@@ -536,7 +536,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
           </div>
 
           <div
-            className={`mx-auto overflow-hidden rounded-2xl border shadow-sm transition-all ${
+            className={`mx-auto overflow-hidden rounded-2xl border shadow-sm transition-transform ${
               previewViewport === 'mobile' ? 'max-w-[330px]' : 'w-full'
             } ${previewMode === 'dark' ? 'border-slate-700 bg-slate-900 text-slate-100' : 'border-slate-200 bg-white text-slate-900'} ${getStoreFontClass(
               theme.fontPreset
@@ -588,7 +588,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
                       <div className="min-w-0">
                         <p className="truncate text-sm font-extrabold">{shownStoreName}</p>
                         <p
-                          className={`truncate text-[11px] ${
+                          className={`truncate text-xs ${
                             previewMode === 'dark' ? 'text-slate-300' : 'text-slate-600'
                           }`}
                         >
@@ -599,18 +599,18 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
                         </p>
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-800">
+                    <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-extrabold text-emerald-800">
                       {isKnPrev ? 'ತೆರೆದಿದೆ' : 'Open'}
                     </span>
                   </div>
 
-                  <p className="mt-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                  <p className="mt-1.5 text-xs font-bold uppercase tracking-wide text-slate-400">
                     {isKnPrev ? tplMeta?.labelKn : tplMeta?.labelEn}
                   </p>
 
                   {displayTemplate === 'rack_spotlight' ? (
                     <div className="mt-2.5 space-y-2">
-                      <div className="flex items-center justify-between text-[10px] font-bold text-slate-500">
+                      <div className="flex items-center justify-between text-xs font-bold text-slate-500">
                         <span>01 / 02</span>
                         <span>{isKnPrev ? 'ರ್ಯಾಕ್ ಸ್ಪಾಟ್‌ಲೈಟ್' : 'Swipe Rack'}</span>
                       </div>
@@ -623,7 +623,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
                             ₹{sampleItems[0].price}
                           </span>
                           <span
-                            className="rounded-lg px-2.5 py-1 text-[10px] font-extrabold"
+                            className="rounded-lg px-2.5 py-1 text-xs font-extrabold"
                             style={{ backgroundColor: previewAccent.hex, color: previewAccent.fgHex }}
                           >
                             {isKnPrev ? 'ಬ್ಯಾಗ್‌ಗೆ ಸೇರಿಸಿ' : 'Add to Bag'}
@@ -649,22 +649,22 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
                           }`}
                         >
                           <div className="min-w-0">
-                            <p className="truncate text-[11px] font-bold">
+                            <p className="truncate text-xs font-bold">
                               {isKnPrev ? sample.kn : sample.en}
                             </p>
-                            <p className="text-[10px] text-slate-400">{sample.unit}</p>
+                            <p className="text-xs text-slate-400">{sample.unit}</p>
                             <p
-                              className="text-[11px] font-extrabold"
+                              className="text-xs font-extrabold"
                               style={{ color: previewMode === 'dark' ? '#FBBF24' : previewAccent.hex }}
                             >
                               ₹{sample.price}{' '}
-                              <span className="text-[9.5px] font-normal text-slate-400 line-through">
+                              <span className="text-xs font-normal text-slate-400 line-through">
                                 ₹{sample.mrp}
                               </span>
                             </p>
                           </div>
                           <span
-                            className="inline-flex shrink-0 items-center gap-0.5 rounded-lg px-2 py-1 text-[10px] font-extrabold"
+                            className="inline-flex shrink-0 items-center gap-0.5 rounded-lg px-2 py-1 text-xs font-extrabold"
                             style={{
                               backgroundColor: previewAccent.hex,
                               color: previewAccent.fgHex,

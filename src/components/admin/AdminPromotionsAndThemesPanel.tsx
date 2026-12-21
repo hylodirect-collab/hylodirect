@@ -168,7 +168,7 @@ export function AdminPromotionsAndThemesPanel() {
           <Megaphone className="h-3.5 w-3.5" />
           Banners ({banners.length})
           {queueView === 'pending' && pendingBanners > 0 && (
-            <span className="rounded-full bg-amber-400 px-1.5 text-[10px] text-slate-950">
+            <span className="rounded-full bg-amber-400 px-1.5 text-xs text-slate-950">
               {pendingBanners}
             </span>
           )}
@@ -183,7 +183,7 @@ export function AdminPromotionsAndThemesPanel() {
           <Package className="h-3.5 w-3.5" />
           Bundles ({bundles.length})
           {queueView === 'pending' && pendingBundles > 0 && (
-            <span className="rounded-full bg-amber-400 px-1.5 text-[10px] text-slate-950">
+            <span className="rounded-full bg-amber-400 px-1.5 text-xs text-slate-950">
               {pendingBundles}
             </span>
           )}
@@ -198,7 +198,7 @@ export function AdminPromotionsAndThemesPanel() {
           <Palette className="h-3.5 w-3.5" />
           Themes ({themes.length})
           {queueView === 'pending' && pendingThemes > 0 && (
-            <span className="rounded-full bg-amber-400 px-1.5 text-[10px] text-slate-950">
+            <span className="rounded-full bg-amber-400 px-1.5 text-xs text-slate-950">
               {pendingThemes}
             </span>
           )}
@@ -255,19 +255,19 @@ export function AdminPromotionsAndThemesPanel() {
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-800">
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-extrabold text-slate-800">
                           {b.status}
                         </span>
                         <span className="text-xs font-bold text-[#1E3A8A]">{b.storeNameEn || b.storeId}</span>
                         {b.promoCode && (
-                          <span className="rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-900">
+                          <span className="rounded bg-amber-50 px-1.5 py-0.5 font-mono text-xs font-bold text-amber-900">
                             {b.promoCode}
                           </span>
                         )}
                       </div>
                       <p className="text-sm font-extrabold text-slate-900">{b.title}</p>
                       <p className="text-xs text-slate-600">{b.offerCopy}</p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-xs text-slate-500">
                         Placements: {b.placements?.join(', ') || 'store_hero'} · Window:{' '}
                         {b.startAt ? new Date(b.startAt).toLocaleString('en-IN') : 'Immediate'} →{' '}
                         {b.endAt ? new Date(b.endAt).toLocaleString('en-IN') : 'No expiry'}
@@ -326,7 +326,7 @@ export function AdminPromotionsAndThemesPanel() {
                 <div key={bundle.id} className="space-y-2.5 rounded-2xl border border-slate-200 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-800">
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-extrabold text-slate-800">
                         {bundle.status}
                       </span>
                       <p className="mt-1 text-sm font-extrabold text-slate-900">
@@ -395,7 +395,7 @@ export function AdminPromotionsAndThemesPanel() {
                   <div>
                     <p className="text-sm font-extrabold text-slate-900">
                       {item.storeNameEn}{' '}
-                      <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                      <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
                         {item.theme.status}
                       </span>
                     </p>

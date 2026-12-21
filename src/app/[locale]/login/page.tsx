@@ -521,7 +521,7 @@ function CustomerAuthContent() {
                       setErrorMsg(null);
                     }}
                     placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
-                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
                   />
                 </div>
               )}
@@ -548,7 +548,7 @@ function CustomerAuthContent() {
 
               <div className="flex items-center gap-3">
                 <span className="h-px flex-1 bg-slate-200" />
-                <span className="text-[11px] font-medium text-slate-400">
+                <span className="text-xs font-medium text-slate-400">
                   {isKn ? 'ಅಥವಾ' : 'or'}
                 </span>
                 <span className="h-px flex-1 bg-slate-200" />
@@ -623,7 +623,7 @@ function CustomerAuthContent() {
 
               <div className="flex items-center gap-3">
                 <span className="h-px flex-1 bg-slate-200" />
-                <span className="text-[11px] font-medium text-slate-400">
+                <span className="text-xs font-medium text-slate-400">
                   {isKn ? 'ಅಥವಾ ಇಮೇಲ್‌ನೊಂದಿಗೆ' : 'or with email'}
                 </span>
                 <span className="h-px flex-1 bg-slate-200" />
@@ -644,7 +644,7 @@ function CustomerAuthContent() {
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
-                        className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                        className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
                       />
                     </div>
 
@@ -661,7 +661,7 @@ function CustomerAuthContent() {
                         value={phone}
                         onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                         placeholder="9845012345"
-                        className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                        className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
                       />
                     </div>
                   </>
@@ -679,7 +679,7 @@ function CustomerAuthContent() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@example.com"
-                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
                   />
                 </div>
 
@@ -697,7 +697,7 @@ function CustomerAuthContent() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-11 pl-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                      className="min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-11 pl-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
                     />
                     <button
                       type="button"
@@ -709,7 +709,7 @@ function CustomerAuthContent() {
                     </button>
                   </div>
                   {mode === 'signup' ? (
-                    <p className="mt-1 text-[11px] font-medium text-slate-500">
+                    <p className="mt-1 text-xs font-medium text-slate-500">
                       {isKn ? 'ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು ಅಗತ್ಯ' : 'Minimum 6 characters required'}
                     </p>
                   ) : (
@@ -717,7 +717,7 @@ function CustomerAuthContent() {
                       <button
                         type="button"
                         onClick={handleForgotPassword}
-                        className="text-[11px] font-bold text-[#1E3A8A] hover:underline"
+                        className="text-xs font-bold text-[#1E3A8A] hover:underline"
                       >
                         {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?' : 'Forgot password?'}
                       </button>
@@ -754,12 +754,12 @@ function CustomerAuthContent() {
           <button
             type="button"
             onClick={handleContinueAsGuest}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-xs font-extrabold text-[#1E3A8A] transition hover:border-[#1E3A8A] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B]"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-xs font-extrabold text-[#1E3A8A] transition hover:border-[#1E3A8A] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
           >
             <span>{isKn ? 'ಲಾಗಿನ್ ಇಲ್ಲದೆ ಮುಂದುವರಿಯಿರಿ' : 'Continue without login'}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
-          <p className="mt-2 text-[11px] leading-relaxed text-slate-600">
+          <p className="mt-2 text-xs leading-relaxed text-slate-600">
             {isKn
               ? 'ಅತಿಥಿಯಾಗಿ ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ ಮತ್ತು ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ. ಆರ್ಡರ್ ಮಾಡಲು, ಆರ್ಡರ್ ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ಮತ್ತು ಇಚ್ಛಾಪಟ್ಟಿ ಸಿಂಕ್ ಮಾಡಲು ಸೈನ್ ಇನ್ ಅಗತ್ಯವಿದೆ.'
               : 'Browse local stores and add items to your cart right away. Sign in is only needed at checkout to place orders, track deliveries, and sync your wishlist.'}
@@ -780,7 +780,7 @@ function CustomerAuthContent() {
           </Link>
           <Link
             href={`/${locale}/partner`}
-            className="text-[11px] font-medium text-slate-400 hover:text-[#1E3A8A]"
+            className="text-xs font-medium text-slate-400 hover:text-[#1E3A8A]"
           >
             {isKn ? 'ಪಾರ್ಟ್ನರ್ ಮಾಹಿತಿ ನೋಡಿ' : 'Learn about becoming a store partner'}
           </Link>

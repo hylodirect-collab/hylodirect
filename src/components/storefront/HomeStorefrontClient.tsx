@@ -695,7 +695,7 @@ export function HomeStorefrontClient({
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               href={`/${locale}`}
-              className="flex shrink-0 items-center gap-1.5 rounded-xl py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] sm:gap-2"
+              className="flex shrink-0 items-center gap-1.5 rounded-xl py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] sm:gap-2"
             >
               <HyloDirectLogo className="h-8 w-8 shrink-0 sm:h-10 sm:w-10" />
               <span className="text-sm font-extrabold leading-none tracking-tight text-[#1E3A8A] sm:text-lg">
@@ -726,7 +726,7 @@ export function HomeStorefrontClient({
                         label: (isKn ? city.name?.kn : city.name?.en) || city.name?.en || city.id,
                       }))
                 }
-                className="min-w-0 w-full cursor-pointer truncate bg-transparent text-xs font-bold leading-none text-[#1E3A8A] focus:outline-none"
+                className="min-w-0 w-full cursor-pointer truncate bg-transparent text-xs font-bold leading-none text-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
               />
             </div>
           </div>
@@ -1005,7 +1005,7 @@ export function HomeStorefrontClient({
                       </span>
                       <span>{isKn ? vertical.labelKn : vertical.labelEn}</span>
                       <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                        className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
                           isActive ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'
                         }`}
                       >

@@ -19,6 +19,7 @@ import { GlowBadge, GlowSection } from '@/components/common/GlowSystem';
 import { PageSectionSkeleton } from '@/components/common/HyloSkeletons';
 import { StickyBar, StickyButton } from '@/components/common/StickyActionSystem';
 import type { StoreApprovalStatus } from '@/types/platform';
+import { CodeText } from '@/components/common/CodeText';
 
 export interface OnboardingProgressSnapshot {
   store: {
@@ -181,7 +182,7 @@ export function StoreOnboardingProgressCard({
               <p className="text-xs font-extrabold text-[#1E3A8A] tabular-nums">
                 {snapshot.productsCount} / {snapshot.minProductsRequired} products added ({pct}%)
               </p>
-              <p className="text-[11px] text-slate-600">
+              <p className="text-xs text-slate-600">
                 {remaining > 0
                   ? `${remaining} more needed before submission`
                   : snapshot.approvalStatus === 'SUBMITTED' || snapshot.approvalStatus === 'UNDER_REVIEW'
@@ -190,7 +191,7 @@ export function StoreOnboardingProgressCard({
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <StickyButton variant="secondary" onClick={onGoToProducts} className="min-h-9 px-3 py-1.5 text-[11px]">
+              <StickyButton variant="secondary" onClick={onGoToProducts} className="min-h-9 px-3 py-1.5 text-xs">
                 <Package className="h-3.5 w-3.5" />
                 <span>Add Product</span>
               </StickyButton>
@@ -200,7 +201,7 @@ export function StoreOnboardingProgressCard({
                   disabled={!snapshot.canSubmit}
                   disabledReason={`Add ${remaining} more product(s) and complete Store Profile`}
                   onClick={() => setReviewOpen(true)}
-                  className="min-h-9 px-3 py-1.5 text-[11px]"
+                  className="min-h-9 px-3 py-1.5 text-xs"
                 >
                   <Send className="h-3.5 w-3.5" />
                   <span>{snapshot.approvalStatus === 'CHANGES_REQUESTED' ? 'Resubmit' : 'Submit for Approval'}</span>
@@ -215,7 +216,7 @@ export function StoreOnboardingProgressCard({
           <GlowBadge
             tone={snapshot.approvalStatus === 'CHANGES_REQUESTED' || snapshot.approvalStatus === 'REJECTED' ? 'amber' : snapshot.approvalStatus === 'APPROVED' ? 'emerald' : 'brand'}
             prominent={snapshot.canSubmit || snapshot.approvalStatus === 'CHANGES_REQUESTED'}
-            className={`px-2.5 py-1 text-[11px] ${badge.cls}`}
+            className={`px-2.5 py-1 text-xs ${badge.cls}`}
           >
             <Clock3 className="h-3 w-3" />
             {badge.label}
@@ -234,9 +235,9 @@ export function StoreOnboardingProgressCard({
 
         {snapshot.store?.submissionRef && (
           <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-right">
-            <p className="text-[10px] font-bold tracking-wide text-slate-500 uppercase">Reference</p>
+            <p className="text-xs font-bold tracking-wide text-slate-500 uppercase">Reference</p>
             <p className="font-mono text-xs font-extrabold text-[#1E3A8A]">
-              {snapshot.store.submissionRef}
+              <CodeText>{snapshot.store.submissionRef}</CodeText>
             </p>
           </div>
         )}
@@ -283,7 +284,7 @@ export function StoreOnboardingProgressCard({
             <button
               type="button"
               onClick={onGoToSettings}
-              className="mt-2 text-[11px] font-extrabold text-[#1E3A8A] underline"
+              className="mt-2 text-xs font-extrabold text-[#1E3A8A] underline"
             >
               Finish store details →
             </button>
@@ -302,10 +303,10 @@ export function StoreOnboardingProgressCard({
           </div>
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
             <div
-              className={`h-full rounded-full transition-all duration-300 ${
+              className={`h-full origin-left rounded-full transition-transform duration-300 ${
                 remaining === 0 ? 'bg-[#10B981]' : 'bg-[#F59E0B]'
               }`}
-              style={{ width: `${pct}%` }}
+              style={{ transform: `scaleX(${pct / 100})` }}
             />
           </div>
         </div>
@@ -320,7 +321,7 @@ export function StoreOnboardingProgressCard({
               {snapshot.withImagesCount} / {snapshot.productsCount}
             </span>
           </div>
-          <p className="mt-1.5 text-[11px] text-slate-500">
+          <p className="mt-1.5 text-xs text-slate-500">
             {snapshot.pendingCount > 0
               ? `${snapshot.pendingCount} pending review`
               : `${snapshot.approvedCount} approved`}

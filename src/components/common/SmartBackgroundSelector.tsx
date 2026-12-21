@@ -53,7 +53,7 @@ export function SmartBackgroundSelector({
             <h3 className="text-xs font-extrabold text-slate-950 sm:text-sm">
               {isKn ? 'ಸ್ಮಾರ್ಟ್ ಹಿನ್ನೆಲೆ ಶೈಲಿ' : 'Smart Background Theme'}
             </h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               {hasOverride
                 ? isKn
                   ? 'ಈ ಸಾಧನದಲ್ಲಿ ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಆಯ್ಕೆ ಉಳಿಸಲಾಗಿದೆ'
@@ -71,7 +71,7 @@ export function SmartBackgroundSelector({
             onClick={() =>
               portal === 'customer' ? setCustomerBgOverride(null) : setSellerBgOverride(null)
             }
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-bold text-[#1E3A8A] hover:bg-slate-100"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-slate-100"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>{isKn ? 'ಡೀಫಾಲ್ಟ್ ಮರುಹೊಂದಿಸಿ' : 'Use Default'}</span>
@@ -112,10 +112,10 @@ export function SmartBackgroundSelector({
                 )}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[11px] font-extrabold text-slate-900">
+                <span className="block truncate text-xs font-extrabold text-slate-900">
                   {isKn ? preset.labelKn : preset.label}
                 </span>
-                <span className="block truncate text-[10px] text-slate-500">
+                <span className="block truncate text-xs text-slate-500">
                   {preset.id === (portal === 'customer' ? adminCustomerDefault : adminSellerDefault)
                     ? isKn
                       ? 'ಡೀಫಾಲ್ಟ್'

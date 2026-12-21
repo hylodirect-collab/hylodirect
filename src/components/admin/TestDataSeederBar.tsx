@@ -84,7 +84,7 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
             <p className="text-xs font-extrabold text-slate-900">
               Comprehensive QA Test Data Seeder (Non-Production Only)
             </p>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               Seeds 6 Admin roles, 5 Customers, 15+ Store Owner lifecycle states (Draft, GST/Non-GST,
               Submitted, Review, Changes, Approved, Rejected, Suspended), Master SKUs, SKU Sync Queue,
               Orders &amp; Notifications. See <code className="rounded bg-slate-100 px-1">docs/TEST_DATA_AND_REALTIME_SCENARIOS.md</code>.
@@ -107,7 +107,7 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
             className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800"
           />
 
-          <label className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700">
+          <label className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700">
             <span>Min SKUs:</span>
             <input
               type="number"
@@ -116,7 +116,7 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
               value={minProducts}
               onChange={(e) => setMinProducts(Math.max(1, Math.min(50, Number(e.target.value) || 10)))}
               disabled={busy !== null}
-              className="w-11 bg-transparent text-center font-bold text-slate-900 outline-none"
+              className="w-11 bg-transparent text-center font-bold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
             />
           </label>
 
@@ -166,13 +166,13 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
       </div>
 
       {message && (
-        <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-900">
+        <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
           <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]" />
           <span className="break-words">{message}</span>
         </div>
       )}
 
-      {error && <p className="mt-2 text-[11px] font-semibold text-rose-600">{error}</p>}
+      {error && <p className="mt-2 text-xs font-semibold text-rose-600">{error}</p>}
     </div>
   );
 }

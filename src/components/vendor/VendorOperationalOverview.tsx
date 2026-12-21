@@ -191,7 +191,7 @@ export function VendorOperationalOverview({
   return (
     <div className="space-y-5">
       {store.isApproved && (
-        <p className="text-[11px] font-semibold text-slate-500">
+        <p className="text-xs font-semibold text-slate-500">
           {isKn ? 'ಅನುಮೋದಿತ ಮತ್ತು ಲೈವ್' : 'Approved & Live'} · {store.id}
         </p>
       )}
@@ -233,7 +233,7 @@ export function VendorOperationalOverview({
               <h2 className="text-sm font-extrabold text-slate-950">
                 {isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬಾಕಿ' : 'Platform Dues'}
               </h2>
-              <p className="text-[11px] text-slate-600">
+              <p className="text-xs text-slate-600">
                 {isKn
                   ? 'ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್‌ಗಳಿಗೆ 3% ಶುಲ್ಕ + ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ವಿತರಣಾ ಶುಲ್ಕ.'
                   : '3% commission + platform delivery fees on completed orders.'}
@@ -241,7 +241,7 @@ export function VendorOperationalOverview({
             </div>
           </div>
           <span
-            className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${
+            className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${
               duesWarning
                 ? 'bg-amber-100 text-amber-950'
                 : 'bg-emerald-100 text-emerald-900'
@@ -254,13 +254,13 @@ export function VendorOperationalOverview({
         </div>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
               {isKn ? 'ಪ್ರಸ್ತುತ ಬಾಕಿ' : 'Current dues'}
             </p>
             <p className="text-xl font-extrabold tabular-nums text-slate-950">
               INR {currentDues.toLocaleString('en-IN')}
             </p>
-            <p className="text-[10px] font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-500">
               {isKn ? 'INR 500 ನಲ್ಲಿ ಸ್ವಯಂ ವಿರಾಮ' : 'Auto-pause at INR 500'}
             </p>
           </div>
@@ -304,7 +304,7 @@ export function VendorOperationalOverview({
             <p className="text-xs font-bold text-slate-900">
               {isKn ? 'ಮಾಸ್ಟರ್‌ನಿಂದ ಸೇರಿಸಿ' : 'Add from Master'}
             </p>
-            <p className="text-[11px] text-slate-500">1-click catalogue add</p>
+            <p className="text-xs text-slate-500">1-click catalogue add</p>
           </div>
         </button>
 
@@ -320,7 +320,7 @@ export function VendorOperationalOverview({
             <p className="text-xs font-bold text-slate-900">
               {isKn ? 'ಹೊಸ SKU ರಚಿಸಿ' : 'Create New SKU'}
             </p>
-            <p className="text-[11px] text-slate-500">Custom product & photos</p>
+            <p className="text-xs text-slate-500">Custom product & photos</p>
           </div>
         </button>
 
@@ -336,7 +336,7 @@ export function VendorOperationalOverview({
             <p className="text-xs font-bold text-slate-900">
               {isKn ? 'ಆರ್ಡರ್‌ಗಳು' : 'Manage Orders'}
             </p>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               {pendingActionCount > 0
                 ? `${pendingActionCount} need action`
                 : `${activeOrders.length} active`}
@@ -360,7 +360,7 @@ export function VendorOperationalOverview({
             <p className="text-xs font-bold text-slate-900">
               {isKn ? 'ಅಂಗಡಿ ಸೆಟ್ಟಿಂಗ್' : 'Store & Bank'}
             </p>
-            <p className="text-[11px] text-slate-500">Logo, hours & UPI</p>
+            <p className="text-xs text-slate-500">Logo, hours & UPI</p>
           </div>
         </button>
       </div>
@@ -387,7 +387,7 @@ export function VendorOperationalOverview({
         <div className="grid grid-cols-2 gap-3.5">
           <GlowCard variant="subtle" className="flex min-h-[116px] flex-col justify-between p-4">
             <div className="flex items-start justify-between gap-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-wide text-slate-600">
+              <span className="text-xs font-extrabold uppercase tracking-wide text-slate-600">
                 {isKn ? 'ಒಟ್ಟು ಉತ್ಪನ್ನಗಳು' : 'Catalogue'}
               </span>
               <Boxes className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
@@ -396,7 +396,7 @@ export function VendorOperationalOverview({
               <p className="mt-2 text-2xl font-extrabold leading-none text-slate-950 tabular-nums">
                 {progressStats.productsCount}
               </p>
-              <p className="mt-1.5 text-[11px] font-medium text-slate-600">
+              <p className="mt-1.5 text-xs font-medium text-slate-600">
                 {progressStats.approvedCount} active · {progressStats.draftCount} draft
               </p>
             </div>
@@ -408,7 +408,7 @@ export function VendorOperationalOverview({
             className="flex min-h-[116px] flex-col justify-between p-4"
           >
             <div className="flex items-start justify-between gap-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-wide text-slate-600">
+              <span className="text-xs font-extrabold uppercase tracking-wide text-slate-600">
                 {isKn ? 'ಪರಿಶೀಲನೆ / ಎಚ್ಚರಿಕೆ' : 'Attention'}
               </span>
               <AlertTriangle
@@ -421,7 +421,7 @@ export function VendorOperationalOverview({
               <p className="mt-2 text-2xl font-extrabold leading-none text-slate-950 tabular-nums">
                 {attentionCount}
               </p>
-              <p className="mt-1.5 text-[11px] font-medium text-slate-600">
+              <p className="mt-1.5 text-xs font-medium text-slate-600">
                 {progressStats.outOfStockCount} out of stock ·{' '}
                 {progressStats.pendingCount + progressStats.changesRequestedCount} review items
               </p>
@@ -434,7 +434,7 @@ export function VendorOperationalOverview({
             className="flex min-h-[116px] flex-col justify-between p-4"
           >
             <div className="flex items-start justify-between gap-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-wide text-slate-600">
+              <span className="text-xs font-extrabold uppercase tracking-wide text-slate-600">
                 {isKn ? 'ಸಕ್ರಿಯ ಆರ್ಡರ್' : 'Active Orders'}
               </span>
               <Clock className="h-4 w-4 shrink-0 text-amber-600" />
@@ -443,7 +443,7 @@ export function VendorOperationalOverview({
               <p className="mt-2 text-2xl font-extrabold leading-none text-slate-950 tabular-nums">
                 {activeOrders.length}
               </p>
-              <p className="mt-1.5 text-[11px] font-medium text-slate-600">
+              <p className="mt-1.5 text-xs font-medium text-slate-600">
                 {pendingAcceptCount > 0
                   ? `${pendingAcceptCount} pending accept`
                   : 'No unaccepted orders'}
@@ -453,7 +453,7 @@ export function VendorOperationalOverview({
 
           <GlowCard variant="subtle" tone="emerald" className="flex min-h-[116px] flex-col justify-between p-4">
             <div className="flex items-start justify-between gap-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-wide text-slate-600">
+              <span className="text-xs font-extrabold uppercase tracking-wide text-slate-600">
                 {isKn ? 'ಪೂರ್ಣ ಮಾರಾಟ' : 'Delivered Sales'}
               </span>
               <TrendingUp className="h-4 w-4 shrink-0 text-[#10B981]" />
@@ -462,7 +462,7 @@ export function VendorOperationalOverview({
               <p className="mt-2 text-2xl font-extrabold leading-none text-slate-950 tabular-nums">
                 ₹{totalSalesInr.toLocaleString('en-IN')}
               </p>
-              <p className="mt-1.5 text-[11px] font-medium text-slate-600">
+              <p className="mt-1.5 text-xs font-medium text-slate-600">
                 {deliveredOrders.length} completed orders
               </p>
             </div>

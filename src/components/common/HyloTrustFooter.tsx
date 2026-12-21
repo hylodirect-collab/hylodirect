@@ -44,10 +44,10 @@ export function HyloTrustFooter({
         <div className="flex items-center gap-2 text-slate-600">
           <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
           <div className="min-w-0">
-            <p className="text-[11px] font-bold text-slate-700">
+            <p className="text-xs font-bold text-slate-700">
               {locale === 'kn' ? 'HyloDirect ಪರಿಶೀಲಿತ' : 'HyloDirect Verified'}
             </p>
-            <p className="truncate text-[11px] font-medium text-slate-500">{compactMessage}</p>
+            <p className="truncate text-xs font-medium text-slate-500">{compactMessage}</p>
           </div>
         </div>
       ) : (
@@ -60,7 +60,7 @@ export function HyloTrustFooter({
               <span className="text-base font-extrabold tracking-tight text-[#1E3A8A]">
                 Hylo<span className="text-[#F59E0B]">Direct</span>
               </span>
-              <span className="rounded-full bg-emerald-100/90 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+              <span className="rounded-full bg-emerald-100/90 px-2 py-0.5 text-xs font-extrabold text-emerald-800">
                 {locale === 'kn' ? 'ಪರಿಶೀಲಿತ' : 'Verified'}
               </span>
             </div>
@@ -135,7 +135,7 @@ export function HyloTrustFooter({
       </div>
 
       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-3">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-700">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-700">
           <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 ring-1 ring-slate-200/80">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
             <span>{copy.badges[0]}</span>
@@ -152,7 +152,7 @@ export function HyloTrustFooter({
           )}
         </div>
 
-        <p className="text-[10.5px] font-semibold text-slate-500">
+        <p className="text-xs font-semibold text-slate-500">
           {creditCopy} · {copy.rights}
         </p>
       </div>

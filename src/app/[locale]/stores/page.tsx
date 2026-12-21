@@ -4,14 +4,26 @@ import {
   type StoresDirectoryResponse,
 } from '@/components/storefront/StoresDirectoryClient';
 import { getCachedDirectoryByCity } from '@/lib/cache/firestore-cache.server';
+import { createRouteMetadata } from '@/lib/seo/metadata';
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  title: 'All Neighbourhood Shops | HyloDirect',
-  description:
-    'Discover verified local neighbourhood stores, check live status and delivery options, and shop directly with HyloDirect.',
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return createRouteMetadata({
+    locale,
+    path: 'stores',
+    title: { en: 'Neighborhood Stores', kn: 'ನೆರೆಹೊರೆಯ ಅಂಗಡಿಗಳು' },
+    description: {
+      en: 'Discover verified local stores, check delivery options, and shop directly.',
+      kn: 'ಪರಿಶೀಲಿತ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳನ್ನು ಕಂಡುಹಿಡಿದು ನೇರವಾಗಿ ಖರೀದಿಸಿ.',
+    },
+  });
+}
 
 export default async function AllStoresPage() {
   let initialData: StoresDirectoryResponse | null = null;

@@ -144,7 +144,7 @@ export function AdminRecoveryPanel() {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+        <div className="flex flex-wrap gap-1.5 text-xs font-bold">
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ${
               envStatus.hasEnvRecoveryEmail
@@ -190,7 +190,7 @@ export function AdminRecoveryPanel() {
               1. Secondary Verified Recovery Contact
             </h4>
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700">
                 Secondary Recovery Email (Google / Verified Email)
               </label>
               <input
@@ -201,7 +201,7 @@ export function AdminRecoveryPanel() {
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
               />
               {config.secondaryRecoveryEmail && (
-                <p className="mt-1 text-[11px] font-bold text-slate-600">
+                <p className="mt-1 text-xs font-bold text-slate-600">
                   Verification:{' '}
                   <span className={config.secondaryEmailVerified ? 'text-emerald-700' : 'text-amber-700'}>
                     {config.secondaryEmailVerified ? 'Verified for break-glass claim' : 'Pending verification'}
@@ -210,7 +210,7 @@ export function AdminRecoveryPanel() {
               )}
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700">
                 Emergency Backup Phone
               </label>
               <input
@@ -252,11 +252,11 @@ export function AdminRecoveryPanel() {
               <ArrowRightLeft className="h-3.5 w-3.5" />
               2. Super Admin Invite / Transfer Flow
             </h4>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-xs text-slate-600">
               Grant Super Admin access to a verified backup email without losing access, or demote your current account afterward.
             </p>
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700">
                 Recipient Verified Email
               </label>
               <input
@@ -268,7 +268,7 @@ export function AdminRecoveryPanel() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700">
                 Current Account Action
               </label>
               <BrandedSelectField
@@ -294,10 +294,10 @@ export function AdminRecoveryPanel() {
 
             {auditLogs.length > 0 && (
               <div className="mt-2 border-t border-slate-200 pt-2">
-                <p className="mb-1 text-[10px] font-extrabold uppercase text-slate-500">
+                <p className="mb-1 text-xs font-extrabold uppercase text-slate-500">
                   Recent Recovery &amp; Transfer Audit
                 </p>
-                <ul className="space-y-1 text-[11px] text-slate-600">
+                <ul className="space-y-1 text-xs text-slate-600">
                   {auditLogs.slice(0, 4).map((l) => (
                     <li key={l.id} className="truncate">
                       <span className="font-bold text-slate-800">{l.action}</span> · {l.targetEmail || '—'} ·{' '}

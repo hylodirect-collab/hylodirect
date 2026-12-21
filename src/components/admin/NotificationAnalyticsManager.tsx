@@ -140,19 +140,19 @@ export function NotificationAnalyticsManager() {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <span className="text-[11px] font-semibold text-slate-500">Active Web Push Tokens</span>
+          <span className="text-xs font-semibold text-slate-500">Active Web Push Tokens</span>
           <p className="mt-1 text-2xl font-extrabold text-[#1E3A8A] tabular-nums">
             {summary.activePushTokens}
           </p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <span className="text-[11px] font-semibold text-slate-500">Users Configured Preferences</span>
+          <span className="text-xs font-semibold text-slate-500">Users Configured Preferences</span>
           <p className="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">
             {summary.usersWithPreferences}
           </p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <span className="text-[11px] font-semibold text-slate-500">Global Opt-Outs</span>
+          <span className="text-xs font-semibold text-slate-500">Global Opt-Outs</span>
           <p className="mt-1 text-2xl font-extrabold text-amber-700 tabular-nums">
             {summary.globalOptOutCount}
           </p>
@@ -167,7 +167,7 @@ export function NotificationAnalyticsManager() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] font-bold text-slate-600">
+            <thead className="bg-slate-50 text-xs font-bold text-slate-600">
               <tr>
                 <th className="px-4 py-2.5">Category</th>
                 <th className="px-3 py-2.5">Sent</th>
@@ -184,7 +184,7 @@ export function NotificationAnalyticsManager() {
                   <td className="px-4 py-2.5 font-bold text-slate-900">
                     {row.label}
                     {row.critical && (
-                      <span className="ml-1.5 rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-extrabold text-[#1E3A8A]">
+                      <span className="ml-1.5 rounded bg-blue-50 px-1.5 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
                         CRITICAL
                       </span>
                     )}
@@ -284,7 +284,7 @@ export function NotificationAnalyticsManager() {
                   <span className="font-bold text-slate-900">{log.title}</span>{' '}
                   <span className="text-slate-500">({log.category})</span>
                 </div>
-                <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#1E3A8A] ring-1 ring-slate-200">
+                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-[#1E3A8A] ring-1 ring-slate-200">
                   {log.status}
                 </span>
               </div>

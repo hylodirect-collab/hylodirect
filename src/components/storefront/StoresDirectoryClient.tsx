@@ -244,7 +244,7 @@ export function StoresDirectoryClient({
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಹುಡುಕಿ...' : 'Search store name...'}
               aria-label={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಹುಡುಕಿ' : 'Search store name'}
-              className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pr-11 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pr-11 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
             />
             {searchInput && (
               <button
@@ -286,7 +286,7 @@ export function StoresDirectoryClient({
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಹುಡುಕಿ...' : 'Search store name...'}
               aria-label={isKn ? 'ಅಂಗಡಿ ಹೆಸರು ಹುಡುಕಿ' : 'Search store name'}
-              className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pr-11 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pr-11 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
             />
             {searchInput && (
               <button
@@ -315,7 +315,7 @@ export function StoresDirectoryClient({
                   {totalCount} {isKn ? 'ಅಂಗಡಿಗಳು' : 'stores'}
                 </GlowBadge>
               </div>
-              <p className="mt-0.5 text-[11px] font-medium text-slate-600">
+              <p className="mt-0.5 text-xs font-medium text-slate-600">
                 {isKn
                   ? 'ಪರಿಶೀಲಿತ ಅಂಗಡಿಗಳು · ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ UPI ಪಾವತಿ'
                   : 'Verified local shops · pay via UPI only after store accepts'}
@@ -446,7 +446,7 @@ export function StoresDirectoryClient({
                     key={store.id}
                     href={`/${locale}/store/${store.id}`}
                     prefetch
-                    className="group block w-full min-w-0 focus-visible:outline-none"
+                    className="group block w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                   >
                     <GlowCard
                       variant="interactive"
@@ -481,7 +481,7 @@ export function StoresDirectoryClient({
                               >
                                 {storeName}
                               </h2>
-                              <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium text-slate-600">
+                              <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-slate-600">
                                 <MapPin className="h-3 w-3 shrink-0 text-slate-500" aria-hidden="true" />
                                 <span className="truncate">
                                   {!storeAvail.isOpen && storeAvail.nextEventLabel
@@ -506,7 +506,7 @@ export function StoresDirectoryClient({
                         </div>
 
                         {(store.maxDiscountPercent || 0) > 0 && (
-                          <div className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                          <div className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-0.5 text-xs font-extrabold text-emerald-800">
                             <BadgePercent className="h-3 w-3 shrink-0 text-[#10B981]" aria-hidden="true" />
                             {isKn
                               ? `${store.maxDiscountPercent}% ವರೆಗೆ ಉಳಿತಾಯ`
@@ -519,7 +519,7 @@ export function StoresDirectoryClient({
                             {store.topCategoryIds.slice(0, 3).map((cid) => (
                               <span
                                 key={cid}
-                                className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700"
+                                className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700"
                               >
                                 {catNameById.get(cid) || cid}
                               </span>
@@ -527,7 +527,7 @@ export function StoresDirectoryClient({
                           </div>
                         )}
 
-                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-700">
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-700">
                           {store.hasOwnDelivery && (
                             <span className="inline-flex items-center gap-1">
                               <Truck className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />

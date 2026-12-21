@@ -237,7 +237,7 @@ export function CategoriesExplorerView({
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ...' : 'Search items across categories...'}
               aria-label={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search items across categories'}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
             />
             {searchInput && (
               <button
@@ -287,7 +287,7 @@ export function CategoriesExplorerView({
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ...' : 'Search items across categories...'}
               aria-label={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search items across categories'}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
             />
             {searchInput && (
               <button
@@ -415,12 +415,12 @@ export function CategoriesExplorerView({
             aria-label={isKn ? 'ವರ್ಗ ಪಟ್ಟಿ' : 'Categories sidebar'}
             className="hidden shrink-0 lg:block lg:w-64 lg:sticky lg:top-20"
           >
-            <GlowSection variant="subtle" className="max-h-[calc(100vh-7rem)] overflow-y-auto p-3">
+            <GlowSection variant="subtle" className="max-h-[calc(100svh-7rem)] overflow-y-auto p-3">
               <div className="mb-2 flex items-center justify-between px-2">
                 <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
                   {isKn ? 'ಎಲ್ಲಾ ವರ್ಗಗಳು' : 'Categories'}
                 </h2>
-                <span className="text-[11px] font-bold text-[#1E3A8A] tabular-nums">
+                <span className="text-xs font-bold text-[#1E3A8A] tabular-nums">
                   {categories.length}
                 </span>
               </div>
@@ -470,7 +470,7 @@ export function CategoriesExplorerView({
                         <span className="line-clamp-2">{catName}</span>
                       </span>
                       {typeof cat.itemCount === 'number' && (
-                        <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 tabular-nums">
+                        <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
                           {cat.itemCount}
                         </span>
                       )}

@@ -140,7 +140,7 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50/90 px-3.5 py-2.5 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+            className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
               livePreview.isOpen
                 ? 'bg-emerald-100 text-emerald-800'
                 : 'bg-rose-100 text-rose-800'
@@ -161,7 +161,7 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
           <button
             type="button"
             onClick={copyMondayToWeekdays}
-            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-[#1E3A8A] hover:bg-blue-50"
+            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50"
           >
             <Copy className="h-3 w-3" aria-hidden="true" />
             <span>{isKn ? 'ಸೋಮವಾರ → ಶನಿ ನಕಲಿಸಿ' : 'Copy Mon → Mon–Sat'}</span>
@@ -227,12 +227,12 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
                       className="min-h-9 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-bold text-slate-900"
                     />
                   </label>
-                  <span className="hidden text-[11px] font-medium text-slate-500 sm:inline">
+                  <span className="hidden text-xs font-medium text-slate-500 sm:inline">
                     ({formatScheduleTime(day.open, locale)} – {formatScheduleTime(day.close, locale)})
                   </span>
                 </div>
               ) : (
-                <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">
+                <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
                   {isKn ? 'ರಜೆ / ಮುಚ್ಚಿದೆ' : 'Closed all day'}
                 </span>
               )}

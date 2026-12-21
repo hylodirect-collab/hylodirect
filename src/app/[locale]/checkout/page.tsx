@@ -594,7 +594,7 @@ export default function CheckoutPage() {
             <button
               type="button"
               onClick={handleUndoRemove}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-800"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
             >
               <RotateCcw className="h-3 w-3" />
               {isKn ? 'ರದ್ದುಮಾಡಿ' : 'Undo'}
@@ -875,19 +875,19 @@ export default function CheckoutPage() {
           <nav aria-label="Checkout sections" className="hidden items-center gap-1.5 sm:flex">
             <a
               href="#step-fulfillment"
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#1E3A8A] hover:text-[#1E3A8A]"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-[#1E3A8A] hover:text-[#1E3A8A]"
             >
               {isKn ? '1. ಡೆಲಿವರಿ' : '1. Delivery'}
             </a>
             <a
               href="#step-address"
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#1E3A8A] hover:text-[#1E3A8A]"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-[#1E3A8A] hover:text-[#1E3A8A]"
             >
               {isKn ? '2. ವಿಳಾಸ' : '2. Address'}
             </a>
             <a
               href="#step-summary"
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#1E3A8A] hover:text-[#1E3A8A]"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-[#1E3A8A] hover:text-[#1E3A8A]"
             >
               {isKn ? '3. ಪಾವತಿ' : '3. Total'}
             </a>
@@ -958,7 +958,7 @@ export default function CheckoutPage() {
             <button
               type="button"
               onClick={() => setConfirmClearCart(true)}
-              className="text-[11px] font-bold text-rose-600 hover:underline"
+              className="text-xs font-bold text-rose-600 hover:underline"
             >
               {isKn ? 'ಬುಟ್ಟಿ ಖಾಲಿ ಮಾಡಿ' : 'Clear cart'}
             </button>
@@ -969,7 +969,7 @@ export default function CheckoutPage() {
               <button
                 type="button"
                 onClick={handleUndoRemove}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-800"
               >
                 <RotateCcw className="h-3 w-3" />
                 {isKn ? 'ರದ್ದುಮಾಡಿ' : 'Undo'}
@@ -1052,7 +1052,7 @@ export default function CheckoutPage() {
               <h2 className="text-sm font-bold text-[#1E3A8A]">
                 {isKn ? 'ಹಂತ 1: ಸಾಮಾನು ಹೇಗೆ ತಲುಪಬೇಕು?' : 'Step 1: Choose Delivery or Pickup'}
               </h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 {isKn ? 'ನಿಮಗೆ ಅನುಕೂಲವಾಗುವ ಒಂದು ವಿಧಾನವನ್ನು ಒತ್ತಿ:' : 'Select one option below:'}
               </p>
             </div>
@@ -1078,7 +1078,7 @@ export default function CheckoutPage() {
                       <p className="text-xs font-bold text-slate-900">
                         {isKn ? 'ಅಂಗಡಿಯವರಿಂದ ಮನೆಗೆ ಡೆಲಿವರಿ' : 'Store Home Delivery'}
                       </p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-xs text-slate-500">
                         {isKn
                           ? 'ಅಂಗಡಿಯ ಸಿಬ್ಬಂದಿಯೇ ನಿಮ್ಮ ಮನೆ ಬಾಗಿಲಿಗೆ ತಂದು ಕೊಡುತ್ತಾರೆ.'
                           : `Delivered directly to your doorstep by ${activeStoreName}.`}
@@ -1115,7 +1115,7 @@ export default function CheckoutPage() {
                     <p className="text-xs font-bold text-slate-900">
                       {isKn ? 'ನೀವೇ ಅಂಗಡಿಗೆ ಹೋಗಿ ತೆಗೆದುಕೊಳ್ಳಿ' : 'Self-Pickup at Store'}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       {isKn
                         ? `~${store?.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes} ನಿಮಿಷದಲ್ಲಿ ಪ್ಯಾಕ್ ಸಿದ್ಧವಾಗುತ್ತದೆ • 4-ಅಂಕಿಯ OTP ತೋರಿಸಿ ಪಡೆಯಿರಿ`
                         : `Ready in ~${store?.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes} mins - collect at counter with 4-digit OTP`}
@@ -1148,7 +1148,7 @@ export default function CheckoutPage() {
                     <p className="text-xs font-bold text-slate-900">
                       {isKn ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ಡೆಲಿವರಿ' : 'HyloDirect Delivery'}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       {isKn
                         ? 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ ನಮ್ಮ ಡೆಲಿವರಿ ಪಾರ್ಟ್‌ನರ್ ಮನೆಗೆ ತಲುಪಿಸುತ್ತಾರೆ.'
                         : fulfillmentSettings.runnerNote}
@@ -1214,7 +1214,7 @@ export default function CheckoutPage() {
               <h2 className="text-sm font-bold text-[#1E3A8A]">
                 {isKn ? 'ಹಂತ 2: ಫೋನ್ ನಂಬರ್ & ವಿಳಾಸ' : 'Step 2: Contact & Address'}
               </h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 {isKn
                   ? 'ಅಂಗಡಿಯವರು ಸಂಪರ್ಕಿಸಲು ನಿಮ್ಮ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ನಂಬರ್ ನಮೂದಿಸಿ.'
                   : 'Enter your 10-digit mobile number so the store can reach you.'}
@@ -1259,7 +1259,7 @@ export default function CheckoutPage() {
               )}
               {user && savedAddresses.length > 0 && mode !== 'SELF_PICKUP' && (
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">
                     {isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Use a saved address'}
                   </label>
                   <BrandedSelectField
@@ -1284,7 +1284,7 @@ export default function CheckoutPage() {
               )}
               {mode !== 'SELF_PICKUP' && (
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">
                     {isKn ? 'ಸ್ವೀಕರಿಸುವವರ ಹೆಸರು *' : 'Recipient name *'}
                   </label>
                   <input
@@ -1300,7 +1300,7 @@ export default function CheckoutPage() {
                 </div>
               )}
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
                   {isKn ? '10-ಅಂಕಿಯ ಮೊಬೈಲ್ ನಂಬರ್ *' : '10-Digit Mobile Number *'}
                 </label>
                 <input
@@ -1315,7 +1315,7 @@ export default function CheckoutPage() {
                 />
               </div>
               {mode !== 'SELF_PICKUP' && <div>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
                   {isKn ? 'ಪಿನ್‌ಕೋಡ್ *' : 'Pincode *'}
                 </label>
                 <input
@@ -1331,7 +1331,7 @@ export default function CheckoutPage() {
               </div>}
               {mode !== 'SELF_PICKUP' && (
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">
                     {isKn ? 'ಮನೆ ವಿಳಾಸ / ಹತ್ತಿರದ ಗುರುತು *' : 'House Address & Landmark *'}
                   </label>
                   <input
@@ -1361,7 +1361,7 @@ export default function CheckoutPage() {
                             ? 'ನಿಖರ ಸ್ಥಳವನ್ನು ಪಿನ್ ಮಾಡಿ (ಐಚ್ಛಿಕ)'
                             : 'Pin Exact Location on Map (Optional)'}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-600">
+                      <p className="mt-0.5 text-xs text-slate-600">
                         {deliveryLocation ? (
                           <span className="font-mono font-semibold text-[#1E3A8A]">
                             {formatCoordinates(deliveryLocation)}
@@ -1383,7 +1383,7 @@ export default function CheckoutPage() {
                         <button
                           type="button"
                           onClick={() => setDeliveryLocation(null)}
-                          className="min-h-10 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-600 hover:bg-slate-100"
+                          className="min-h-10 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100"
                         >
                           {isKn ? 'ತೆಗೆಯಿರಿ' : 'Clear'}
                         </button>
@@ -1518,7 +1518,7 @@ export default function CheckoutPage() {
                 <h2 className="text-sm font-extrabold text-[#1E3A8A]">
                   {isKn ? 'ಆರ್ಡರ್ ಸಾರಾಂಶ' : 'Order Summary'}
                 </h2>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
                   {totalCount} {isKn ? 'ಸಾಮಾನು' : totalCount === 1 ? 'item' : 'items'}
                 </span>
               </div>

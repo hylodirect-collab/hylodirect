@@ -80,7 +80,7 @@ export function CategoryDiscoveryStrip({
             <LayoutGrid className="h-6 w-6" />
           </span>
           <span
-            className={`line-clamp-2 text-[11px] leading-tight ${
+            className={`line-clamp-2 text-xs leading-tight ${
               selectedCategory === 'all' ? 'font-extrabold text-[#1E3A8A]' : 'font-bold text-slate-700'
             }`}
           >
@@ -115,13 +115,13 @@ export function CategoryDiscoveryStrip({
                   imgClassName="object-contain transition-transform duration-200 group-hover:scale-105"
                 />
                 {count > 0 && (
-                  <span className="absolute right-1 bottom-1 z-10 rounded-md bg-slate-900/75 px-1 text-[9px] font-extrabold text-white tabular-nums">
+                  <span className="absolute right-1 bottom-1 z-10 rounded-md bg-slate-900/75 px-1 text-xs font-extrabold text-white tabular-nums">
                     {count}
                   </span>
                 )}
               </div>
               <span
-                className={`line-clamp-2 text-[11px] leading-tight ${
+                className={`line-clamp-2 text-xs leading-tight ${
                   active ? 'font-extrabold text-[#1E3A8A]' : 'font-semibold text-slate-700'
                 }`}
               >

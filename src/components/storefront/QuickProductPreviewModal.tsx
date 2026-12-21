@@ -91,7 +91,7 @@ export function QuickProductPreviewModal({ item, locale, cityId, returnTo, onClo
               {storeName}
             </span>
             {item.reviewCount > 0 && item.averageRating !== null && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-900">
                 <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" />
                 {item.averageRating.toFixed(1)} ({item.reviewCount})
               </span>
@@ -121,7 +121,7 @@ export function QuickProductPreviewModal({ item, locale, cityId, returnTo, onClo
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-slate-600">
+          <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
             <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1">
               <Truck className="h-3.5 w-3.5 text-[#1E3A8A]" />
               {item.hasOwnDelivery

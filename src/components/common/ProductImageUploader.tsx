@@ -14,6 +14,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
+import { MiddleTruncate, middleTruncateFilename } from '@/components/common/MiddleTruncate';
 import { compressToWebPUnder80KB } from '@/lib/cloudinary/uploadWebP';
 import { apiFetch } from '@/lib/api/client';
 
@@ -89,11 +90,11 @@ export function ProductImageUploader({
     setValidationError(null);
     const maxBytes = maxSizeMb * 1024 * 1024;
     if (file.size > maxBytes) {
-      setValidationError(`"${file.name}" exceeds the ${maxSizeMb} MB limit.`);
+      setValidationError(`"${middleTruncateFilename(file.name)}" exceeds the ${maxSizeMb} MB limit.`);
       return;
     }
     if (!file.type.startsWith('image/')) {
-      setValidationError(`"${file.name}" is not a supported image format.`);
+      setValidationError(`"${middleTruncateFilename(file.name)}" is not a supported image format.`);
       return;
     }
 
@@ -196,7 +197,7 @@ export function ProductImageUploader({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-bold text-slate-800">{label}</p>
-          <p className="text-[11px] text-slate-500">{helperText}</p>
+          <p className="text-xs text-slate-500">{helperText}</p>
         </div>
         <div className="flex items-center gap-1.5">
           <button
@@ -270,7 +271,14 @@ export function ProductImageUploader({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={u.previewUrl} alt="" className="h-8 w-8 rounded-lg object-cover" />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-bold">{u.status === 'error' ? u.error : u.progressText}</p>
+                <MiddleTruncate
+                  name={u.file?.name || u.progressText}
+                  maxLength={32}
+                  className="text-xs font-bold"
+                />
+                <p className="truncate text-xs font-medium">
+                  {u.status === 'error' ? u.error : u.progressText}
+                </p>
                 {u.status === 'uploading' && (
                   <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-blue-100">
                     <div className="h-full w-2/3 animate-pulse rounded-full bg-[#1E3A8A]" />
@@ -285,7 +293,7 @@ export function ProductImageUploader({
                     setUploads((prev) => prev.filter((x) => x.tempId !== u.tempId));
                     void runUpload(f);
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2 py-1 text-[11px] font-bold text-white"
+                  className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2 py-1 text-xs font-bold text-white"
                 >
                   <RefreshCw className="h-3 w-3" />
                   Retry
@@ -305,7 +313,7 @@ export function ProductImageUploader({
         >
           <Upload className="h-5 w-5 text-[#1E3A8A]" />
           <span className="text-xs font-bold text-slate-700">Tap to choose photo or take picture</span>
-          <span className="text-[11px] text-slate-500">WebP, JPG, PNG or AVIF • Up to {maxSizeMb} MB</span>
+          <span className="text-xs text-slate-500">WebP, JPG, PNG or AVIF • Up to {maxSizeMb} MB</span>
         </button>
       ) : (
         <div className={uploadPreset === 'banner' && compactSingle ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-2 gap-2.5 sm:grid-cols-4'}>
@@ -323,7 +331,7 @@ export function ProductImageUploader({
                 imgClassName={uploadPreset === 'banner' ? 'object-cover' : 'object-contain p-1'}
               />
               {idx === 0 && !compactSingle && (
-                <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-[#1E3A8A] px-2 py-0.5 text-[9px] font-extrabold text-[#F59E0B]">
+                <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-[#1E3A8A] px-2 py-0.5 text-xs font-extrabold text-[#F59E0B]">
                   <Star className="h-2.5 w-2.5 fill-current" />
                   Primary
                 </span>
@@ -334,12 +342,12 @@ export function ProductImageUploader({
                     type="button"
                     onClick={() => makePrimary(idx)}
                     title="Set as primary image"
-                    className="rounded-lg bg-slate-100 px-1.5 py-1 text-[10px] font-bold text-slate-700 hover:bg-blue-50 hover:text-[#1E3A8A]"
+                    className="rounded-lg bg-slate-100 px-1.5 py-1 text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-[#1E3A8A]"
                   >
                     Primary
                   </button>
                 ) : (
-                  <span className="inline-flex items-center gap-0.5 px-1 text-[10px] font-semibold text-emerald-700">
+                  <span className="inline-flex items-center gap-0.5 px-1 text-xs font-semibold text-emerald-700">
                     <CheckCircle2 className="h-3 w-3" />
                     WebP
                   </span>

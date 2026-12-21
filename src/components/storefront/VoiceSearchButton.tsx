@@ -196,12 +196,12 @@ export function VoiceSearchButton({
                 ? 'ಧ್ವನಿ ಹುಡುಕಾಟ'
                 : 'Voice search'
         }
-        className={`flex h-9 w-9 min-h-[36px] min-w-[36px] items-center justify-center rounded-xl transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] ${
+        className={`flex h-11 w-11 min-h-11 min-w-11 items-center justify-center rounded-xl transition focus-visible:outline-2 focus-visible:outline-offset-2 ${
           listening
-            ? 'bg-rose-600 text-white shadow-xs motion-safe:animate-pulse'
+            ? 'bg-rose-600 text-white shadow-xs motion-safe:animate-pulse focus-visible:outline-white'
             : supported
-              ? 'text-[#1E3A8A] hover:bg-slate-200/70'
-              : 'text-slate-400 hover:bg-slate-100'
+              ? 'text-[#1E3A8A] hover:bg-slate-200/70 focus-visible:outline-[#1E3A8A]'
+              : 'text-slate-400 hover:bg-slate-100 focus-visible:outline-[#1E3A8A]'
         }`}
       >
         {supported ? <Mic className="h-4 w-4" aria-hidden="true" /> : <MicOff className="h-4 w-4" aria-hidden="true" />}
@@ -211,7 +211,7 @@ export function VoiceSearchButton({
         <span
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute top-full right-0 z-50 mt-1.5 whitespace-nowrap rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-[10px] font-bold text-white shadow-md"
+          className="pointer-events-none absolute top-full right-0 z-50 mt-1.5 whitespace-nowrap rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-xs font-bold text-white shadow-md"
         >
           {isKn ? 'ಕೇಳುತ್ತಿದೆ... ಮಾತನಾಡಿ' : 'Listening... speak now'}
         </span>
@@ -221,7 +221,7 @@ export function VoiceSearchButton({
         <span
           role="status"
           aria-live="polite"
-          className="absolute top-full right-0 z-50 mt-1.5 w-56 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-950 shadow-lg"
+          className="absolute top-full right-0 z-50 mt-1.5 w-56 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950 shadow-lg"
         >
           {notice}
         </span>

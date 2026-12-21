@@ -269,7 +269,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
 
           <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-600">
+              <label className="mb-1 block text-xs font-bold text-slate-600">
                 {isKn ? 'ವಿಳಾಸದ ಹೆಸರು' : 'Label (Home / Work)'}
               </label>
               <input
@@ -281,7 +281,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-600">
+              <label className="mb-1 block text-xs font-bold text-slate-600">
                 {isKn ? 'ಸ್ವೀಕರಿಸುವವರ ಹೆಸರು' : 'Recipient Name'}
               </label>
               <input
@@ -293,7 +293,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-600">
+              <label className="mb-1 block text-xs font-bold text-slate-600">
                 {isKn ? '10-ಅಂಕಿಯ ಮೊಬೈಲ್' : '10-Digit Mobile'}
               </label>
               <input
@@ -308,7 +308,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-600">
+              <label className="mb-1 block text-xs font-bold text-slate-600">
                 {isKn ? 'ನಗರ' : 'City'}
               </label>
               <BrandedSelectField
@@ -332,7 +332,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-[11px] font-bold text-slate-600">
+              <label className="mb-1 block text-xs font-bold text-slate-600">
                 {isKn ? 'ಮನೆ ಮತ್ತು ರಸ್ತೆ ವಿಳಾಸ' : 'House / Street Address'}
               </label>
               <input
@@ -344,7 +344,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-600">
+              <label className="mb-1 block text-xs font-bold text-slate-600">
                 {isKn ? 'ಹತ್ತಿರದ ಗುರುತು (ಐಚ್ಛಿಕ)' : 'Landmark (Optional)'}
               </label>
               <input
@@ -355,7 +355,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-bold text-slate-600">
+              <label className="mb-1 block text-xs font-bold text-slate-600">
                 {isKn ? 'ಪಿನ್‌ಕೋಡ್' : '6-Digit Pincode'}
               </label>
               <input
@@ -436,7 +436,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
                   <div className="flex items-center gap-2">
                     <h3 className="font-extrabold text-slate-900">{address.label}</h3>
                     {address.isDefault && (
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
                         {isKn ? 'ಡೀಫಾಲ್ಟ್' : 'Default'}
                       </span>
                     )}

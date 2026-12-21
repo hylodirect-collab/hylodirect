@@ -151,7 +151,7 @@ export function AdminOverviewPanel({
             <h2 className="truncate text-sm font-extrabold text-[#1E3A8A] sm:text-base">
               Platform Executive Overview
             </h2>
-            <p className="truncate text-[11px] text-slate-500">
+            <p className="truncate text-xs text-slate-500">
               Live marketplace KPIs, pending queues, and GMV activity.
             </p>
           </div>
@@ -163,7 +163,7 @@ export function AdminOverviewPanel({
                   key={r}
                   type="button"
                   onClick={() => setRange(r)}
-                  className={`min-h-[34px] rounded-lg px-2.5 text-[11px] font-extrabold transition ${
+                  className={`min-h-[34px] rounded-lg px-2.5 text-xs font-extrabold transition ${
                     range === r
                       ? 'bg-[#1E3A8A] text-white shadow-2xs'
                       : 'text-slate-600 hover:bg-white'
@@ -187,7 +187,7 @@ export function AdminOverviewPanel({
                   label: city.name?.en || city.id,
                 })),
               ]}
-              className="min-h-[36px] shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700"
+              className="min-h-[36px] shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
             />
 
             {metrics && (
@@ -272,11 +272,11 @@ export function AdminOverviewPanel({
                 className="flex h-full w-full min-w-0 flex-col justify-between rounded-[inherit] p-3.5 text-left"
               >
                 <div className="flex min-w-0 items-center justify-between gap-1">
-                  <span className="truncate text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+                  <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500">
                     Stores Pending
                   </span>
                   <span
-                    className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold ${
+                    className={`shrink-0 rounded-full px-1.5 py-0.5 text-xs font-extrabold ${
                       metrics.pendingStores > 0
                         ? 'bg-amber-100 text-amber-900'
                         : 'bg-emerald-50 text-emerald-700'
@@ -288,7 +288,7 @@ export function AdminOverviewPanel({
                 <p className="mt-1.5 text-2xl font-extrabold text-amber-700 tabular-nums">
                   {metrics.pendingStores}
                 </p>
-                <p className="mt-1 truncate text-[11px] text-slate-600">
+                <p className="mt-1 truncate text-xs text-slate-600">
                   {metrics.approvedStores} live · {metrics.suspendedStores} paused
                 </p>
               </button>
@@ -300,7 +300,7 @@ export function AdminOverviewPanel({
               className="hd-surface flex h-full min-w-0 flex-col justify-between p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
             >
               <div className="flex min-w-0 items-center justify-between gap-1">
-                <span className="truncate text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+                <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500">
                   Store Owners
                 </span>
                 <Store className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
@@ -308,7 +308,7 @@ export function AdminOverviewPanel({
               <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
                 {metrics.totalSOs}
               </p>
-              <p className="mt-1 truncate text-[11px] text-slate-600">
+              <p className="mt-1 truncate text-xs text-slate-600">
                 {metrics.totalStores} total stores
               </p>
             </button>
@@ -325,7 +325,7 @@ export function AdminOverviewPanel({
                 className="flex h-full w-full min-w-0 flex-col justify-between rounded-[inherit] p-3.5 text-left"
               >
                 <div className="flex min-w-0 items-center justify-between gap-1">
-                  <span className="truncate text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+                  <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500">
                     SKU Sync Queue
                   </span>
                   <ClipboardCheck className="h-4 w-4 shrink-0 text-[#10B981]" />
@@ -333,7 +333,7 @@ export function AdminOverviewPanel({
                 <p className="mt-1.5 text-2xl font-extrabold text-[#1E3A8A] tabular-nums">
                   {metrics.pendingSkuSync}
                 </p>
-                <p className="mt-1 truncate text-[11px] text-slate-600">
+                <p className="mt-1 truncate text-xs text-slate-600">
                   +{metrics.productsPendingApproval} listing approvals
                 </p>
               </button>
@@ -345,7 +345,7 @@ export function AdminOverviewPanel({
               className="hd-surface flex h-full min-w-0 flex-col justify-between p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
             >
               <div className="flex min-w-0 items-center justify-between gap-1">
-                <span className="truncate text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+                <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500">
                   Master Catalogue
                 </span>
                 <Boxes className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
@@ -353,7 +353,7 @@ export function AdminOverviewPanel({
               <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
                 {metrics.masterItemsCount}
               </p>
-              <p className="mt-1 truncate text-[11px] text-slate-600">
+              <p className="mt-1 truncate text-xs text-slate-600">
                 {metrics.activeStoreProducts} live store items
               </p>
             </button>
@@ -364,7 +364,7 @@ export function AdminOverviewPanel({
               className="hd-surface flex h-full min-w-0 flex-col justify-between p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
             >
               <div className="flex min-w-0 items-center justify-between gap-1">
-                <span className="truncate text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+                <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500">
                   Customers
                 </span>
                 <Users className="h-4 w-4 shrink-0 text-slate-600" />
@@ -372,24 +372,24 @@ export function AdminOverviewPanel({
               <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
                 {metrics.totalCustomers}
               </p>
-              <p className="mt-1 truncate text-[11px] text-slate-600">
+              <p className="mt-1 truncate text-xs text-slate-600">
                 {metrics.flaggedUsers} flagged · {metrics.pendingReviewsCount} reviews
               </p>
             </button>
 
             <div className="hd-surface flex h-full min-w-0 flex-col justify-between p-3.5">
               <div className="flex min-w-0 items-center justify-between gap-1">
-                <span className="truncate text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+                <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500">
                   Orders ({range.toUpperCase()})
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-700">
+                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-xs font-extrabold text-emerald-700">
                   <TrendingUp className="h-3 w-3" /> GMV
                 </span>
               </div>
               <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
                 {metrics.totalOrdersInRange}
               </p>
-              <p className="mt-1 truncate text-[11px] font-bold text-[#10B981]">
+              <p className="mt-1 truncate text-xs font-bold text-[#10B981]">
                 ₹{metrics.totalRevenueInr.toLocaleString('en-IN')} total
               </p>
             </div>
@@ -402,7 +402,7 @@ export function AdminOverviewPanel({
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="truncate text-sm font-bold text-[#1E3A8A]">Orders & Revenue Trend</h3>
-                  <p className="truncate text-[11px] text-slate-500">
+                  <p className="truncate text-xs text-slate-500">
                     Daily breakdown for active filter ({chartSeries.length} active days)
                   </p>
                 </div>
@@ -424,14 +424,14 @@ export function AdminOverviewPanel({
                           title={`${pt.date}: ${pt.orders} orders · ₹${Math.round(pt.revenue)}`}
                           className="group flex min-w-[2.15rem] flex-1 flex-col items-center gap-1"
                         >
-                          <span className="text-[10px] font-bold text-slate-600 tabular-nums">{pt.orders}</span>
+                          <span className="text-xs font-bold text-slate-600 tabular-nums">{pt.orders}</span>
                           <div className="flex h-24 w-full items-end">
                             <div
                               style={{ height: `${heightPct}%` }}
                               className="w-full rounded-t-md bg-gradient-to-t from-[#1E3A8A] to-[#3B82F6] transition group-hover:from-[#F59E0B] group-hover:to-amber-400"
                             />
                           </div>
-                          <span className="whitespace-nowrap text-[9px] font-semibold text-slate-500 tabular-nums">
+                          <span className="whitespace-nowrap text-xs font-semibold text-slate-500 tabular-nums">
                             {pt.date.slice(5)}
                           </span>
                         </div>
@@ -458,7 +458,7 @@ export function AdminOverviewPanel({
                   <p className="break-words text-xs font-bold leading-snug text-amber-900">
                     {metrics.pendingStores} Store Reviews
                   </p>
-                  <p className="mt-1 line-clamp-2 break-words text-[11px] leading-snug text-amber-700">
+                  <p className="mt-1 line-clamp-2 break-words text-xs leading-snug text-amber-700">
                     Inspect KYC & product lists
                   </p>
                 </button>
@@ -470,7 +470,7 @@ export function AdminOverviewPanel({
                   <p className="break-words text-xs font-bold leading-snug text-[#1E3A8A]">
                     {metrics.pendingSkuSync + metrics.productsPendingApproval} SKU & Listing Tasks
                   </p>
-                  <p className="mt-1 line-clamp-2 break-words text-[11px] leading-snug text-blue-700">
+                  <p className="mt-1 line-clamp-2 break-words text-xs leading-snug text-blue-700">
                     Match Master SKUs or moderate
                   </p>
                 </button>
@@ -482,7 +482,7 @@ export function AdminOverviewPanel({
                   <p className="break-words text-xs font-bold leading-snug text-slate-900">
                     {metrics.pendingReviewsCount} Pending Reviews
                   </p>
-                  <p className="mt-1 line-clamp-2 break-words text-[11px] leading-snug text-slate-600">
+                  <p className="mt-1 line-clamp-2 break-words text-xs leading-snug text-slate-600">
                     Customer rating moderation
                   </p>
                 </button>
@@ -494,14 +494,14 @@ export function AdminOverviewPanel({
                   <p className="break-words text-xs font-bold leading-snug text-emerald-900">
                     Min Products Rule: {metrics.minProductsBeforeSubmission}
                   </p>
-                  <p className="mt-1 line-clamp-2 break-words text-[11px] leading-snug text-emerald-700">
+                  <p className="mt-1 line-clamp-2 break-words text-xs leading-snug text-emerald-700">
                     Configure onboarding & rules
                   </p>
                 </button>
               </div>
 
               <div className="space-y-2 border-t border-slate-100 pt-3">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
                   Recent Platform Events
                 </p>
                 {activities.length === 0 ? (
@@ -515,7 +515,7 @@ export function AdminOverviewPanel({
                       >
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-slate-800">{act.title}</p>
-                          <p className="truncate text-[11px] text-slate-500">{act.subtitle}</p>
+                          <p className="truncate text-xs text-slate-500">{act.subtitle}</p>
                         </div>
                         <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-slate-300" />
                       </div>

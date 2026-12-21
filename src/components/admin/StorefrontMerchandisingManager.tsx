@@ -597,7 +597,7 @@ export function StorefrontMerchandisingManager({
               <h2 className="truncate text-sm font-extrabold text-slate-950 sm:text-base">
                 Storefront Merchandise &amp; Sync
               </h2>
-              <p className="truncate text-[11px] text-slate-500">
+              <p className="truncate text-xs text-slate-500">
                 Verticals, store cards, carousels &amp; menu pins
               </p>
             </div>
@@ -618,7 +618,7 @@ export function StorefrontMerchandisingManager({
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id)}
-              className={`min-h-[38px] rounded-lg px-2 text-[11px] font-extrabold transition ${
+              className={`min-h-[38px] rounded-lg px-2 text-xs font-extrabold transition ${
                 subTab === t.id
                   ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
                   : 'text-slate-700 hover:bg-white/70'
@@ -649,7 +649,7 @@ export function StorefrontMerchandisingManager({
                 <button
                   type="button"
                   onClick={handleRetryLoad}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-white px-3 text-[11px] font-extrabold text-rose-800 ring-1 ring-rose-200 hover:bg-rose-100/60"
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-white px-3 text-xs font-extrabold text-rose-800 ring-1 ring-rose-200 hover:bg-rose-100/60"
                 >
                   <RefreshCw className="h-3 w-3" aria-hidden="true" />
                   <span>Retry</span>
@@ -657,7 +657,7 @@ export function StorefrontMerchandisingManager({
                 <button
                   type="button"
                   onClick={handleResetToDefaults}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-white px-3 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-white px-3 text-xs font-bold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
                 >
                   <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   <span>Reset to Default Config</span>
@@ -669,7 +669,7 @@ export function StorefrontMerchandisingManager({
                       setError(null);
                       setSubTab('stores');
                     }}
-                    className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-white px-3 text-[11px] font-bold text-[#1E3A8A] ring-1 ring-blue-200 hover:bg-blue-50"
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-white px-3 text-xs font-bold text-[#1E3A8A] ring-1 ring-blue-200 hover:bg-blue-50"
                   >
                     <Store className="h-3 w-3" aria-hidden="true" />
                     <span>Open Store Card</span>
@@ -696,7 +696,7 @@ export function StorefrontMerchandisingManager({
                   <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-xs font-extrabold text-[#1E3A8A] tabular-nums">
                     {idx + 1}
                   </span>
-                  <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold text-[#1E3A8A]">
+                  <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-xs font-bold text-[#1E3A8A]">
                     {v.id}
                   </span>
                 </div>
@@ -776,7 +776,7 @@ export function StorefrontMerchandisingManager({
               </p>
             ) : (
               <div className="space-y-1.5">
-                <span className="block text-[11px] font-bold text-slate-600">
+                <span className="block text-xs font-bold text-slate-600">
                   Selected Store to Merchandise
                 </span>
                 <BrandedPickerTrigger
@@ -809,7 +809,7 @@ export function StorefrontMerchandisingManager({
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                    <label className="mb-1 block text-xs font-bold text-slate-600">
                       Store Vertical Tag
                     </label>
                     <BrandedPickerTrigger
@@ -822,7 +822,7 @@ export function StorefrontMerchandisingManager({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                    <label className="mb-1 block text-xs font-bold text-slate-600">
                       Primary Offer Pill (e.g., ₹50 OFF above ₹100)
                     </label>
                     <input
@@ -834,7 +834,7 @@ export function StorefrontMerchandisingManager({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                    <label className="mb-1 block text-xs font-bold text-slate-600">
                       Cover Banner Image URL
                     </label>
                     <input
@@ -845,7 +845,7 @@ export function StorefrontMerchandisingManager({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                    <label className="mb-1 block text-xs font-bold text-slate-600">
                       Logo Badge URL
                     </label>
                     <input
@@ -859,7 +859,7 @@ export function StorefrontMerchandisingManager({
 
                 {/* WCAG AA Theme Accent Picker */}
                 <div>
-                  <label className="mb-1 flex items-center gap-1 text-[11px] font-bold text-slate-600">
+                  <label className="mb-1 flex items-center gap-1 text-xs font-bold text-slate-600">
                     <Palette className="h-3.5 w-3.5" />
                     WCAG AA Store Theme Accent
                   </label>
@@ -877,7 +877,7 @@ export function StorefrontMerchandisingManager({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                  <label className="mb-1 block text-xs font-bold text-slate-600">
                     Admin Storefront Template Override
                   </label>
                   <BrandedPickerTrigger
@@ -902,7 +902,7 @@ export function StorefrontMerchandisingManager({
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-slate-600">Pickup ETA (min)</label>
+                    <label className="mb-1 block text-xs font-bold text-slate-600">Pickup ETA (min)</label>
                     <input
                       type="number"
                       min={5}
@@ -915,7 +915,7 @@ export function StorefrontMerchandisingManager({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-slate-600">Min Order (₹)</label>
+                    <label className="mb-1 block text-xs font-bold text-slate-600">Min Order (₹)</label>
                     <input
                       type="number"
                       min={0}
@@ -927,7 +927,7 @@ export function StorefrontMerchandisingManager({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-slate-600">Free Deliv Min (₹)</label>
+                    <label className="mb-1 block text-xs font-bold text-slate-600">Free Deliv Min (₹)</label>
                     <input
                       type="number"
                       min={0}
@@ -939,7 +939,7 @@ export function StorefrontMerchandisingManager({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-slate-600">Search Boost</label>
+                    <label className="mb-1 block text-xs font-bold text-slate-600">Search Boost</label>
                     <input
                       type="number"
                       min={0.5}
@@ -983,7 +983,7 @@ export function StorefrontMerchandisingManager({
                       >
                         <div className="min-w-0">
                           <p className="truncate text-xs font-bold text-slate-900">{b.name?.en || b.id}</p>
-                          <p className="text-[11px] text-slate-600">
+                          <p className="text-xs text-slate-600">
                             ₹{b.bundlePrice} · {b.constituents?.length || 0} items · {b.status}
                           </p>
                         </div>
@@ -996,7 +996,7 @@ export function StorefrontMerchandisingManager({
                               )
                             )
                           }
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
+                          className={`rounded-lg px-2.5 py-1 text-xs font-extrabold ${
                             b.isAvailable !== false
                               ? 'bg-emerald-50 text-emerald-800'
                               : 'bg-slate-100 text-slate-600'
@@ -1035,7 +1035,7 @@ export function StorefrontMerchandisingManager({
                   <div className="space-y-2.5 border-t border-slate-100 pt-3">
                     {pinnedForStore.length > 0 && (
                       <div className="space-y-1">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                        <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
                           Pinned Popular Chips ({pinnedForStore.length}/3)
                         </p>
                         <div className="flex flex-wrap gap-1.5">
@@ -1066,7 +1066,7 @@ export function StorefrontMerchandisingManager({
 
                     {bestsellersForStore.length > 0 && (
                       <div className="space-y-1">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                        <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
                           Menu Bestsellers ({bestsellersForStore.length})
                         </p>
                         <div className="flex flex-wrap gap-1.5">
@@ -1110,13 +1110,13 @@ export function StorefrontMerchandisingManager({
                   aria-labelledby="merch-picker-title"
                   className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/55 sm:items-center sm:justify-center sm:p-4 sm:backdrop-blur-xs"
                 >
-                  <div className="flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-xl sm:rounded-3xl">
+                  <div className="flex max-h-[88svh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-xl sm:rounded-3xl">
                     <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
                       <div className="min-w-0">
                         <h3 id="merch-picker-title" className="truncate text-sm font-extrabold text-slate-950">
                           Manage Popular &amp; Bestsellers
                         </h3>
-                        <p className="truncate text-[11px] font-semibold text-slate-600">
+                        <p className="truncate text-xs font-semibold text-slate-600">
                           {storeForm?.name?.en || selectedStoreId} · Pinned {pinnedForStore.length}/3 · Bestsellers {bestsellersForStore.length}
                         </p>
                       </div>
@@ -1137,7 +1137,7 @@ export function StorefrontMerchandisingManager({
                           value={pickerSearch}
                           onChange={(e) => setPickerSearch(e.target.value)}
                           placeholder="Filter loaded products by name, category, or unit..."
-                          className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pr-9 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+                          className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pr-9 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                         />
                         {pickerSearch && (
                           <button
@@ -1163,7 +1163,7 @@ export function StorefrontMerchandisingManager({
                             key={f.id}
                             type="button"
                             onClick={() => setPickerFilter(f.id)}
-                            className={`min-h-8 rounded-full px-3 text-[11px] font-extrabold transition ${
+                            className={`min-h-8 rounded-full px-3 text-xs font-extrabold transition ${
                               pickerFilter === f.id
                                 ? 'bg-[#1E3A8A] text-[#F59E0B]'
                                 : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -1201,7 +1201,7 @@ export function StorefrontMerchandisingManager({
                                 <p className="truncate text-xs font-bold text-slate-900">
                                   {it.nameEn} <span className="font-normal text-slate-500">({it.unit})</span>
                                 </p>
-                                <p className="text-[11px] text-slate-600">
+                                <p className="text-xs text-slate-600">
                                   ₹{it.sellingPrice}
                                   {discountPct > 0 ? ` (${discountPct}% OFF)` : ''} ·{' '}
                                   {it.stockQty !== null ? `Stock: ${it.stockQty}` : it.isAvailable ? 'In stock' : 'Out'}
@@ -1211,7 +1211,7 @@ export function StorefrontMerchandisingManager({
                                 <button
                                   type="button"
                                   onClick={() => toggleStorePin(it.id)}
-                                  className={`min-h-[40px] rounded-xl px-3 text-[11px] font-extrabold ${
+                                  className={`min-h-[40px] rounded-xl px-3 text-xs font-extrabold ${
                                     isPinned
                                       ? 'bg-[#1E3A8A] text-[#F59E0B]'
                                       : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -1222,7 +1222,7 @@ export function StorefrontMerchandisingManager({
                                 <button
                                   type="button"
                                   onClick={() => toggleStoreBestseller(it.id)}
-                                  className={`min-h-[40px] rounded-xl px-3 text-[11px] font-extrabold ${
+                                  className={`min-h-[40px] rounded-xl px-3 text-xs font-extrabold ${
                                     isBestseller
                                       ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-300'
                                       : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -1249,7 +1249,7 @@ export function StorefrontMerchandisingManager({
                     </div>
 
                     <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-                      <span className="text-[11px] font-medium text-slate-600">
+                      <span className="text-xs font-medium text-slate-600">
                         Remember to click <strong>Sync Store Card &amp; Menu</strong> after finishing.
                       </span>
                       <button
@@ -1327,17 +1327,17 @@ export function StorefrontMerchandisingManager({
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="truncate text-xs font-extrabold text-slate-950">{b.title}</span>
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
                             {b.status}
                           </span>
                           {b.badgeText && (
-                            <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
                               <BadgePercent className="h-3 w-3" />
                               {b.badgeText}
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 truncate text-[11px] text-slate-600">
+                        <p className="mt-0.5 truncate text-xs text-slate-600">
                           {b.storeNameEn || b.storeId} · Link: {b.destination?.kind || 'store'} (
                           {b.destination?.targetId || 'store'})
                         </p>
@@ -1345,7 +1345,7 @@ export function StorefrontMerchandisingManager({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <label className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700">
+                      <label className="inline-flex items-center gap-1 text-xs font-bold text-slate-700">
                         Priority
                         <input
                           type="number"
@@ -1370,7 +1370,7 @@ export function StorefrontMerchandisingManager({
                             : [...new Set([...(b.placements || []), 'homepage_highlight'])];
                           void updateBannerMerch(b, { placements: nextPlacements });
                         }}
-                        className={`rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold ${
+                        className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold ${
                           inStrip ? 'bg-blue-50 text-[#1E3A8A]' : 'border border-slate-200 text-slate-600'
                         }`}
                       >
@@ -1380,7 +1380,7 @@ export function StorefrontMerchandisingManager({
                         type="button"
                         disabled={busyId === b.id}
                         onClick={() => void updateBannerMerch(b, { isPaused: !b.isPaused })}
-                        className={`rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold ${
+                        className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold ${
                           b.isPaused ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'
                         }`}
                       >
@@ -1430,7 +1430,7 @@ export function StorefrontMerchandisingManager({
                       key={cat.id}
                       type="button"
                       onClick={() => toggleFeaturedCategory(cat.id)}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                      className={`rounded-full px-2.5 py-1 text-xs font-bold transition ${
                         selected
                           ? 'bg-[#1E3A8A] text-[#F59E0B]'
                           : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
@@ -1457,7 +1457,7 @@ export function StorefrontMerchandisingManager({
                     <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-xs font-extrabold text-[#1E3A8A] tabular-nums">
                       {idx + 1}
                     </span>
-                    <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold text-[#1E3A8A]">
+                    <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-xs font-bold text-[#1E3A8A]">
                       {section.id}
                     </span>
                   </div>
