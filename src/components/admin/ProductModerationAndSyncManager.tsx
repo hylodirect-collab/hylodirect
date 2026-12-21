@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { GlowBadge, GlowCard } from '@/components/common/GlowSystem';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
 import {
   StickyBulkActionBar,
@@ -573,20 +574,21 @@ export function ProductModerationAndSyncManager({
 
                       <div className="space-y-2">
                         <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
-                          <select
+                          <BrandedSelectField
                             value={manualMatchTarget[sub.id] || ''}
-                            onChange={(e) =>
-                              setManualMatchTarget((prev) => ({ ...prev, [sub.id]: e.target.value }))
+                            onChange={(value) =>
+                              setManualMatchTarget((prev) => ({ ...prev, [sub.id]: value }))
                             }
+                            title="Pick Master SKU manually"
+                            placeholder="Pick Master SKU manually..."
+                            searchable
+                            options={masterSummary.map((master) => ({
+                              value: master.id,
+                              label: `${master.nameEn} (${master.unit || master.categoryId})`,
+                              searchText: master.id,
+                            }))}
                             className="box-border min-h-[40px] w-full min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                          >
-                            <option value="">Pick Master SKU manually...</option>
-                            {masterSummary.map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {m.nameEn} ({m.unit || m.categoryId})
-                              </option>
-                            ))}
-                          </select>
+                          />
                           <button
                             type="button"
                             disabled={busy || !manualMatchTarget[sub.id]}

@@ -18,6 +18,7 @@ import { apiFetch } from '@/lib/api/client';
 import type { CityConfig } from '@/types/admin';
 import { ChartSkeleton, DashboardCardSkeleton, PageSectionSkeleton } from '@/components/common/HyloSkeletons';
 import { GlowCard, GlowSection } from '@/components/common/GlowSystem';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 
 export type AdminWorkspaceId =
   | 'overview'
@@ -173,19 +174,21 @@ export function AdminOverviewPanel({
               ))}
             </div>
 
-            <select
+            <BrandedSelectField
               value={cityId}
-              onChange={(e) => setCityId(e.target.value)}
+              onChange={setCityId}
               aria-label="Filter by city"
+              title="Filter by city"
+              searchable
+              options={[
+                { value: 'all', label: 'All Cities' },
+                ...cities.map((city) => ({
+                  value: city.id,
+                  label: city.name?.en || city.id,
+                })),
+              ]}
               className="min-h-[36px] shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700"
-            >
-              <option value="all">All Cities</option>
-              {cities.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name?.en || c.id}
-                </option>
-              ))}
-            </select>
+            />
 
             {metrics && (
               <button

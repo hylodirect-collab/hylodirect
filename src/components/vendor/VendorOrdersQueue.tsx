@@ -20,6 +20,7 @@ import {
   MapPin,
   ExternalLink,
   MessageCircle,
+  Share2,
 } from 'lucide-react';
 import {
   StickyBar,
@@ -32,8 +33,9 @@ import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { apiFetch } from '@/lib/api/client';
 import { StoreProfile } from '@/types/catalog';
 import { OrderRecord } from '@/types/order';
-import { buildGoogleMapsPinUrl, formatCoordinates } from '@/lib/location/delivery-pin';
+import { buildGoogleMapsPinUrl } from '@/lib/location/delivery-pin';
 import { OrderChatSheet } from '@/components/common/OrderChatSheet';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 
 interface Props {
@@ -62,6 +64,11 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
   const [bulkAccepting, setBulkAccepting] = useState(false);
   const [chatOrderTarget, setChatOrderTarget] = useState<OrderRecord | null>(null);
+  const [noShowTarget, setNoShowTarget] = useState<{
+    order: OrderRecord;
+    action: 'MARK_CUSTOMER_UNREACHABLE' | 'MARK_PICKUP_NO_SHOW';
+  } | null>(null);
+  const [noShowAttemptNote, setNoShowAttemptNote] = useState('');
 
   const fetchOrders = async (
     runSweeper = true,
@@ -186,6 +193,9 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
       | 'MARK_READY'
       | 'OUT_FOR_DELIVERY'
       | 'COMPLETE'
+      | 'MARK_CUSTOMER_UNREACHABLE'
+      | 'MARK_PICKUP_NO_SHOW',
+    attemptNote?: string
   ) => {
     setBusyOrderId(orderId);
     setFeedback(null);
@@ -200,6 +210,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
           orderId,
           action,
           pickupOtp: otpInputs[orderId] || '',
+          ...(attemptNote ? { attemptNote } : {}),
         }),
       });
       const data = await res.json();
@@ -208,6 +219,10 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
         return;
       }
       setFeedback(`Order ${orderId.slice(0, 8)} updated -> ${data.result?.status || action}`);
+      if (action === 'MARK_CUSTOMER_UNREACHABLE' || action === 'MARK_PICKUP_NO_SHOW') {
+        setNoShowTarget(null);
+        setNoShowAttemptNote('');
+      }
       await loadOrders(false);
       await onStoreRefresh();
     } catch (error) {
@@ -236,16 +251,20 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
       `Address: ${address}${mapsUrl ? ` · ${mapsUrl}` : ''}`,
     ].join('\n');
 
-    try {
-      if (navigator.share) {
+    if (navigator.share) {
+      try {
         await navigator.share({ title: `Order #${order.id.slice(0, 8)}`, text: details });
-      } else {
-        await navigator.clipboard.writeText(details);
-        setFeedback('Order details copied to clipboard.');
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
       }
+    }
+
+    try {
+      await navigator.clipboard.writeText(details);
+      setFeedback('Order details copied to clipboard.');
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return;
-      setErrorMsg(error instanceof Error ? error.message : 'Could not share order details.');
+      setErrorMsg(error instanceof Error ? error.message : 'Could not share or copy order details.');
     }
   };
 
@@ -329,6 +348,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
   const getStatusTone = (status: string) => {
     if (status === 'DELIVERED' || status === 'READY_FOR_PICKUP') return 'success';
     if (status === 'PENDING_ACCEPTANCE') return 'warning';
+    if (status === 'NO_SHOW_DISPUTED') return 'danger';
     if (['REJECTED', 'CANCELLED', 'AUTO_CANCELLED'].includes(status)) return 'danger';
     return 'brand';
   };
@@ -341,6 +361,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
       OUT_FOR_DELIVERY: { en: 'Out for delivery', kn: 'ಡೆಲಿವರಿಗೆ ಹೊರಟಿದೆ' },
       DELIVERED: { en: 'Delivered', kn: 'ತಲುಪಿಸಲಾಗಿದೆ' },
       AUTO_CANCELLED: { en: 'Auto-cancelled', kn: 'ಸ್ವಯಂ ರದ್ದು' },
+      NO_SHOW_DISPUTED: { en: 'No-Show / Disputed', kn: 'ಬರದಿರುವಿಕೆ / ವಿವಾದ' },
       REJECTED: { en: 'Rejected', kn: 'ನಿರಾಕರಿಸಲಾಗಿದೆ' },
       CANCELLED: { en: 'Cancelled', kn: 'ರದ್ದಾಗಿದೆ' },
     };
@@ -453,10 +474,10 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
               className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-xs"
             />
           </div>
-          <select
+          <BrandedSelectField
             value={dateRange}
-            onChange={(e) => {
-              const next = e.target.value as 'all' | 'today' | '7d';
+            onChange={(value) => {
+              const next = value as 'all' | 'today' | '7d';
               setDateRange(next);
               setCutoffMs(
                 next === 'today'
@@ -467,12 +488,14 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
               );
             }}
             aria-label="Filter orders by date"
+            title="Filter orders by date"
+            options={[
+              { value: 'all', label: 'All dates' },
+              { value: 'today', label: 'Last 24h' },
+              { value: '7d', label: 'Last 7 days' },
+            ]}
             className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700"
-          >
-            <option value="all">All dates</option>
-            <option value="today">Last 24h</option>
-            <option value="7d">Last 7 days</option>
-          </select>
+          />
         </div>
       </StickyBar>
 
@@ -511,6 +534,10 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
         <div className="space-y-3">
           {visibleOrders.map((ord) => {
             const busy = busyOrderId === ord.id;
+            const fulfillmentAddress =
+              ord.fulfillmentMode === 'SELF_PICKUP'
+                ? ord.storePickupAddress || 'Pickup at store'
+                : ord.deliveryAddress || 'Address unavailable';
             return (
               <div
                 key={ord.id}
@@ -524,35 +551,42 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                 )}
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex items-start gap-2.5">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select order ${ord.id.slice(0, 8)}`}
-                      checked={selectedOrderIds.includes(ord.id)}
-                      onChange={(e) =>
-                        setSelectedOrderIds((prev) =>
-                          e.target.checked
-                            ? [...prev, ord.id]
-                            : prev.filter((id) => id !== ord.id)
-                        )
-                      }
-                      className="mt-1 h-4 w-4 rounded border-slate-300 accent-[#1E3A8A]"
-                    />
+                    <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select order ${ord.id.slice(0, 8)}`}
+                        checked={selectedOrderIds.includes(ord.id)}
+                        onChange={(e) =>
+                          setSelectedOrderIds((prev) =>
+                            e.target.checked
+                              ? [...prev, ord.id]
+                              : prev.filter((id) => id !== ord.id)
+                          )
+                        }
+                        className="h-5 w-5 rounded border-slate-300 accent-[#1E3A8A]"
+                      />
+                    </label>
                     <div>
                       <p className="text-sm font-bold text-slate-900">
                         {isKn ? 'ಆರ್ಡರ್' : 'Order'} #{ord.id.slice(0, 8)} - {ord.customerName}
                       </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-2">
-                        <a href={`tel:${ord.customerPhone.replace(/[^\d+]/g, '')}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-[#1E3A8A]">
-                          <Phone className="h-3.5 w-3.5" />
-                          {ord.customerPhone}
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <a
+                          href={`tel:${ord.customerPhone.replace(/[^\d+]/g, '')}`}
+                          aria-label={isKn ? `${ord.customerName} ಗೆ ಕರೆ ಮಾಡಿ` : `Call ${ord.customerName}`}
+                          title={isKn ? 'ಗ್ರಾಹಕರಿಗೆ ಕರೆ ಮಾಡಿ' : 'Call customer'}
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-[#1E3A8A] hover:bg-slate-50"
+                        >
+                          <Phone className="h-4 w-4" aria-hidden="true" />
                         </a>
                         <button
                           type="button"
                           onClick={() => window.print()}
-                          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                          aria-label={isKn ? 'ಇನ್ವಾಯ್ಸ್ ಮುದ್ರಿಸಿ' : 'Print invoice'}
+                          title={isKn ? 'ಇನ್ವಾಯ್ಸ್ ಮುದ್ರಿಸಿ' : 'Print invoice'}
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
                         >
-                          <Printer className="h-3.5 w-3.5" />
-                          Print Invoice
+                          <Printer className="h-4 w-4" aria-hidden="true" />
                         </button>
                         {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(
                           ord.status
@@ -560,57 +594,48 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                           <button
                             type="button"
                             onClick={() => setChatOrderTarget(ord)}
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-[#1E3A8A]"
+                            aria-label={isKn ? 'ಗ್ರಾಹಕರೊಂದಿಗೆ ಚಾಟ್ ಮಾಡಿ' : 'Chat with customer'}
+                            title={isKn ? 'ಗ್ರಾಹಕರೊಂದಿಗೆ ಚಾಟ್ ಮಾಡಿ' : 'Chat with customer'}
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-[#1E3A8A] hover:bg-slate-50"
                           >
-                            <MessageCircle className="h-3.5 w-3.5" />
-                            Chat
+                            <MessageCircle className="h-4 w-4" aria-hidden="true" />
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={() => void handleShareOrder(ord)}
-                          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          aria-label={isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ' : 'Share order details'}
+                          title={isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ' : 'Share order details'}
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
                         >
-                          Share
+                          <Share2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
                       <p className="mt-1 text-xs text-slate-500">
                         Mode: <strong>{ord.fulfillmentMode.replace('_', ' ')}</strong> - Payment:{' '}
                         <strong>{ord.paymentStatus}</strong>
                       </p>
-                      {ord.deliveryAddress && (
-                        <p className="mt-0.5 text-xs text-slate-600">
-                          Address: {ord.deliveryAddress} ({ord.pincode})
-                        </p>
-                      )}
-                      {ord.deliveryLocation && ord.fulfillmentMode === 'STORE_DELIVERY' && (
-                        <div className="mt-1.5 flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-2.5 py-1.5 text-[11px]">
-                          <span className="inline-flex items-center gap-1 font-mono font-bold text-[#1E3A8A]">
-                            <MapPin className="h-3.5 w-3.5 text-[#F59E0B]" />
-                            {formatCoordinates(ord.deliveryLocation)}
-                          </span>
-                          {ord.deliveryLocation.label && (
-                            <span className="text-slate-600">· {ord.deliveryLocation.label}</span>
-                          )}
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-600">
+                        <span className="min-w-0 break-words">
+                          {fulfillmentAddress}
+                          {ord.fulfillmentMode !== 'SELF_PICKUP' && ord.pincode
+                            ? ` · ${ord.pincode}`
+                            : ''}
+                        </span>
+                        {ord.deliveryLocation && ord.fulfillmentMode !== 'SELF_PICKUP' && (
                           <a
                             href={buildGoogleMapsPinUrl(ord.deliveryLocation)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#1E3A8A] px-2.5 py-1 font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+                            aria-label={isKn ? 'ಗ್ರಾಹಕರ ಸ್ಥಳವನ್ನು ನಕ್ಷೆಯಲ್ಲಿ ತೆರೆಯಿರಿ' : 'Open customer location in Google Maps'}
+                            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg bg-blue-50 px-2 py-1 font-bold text-[#1E3A8A] hover:bg-blue-100"
                           >
-                            <span>{isKn ? 'Google Maps ನಲ್ಲಿ ತೆರೆಯಿರಿ' : 'Open in Google Maps'}</span>
-                            <ExternalLink className="h-3 w-3" />
+                            <MapPin className="h-3.5 w-3.5" />
+                            <span>{isKn ? 'ನಕ್ಷೆ' : 'Map'}</span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
                           </a>
-                        </div>
-                      )}
-                      {ord.deliveryLocation && ord.fulfillmentMode === 'SYSTEM_DELIVERY' && (
-                        <p className="mt-1 text-[11px] font-semibold text-emerald-700">
-                          <MapPin className="mr-1 inline h-3 w-3" />
-                          {isKn
-                            ? 'ಗ್ರಾಹಕರ ನಕ್ಷೆ ಪಿನ್ ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್‌ಗೆ ಹಂಚಲಾಗಿದೆ.'
-                            : 'Customer map pin shared with HyloDirect Runner dispatch.'}
-                        </p>
-                      )}
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -743,6 +768,34 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                       </button>
                     </div>
                   )}
+                  {!ord.cancellationRequested &&
+                    ((ord.status === 'READY_FOR_PICKUP' && ord.fulfillmentMode === 'SELF_PICKUP') ||
+                      (ord.status === 'OUT_FOR_DELIVERY' && ord.fulfillmentMode !== 'SELF_PICKUP')) && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          setNoShowAttemptNote('');
+                          setNoShowTarget({
+                            order: ord,
+                            action:
+                              ord.fulfillmentMode === 'SELF_PICKUP'
+                                ? 'MARK_PICKUP_NO_SHOW'
+                                : 'MARK_CUSTOMER_UNREACHABLE',
+                          });
+                        }}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 text-xs font-bold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                      >
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        {ord.fulfillmentMode === 'SELF_PICKUP'
+                          ? isKn
+                            ? 'ಪಿಕಪ್‌ಗೆ ಬರದಿರುವುದನ್ನು ಗುರುತಿಸಿ'
+                            : 'Mark Pickup No-Show'
+                          : isKn
+                            ? 'ತಲುಪಲಾಗದ / ನಿರಾಕರಿಸಿದಂತೆ ಗುರುತಿಸಿ'
+                            : 'Mark Unreachable / Rejected'}
+                      </button>
+                    )}
                     </>
                   )}
                 </div>
@@ -767,6 +820,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
 
       <StickyBulkActionBar
         selectedCount={selectedOrderIds.length}
+        aboveDock
         itemLabel="orders selected"
         onClear={() => setSelectedOrderIds([])}
       >
@@ -776,7 +830,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
             loading={bulkAccepting}
             loadingLabel="Accepting..."
             onClick={() => void handleBulkAccept()}
-            className="min-h-9 px-3 py-1.5 text-[11px]"
+            className="min-h-11 px-3 py-1.5 text-[11px]"
           >
             Accept Pending
           </StickyButton>
@@ -784,11 +838,98 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
         <StickyButton
           variant="secondary"
           onClick={() => exportOrdersCsv(orders.filter((o) => selectedOrderIds.includes(o.id)))}
-          className="min-h-9 px-3 py-1.5 text-[11px]"
+          className="min-h-11 px-3 py-1.5 text-[11px]"
         >
           Export Selected
         </StickyButton>
       </StickyBulkActionBar>
+      {noShowTarget && (
+        <div
+          className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/55 p-3 sm:items-center"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && busyOrderId !== noShowTarget.order.id) {
+              setNoShowTarget(null);
+              setNoShowAttemptNote('');
+            }
+          }}
+        >
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="no-show-dialog-title"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void runTransition(noShowTarget.order.id, noShowTarget.action, noShowAttemptNote);
+            }}
+            className="w-full max-w-md space-y-4 rounded-2xl bg-white p-5 shadow-2xl"
+          >
+            <div>
+              <h2 id="no-show-dialog-title" className="text-base font-extrabold text-slate-950">
+                {noShowTarget.action === 'MARK_PICKUP_NO_SHOW'
+                  ? isKn
+                    ? 'ಪಿಕಪ್‌ಗೆ ಬರದಿರುವುದನ್ನು ವರದಿ ಮಾಡಿ'
+                    : 'Report pickup no-show'
+                  : isKn
+                    ? 'ಗ್ರಾಹಕರನ್ನು ಸಂಪರ್ಕಿಸಲಾಗದಿರುವುದನ್ನು ವರದಿ ಮಾಡಿ'
+                    : 'Report customer unreachable'}
+              </h2>
+              <p className="mt-1 text-xs text-slate-600">
+                {isKn
+                  ? `ಆರ್ಡರ್ #${noShowTarget.order.id.slice(0, 8)} ಅನ್ನು ಬರದಿರುವಿಕೆ / ವಿವಾದ ಎಂದು ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಸಂಪರ್ಕ ಅಥವಾ ವಿತರಣೆಯ ಪ್ರಯತ್ನದ ವಿವರವನ್ನು ದಾಖಲಿಸಿ.`
+                  : `Order #${noShowTarget.order.id.slice(0, 8)} will be marked No-Show / Disputed. Record an attempted contact or delivery detail.`}
+              </p>
+            </div>
+            <label className="block text-xs font-bold text-slate-800">
+              {isKn ? 'ಪ್ರಯತ್ನದ ಟಿಪ್ಪಣಿ (ಅಗತ್ಯ)' : 'Attempt note (required)'}
+              <textarea
+                autoFocus
+                required
+                minLength={3}
+                maxLength={500}
+                rows={4}
+                value={noShowAttemptNote}
+                onChange={(event) => setNoShowAttemptNote(event.target.value)}
+                placeholder={
+                  isKn
+                    ? 'ಉದಾ: ಎರಡು ಬಾರಿ ಕರೆ ಮಾಡಿದೆ; ವಿತರಣಾ ವಿಳಾಸದಲ್ಲಿ ಉತ್ತರಿಸಲಿಲ್ಲ.'
+                    : 'For example: Called twice; no answer at the delivery address.'
+                }
+                className="mt-1.5 w-full resize-y rounded-xl border border-slate-300 p-3 text-sm font-normal text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+              />
+            </label>
+            {errorMsg && (
+              <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+                {errorMsg}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={busyOrderId === noShowTarget.order.id}
+                onClick={() => {
+                  setNoShowTarget(null);
+                  setNoShowAttemptNote('');
+                }}
+                className="min-h-11 rounded-xl border border-slate-300 px-4 text-xs font-bold text-slate-700 disabled:opacity-50"
+              >
+                {isKn ? 'ರದ್ದುಮಾಡಿ' : 'Cancel'}
+              </button>
+              <button
+                type="submit"
+                disabled={
+                  busyOrderId === noShowTarget.order.id || noShowAttemptNote.trim().length < 3
+                }
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-700 px-4 text-xs font-extrabold text-white disabled:opacity-50"
+              >
+                {busyOrderId === noShowTarget.order.id && (
+                  <HyloSpinner size="sm" label={null} />
+                )}
+                {isKn ? 'ವರದಿ ಸಲ್ಲಿಸಿ' : 'Submit report'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
       {chatOrderTarget && user && (
         <OrderChatSheet
           order={chatOrderTarget}

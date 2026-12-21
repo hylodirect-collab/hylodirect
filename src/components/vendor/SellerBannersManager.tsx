@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { apiFetch } from '@/lib/api/client';
 import type { SellerBannerPlacement, SellerOfferBanner } from '@/types/phase4';
 
@@ -340,16 +341,20 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">Click Destination</label>
               <div className="flex gap-2">
-                <select
+                <BrandedSelectField
                   value={destKind}
-                  onChange={(e) => setDestKind(e.target.value as never)}
+                  onChange={(kind) =>
+                    setDestKind(kind as 'store' | 'category' | 'product' | 'bundle')
+                  }
+                  title="Click destination"
+                  options={[
+                    { value: 'store', label: 'Store Home' },
+                    { value: 'category', label: 'Category Anchor' },
+                    { value: 'bundle', label: 'Combo / Bundle' },
+                    { value: 'product', label: 'Product ID' },
+                  ]}
                   className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800"
-                >
-                  <option value="store">Store Home</option>
-                  <option value="category">Category Anchor</option>
-                  <option value="bundle">Combo / Bundle</option>
-                  <option value="product">Product ID</option>
-                </select>
+                />
                 {destKind !== 'store' && (
                   <input
                     value={destTargetId}

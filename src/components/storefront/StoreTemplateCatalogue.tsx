@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Minus, Plus, ShieldCheck, Sparkles, Tag, Truck } from 'lucide-react';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import {
   formatStandardUnit,
@@ -183,23 +184,22 @@ export function StoreTemplateCatalogue({
       );
     }
     return (
-      <select
+      <BrandedSelectField
         aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆ' : 'Select pack size'}
         value={activeItem.id}
-        onChange={(e) => onSelectVariant(group.groupKey, e.target.value)}
-        className="min-h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 text-[11px] font-extrabold text-[#1E3A8A]"
-      >
-        {group.variants.map((v) => {
+        onChange={(itemId) => onSelectVariant(group.groupKey, itemId)}
+        title={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆ' : 'Select pack size'}
+        options={group.variants.map((variant) => {
           const label = formatStandardUnit(
-            (isKn ? v.variantLabel?.kn : v.variantLabel?.en) || v.unit
+            (isKn ? variant.variantLabel?.kn : variant.variantLabel?.en) || variant.unit
           );
-          return (
-            <option key={v.id} value={v.id}>
-              {label} · ₹{v.sellingPrice}
-            </option>
-          );
+          return {
+            value: variant.id,
+            label: `${label} · ₹${variant.sellingPrice}`,
+          };
         })}
-      </select>
+        className="min-h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 text-[11px] font-extrabold text-[#1E3A8A]"
+      />
     );
   };
 

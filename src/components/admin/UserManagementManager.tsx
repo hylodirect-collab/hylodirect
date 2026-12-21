@@ -22,6 +22,7 @@ import {
 import { apiFetch } from '@/lib/api/client';
 import { deleteAdminData, updateAdminData } from '@/lib/api/admin-client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { AdminRecoveryPanel } from '@/components/admin/AdminRecoveryPanel';
 import { ADMIN_ROLE_LABELS } from '@/lib/auth/promo-rbac';
 import { normalizeUserRoles, pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
@@ -480,15 +481,17 @@ export function UserManagementManager({ onDataChanged }: Props) {
                 placeholder="Town (shiggaon)"
                 className="min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
               />
-              <select
+              <BrandedSelectField
                 value={provStatus}
-                onChange={(e) => setProvStatus(e.target.value as 'active' | 'flagged')}
+                onChange={(status) => setProvStatus(status as 'active' | 'flagged')}
                 aria-label="Initial status"
+                title="Initial status"
+                options={[
+                  { value: 'active', label: 'Active' },
+                  { value: 'flagged', label: 'Flagged' },
+                ]}
                 className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
-              >
-                <option value="active">Active</option>
-                <option value="flagged">Flagged</option>
-              </select>
+              />
             </div>
           </div>
 
@@ -497,19 +500,22 @@ export function UserManagementManager({ onDataChanged }: Props) {
               <label className="block text-xs font-extrabold text-[#1E3A8A]">
                 Scoped Sub-Admin Permission Role
               </label>
-              <select
+              <BrandedSelectField
                 value={provSubRole}
-                onChange={(e) => setProvSubRole(e.target.value as AdminSubRole)}
+                onChange={(role) => setProvSubRole(role as AdminSubRole)}
+                title="Scoped Sub-Admin Permission Role"
+                searchable
+                options={[
+                  { value: 'moderation_admin', label: 'Moderation Only (Products, Banners, Combos)' },
+                  { value: 'store_ops_admin', label: 'Store Onboarding & Order Ops' },
+                  { value: 'catalog_admin', label: 'Catalogue Manager (Master SKUs & Categories)' },
+                  { value: 'approver', label: 'Approver (Stores + Products + Offers)' },
+                  { value: 'settings_admin', label: 'Platform Settings Admin' },
+                  { value: 'marketing_admin', label: 'Marketing Admin (Offers Drafts)' },
+                  { value: 'analyst', label: 'Analyst (Read-Only Oversight)' },
+                ]}
                 className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
-              >
-                <option value="moderation_admin">Moderation Only (Products, Banners, Combos)</option>
-                <option value="store_ops_admin">Store Onboarding & Order Ops</option>
-                <option value="catalog_admin">Catalogue Manager (Master SKUs & Categories)</option>
-                <option value="approver">Approver (Stores + Products + Offers)</option>
-                <option value="settings_admin">Platform Settings Admin</option>
-                <option value="marketing_admin">Marketing Admin (Offers Drafts)</option>
-                <option value="analyst">Analyst (Read-Only Oversight)</option>
-              </select>
+              />
               <p className="text-[11px] text-slate-600">
                 Sub-Admins cannot alter Super Admin accounts or access permissions outside their scope.
               </p>
@@ -526,20 +532,22 @@ export function UserManagementManager({ onDataChanged }: Props) {
                   placeholder="Store / Hotel Name (e.g. Sri Annapoorna Tiffins)"
                   className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900"
                 />
-                <select
+                <BrandedSelectField
                   value={provStoreVertical}
-                  onChange={(e) => setProvStoreVertical(e.target.value)}
+                  onChange={setProvStoreVertical}
+                  title="Store category"
+                  options={[
+                    { value: 'Grocery & Kirana', label: 'Kirana & Groceries' },
+                    { value: 'Hotels & Tiffins', label: 'Hotels & Tiffins' },
+                    { value: 'Dairy & Bakery', label: 'Dairy & Bakery' },
+                    { value: 'Farm Fresh Produce', label: 'Farm Fresh Produce' },
+                    { value: 'Pharmacy & Wellness', label: 'Pharmacy & Health' },
+                    { value: 'Hardware & Electricals', label: 'Hardware & Electricals' },
+                    { value: 'Stationery & Books', label: 'Stationery & Books' },
+                    { value: 'Home & Kitchen', label: 'Home & General' },
+                  ]}
                   className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
-                >
-                  <option value="Grocery & Kirana">Kirana & Groceries</option>
-                  <option value="Hotels & Tiffins">Hotels & Tiffins</option>
-                  <option value="Dairy & Bakery">Dairy & Bakery</option>
-                  <option value="Farm Fresh Produce">Farm Fresh Produce</option>
-                  <option value="Pharmacy & Wellness">Pharmacy & Health</option>
-                  <option value="Hardware & Electricals">Hardware & Electricals</option>
-                  <option value="Stationery & Books">Stationery & Books</option>
-                  <option value="Home & Kitchen">Home & General</option>
-                </select>
+                />
                 <input
                   value={provStoreAddress}
                   onChange={(e) => setProvStoreAddress(e.target.value)}
@@ -608,32 +616,37 @@ export function UserManagementManager({ onDataChanged }: Props) {
           </div>
 
           <div className="grid grid-cols-2 gap-1.5 sm:flex sm:shrink-0 sm:items-center">
-            <select
+            <BrandedSelectField
               value={roleFilter}
               aria-label="Filter accounts by role"
-              onChange={(e) => updateRoleFilter(e.target.value as typeof roleFilter)}
+              onChange={(role) => updateRoleFilter(role as typeof roleFilter)}
+              title="Filter accounts by role"
+              options={[
+                { value: 'all', label: `All Roles (${users.length})` },
+                { value: 'customer', label: `Customers (${liveCustomersCount})` },
+                { value: 'vendor', label: `Store Owners (${storeOwnersCount})` },
+                { value: 'admin', label: `Admins (${adminUsersCount})` },
+                {
+                  value: 'subadmin',
+                  label: `Sub-Admins (${users.filter((u) => getUserRoles(u).includes('admin') && u.adminRole && u.adminRole !== 'super_admin').length})`,
+                },
+                { value: 'flagged', label: `Flagged (${flaggedCount})` },
+              ]}
               className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
-            >
-              <option value="all">All Roles ({users.length})</option>
-              <option value="customer">Customers ({liveCustomersCount})</option>
-              <option value="vendor">Store Owners ({storeOwnersCount})</option>
-              <option value="admin">Admins ({adminUsersCount})</option>
-              <option value="subadmin">
-                Sub-Admins ({users.filter((u) => getUserRoles(u).includes('admin') && u.adminRole && u.adminRole !== 'super_admin').length})
-              </option>
-              <option value="flagged">Flagged ({flaggedCount})</option>
-            </select>
+            />
 
-            <select
-              value={pageSize}
+            <BrandedSelectField
+              value={String(pageSize)}
               aria-label="Accounts per page"
-              onChange={(e) => updatePageSize(Number(e.target.value) as PageSize)}
+              onChange={(size) => updatePageSize(Number(size) as PageSize)}
+              title="Accounts per page"
+              options={[
+                { value: '10', label: 'Show: 10' },
+                { value: '20', label: 'Show: 20' },
+                { value: '30', label: 'Show: 30' },
+              ]}
               className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
-            >
-              <option value={10}>Show: 10</option>
-              <option value={20}>Show: 20</option>
-              <option value={30}>Show: 30</option>
-            </select>
+            />
           </div>
         </div>
       </StickyBar>
@@ -702,18 +715,18 @@ export function UserManagementManager({ onDataChanged }: Props) {
                           </label>
                         ))}
                         {editRoles.includes('admin') && (
-                          <select
+                          <BrandedSelectField
                             value={editAdminRole}
-                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
+                            onChange={(role) => setEditAdminRole(role as AdminSubRole)}
                             aria-label="Admin sub-role"
+                            title="Admin sub-role"
+                            searchable
+                            options={(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => ({
+                              value: key,
+                              label: ADMIN_ROLE_LABELS[key],
+                            }))}
                             className="ml-auto rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-[#1E3A8A]"
-                          >
-                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
-                              <option key={key} value={key}>
-                                {ADMIN_ROLE_LABELS[key]}
-                              </option>
-                            ))}
-                          </select>
+                          />
                         )}
                       </div>
                       <div className="flex items-center gap-2">
@@ -890,18 +903,18 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             Cancel
                           </button>
                           {editRoles.includes('admin') && (
-                          <select
+                          <BrandedSelectField
                             value={editAdminRole}
-                            onChange={(e) => setEditAdminRole(e.target.value as AdminSubRole)}
+                            onChange={(role) => setEditAdminRole(role as AdminSubRole)}
                             aria-label="Admin sub-role"
+                            title="Admin sub-role"
+                            searchable
+                            options={(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => ({
+                              value: key,
+                              label: ADMIN_ROLE_LABELS[key],
+                            }))}
                             className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
-                          >
-                            {(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => (
-                              <option key={key} value={key}>
-                                {ADMIN_ROLE_LABELS[key]}
-                              </option>
-                            ))}
-                          </select>
+                          />
                         )}
                       </div>
                       )}

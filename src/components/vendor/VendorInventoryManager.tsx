@@ -28,6 +28,7 @@ import {
   ProductListSkeleton,
 } from '@/components/common/HyloSkeletons';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { BundleBuilderModalOrPanel } from '@/components/vendor/BundleBuilderModalOrPanel';
 import {
@@ -101,7 +102,6 @@ export function VendorInventoryManager({
   const [selectedShelfIds, setSelectedShelfIds] = useState<string[]>([]);
   const [bulkToolsOpen, setBulkToolsOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
-  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
   // Master Catalogue paginated selection state (default 10 items per load)
   const [masterSearch, setMasterSearch] = useState('');
@@ -730,25 +730,36 @@ export function VendorInventoryManager({
 
   const handleBulkAvailability = async (isAvailable: boolean) => {
     if (selectedShelfIds.length === 0) return;
+    const itemIds = [...selectedShelfIds];
     setBulkBusy(true);
     setErrorMsg(null);
     try {
-      await Promise.all(
-        selectedShelfIds.map((id) =>
-          apiFetch('/api/v1/vendor/inventory', {
+      const results = await Promise.allSettled(
+        itemIds.map(async (id) => {
+          const response = await apiFetch('/api/v1/vendor/inventory', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ storeItemId: id, isAvailable }),
-          })
-        )
+          });
+          const payload = (await response.json()) as { error?: string };
+          if (!response.ok) throw new Error(payload.error || 'Could not update product.');
+        })
       );
       await revalidateStoreCatalog();
-      setToast(
-        `${isAvailable ? 'Activated' : 'Deactivated'} ${selectedShelfIds.length} selected product(s).`
-      );
-      setSelectedShelfIds([]);
       await loadAll();
       onInventoryChanged?.();
+      const failures = results.filter((result) => result.status === 'rejected');
+      if (failures.length > 0) {
+        const firstError = failures[0].status === 'rejected' ? failures[0].reason : null;
+        setErrorMsg(
+          `${failures.length} of ${itemIds.length} products could not be updated.${
+            firstError instanceof Error ? ` ${firstError.message}` : ''
+          }`
+        );
+        return;
+      }
+      setToast(`${isAvailable ? 'Activated' : 'Deactivated'} ${itemIds.length} selected product(s).`);
+      setSelectedShelfIds([]);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Bulk update failed.');
     } finally {
@@ -758,22 +769,37 @@ export function VendorInventoryManager({
 
   const handleBulkDelete = async () => {
     if (selectedShelfIds.length === 0) return;
+    const itemIds = [...selectedShelfIds];
     setBulkBusy(true);
     setErrorMsg(null);
     try {
-      await Promise.all(
-        selectedShelfIds.map((id) =>
-          apiFetch(`/api/v1/vendor/inventory?storeItemId=${encodeURIComponent(id)}`, {
+      const results = await Promise.allSettled(
+        itemIds.map(async (id) => {
+          const response = await apiFetch(
+            `/api/v1/vendor/inventory?storeItemId=${encodeURIComponent(id)}`,
+            {
             method: 'DELETE',
-          })
-        )
+            }
+          );
+          const payload = (await response.json()) as { error?: string };
+          if (!response.ok) throw new Error(payload.error || 'Could not delete product.');
+        })
       );
       await revalidateStoreCatalog();
-      setToast(`Deleted ${selectedShelfIds.length} selected product(s).`);
-      setSelectedShelfIds([]);
-      setConfirmBulkDelete(false);
       await loadAll();
       onInventoryChanged?.();
+      const failures = results.filter((result) => result.status === 'rejected');
+      if (failures.length > 0) {
+        const firstError = failures[0].status === 'rejected' ? failures[0].reason : null;
+        setErrorMsg(
+          `${failures.length} of ${itemIds.length} products could not be deleted.${
+            firstError instanceof Error ? ` ${firstError.message}` : ''
+          }`
+        );
+        return;
+      }
+      setToast(`Deleted ${itemIds.length} selected product(s).`);
+      setSelectedShelfIds([]);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Bulk delete failed.');
     } finally {
@@ -896,11 +922,11 @@ export function VendorInventoryManager({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => setSubTab('create_sku')}
-            className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition sm:flex-initial ${
+            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition ${
               subTab === 'create_sku'
                 ? 'bg-[#F59E0B] text-[#14295F] ring-2 ring-[#1E3A8A]/20'
                 : 'bg-[#1E3A8A] text-white hover:bg-[#14295F]'
@@ -911,29 +937,28 @@ export function VendorInventoryManager({
           </button>
           <button
             type="button"
-            aria-expanded={bulkToolsOpen}
-            onClick={() => setBulkToolsOpen((o) => !o)}
-            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            onClick={() => setSubTab('bundles')}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
           >
-            <FileSpreadsheet className="h-3.5 w-3.5 text-[#10B981]" />
-            <span>More</span>
-            <ChevronDown className={`h-3.5 w-3.5 transition ${bulkToolsOpen ? 'rotate-180' : ''}`} />
+            <Package className="h-3.5 w-3.5 text-[#1E3A8A]" />
+            Create Bundle
           </button>
         </div>
 
+        <div className="flex justify-end">
+          <button
+            type="button"
+            aria-expanded={bulkToolsOpen}
+            onClick={() => setBulkToolsOpen((open) => !open)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 text-[#10B981]" />
+            <span>CSV</span>
+            <ChevronDown className={`h-3.5 w-3.5 transition ${bulkToolsOpen ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
         {bulkToolsOpen && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                setSubTab('bundles');
-                setBulkToolsOpen(false);
-              }}
-              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:flex-initial"
-            >
-              <Package className="h-3.5 w-3.5 text-[#1E3A8A]" />
-              Create Bundle
-            </button>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-2.5">
             <button
               type="button"
               onClick={() => exportCsv()}
@@ -1079,9 +1104,9 @@ export function VendorInventoryManager({
           }}
         />
       ) : subTab === 'shelf' ? (
-        <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[200px] flex-1">
+        <div className="space-y-2.5 rounded-3xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-4">
+          <div className="space-y-2">
+            <div className="relative w-full">
               <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
               <input
                 value={shelfSearch}
@@ -1090,51 +1115,63 @@ export function VendorInventoryManager({
                   setShelfPage(1);
                 }}
                 placeholder="Search by product name, SKU, brand, barcode..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-xs focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-xs focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
               />
             </div>
-            <select
-              value={shelfCategory}
-              onChange={(e) => {
-                setShelfCategory(e.target.value);
-                setShelfPage(1);
-              }}
-              className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700"
-            >
-              <option value="all">All Categories</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name?.en || c.id}
-                </option>
-              ))}
-            </select>
-            <select
-              value={shelfStatus}
-              onChange={(e) => {
-                setShelfStatus(e.target.value as ShelfStatusFilter);
-                setShelfPage(1);
-              }}
-              className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700"
-            >
-              <option value="all">All Status</option>
-              <option value="approved">Approved</option>
-              <option value="pending">Pending Review</option>
-              <option value="draft">Drafts</option>
-              <option value="changes">Changes Needed / Rejected</option>
-              <option value="out_of_stock">Out of Stock</option>
-            </select>
-            <select
-              value={shelfPageSize}
-              onChange={(e) => {
-                setShelfPageSize(Number(e.target.value) as PageSize);
-                setShelfPage(1);
-              }}
-              className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700"
-            >
-              <option value={10}>10 / page</option>
-              <option value={20}>20 / page</option>
-              <option value={30}>30 / page</option>
-            </select>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <BrandedSelectField
+                title="Filter by product category"
+                ariaLabel="Filter by product category"
+                value={shelfCategory}
+                onChange={(category) => {
+                  setShelfCategory(category);
+                  setShelfPage(1);
+                }}
+                options={[
+                  { value: 'all', label: 'All Categories' },
+                  ...categories.map((category) => ({
+                    value: category.id,
+                    label: category.name?.en || category.id,
+                    searchText: category.id,
+                  })),
+                ]}
+                searchable
+                className="w-full"
+              />
+              <BrandedSelectField
+                title="Filter by product status"
+                ariaLabel="Filter by product status"
+                value={shelfStatus}
+                onChange={(status) => {
+                  setShelfStatus(status as ShelfStatusFilter);
+                  setShelfPage(1);
+                }}
+                options={[
+                  { value: 'all', label: 'All Status' },
+                  { value: 'approved', label: 'Approved' },
+                  { value: 'pending', label: 'Pending Review' },
+                  { value: 'draft', label: 'Drafts' },
+                  { value: 'changes', label: 'Changes Needed / Rejected' },
+                  { value: 'out_of_stock', label: 'Out of Stock' },
+                ]}
+                className="w-full"
+              />
+              <BrandedSelectField
+                title="Products per page"
+                ariaLabel="Products per page"
+                value={String(shelfPageSize)}
+                onChange={(size) => {
+                  setShelfPageSize(Number(size) as PageSize);
+                  setShelfPage(1);
+                }}
+                options={[
+                  { value: '10', label: '10 / page' },
+                  { value: '20', label: '20 / page' },
+                  { value: '30', label: '30 / page' },
+                ]}
+                className="w-full"
+              />
+            </div>
           </div>
 
           {paginatedShelf.length === 0 ? (
@@ -1172,19 +1209,21 @@ export function VendorInventoryManager({
                     className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/40 p-3"
                   >
                     <div className="flex min-w-[220px] flex-1 items-center gap-3">
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${item.name?.en || item.id}`}
-                        checked={selectedShelfIds.includes(item.id)}
-                        onChange={(e) =>
-                          setSelectedShelfIds((prev) =>
-                            e.target.checked
-                              ? [...prev, item.id]
-                              : prev.filter((id) => id !== item.id)
-                          )
-                        }
-                        className="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#1E3A8A]"
-                      />
+                      <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${item.name?.en || item.id}`}
+                          checked={selectedShelfIds.includes(item.id)}
+                          onChange={(e) =>
+                            setSelectedShelfIds((prev) =>
+                              e.target.checked
+                                ? [...prev, item.id]
+                                : prev.filter((id) => id !== item.id)
+                            )
+                          }
+                          className="h-5 w-5 rounded border-slate-300 accent-[#1E3A8A]"
+                        />
+                      </label>
                       <HyloShimmerImage
                         src={item.imageUrl}
                         alt={item.name?.en || 'Product'}
@@ -1226,7 +1265,7 @@ export function VendorInventoryManager({
                           onChange={(e) =>
                             setInlinePrice((prev) => ({ ...prev, [item.id]: e.target.value }))
                           }
-                          className="ml-1 w-18 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold"
+                          className="ml-1 min-h-11 w-18 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold"
                         />
                       </label>
                       <label className="text-[11px] font-semibold text-slate-600">
@@ -1238,14 +1277,14 @@ export function VendorInventoryManager({
                           onChange={(e) =>
                             setInlineStock((prev) => ({ ...prev, [item.id]: e.target.value }))
                           }
-                          className="ml-1 w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold"
+                          className="ml-1 min-h-11 w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold"
                         />
                       </label>
                       <button
                         type="button"
                         disabled={busyItemId === item.id}
                         onClick={() => void handleQuickPatch(item)}
-                        className="rounded-lg bg-[#1E3A8A] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#14295F] disabled:opacity-50"
+                        className="min-h-11 rounded-lg bg-[#1E3A8A] px-2.5 text-[11px] font-bold text-white hover:bg-[#14295F] disabled:opacity-50"
                       >
                         Save
                       </button>
@@ -1253,7 +1292,7 @@ export function VendorInventoryManager({
                         type="button"
                         disabled={busyItemId === item.id}
                         onClick={() => void toggleAvailability(item)}
-                        className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold ${
+                        className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold ${
                           item.isAvailable
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-slate-200 text-slate-600'
@@ -1270,7 +1309,7 @@ export function VendorInventoryManager({
                         type="button"
                         onClick={() => openEditModal(item)}
                         aria-label="Edit product"
-                        className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:text-[#1E3A8A]"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-[#1E3A8A]"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
@@ -1279,7 +1318,7 @@ export function VendorInventoryManager({
                         disabled={busyItemId === item.id}
                         onClick={() => setRemovingItemTarget(item)}
                         aria-label={`Remove product ${item.name?.en || item.id}`}
-                        className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -1365,43 +1404,44 @@ export function VendorInventoryManager({
                 </button>
               )}
             </div>
-            <select
-              aria-label="Filter master catalogue by category"
+            <BrandedSelectField
+              title="Filter master catalogue by category"
+              ariaLabel="Filter master catalogue by category"
               value={masterCategory}
-              onChange={(e) => setMasterCategory(e.target.value)}
-              className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-            >
-              <option value="all">All Categories</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name?.en || c.id}
-                </option>
-              ))}
-            </select>
+              onChange={setMasterCategory}
+              options={[
+                { value: 'all', label: 'All Categories' },
+                ...categories.map((category) => ({
+                  value: category.id,
+                  label: category.name?.en || category.id,
+                  searchText: category.id,
+                })),
+              ]}
+              searchable
+            />
             {masterBrands.length > 0 && (
-              <select
-                aria-label="Filter master catalogue by brand"
+              <BrandedSelectField
+                title="Filter master catalogue by brand"
+                ariaLabel="Filter master catalogue by brand"
                 value={masterBrand}
-                onChange={(e) => setMasterBrand(e.target.value)}
-                className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-              >
-                <option value="all">All Brands</option>
-                {masterBrands.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
+                onChange={setMasterBrand}
+                options={[
+                  { value: 'all', label: 'All Brands' },
+                  ...masterBrands.map((brand) => ({ value: brand, label: brand })),
+                ]}
+                searchable
+              />
             )}
-            <select
-              aria-label="Master items per load"
-              value={masterPageSize}
-              onChange={(e) => setMasterPageSize(Number(e.target.value) === 20 ? 20 : 10)}
-              className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-            >
-              <option value={10}>10 / load</option>
-              <option value={20}>20 / load</option>
-            </select>
+            <BrandedSelectField
+              title="Master items per load"
+              ariaLabel="Master items per load"
+              value={String(masterPageSize)}
+              onChange={(size) => setMasterPageSize(Number(size) === 20 ? 20 : 10)}
+              options={[
+                { value: '10', label: '10 / load' },
+                { value: '20', label: '20 / load' },
+              ]}
+            />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
@@ -1651,17 +1691,19 @@ export function VendorInventoryManager({
             </label>
             <label className="block text-xs font-bold text-slate-700">
               Category *
-              <select
+              <BrandedSelectField
+                title="Product category"
+                ariaLabel="Product category"
                 value={skuCategoryId}
-                onChange={(e) => setSkuCategoryId(e.target.value)}
-                className="hd-field mt-1 w-full px-3 text-xs"
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name?.en || c.id}
-                  </option>
-                ))}
-              </select>
+                onChange={setSkuCategoryId}
+                options={categories.map((category) => ({
+                  value: category.id,
+                  label: category.name?.en || category.id,
+                  searchText: category.id,
+                }))}
+                searchable
+                className="mt-1 w-full"
+              />
             </label>
             <label className="block text-xs font-bold text-slate-700">
               Subcategory
@@ -1983,40 +2025,29 @@ export function VendorInventoryManager({
       )}
       <StickyBulkActionBar
         selectedCount={selectedShelfIds.length}
-        onClear={() => {
-          setSelectedShelfIds([]);
-          setConfirmBulkDelete(false);
-        }}
+        aboveDock
+        onClear={() => setSelectedShelfIds([])}
       >
         <StickyButton
           variant="success"
           loading={bulkBusy}
           onClick={() => void handleBulkAvailability(true)}
-          className="min-h-9 px-3 py-1.5 text-[11px]"
+          className="min-h-11 px-3 py-1.5 text-[11px]"
         >
-          Activate
+          Mark Active
         </StickyButton>
         <StickyButton
           variant="secondary"
           loading={bulkBusy}
           onClick={() => void handleBulkAvailability(false)}
-          className="min-h-9 px-3 py-1.5 text-[11px]"
+          className="min-h-11 px-3 py-1.5 text-[11px]"
         >
-          Deactivate
-        </StickyButton>
-        <StickyButton
-          variant="secondary"
-          onClick={() =>
-            exportCsv(storeItems.filter((it) => selectedShelfIds.includes(it.id)))
-          }
-          className="min-h-9 px-3 py-1.5 text-[11px]"
-        >
-          Export Selected
+          Mark Inactive
         </StickyButton>
         <StickyButton
           variant="danger"
           onClick={() => setBulkDeleteModalOpen(true)}
-          className="min-h-9 px-3 py-1.5 text-[11px]"
+          className="min-h-11 px-3 py-1.5 text-[11px]"
         >
           Delete
         </StickyButton>

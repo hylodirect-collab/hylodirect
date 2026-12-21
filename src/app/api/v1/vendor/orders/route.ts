@@ -83,7 +83,7 @@ export async function GET(req: NextRequest) {
     ]);
     const orders = new Map<string, Record<string, unknown>>();
     for (const snapshot of [...byStore.docs, ...byOwner.docs]) {
-      orders.set(snapshot.id, { id: snapshot.id, ...snapshot.data() });
+      orders.set(snapshot.id, { ...snapshot.data(), id: snapshot.id });
     }
     const sortedOrders = Array.from(orders.values()).sort((left, right) => {
       const difference = getCreatedAtMillis(right.createdAt) - getCreatedAtMillis(left.createdAt);

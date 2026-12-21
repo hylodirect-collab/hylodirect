@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { apiFetch } from '@/lib/api/client';
 import type { CategoryConfig } from '@/types/admin';
 import type { StoreItem } from '@/types/inventory';
@@ -319,18 +320,20 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">Category</label>
-              <select
+              <BrandedSelectField
                 value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
+                onChange={setCategoryId}
+                title="Bundle category"
+                searchable
+                options={[
+                  ...categories.map((category) => ({
+                    value: category.id,
+                    label: category.name.en,
+                  })),
+                  { value: 'bundles', label: 'Combos & Value Kits' },
+                ]}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800"
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name.en}
-                  </option>
-                ))}
-                <option value="bundles">Combos & Value Kits</option>
-              </select>
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">

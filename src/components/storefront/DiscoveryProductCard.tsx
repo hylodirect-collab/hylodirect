@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { useCart } from '@/components/customer/CartProvider';
 import {
   formatStandardUnit,
@@ -546,30 +547,27 @@ export function DiscoveryProductCard({
                   })}
                 </div>
               ) : (
-                <select
+                <BrandedSelectField
                   aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ' : 'Select pack size'}
                   value={activeVariant.variantKey}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) => {
-                    e.stopPropagation();
-                    setSelectedVariantKey(e.target.value);
+                  onChange={(variantKey) => {
+                    setSelectedVariantKey(variantKey);
                     setManualStoreId(null);
                   }}
-                  className="min-h-7 rounded-lg border border-[#1E3A8A]/30 bg-blue-50/70 px-2 py-0.5 text-[11px] font-extrabold text-[#1E3A8A]"
-                >
-                  {variants.map((variant) => {
+                  title={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆಮಾಡಿ' : 'Select pack size'}
+                  options={variants.map((variant) => {
                     const label = formatStandardUnit(
                       (isKn ? variant.variantLabel?.kn : variant.variantLabel?.en) ||
                       variant.unit
                     );
                     const vPrice = variant.storeOffers[0]?.sellingPrice ?? '';
-                    return (
-                      <option key={variant.variantKey} value={variant.variantKey}>
-                        {label} {vPrice ? `· ₹${vPrice}` : ''}
-                      </option>
-                    );
+                    return {
+                      value: variant.variantKey,
+                      label: `${label} ${vPrice ? `· ₹${vPrice}` : ''}`,
+                    };
                   })}
-                </select>
+                  className="min-h-7 rounded-lg border border-[#1E3A8A]/30 bg-blue-50/70 px-2 py-0.5 text-[11px] font-extrabold text-[#1E3A8A]"
+                />
               )
             ) : showUnitPill ? (
               <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">

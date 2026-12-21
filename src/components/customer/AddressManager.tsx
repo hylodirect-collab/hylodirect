@@ -8,6 +8,7 @@ import { HyloProfileSkeleton } from '@/components/common/HyloSkeletons';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import type { CityConfig } from '@/types/admin';
 import type { SavedAddress } from '@/types/customer';
 
@@ -310,23 +311,25 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
               <label className="mb-1 block text-[11px] font-bold text-slate-600">
                 {isKn ? 'ನಗರ' : 'City'}
               </label>
-              <select
+              <BrandedSelectField
                 value={cityId}
-                onChange={(e) => {
-                  const nextCity = e.target.value;
+                onChange={(nextCity) => {
                   setCityId(nextCity);
                   const found = cities.find((c) => c.id === nextCity);
                   if (found?.pincodes?.[0]) setPincode(found.pincodes[0]);
                 }}
+                title={isKn ? 'ನಗರ ಆಯ್ಕೆಮಾಡಿ' : 'Select city'}
+                options={
+                  cities.length === 0
+                    ? [{ value: 'shiggaon', label: isKn ? 'ಶಿಗ್ಗಾಂವ್' : 'Shiggaon' }]
+                    : cities.map((city) => ({
+                        value: city.id,
+                        label: (isKn ? city.name?.kn : city.name?.en) || city.name?.en || city.id,
+                      }))
+                }
+                searchable
                 className="hd-field w-full px-3 text-sm"
-              >
-                {cities.length === 0 && <option value="shiggaon">Shiggaon</option>}
-                {cities.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {(isKn ? c.name?.kn : c.name?.en) || c.name?.en}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
             <div className="sm:col-span-2">
               <label className="mb-1 block text-[11px] font-bold text-slate-600">

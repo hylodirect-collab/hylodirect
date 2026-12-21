@@ -24,6 +24,7 @@ import { GlowBadge, GlowCard, GlowSection } from '@/components/common/GlowSystem
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { HyloProductListingSkeleton } from '@/components/common/HyloSkeletons';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { getSwrCache, setSwrCache } from '@/lib/cache/client-swr-cache';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
@@ -322,18 +323,18 @@ export function StoresDirectoryClient({
             </div>
 
             {citiesList.length > 1 && (
-              <select
+              <BrandedSelectField
                 aria-label={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Filter by town'}
                 value={cityId}
-                onChange={(e) => setCityId(e.target.value)}
+                onChange={setCityId}
+                title={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Filter by town'}
+                searchable
+                options={citiesList.map((city) => ({
+                  value: city.id,
+                  label: (isKn ? city.name.kn : city.name.en) || city.name.en,
+                }))}
                 className="min-h-10 shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
-              >
-                {citiesList.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {(isKn ? c.name.kn : c.name.en) || c.name.en}
-                  </option>
-                ))}
-              </select>
+              />
             )}
           </div>
 

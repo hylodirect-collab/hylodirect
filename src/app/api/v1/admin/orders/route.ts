@@ -23,6 +23,19 @@ function failure(error: unknown) {
 
 type CachedEntityLabel = { label: string; email?: string; cachedAt: number };
 const AUDIT_LOOKUP_TTL_MS = 5 * 60 * 1000;
+const ADMIN_ORDER_PAGE_SIZE = 20;
+const ACTIVE_ORDER_STATUSES = [
+  'PENDING_ACCEPTANCE',
+  'ACCEPTED',
+  'PREPARING',
+  'READY_FOR_PICKUP',
+  'OUT_FOR_DELIVERY',
+] as const;
+const EXCEPTION_ORDER_STATUSES = ['AUTO_CANCELLED', 'NO_SHOW_DISPUTED', 'REJECTED'] as const;
+const ACTION_NEEDED_STATUSES = [
+  ...ACTIVE_ORDER_STATUSES,
+  ...EXCEPTION_ORDER_STATUSES,
+] as const;
 const auditGlobal = globalThis as {
   __hyloAuditUserCache?: Map<string, CachedEntityLabel>;
   __hyloAuditStoreCache?: Map<string, CachedEntityLabel>;
@@ -181,38 +194,68 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const limit = clampPageSize(sp.get('limit'), 15, 5, 40);
     const cursor = sp.get('cursor')?.trim() || null;
-    const status = sp.get('status')?.trim() || 'all';
+    const view = sp.get('view')?.trim() || 'action_needed';
+    const pageSize = ADMIN_ORDER_PAGE_SIZE;
     const cityId = sp.get('cityId')?.trim() || 'all';
 
     let baseQuery: FirebaseFirestore.Query<FirebaseFirestore.DocumentData> =
       adminDb.collection('orders');
-    let useDocOrder = true;
-    if (status !== 'all') {
-      baseQuery = baseQuery.where('status', '==', status);
-      useDocOrder = false;
-    } else if (cityId !== 'all') {
+    if (view === 'active') {
+      baseQuery = baseQuery.where('status', 'in', ACTIVE_ORDER_STATUSES);
+    } else if (view === 'exceptions') {
+      baseQuery = baseQuery.where('status', 'in', EXCEPTION_ORDER_STATUSES);
+    } else if (view === 'action_needed') {
+      baseQuery = baseQuery.where('status', 'in', ACTION_NEEDED_STATUSES);
+    } else if (view !== 'all') {
+      return NextResponse.json({ error: 'Invalid order view.' }, { status: 400 });
+    }
+    if (cityId !== 'all') {
       baseQuery = baseQuery.where('cityId', '==', cityId);
-      useDocOrder = false;
     }
 
     const page = await queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
       collectionName: 'orders',
       baseQuery,
-      pageSize: limit,
+      pageSize,
       cursor,
-      useDocumentIdOrder: useDocOrder,
+      useDocumentIdOrder: true,
     });
 
     const orders = page.items
-      .filter((o) => (cityId === 'all' ? true : String(o.cityId || '') === cityId))
-      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      .filter((order) => (cityId === 'all' ? true : String(order.cityId || '') === cityId))
+      .map((order) => ({ ...order, id: order.id }));
+    let counts: {
+      actionNeeded: number;
+      active: number;
+      exceptions: number;
+      all: number;
+    } | undefined;
+    if (!cursor) {
+      const ordersRef = adminDb.collection('orders');
+      const countQuery = () =>
+        cityId === 'all' ? ordersRef : ordersRef.where('cityId', '==', cityId);
+      const countByStatus = (statuses: readonly string[]) =>
+        countQuery().where('status', 'in', statuses).count().get();
+      const [actionNeeded, active, exceptions, all] = await Promise.all([
+        countByStatus(ACTION_NEEDED_STATUSES),
+        countByStatus(ACTIVE_ORDER_STATUSES),
+        countByStatus(EXCEPTION_ORDER_STATUSES),
+        countQuery().count().get(),
+      ]);
+      counts = {
+        actionNeeded: actionNeeded.data().count,
+        active: active.data().count,
+        exceptions: exceptions.data().count,
+        all: all.data().count,
+      };
+    }
 
     return NextResponse.json({
       orders,
       nextCursor: page.nextCursor,
       hasMore: page.hasMore,
+      counts,
     });
   } catch (error) {
     return failure(error);

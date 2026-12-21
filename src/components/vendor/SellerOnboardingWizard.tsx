@@ -32,6 +32,7 @@ import {
   StickyContainer,
 } from '@/components/common/StickyActionSystem';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { GstinAssistanceDrawer } from '@/components/vendor/GstinAssistanceDrawer';
 import { GoogleMapsPlaceImporter, type ImportedGooglePlace } from '@/components/vendor/GoogleMapsPlaceImporter';
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
@@ -1669,18 +1670,21 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               <label className="mb-1 block text-xs font-bold text-slate-700">
                 {isKn ? 'ನಗರ' : 'City'}
               </label>
-              <select
+              <BrandedSelectField
                 value={storeSetup.cityId}
-                onChange={(e) => setStoreSetup({ ...storeSetup, cityId: e.target.value })}
+                onChange={(cityId) => setStoreSetup({ ...storeSetup, cityId })}
+                title={isKn ? 'ನಗರ ಆಯ್ಕೆಮಾಡಿ' : 'Select city'}
+                searchable
+                options={
+                  cities.length === 0
+                    ? [{ value: 'shiggaon', label: 'Shiggaon (ಶಿಗ್ಗಾಂವ್)' }]
+                    : cities.map((city) => ({
+                        value: city.id,
+                        label: `${city.name?.en || city.id}${city.name?.kn ? ` (${city.name.kn})` : ''}`,
+                      }))
+                }
                 className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900"
-              >
-                {cities.length === 0 && <option value="shiggaon">Shiggaon (ಶಿಗ್ಗಾಂವ್)</option>}
-                {cities.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name?.en} ({c.name?.kn})
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div>

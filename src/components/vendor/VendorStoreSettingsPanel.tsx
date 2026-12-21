@@ -20,6 +20,7 @@ import { apiFetch } from '@/lib/api/client';
 import { useLocale } from 'next-intl';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
 import {
@@ -609,17 +610,17 @@ export function VendorStoreSettingsPanel({
                 <label className="mb-1 flex items-center gap-1 text-[11px] font-bold text-slate-700">
                   <Building2 className="h-3.5 w-3.5" /> {isKn ? 'ಅಂಗಡಿ ವರ್ಗ *' : 'Store Category *'}
                 </label>
-                <select
+                <BrandedSelectField
                   value={storeCategory}
-                  onChange={(e) => setStoreCategory(e.target.value)}
+                  onChange={setStoreCategory}
+                  title={isKn ? 'ಅಂಗಡಿ ವರ್ಗ ಆಯ್ಕೆ' : 'Choose store category'}
+                  options={STORE_CATEGORIES.map((category) => ({
+                    value: category,
+                    label: category,
+                  }))}
+                  searchable
                   className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-                >
-                  {STORE_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
             </div>
           </div>
@@ -660,18 +661,21 @@ export function VendorStoreSettingsPanel({
                 <label className="mb-1 block text-[11px] font-bold text-slate-700">
                   {isKn ? 'ಕಾರ್ಯನಿರ್ವಹಿಸುವ ನಗರ *' : 'Operating City *'}
                 </label>
-                <select
+                <BrandedSelectField
                   value={cityId}
-                  onChange={(e) => setCityId(e.target.value)}
+                  onChange={setCityId}
+                  title={isKn ? 'ಕಾರ್ಯನಿರ್ವಹಿಸುವ ನಗರ ಆಯ್ಕೆ' : 'Choose operating city'}
+                  options={
+                    cities.length === 0
+                      ? [{ value: 'shiggaon', label: 'Shiggaon' }]
+                      : cities.map((city) => ({
+                          value: city.id,
+                          label: `${city.name?.en || city.id}${city.name?.kn ? ` (${city.name.kn})` : ''}`,
+                        }))
+                  }
+                  searchable
                   className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-                >
-                  {cities.length === 0 && <option value="shiggaon">Shiggaon</option>}
-                  {cities.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name?.en} ({c.name?.kn})
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-bold text-slate-700">

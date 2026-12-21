@@ -198,6 +198,8 @@ export default function AdminDashboardPage() {
     (metrics.pendingSkuSync ?? 0) +
     (metrics.productsPendingApproval ?? 0);
   const pendingOrdersTotal = metrics.pendingOrdersCount ?? 0;
+  const hideRootDock =
+    activeTab === 'more' && (moreSubView === 'settings' || moreSubView === 'merch');
 
   if (metricsLoading) {
     return <HyloAdminSkeleton />;
@@ -410,18 +412,26 @@ export default function AdminDashboardPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-3.5 overflow-x-clip px-3 py-3 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 lg:pb-12">
-        <AdminBottomDock
-          variant="desktop"
-          activeTab={activeTab}
-          pendingApprovalsCount={pendingApprovalsTotal}
-          pendingOrdersCount={pendingOrdersTotal}
-          onSelectTab={(tab) => {
-            setCampaignWizardOpen(false);
-            setActiveTab(tab);
-            if (tab === 'more') setMoreSubView('hub');
-          }}
-        />
+      <main
+        className={`mx-auto max-w-6xl space-y-3.5 overflow-x-clip px-3 py-3 ${
+          hideRootDock
+            ? 'pb-[calc(8rem+env(safe-area-inset-bottom))]'
+            : 'pb-[calc(7.5rem+env(safe-area-inset-bottom))]'
+        } sm:px-6 sm:py-5 lg:pb-12`}
+      >
+        {!hideRootDock && (
+          <AdminBottomDock
+            variant="desktop"
+            activeTab={activeTab}
+            pendingApprovalsCount={pendingApprovalsTotal}
+            pendingOrdersCount={pendingOrdersTotal}
+            onSelectTab={(tab) => {
+              setCampaignWizardOpen(false);
+              setActiveTab(tab);
+              if (tab === 'more') setMoreSubView('hub');
+            }}
+          />
+        )}
 
         {metricsError && (
           <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-700">
@@ -616,7 +626,7 @@ export default function AdminDashboardPage() {
             {moreSubView === 'master' && <MasterItemManager onDataChanged={handleDataUpdate} />}
             {moreSubView === 'categories' && <CategoriesManager />}
             {moreSubView === 'settings' && (
-              <PlatformSettingsManager section="hub" onDataChanged={handleDataUpdate} />
+              <PlatformSettingsManager section="hub" onDataChanged={handleDataUpdate} aboveDock={false} />
             )}
             {moreSubView === 'cities' && (
               <div className="space-y-4">
@@ -642,7 +652,7 @@ export default function AdminDashboardPage() {
                 onOpenFallbackTab={() => setMoreSubView('merch')}
                 fallbackTabLabel="Reload Storefront Merch"
               >
-                <StorefrontMerchandisingManager onDataChanged={refreshMetrics} />
+                <StorefrontMerchandisingManager onDataChanged={refreshMetrics} aboveDock={false} />
               </AdminSectionErrorBoundary>
             )}
             {moreSubView === 'notifications' && (
@@ -665,7 +675,7 @@ export default function AdminDashboardPage() {
       </main>
 
       {/* Mobile Fixed 5-Option Bottom Dock (hidden inside Campaign Wizard) */}
-      {!campaignWizardOpen && (
+      {!campaignWizardOpen && !hideRootDock && (
         <AdminBottomDock
           variant="mobile"
           activeTab={activeTab}

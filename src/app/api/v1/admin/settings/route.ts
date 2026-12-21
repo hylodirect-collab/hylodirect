@@ -285,6 +285,38 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    const rawCustomerOrderRestrictions =
+      body.customerOrderRestrictions ?? current.customerOrderRestrictions;
+    if (!isRecord(rawCustomerOrderRestrictions)) {
+      return NextResponse.json(
+        { error: 'Provide valid customer order restriction settings.' },
+        { status: 400 }
+      );
+    }
+    const riskRestrictionFields = [
+      ['noShowThreshold', 1, 20],
+      ['noShowWindowDays', 1, 365],
+      ['restrictionDays', 1, 365],
+    ] as const;
+    const customerOrderRestrictions: PlatformSettings['customerOrderRestrictions'] = {
+      ...current.customerOrderRestrictions,
+    };
+    for (const [key, min, max] of riskRestrictionFields) {
+      const candidate = rawCustomerOrderRestrictions[key];
+      if (
+        typeof candidate !== 'number' ||
+        !Number.isInteger(candidate) ||
+        candidate < min ||
+        candidate > max
+      ) {
+        return NextResponse.json(
+          { error: `${key} must be a whole number between ${min} and ${max}.` },
+          { status: 400 }
+        );
+      }
+      customerOrderRestrictions[key] = candidate;
+    }
+
     const currLaunch = current.launchAnimation || DEFAULT_PLATFORM_SETTINGS.launchAnimation!;
     const rawLaunch = body.launchAnimation;
     const launchMinMs = Math.min(
@@ -419,6 +451,7 @@ export async function PUT(req: NextRequest) {
           )
         ),
       },
+      customerOrderRestrictions,
       notificationTemplates: {
         ...current.notificationTemplates,
         ...(body.notificationTemplates || {}),
@@ -447,6 +480,7 @@ export async function PUT(req: NextRequest) {
       'verticalTemplateDefaults',
       'allowedImageMimeTypes',
       'storeSuspensionRules',
+      'customerOrderRestrictions',
       'notificationTemplates',
     ];
 

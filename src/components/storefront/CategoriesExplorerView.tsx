@@ -23,6 +23,7 @@ import { GlowBadge, GlowSection } from '@/components/common/GlowSystem';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { HyloProductListingSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { DiscoveryProductCard } from '@/components/storefront/DiscoveryProductCard';
 import { QuickProductPreviewModal } from '@/components/storefront/QuickProductPreviewModal';
@@ -500,31 +501,33 @@ export function CategoriesExplorerView({
 
                 <div className="flex flex-wrap items-center gap-2">
                   {citiesList.length > 1 && (
-                    <select
+                    <BrandedSelectField
                       aria-label={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
                       value={cityId}
-                      onChange={(e) => setCityId(e.target.value)}
+                      onChange={setCityId}
+                      title={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
+                      searchable
+                      options={citiesList.map((city) => ({
+                        value: city.id,
+                        label: (isKn ? city.name.kn : city.name.en) || city.name.en,
+                      }))}
                       className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
-                    >
-                      {citiesList.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {(isKn ? c.name.kn : c.name.en) || c.name.en}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   )}
 
-                  <select
+                  <BrandedSelectField
                     aria-label={isKn ? 'ವಿಂಗಡಿಸಿ' : 'Sort items'}
                     value={sort}
-                    onChange={(e) => setSort(e.target.value as SortMode)}
+                    onChange={(value) => setSort(value as SortMode)}
+                    title={isKn ? 'ವಿಂಗಡಿಸಿ' : 'Sort items'}
+                    options={[
+                      { value: 'relevance', label: isKn ? 'ಪ್ರಸ್ತುತತೆ' : 'Sort: Popular' },
+                      { value: 'discount', label: isKn ? 'ಹೆಚ್ಚು ರಿಯಾಯಿತಿ' : 'Best Discount' },
+                      { value: 'price_asc', label: isKn ? 'ಕಡಿಮೆ ಬೆಲೆ' : 'Price: Low to High' },
+                      { value: 'price_desc', label: isKn ? 'ಹೆಚ್ಚು ಬೆಲೆ' : 'Price: High to Low' },
+                    ]}
                     className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
-                  >
-                    <option value="relevance">{isKn ? 'ಪ್ರಸ್ತುತತೆ' : 'Sort: Popular'}</option>
-                    <option value="discount">{isKn ? 'ಹೆಚ್ಚು ರಿಯಾಯಿತಿ' : 'Best Discount'}</option>
-                    <option value="price_asc">{isKn ? 'ಕಡಿಮೆ ಬೆಲೆ' : 'Price: Low to High'}</option>
-                    <option value="price_desc">{isKn ? 'ಹೆಚ್ಚು ಬೆಲೆ' : 'Price: High to Low'}</option>
-                  </select>
+                  />
                 </div>
               </div>
             </GlowSection>

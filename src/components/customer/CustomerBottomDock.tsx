@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Home, LayoutGrid, ReceiptText, ShoppingBag, User as UserIcon } from 'lucide-react';
 import { SessionUser } from '@/components/auth/AuthSessionProvider';
+import { apiFetch } from '@/lib/api/client';
 import { readCart } from '@/lib/cart/storage';
 
 interface CustomerBottomDockProps {
@@ -22,6 +23,7 @@ export function CustomerBottomDock({
   const isKn = locale === 'kn';
   const router = useRouter();
   const [cartCount, setCartCount] = useState(0);
+  const [activeOrdersCount, setActiveOrdersCount] = useState<number | null>(null);
 
   useEffect(() => {
     const readCartCount = () => {
@@ -38,6 +40,57 @@ export function CustomerBottomDock({
       window.removeEventListener('storage', readCartCount);
       window.removeEventListener('hylodirect:cart-changed', readCartCount);
       window.removeEventListener('focus', readCartCount);
+    };
+  }, [user?.uid]);
+
+  useEffect(() => {
+    let active = true;
+    let inFlight = false;
+    setActiveOrdersCount(null);
+    const loadActiveOrdersCount = async () => {
+      if (inFlight) return;
+      if (!user?.uid) {
+        setActiveOrdersCount(0);
+        return;
+      }
+      inFlight = true;
+      try {
+        const response = await apiFetch('/api/v1/customer/orders?limit=20', { cache: 'no-store' });
+        const result = (await response.json()) as {
+          orders?: Array<{ status?: string; cancellationRequested?: boolean }>;
+          error?: string;
+        };
+        if (!response.ok) throw new Error(result.error || 'Could not load active order count.');
+        if (!active) return;
+        const activeStatuses = new Set([
+          'PENDING_ACCEPTANCE',
+          'ACCEPTED',
+          'PREPARING',
+          'OUT_FOR_DELIVERY',
+          'READY_FOR_PICKUP',
+        ]);
+        setActiveOrdersCount(
+          (result.orders || []).filter(
+            (order) => activeStatuses.has(String(order.status || '')) || order.cancellationRequested === true
+          ).length
+        );
+      } catch (error) {
+        console.error('[customer-dock] Failed to load active order count:', error);
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void loadActiveOrdersCount();
+    };
+    void loadActiveOrdersCount();
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
     };
   }, [user?.uid]);
 
@@ -108,10 +161,25 @@ export function CustomerBottomDock({
         <Link
           href={`/${locale}/orders`}
           aria-current={activeTab === 'orders' ? 'page' : undefined}
+          aria-label={
+            activeOrdersCount && activeOrdersCount > 0
+              ? `${isKn ? 'ಆರ್ಡರ್‌ಗಳು' : 'Orders'}, ${activeOrdersCount} ${isKn ? 'ಸಕ್ರಿಯ' : 'active'}`
+              : undefined
+          }
           className={itemClass(activeTab === 'orders')}
         >
           <span aria-hidden="true" className={indicatorClass(activeTab === 'orders')} />
-          <ReceiptText className="h-5 w-5" />
+          <span className="relative">
+            <ReceiptText className="h-5 w-5" />
+            {activeOrdersCount !== null && activeOrdersCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white"
+              >
+                {activeOrdersCount}
+              </span>
+            )}
+          </span>
           <span className="mt-1 text-[10px] font-semibold">{isKn ? 'ಆರ್ಡರ್' : 'Orders'}</span>
         </Link>
 

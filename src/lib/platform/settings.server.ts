@@ -8,6 +8,8 @@ import {
 } from '@/lib/store/display-templates';
 import type { NotificationCategoryId } from '@/types/notifications';
 import type { PlatformSettings, StoreApprovalStatus } from '@/types/platform';
+import { DEFAULT_CUSTOMER_ORDER_RESTRICTIONS } from '@/types/platform';
+import { normalizeCustomerOrderRestrictions } from '@/lib/orders/customer-risk.server';
 
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   minProductsBeforeSubmission: 10,
@@ -53,6 +55,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     maxPendingDuesInr: 2500,
     autoPauseOnHighCancellations: 5,
   },
+  customerOrderRestrictions: DEFAULT_CUSTOMER_ORDER_RESTRICTIONS,
   notificationTemplates: {
     storeSubmittedTitle: 'Store application submitted for review',
     storeApprovedTitle: 'Congratulations! Your store is approved',
@@ -166,6 +169,7 @@ export const getPlatformSettings = unstable_cache(
         ...DEFAULT_PLATFORM_SETTINGS.storeSuspensionRules,
         ...(typeof raw.storeSuspensionRules === 'object' && raw.storeSuspensionRules ? raw.storeSuspensionRules : {}),
       },
+      customerOrderRestrictions: normalizeCustomerOrderRestrictions(raw.customerOrderRestrictions),
       notificationTemplates: {
         ...DEFAULT_PLATFORM_SETTINGS.notificationTemplates,
         ...(typeof raw.notificationTemplates === 'object' && raw.notificationTemplates ? raw.notificationTemplates : {}),

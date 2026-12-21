@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
 import {
   StickyBar,
@@ -308,32 +309,36 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
               />
             </div>
 
-            <select
+            <BrandedSelectField
               aria-label="Filter by entity type"
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
+              onChange={setTypeFilter}
+              title="Filter by entity type"
+              options={[
+                { value: 'all', label: `All Types (${items.length})` },
+                ...Object.entries(TYPE_LABELS)
+                  .filter(([key]) => groupedCounts[key as TrashEntityType])
+                  .map(([key, label]) => ({
+                    value: key,
+                    label: `${label} (${groupedCounts[key as TrashEntityType]})`,
+                  })),
+              ]}
+              searchable
               className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800"
-            >
-              <option value="all">All Types ({items.length})</option>
-              {Object.entries(TYPE_LABELS).map(([k, label]) =>
-                groupedCounts[k] ? (
-                  <option key={k} value={k}>
-                    {label} ({groupedCounts[k]})
-                  </option>
-                ) : null
-              )}
-            </select>
+            />
 
-            <select
+            <BrandedSelectField
               aria-label="Filter by deletion date"
               value={dateRange}
-              onChange={(e) => setDateRange(e.target.value as 'all' | '7d' | '30d')}
+              onChange={(range) => setDateRange(range as 'all' | '7d' | '30d')}
+              title="Filter by deletion date"
+              options={[
+                { value: 'all', label: 'All Dates' },
+                { value: '7d', label: 'Last 7 days' },
+                { value: '30d', label: 'Last 30 days' },
+              ]}
               className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800"
-            >
-              <option value="all">All Dates</option>
-              <option value="7d">Last 7 days</option>
-              <option value="30d">Last 30 days</option>
-            </select>
+            />
           </div>
 
           <div className="flex items-center gap-2">
@@ -593,20 +598,23 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
               <AlertTriangle className="h-3.5 w-3.5" />
               Reassign {permDeleteTarget.linkedCount} linked product(s) to:
             </label>
-            <select
+            <BrandedSelectField
               value={reassignCategoryId}
-              onChange={(e) => setReassignCategoryId(e.target.value)}
+              onChange={setReassignCategoryId}
+              title="Reassign linked products to a category"
+              placeholder="-- Force delete without reassignment --"
+              searchable
+              options={[
+                { value: '', label: '-- Force delete without reassignment --' },
+                ...activeCategories
+                  .filter((category) => category.id !== permDeleteTarget.entityId)
+                  .map((category) => ({
+                    value: category.id,
+                    label: `${category.name} (${category.id})`,
+                  })),
+              ]}
               className="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"
-            >
-              <option value="">-- Force delete without reassignment --</option>
-              {activeCategories
-                .filter((c) => c.id !== permDeleteTarget.entityId)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.id})
-                  </option>
-                ))}
-            </select>
+            />
           </div>
         )}
       </ConfirmModal>

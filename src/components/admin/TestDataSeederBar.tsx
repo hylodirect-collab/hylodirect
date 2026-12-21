@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { CheckCircle2, Database, Loader2, RotateCcw, Trash2 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 
 interface TestDataSeederBarProps {
   onSeeded?: () => void;
@@ -89,17 +90,19 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <BrandedSelectField
             aria-label="Seed volume preset"
             value={preset}
-            onChange={(e) => setPreset(e.target.value as SeedPreset)}
+            onChange={(value) => setPreset(value as SeedPreset)}
             disabled={busy !== null}
+            title="Seed volume preset"
+            options={[
+              { value: 'minimal', label: 'Minimal Preset' },
+              { value: 'standard', label: 'Standard Preset' },
+              { value: 'large', label: 'Large Preset' },
+            ]}
             className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800"
-          >
-            <option value="minimal">Minimal Preset</option>
-            <option value="standard">Standard Preset</option>
-            <option value="large">Large Preset</option>
-          </select>
+          />
 
           <label className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700">
             <span>Min SKUs:</span>

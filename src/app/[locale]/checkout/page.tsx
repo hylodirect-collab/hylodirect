@@ -34,6 +34,7 @@ const DeliveryMapPickerModal = dynamic(
 import type { SavedAddress } from '@/types/customer';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import type { FulfillmentSettings } from '@/types/platform';
@@ -1261,18 +1262,24 @@ export default function CheckoutPage() {
                   <label className="mb-1 block text-[11px] font-semibold text-slate-600">
                     {isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Use a saved address'}
                   </label>
-                  <select
+                  <BrandedSelectField
                     value={selectedAddressId}
-                    onChange={(e) => handleSelectAddress(e.target.value)}
+                    onChange={handleSelectAddress}
+                    title={isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Use a saved address'}
+                    options={[
+                      {
+                        value: '',
+                        label: isKn ? 'ಹೊಸ ವಿಳಾಸ ನಮೂದಿಸಿ' : 'Enter a new address',
+                      },
+                      ...savedAddresses.map((saved) => ({
+                        value: saved.id,
+                        label: `${saved.label}: ${saved.line1} • ${saved.pincode}`,
+                        searchText: `${saved.line1} ${saved.pincode}`,
+                      })),
+                    ]}
+                    searchable
                     className="hd-field w-full px-3 text-sm"
-                  >
-                    <option value="">{isKn ? 'ಹೊಸ ವಿಳಾಸ ನಮೂದಿಸಿ' : 'Enter a new address'}</option>
-                    {savedAddresses.map((saved) => (
-                      <option key={saved.id} value={saved.id}>
-                        {saved.label}: {saved.line1} • {saved.pincode}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
               )}
               {mode !== 'SELF_PICKUP' && (

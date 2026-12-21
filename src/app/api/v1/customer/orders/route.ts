@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
     const nextCursor = hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1].id : null;
 
     const orders: Array<Record<string, unknown>> = pageDocs.map(
-      (order) => ({ id: order.id, ...order.data() }) as Record<string, unknown>
+      (order) => ({ ...order.data(), id: order.id }) as Record<string, unknown>
     );
     return NextResponse.json({ orders, nextCursor, hasMore });
   } catch (error) {

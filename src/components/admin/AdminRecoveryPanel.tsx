@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowRightLeft, CheckCircle2, KeyRound, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { apiFetch } from '@/lib/api/client';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import type { AdminSubRole } from '@/types/promotional-offers';
 
 interface RecoveryConfigState {
@@ -270,15 +271,17 @@ export function AdminRecoveryPanel() {
               <label className="mb-1 block text-[11px] font-bold text-slate-700">
                 Current Account Action
               </label>
-              <select
+              <BrandedSelectField
                 value={demoteSelfTo}
-                onChange={(e) => setDemoteSelfTo(e.target.value as AdminSubRole | '')}
+                onChange={(role) => setDemoteSelfTo(role as AdminSubRole | '')}
+                title="Current Account Action"
+                options={[
+                  { value: '', label: 'Keep me as Co-Super Admin (Recommended)' },
+                  { value: 'store_ops_admin', label: 'Transfer & switch me to Store Ops Admin' },
+                  { value: 'analyst', label: 'Transfer & switch me to Read-Only Analyst' },
+                ]}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold"
-              >
-                <option value="">Keep me as Co-Super Admin (Recommended)</option>
-                <option value="store_ops_admin">Transfer &amp; switch me to Store Ops Admin</option>
-                <option value="analyst">Transfer &amp; switch me to Read-Only Analyst</option>
-              </select>
+              />
             </div>
             <button
               type="button"

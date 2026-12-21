@@ -7,12 +7,19 @@ import { validateCouponEligibility } from '@/lib/offers/coupon-engine';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
+import { normalizeCustomerRiskState } from '@/lib/orders/customer-risk.server';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { FulfillmentMode, OrderLineItem, OrderRecord } from '@/types/order';
 import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
 import type { BundleConstituent } from '@/types/phase4';
+
+class CustomerOrderRiskHoldError extends Error {
+  constructor(readonly restrictedUntil: string) {
+    super('RISK_HOLD');
+  }
+}
 
 interface CreateOrderBody {
   storeId: string;
@@ -114,6 +121,7 @@ export async function POST(req: NextRequest) {
     const idempotencyRef = adminDb
       .collection('order_idempotency')
       .doc(createHash('sha256').update(`${decoded.uid}:${idempotencyKey}`).digest('hex'));
+    const customerRiskRef = adminDb.collection('customer_risk').doc(decoded.uid);
     const priorRequest = await idempotencyRef.get();
     if (priorRequest.exists) {
       const priorFingerprint = priorRequest.get('requestFingerprint');
@@ -454,6 +462,17 @@ export async function POST(req: NextRequest) {
           };
         }
 
+        const customerRiskSnap = await tx.get(customerRiskRef);
+        const customerRisk = normalizeCustomerRiskState(
+          customerRiskSnap.exists ? customerRiskSnap.data() : null
+        );
+        if (
+          customerRisk.restrictedUntil &&
+          Date.parse(customerRisk.restrictedUntil) > Date.now()
+        ) {
+          throw new CustomerOrderRiskHoldError(customerRisk.restrictedUntil);
+        }
+
         // Firestore transaction reads must execute BEFORE any writes: read all involved store_items
         const deductedIds = [...stockDeductionByStoreItemId.keys()];
         const stockSnaps =
@@ -606,6 +625,16 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json(transactionResult);
     } catch (txErr) {
+      if (txErr instanceof CustomerOrderRiskHoldError) {
+        return NextResponse.json(
+          {
+            error: 'Ordering is temporarily restricted after repeated pickup no-shows.',
+            code: 'RISK_HOLD',
+            restrictedUntil: txErr.restrictedUntil,
+          },
+          { status: 403 }
+        );
+      }
       const msg = txErr instanceof Error ? txErr.message : 'Coupon could not be redeemed.';
       return NextResponse.json(
         { error: msg },

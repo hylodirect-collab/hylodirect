@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { BrandedSelectField, type BrandedSelectOption } from '@/components/common/BrandedSelectionSheet';
 import { apiFetch } from '@/lib/api/client';
 import { buildGoogleMapsPinUrl, formatCoordinates } from '@/lib/location/delivery-pin';
 import type { OrderRecord } from '@/types/order';
@@ -29,6 +30,14 @@ type OrderWithMeta = OrderRecord & {
   cancellationReason?: string;
   cancellationCode?: string;
 };
+
+type AdminOrderView = 'action_needed' | 'active' | 'exceptions' | 'all';
+interface AdminOrderCounts {
+  actionNeeded: number;
+  active: number;
+  exceptions: number;
+  all: number;
+}
 
 function resolveOrderCancellationInfo(ord: OrderWithMeta): {
   code: string;
@@ -92,8 +101,8 @@ function resolveOrderCancellationInfo(ord: OrderWithMeta): {
 export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: Props) {
   const [orders, setOrders] = useState<OrderWithMeta[]>([]);
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [reasonFilter, setReasonFilter] = useState('all');
+  const [view, setView] = useState<AdminOrderView>('action_needed');
+  const [counts, setCounts] = useState<AdminOrderCounts | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
@@ -115,26 +124,28 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
       if (!cursor) setLoading(true);
       setError(null);
       try {
-        const qs = new URLSearchParams({ limit: '15', status: statusFilter });
+        const qs = new URLSearchParams({ limit: '20', view });
         if (cursor) qs.set('cursor', cursor);
         const res = await apiFetch(`/api/v1/admin/orders?${qs.toString()}`);
         const data = (await res.json()) as {
           orders?: OrderWithMeta[];
           nextCursor?: string | null;
           hasMore?: boolean;
+          counts?: AdminOrderCounts;
           error?: string;
         };
         if (!res.ok) throw new Error(data.error || 'Failed to load orders.');
         setOrders((prev) => (cursor ? [...prev, ...(data.orders || [])] : data.orders || []));
         setNextCursor(data.nextCursor || null);
         setHasMore(Boolean(data.hasMore));
+        if (data.counts) setCounts(data.counts);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not load orders.');
       } finally {
         setLoading(false);
       }
     },
-    [statusFilter]
+    [view]
   );
 
   useEffect(() => {
@@ -143,10 +154,6 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
 
   const filtered = useMemo(() => {
     return orders.filter((o) => {
-      if (statusFilter === 'AUTO_CANCELLED' && reasonFilter !== 'all') {
-        const info = resolveOrderCancellationInfo(o);
-        if (!info || info.code !== reasonFilter) return false;
-      }
       if (!debouncedQuery) return true;
       return (
         o.id.toLowerCase().includes(debouncedQuery) ||
@@ -155,7 +162,26 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
         (o.customerPhone || '').includes(debouncedQuery)
       );
     });
-  }, [orders, debouncedQuery, statusFilter, reasonFilter]);
+  }, [orders, debouncedQuery]);
+
+  const viewOptions = useMemo<BrandedSelectOption[]>(
+    () => [
+      {
+        value: 'action_needed',
+        label: `Action Needed (Default)${counts ? ` (${counts.actionNeeded})` : ''}`,
+      },
+      {
+        value: 'active',
+        label: `Active / Unfulfilled${counts ? ` (${counts.active})` : ''}`,
+      },
+      {
+        value: 'exceptions',
+        label: `Auto-Cancelled / Exceptions${counts ? ` (${counts.exceptions})` : ''}`,
+      },
+      { value: 'all', label: `All Orders${counts ? ` (${counts.all})` : ''}` },
+    ],
+    [counts]
+  );
 
   const handleCancelAndRestore = async () => {
     if (!cancelTarget) return;
@@ -209,41 +235,14 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
           )}
         </div>
 
-        <select
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
-            setReasonFilter('all');
-          }}
-          aria-label="Filter by order status"
-          className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
-        >
-          <option value="all">All Statuses</option>
-          <option value="PENDING_ACCEPTANCE">Pending Acceptance</option>
-          <option value="ACCEPTED">Accepted (UPI Requested)</option>
-          <option value="PREPARING">Preparing</option>
-          <option value="OUT_FOR_DELIVERY">Out for Delivery</option>
-          <option value="DELIVERED">Delivered</option>
-          <option value="CANCELLED">Cancelled</option>
-          <option value="AUTO_CANCELLED">Auto-Cancelled</option>
-          <option value="REJECTED">Rejected</option>
-        </select>
-
-        {statusFilter === 'AUTO_CANCELLED' && (
-          <select
-            value={reasonFilter}
-            onChange={(e) => setReasonFilter(e.target.value)}
-            aria-label="Filter by auto-cancel reason"
-            className="min-h-[42px] rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-900"
-          >
-            <option value="all">All Cancel Reasons</option>
-            <option value="SLA_TIMEOUT">SLA Timeout</option>
-            <option value="STORE_CLOSED">Store Closed</option>
-            <option value="PAYMENT_FAILED">Payment Failed</option>
-            <option value="OUT_OF_STOCK">Out of Stock</option>
-            <option value="UNAVAILABLE">Reason Unavailable</option>
-          </select>
-        )}
+        <BrandedSelectField
+          title="Filter Admin Orders"
+          ariaLabel="Filter by order group"
+          value={view}
+          options={viewOptions}
+          onChange={(nextView) => setView(nextView as AdminOrderView)}
+          className="min-w-[220px] flex-1 sm:flex-initial"
+        />
 
         <button
           type="button"
@@ -369,6 +368,16 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                 {cancelInfo && (
                   <p className="rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-1.5 text-[11px] font-semibold text-rose-900">
                     Cancellation Reason: {cancelInfo.detail}
+                  </p>
+                )}
+
+                {ord.status === 'NO_SHOW_DISPUTED' && (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-950">
+                    No-Show / Disputed · {ord.noShowType === 'PICKUP_NO_SHOW' ? 'Pickup no-show' : 'Customer unreachable'}
+                    {ord.noShowAttemptNote ? ` · Attempt: ${ord.noShowAttemptNote}` : ''}
+                    {ord.noShowReportedAt
+                      ? ` · Reported ${new Date(ord.noShowReportedAt).toLocaleString('en-IN')}`
+                      : ''}
                   </p>
                 )}
 

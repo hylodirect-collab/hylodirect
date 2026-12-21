@@ -22,6 +22,7 @@ import { apiFetch } from '@/lib/api/client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
 import { FormSkeleton } from '@/components/common/HyloSkeletons';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import {
   StickyBottomBar,
   StickyButton,
@@ -126,9 +127,11 @@ export const SETTINGS_SECTIONS_META: ReadonlyArray<{
 export function PlatformSettingsManager({
   section = 'hub',
   onDataChanged,
+  aboveDock = false,
 }: {
   section?: SettingsSectionKey;
   onDataChanged?: () => void;
+  aboveDock?: boolean;
 } = {}) {
   const locale = (useLocale() === 'kn' ? 'kn' : 'en') as 'en' | 'kn';
   const verificationT = useTranslations('adminVerification');
@@ -616,6 +619,89 @@ export function PlatformSettingsManager({
 
             <div className="space-y-2 border-t border-slate-100 pt-3">
               <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+                Customer No-Show Order Restriction
+              </p>
+              <div className="grid gap-2 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-800">
+                    No-show threshold (incidents)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    disabled={!canManageSettings}
+                    value={settings.customerOrderRestrictions.noShowThreshold}
+                    onChange={(event) =>
+                      setSettings({
+                        ...settings,
+                        customerOrderRestrictions: {
+                          ...settings.customerOrderRestrictions,
+                          noShowThreshold: Math.floor(
+                            Math.max(1, Math.min(20, Number(event.target.value || 3)))
+                          ),
+                        },
+                      })
+                    }
+                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-800">
+                    Rolling window (days)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={365}
+                    disabled={!canManageSettings}
+                    value={settings.customerOrderRestrictions.noShowWindowDays}
+                    onChange={(event) =>
+                      setSettings({
+                        ...settings,
+                        customerOrderRestrictions: {
+                          ...settings.customerOrderRestrictions,
+                          noShowWindowDays: Math.floor(
+                            Math.max(1, Math.min(365, Number(event.target.value || 30)))
+                          ),
+                        },
+                      })
+                    }
+                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-800">
+                    Ordering restriction (days)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={365}
+                    disabled={!canManageSettings}
+                    value={settings.customerOrderRestrictions.restrictionDays}
+                    onChange={(event) =>
+                      setSettings({
+                        ...settings,
+                        customerOrderRestrictions: {
+                          ...settings.customerOrderRestrictions,
+                          restrictionDays: Math.floor(
+                            Math.max(1, Math.min(365, Number(event.target.value || 7)))
+                          ),
+                        },
+                      })
+                    }
+                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Defaults: 3 reports in 30 days trigger a 7-day ordering restriction. Dismissed reports are excluded.
+              </p>
+            </div>
+
+            <div className="space-y-2 border-t border-slate-100 pt-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
                 Approval &amp; Onboarding Gates
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -668,18 +754,14 @@ export function PlatformSettingsManager({
               </label>
 
               <div>
-                <label
-                  htmlFor="phone-otp-provider"
-                  className="mb-1 block text-xs font-bold text-slate-800"
-                >
+                <label className="mb-1 block text-xs font-bold text-slate-800">
                   {verificationT('provider')}
                 </label>
-                <select
-                  id="phone-otp-provider"
+                <BrandedSelectField
                   disabled={!canManageSettings}
                   value={verificationSettings.phoneOtpProvider}
-                  onChange={(e) => {
-                    const provider = e.target.value as PhoneOtpVerificationSettings['phoneOtpProvider'];
+                  onChange={(providerValue) => {
+                    const provider = providerValue as PhoneOtpVerificationSettings['phoneOtpProvider'];
                     setVerificationSettings({
                       ...verificationSettings,
                       phoneOtpProvider: provider,
@@ -688,13 +770,16 @@ export function PlatformSettingsManager({
                         : { enforceCustomerOtpOnCheckout: false }),
                     });
                   }}
+                  title={verificationT('provider')}
+                  ariaLabel="Phone OTP provider"
+                  options={[
+                    { value: 'none', label: verificationT('providerNone') },
+                    { value: 'msg91', label: verificationT('providerMsg91') },
+                    { value: 'fast2sms', label: verificationT('providerFast2Sms') },
+                    { value: 'wa_assisted', label: verificationT('providerWaAssisted') },
+                  ]}
                   className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 focus:border-[#1E3A8A] focus:outline-hidden focus:ring-2 focus:ring-blue-200"
-                >
-                  <option value="none">{verificationT('providerNone')}</option>
-                  <option value="msg91">{verificationT('providerMsg91')}</option>
-                  <option value="fast2sms">{verificationT('providerFast2Sms')}</option>
-                  <option value="wa_assisted">{verificationT('providerWaAssisted')}</option>
-                </select>
+                />
               </div>
 
               <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold text-slate-900 sm:col-span-2">
@@ -943,27 +1028,29 @@ export function PlatformSettingsManager({
                 </label>
                 <div>
                   <label className="mb-1 block text-[11px] font-bold text-slate-700">Motion Mode</label>
-                  <select
+                  <BrandedSelectField
                     disabled={!canManageSettings}
                     value={settings.launchAnimation?.mode || 'auto'}
-                    onChange={(e) =>
+                    onChange={(mode) =>
                       setSettings({
                         ...settings,
                         launchAnimation: {
                           enabled: settings.launchAnimation?.enabled ?? true,
-                          mode: e.target.value as 'auto' | 'full' | 'reduced' | 'instant',
+                          mode: mode as 'auto' | 'full' | 'reduced' | 'instant',
                           minDurationMs: settings.launchAnimation?.minDurationMs ?? 1200,
                           maxDurationMs: settings.launchAnimation?.maxDurationMs ?? 3200,
                         },
                       })
                     }
+                    title="Motion Mode"
+                    options={[
+                      { value: 'auto', label: 'Auto (Device + Motion Aware)' },
+                      { value: 'full', label: 'Full Choreography' },
+                      { value: 'reduced', label: 'Reduced Fade Fallback' },
+                      { value: 'instant', label: 'Instant Handoff (Skip)' },
+                    ]}
                     className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
-                  >
-                    <option value="auto">Auto (Device + Motion Aware)</option>
-                    <option value="full">Full Choreography</option>
-                    <option value="reduced">Reduced Fade Fallback</option>
-                    <option value="instant">Instant Handoff (Skip)</option>
-                  </select>
+                  />
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] font-bold text-slate-700">Min Duration (ms)</label>
@@ -1017,14 +1104,14 @@ export function PlatformSettingsManager({
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div>
                 <label className="mb-1 block text-[11px] font-bold text-slate-700">Glow Intensity</label>
-                <select
+                <BrandedSelectField
                   disabled={!canManageSettings}
                   value={settings.uiAppearance?.glowIntensity || 'low'}
-                  onChange={(e) =>
+                  onChange={(intensity) =>
                     setSettings({
                       ...settings,
                       uiAppearance: {
-                        glowIntensity: e.target.value as 'off' | 'low' | 'medium',
+                        glowIntensity: intensity as 'off' | 'low' | 'medium',
                         accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
                         cardElevation: settings.uiAppearance?.cardElevation || 'soft',
                         animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
@@ -1033,24 +1120,26 @@ export function PlatformSettingsManager({
                       },
                     })
                   }
+                  title="Glow Intensity"
+                  options={[
+                    { value: 'off', label: 'Off (Minimal Border)' },
+                    { value: 'low', label: 'Low (Subtle Brand Glow)' },
+                    { value: 'medium', label: 'Medium (Prominent Highlight)' },
+                  ]}
                   className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
-                >
-                  <option value="off">Off (Minimal Border)</option>
-                  <option value="low">Low (Subtle Brand Glow)</option>
-                  <option value="medium">Medium (Prominent Highlight)</option>
-                </select>
+                />
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-bold text-slate-700">Accent Palette Token</label>
-                <select
+                <BrandedSelectField
                   disabled={!canManageSettings}
                   value={settings.uiAppearance?.accentToken || 'navy_amber'}
-                  onChange={(e) =>
+                  onChange={(accentToken) =>
                     setSettings({
                       ...settings,
                       uiAppearance: {
                         glowIntensity: settings.uiAppearance?.glowIntensity || 'low',
-                        accentToken: e.target.value as 'navy_amber' | 'emerald_gold' | 'indigo_sky' | 'crimson_warm',
+                        accentToken: accentToken as 'navy_amber' | 'emerald_gold' | 'indigo_sky' | 'crimson_warm',
                         cardElevation: settings.uiAppearance?.cardElevation || 'soft',
                         animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
                         customerBgTheme: normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme),
@@ -1058,47 +1147,51 @@ export function PlatformSettingsManager({
                       },
                     })
                   }
+                  title="Accent Palette Token"
+                  options={[
+                    { value: 'navy_amber', label: 'Hylo Navy & Amber' },
+                    { value: 'emerald_gold', label: 'Emerald & Gold' },
+                    { value: 'indigo_sky', label: 'Indigo & Sky' },
+                    { value: 'crimson_warm', label: 'Crimson & Warm' },
+                  ]}
                   className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
-                >
-                  <option value="navy_amber">Hylo Navy &amp; Amber</option>
-                  <option value="emerald_gold">Emerald &amp; Gold</option>
-                  <option value="indigo_sky">Indigo &amp; Sky</option>
-                  <option value="crimson_warm">Crimson &amp; Warm</option>
-                </select>
+                />
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-bold text-slate-700">Card Elevation</label>
-                <select
+                <BrandedSelectField
                   disabled={!canManageSettings}
                   value={settings.uiAppearance?.cardElevation || 'soft'}
-                  onChange={(e) =>
+                  onChange={(cardElevation) =>
                     setSettings({
                       ...settings,
                       uiAppearance: {
                         glowIntensity: settings.uiAppearance?.glowIntensity || 'low',
                         accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
-                        cardElevation: e.target.value as 'flat' | 'soft' | 'elevated',
+                        cardElevation: cardElevation as 'flat' | 'soft' | 'elevated',
                         animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
                         customerBgTheme: normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme),
                         sellerBgTheme: normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme),
                       },
                     })
                   }
+                  title="Card Elevation"
+                  options={[
+                    { value: 'flat', label: 'Flat (Crisp 1px Border)' },
+                    { value: 'soft', label: 'Soft Shadow (Default)' },
+                    { value: 'elevated', label: 'Elevated Cards' },
+                  ]}
                   className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
-                >
-                  <option value="flat">Flat (Crisp 1px Border)</option>
-                  <option value="soft">Soft Shadow (Default)</option>
-                  <option value="elevated">Elevated Cards</option>
-                </select>
+                />
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-bold text-slate-700">
                   Customer Smart Background
                 </label>
-                <select
+                <BrandedSelectField
                   disabled={!canManageSettings}
                   value={normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme)}
-                  onChange={(e) =>
+                  onChange={(theme) =>
                     setSettings({
                       ...settings,
                       uiAppearance: {
@@ -1106,28 +1199,28 @@ export function PlatformSettingsManager({
                         accentToken: settings.uiAppearance?.accentToken || 'navy_amber',
                         cardElevation: settings.uiAppearance?.cardElevation || 'soft',
                         animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
-                        customerBgTheme: e.target.value as CustomerBgTheme,
+                        customerBgTheme: theme as CustomerBgTheme,
                         sellerBgTheme: normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme),
                       },
                     })
                   }
+                  title="Customer Smart Background"
+                  options={CUSTOMER_BG_PRESETS.map((preset) => ({
+                    value: preset.id,
+                    label: preset.label,
+                  }))}
+                  searchable
                   className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
-                >
-                  {CUSTOMER_BG_PRESETS.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-bold text-slate-700">
                   Seller Console Background
                 </label>
-                <select
+                <BrandedSelectField
                   disabled={!canManageSettings}
                   value={normalizeSellerBgTheme(settings.uiAppearance?.sellerBgTheme)}
-                  onChange={(e) =>
+                  onChange={(theme) =>
                     setSettings({
                       ...settings,
                       uiAppearance: {
@@ -1136,18 +1229,18 @@ export function PlatformSettingsManager({
                         cardElevation: settings.uiAppearance?.cardElevation || 'soft',
                         animatedPendingHighlights: settings.uiAppearance?.animatedPendingHighlights ?? true,
                         customerBgTheme: normalizeCustomerBgTheme(settings.uiAppearance?.customerBgTheme),
-                        sellerBgTheme: e.target.value as SellerBgTheme,
+                        sellerBgTheme: theme as SellerBgTheme,
                       },
                     })
                   }
+                  title="Seller Console Background"
+                  options={SELLER_BG_PRESETS.map((preset) => ({
+                    value: preset.id,
+                    label: preset.label,
+                  }))}
+                  searchable
                   className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
-                >
-                  {SELLER_BG_PRESETS.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
               <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800">
                 <input
@@ -1194,26 +1287,25 @@ export function PlatformSettingsManager({
                       <label className="mb-1 block text-[11px] font-bold text-slate-700">
                         {vertical.labelEn}
                       </label>
-                      <select
+                      <BrandedSelectField
                         disabled={!canManageSettings}
                         value={currentMap[vKey]}
-                        onChange={(e) =>
+                        onChange={(template) =>
                           setSettings({
                             ...settings,
                             verticalTemplateDefaults: {
                               ...currentMap,
-                              [vKey]: e.target.value as StorefrontDisplayTemplate,
+                              [vKey]: template as StorefrontDisplayTemplate,
                             },
                           })
                         }
+                        title={`${vertical.labelEn} storefront template`}
+                        options={DISPLAY_TEMPLATES_META.map((template) => ({
+                          value: template.id,
+                          label: template.labelEn,
+                        }))}
                         className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
-                      >
-                        {DISPLAY_TEMPLATES_META.map((tpl) => (
-                          <option key={tpl.id} value={tpl.id}>
-                            {tpl.labelEn}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     </div>
                   );
                 })}
@@ -1504,7 +1596,7 @@ export function PlatformSettingsManager({
       />
 
       {isEditableSection && canManageSettings && (
-        <StickyBottomBar visible aboveDock solid ariaLabel="Save platform settings">
+        <StickyBottomBar visible aboveDock={aboveDock} solid ariaLabel="Save platform settings">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="text-xs">
               {isDirty ? (

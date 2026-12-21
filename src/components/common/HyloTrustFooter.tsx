@@ -41,10 +41,15 @@ export function HyloTrustFooter({
       } ${className}`}
     >
       {compact ? (
-        <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-          <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
-          <span>{compactMessage}</span>
-        </p>
+        <div className="flex items-center gap-2 text-slate-600">
+          <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-slate-700">
+              {locale === 'kn' ? 'HyloDirect ಪರಿಶೀಲಿತ' : 'HyloDirect Verified'}
+            </p>
+            <p className="truncate text-[11px] font-medium text-slate-500">{compactMessage}</p>
+          </div>
+        </div>
       ) : (
       <>
       <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between">

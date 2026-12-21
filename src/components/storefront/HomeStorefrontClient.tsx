@@ -64,6 +64,7 @@ import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { GlowBadge, GlowCard, GlowSection } from '@/components/common/GlowSystem';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitcher';
@@ -707,25 +708,26 @@ export function HomeStorefrontClient({
               className="flex min-h-9 min-w-[6.75rem] max-w-[10.5rem] items-center gap-1 rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-1 transition hover:border-[#1E3A8A]/40 sm:max-w-[13rem] sm:px-3"
             >
               <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
-              <select
+              <BrandedSelectField
                 aria-label={isKn ? 'ನಗರ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
                 value={selectedCityId}
-                onChange={(e) => {
-                  setSelectedCityId(e.target.value);
+                onChange={(cityId) => {
+                  setSelectedCityId(cityId);
                   setLoading(true);
                   setCatalogError(null);
                 }}
+                title={isKn ? 'ನಗರ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
+                searchable
+                options={
+                  cities.length === 0
+                    ? [{ value: 'shiggaon', label: isKn ? 'ಶಿಗ್ಗಾಂವ್' : 'Shiggaon' }]
+                    : cities.map((city) => ({
+                        value: city.id,
+                        label: (isKn ? city.name?.kn : city.name?.en) || city.name?.en || city.id,
+                      }))
+                }
                 className="min-w-0 w-full cursor-pointer truncate bg-transparent text-xs font-bold leading-none text-[#1E3A8A] focus:outline-none"
-              >
-                {cities.length === 0 && (
-                  <option value="shiggaon">{isKn ? 'ಶಿಗ್ಗಾಂವ್' : 'Shiggaon'}</option>
-                )}
-                {cities.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {(isKn ? c.name?.kn : c.name?.en) || c.name?.en}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           </div>
 

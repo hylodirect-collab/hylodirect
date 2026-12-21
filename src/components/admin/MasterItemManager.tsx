@@ -4,6 +4,7 @@ import { ProductImageUploader } from '@/components/common/ProductImageUploader';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { ProductListSkeleton } from '@/components/common/HyloSkeletons';
 import { StickyBar, StickyButton } from '@/components/common/StickyActionSystem';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -508,17 +509,19 @@ export function MasterItemManager({ onDataChanged }: Props) {
                 placeholder="MRP / Default Price (₹)"
                 className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
               />
-              <select
+              <BrandedSelectField
                 value={newCatId}
-                onChange={(e) => setNewCatId(e.target.value)}
+                onChange={setNewCatId}
+                title="Choose product category"
+                placeholder="Select category"
+                searchable
+                options={categories.map((category) => ({
+                  value: category.id,
+                  label: `${category.en}${category.kn ? ` (${category.kn})` : ''}`,
+                  searchText: category.id,
+                }))}
                 className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:col-span-2"
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.en} {c.kn ? `(${c.kn})` : ''}
-                  </option>
-                ))}
-              </select>
+              />
               <input
                 value={newBrand}
                 onChange={(e) => setNewBrand(e.target.value)}

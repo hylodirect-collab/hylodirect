@@ -91,7 +91,7 @@ export async function queryCollectionCursorPage<T extends { id: string }>(params
   const snap = await q.limit(pageSize + 1).get();
   const hasMore = snap.docs.length > pageSize;
   const pageDocs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
-  const items = pageDocs.map((d) => ({ id: d.id, ...d.data() }) as T);
+  const items = pageDocs.map((d) => ({ ...d.data(), id: d.id }) as T);
   const nextCursor = hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1].id : null;
 
   return { items, nextCursor, hasMore };

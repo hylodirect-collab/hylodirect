@@ -43,6 +43,7 @@ const BADGE_CLASSES: Record<NonNullable<BrandedSelectOption['badgeTone']>, strin
   rose: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-200',
   slate: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
 };
+const EMPTY_VALUES: string[] = [];
 
 export function BrandedSelectionSheet({
   open,
@@ -52,7 +53,7 @@ export function BrandedSelectionSheet({
   options,
   multiple = false,
   value = '',
-  values = [],
+  values = EMPTY_VALUES,
   onChange,
   onChangeMultiple,
   searchable = false,
@@ -127,6 +128,7 @@ export function BrandedSelectionSheet({
       aria-modal="true"
       aria-label={title}
       onClick={(e) => {
+        e.stopPropagation();
         if (e.target === e.currentTarget) onClose();
       }}
       className="fixed inset-0 z-[70] flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
@@ -328,7 +330,10 @@ export function BrandedPickerTrigger({
       type="button"
       disabled={disabled}
       aria-label={ariaLabel || label}
-      onClick={onClick}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick();
+      }}
       className={`flex min-h-[44px] w-full items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-slate-900 shadow-2xs transition hover:border-[#1E3A8A]/45 focus-visible:outline-2 focus-visible:outline-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${className}`}
     >
       <span className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -354,5 +359,54 @@ export function BrandedPickerTrigger({
       </span>
       <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
     </button>
+  );
+}
+
+export function BrandedSelectField({
+  value,
+  options,
+  onChange,
+  title,
+  placeholder = 'Select an option',
+  ariaLabel,
+  searchable = false,
+  searchPlaceholder,
+  disabled = false,
+  className = '',
+}: {
+  value: string;
+  options: BrandedSelectOption[];
+  onChange: (value: string) => void;
+  title: string;
+  placeholder?: string;
+  ariaLabel?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const selectedOption = options.find((option) => option.value === value);
+
+  return (
+    <>
+      <BrandedPickerTrigger
+        label={selectedOption?.label || placeholder}
+        ariaLabel={ariaLabel || title}
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+        className={className}
+      />
+      <BrandedSelectionSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={title}
+        options={options}
+        value={value}
+        onChange={onChange}
+        searchable={searchable}
+        searchPlaceholder={searchPlaceholder}
+      />
+    </>
   );
 }

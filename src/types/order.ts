@@ -14,6 +14,7 @@ export type OrderStatus =
   | 'PREPARING'
   | 'READY_FOR_PICKUP'
   | 'OUT_FOR_DELIVERY'
+  | 'NO_SHOW_DISPUTED'
   | 'DELIVERED'
   | 'AUTO_CANCELLED'
   | 'REJECTED'
@@ -79,6 +80,11 @@ export interface OrderRecord {
   cancellationRequestReason?: string;
   cancellationDecisionAt?: string | null;
   cancellationDeclined?: boolean;
+  cancellationRejected?: boolean;
+  cancellationRejectionNote?: string;
+  noShowType?: 'CUSTOMER_UNREACHABLE' | 'PICKUP_NO_SHOW';
+  noShowAttemptNote?: string;
+  noShowReportedAt?: string;
   cancellationCode?:
     | 'SLA_TIMEOUT'
     | 'STORE_CLOSED'

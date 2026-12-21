@@ -4,7 +4,10 @@ import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/
 import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
+import { getPlatformSettings } from '@/lib/platform/settings.server';
+import { recordCustomerRiskIncident } from '@/lib/orders/customer-risk.server';
 import type { BundleConstituent } from '@/types/phase4';
+import type { CustomerOrderRestrictions } from '@/types/platform';
 
 type TransitionAction =
   | 'ACCEPT'
@@ -13,6 +16,8 @@ type TransitionAction =
   | 'REQUEST_CANCELLATION'
   | 'ACCEPT_CANCELLATION'
   | 'DECLINE_CANCELLATION'
+  | 'MARK_CUSTOMER_UNREACHABLE'
+  | 'MARK_PICKUP_NO_SHOW'
   | 'MARK_READY'
   | 'OUT_FOR_DELIVERY'
   | 'COMPLETE';
@@ -22,6 +27,8 @@ interface TransitionBody {
   action: TransitionAction;
   pickupOtp?: string;
   cancellationReason?: string;
+  sellerNote?: string;
+  attemptNote?: string;
 }
 
 const DUES_AUTO_PAUSE_THRESHOLD = 500;
@@ -37,6 +44,15 @@ export async function POST(req: NextRequest) {
     }
 
     const orderRef = adminDb.collection('orders').doc(body.orderId);
+    let noShowSettings: CustomerOrderRestrictions | null = null;
+    if (body.action === 'MARK_CUSTOMER_UNREACHABLE' || body.action === 'MARK_PICKUP_NO_SHOW') {
+      try {
+        noShowSettings = (await getPlatformSettings()).customerOrderRestrictions;
+      } catch (settingsError) {
+        console.error('[orders/transition] Failed to load no-show restrictions:', settingsError);
+        throw new Error('NO_SHOW_SETTINGS_UNAVAILABLE');
+      }
+    }
 
     // Lookup pending referral for customer before transaction if needed
     const preOrderSnap = await orderRef.get();
@@ -225,6 +241,9 @@ export async function POST(req: NextRequest) {
           if (!cancellationEligibleStatuses.includes(String(order.status))) {
             throw new Error('CANNOT_REQUEST_CANCELLATION');
           }
+          if (order.cancellationRejected === true || order.cancellationDeclined === true) {
+            throw new Error('CANCELLATION_REJECTED_LOCKED');
+          }
           if (order.cancellationRequested) throw new Error('CANCELLATION_ALREADY_REQUESTED');
 
           const cancellationReason =
@@ -237,6 +256,7 @@ export async function POST(req: NextRequest) {
             cancellationRequestedAt: nowIso,
             cancellationDecisionAt: null,
             cancellationDeclined: false,
+            cancellationRejected: false,
             updatedAt: nowIso,
           });
           return {
@@ -270,6 +290,7 @@ export async function POST(req: NextRequest) {
             cancellationRequested: false,
             cancellationDecisionAt: nowIso,
             cancellationDeclined: false,
+            cancellationRejected: false,
             pickupCode: null,
             isLockedForEdit: true,
             isLockedForCancel: true,
@@ -291,11 +312,77 @@ export async function POST(req: NextRequest) {
             cancellationRequested: false,
             cancellationDecisionAt: nowIso,
             cancellationDeclined: true,
+            cancellationRejected: true,
+            ...(typeof body.sellerNote === 'string' && body.sellerNote.trim()
+              ? { cancellationRejectionNote: body.sellerNote.trim().slice(0, 240) }
+              : {}),
             updatedAt: nowIso,
           });
           return {
             status: String(order.status),
             cancellationDeclined: true,
+          };
+        }
+
+        case 'MARK_CUSTOMER_UNREACHABLE':
+        case 'MARK_PICKUP_NO_SHOW': {
+          if (!isVendorOwner) throw new Error('FORBIDDEN');
+          if (!noShowSettings) throw new Error('NO_SHOW_SETTINGS_UNAVAILABLE');
+          if (order.cancellationRequested === true) {
+            throw new Error('CANNOT_MARK_NO_SHOW_WITH_PENDING_CANCELLATION');
+          }
+
+          const attemptNote =
+            typeof body.attemptNote === 'string' ? body.attemptNote.trim().slice(0, 500) : '';
+          if (attemptNote.length < 3) throw new Error('NO_SHOW_NOTE_REQUIRED');
+
+          const noShowType =
+            body.action === 'MARK_PICKUP_NO_SHOW'
+              ? 'PICKUP_NO_SHOW'
+              : 'CUSTOMER_UNREACHABLE';
+          const validState =
+            noShowType === 'PICKUP_NO_SHOW'
+              ? order.fulfillmentMode === 'SELF_PICKUP' && order.status === 'READY_FOR_PICKUP'
+              : order.fulfillmentMode !== 'SELF_PICKUP' && order.status === 'OUT_FOR_DELIVERY';
+          if (!validState) throw new Error('INVALID_STATE_FOR_NO_SHOW');
+
+          const customerUid = String(order.customerUid || '');
+          if (!customerUid) throw new Error('ORDER_CUSTOMER_MISSING');
+          const customerRiskRef = adminDb.collection('customer_risk').doc(customerUid);
+          const customerRiskSnap = await tx.get(customerRiskRef);
+          const reportedAt = nowIso;
+          const riskResult = recordCustomerRiskIncident(
+            customerRiskSnap.exists ? customerRiskSnap.data() : null,
+            { orderId: orderRef.id, reportedAt, type: noShowType },
+            noShowSettings,
+            new Date(reportedAt)
+          );
+          if (!riskResult.duplicate) {
+            tx.set(
+              customerRiskRef,
+              {
+                incidents: riskResult.state.incidents,
+                restrictedUntil: riskResult.state.restrictedUntil,
+                updatedAt: reportedAt,
+              },
+              { merge: true }
+            );
+          }
+          tx.update(orderRef, {
+            status: 'NO_SHOW_DISPUTED',
+            noShowType,
+            noShowAttemptNote: attemptNote,
+            noShowReportedAt: reportedAt,
+            noShowReportedBy: decoded.uid,
+            isLockedForEdit: true,
+            isLockedForCancel: true,
+            updatedAt: reportedAt,
+          });
+          return {
+            status: 'NO_SHOW_DISPUTED',
+            noShowType,
+            noShowReportedAt: reportedAt,
+            restrictedUntil: riskResult.state.restrictedUntil,
           };
         }
 
@@ -335,7 +422,7 @@ export async function POST(req: NextRequest) {
         case 'COMPLETE': {
           if (!isVendorOwner) throw new Error('FORBIDDEN');
           if (
-            ['DELIVERED', 'AUTO_CANCELLED', 'REJECTED', 'CANCELLED'].includes(order.status)
+            ['DELIVERED', 'AUTO_CANCELLED', 'REJECTED', 'CANCELLED', 'NO_SHOW_DISPUTED'].includes(order.status)
           ) {
             throw new Error('ORDER_ALREADY_CLOSED');
           }
@@ -470,6 +557,19 @@ export async function POST(req: NextRequest) {
           actionHref: '/en/orders',
           critical: true,
         });
+      } else if ('noShowType' in result && customerUid) {
+        await dispatchPersonalizedNotification({
+          uid: customerUid,
+          category: 'orders',
+          title: `Order Requires Your Attention (#HD-${shortId})`,
+          message:
+            result.noShowType === 'PICKUP_NO_SHOW'
+              ? `${storeTitle} reported that the order was not picked up. Contact the store or HyloDirect support if you believe this is incorrect.`
+              : `${storeTitle} reported that delivery could not be completed. Contact the store or HyloDirect support if you believe this is incorrect.`,
+          referenceId: body.orderId,
+          actionHref: '/en/orders',
+          critical: true,
+        });
       } else if (result.status === 'ACCEPTED' && customerUid) {
         await dispatchPersonalizedNotification({
           uid: customerUid,
@@ -569,7 +669,13 @@ export async function POST(req: NextRequest) {
       ORDER_EXPIRED_AUTO_CANCELLED: 409,
       CANNOT_REQUEST_CANCELLATION: 409,
       CANCELLATION_ALREADY_REQUESTED: 409,
+      CANCELLATION_REJECTED_LOCKED: 409,
       NO_CANCELLATION_REQUEST: 409,
+      NO_SHOW_NOTE_REQUIRED: 400,
+      CANNOT_MARK_NO_SHOW_WITH_PENDING_CANCELLATION: 409,
+      INVALID_STATE_FOR_NO_SHOW: 409,
+      NO_SHOW_SETTINGS_UNAVAILABLE: 500,
+      ORDER_CUSTOMER_MISSING: 400,
     };
     return NextResponse.json({ error: msg }, { status: statusMap[msg] || 400 });
   }

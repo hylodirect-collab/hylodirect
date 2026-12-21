@@ -70,8 +70,7 @@ service cloud.firestore {
 
         function isOrderMessageParticipant() {
           let order = get(/databases/$(database)/documents/orders/$(orderId)).data;
-          return order.get('status', '') in ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'] &&
-            (
+          return order != null && (
               request.auth.uid == order.get('customerUid', '') ||
               request.auth.uid == order.get('storeOwnerUid', '') ||
               hasOrderRole('admin') ||
@@ -98,6 +97,10 @@ service cloud.firestore {
           request.resource.data.createdAt == request.time;
         allow update, delete: if false;
       }
+    }
+
+    match /customer_risk/{customerUid} {
+      allow read, write: if false;
     }
 
     match /ledger_entries/{entryId} {

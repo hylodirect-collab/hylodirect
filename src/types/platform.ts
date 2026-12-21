@@ -127,6 +127,18 @@ export interface FulfillmentSettings {
   defaultFreeDeliveryMinCart: number;
 }
 
+export interface CustomerOrderRestrictions {
+  noShowThreshold: number;
+  noShowWindowDays: number;
+  restrictionDays: number;
+}
+
+export const DEFAULT_CUSTOMER_ORDER_RESTRICTIONS: CustomerOrderRestrictions = {
+  noShowThreshold: 3,
+  noShowWindowDays: 30,
+  restrictionDays: 7,
+};
+
 export const DEFAULT_FULFILLMENT_SETTINGS: FulfillmentSettings = {
   runnerEnabled: true,
   storeDeliveryEnabled: true,
@@ -161,6 +173,7 @@ export interface PlatformSettings {
     maxPendingDuesInr: number;
     autoPauseOnHighCancellations: number;
   };
+  customerOrderRestrictions: CustomerOrderRestrictions;
   notificationTemplates: {
     storeSubmittedTitle: string;
     storeApprovedTitle: string;

@@ -46,6 +46,7 @@ const ACTIVE_STATUSES = new Set([
   'PREPARING',
   'READY_FOR_PICKUP',
   'OUT_FOR_DELIVERY',
+  'NO_SHOW_DISPUTED',
 ]);
 
 function isCancelledStatus(status: string): boolean {
@@ -100,6 +101,8 @@ function getLocalizedStatusLabel(status: string, isKn: boolean): string {
       return isKn
         ? '\u0CA6\u0CBE\u0CB0\u0CBF\u0CAF\u0CB2\u0CCD\u0CB2\u0CBF\u0CA6\u0CC6'
         : 'Out for Delivery';
+    case 'NO_SHOW_DISPUTED':
+      return isKn ? 'ವಿತರಣೆ ವಿವಾದ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ' : 'No-Show / Disputed';
     case 'DELIVERED':
       return isKn
         ? '\u0CA4\u0CB2\u0CC1\u0CAA\u0CBF\u0CA6\u0CC6'
@@ -142,6 +145,8 @@ export default function CustomerOrdersPage() {
   const [chatOrderTarget, setChatOrderTarget] = useState<OrderRecord | null>(null);
   const [cancelRequestOrderId, setCancelRequestOrderId] = useState<string | null>(null);
   const [cancelRequestReason, setCancelRequestReason] = useState('');
+  const [confirmCancellationRequestOrder, setConfirmCancellationRequestOrder] =
+    useState<OrderRecord | null>(null);
   const [requestingCancellation, setRequestingCancellation] = useState(false);
 
   const loadOrdersPage = useCallback(async (cursor?: string | null) => {
@@ -225,6 +230,7 @@ export default function CustomerOrdersPage() {
       );
       setCancelRequestOrderId(null);
       setCancelRequestReason('');
+      setConfirmCancellationRequestOrder(null);
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -543,6 +549,8 @@ export default function CustomerOrdersPage() {
                   ? 'bg-rose-100 text-rose-800'
                   : ord.status === 'DELIVERED'
                     ? 'bg-emerald-100 text-emerald-800'
+                    : ord.status === 'NO_SHOW_DISPUTED'
+                      ? 'bg-amber-100 text-amber-900'
                     : 'bg-[#1E3A8A]/10 text-[#1E3A8A]';
                 return (
                   <div
@@ -564,7 +572,7 @@ export default function CustomerOrdersPage() {
                         </p>
                       </div>
 
-                      {!cancelled && (
+                      {!cancelled && ord.status !== 'NO_SHOW_DISPUTED' && (
                         <div
                           className="grid grid-cols-5 gap-1"
                           role="progressbar"
@@ -619,6 +627,24 @@ export default function CustomerOrdersPage() {
                         <span className="text-sm font-extrabold text-slate-900">INR {ord.grandTotal}</span>
                       </div>
                     </div>
+
+                    {ord.status === 'NO_SHOW_DISPUTED' && (
+                      <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-xs text-amber-950">
+                        <p className="font-extrabold">
+                          {isKn ? 'ಆರ್ಡರ್ ವಿವಾದ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ' : 'Order marked No-Show / Disputed'}
+                        </p>
+                        <p>
+                          {ord.noShowType === 'PICKUP_NO_SHOW'
+                            ? (isKn ? 'ಅಂಗಡಿಯ ವರದಿ: ಆರ್ಡರ್ ಅನ್ನು ಪಿಕಪ್ ಮಾಡಲಾಗಿಲ್ಲ.' : 'Store report: the order was not picked up.')
+                            : (isKn ? 'ಅಂಗಡಿಯ ವರದಿ: ವಿತರಣೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ.' : 'Store report: delivery could not be completed.')}
+                        </p>
+                        {ord.noShowAttemptNote && (
+                          <p className="break-words text-amber-900">
+                            {isKn ? 'ಪ್ರಯತ್ನದ ವಿವರ:' : 'Attempt note:'} {ord.noShowAttemptNote}
+                          </p>
+                        )}
+                      </div>
+                    )}
 
                     {ord.fulfillmentMode === 'SELF_PICKUP' ? (
                       <div className="grid gap-2 rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 text-xs sm:grid-cols-2">
@@ -734,7 +760,7 @@ export default function CustomerOrdersPage() {
                             </div>
                           )}
 
-                        {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(
+                        {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'NO_SHOW_DISPUTED'].includes(
                           ord.status
                         ) && (
                           <section className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -774,7 +800,7 @@ export default function CustomerOrdersPage() {
                                 </>
                               )}
                             </div>
-                            {ord.cancellationRequested ? (
+                            {ord.status !== 'NO_SHOW_DISPUTED' && (ord.cancellationRequested ? (
                               <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">
                                 {isKn
                                   ? 'ರದ್ದತಿ ವಿನಂತಿಸಲಾಗಿದೆ · ಅಂಗಡಿಯ ಅನುಮೋದನೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ'
@@ -782,18 +808,20 @@ export default function CustomerOrdersPage() {
                               </p>
                             ) : (
                               <>
-                                {ord.cancellationDeclined && (
+                                {(ord.cancellationRejected || ord.cancellationDeclined) && (
                                   <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
+                                    {isKn ? 'ಅಂಗಡಿಯು ರದ್ದತಿ ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಿದೆ.' : 'Store declined cancellation request'}
+                                    {ord.cancellationRejectionNote ? ` · ${ord.cancellationRejectionNote}` : ''}
                                     {isKn
-                                      ? 'ಅಂಗಡಿಯು ರದ್ದತಿ ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಿದೆ. ಸಹಾಯಕ್ಕಾಗಿ ಅಂಗಡಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.'
-                                      : 'The store declined your cancellation request. Contact the store if you need help.'}
+                                      ? ' ಸಹಾಯಕ್ಕಾಗಿ ಅಂಗಡಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.'
+                                      : '. Contact the store if you need help.'}
                                   </p>
                                 )}
-                                {cancelRequestOrderId === ord.id ? (
+                                {ord.cancellationRejected || ord.cancellationDeclined ? null : cancelRequestOrderId === ord.id ? (
                                   <form
                                     onSubmit={(event) => {
                                       event.preventDefault();
-                                      void handleRequestCancellation(ord);
+                                      setConfirmCancellationRequestOrder(ord);
                                     }}
                                     className="space-y-2"
                                   >
@@ -843,7 +871,7 @@ export default function CustomerOrdersPage() {
                                   </button>
                                 )}
                               </>
-                            )}
+                            ))}
                           </section>
                         )}
 
@@ -949,6 +977,39 @@ export default function CustomerOrdersPage() {
           </div>
         </StickyBottomBar>
       )}
+      <ConfirmModal
+        open={Boolean(confirmCancellationRequestOrder)}
+        onClose={() => setConfirmCancellationRequestOrder(null)}
+        onConfirm={async () => {
+          if (confirmCancellationRequestOrder) {
+            await handleRequestCancellation(confirmCancellationRequestOrder);
+          }
+        }}
+        busy={requestingCancellation}
+        severity="warning"
+        title={isKn ? 'ರದ್ದತಿ ವಿನಂತಿಯನ್ನು ದೃಢೀಕರಿಸಿ' : 'Confirm cancellation request'}
+        entityName={
+          confirmCancellationRequestOrder
+            ? `#${confirmCancellationRequestOrder.id.slice(0, 8)}`
+            : undefined
+        }
+        description={
+          <div className="space-y-2">
+            <p>
+              {isKn
+                ? 'ಅನ್ಯಾಯಸಮ್ಮತವಾಗಿ ಪದೇಪದೇ ರದ್ದುಮಾಡುವುದು ಅಥವಾ ಪಿಕಪ್‌ಗೆ ಹಾಜರಾಗದಿರುವುದು HyloDirect ನಲ್ಲಿ ನಿಮ್ಮ ಆರ್ಡರ್ ಮಾಡುವ ಹಕ್ಕನ್ನು ತಾತ್ಕಾಲಿಕವಾಗಿ ನಿರ್ಬಂಧಿಸಬಹುದು.'
+                : 'Frequent unjustified cancellations or pickup no-shows may temporarily restrict your ordering privileges on HyloDirect.'}
+            </p>
+            <p>
+              {isKn
+                ? 'ಸಂಕ್ಷಿಪ್ತ ಕಾರಣವನ್ನು ಸೇರಿಸುವುದು ಐಚ್ಛಿಕ, ಆದರೆ ಅಂಗಡಿಗೆ ಸಹಾಯಕವಾಗುತ್ತದೆ.'
+                : 'A brief reason is optional, but helps the store review your request.'}
+            </p>
+          </div>
+        }
+        confirmLabel={isKn ? 'ರದ್ದತಿ ವಿನಂತಿ ಕಳುಹಿಸಿ' : 'Request Cancellation'}
+        cancelLabel={isKn ? 'ಆರ್ಡರ್ ಉಳಿಸಿ' : 'Keep Order'}
+      />
       <ConfirmModal
         open={Boolean(cancelOrderTarget)}
         onClose={() => setCancelOrderTarget(null)}

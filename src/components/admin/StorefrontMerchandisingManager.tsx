@@ -152,8 +152,10 @@ function normalizeSelectedStore(raw: unknown): SelectedStoreDetail | null {
 
 export function StorefrontMerchandisingManager({
   onDataChanged,
+  aboveDock = false,
 }: {
   onDataChanged?: () => void;
+  aboveDock?: boolean;
 }) {
   const [subTab, setSubTab] = useState<MerchSubTab>('verticals');
   const [config, setConfig] = useState<StorefrontMerchandisingConfig>(DEFAULT_MERCHANDISING_CONFIG);
@@ -1527,7 +1529,7 @@ export function StorefrontMerchandisingManager({
       {/* Consistent Unified Sticky Save/Sync Bar Across All 4 Tabs */}
       <StickyBottomBar
         visible={!pickerOpen}
-        aboveDock
+        aboveDock={aboveDock}
         ariaLabel="Save storefront merchandising changes"
       >
         <div className="flex items-center justify-between gap-3">

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { apiFetch } from '@/lib/api/client';
 import {
   DEFAULT_STORE_THEME,
@@ -331,11 +332,11 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
                 <label className="mb-1 block text-[11px] font-bold text-slate-700">
                   Display Template Variety
                 </label>
-                <select
+                <BrandedSelectField
                   value={displayTemplate}
                   aria-label="Storefront display template"
-                  onChange={(e) => {
-                    const nextTpl = e.target.value as StorefrontDisplayTemplate;
+                  onChange={(template) => {
+                    const nextTpl = template as StorefrontDisplayTemplate;
                     setDisplayTemplate(nextTpl);
                     setTheme((p) => ({
                       ...p,
@@ -347,15 +348,14 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
                             : 'classic_grid',
                     }));
                   }}
+                  title="Storefront display template"
+                  options={DISPLAY_TEMPLATES_META.map((template) => ({
+                    value: template.id,
+                    label: `${template.labelEn}${template.id === recommendedTemplate ? ' (Recommended)' : ''}`,
+                  }))}
+                  searchable
                   className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
-                >
-                  {DISPLAY_TEMPLATES_META.map((tpl) => (
-                    <option key={tpl.id} value={tpl.id}>
-                      {tpl.labelEn}
-                      {tpl.id === recommendedTemplate ? ' (Recommended)' : ''}
-                    </option>
-                  ))}
-                </select>
+                />
                 <p className="mt-1 text-[10.5px] text-slate-500">
                   {DISPLAY_TEMPLATES_META.find((t) => t.id === displayTemplate)?.descriptionEn}
                 </p>
@@ -373,11 +373,11 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
                       backgroundColor: resolveTemplateAccentPalette(templateAccent).hex,
                     }}
                   />
-                  <select
+                  <BrandedSelectField
                     value={templateAccent}
                     aria-label="Template Accent Swatch"
-                    onChange={(e) => {
-                      const nextAcc = e.target.value as TemplateAccentToken;
+                    onChange={(accent) => {
+                      const nextAcc = accent as TemplateAccentToken;
                       setTemplateAccent(nextAcc);
                       const pal = resolveTemplateAccentPalette(nextAcc);
                       setTheme((p) => ({
@@ -387,14 +387,13 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
                         softSurfaceHex: pal.softHex,
                       }));
                     }}
+                    title="Template Accent Swatch"
+                    options={TEMPLATE_ACCENT_META.map((accent) => ({
+                      value: accent.id,
+                      label: `● ${accent.labelEn}`,
+                    }))}
                     className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
-                  >
-                    {TEMPLATE_ACCENT_META.map((acc) => (
-                      <option key={acc.id} value={acc.id}>
-                        ● {acc.labelEn}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
               </div>
             </div>
@@ -403,17 +402,19 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
           {/* Typography Preset */}
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">Typography Preset</label>
-            <select
+            <BrandedSelectField
               value={theme.fontPreset}
-              onChange={(e) =>
-                setTheme((p) => ({ ...p, fontPreset: e.target.value as StoreFontPreset }))
+              onChange={(preset) =>
+                setTheme((p) => ({ ...p, fontPreset: preset as StoreFontPreset }))
               }
+              title="Typography preset"
+              options={[
+                { value: 'hylo_sans', label: 'Hylo Clean Sans' },
+                { value: 'editorial_serif', label: 'Editorial Serif' },
+                { value: 'rounded_friendly', label: 'Warm Rounded' },
+              ]}
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800"
-            >
-              <option value="hylo_sans">Hylo Clean Sans</option>
-              <option value="editorial_serif">Editorial Serif</option>
-              <option value="rounded_friendly">Warm Rounded</option>
-            </select>
+            />
           </div>
 
           {/* Tagline, Story & Highlight Badges */}

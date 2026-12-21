@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BarChart3, BellRing, CheckCircle2, Loader2, RefreshCw, Send } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { NOTIFICATION_CATEGORY_CATALOG, type NotificationCategoryId } from '@/types/notifications';
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
 
@@ -210,26 +211,30 @@ export function NotificationAnalyticsManager() {
           </h3>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <select
+          <BrandedSelectField
             value={audience}
-            onChange={(e) => setAudience(e.target.value as 'customers' | 'vendors' | 'admins')}
+            onChange={(nextAudience) =>
+              setAudience(nextAudience as 'customers' | 'vendors' | 'admins')
+            }
+            title="Notification audience"
+            options={[
+              { value: 'customers', label: 'Customers' },
+              { value: 'vendors', label: 'Store Owners' },
+              { value: 'admins', label: 'Admins' },
+            ]}
             className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold"
-          >
-            <option value="customers">Customers</option>
-            <option value="vendors">Store Owners</option>
-            <option value="admins">Admins</option>
-          </select>
-          <select
+          />
+          <BrandedSelectField
             value={category}
-            onChange={(e) => setCategory(e.target.value as NotificationCategoryId)}
+            onChange={(nextCategory) => setCategory(nextCategory as NotificationCategoryId)}
+            title="Notification category"
+            options={NOTIFICATION_CATEGORY_CATALOG.map((notificationCategory) => ({
+              value: notificationCategory.id,
+              label: notificationCategory.labelEn,
+            }))}
+            searchable
             className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold"
-          >
-            {NOTIFICATION_CATEGORY_CATALOG.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.labelEn}
-              </option>
-            ))}
-          </select>
+          />
           <input
             type="text"
             value={actionHref}

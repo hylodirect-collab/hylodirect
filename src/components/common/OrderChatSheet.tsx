@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
 import {
   addDoc,
   collection,
@@ -18,6 +19,16 @@ import { clientAuth, clientDb } from '@/lib/firebase/client';
 import type { OrderRecord } from '@/types/order';
 
 const MESSAGE_PAGE_SIZE = 20;
+
+function isNetworkError(error: unknown): boolean {
+  if (error instanceof TypeError) return true;
+  if (!error || typeof error !== 'object' || !('code' in error)) return false;
+  const code = String(error.code);
+  return (
+    ['unavailable', 'deadline-exceeded'].includes(code) ||
+    code.endsWith('network-request-failed')
+  );
+}
 
 interface ChatMessage {
   id: string;
@@ -43,13 +54,38 @@ export function OrderChatSheet({ order, viewerUid, locale, onClose }: OrderChatS
   const [loadingMore, setLoadingMore] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [authUid, setAuthUid] = useState<string | null | undefined>(undefined);
 
   const messagesRef = useMemo(
     () => collection(clientDb, 'orders', order.id, 'messages'),
     [order.id]
   );
 
+  useEffect(
+    () =>
+      onAuthStateChanged(
+        clientAuth,
+        (authUser) => setAuthUid(authUser?.uid || null),
+        (authError) => {
+          console.error('[order-chat] Firebase Auth state failed:', authError);
+          setAuthUid(null);
+          if (isNetworkError(authError)) {
+            setError(
+              isKn
+                ? 'ನೆಟ್‌ವರ್ಕ್ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+                : 'Network unavailable. Please try again.'
+            );
+          }
+        }
+      ),
+    [isKn]
+  );
+
   const refreshMessages = useCallback(async () => {
+    if (authUid !== viewerUid) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -65,24 +101,33 @@ export function OrderChatSheet({ order, viewerUid, locale, onClose }: OrderChatS
       setLastDocument(page.docs[page.docs.length - 1] || null);
       setHasMore(page.docs.length === MESSAGE_PAGE_SIZE);
     } catch (loadError) {
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : isKn
-            ? 'ಸಂದೇಶಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
-            : 'Could not load messages.'
-      );
+      console.error('[order-chat] Failed to load messages:', loadError);
+      if (isNetworkError(loadError)) {
+        setError(
+          isKn
+            ? 'ನೆಟ್‌ವರ್ಕ್ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+            : 'Network unavailable. Please try again.'
+        );
+      }
     } finally {
       setLoading(false);
     }
-  }, [isKn, messagesRef]);
+  }, [authUid, isKn, messagesRef, viewerUid]);
 
   useEffect(() => {
+    if (authUid === undefined) return;
+    if (authUid !== viewerUid) {
+      setMessages([]);
+      setLastDocument(null);
+      setHasMore(false);
+      setLoading(false);
+      return;
+    }
     void refreshMessages();
-  }, [refreshMessages]);
+  }, [authUid, refreshMessages, viewerUid]);
 
   const loadOlderMessages = async () => {
-    if (!lastDocument || loadingMore) return;
+    if (authUid !== viewerUid || !lastDocument || loadingMore) return;
     setLoadingMore(true);
     setError(null);
     try {
@@ -104,13 +149,14 @@ export function OrderChatSheet({ order, viewerUid, locale, onClose }: OrderChatS
       setLastDocument(page.docs[page.docs.length - 1] || lastDocument);
       setHasMore(page.docs.length === MESSAGE_PAGE_SIZE);
     } catch (loadError) {
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : isKn
-            ? 'ಹಳೆಯ ಸಂದೇಶಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
-            : 'Could not load older messages.'
-      );
+      console.error('[order-chat] Failed to load older messages:', loadError);
+      if (isNetworkError(loadError)) {
+        setError(
+          isKn
+            ? 'ನೆಟ್‌ವರ್ಕ್ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+            : 'Network unavailable. Please try again.'
+        );
+      }
     } finally {
       setLoadingMore(false);
     }
@@ -119,10 +165,9 @@ export function OrderChatSheet({ order, viewerUid, locale, onClose }: OrderChatS
   const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const body = draft.trim();
-    const authUser = clientAuth.currentUser;
     if (!body || body.length > 2000 || sending) return;
-    if (!authUser || authUser.uid !== viewerUid) {
-      setError(isKn ? 'ಚಾಟ್ ಮಾಡಲು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.' : 'Sign in again to send a message.');
+    const authUser = clientAuth.currentUser;
+    if (authUid !== viewerUid || !authUser || authUser.uid !== viewerUid) {
       return;
     }
 
@@ -137,13 +182,14 @@ export function OrderChatSheet({ order, viewerUid, locale, onClose }: OrderChatS
       setDraft('');
       await refreshMessages();
     } catch (sendError) {
-      setError(
-        sendError instanceof Error
-          ? sendError.message
-          : isKn
-            ? 'ಸಂದೇಶ ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
-            : 'Could not send your message.'
-      );
+      console.error('[order-chat] Failed to send message:', sendError);
+      if (isNetworkError(sendError)) {
+        setError(
+          isKn
+            ? 'ನೆಟ್‌ವರ್ಕ್ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+            : 'Network unavailable. Please try again.'
+        );
+      }
     } finally {
       setSending(false);
     }
@@ -209,6 +255,10 @@ export function OrderChatSheet({ order, viewerUid, locale, onClose }: OrderChatS
           {loading && messages.length === 0 ? (
             <p className="py-8 text-center text-xs text-slate-500">
               {isKn ? 'ಸಂದೇಶಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...' : 'Loading messages...'}
+            </p>
+          ) : authUid !== viewerUid ? (
+            <p className="py-8 text-center text-xs text-slate-500">
+              {isKn ? 'ಚಾಟ್‌ಗೆ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.' : 'Sign in again to load this chat.'}
             </p>
           ) : messages.length === 0 ? (
             <div className="py-8 text-center">
@@ -278,7 +328,7 @@ export function OrderChatSheet({ order, viewerUid, locale, onClose }: OrderChatS
           />
           <button
             type="submit"
-            disabled={!draft.trim() || sending}
+            disabled={!draft.trim() || sending || authUid !== viewerUid}
             className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-white disabled:opacity-50"
           >
             <Send className="h-4 w-4" aria-hidden="true" />

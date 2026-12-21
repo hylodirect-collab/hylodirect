@@ -491,7 +491,7 @@ export function StickyBulkActionBar({
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Clear</span>

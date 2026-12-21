@@ -239,18 +239,33 @@ export default function VendorDashboardPage() {
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <LanguageSwitcher compact />
             {store && (
-              <GlowBadge
-                tone={availability.isOpen ? 'emerald' : 'amber'}
-                prominent={availability.isOpen}
-                className="hidden sm:inline-flex"
+              <button
+                type="button"
+                onClick={() => setAvailabilityConfirmOpen(true)}
+                disabled={togglingOpen}
+                aria-label={
+                  availability.isOpen
+                    ? isKn
+                      ? 'ಅಂಗಡಿ ಮುಚ್ಚಿ'
+                      : 'Close store'
+                    : isKn
+                      ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ'
+                      : 'Open store'
+                }
+                aria-busy={togglingOpen}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-extrabold text-white shadow-sm transition disabled:cursor-wait disabled:opacity-60 ${
+                  availability.isOpen
+                    ? 'bg-emerald-700 hover:bg-emerald-800'
+                    : 'bg-rose-700 hover:bg-rose-800'
+                }`}
               >
                 <span
-                  className={`h-1.5 w-1.5 rounded-full ${
+                  className={`h-2 w-2 rounded-full ring-2 ring-white/70 ${
                     availability.isOpen ? 'bg-[#10B981]' : 'bg-rose-500'
                   }`}
                 />
                 <span>{availability.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed')}</span>
-              </GlowBadge>
+              </button>
             )}
             <NotificationsBellDrawer refreshSignal={refreshSignal} />
             <RoleExperienceSwitcher
@@ -306,41 +321,6 @@ export default function VendorDashboardPage() {
               }}
             />
 
-            {/* Compact Single-Line Status Pill on Inventory / Orders / Plans */}
-            {activeTab !== 'overview' && !(activeTab === 'settings' && storeSubView === 'availability') && (
-              <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${
-                      availability.isOpen ? 'bg-[#10B981]' : 'bg-rose-500'
-                    }`}
-                  />
-                  <span className="truncate font-extrabold text-slate-900">
-                    {availability.isOpen
-                      ? isKn
-                        ? 'ಅಂಗಡಿ ತೆರೆದಿದೆ'
-                        : 'Open for Orders'
-                      : isKn
-                        ? 'ಅಂಗಡಿ ಮುಚ್ಚಿದೆ'
-                        : 'Store Closed'}
-                  </span>
-                  <span className="hidden truncate text-slate-500 sm:inline">
-                    · {availability.overrideActive ? 'Manual Override' : availability.source === 'schedule' ? 'Scheduled (IST)' : 'Manual Mode'}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab('settings');
-                    setStoreSubView('availability');
-                  }}
-                  className="shrink-0 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A] hover:bg-blue-50"
-                >
-                  {isKn ? 'ಬದಲಿಸಿ' : 'Change'}
-                </button>
-              </div>
-            )}
-
             {/* Full Store Availability & Schedule Card (shown on Home/Overview & Store > Availability) */}
             {(activeTab === 'overview' || (activeTab === 'settings' && storeSubView === 'availability')) && (
             activeTab === 'overview' ? (
@@ -368,18 +348,6 @@ export default function VendorDashboardPage() {
                   className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 px-3 text-xs font-bold text-slate-700"
                 >
                   {isKn ? 'ಸಮಯ' : 'Hours'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAvailabilityConfirmOpen(true)}
-                  disabled={togglingOpen}
-                  className={`inline-flex min-h-11 items-center rounded-xl px-4 text-xs font-extrabold text-white disabled:opacity-50 ${
-                    availability.isOpen ? 'bg-rose-700' : 'bg-emerald-700'
-                  }`}
-                >
-                  {availability.isOpen
-                    ? (isKn ? 'ಅಂಗಡಿ ಮುಚ್ಚಿ' : 'Close Store')
-                    : (isKn ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Open Store')}
                 </button>
               </div>
             </div>
