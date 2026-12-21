@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
 
@@ -103,7 +104,7 @@ export function BrandedSelectionSheet({
     });
   }, [options, query]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const isSelected = (optValue: string) =>
     multiple ? draftValues.includes(optValue) : value === optValue;
@@ -122,7 +123,7 @@ export function BrandedSelectionSheet({
     onClose();
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -302,7 +303,8 @@ export function BrandedSelectionSheet({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

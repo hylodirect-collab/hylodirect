@@ -174,6 +174,14 @@ export interface PlatformSettings {
     autoPauseOnHighCancellations: number;
   };
   customerOrderRestrictions: CustomerOrderRestrictions;
+  orderInactivityTimeouts: {
+    pendingAcceptanceMinutes: number;
+    acceptedMinutes: number;
+    preparingMinutes: number;
+    readyForPickupMinutes: number;
+    outForDeliveryMinutes: number;
+    deliveredMinutes: number;
+  };
   notificationTemplates: {
     storeSubmittedTitle: string;
     storeApprovedTitle: string;

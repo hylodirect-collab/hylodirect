@@ -702,6 +702,50 @@ export function PlatformSettingsManager({
 
             <div className="space-y-2 border-t border-slate-100 pt-3">
               <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+                Order Inactivity Timeouts
+              </p>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {(
+                  [
+                    ['pendingAcceptanceMinutes', 'Pending seller acceptance'],
+                    ['acceptedMinutes', 'Accepted'],
+                    ['preparingMinutes', 'Preparing'],
+                    ['readyForPickupMinutes', 'Ready for pickup'],
+                    ['outForDeliveryMinutes', 'Out for delivery'],
+                    ['deliveredMinutes', 'Awaiting customer receipt'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <div key={key}>
+                    <label className="mb-1 block text-xs font-bold text-slate-800">{label}</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={1440}
+                      disabled={!canManageSettings}
+                      value={settings.orderInactivityTimeouts[key]}
+                      onChange={(event) =>
+                        setSettings({
+                          ...settings,
+                          orderInactivityTimeouts: {
+                            ...settings.orderInactivityTimeouts,
+                            [key]: Math.floor(
+                              Math.max(0, Math.min(1440, Number(event.target.value || 0)))
+                            ),
+                          },
+                        })
+                      }
+                      className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    />
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Minutes of inactivity before automatic action. Set to 0 to disable; defaults are 20 minutes.
+              </p>
+            </div>
+
+            <div className="space-y-2 border-t border-slate-100 pt-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
                 Approval &amp; Onboarding Gates
               </p>
               <div className="grid gap-2 sm:grid-cols-2">

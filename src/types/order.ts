@@ -16,6 +16,7 @@ export type OrderStatus =
   | 'OUT_FOR_DELIVERY'
   | 'NO_SHOW_DISPUTED'
   | 'DELIVERED'
+  | 'COMPLETED'
   | 'AUTO_CANCELLED'
   | 'REJECTED'
   | 'CANCELLED';
@@ -37,6 +38,8 @@ export interface OrderLineItem {
   qty: number;
   unitPrice: number;
   lineTotal: number;
+  mrp?: number;
+  imageUrl?: string;
   isCombo?: boolean;
   bundleId?: string;
   bundleConstituents?: BundleConstituent[];
@@ -82,6 +85,23 @@ export interface OrderRecord {
   cancellationDeclined?: boolean;
   cancellationRejected?: boolean;
   cancellationRejectionNote?: string;
+  rejectionReason?: string;
+  rejectedAt?: string;
+  rejectedBy?: string;
+  acceptedAt?: string;
+  preparingAt?: string;
+  readyForPickupAt?: string;
+  outForDeliveryAt?: string;
+  outForDeliveryBy?: string;
+  deliveredAt?: string;
+  deliveredBy?: string;
+  receivedAt?: string;
+  receivedBy?: string;
+  completedAt?: string;
+  completedBy?: string;
+  duesPostedAt?: string;
+  lastSellerNudgedAt?: string;
+  sellerNudgedBy?: string;
   noShowType?: 'CUSTOMER_UNREACHABLE' | 'PICKUP_NO_SHOW';
   noShowAttemptNote?: string;
   noShowReportedAt?: string;

@@ -151,6 +151,14 @@
         { "fieldPath": "cityId", "order": "ASCENDING" },
         { "fieldPath": "isAvailable", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "ledger_entries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "storeId", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

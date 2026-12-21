@@ -11,7 +11,6 @@ import {
   Truck,
   KeyRound,
   AlertTriangle,
-  Wallet,
   RefreshCw,
   Phone,
   Download,
@@ -19,7 +18,6 @@ import {
   Search,
   MapPin,
   ExternalLink,
-  MessageCircle,
   Share2,
 } from 'lucide-react';
 import {
@@ -34,9 +32,8 @@ import { apiFetch } from '@/lib/api/client';
 import { StoreProfile } from '@/types/catalog';
 import { OrderRecord } from '@/types/order';
 import { buildGoogleMapsPinUrl } from '@/lib/location/delivery-pin';
-import { OrderChatSheet } from '@/components/common/OrderChatSheet';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
-import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 
 interface Props {
   store: StoreProfile;
@@ -44,9 +41,30 @@ interface Props {
   onPendingActionsCount?: (count: number) => void;
 }
 
+type SellerDateRange = 'all' | 'today' | '24h' | '7d' | '30d';
+const SELLER_ACTIVE_ORDER_STATUSES = new Set([
+  'PENDING_ACCEPTANCE',
+  'ACCEPTED',
+  'PREPARING',
+  'OUT_FOR_DELIVERY',
+  'READY_FOR_PICKUP',
+]);
+
+function getDateRangeCutoff(range: SellerDateRange): number {
+  const now = Date.now();
+  if (range === 'today') {
+    const startOfDay = new Date(now);
+    startOfDay.setHours(0, 0, 0, 0);
+    return startOfDay.getTime();
+  }
+  if (range === '24h') return now - 24 * 60 * 60_000;
+  if (range === '7d') return now - 7 * 24 * 60 * 60_000;
+  if (range === '30d') return now - 30 * 24 * 60 * 60_000;
+  return 0;
+}
+
 export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount }: Props) {
   const isKn = useLocale() === 'kn';
-  const { user } = useAuthSession();
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMoreOrders, setHasMoreOrders] = useState(false);
@@ -57,13 +75,14 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
   const [otpInputs, setOtpInputs] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [orderFilter, setOrderFilter] = useState<'active' | 'all' | 'completed'>('active');
+  const [orderFilter, setOrderFilter] = useState<'active' | 'all' | 'completed' | 'disputed'>('active');
   const [searchTerm, setSearchTerm] = useState('');
-  const [dateRange, setDateRange] = useState<'all' | 'today' | '7d'>('all');
+  const [dateRange, setDateRange] = useState<SellerDateRange>('all');
   const [cutoffMs, setCutoffMs] = useState(0);
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
   const [bulkAccepting, setBulkAccepting] = useState(false);
-  const [chatOrderTarget, setChatOrderTarget] = useState<OrderRecord | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<OrderRecord | null>(null);
+  const [rejectionReason, setRejectionReason] = useState('');
   const [noShowTarget, setNoShowTarget] = useState<{
     order: OrderRecord;
     action: 'MARK_CUSTOMER_UNREACHABLE' | 'MARK_PICKUP_NO_SHOW';
@@ -192,10 +211,12 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
       | 'DECLINE_CANCELLATION'
       | 'MARK_READY'
       | 'OUT_FOR_DELIVERY'
+      | 'MARK_DELIVERED'
       | 'COMPLETE'
       | 'MARK_CUSTOMER_UNREACHABLE'
       | 'MARK_PICKUP_NO_SHOW',
-    attemptNote?: string
+    attemptNote?: string,
+    reason?: string
   ) => {
     setBusyOrderId(orderId);
     setFeedback(null);
@@ -211,6 +232,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
           action,
           pickupOtp: otpInputs[orderId] || '',
           ...(attemptNote ? { attemptNote } : {}),
+          ...(reason ? { rejectionReason: reason } : {}),
         }),
       });
       const data = await res.json();
@@ -222,6 +244,10 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
       if (action === 'MARK_CUSTOMER_UNREACHABLE' || action === 'MARK_PICKUP_NO_SHOW') {
         setNoShowTarget(null);
         setNoShowAttemptNote('');
+      }
+      if (action === 'REJECT') {
+        setRejectTarget(null);
+        setRejectionReason('');
       }
       await loadOrders(false);
       await onStoreRefresh();
@@ -268,11 +294,11 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
     }
   };
 
-  const duesBalance = Number(store.duesBalance || 0);
-  const activeOrders = orders.filter(
-    (order) => !['DELIVERED', 'AUTO_CANCELLED', 'REJECTED', 'CANCELLED'].includes(order.status)
+  const activeOrders = orders.filter((order) => SELLER_ACTIVE_ORDER_STATUSES.has(order.status));
+  const completedOrders = orders.filter(
+    (order) => order.status === 'DELIVERED' || order.status === 'COMPLETED'
   );
-  const completedOrders = orders.filter((order) => order.status === 'DELIVERED');
+  const disputedOrders = orders.filter((order) => order.status === 'NO_SHOW_DISPUTED');
   const qLower = searchTerm.trim().toLowerCase();
 
   const visibleOrders = (
@@ -280,7 +306,9 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
       ? orders
       : orderFilter === 'completed'
         ? completedOrders
-        : activeOrders
+        : orderFilter === 'disputed'
+          ? disputedOrders
+          : activeOrders
   ).filter((ord) => {
     if (cutoffMs > 0 && ord.createdAt) {
       const ts = Date.parse(ord.createdAt);
@@ -346,7 +374,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
     }
   };
   const getStatusTone = (status: string) => {
-    if (status === 'DELIVERED' || status === 'READY_FOR_PICKUP') return 'success';
+    if (status === 'DELIVERED' || status === 'COMPLETED' || status === 'READY_FOR_PICKUP') return 'success';
     if (status === 'PENDING_ACCEPTANCE') return 'warning';
     if (status === 'NO_SHOW_DISPUTED') return 'danger';
     if (['REJECTED', 'CANCELLED', 'AUTO_CANCELLED'].includes(status)) return 'danger';
@@ -360,6 +388,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
       READY_FOR_PICKUP: { en: 'Ready for pickup', kn: 'ಪಿಕಪ್‌ಗೆ ಸಿದ್ಧ' },
       OUT_FOR_DELIVERY: { en: 'Out for delivery', kn: 'ಡೆಲಿವರಿಗೆ ಹೊರಟಿದೆ' },
       DELIVERED: { en: 'Delivered', kn: 'ತಲುಪಿಸಲಾಗಿದೆ' },
+      COMPLETED: { en: 'Completed', kn: 'ಪೂರ್ಣಗೊಂಡಿದೆ' },
       AUTO_CANCELLED: { en: 'Auto-cancelled', kn: 'ಸ್ವಯಂ ರದ್ದು' },
       NO_SHOW_DISPUTED: { en: 'No-Show / Disputed', kn: 'ಬರದಿರುವಿಕೆ / ವಿವಾದ' },
       REJECTED: { en: 'Rejected', kn: 'ನಿರಾಕರಿಸಲಾಗಿದೆ' },
@@ -370,47 +399,6 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
 
   return (
     <StickyContainer hasBottomBar={selectedOrderIds.length > 0} className="space-y-5">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
-              <Wallet className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#1E3A8A]">{isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬಾಕಿ' : 'Platform dues'}</h2>
-              <p className="text-xs text-slate-600">
-                Stores auto-pause at <strong>INR 500</strong> pending dues until settled.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="text-right">
-              <p className="text-[11px] text-slate-500">Current Dues</p>
-              <p className="text-base font-extrabold text-slate-900">INR {duesBalance}</p>
-            </div>
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-bold ${
-                store.isPausedForDues
-                  ? 'bg-red-100 text-red-700'
-                  : 'bg-[#10B981]/15 text-[#10B981]'
-              }`}
-            >
-              {store.isPausedForDues ? 'PAUSED (>= INR 500)' : 'ACTIVE (< INR 500)'}
-            </span>
-          </div>
-        </div>
-
-        {store.isPausedForDues && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>
-              Your storefront is auto-paused because pending dues reached INR 500. Settle dues with Admin to resume new orders.
-            </span>
-          </div>
-        )}
-      </div>
-
       <StickyBar position="inline-top" ariaLabel="Order filters and export" className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -449,6 +437,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
               ['active', isKn ? 'ಸಕ್ರಿಯ' : 'Active', activeOrders.length],
               ['all', isKn ? 'ಎಲ್ಲಾ' : 'All', orders.length],
               ['completed', isKn ? 'ಪೂರ್ಣಗೊಂಡ' : 'Completed', completedOrders.length],
+              ['disputed', isKn ? 'ವಿವಾದಗಳು' : 'Disputed / No-Show', disputedOrders.length],
             ] as const).map(([filter, label, count]) => (
               <button
                 key={filter}
@@ -477,22 +466,18 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
           <BrandedSelectField
             value={dateRange}
             onChange={(value) => {
-              const next = value as 'all' | 'today' | '7d';
+              const next = value as SellerDateRange;
               setDateRange(next);
-              setCutoffMs(
-                next === 'today'
-                  ? Date.now() - 86400000
-                  : next === '7d'
-                    ? Date.now() - 7 * 86400000
-                    : 0
-              );
+              setCutoffMs(getDateRangeCutoff(next));
             }}
             aria-label="Filter orders by date"
             title="Filter orders by date"
             options={[
               { value: 'all', label: 'All dates' },
-              { value: 'today', label: 'Last 24h' },
+              { value: 'today', label: 'Today' },
+              { value: '24h', label: 'Last 24h' },
               { value: '7d', label: 'Last 7 days' },
+              { value: '30d', label: 'Last 30 days' },
             ]}
             className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700"
           />
@@ -528,6 +513,8 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
             ? isKn ? 'ಈಗ ಯಾವುದೇ ಸಕ್ರಿಯ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.' : 'No active orders right now.'
             : orderFilter === 'completed'
               ? isKn ? 'ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್‌ಗಳು ಇನ್ನೂ ಇಲ್ಲ.' : 'No completed orders yet.'
+              : orderFilter === 'disputed'
+                ? isKn ? 'ಯಾವುದೇ ವಿವಾದಿತ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.' : 'No disputed or no-show orders.'
               : isKn ? 'ಇನ್ನೂ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.' : 'No orders found yet.'}
         </div>
       ) : (
@@ -588,19 +575,6 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                         >
                           <Printer className="h-4 w-4" aria-hidden="true" />
                         </button>
-                        {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(
-                          ord.status
-                        ) && (
-                          <button
-                            type="button"
-                            onClick={() => setChatOrderTarget(ord)}
-                            aria-label={isKn ? 'ಗ್ರಾಹಕರೊಂದಿಗೆ ಚಾಟ್ ಮಾಡಿ' : 'Chat with customer'}
-                            title={isKn ? 'ಗ್ರಾಹಕರೊಂದಿಗೆ ಚಾಟ್ ಮಾಡಿ' : 'Chat with customer'}
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-[#1E3A8A] hover:bg-slate-50"
-                          >
-                            <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                        )}
                         <button
                           type="button"
                           onClick={() => void handleShareOrder(ord)}
@@ -707,11 +681,14 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => runTransition(ord.id, 'REJECT')}
+                        onClick={() => {
+                          setRejectionReason('');
+                          setRejectTarget(ord);
+                        }}
                         className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3.5 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-50"
                       >
                         <X className="h-3.5 w-3.5" />
-                        Reject
+                        Reject Order
                       </button>
                     </>
                   )}
@@ -761,10 +738,17 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => runTransition(ord.id, 'COMPLETE')}
+                        onClick={() =>
+                          runTransition(
+                            ord.id,
+                            ord.fulfillmentMode === 'SELF_PICKUP' ? 'COMPLETE' : 'MARK_DELIVERED'
+                          )
+                        }
                         className="min-h-11 rounded-xl bg-[#10B981] px-4 text-xs font-bold text-white hover:bg-[#10B981]/90 disabled:opacity-50"
                       >
-                        Verify & Complete Order
+                        {ord.fulfillmentMode === 'SELF_PICKUP'
+                          ? 'Verify & Complete Order'
+                          : 'Mark Delivered'}
                       </button>
                     </div>
                   )}
@@ -930,14 +914,37 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
           </form>
         </div>
       )}
-      {chatOrderTarget && user && (
-        <OrderChatSheet
-          order={chatOrderTarget}
-          viewerUid={user.uid}
-          locale={isKn ? 'kn' : 'en'}
-          onClose={() => setChatOrderTarget(null)}
-        />
-      )}
+      <ConfirmModal
+        open={Boolean(rejectTarget)}
+        onClose={() => {
+          setRejectTarget(null);
+          setRejectionReason('');
+        }}
+        onConfirm={async () => {
+          if (rejectTarget) {
+            await runTransition(rejectTarget.id, 'REJECT', undefined, rejectionReason);
+          }
+        }}
+        busy={Boolean(rejectTarget && busyOrderId === rejectTarget.id)}
+        severity="danger"
+        title="Reject Order"
+        entityName={rejectTarget ? `#${rejectTarget.id.slice(0, 8)}` : undefined}
+        description={
+          <div className="space-y-2">
+            <p>No advance payment has been charged. Add an optional reason for the customer.</p>
+            <textarea
+              maxLength={300}
+              rows={3}
+              value={rejectionReason}
+              onChange={(event) => setRejectionReason(event.target.value)}
+              placeholder="Rejection reason (optional)"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+            />
+          </div>
+        }
+        confirmLabel="Reject Order"
+        cancelLabel="Keep Order"
+      />
     </StickyContainer>
   );
 }

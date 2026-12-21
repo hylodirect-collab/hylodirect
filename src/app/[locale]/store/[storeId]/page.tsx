@@ -67,9 +67,19 @@ export default function StorefrontPage() {
   const urlQuery = searchParams.get('q') || '';
   const [filterText, setFilterText] = useState(urlQuery);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
-  const [viewModeOverride, setViewModeOverride] = useState<'auto' | 'list' | 'grid'>('auto');
+  const [viewModeOverride, setViewModeOverride] = useState<'list' | 'grid'>('grid');
   const [headerCollapsed, setHeaderCollapsed] = useState(false);
   const headerSentinelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!storeId) return;
+    try {
+      const saved = window.localStorage.getItem(`hd-storefront-view:${storeId}`);
+      setViewModeOverride(saved === 'list' ? 'list' : 'grid');
+    } catch {
+      setViewModeOverride('grid');
+    }
+  }, [storeId]);
 
   useEffect(() => {
     const node = headerSentinelRef.current;
@@ -85,7 +95,12 @@ export default function StorefrontPage() {
   }, [store?.id]);
 
   const handleChangeViewMode = (nextMode: 'list' | 'grid') => {
-    setViewModeOverride((prev) => (prev === nextMode ? 'auto' : nextMode));
+    setViewModeOverride(nextMode);
+    try {
+      window.localStorage.setItem(`hd-storefront-view:${storeId}`, nextMode);
+    } catch {
+      // The in-memory preference still applies when browser storage is unavailable.
+    }
   };
 
   useEffect(() => {
@@ -354,12 +369,16 @@ export default function StorefrontPage() {
     },
     adminVerticalMap: publicConfig.verticalTemplateDefaults || null,
   });
-  const effectiveTemplate =
-    viewModeOverride === 'grid'
-      ? 'bazaar_grid'
-      : viewModeOverride === 'list'
-        ? 'ledger_list'
-        : resolvedTemplateInfo.template;
+  const preservesFeaturedTemplate = [
+    'combo_shelf',
+    'rack_spotlight',
+    'editorial_hero',
+  ].includes(resolvedTemplateInfo.template);
+  const effectiveTemplate = preservesFeaturedTemplate
+    ? resolvedTemplateInfo.template
+    : viewModeOverride === 'list'
+      ? 'ledger_list'
+      : 'bazaar_grid';
   const storeCartSubtotal =
     cart && cart.storeId === store.id
       ? cart.items.reduce((sum, ci) => sum + ci.sellingPrice * ci.qty, 0)
@@ -876,7 +895,7 @@ export default function StorefrontPage() {
                 </span>
               </div>
 
-              {/* Explicit List | Grid View Toggle (preserves resolved template default until clicked) */}
+              {/* Product layout preference is stored per store; featured templates remain intact. */}
               <div
                 role="group"
                 aria-label={isKn ? 'ಪಟ್ಟಿ ಅಥವಾ ಗ್ರಿಡ್ ನೋಟ' : 'Switch product view'}
@@ -913,6 +932,7 @@ export default function StorefrontPage() {
 
             <StoreTemplateCatalogue
               template={effectiveTemplate}
+              catalogueViewMode={viewModeOverride}
               locale={locale}
               storeId={store.id}
               storeIsApproved={store.isApproved}

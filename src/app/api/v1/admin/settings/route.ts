@@ -317,6 +317,34 @@ export async function PUT(req: NextRequest) {
       customerOrderRestrictions[key] = candidate;
     }
 
+    const rawOrderInactivityTimeouts = body.orderInactivityTimeouts ?? current.orderInactivityTimeouts;
+    if (!isRecord(rawOrderInactivityTimeouts)) {
+      return NextResponse.json(
+        { error: 'Provide valid order inactivity timeout settings.' },
+        { status: 400 }
+      );
+    }
+    const orderInactivityTimeouts: PlatformSettings['orderInactivityTimeouts'] = {
+      ...current.orderInactivityTimeouts,
+    };
+    for (const key of Object.keys(orderInactivityTimeouts) as Array<
+      keyof PlatformSettings['orderInactivityTimeouts']
+    >) {
+      const candidate = rawOrderInactivityTimeouts[key];
+      if (
+        typeof candidate !== 'number' ||
+        !Number.isInteger(candidate) ||
+        candidate < 0 ||
+        candidate > 1440
+      ) {
+        return NextResponse.json(
+          { error: `${key} must be a whole number between 0 and 1440 minutes.` },
+          { status: 400 }
+        );
+      }
+      orderInactivityTimeouts[key] = candidate;
+    }
+
     const currLaunch = current.launchAnimation || DEFAULT_PLATFORM_SETTINGS.launchAnimation!;
     const rawLaunch = body.launchAnimation;
     const launchMinMs = Math.min(
@@ -452,6 +480,7 @@ export async function PUT(req: NextRequest) {
         ),
       },
       customerOrderRestrictions,
+      orderInactivityTimeouts,
       notificationTemplates: {
         ...current.notificationTemplates,
         ...(body.notificationTemplates || {}),
@@ -481,6 +510,7 @@ export async function PUT(req: NextRequest) {
       'allowedImageMimeTypes',
       'storeSuspensionRules',
       'customerOrderRestrictions',
+      'orderInactivityTimeouts',
       'notificationTemplates',
     ];
 

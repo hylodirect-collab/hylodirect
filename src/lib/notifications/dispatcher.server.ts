@@ -236,6 +236,7 @@ export async function dispatchPersonalizedNotification(
     .collection('push_tokens')
     .where('uid', '==', input.uid)
     .where('isActive', '==', true)
+    .limit(20)
     .get();
 
   const tokenDocs = tokenSnap.docs.filter((d) => typeof d.get('token') === 'string' && d.get('token'));
@@ -343,4 +344,63 @@ export async function dispatchPersonalizedNotification(
     pushTokensSucceeded: succeeded,
     prunedTokens: pruned,
   };
+}
+
+export interface NotifyOrderParticipantsInput {
+  orderId: string;
+  customerUid?: string;
+  storeOwnerUid?: string;
+  title: string;
+  customerMessage: string;
+  sellerMessage?: string;
+  category?: 'orders' | 'delivery_updates';
+  actionHref?: string;
+  critical?: boolean;
+  dedupeKey?: string;
+}
+
+export async function notifyOrderParticipants(
+  input: NotifyOrderParticipantsInput
+): Promise<void> {
+  const recipients = [
+    input.customerUid
+      ? {
+          uid: input.customerUid,
+          message: input.customerMessage,
+          actionHref: input.actionHref || '/en/orders',
+        }
+      : null,
+    input.storeOwnerUid
+      ? {
+          uid: input.storeOwnerUid,
+          message: input.sellerMessage || input.customerMessage,
+          actionHref: '/en/vendor/dashboard',
+        }
+      : null,
+  ].filter((recipient): recipient is NonNullable<typeof recipient> => recipient !== null);
+  const results = await Promise.allSettled(
+    recipients.map((recipient) =>
+      dispatchPersonalizedNotification({
+        uid: recipient.uid,
+        category: input.category || 'orders',
+        title: input.title,
+        message: recipient.message,
+        referenceId: input.orderId,
+        actionHref: recipient.actionHref,
+        critical: input.critical ?? true,
+        dedupeKey: input.dedupeKey
+          ? `${input.dedupeKey}_${recipient.uid}`
+          : undefined,
+      })
+    )
+  );
+  results.forEach((result, index) => {
+    if (result.status === 'rejected') {
+      console.error('[orders/notification] Non-blocking notification failed:', {
+        orderId: input.orderId,
+        recipientUid: recipients[index].uid,
+        error: result.reason,
+      });
+    }
+  });
 }

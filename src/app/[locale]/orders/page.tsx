@@ -8,13 +8,13 @@ import {
   ArrowLeft,
   Ban,
   BadgeCheck,
+  Bell,
   Check,
   CheckCircle2,
   Clock,
   Copy,
   KeyRound,
   Lock,
-  MessageCircle,
   Phone,
   ShieldCheck,
   Wallet,
@@ -35,7 +35,6 @@ import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
 import { HyloOrderSkeleton } from '@/components/common/HyloSkeletons';
-import { OrderChatSheet } from '@/components/common/OrderChatSheet';
 
 type OrderQuickFilter = 'all' | 'active' | 'pickup' | 'delivery' | 'cancelled' | 'completed';
 
@@ -67,7 +66,7 @@ function getCancellationReasonText(ord: OrderRecord, isKn: boolean): string {
     case 'CUSTOMER_CANCELLED':
       return isKn ? 'ಗ್ರಾಹಕರಿಂದ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.' : 'Cancelled by customer.';
     case 'STORE_REJECTED':
-      return isKn ? 'ಅಂಗಡಿ ಈ ಆರ್ಡರ್ ಅನ್ನು ತಿರಸ್ಕರಿಸಿದೆ.' : 'Declined by store.';
+      return isKn ? 'ಅಂಗಡಿ ಈ ಆರ್ಡರ್ ಅನ್ನು ತಿರಸ್ಕರಿಸಿದೆ.' : 'Rejected by Store.';
     case 'OUT_OF_STOCK':
       return isKn ? 'ಆಯ್ಕೆಮಾಡಿದ ಉತ್ಪನ್ನಗಳು ಸ್ಟಾಕ್‌ನಲ್ಲಿಲ್ಲ.' : 'Requested items were out of stock.';
     case 'PAYMENT_FAILED':
@@ -104,9 +103,9 @@ function getLocalizedStatusLabel(status: string, isKn: boolean): string {
     case 'NO_SHOW_DISPUTED':
       return isKn ? 'ವಿತರಣೆ ವಿವಾದ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ' : 'No-Show / Disputed';
     case 'DELIVERED':
-      return isKn
-        ? '\u0CA4\u0CB2\u0CC1\u0CAA\u0CBF\u0CA6\u0CC6'
-        : 'Completed';
+      return isKn ? 'ತಲುಪಿಸಲಾಗಿದೆ · ದೃಢೀಕರಿಸಿ' : 'Delivered · confirm receipt';
+    case 'COMPLETED':
+      return isKn ? 'ಪೂರ್ಣಗೊಂಡಿದೆ' : 'Completed';
     case 'AUTO_CANCELLED':
       return isKn
         ? '\u0CB8\u0CAE\u0CAF \u0CAE\u0CC0\u0CB0\u0CBF \u0CB0\u0CA6\u0CCD\u0CA6\u0CBE\u0C97\u0CBF\u0CA6\u0CC6'
@@ -141,13 +140,23 @@ export default function CustomerOrdersPage() {
   const [error, setError] = useState<string | null>(null);
   const [copiedRef, setCopiedRef] = useState(false);
   const [cancelOrderTarget, setCancelOrderTarget] = useState<OrderRecord | null>(null);
+  const [detailsOrderTarget, setDetailsOrderTarget] = useState<OrderRecord | null>(null);
   const [cancelling, setCancelling] = useState(false);
-  const [chatOrderTarget, setChatOrderTarget] = useState<OrderRecord | null>(null);
+  const [nudgeBusyOrderId, setNudgeBusyOrderId] = useState<string | null>(null);
+  const [nudgeRetryAt, setNudgeRetryAt] = useState<Record<string, number>>({});
+  const [clockNow, setClockNow] = useState(Date.now());
+  const [confirmingReceiptId, setConfirmingReceiptId] = useState<string | null>(null);
   const [cancelRequestOrderId, setCancelRequestOrderId] = useState<string | null>(null);
   const [cancelRequestReason, setCancelRequestReason] = useState('');
   const [confirmCancellationRequestOrder, setConfirmCancellationRequestOrder] =
     useState<OrderRecord | null>(null);
   const [requestingCancellation, setRequestingCancellation] = useState(false);
+
+  useEffect(() => {
+    if (Object.keys(nudgeRetryAt).length === 0) return;
+    const timer = window.setInterval(() => setClockNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [nudgeRetryAt]);
 
   const loadOrdersPage = useCallback(async (cursor?: string | null) => {
     const qs = cursor ? `?limit=20&cursor=${encodeURIComponent(cursor)}` : '?limit=20';
@@ -242,6 +251,93 @@ export default function CustomerOrdersPage() {
     }
   };
 
+  const handleNudgeSeller = async (order: OrderRecord) => {
+    setNudgeBusyOrderId(order.id);
+    try {
+      const response = await apiFetch('/api/v1/orders/nudge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: order.id }),
+      });
+      const result = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        nudgedAt?: string;
+        retryAfterAt?: string;
+      };
+      if (result.retryAfterAt) {
+        setNudgeRetryAt((previous) => ({
+          ...previous,
+          [order.id]: Date.parse(result.retryAfterAt!),
+        }));
+      }
+      if (!response.ok) {
+        if (response.status !== 429) throw new Error(result.error || 'Could not nudge the store.');
+        return;
+      }
+      if (result.nudgedAt) {
+        setNudgeRetryAt((previous) => ({
+          ...previous,
+          [order.id]: Date.parse(result.nudgedAt!) + 5 * 60_000,
+        }));
+      }
+    } catch (nudgeError) {
+      setError(nudgeError instanceof Error ? nudgeError.message : 'Could not nudge the store.');
+    } finally {
+      setNudgeBusyOrderId(null);
+    }
+  };
+
+  const handleConfirmReceived = async (order: OrderRecord) => {
+    setConfirmingReceiptId(order.id);
+    setError(null);
+    try {
+      const response = await apiFetch('/api/v1/orders/transition', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: order.id, action: 'CONFIRM_RECEIVED' }),
+      });
+      const result = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Could not confirm receipt.');
+      setOrders((previous) =>
+        previous.map((entry) =>
+          entry.id === order.id
+            ? {
+                ...entry,
+                status: 'COMPLETED',
+                receivedAt: new Date().toISOString(),
+                completedAt: new Date().toISOString(),
+              }
+            : entry
+        )
+      );
+    } catch (receiptError) {
+      setError(receiptError instanceof Error ? receiptError.message : 'Could not confirm receipt.');
+    } finally {
+      setConfirmingReceiptId(null);
+    }
+  };
+
+  const renderNudgeButton = (order: OrderRecord) => {
+    const retryAt = nudgeRetryAt[order.id] || 0;
+    const secondsLeft = Math.max(0, Math.ceil((retryAt - clockNow) / 1000));
+    const cooldownLabel = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`;
+    return (
+      <button
+        type="button"
+        disabled={nudgeBusyOrderId === order.id || secondsLeft > 0}
+        onClick={() => void handleNudgeSeller(order)}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <Bell className="h-4 w-4" aria-hidden="true" />
+        {nudgeBusyOrderId === order.id
+          ? (isKn ? 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Sending...')
+          : secondsLeft > 0
+            ? `${isKn ? 'ವಿನಂತಿಸಲಾಗಿದೆ' : 'Nudged'} · ${isKn ? 'ಮತ್ತೆ' : 'Retry in'} ${cooldownLabel}`
+            : (isKn ? 'ಅಂಗಡಿಗೆ ನೆನಪಿಸಿ' : 'Nudge Seller')}
+      </button>
+    );
+  };
+
   const pendingPayOrder = orders.find((o) => o.status === 'ACCEPTED' && Boolean(o.storeUpiId));
   const hasActiveOrders = useMemo(
     () => orders.some((o) => ACTIVE_STATUSES.has(o.status)),
@@ -259,7 +355,7 @@ export default function CustomerOrdersPage() {
       if (o.fulfillmentMode === 'SELF_PICKUP') pickup++;
       else delivery++;
       if (isCancelledStatus(o.status)) cancelled++;
-      if (o.status === 'DELIVERED') completed++;
+      if (o.status === 'DELIVERED' || o.status === 'COMPLETED') completed++;
     }
     return {
       all: orders.length,
@@ -284,7 +380,7 @@ export default function CustomerOrdersPage() {
       case 'cancelled':
         return orders.filter((o) => isCancelledStatus(o.status));
       case 'completed':
-        return orders.filter((o) => o.status === 'DELIVERED');
+        return orders.filter((o) => o.status === 'DELIVERED' || o.status === 'COMPLETED');
       default:
         return orders;
     }
@@ -545,9 +641,25 @@ export default function CustomerOrdersPage() {
                     : whatsappPhone;
                 const cancelled = isCancelledStatus(ord.status);
                 const paymentCaptured = ord.paymentStatus === 'PAID_CONFIRMED';
+                const progressSteps =
+                  ord.fulfillmentMode === 'SELF_PICKUP'
+                    ? ['Placed', 'Accepted', 'Preparing', 'Ready for Pickup', 'Picked Up']
+                    : ['Placed', 'Accepted', 'Preparing', 'Out for Delivery', 'Delivered', 'Received'];
+                const progressStep =
+                  ord.status === 'PENDING_ACCEPTANCE'
+                    ? 1
+                    : ord.status === 'ACCEPTED'
+                      ? 2
+                      : ord.status === 'PREPARING'
+                        ? 3
+                        : ord.status === 'READY_FOR_PICKUP' || ord.status === 'OUT_FOR_DELIVERY'
+                          ? 4
+                          : ord.status === 'DELIVERED'
+                            ? 5
+                            : progressSteps.length;
                 const statusBadgeCls = cancelled
                   ? 'bg-rose-100 text-rose-800'
-                  : ord.status === 'DELIVERED'
+                  : ord.status === 'DELIVERED' || ord.status === 'COMPLETED'
                     ? 'bg-emerald-100 text-emerald-800'
                     : ord.status === 'NO_SHOW_DISPUTED'
                       ? 'bg-amber-100 text-amber-900'
@@ -571,38 +683,33 @@ export default function CustomerOrdersPage() {
                           Order #{ord.id.slice(0, 8)} • {ord.fulfillmentMode.replace(/_/g, ' ')}
                         </p>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => setDetailsOrderTarget(ord)}
+                        className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
+                      >
+                        {isKn ? `ವಿವರಗಳು · ${ord.items?.length || 0}` : `View Order Details · ${ord.items?.length || 0} items`}
+                      </button>
 
                       {!cancelled && ord.status !== 'NO_SHOW_DISPUTED' && (
                         <div
-                          className="grid grid-cols-5 gap-1"
+                          className={`grid gap-1 ${progressSteps.length === 6 ? 'grid-cols-6' : 'grid-cols-5'}`}
                           role="progressbar"
                           aria-label={isKn ? 'ಆರ್ಡರ್ ಪ್ರಗತಿ' : 'Order progress'}
                           aria-valuemin={1}
-                          aria-valuemax={5}
-                          aria-valuenow={
-                            ord.status === 'PENDING_ACCEPTANCE' ? 1 :
-                            ord.status === 'ACCEPTED' ? 2 :
-                            ord.status === 'PREPARING' ? 3 :
-                            ord.status === 'READY_FOR_PICKUP' || ord.status === 'OUT_FOR_DELIVERY' ? 4 : 5
-                          }
+                          aria-valuemax={progressSteps.length}
+                          aria-valuenow={progressStep}
                         >
-                          {[
-                            isKn ? 'ಕಳುಹಿಸಲಾಗಿದೆ' : 'Placed',
-                            isKn ? 'ಒಪ್ಪಿಗೆ' : 'Accepted',
-                            isKn ? 'ಸಿದ್ಧತೆ' : 'Preparing',
-                            isKn ? 'ಸಿದ್ಧ' : 'Ready',
-                            isKn ? 'ಪೂರ್ಣ' : 'Done',
-                          ].map((step, index) => {
-                            const current =
-                              ord.status === 'PENDING_ACCEPTANCE' ? 1 :
-                              ord.status === 'ACCEPTED' ? 2 :
-                              ord.status === 'PREPARING' ? 3 :
-                              ord.status === 'READY_FOR_PICKUP' || ord.status === 'OUT_FOR_DELIVERY' ? 4 : 5;
+                          {progressSteps.map((step, index) => {
+                            const localizedStep =
+                              isKn
+                                ? ['ಕಳುಹಿಸಲಾಗಿದೆ', 'ಒಪ್ಪಿಗೆ', 'ಸಿದ್ಧತೆ', 'ಸಿದ್ಧ', 'ಪೂರ್ಣಗೊಂಡಿದೆ', 'ಸ್ವೀಕರಿಸಲಾಗಿದೆ'][index]
+                                : step;
                             return (
                               <div key={step} className="min-w-0">
-                                <div className={`h-1.5 rounded-full ${index < current ? 'bg-[#10B981]' : 'bg-slate-200'}`} />
-                                <p className={`mt-1 truncate text-[9px] font-semibold ${index < current ? 'text-emerald-800' : 'text-slate-400'}`}>
-                                  {step}
+                                <div className={`h-1.5 rounded-full ${index < progressStep ? 'bg-[#10B981]' : 'bg-slate-200'}`} />
+                                <p className={`mt-1 truncate text-[9px] font-semibold ${index < progressStep ? 'text-emerald-800' : 'text-slate-400'}`}>
+                                  {localizedStep}
                                 </p>
                               </div>
                             );
@@ -691,6 +798,11 @@ export default function CustomerOrdersPage() {
                               : 'UPI payment was captured — refund / settlement with store applies.'}
                           </p>
                         )}
+                        {ord.status === 'REJECTED' && ord.rejectionReason && (
+                          <p className="pl-6 text-[11px] font-semibold text-rose-900">
+                            {isKn ? 'ಅಂಗಡಿಯ ಕಾರಣ:' : 'Store reason:'} {ord.rejectionReason}
+                          </p>
+                        )}
                       </div>
                     ) : (
                       <>
@@ -733,6 +845,7 @@ export default function CustomerOrdersPage() {
                                 {isKn ? 'ಆರ್ಡರ್ ರದ್ದುಮಾಡಿ' : 'Cancel Order'}
                               </button>
                             )}
+                            {renderNudgeButton(ord)}
                           </div>
                         )}
 
@@ -760,24 +873,40 @@ export default function CustomerOrdersPage() {
                             </div>
                           )}
 
+                        {ord.status === 'DELIVERED' && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3">
+                            <p className="text-xs font-semibold text-emerald-950">
+                              {isKn
+                                ? 'ಆರ್ಡರ್ ತಲುಪಿಸಲಾಗಿದೆ. ಸ್ವೀಕರಿಸಿದ ನಂತರ ದೃಢೀಕರಿಸಿ.'
+                                : 'Order delivered. Confirm once you have received it.'}
+                            </p>
+                            <button
+                              type="button"
+                              disabled={confirmingReceiptId === ord.id}
+                              onClick={() => void handleConfirmReceived(ord)}
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-extrabold text-white disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                              {confirmingReceiptId === ord.id
+                                ? (isKn ? 'ದೃಢೀಕರಿಸಲಾಗುತ್ತಿದೆ...' : 'Confirming...')
+                                : (isKn ? 'ಸ್ವೀಕರಿಸಲಾಗಿದೆ' : 'Confirm Received')}
+                            </button>
+                          </div>
+                        )}
+
                         {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'NO_SHOW_DISPUTED'].includes(
                           ord.status
                         ) && (
                           <section className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
                             <p className="text-[11px] text-slate-600">
                               {isKn
-                                ? 'ಒಪ್ಪಿಗೆಯ ನಂತರ ಐಟಂ ಬದಲಾವಣೆಗಳನ್ನು ಲಾಕ್ ಮಾಡಲಾಗಿದೆ. ಬದಲಾವಣೆ ಅಥವಾ ಸಮಯಕ್ಕಾಗಿ ಅಂಗಡಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.'
-                                : 'Item edits are locked after acceptance. Message or call the store about substitutions or timing.'}
+                                ? 'ಒಪ್ಪಿಗೆಯ ನಂತರ ಐಟಂ ಬದಲಾವಣೆಗಳನ್ನು ಲಾಕ್ ಮಾಡಲಾಗಿದೆ. ಬದಲಾವಣೆ ಅಥವಾ ಸಮಯಕ್ಕಾಗಿ ಅಂಗಡಿಯನ್ನು ನೆನಪಿಸಿ ಅಥವಾ ಕರೆ ಮಾಡಿ.'
+                                : 'Item edits are locked after acceptance. Nudge or call the store about substitutions or timing.'}
                             </p>
                             <div className="flex flex-wrap gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setChatOrderTarget(ord)}
-                                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-white"
-                              >
-                                <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                                {isKn ? 'ಅಂಗಡಿಗೆ ಚಾಟ್ ಮಾಡಿ' : 'Chat with Seller'}
-                              </button>
+                              {(ord.cancellationRequested ||
+                                ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP'].includes(ord.status)) &&
+                                renderNudgeButton(ord)}
                               {storePhone && (
                                 <>
                                   <a
@@ -1026,13 +1155,156 @@ export default function CustomerOrdersPage() {
         confirmLabel={isKn ? 'ಆರ್ಡರ್ ರದ್ದುಮಾಡಿ' : 'Yes, Cancel Order'}
         cancelLabel={isKn ? 'ಬೇಡ, ಮುಂದುವರಿಸಿ' : 'Keep Order'}
       />
-      {chatOrderTarget && user && (
-        <OrderChatSheet
-          order={chatOrderTarget}
-          viewerUid={user.uid}
-          locale={locale}
-          onClose={() => setChatOrderTarget(null)}
-        />
+      {detailsOrderTarget && (
+        <div
+          className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/55 p-3 sm:items-center"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setDetailsOrderTarget(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="order-details-title"
+            className="w-full max-w-xl overflow-y-auto rounded-t-2xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-h-[85dvh] sm:rounded-2xl"
+          >
+            <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3">
+              <div>
+                <h2 id="order-details-title" className="text-base font-extrabold text-slate-950">
+                  {isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳು' : 'Order Details'}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  #{detailsOrderTarget.id.slice(0, 8)} · {detailsOrderTarget.items.length} items
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailsOrderTarget(null)}
+                className="min-h-11 rounded-xl border border-slate-300 px-3 text-xs font-bold text-slate-700"
+              >
+                {isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                {detailsOrderTarget.items.map((item, index) => {
+                  const name =
+                    (isKn ? item.name?.kn : item.name?.en) || item.name?.en || 'Item';
+                  const savings =
+                    typeof item.mrp === 'number' && item.mrp > item.unitPrice
+                      ? (item.mrp - item.unitPrice) * item.qty
+                      : 0;
+                  return (
+                    <div
+                      key={`${item.storeItemId}-${index}`}
+                      className="flex items-center gap-3 p-3"
+                    >
+                      <img
+                        src={item.imageUrl || '/assets/placeholders/products/default-product.svg'}
+                        alt=""
+                        className="h-12 w-12 shrink-0 rounded-lg bg-slate-100 object-contain"
+                        onError={(event) => {
+                          event.currentTarget.style.display = 'none';
+                        }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-2 text-xs font-bold text-slate-900">{name}</p>
+                        <p className="text-[11px] text-slate-600">
+                          {item.unit || (isKn ? 'ಗಾತ್ರ ಲಭ್ಯವಿಲ್ಲ' : 'Unit unavailable')} · Qty {item.qty} · INR {item.unitPrice} each
+                        </p>
+                        {savings > 0 && (
+                          <p className="text-[10px] font-semibold text-emerald-700">
+                            {isKn ? 'MRP' : 'MRP'} INR {item.mrp} · {isKn ? 'ಉಳಿತಾಯ' : 'saved'} INR {savings}
+                          </p>
+                        )}
+                      </div>
+                      <p className="shrink-0 text-xs font-extrabold text-slate-900">
+                        INR {item.lineTotal}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-1.5 rounded-xl bg-slate-50 p-3 text-xs">
+                <div className="flex justify-between gap-3">
+                  <span>{isKn ? 'ಐಟಂ ಮೊತ್ತ' : 'Item total'}</span>
+                  <strong>INR {detailsOrderTarget.itemsSubtotal}</strong>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span>{isKn ? 'ವಿತರಣಾ ಶುಲ್ಕ' : 'Delivery fee'}</span>
+                  <strong>INR {detailsOrderTarget.deliveryFee}</strong>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span>{isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಶುಲ್ಕ' : 'Platform fee'}</span>
+                  <strong>INR {detailsOrderTarget.platformFee || 0}</strong>
+                </div>
+                {detailsOrderTarget.couponCode && (
+                  <div className="flex justify-between gap-3 text-emerald-800">
+                    <span>{detailsOrderTarget.couponCode}</span>
+                    <strong>-INR {detailsOrderTarget.discountAmount || 0}</strong>
+                  </div>
+                )}
+                <div className="flex justify-between gap-3 border-t border-slate-200 pt-2 text-sm">
+                  <span className="font-extrabold">{isKn ? 'ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ' : 'Total payable'}</span>
+                  <strong>INR {detailsOrderTarget.grandTotal}</strong>
+                </div>
+              </div>
+
+              <div className="space-y-1 rounded-xl border border-slate-200 p-3 text-xs text-slate-700">
+                <p className="font-extrabold text-slate-900">
+                  {isKn ? 'ಪಾವತಿ' : 'Payment'}: {detailsOrderTarget.paymentStatus === 'PAID_CONFIRMED'
+                    ? detailsOrderTarget.status === 'COMPLETED'
+                      ? (isKn ? 'ಪಾವತಿಸಲಾಗಿದೆ · ಪೂರ್ಣಗೊಂಡಿದೆ' : 'Paid · Completed')
+                      : (isKn ? 'ಪಾವತಿಸಲಾಗಿದೆ' : 'Paid')
+                    : (isKn ? 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ UPI ಮೂಲಕ ಪಾವತಿಸಿ' : 'Pay via UPI after acceptance')}
+                </p>
+                {detailsOrderTarget.storeUpiId && (
+                  <p>{isKn ? 'ಅಂಗಡಿ UPI ID:' : 'Store UPI ID:'} {detailsOrderTarget.storeUpiId}</p>
+                )}
+                <p>
+                  {detailsOrderTarget.fulfillmentMode === 'SELF_PICKUP'
+                    ? `${isKn ? 'ಪಿಕಪ್ ಸ್ಥಳ:' : 'Pickup location:'} ${detailsOrderTarget.storePickupAddress || detailsOrderTarget.storeName?.en || 'Store'}`
+                    : `${isKn ? 'ವಿತರಣೆ ವಿಳಾಸ:' : 'Delivery address:'} ${detailsOrderTarget.deliveryAddress}, ${detailsOrderTarget.pincode}`}
+                </p>
+              </div>
+
+              <div className="space-y-1 text-[11px] text-slate-600">
+                {[
+                  { label: 'Placed', value: detailsOrderTarget.createdAt },
+                  { label: 'Accepted', value: detailsOrderTarget.acceptedAt },
+                  { label: 'Preparing', value: detailsOrderTarget.preparingAt },
+                  { label: 'Ready for pickup', value: detailsOrderTarget.readyForPickupAt },
+                  { label: 'Out for delivery', value: detailsOrderTarget.outForDeliveryAt },
+                  { label: 'Delivered', value: detailsOrderTarget.deliveredAt },
+                  { label: 'Received', value: detailsOrderTarget.receivedAt },
+                  { label: 'Completed', value: detailsOrderTarget.completedAt },
+                  { label: 'Rejected', value: detailsOrderTarget.rejectedAt },
+                  { label: 'Last updated', value: detailsOrderTarget.updatedAt },
+                ].map(({ label, value }) =>
+                  value ? (
+                    <p key={label}>
+                      {label}: {new Date(value).toLocaleString(isKn ? 'kn-IN' : 'en-IN')}
+                    </p>
+                  ) : null
+                )}
+              </div>
+              {(detailsOrderTarget.cancellationReason || detailsOrderTarget.rejectionReason) && (
+                <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+                  <strong>
+                    {detailsOrderTarget.status === 'REJECTED'
+                      ? (isKn ? 'ಅಂಗಡಿ ನಿರಾಕರಿಸಿದೆ:' : 'Rejected by Store:')
+                      : (isKn ? 'ರದ್ದತಿ ಕಾರಣ:' : 'Cancellation reason:')}
+                  </strong>{' '}
+                  {detailsOrderTarget.rejectionReason ||
+                    detailsOrderTarget.cancellationReason ||
+                    getCancellationReasonText(detailsOrderTarget, isKn)}
+                </p>
+              )}
+            </div>
+          </section>
+        </div>
       )}
     </StickyContainer>
   );

@@ -1,0 +1,310 @@
+import { adminDb } from '@/lib/firebase/admin';
+import { getPlatformSettings } from '@/lib/platform/settings.server';
+import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
+
+type OrderData = FirebaseFirestore.DocumentData;
+
+const DUES_AUTO_PAUSE_THRESHOLD = 500;
+const PLATFORM_COMMISSION_RATE = 0.03;
+
+function toMillis(value: unknown): number {
+  if (value && typeof value === 'object' && 'toMillis' in value) {
+    const toMillisFn = (value as { toMillis?: () => number }).toMillis;
+    if (typeof toMillisFn === 'function') return toMillisFn();
+  }
+  const parsed = Date.parse(String(value || ''));
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function timeoutForStatus(
+  status: string,
+  timeouts: Awaited<ReturnType<typeof getPlatformSettings>>['orderInactivityTimeouts']
+): number {
+  switch (status) {
+    case 'PENDING_ACCEPTANCE':
+      return timeouts.pendingAcceptanceMinutes;
+    case 'ACCEPTED':
+      return timeouts.acceptedMinutes;
+    case 'PREPARING':
+      return timeouts.preparingMinutes;
+    case 'READY_FOR_PICKUP':
+      return timeouts.readyForPickupMinutes;
+    case 'OUT_FOR_DELIVERY':
+      return timeouts.outForDeliveryMinutes;
+    case 'DELIVERED':
+      return timeouts.deliveredMinutes;
+    default:
+      return 0;
+  }
+}
+
+function inactivitySince(order: OrderData): number {
+  return toMillis(order.status === 'DELIVERED' ? order.deliveredAt || order.updatedAt : order.updatedAt) ||
+    toMillis(order.createdAt);
+}
+
+function staleOrderAction(
+  order: OrderData,
+  timeouts: Awaited<ReturnType<typeof getPlatformSettings>>['orderInactivityTimeouts'],
+  now: number
+): { status: 'AUTO_CANCELLED' | 'COMPLETED'; reason?: string } | null {
+  const status = String(order.status || '');
+  const timeoutMinutes = timeoutForStatus(status, timeouts);
+  if (timeoutMinutes <= 0) return null;
+  if (
+    status === 'PENDING_ACCEPTANCE' &&
+    toMillis(order.acceptDeadlineAt) > 0 &&
+    now >= toMillis(order.acceptDeadlineAt)
+  ) {
+    const deadlineMinutes = Math.max(
+      1,
+      Math.round(Number(order.autoCancelMinutes || timeoutMinutes))
+    );
+    return {
+      status: 'AUTO_CANCELLED',
+      reason: `Auto-cancelled: Store did not accept the order within ${deadlineMinutes} minutes.`,
+    };
+  }
+  const since = inactivitySince(order);
+  if (!since || now - since < timeoutMinutes * 60_000) return null;
+
+  if (status === 'DELIVERED') {
+    return { status: 'COMPLETED' };
+  }
+
+  const stage = {
+    PENDING_ACCEPTANCE: 'accept the order',
+    ACCEPTED: 'start preparing the order',
+    PREPARING: 'mark the order ready or out for delivery',
+    READY_FOR_PICKUP: 'complete pickup handoff',
+    OUT_FOR_DELIVERY: 'complete delivery',
+  }[status];
+  if (!stage) return null;
+  return {
+    status: 'AUTO_CANCELLED',
+    reason: `Auto-cancelled: Store did not ${stage} within ${timeoutMinutes} minutes.`,
+  };
+}
+
+export async function restoreOrderStockInTransaction(
+  tx: FirebaseFirestore.Transaction,
+  order: OrderData,
+  nowIso: string
+): Promise<number> {
+  if (!order.stockDeducted || order.stockRestored) return 0;
+  const restoreMap = new Map<string, number>();
+  const items = Array.isArray(order.items) ? (order.items as OrderData[]) : [];
+  for (const line of items) {
+    const lineQty = Math.max(1, Math.floor(Number(line.qty || 1)));
+    if (line.isCombo && Array.isArray(line.bundleConstituents)) {
+      for (const constituent of line.bundleConstituents as OrderData[]) {
+        const itemId = String(constituent.storeItemId || '');
+        if (!itemId) continue;
+        const quantity = Math.max(1, Math.floor(Number(constituent.qtyPerBundle || 1))) * lineQty;
+        restoreMap.set(itemId, (restoreMap.get(itemId) || 0) + quantity);
+      }
+    } else {
+      const itemId = String(line.storeItemId || '');
+      if (itemId) restoreMap.set(itemId, (restoreMap.get(itemId) || 0) + lineQty);
+    }
+  }
+
+  const ids = [...restoreMap.keys()];
+  if (ids.length === 0) return 0;
+  const snapshots = await tx.getAll(
+    ...ids.map((id) => adminDb.collection('store_items').doc(id))
+  );
+  let restored = 0;
+  for (const snapshot of snapshots) {
+    const item = snapshot.data();
+    if (!snapshot.exists || typeof item?.stockQty !== 'number') continue;
+    tx.update(snapshot.ref, {
+      stockQty: item.stockQty + (restoreMap.get(snapshot.id) || 0),
+      isAvailable: true,
+      updatedAt: nowIso,
+    });
+    restored++;
+  }
+  return restored;
+}
+
+export async function postOrderDuesInTransaction(
+  tx: FirebaseFirestore.Transaction,
+  orderRef: FirebaseFirestore.DocumentReference,
+  order: OrderData,
+  nowIso: string,
+  referral?: {
+    ref: FirebaseFirestore.DocumentReference;
+    minimumOrderInr: number;
+  }
+): Promise<{ duesAdded: number; duesBalance?: number; isPausedForDues?: boolean; referralCreditedInr: number }> {
+  if (order.duesPostedAt) {
+    return { duesAdded: 0, referralCreditedInr: 0 };
+  }
+
+  const existingLedger = await tx.get(
+    adminDb.collection('ledger_entries').where('orderId', '==', orderRef.id).limit(1)
+  );
+  if (!existingLedger.empty) {
+    tx.update(orderRef, {
+      duesPostedAt: existingLedger.docs[0].get('createdAt') || nowIso,
+    });
+    return {
+      duesAdded: Number(existingLedger.docs[0].get('totalAddedDues') || 0),
+      duesBalance: Number(existingLedger.docs[0].get('duesBalanceAfter') || 0),
+      referralCreditedInr: 0,
+    };
+  }
+
+  const storeRef = adminDb.collection('stores').doc(String(order.storeId || ''));
+  const storeSnap = await tx.get(storeRef);
+  const storeData = storeSnap.exists ? storeSnap.data()! : {};
+  const subtotal = Number(order.itemsSubtotal || 0);
+  const commissionDue = Math.round(subtotal * PLATFORM_COMMISSION_RATE);
+  const platformDeliveryDue =
+    order.deliveryFeeOwner === 'PLATFORM' ? Number(order.deliveryFee || 0) : 0;
+  const totalAddedDues = commissionDue + platformDeliveryDue;
+  const currentDues = Number(storeData.duesBalance || 0);
+  const nextDues = currentDues + totalAddedDues;
+  const shouldPause = nextDues >= DUES_AUTO_PAUSE_THRESHOLD;
+
+  let pendingReferral: FirebaseFirestore.DocumentSnapshot | null = null;
+  let referrerSnap: FirebaseFirestore.DocumentSnapshot | null = null;
+  let referrerRef: FirebaseFirestore.DocumentReference | null = null;
+  if (referral && subtotal >= referral.minimumOrderInr) {
+    pendingReferral = await tx.get(referral.ref);
+    const referrerUid = String(pendingReferral.get('referrerUid') || '');
+    if (
+      pendingReferral.exists &&
+      pendingReferral.get('status') === 'PENDING_FIRST_ORDER' &&
+      referrerUid
+    ) {
+      referrerRef = adminDb.collection('users').doc(referrerUid);
+      referrerSnap = await tx.get(referrerRef);
+    }
+  }
+
+  const ledgerRef = adminDb.collection('ledger_entries').doc();
+  tx.set(ledgerRef, {
+    id: ledgerRef.id,
+    storeId: order.storeId,
+    orderId: order.id || orderRef.id,
+    cityId: order.cityId,
+    commissionDue,
+    platformDeliveryDue,
+    totalAddedDues,
+    duesBalanceAfter: nextDues,
+    autoPausedTriggered: shouldPause,
+    createdAt: nowIso,
+  });
+  if (storeSnap.exists) {
+    tx.update(storeRef, {
+      duesBalance: nextDues,
+      isPausedForDues: shouldPause ? true : Boolean(storeData.isPausedForDues),
+      updatedAt: nowIso,
+    });
+  }
+
+  let referralCreditedInr = 0;
+  const rewardInr = Number(pendingReferral?.get('rewardInr') || 0);
+  if (pendingReferral?.exists && referrerRef && referrerSnap?.exists && rewardInr > 0) {
+    tx.set(
+      referrerRef,
+      {
+        walletBalance: Number(referrerSnap.get('walletBalance') || 0) + rewardInr,
+        updatedAt: nowIso,
+      },
+      { merge: true }
+    );
+    tx.update(pendingReferral.ref, {
+      status: 'CREDITED',
+      creditedOrderId: order.id || orderRef.id,
+      creditedAt: nowIso,
+    });
+    referralCreditedInr = rewardInr;
+  }
+  tx.update(orderRef, { duesPostedAt: nowIso });
+
+  return {
+    duesAdded: totalAddedDues,
+    duesBalance: nextDues,
+    isPausedForDues: shouldPause,
+    referralCreditedInr,
+  };
+}
+
+export async function evaluateAndAutoCancelStaleOrders(
+  candidates: Array<{ id: string; data: OrderData }>,
+  maxMutations = 5
+): Promise<Map<string, OrderData>> {
+  const settings = await getPlatformSettings();
+  const now = Date.now();
+  const updated = new Map<string, OrderData>();
+  let mutations = 0;
+
+  for (const candidate of candidates) {
+    if (mutations >= maxMutations) break;
+    const candidateAction = staleOrderAction(candidate.data, settings.orderInactivityTimeouts, now);
+    if (!candidateAction) continue;
+
+    const orderRef = adminDb.collection('orders').doc(candidate.id);
+    const nowIso = new Date(now).toISOString();
+    const transactionResult = await adminDb.runTransaction(async (tx) => {
+      const fresh = await tx.get(orderRef);
+      if (!fresh.exists) return null;
+      const order = fresh.data()!;
+      const action = staleOrderAction(order, settings.orderInactivityTimeouts, now);
+      if (!action) return null;
+
+      if (action.status === 'AUTO_CANCELLED') {
+        const restoredCount = await restoreOrderStockInTransaction(tx, order, nowIso);
+        tx.update(orderRef, {
+          status: 'AUTO_CANCELLED',
+          paymentStatus: order.paymentStatus === 'PAID_CONFIRMED' ? 'PAID_CONFIRMED' : 'AUTO_CANCELLED',
+          cancellationCode: 'SLA_TIMEOUT',
+          cancellationReason: action.reason,
+          pickupCode: null,
+          isLockedForEdit: true,
+          isLockedForCancel: true,
+          ...(restoredCount > 0 ? { stockRestored: true } : {}),
+          updatedAt: nowIso,
+        });
+        return { ...order, status: 'AUTO_CANCELLED', cancellationReason: action.reason, updatedAt: nowIso };
+      }
+
+      await postOrderDuesInTransaction(tx, orderRef, order, nowIso);
+      tx.update(orderRef, {
+        status: 'COMPLETED',
+        completedAt: nowIso,
+        completedBy: 'system:auto-timeout',
+        isLockedForEdit: true,
+        isLockedForCancel: true,
+        updatedAt: nowIso,
+      });
+      return { ...order, status: 'COMPLETED', completedAt: nowIso, updatedAt: nowIso };
+    });
+
+    if (!transactionResult) continue;
+    mutations++;
+    updated.set(candidate.id, { ...transactionResult, id: candidate.id });
+    await notifyOrderParticipants({
+      orderId: candidate.id,
+      customerUid: String(candidate.data.customerUid || ''),
+      storeOwnerUid: String(candidate.data.storeOwnerUid || ''),
+      title:
+        transactionResult.status === 'AUTO_CANCELLED'
+          ? `Order Auto-Cancelled (#HD-${candidate.id.slice(0, 8).toUpperCase()})`
+          : `Order Completed (#HD-${candidate.id.slice(0, 8).toUpperCase()})`,
+      customerMessage:
+        transactionResult.status === 'AUTO_CANCELLED'
+          ? `The order was automatically cancelled because the store did not advance it in time. ${String('cancellationReason' in transactionResult ? transactionResult.cancellationReason || '' : '')}`
+          : 'Your order has been completed after the receipt confirmation window expired.',
+      sellerMessage:
+        transactionResult.status === 'AUTO_CANCELLED'
+          ? `Order #HD-${candidate.id.slice(0, 8).toUpperCase()} was auto-cancelled because it was not advanced in time.`
+          : `Order #HD-${candidate.id.slice(0, 8).toUpperCase()} was automatically completed after the receipt window.`,
+      dedupeKey: `order_lifecycle_${candidate.id}_${String(transactionResult.status).toLowerCase()}`,
+    });
+  }
+  return updated;
+}

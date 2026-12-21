@@ -56,6 +56,14 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
     autoPauseOnHighCancellations: 5,
   },
   customerOrderRestrictions: DEFAULT_CUSTOMER_ORDER_RESTRICTIONS,
+  orderInactivityTimeouts: {
+    pendingAcceptanceMinutes: 20,
+    acceptedMinutes: 20,
+    preparingMinutes: 20,
+    readyForPickupMinutes: 20,
+    outForDeliveryMinutes: 0,
+    deliveredMinutes: 20,
+  },
   notificationTemplates: {
     storeSubmittedTitle: 'Store application submitted for review',
     storeApprovedTitle: 'Congratulations! Your store is approved',
@@ -170,6 +178,32 @@ export const getPlatformSettings = unstable_cache(
         ...(typeof raw.storeSuspensionRules === 'object' && raw.storeSuspensionRules ? raw.storeSuspensionRules : {}),
       },
       customerOrderRestrictions: normalizeCustomerOrderRestrictions(raw.customerOrderRestrictions),
+      orderInactivityTimeouts: {
+        pendingAcceptanceMinutes: normalizeOrderTimeout(
+          (raw.orderInactivityTimeouts as Record<string, unknown> | undefined)?.pendingAcceptanceMinutes,
+          DEFAULT_PLATFORM_SETTINGS.orderInactivityTimeouts.pendingAcceptanceMinutes
+        ),
+        acceptedMinutes: normalizeOrderTimeout(
+          (raw.orderInactivityTimeouts as Record<string, unknown> | undefined)?.acceptedMinutes,
+          DEFAULT_PLATFORM_SETTINGS.orderInactivityTimeouts.acceptedMinutes
+        ),
+        preparingMinutes: normalizeOrderTimeout(
+          (raw.orderInactivityTimeouts as Record<string, unknown> | undefined)?.preparingMinutes,
+          DEFAULT_PLATFORM_SETTINGS.orderInactivityTimeouts.preparingMinutes
+        ),
+        readyForPickupMinutes: normalizeOrderTimeout(
+          (raw.orderInactivityTimeouts as Record<string, unknown> | undefined)?.readyForPickupMinutes,
+          DEFAULT_PLATFORM_SETTINGS.orderInactivityTimeouts.readyForPickupMinutes
+        ),
+        outForDeliveryMinutes: normalizeOrderTimeout(
+          (raw.orderInactivityTimeouts as Record<string, unknown> | undefined)?.outForDeliveryMinutes,
+          DEFAULT_PLATFORM_SETTINGS.orderInactivityTimeouts.outForDeliveryMinutes
+        ),
+        deliveredMinutes: normalizeOrderTimeout(
+          (raw.orderInactivityTimeouts as Record<string, unknown> | undefined)?.deliveredMinutes,
+          DEFAULT_PLATFORM_SETTINGS.orderInactivityTimeouts.deliveredMinutes
+        ),
+      },
       notificationTemplates: {
         ...DEFAULT_PLATFORM_SETTINGS.notificationTemplates,
         ...(typeof raw.notificationTemplates === 'object' && raw.notificationTemplates ? raw.notificationTemplates : {}),
@@ -179,6 +213,11 @@ export const getPlatformSettings = unstable_cache(
   ['hylo-cached-platform-settings-v1'],
   { tags: ['platform-settings', 'city-catalog'], revalidate: 900 }
 );
+
+function normalizeOrderTimeout(value: unknown, fallback: number): number {
+  const timeout = Number(value);
+  return Number.isInteger(timeout) && timeout >= 0 && timeout <= 1440 ? timeout : fallback;
+}
 
 export async function pushUserNotification(input: {
   uid: string;

@@ -6,7 +6,7 @@ import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from 
 import { validateCouponEligibility } from '@/lib/offers/coupon-engine';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
-import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
+import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
 import { normalizeCustomerRiskState } from '@/lib/orders/customer-risk.server';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
@@ -269,6 +269,12 @@ export async function POST(req: NextRequest) {
           qty,
           unitPrice,
           lineTotal,
+          ...(typeof itemData.imageUrl === 'string' && itemData.imageUrl
+            ? { imageUrl: itemData.imageUrl }
+            : {}),
+          ...(Number(itemData.mrp ?? itemData.compareAtPrice ?? itemData.originalPrice) > unitPrice
+            ? { mrp: Number(itemData.mrp ?? itemData.compareAtPrice ?? itemData.originalPrice) }
+            : {}),
         });
         continue;
       }
@@ -317,6 +323,9 @@ export async function POST(req: NextRequest) {
         qty,
         unitPrice,
         lineTotal,
+        ...(typeof bundleData.imageUrl === 'string' && bundleData.imageUrl
+          ? { imageUrl: bundleData.imageUrl }
+          : {}),
         isCombo: true,
         bundleId: bundleSnap.id,
         bundleConstituents: constituents,
@@ -458,7 +467,7 @@ export async function POST(req: NextRequest) {
           return {
             orderId: existingOrderSnap.id,
             order: { id: existingOrderSnap.id, ...existingOrderSnap.data() },
-            reused: true,
+            reused: true as const,
           };
         }
 
@@ -585,35 +594,24 @@ export async function POST(req: NextRequest) {
           requestFingerprint,
           createdAt: nowDate.toISOString(),
         });
-        return { orderId: orderRef.id, order: orderDoc, reused: false };
+        return { orderId: orderRef.id, order: orderDoc, reused: false as const };
       });
 
-      const storeLabel = String(orderDoc.storeName?.en || 'your store');
-      const shortOrder = orderDoc.id.slice(0, 8).toUpperCase();
-      await Promise.all([
-        dispatchPersonalizedNotification({
-          uid: decoded.uid,
-          category: 'orders',
+      if (!transactionResult.reused) {
+        const placedOrder = transactionResult.order;
+        const storeLabel = String(placedOrder.storeName?.en || 'your store');
+        const shortOrder = placedOrder.id.slice(0, 8).toUpperCase();
+        await notifyOrderParticipants({
+          orderId: placedOrder.id,
+          customerUid: placedOrder.customerUid,
+          storeOwnerUid: placedOrder.storeOwnerUid,
           title: `Order Placed (#HD-${shortOrder})`,
-          message: `Hi {{customerName}}, we sent order #HD-${shortOrder} (INR ${grandTotal}) to ${storeLabel}. Auto-cancels if unaccepted in ${autoCancelMinutes}m.`,
-          referenceId: orderDoc.id,
+          customerMessage: `Hi {{customerName}}, we sent order #HD-${shortOrder} (INR ${placedOrder.grandTotal}) to ${storeLabel}. Auto-cancels if unaccepted in ${placedOrder.autoCancelMinutes}m.`,
+          sellerMessage: `Hi {{sellerName}}, ${placedOrder.customerName} placed a ${placedOrder.fulfillmentMode.replace(/_/g, ' ').toLowerCase()} order. Accept within ${placedOrder.autoCancelMinutes} mins.`,
           actionHref: '/en/orders',
-          critical: true,
-          dedupeKey: `order_placed_${orderDoc.id}`,
-        }),
-        orderDoc.storeOwnerUid
-          ? dispatchPersonalizedNotification({
-              uid: orderDoc.storeOwnerUid,
-              category: 'orders',
-              title: `New Order #HD-${shortOrder} (INR ${grandTotal})`,
-              message: `Hi {{sellerName}}, ${orderDoc.customerName} placed a ${mode.replace(/_/g, ' ').toLowerCase()} order. Accept within ${autoCancelMinutes} mins.`,
-              referenceId: orderDoc.id,
-              actionHref: '/en/vendor/dashboard',
-              critical: true,
-              dedupeKey: `vendor_new_order_${orderDoc.id}`,
-            })
-          : Promise.resolve(),
-      ]);
+          dedupeKey: `order_placed_${placedOrder.id}`,
+        });
+      }
 
       revalidateCacheTags([
         cityCatalogTag(String(storeData.cityId || 'shiggaon')),

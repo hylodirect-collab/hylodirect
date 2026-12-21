@@ -3,7 +3,11 @@ import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/lib/api/auth';
 import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
-import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
+import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
+import {
+  evaluateAndAutoCancelStaleOrders,
+  postOrderDuesInTransaction,
+} from '@/lib/orders/order-lifecycle.server';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { recordCustomerRiskIncident } from '@/lib/orders/customer-risk.server';
 import type { BundleConstituent } from '@/types/phase4';
@@ -20,6 +24,8 @@ type TransitionAction =
   | 'MARK_PICKUP_NO_SHOW'
   | 'MARK_READY'
   | 'OUT_FOR_DELIVERY'
+  | 'MARK_DELIVERED'
+  | 'CONFIRM_RECEIVED'
   | 'COMPLETE';
 
 interface TransitionBody {
@@ -29,10 +35,8 @@ interface TransitionBody {
   cancellationReason?: string;
   sellerNote?: string;
   attemptNote?: string;
+  rejectionReason?: string;
 }
-
-const DUES_AUTO_PAUSE_THRESHOLD = 500;
-const PLATFORM_COMMISSION_RATE = 0.03;
 
 export async function POST(req: NextRequest) {
   try {
@@ -53,11 +57,50 @@ export async function POST(req: NextRequest) {
         throw new Error('NO_SHOW_SETTINGS_UNAVAILABLE');
       }
     }
+    const orderTimeouts = (await getPlatformSettings()).orderInactivityTimeouts;
 
     // Lookup pending referral for customer before transaction if needed
     const preOrderSnap = await orderRef.get();
+    const preOrder = preOrderSnap.data();
+    if (preOrder) {
+      const preActorRoles = getIdentityRoles(decoded);
+      const preStoreRoleClaims = [
+        String(decoded.role || ''),
+        ...(Array.isArray(decoded.roles) ? decoded.roles.map(String) : []),
+      ];
+      const preIsVendorOwner =
+        preActorRoles.includes('admin') ||
+        (preActorRoles.includes('vendor') && decoded.uid === preOrder.storeOwnerUid) ||
+        (String(decoded.storeId || '') === String(preOrder.storeId || '') &&
+          preStoreRoleClaims.some((role) => role === 'store_manager' || role === 'staff'));
+      const preIsCustomerOwner =
+        preActorRoles.includes('customer') && decoded.uid === preOrder.customerUid;
+      if (!preIsVendorOwner && !preIsCustomerOwner) throw new Error('FORBIDDEN');
+
+      const evaluated = await evaluateAndAutoCancelStaleOrders(
+        [{ id: preOrderSnap.id, data: preOrder }],
+        1
+      );
+      const updated = evaluated.get(preOrderSnap.id);
+      if (updated?.status === 'COMPLETED' && body.action === 'CONFIRM_RECEIVED') {
+        return NextResponse.json({
+          ok: true,
+          result: { status: 'COMPLETED', alreadyCompleted: true },
+        });
+      }
+      if (updated) {
+        return NextResponse.json(
+          { error: `ORDER_${String(updated.status)}`, status: updated.status },
+          { status: 409 }
+        );
+      }
+    }
     const customerUid = preOrderSnap.exists ? String(preOrderSnap.data()?.customerUid || '') : '';
-    const pendingRefsSnap = customerUid
+    const mayPostDues =
+      body.action === 'MARK_DELIVERED' ||
+      body.action === 'COMPLETE' ||
+      body.action === 'CONFIRM_RECEIVED';
+    const pendingRefsSnap = customerUid && mayPostDues
       ? await adminDb
           .collection('referrals')
           .where('refereeUid', '==', customerUid)
@@ -67,12 +110,15 @@ export async function POST(req: NextRequest) {
       : null;
     const pendingRefDoc =
       pendingRefsSnap && !pendingRefsSnap.empty ? pendingRefsSnap.docs[0] : null;
-    const ruleSnap = await adminDb.collection('referral_rules').doc('default').get();
-    const minOrderForReferral = ruleSnap.exists
+    const ruleSnap = mayPostDues
+      ? await adminDb.collection('referral_rules').doc('default').get()
+      : null;
+    const minOrderForReferral = ruleSnap?.exists
       ? Number(ruleSnap.data()?.minOrderInr ?? 149)
       : 149;
 
-    const result = await adminDb.runTransaction(async (tx) => {
+    const result: { status: string; [key: string]: unknown } =
+      await adminDb.runTransaction(async (tx) => {
       const orderSnap = await tx.get(orderRef);
       if (!orderSnap.exists) {
         throw new Error('ORDER_NOT_FOUND');
@@ -140,6 +186,7 @@ export async function POST(req: NextRequest) {
       ];
 
       if (
+        orderTimeouts.pendingAcceptanceMinutes > 0 &&
         order.status === 'PENDING_ACCEPTANCE' &&
         order.acceptDeadlineAt &&
         String(order.acceptDeadlineAt) <= nowIso
@@ -174,6 +221,7 @@ export async function POST(req: NextRequest) {
           tx.update(orderRef, {
             status: 'ACCEPTED',
             paymentStatus: 'UPI_REQUESTED',
+            acceptedAt: nowIso,
             isLockedForEdit: true,
             isLockedForCancel: true,
             updatedAt: nowIso,
@@ -187,6 +235,10 @@ export async function POST(req: NextRequest) {
             throw new Error('CANNOT_REJECT_AFTER_ACCEPTANCE');
           }
           const restoreUpdates = await buildStockRestorePlan();
+          const rejectionReason =
+            typeof body.rejectionReason === 'string'
+              ? body.rejectionReason.trim().slice(0, 300)
+              : '';
           for (const u of restoreUpdates) {
             tx.update(u.ref, {
               stockQty: u.nextStock,
@@ -198,7 +250,10 @@ export async function POST(req: NextRequest) {
             status: 'REJECTED',
             paymentStatus: 'AUTO_CANCELLED',
             cancellationCode: 'STORE_REJECTED',
-            cancellationReason: 'Rejected by store owner',
+            cancellationReason: rejectionReason || 'Rejected by store owner',
+            rejectionReason,
+            rejectedAt: nowIso,
+            rejectedBy: decoded.uid,
             isLockedForEdit: true,
             isLockedForCancel: true,
             ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
@@ -395,6 +450,9 @@ export async function POST(req: NextRequest) {
             order.fulfillmentMode === 'SELF_PICKUP' ? 'READY_FOR_PICKUP' : 'PREPARING';
           tx.update(orderRef, {
             status: nextStatus,
+            ...(nextStatus === 'PREPARING'
+              ? { preparingAt: nowIso }
+              : { readyForPickupAt: nowIso }),
             isLockedForEdit: true,
             isLockedForCancel: true,
             updatedAt: nowIso,
@@ -412,6 +470,8 @@ export async function POST(req: NextRequest) {
           }
           tx.update(orderRef, {
             status: 'OUT_FOR_DELIVERY',
+            outForDeliveryAt: nowIso,
+            outForDeliveryBy: decoded.uid,
             isLockedForEdit: true,
             isLockedForCancel: true,
             updatedAt: nowIso,
@@ -419,97 +479,129 @@ export async function POST(req: NextRequest) {
           return { status: 'OUT_FOR_DELIVERY' };
         }
 
-        case 'COMPLETE': {
+        case 'MARK_DELIVERED': {
           if (!isVendorOwner) throw new Error('FORBIDDEN');
-          if (
-            ['DELIVERED', 'AUTO_CANCELLED', 'REJECTED', 'CANCELLED', 'NO_SHOW_DISPUTED'].includes(order.status)
-          ) {
-            throw new Error('ORDER_ALREADY_CLOSED');
+          if (order.fulfillmentMode === 'SELF_PICKUP') {
+            throw new Error('SELF_PICKUP_USES_OTP_COMPLETE');
           }
-
-          if (order.fulfillmentMode === 'SELF_PICKUP' && order.pickupCode) {
-            const enteredOtp = String(body.pickupOtp || '').trim();
-            if (enteredOtp !== String(order.pickupCode).trim()) {
-              throw new Error('INVALID_PICKUP_OTP');
-            }
+          if (!['OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.status)) {
+            throw new Error('INVALID_STATE_FOR_DELIVERY');
           }
-
-          const storeRef = adminDb.collection('stores').doc(String(order.storeId));
-          const storeSnap = await tx.get(storeRef);
-          const storeData = storeSnap.exists ? storeSnap.data()! : {};
-
-          const subtotal = Number(order.itemsSubtotal || 0);
-          const commissionDue = Math.round(subtotal * PLATFORM_COMMISSION_RATE);
-          const platformDeliveryDue =
-            order.deliveryFeeOwner === 'PLATFORM' ? Number(order.deliveryFee || 0) : 0;
-          const totalAddedDues = commissionDue + platformDeliveryDue;
-
-          const currentDues = Number(storeData.duesBalance || 0);
-          const nextDues = currentDues + totalAddedDues;
-          const shouldPause = nextDues >= DUES_AUTO_PAUSE_THRESHOLD;
-
-          const ledgerRef = adminDb.collection('ledger_entries').doc();
-          tx.set(ledgerRef, {
-            id: ledgerRef.id,
-            storeId: order.storeId,
-            orderId: order.id,
-            cityId: order.cityId,
-            commissionDue,
-            platformDeliveryDue,
-            totalAddedDues,
-            duesBalanceAfter: nextDues,
-            autoPausedTriggered: shouldPause,
-            createdAt: nowIso,
-          });
-
-          if (storeSnap.exists) {
-            tx.update(storeRef, {
-              duesBalance: nextDues,
-              isPausedForDues: shouldPause ? true : Boolean(storeData.isPausedForDues),
-              updatedAt: nowIso,
-            });
+          const dues = await postOrderDuesInTransaction(
+            tx,
+            orderRef,
+            order,
+            nowIso,
+            pendingRefDoc
+              ? { ref: pendingRefDoc.ref, minimumOrderInr: minOrderForReferral }
+              : undefined
+          );
+          if (order.status === 'DELIVERED') {
+            return { status: 'DELIVERED', alreadyDelivered: true, ...dues };
           }
-
-          // Atomic Referral Reward Crediting on qualifying first order completion
-          let referralCreditedInr = 0;
-          if (pendingRefDoc && subtotal >= minOrderForReferral) {
-            const refData = pendingRefDoc.data()!;
-            const rewardInr = Number(refData.rewardInr || 0);
-            const referrerRef = adminDb.collection('users').doc(String(refData.referrerUid));
-            const referrerSnap = await tx.get(referrerRef);
-
-            if (referrerSnap.exists && rewardInr > 0) {
-              const currWallet = Number(referrerSnap.data()?.walletBalance || 0);
-              tx.set(
-                referrerRef,
-                { walletBalance: currWallet + rewardInr, updatedAt: nowIso },
-                { merge: true }
-              );
-              tx.update(pendingRefDoc.ref, {
-                status: 'CREDITED',
-                creditedOrderId: order.id,
-                creditedAt: nowIso,
-              });
-              referralCreditedInr = rewardInr;
-            }
-          }
-
           tx.update(orderRef, {
             status: 'DELIVERED',
             paymentStatus: 'PAID_CONFIRMED',
+            deliveredAt: nowIso,
+            deliveredBy: decoded.uid,
             isLockedForEdit: true,
             isLockedForCancel: true,
             updatedAt: nowIso,
           });
+          return { status: 'DELIVERED', paymentStatus: 'PAID_CONFIRMED', ...dues };
+        }
 
-          return {
+        case 'CONFIRM_RECEIVED': {
+          if (!isCustomerOwner) throw new Error('FORBIDDEN');
+          if (order.status === 'COMPLETED') {
+            return { status: 'COMPLETED', alreadyCompleted: true };
+          }
+          if (order.status !== 'DELIVERED') throw new Error('ORDER_NOT_DELIVERED');
+          const dues = await postOrderDuesInTransaction(
+            tx,
+            orderRef,
+            order,
+            nowIso,
+            pendingRefDoc
+              ? { ref: pendingRefDoc.ref, minimumOrderInr: minOrderForReferral }
+              : undefined
+          );
+          tx.update(orderRef, {
+            status: 'COMPLETED',
+            receivedAt: nowIso,
+            receivedBy: decoded.uid,
+            completedAt: nowIso,
+            completedBy: decoded.uid,
+            isLockedForEdit: true,
+            isLockedForCancel: true,
+            updatedAt: nowIso,
+          });
+          return { status: 'COMPLETED', ...dues };
+        }
+
+        case 'COMPLETE': {
+          if (!isVendorOwner) throw new Error('FORBIDDEN');
+          if (order.status === 'COMPLETED') {
+            return { status: 'COMPLETED', alreadyCompleted: true };
+          }
+          if (['AUTO_CANCELLED', 'REJECTED', 'CANCELLED', 'NO_SHOW_DISPUTED'].includes(order.status)) {
+            throw new Error('ORDER_ALREADY_CLOSED');
+          }
+          if (order.fulfillmentMode === 'SELF_PICKUP') {
+            if (order.status !== 'READY_FOR_PICKUP') {
+              throw new Error('INVALID_STATE_FOR_COMPLETION');
+            }
+            if (order.pickupCode) {
+              const enteredOtp = String(body.pickupOtp || '').trim();
+              if (enteredOtp !== String(order.pickupCode).trim()) {
+                throw new Error('INVALID_PICKUP_OTP');
+              }
+            }
+            const dues = await postOrderDuesInTransaction(
+              tx,
+              orderRef,
+              order,
+              nowIso,
+              pendingRefDoc
+                ? { ref: pendingRefDoc.ref, minimumOrderInr: minOrderForReferral }
+                : undefined
+            );
+            tx.update(orderRef, {
+              status: 'COMPLETED',
+              paymentStatus: 'PAID_CONFIRMED',
+              pickupCode: null,
+              completedAt: nowIso,
+              completedBy: decoded.uid,
+              receivedAt: nowIso,
+              receivedBy: decoded.uid,
+              isLockedForEdit: true,
+              isLockedForCancel: true,
+              updatedAt: nowIso,
+            });
+            return { status: 'COMPLETED', paymentStatus: 'PAID_CONFIRMED', ...dues };
+          }
+          if (order.status !== 'OUT_FOR_DELIVERY') {
+            throw new Error('INVALID_STATE_FOR_DELIVERY');
+          }
+          const dues = await postOrderDuesInTransaction(
+            tx,
+            orderRef,
+            order,
+            nowIso,
+            pendingRefDoc
+              ? { ref: pendingRefDoc.ref, minimumOrderInr: minOrderForReferral }
+              : undefined
+          );
+          tx.update(orderRef, {
             status: 'DELIVERED',
             paymentStatus: 'PAID_CONFIRMED',
-            duesAdded: totalAddedDues,
-            duesBalance: nextDues,
-            isPausedForDues: shouldPause,
-            referralCreditedInr,
-          };
+            deliveredAt: nowIso,
+            deliveredBy: decoded.uid,
+            isLockedForEdit: true,
+            isLockedForCancel: true,
+            updatedAt: nowIso,
+          });
+          return { status: 'DELIVERED', paymentStatus: 'PAID_CONFIRMED', ...dues };
         }
 
         default:
@@ -523,112 +615,116 @@ export async function POST(req: NextRequest) {
     const ownerUid = String(preData?.storeOwnerUid || '');
 
     if (preData) {
-      if ('cancellationRequested' in result && customerUid) {
-        await dispatchPersonalizedNotification({
-          uid: customerUid,
-          category: 'orders',
+      let event:
+        | { key: string; title: string; customerMessage: string; sellerMessage: string; category?: 'orders' | 'delivery_updates' }
+        | null = null;
+      if ('cancellationRequested' in result && result.cancellationRequested) {
+        event = {
+          key: 'cancellation_requested',
           title: `Cancellation Requested (#HD-${shortId})`,
-          message: `Your request to cancel order #HD-${shortId} is waiting for ${storeTitle}'s approval.`,
-          referenceId: body.orderId,
-          actionHref: '/en/orders',
-          critical: true,
-        });
-      } else if ('cancellationDeclined' in result && customerUid) {
-        await dispatchPersonalizedNotification({
-          uid: customerUid,
-          category: 'orders',
-          title: `Cancellation Request Declined (#HD-${shortId})`,
-          message: `${storeTitle} declined your request to cancel order #HD-${shortId}. Contact the store if you need help.`,
-          referenceId: body.orderId,
-          actionHref: '/en/orders',
-          critical: true,
-        });
-      } else if (
-        'cancellationDecision' in result &&
-        result.cancellationDecision === 'ACCEPTED' &&
-        customerUid
-      ) {
-        await dispatchPersonalizedNotification({
-          uid: customerUid,
-          category: 'orders',
+          customerMessage: `Your request to cancel order #HD-${shortId} is waiting for ${storeTitle}'s approval.`,
+          sellerMessage: `The customer requested cancellation of order #HD-${shortId}.`,
+        };
+      } else if ('cancellationDeclined' in result && result.cancellationDeclined) {
+        event = {
+          key: 'cancellation_declined',
+          title: `Store Declined Cancellation (#HD-${shortId})`,
+          customerMessage: `Store declined cancellation request for order #HD-${shortId}. Contact the store if you need help.`,
+          sellerMessage: `You declined the customer's cancellation request for order #HD-${shortId}.`,
+        };
+      } else if ('cancellationDecision' in result && result.cancellationDecision === 'ACCEPTED') {
+        event = {
+          key: 'cancellation_accepted',
           title: `Order Cancelled (#HD-${shortId})`,
-          message: `${storeTitle} approved your cancellation request for order #HD-${shortId}.`,
-          referenceId: body.orderId,
-          actionHref: '/en/orders',
-          critical: true,
-        });
-      } else if ('noShowType' in result && customerUid) {
-        await dispatchPersonalizedNotification({
-          uid: customerUid,
-          category: 'orders',
+          customerMessage: `${storeTitle} approved your cancellation request for order #HD-${shortId}.`,
+          sellerMessage: `Order #HD-${shortId} was cancelled at the customer's request.`,
+        };
+      } else if ('noShowType' in result) {
+        const noShowMessage =
+          result.noShowType === 'PICKUP_NO_SHOW'
+            ? `${storeTitle} reported that the order was not picked up. Contact the store or HyloDirect support if you believe this is incorrect.`
+            : `${storeTitle} reported that delivery could not be completed. Contact the store or HyloDirect support if you believe this is incorrect.`;
+        event = {
+          key: 'no_show_disputed',
           title: `Order Requires Your Attention (#HD-${shortId})`,
-          message:
-            result.noShowType === 'PICKUP_NO_SHOW'
-              ? `${storeTitle} reported that the order was not picked up. Contact the store or HyloDirect support if you believe this is incorrect.`
-              : `${storeTitle} reported that delivery could not be completed. Contact the store or HyloDirect support if you believe this is incorrect.`,
-          referenceId: body.orderId,
-          actionHref: '/en/orders',
-          critical: true,
-        });
-      } else if (result.status === 'ACCEPTED' && customerUid) {
-        await dispatchPersonalizedNotification({
-          uid: customerUid,
-          category: 'orders',
+          customerMessage: noShowMessage,
+          sellerMessage: `Order #HD-${shortId} was marked as a no-show or delivery dispute.`,
+        };
+      } else if (result.status === 'ACCEPTED') {
+        event = {
+          key: 'accepted',
           title: `Order Accepted (#HD-${shortId})`,
-          message: `Hi {{customerName}}, ${storeTitle} accepted order #HD-${shortId}. Pay INR ${preData.grandTotal} via UPI to start packing.`,
-          referenceId: body.orderId,
-          actionHref: '/en/orders',
-          critical: true,
-        });
-      } else if ((result.status === 'PREPARING' || result.status === 'READY_FOR_PICKUP') && customerUid) {
-        await dispatchPersonalizedNotification({
-          uid: customerUid,
+          customerMessage: `Hi {{customerName}}, ${storeTitle} accepted order #HD-${shortId}. Pay INR ${preData.grandTotal} via UPI to start packing.`,
+          sellerMessage: `You accepted order #HD-${shortId}.`,
+        };
+      } else if (result.status === 'PREPARING' || result.status === 'READY_FOR_PICKUP') {
+        event = {
+          key: String(result.status).toLowerCase(),
+          title: result.status === 'READY_FOR_PICKUP'
+            ? `Order Ready at Counter (#HD-${shortId})`
+            : `Packing Order (#HD-${shortId})`,
+          customerMessage: `Hi {{customerName}}, ${storeTitle} updated order #HD-${shortId} to ${result.status.replace(/_/g, ' ').toLowerCase()}.`,
+          sellerMessage: `Order #HD-${shortId} is now ${result.status.replace(/_/g, ' ').toLowerCase()}.`,
           category: 'delivery_updates',
-          title: result.status === 'READY_FOR_PICKUP' ? `Order Ready at Counter (#HD-${shortId})` : `Packing Order (#HD-${shortId})`,
-          message: `Hi {{customerName}}, ${storeTitle} updated order #HD-${shortId} to ${result.status.replace(/_/g, ' ').toLowerCase()}.`,
-          referenceId: body.orderId,
-          actionHref: '/en/orders',
-          critical: true,
-        });
-      } else if (result.status === 'OUT_FOR_DELIVERY' && customerUid) {
-        await dispatchPersonalizedNotification({
-          uid: customerUid,
-          category: 'delivery_updates',
+        };
+      } else if (result.status === 'OUT_FOR_DELIVERY') {
+        event = {
+          key: 'out_for_delivery',
           title: `Out for Delivery (#HD-${shortId})`,
-          message: `Hi {{customerName}}, your order #HD-${shortId} from ${storeTitle} is out for delivery!`,
-          referenceId: body.orderId,
-          actionHref: '/en/orders',
-          critical: true,
-        });
-      } else if (result.status === 'DELIVERED' && customerUid) {
-        await dispatchPersonalizedNotification({
-          uid: customerUid,
-          category: 'orders',
+          customerMessage: `Hi {{customerName}}, your order #HD-${shortId} from ${storeTitle} is out for delivery.`,
+          sellerMessage: `Order #HD-${shortId} is out for delivery.`,
+          category: 'delivery_updates',
+        };
+      } else if (result.status === 'DELIVERED') {
+        event = {
+          key: 'delivered',
           title: `Order Delivered (#HD-${shortId})`,
-          message: `Hi {{customerName}}, your order #HD-${shortId} from ${storeTitle} is complete. Thank you for shopping local!`,
-          referenceId: body.orderId,
-          actionHref: '/en/orders',
-          critical: true,
-        });
-      } else if (result.status === 'REJECTED' && customerUid) {
-        await dispatchPersonalizedNotification({
-          uid: customerUid,
-          category: 'orders',
+          customerMessage: `Hi {{customerName}}, ${storeTitle} marked order #HD-${shortId} delivered. Please confirm receipt in My Orders.`,
+          sellerMessage: `Order #HD-${shortId} was marked delivered.`,
+          category: 'delivery_updates',
+        };
+      } else if (result.status === 'COMPLETED') {
+        event = {
+          key: 'completed',
+          title: `Order Completed (#HD-${shortId})`,
+          customerMessage: `Order #HD-${shortId} is complete. Thank you for shopping local!`,
+          sellerMessage: `Order #HD-${shortId} is complete.`,
+        };
+      } else if (result.status === 'REJECTED') {
+        const rejectionReason =
+          typeof body.rejectionReason === 'string' ? body.rejectionReason.trim() : '';
+        event = {
+          key: 'rejected',
           title: `Order Rejected (#HD-${shortId})`,
-          message: `Hi {{customerName}}, ${storeTitle} could not fulfill order #HD-${shortId}. No advance payment was charged.`,
-          referenceId: body.orderId,
-          actionHref: '/en/orders',
-          critical: true,
-        });
-      } else if (result.status === 'CANCELLED' && ownerUid) {
-        await dispatchPersonalizedNotification({
-          uid: ownerUid,
-          category: 'orders',
+          customerMessage: `Hi {{customerName}}, ${storeTitle} could not fulfill order #HD-${shortId}.${rejectionReason ? ` Reason: ${rejectionReason}` : ' No advance payment was charged.'}`,
+          sellerMessage: `You rejected order #HD-${shortId}.`,
+        };
+      } else if (result.status === 'CANCELLED') {
+        event = {
+          key: 'cancelled',
           title: `Order Cancelled (#HD-${shortId})`,
-          message: `Hi {{sellerName}}, customer cancelled order #HD-${shortId} before acceptance.`,
-          referenceId: body.orderId,
-          actionHref: '/en/vendor/dashboard',
-          critical: true,
+          customerMessage: `Order #HD-${shortId} was cancelled.`,
+          sellerMessage: `Order #HD-${shortId} was cancelled.`,
+        };
+      } else if (result.status === 'AUTO_CANCELLED') {
+        event = {
+          key: 'auto_cancelled',
+          title: `Order Auto-Cancelled (#HD-${shortId})`,
+          customerMessage: String(result.cancellationReason || 'The order was automatically cancelled because it was not advanced in time.'),
+          sellerMessage: `Order #HD-${shortId} was automatically cancelled because it was not advanced in time.`,
+        };
+      }
+
+      if (event) {
+        await notifyOrderParticipants({
+          orderId: body.orderId,
+          customerUid,
+          storeOwnerUid: ownerUid,
+          title: event.title,
+          customerMessage: event.customerMessage,
+          sellerMessage: event.sellerMessage,
+          category: event.category,
+          dedupeKey: `order_transition_${body.orderId}_${event.key}`,
         });
       }
     }
@@ -674,6 +770,10 @@ export async function POST(req: NextRequest) {
       NO_SHOW_NOTE_REQUIRED: 400,
       CANNOT_MARK_NO_SHOW_WITH_PENDING_CANCELLATION: 409,
       INVALID_STATE_FOR_NO_SHOW: 409,
+      INVALID_STATE_FOR_DELIVERY: 409,
+      INVALID_STATE_FOR_COMPLETION: 409,
+      ORDER_NOT_DELIVERED: 409,
+      ORDER_ALREADY_CLOSED: 409,
       NO_SHOW_SETTINGS_UNAVAILABLE: 500,
       ORDER_CUSTOMER_MISSING: 400,
     };

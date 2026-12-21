@@ -21,6 +21,7 @@ export interface MenuGroup {
 
 interface StoreTemplateCatalogueProps {
   template: StorefrontDisplayTemplate;
+  catalogueViewMode?: 'grid' | 'list';
   locale: 'en' | 'kn';
   storeId: string;
   storeIsApproved: boolean;
@@ -44,6 +45,7 @@ interface StoreTemplateCatalogueProps {
 
 export function StoreTemplateCatalogue({
   template,
+  catalogueViewMode = 'grid',
   locale,
   storeId,
   storeIsApproved,
@@ -167,7 +169,7 @@ export function StoreTemplateCatalogue({
                 role="radio"
                 aria-checked={active}
                 onClick={() => onSelectVariant(group.groupKey, v.id)}
-                className={`min-h-7 rounded-md border px-1.5 text-[10px] font-extrabold transition ${
+                className={`min-h-11 rounded-md border px-1.5 text-[10px] font-extrabold transition ${
                   active ? 'shadow-2xs' : 'border-slate-200 bg-slate-50 text-slate-700'
                 }`}
                 style={
@@ -198,13 +200,110 @@ export function StoreTemplateCatalogue({
             label: `${label} · ₹${variant.sellingPrice}`,
           };
         })}
-        className="min-h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 text-[11px] font-extrabold text-[#1E3A8A]"
+        className="min-h-11 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 text-[11px] font-extrabold text-[#1E3A8A]"
       />
     );
   };
 
+  const renderCompactGridCard = (group: MenuGroup) => {
+    const activeItem = getActiveVariant(group);
+    const stockOut =
+      !activeItem.isAvailable ||
+      (typeof activeItem.stockQty === 'number' && activeItem.stockQty <= 0);
+    const savingsInr = Math.max(0, activeItem.mrp - activeItem.sellingPrice);
+    const discountPct =
+      activeItem.mrp > activeItem.sellingPrice && activeItem.mrp > 0
+        ? Math.round((savingsInr / activeItem.mrp) * 100)
+        : 0;
+    const itemName =
+      (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
+    const stockBadge = getLowStockBadge(activeItem.stockQty, !stockOut, locale);
+
+    return (
+      <div
+        key={group.groupKey}
+        className={`flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xs transition hover:border-[#1E3A8A]/40 ${
+          stockOut ? 'opacity-70' : ''
+        }`}
+      >
+        <div className="min-w-0 space-y-2">
+          <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
+            <Link
+              href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
+              className="block h-full w-full"
+            >
+              <HyloShimmerImage
+                src={activeItem.imageUrl || '/assets/placeholders/products/default-product.svg'}
+                fallbackSrc="/assets/placeholders/products/default-product.svg"
+                alt={itemName || 'Product'}
+                className="h-full w-full"
+                imgClassName="object-contain p-2"
+              />
+            </Link>
+            <WishlistButton
+              itemId={activeItem.id}
+              locale={locale}
+              className="absolute right-1.5 top-1.5 h-11 w-11 bg-white/95"
+            />
+            {discountPct > 0 && (
+              <span className="absolute left-1.5 top-1.5 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow-2xs">
+                {savingsInr >= 10 ? `Save ₹${savingsInr}` : `${discountPct}% OFF`}
+              </span>
+            )}
+          </div>
+
+          <div className="min-w-0 space-y-1">
+            <Link
+              href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
+              className="line-clamp-2 min-h-[2.25rem] text-xs font-extrabold leading-snug text-slate-950 hover:text-[#1E3A8A] hover:underline"
+            >
+              {itemName}
+            </Link>
+            <div className="flex flex-wrap items-center gap-1">
+              {group.variants.length > 1
+                ? renderVariantPills(group, activeItem, itemName)
+                : (
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                      {formatStandardUnit(activeItem.unit)}
+                    </span>
+                  )}
+              {stockBadge && (
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold tabular-nums ${
+                    stockBadge.tone === 'out' || stockBadge.tone === 'critical'
+                      ? 'bg-rose-50 text-rose-700'
+                      : 'bg-amber-50 text-amber-800'
+                  }`}
+                >
+                  {stockBadge.text}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-2.5 space-y-2 border-t border-slate-100 pt-2">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-sm font-extrabold tabular-nums" style={{ color: themeAccent }}>
+              ₹{activeItem.sellingPrice}
+            </span>
+            {activeItem.mrp > activeItem.sellingPrice && (
+              <span className="text-[11px] text-slate-400 line-through tabular-nums">
+                ₹{activeItem.mrp}
+              </span>
+            )}
+          </div>
+          {renderQtyAction(activeItem, true)}
+        </div>
+      </div>
+    );
+  };
+
   /* 1. BAZAAR GRID (or Combo Shelf grid body) */
-  if (template === 'bazaar_grid' || template === 'combo_shelf') {
+  if (
+    (template === 'bazaar_grid' || template === 'combo_shelf') &&
+    catalogueViewMode === 'grid'
+  ) {
     const remainingForFree =
       hasOwnDelivery && freeDeliveryMinCart > 0
         ? Math.max(0, freeDeliveryMinCart - cartSubtotal)
@@ -234,94 +333,7 @@ export function StoreTemplateCatalogue({
         )}
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5">
-          {menuGroups.map((group) => {
-            const activeItem = getActiveVariant(group);
-            const stockOut =
-              !activeItem.isAvailable ||
-              (typeof activeItem.stockQty === 'number' && activeItem.stockQty <= 0);
-            const savingsInr = Math.max(0, activeItem.mrp - activeItem.sellingPrice);
-            const discountPct =
-              activeItem.mrp > activeItem.sellingPrice && activeItem.mrp > 0
-                ? Math.round((savingsInr / activeItem.mrp) * 100)
-                : 0;
-            const itemName =
-              (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
-            const stockBadge = getLowStockBadge(activeItem.stockQty, !stockOut, locale);
-
-            return (
-              <div
-                key={group.groupKey}
-                className={`flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xs transition hover:border-[#1E3A8A]/40 ${
-                  stockOut ? 'opacity-70' : ''
-                }`}
-              >
-                <div className="min-w-0 space-y-2">
-                  <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
-                    <Link
-                      href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
-                      className="block h-full w-full"
-                    >
-                      <HyloShimmerImage
-                        src={activeItem.imageUrl || '/assets/placeholders/products/default-product.svg'}
-                        fallbackSrc="/assets/placeholders/products/default-product.svg"
-                        alt={itemName || 'Product'}
-                        className="h-full w-full"
-                        imgClassName="object-contain p-2"
-                      />
-                    </Link>
-                    <WishlistButton
-                      itemId={activeItem.id}
-                      locale={locale}
-                      className="absolute top-1.5 right-1.5 h-8 w-8 bg-white/95"
-                    />
-                    {discountPct > 0 && (
-                      <span className="absolute top-1.5 left-1.5 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow-2xs">
-                        {savingsInr >= 10 ? `Save ₹${savingsInr}` : `${discountPct}% OFF`}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="min-w-0 space-y-1">
-                    <Link
-                      href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
-                      className="line-clamp-2 min-h-[2.25rem] text-xs font-extrabold leading-snug text-slate-950 hover:text-[#1E3A8A] hover:underline"
-                    >
-                      {itemName}
-                    </Link>
-
-                    <div className="flex flex-wrap items-center gap-1">
-                      {renderVariantPills(group, activeItem, itemName)}
-                      {stockBadge && (
-                        <span
-                          className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold tabular-nums ${
-                            stockBadge.tone === 'out' || stockBadge.tone === 'critical'
-                              ? 'bg-rose-50 text-rose-700'
-                              : 'bg-amber-50 text-amber-800'
-                          }`}
-                        >
-                          {stockBadge.text}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-2.5 space-y-2 border-t border-slate-100 pt-2">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-sm font-extrabold tabular-nums" style={{ color: themeAccent }}>
-                      ₹{activeItem.sellingPrice}
-                    </span>
-                    {activeItem.mrp > activeItem.sellingPrice && (
-                      <span className="text-[11px] text-slate-400 line-through tabular-nums">
-                        ₹{activeItem.mrp}
-                      </span>
-                    )}
-                  </div>
-                  {renderQtyAction(activeItem, true)}
-                </div>
-              </div>
-            );
-          })}
+          {menuGroups.map(renderCompactGridCard)}
         </div>
       </div>
     );
@@ -445,35 +457,40 @@ export function StoreTemplateCatalogue({
           </div>
         )}
 
-        {menuGroups.length > 1 && (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {menuGroups.map((group) => {
-              const activeItem = getActiveVariant(group);
-              const itemName =
-                (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
-              return (
-                <div
-                  key={`rack-grid-${group.groupKey}`}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xs"
-                >
-                  <div className="space-y-1.5">
-                    <Link
-                      href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
-                      className="line-clamp-2 text-xs font-extrabold text-slate-950 hover:text-[#1E3A8A]"
-                    >
-                      {itemName}
-                    </Link>
-                    {renderVariantPills(group, activeItem, itemName)}
-                    <p className="text-sm font-extrabold tabular-nums" style={{ color: themeAccent }}>
-                      ₹{activeItem.sellingPrice}
-                    </p>
+        {menuGroups.length > 0 &&
+          (catalogueViewMode === 'grid' ? (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              {menuGroups.map(renderCompactGridCard)}
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              {menuGroups.map((group) => {
+                const activeItem = getActiveVariant(group);
+                const itemName =
+                  (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
+                return (
+                  <div key={group.groupKey} className="flex items-center justify-between gap-3 p-3.5">
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
+                        className="line-clamp-1 text-sm font-extrabold text-slate-950 hover:underline"
+                      >
+                        {itemName}
+                      </Link>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-bold text-slate-700">{formatStandardUnit(activeItem.unit)}</span>
+                        {renderVariantPills(group, activeItem, itemName)}
+                        <span className="font-extrabold tabular-nums" style={{ color: themeAccent }}>
+                          ₹{activeItem.sellingPrice}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="w-24 shrink-0">{renderQtyAction(activeItem, true)}</div>
                   </div>
-                  <div className="mt-2">{renderQtyAction(activeItem, true)}</div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          ))}
       </div>
     );
   }
@@ -564,34 +581,39 @@ export function StoreTemplateCatalogue({
           })}
         </div>
 
-        {restGroups.length > 0 && (
-          <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
-            {restGroups.map((group) => {
-              const activeItem = getActiveVariant(group);
-              const itemName =
-                (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
-              return (
-                <div key={group.groupKey} className="flex items-center justify-between gap-3 p-3.5">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <Link
-                      href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
-                      className="line-clamp-1 text-sm font-extrabold text-slate-950 hover:underline"
-                    >
-                      {itemName}
-                    </Link>
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-extrabold tabular-nums" style={{ color: themeAccent }}>
-                        ₹{activeItem.sellingPrice}
-                      </span>
-                      {renderVariantPills(group, activeItem, itemName)}
+        {restGroups.length > 0 &&
+          (catalogueViewMode === 'grid' ? (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              {restGroups.map(renderCompactGridCard)}
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+              {restGroups.map((group) => {
+                const activeItem = getActiveVariant(group);
+                const itemName =
+                  (isKn ? activeItem.name?.kn : activeItem.name?.en) || activeItem.name?.en;
+                return (
+                  <div key={group.groupKey} className="flex items-center justify-between gap-3 p-3.5">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <Link
+                        href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
+                        className="line-clamp-1 text-sm font-extrabold text-slate-950 hover:underline"
+                      >
+                        {itemName}
+                      </Link>
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-extrabold tabular-nums" style={{ color: themeAccent }}>
+                          ₹{activeItem.sellingPrice}
+                        </span>
+                        {renderVariantPills(group, activeItem, itemName)}
+                      </div>
                     </div>
+                    <div className="w-24 shrink-0">{renderQtyAction(activeItem, true)}</div>
                   </div>
-                  <div className="w-24 shrink-0">{renderQtyAction(activeItem, true)}</div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          ))}
       </div>
     );
   }
@@ -600,7 +622,24 @@ export function StoreTemplateCatalogue({
   const isLedger = template === 'ledger_list';
 
   return (
-    <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+    <div className="space-y-3">
+      {template === 'combo_shelf' && hasOwnDelivery && freeDeliveryMinCart > 0 && (
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/75 px-3.5 py-2.5 text-xs font-bold text-emerald-950">
+          <span>
+            {cartSubtotal < freeDeliveryMinCart
+              ? isKn
+                ? `ಉಚಿತ ವಿತರಣೆಗೆ ₹${freeDeliveryMinCart - cartSubtotal} ಮಾತ್ರ ಬಾಕಿ`
+                : `Add ₹${freeDeliveryMinCart - cartSubtotal} more for free store delivery`
+              : isKn
+                ? 'ಉಚಿತ ಅಂಗಡಿ ವಿತರಣೆ ಅನ್‌ಲಾಕ್ ಆಗಿದೆ!'
+                : 'Free store delivery unlocked!'}
+          </span>
+          <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 tabular-nums">
+            ₹{Math.min(cartSubtotal, freeDeliveryMinCart)}/{freeDeliveryMinCart}
+          </span>
+        </div>
+      )}
+      <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
       {menuGroups.map((group) => {
         const activeItem = getActiveVariant(group);
         const stockOut =
@@ -734,6 +773,7 @@ export function StoreTemplateCatalogue({
           </div>
         );
       })}
+      </div>
     </div>
   );
 }

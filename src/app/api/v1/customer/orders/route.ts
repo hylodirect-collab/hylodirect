@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
+import { evaluateAndAutoCancelStaleOrders } from '@/lib/orders/order-lifecycle.server';
 
 export async function GET(req: NextRequest) {
   try {
@@ -32,9 +33,13 @@ export async function GET(req: NextRequest) {
     const pageDocs = hasMore ? snapshot.docs.slice(0, pageSize) : snapshot.docs;
     const nextCursor = hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1].id : null;
 
-    const orders: Array<Record<string, unknown>> = pageDocs.map(
-      (order) => ({ ...order.data(), id: order.id }) as Record<string, unknown>
+    const updatedOrders = await evaluateAndAutoCancelStaleOrders(
+      pageDocs.map((order) => ({ id: order.id, data: order.data() }))
     );
+    const orders: Array<Record<string, unknown>> = pageDocs.map((order) => ({
+      ...(updatedOrders.get(order.id) || order.data()),
+      id: order.id,
+    }));
     return NextResponse.json({ orders, nextCursor, hasMore });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {

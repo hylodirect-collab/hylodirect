@@ -10,7 +10,8 @@ import {
 } from '@/lib/cache/firestore-cache.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
-import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
+import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
+import { evaluateAndAutoCancelStaleOrders } from '@/lib/orders/order-lifecycle.server';
 import type { BundleConstituent } from '@/types/phase4';
 
 function failure(error: unknown) {
@@ -222,9 +223,12 @@ export async function GET(req: NextRequest) {
       useDocumentIdOrder: true,
     });
 
+    const updatedOrders = await evaluateAndAutoCancelStaleOrders(
+      page.items.map((order) => ({ id: order.id, data: order }))
+    );
     const orders = page.items
       .filter((order) => (cityId === 'all' ? true : String(order.cityId || '') === cityId))
-      .map((order) => ({ ...order, id: order.id }));
+      .map((order) => ({ ...(updatedOrders.get(order.id) || order), id: order.id }));
     let counts: {
       actionNeeded: number;
       active: number;
@@ -389,30 +393,17 @@ export async function PATCH(req: NextRequest) {
 
     if (body.action === 'CANCEL_AND_RESTORE') {
       const shortId = orderId.slice(0, 8).toUpperCase();
-      await Promise.all([
-        txResult.customerUid
-          ? dispatchPersonalizedNotification({
-              uid: txResult.customerUid,
-              category: 'orders',
-              title: `Order Cancelled by Support (#HD-${shortId})`,
-              message: note || `Hi {{customerName}}, order #HD-${shortId} was cancelled by Admin support.`,
-              referenceId: orderId,
-              actionHref: '/en/orders',
-              critical: true,
-            })
-          : Promise.resolve(),
-        txResult.storeOwnerUid
-          ? dispatchPersonalizedNotification({
-              uid: txResult.storeOwnerUid,
-              category: 'orders',
-              title: `Admin Cancelled Order (#HD-${shortId})`,
-              message: note || `Order #HD-${shortId} was closed by Admin support and stock restored.`,
-              referenceId: orderId,
-              actionHref: '/en/vendor/dashboard',
-              critical: true,
-            })
-          : Promise.resolve(),
-      ]);
+      await notifyOrderParticipants({
+        orderId,
+        customerUid: txResult.customerUid,
+        storeOwnerUid: txResult.storeOwnerUid,
+        title: `Order Cancelled by Support (#HD-${shortId})`,
+        customerMessage:
+          note || `Hi {{customerName}}, order #HD-${shortId} was cancelled by Admin support.`,
+        sellerMessage:
+          note || `Order #HD-${shortId} was closed by Admin support and stock restored.`,
+        dedupeKey: `admin_cancel_${orderId}`,
+      });
 
       revalidateCacheTags([
         cityCatalogTag(txResult.cityId),

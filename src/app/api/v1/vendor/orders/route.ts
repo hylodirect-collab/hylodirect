@@ -7,6 +7,7 @@ import {
 } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
 import { FieldPath } from 'firebase-admin/firestore';
+import { evaluateAndAutoCancelStaleOrders } from '@/lib/orders/order-lifecycle.server';
 
 const ORDER_PAGE_SIZE = 20;
 
@@ -81,9 +82,17 @@ export async function GET(req: NextRequest) {
         .limit(ORDER_PAGE_SIZE)
         .get(),
     ]);
+    const candidates = new Map<string, { id: string; data: FirebaseFirestore.DocumentData }>();
+    for (const snapshot of [...byStore.docs, ...byOwner.docs, ...activeOrders.docs]) {
+      candidates.set(snapshot.id, { id: snapshot.id, data: snapshot.data() });
+    }
+    const updatedOrders = await evaluateAndAutoCancelStaleOrders([...candidates.values()]);
     const orders = new Map<string, Record<string, unknown>>();
     for (const snapshot of [...byStore.docs, ...byOwner.docs]) {
-      orders.set(snapshot.id, { ...snapshot.data(), id: snapshot.id });
+      orders.set(snapshot.id, {
+        ...(updatedOrders.get(snapshot.id) || snapshot.data()),
+        id: snapshot.id,
+      });
     }
     const sortedOrders = Array.from(orders.values()).sort((left, right) => {
       const difference = getCreatedAtMillis(right.createdAt) - getCreatedAtMillis(left.createdAt);
@@ -99,10 +108,14 @@ export async function GET(req: NextRequest) {
       nextCursor: hasMore ? String(page[page.length - 1]?.id || '') || null : null,
       hasMore,
       pendingAcceptanceCount: activeOrders.docs.filter(
-        (order) => order.get('status') === 'PENDING_ACCEPTANCE'
+        (order) =>
+          (updatedOrders.get(order.id)?.status || order.get('status')) ===
+          'PENDING_ACCEPTANCE'
       ).length,
       cancellationRequestCount: activeOrders.docs.filter(
-        (order) => order.get('cancellationRequested') === true
+        (order) =>
+          updatedOrders.get(order.id)?.status !== 'AUTO_CANCELLED' &&
+          order.get('cancellationRequested') === true
       ).length,
     });
   } catch (error) {

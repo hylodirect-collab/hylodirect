@@ -12,6 +12,8 @@ import {
   Settings2,
   ShoppingBag,
   TrendingUp,
+  Wallet,
+  X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { useLocale } from 'next-intl';
@@ -40,6 +42,16 @@ interface ProgressSummary {
   outOfStockCount: number;
 }
 
+interface DuesLedgerEntry {
+  id: string;
+  orderId?: string;
+  commissionDue?: number;
+  platformDeliveryDue?: number;
+  totalAddedDues?: number;
+  duesBalanceAfter?: number;
+  createdAt?: string;
+}
+
 export function VendorOperationalOverview({
   store,
   refreshSignal,
@@ -55,6 +67,11 @@ export function VendorOperationalOverview({
   const [cancellationRequestCount, setCancellationRequestCount] = useState(0);
   const [progressStats, setProgressStats] = useState<ProgressSummary | null>(null);
   const [progressError, setProgressError] = useState<string | null>(null);
+  const [duesSheetOpen, setDuesSheetOpen] = useState(false);
+  const [duesLoading, setDuesLoading] = useState(false);
+  const [duesError, setDuesError] = useState<string | null>(null);
+  const [duesEntries, setDuesEntries] = useState<DuesLedgerEntry[]>([]);
+  const [duesHasMore, setDuesHasMore] = useState(false);
 
   const loadOrders = useCallback(async () => {
     setOrdersError(null);
@@ -102,6 +119,34 @@ export function VendorOperationalOverview({
     }
   }, []);
 
+  const loadDuesBreakdown = useCallback(async () => {
+    setDuesLoading(true);
+    setDuesError(null);
+    try {
+      const response = await apiFetch(
+        `/api/v1/vendor/dues?storeId=${encodeURIComponent(store.id)}`,
+        { cache: 'no-store' }
+      );
+      const result = (await response.json()) as {
+        entries?: DuesLedgerEntry[];
+        hasMore?: boolean;
+        error?: string;
+      };
+      if (!response.ok) throw new Error(result.error || 'Could not load dues breakdown.');
+      setDuesEntries(Array.isArray(result.entries) ? result.entries : []);
+      setDuesHasMore(Boolean(result.hasMore));
+    } catch (error) {
+      setDuesError(error instanceof Error ? error.message : 'Could not load dues breakdown.');
+    } finally {
+      setDuesLoading(false);
+    }
+  }, [store.id]);
+
+  const openDuesBreakdown = () => {
+    setDuesSheetOpen(true);
+    void loadDuesBreakdown();
+  };
+
   useEffect(() => {
     const id = window.setTimeout(() => {
       setLoadingOrders(true);
@@ -111,12 +156,14 @@ export function VendorOperationalOverview({
     return () => window.clearTimeout(id);
   }, [loadOrders, loadProgress, refreshSignal]);
 
-  const activeOrders = orders.filter(
-    (o) => !['DELIVERED', 'AUTO_CANCELLED', 'REJECTED', 'CANCELLED'].includes(o.status)
+  const activeOrders = orders.filter((o) =>
+    ['PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'READY_FOR_PICKUP'].includes(
+      o.status
+    )
   );
   const pendingAcceptCount = pendingAcceptanceCount;
   const pendingActionCount = pendingAcceptanceCount + cancellationRequestCount;
-  const deliveredOrders = orders.filter((o) => o.status === 'DELIVERED');
+  const deliveredOrders = orders.filter((o) => o.status === 'COMPLETED');
   const totalSalesInr = deliveredOrders.reduce((acc, o) => acc + Number(o.grandTotal || 0), 0);
   const attentionCount =
     (progressStats?.outOfStockCount || 0) +
@@ -138,6 +185,8 @@ export function VendorOperationalOverview({
   ]
     .filter(Boolean)
     .join(' · ');
+  const currentDues = Number(store.duesBalance || 0);
+  const duesWarning = Boolean(store.isPausedForDues) || currentDues >= 500;
 
   return (
     <div className="space-y-5">
@@ -169,6 +218,62 @@ export function VendorOperationalOverview({
           </span>
         </button>
       )}
+
+      <GlowCard
+        variant={duesWarning ? 'prominent' : 'subtle'}
+        tone={duesWarning ? 'amber' : 'emerald'}
+        className="space-y-3 p-4"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
+              <Wallet className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-950">
+                {isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬಾಕಿ' : 'Platform Dues'}
+              </h2>
+              <p className="text-[11px] text-slate-600">
+                {isKn
+                  ? 'ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್‌ಗಳಿಗೆ 3% ಶುಲ್ಕ + ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ವಿತರಣಾ ಶುಲ್ಕ.'
+                  : '3% commission + platform delivery fees on completed orders.'}
+              </p>
+            </div>
+          </div>
+          <span
+            className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${
+              duesWarning
+                ? 'bg-amber-100 text-amber-950'
+                : 'bg-emerald-100 text-emerald-900'
+            }`}
+          >
+            {duesWarning
+              ? (isKn ? 'ಸ್ವಯಂ ವಿರಾಮ ಎಚ್ಚರಿಕೆ' : 'Auto-pause warning')
+              : (isKn ? 'ಸಕ್ರಿಯ · INR 500 ಕ್ಕಿಂತ ಕಡಿಮೆ' : 'Active · < INR 500')}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              {isKn ? 'ಪ್ರಸ್ತುತ ಬಾಕಿ' : 'Current dues'}
+            </p>
+            <p className="text-xl font-extrabold tabular-nums text-slate-950">
+              INR {currentDues.toLocaleString('en-IN')}
+            </p>
+            <p className="text-[10px] font-semibold text-slate-500">
+              {isKn ? 'INR 500 ನಲ್ಲಿ ಸ್ವಯಂ ವಿರಾಮ' : 'Auto-pause at INR 500'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openDuesBreakdown}
+            className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
+          >
+            {isKn ? 'ಬಾಕಿ ವಿವರಗಳು' : 'View Dues Breakdown'}
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </GlowCard>
 
       {progressStats && progressStats.outOfStockCount > 0 && (
         <button
@@ -362,6 +467,106 @@ export function VendorOperationalOverview({
               </p>
             </div>
           </GlowCard>
+        </div>
+      )}
+
+      {duesSheetOpen && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/45 p-0 sm:items-center sm:p-4">
+          <button
+            type="button"
+            aria-label="Close dues breakdown"
+            onClick={() => setDuesSheetOpen(false)}
+            className="absolute inset-0 cursor-default"
+          />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vendor-dues-breakdown-title"
+            className="relative z-10 flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+          >
+            <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+              <div>
+                <h2 id="vendor-dues-breakdown-title" className="text-base font-extrabold text-slate-950">
+                  {isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬಾಕಿ ವಿವರ' : 'Platform Dues Breakdown'}
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  {isKn ? 'ಇತ್ತೀಚಿನ 10 ಲೆಡ್ಜರ್ ದಾಖಲೆಗಳು' : 'Latest 10 ledger entries'}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setDuesSheetOpen(false)}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl text-slate-500 hover:bg-slate-100"
+              >
+                ×
+              </button>
+            </header>
+
+            <div className="overflow-y-auto px-5 py-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+              {duesLoading ? (
+                <div className="py-8 text-center text-sm text-slate-500">
+                  {isKn ? 'ಲೆಡ್ಜರ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ…' : 'Loading ledger…'}
+                </div>
+              ) : duesError ? (
+                <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                  <p>{duesError}</p>
+                  <button
+                    type="button"
+                    onClick={() => void loadDuesBreakdown()}
+                    className="mt-3 min-h-11 rounded-xl bg-white px-4 font-bold text-red-700 shadow-xs"
+                  >
+                    {isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry'}
+                  </button>
+                </div>
+              ) : duesEntries.length === 0 ? (
+                <p className="py-8 text-center text-sm text-slate-500">
+                  {isKn ? 'ಇನ್ನೂ ಬಾಕಿ ದಾಖಲೆಗಳಿಲ್ಲ.' : 'No dues ledger entries yet.'}
+                </p>
+              ) : (
+                <ul className="space-y-3">
+                  {duesEntries.map((entry) => (
+                    <li key={entry.id} className="rounded-2xl border border-slate-200 p-3.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-bold text-slate-900">
+                            {isKn ? 'ಆರ್ಡರ್' : 'Order'} {entry.orderId || entry.id}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {entry.createdAt
+                              ? new Date(entry.createdAt).toLocaleString(isKn ? 'kn-IN' : 'en-IN')
+                              : isKn ? 'ದಿನಾಂಕ ಲಭ್ಯವಿಲ್ಲ' : 'Date unavailable'}
+                          </p>
+                        </div>
+                        <p className="shrink-0 text-sm font-extrabold text-slate-900">
+                          ₹{Number(entry.totalAddedDues ?? 0).toLocaleString('en-IN')}
+                        </p>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                        <span>Fee ₹{Number(entry.commissionDue ?? 0).toLocaleString('en-IN')}</span>
+                        <span>
+                          Delivery ₹{Number(entry.platformDeliveryDue ?? 0).toLocaleString('en-IN')}
+                        </span>
+                        {entry.duesBalanceAfter !== undefined && (
+                          <span>
+                            {isKn ? 'ಉಳಿಕೆ' : 'Balance'} ₹
+                            {Number(entry.duesBalanceAfter).toLocaleString('en-IN')}
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!duesLoading && !duesError && duesHasMore && (
+                <p className="mt-4 text-center text-xs text-slate-500">
+                  {isKn
+                    ? 'ಹಳೆಯ ದಾಖಲೆಗಳನ್ನು ಇಲ್ಲಿ ಲೋಡ್ ಮಾಡಿಲ್ಲ.'
+                    : 'Older history is not loaded here.'}
+                </p>
+              )}
+            </div>
+          </section>
         </div>
       )}
     </div>
