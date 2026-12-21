@@ -6,6 +6,7 @@ import { pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
 import { getClientIp } from '@/lib/api/rate-limit';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
+import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
 import { recordVerificationAudit } from '@/lib/verification/audit';
 import {
   evaluateNonGstEligibility,
@@ -640,6 +641,22 @@ export async function POST(req: NextRequest) {
       };
     }
 
+    const fulfillmentSettings = await getFulfillmentSettings();
+    const hasOwnDelivery = Boolean(storeSetup.hasOwnDelivery);
+    if (
+      !(hasOwnDelivery && fulfillmentSettings.storeDeliveryEnabled) &&
+      !(fulfillmentSettings.runnerEnabled && !hasOwnDelivery) &&
+      !fulfillmentSettings.selfPickupEnabled
+    ) {
+      return NextResponse.json(
+        {
+          error: 'This store has no fulfillment mode enabled. Update the store delivery selection or contact support.',
+          code: 'FULFILLMENT_DISABLED',
+        },
+        { status: 400 }
+      );
+    }
+
     const identityRoles = getIdentityRoles(identity);
     const storedRoles = Array.isArray(userData.roles)
       ? userData.roles.filter((r): r is UserRole => typeof r === 'string')
@@ -733,8 +750,6 @@ export async function POST(req: NextRequest) {
 
       const storeNameEn = storeSetup.storeNameEn.trim().slice(0, 100);
       const storeNameKn = (storeSetup.storeNameKn?.trim() || storeNameEn).slice(0, 100);
-      const hasOwnDelivery = Boolean(storeSetup.hasOwnDelivery);
-
       tx.set(
         storeRef,
         {
@@ -749,9 +764,9 @@ export async function POST(req: NextRequest) {
           deliveryFee: hasOwnDelivery ? Math.max(0, Number(storeSetup.deliveryFee) || 0) : 0,
           freeDeliveryMinCart: hasOwnDelivery ? Math.max(0, Number(storeSetup.freeDeliveryMinCart) || 0) : 0,
           minOrderValue: Math.max(0, Number(storeSetup.minOrderValue) || 0),
-          selfPickupEnabled: true,
+          selfPickupEnabled: fulfillmentSettings.selfPickupEnabled,
           pickupPrepMinutes: Math.max(5, Number(storeSetup.pickupPrepMinutes) || 15),
-          systemDeliveryEnabled: !hasOwnDelivery,
+          systemDeliveryEnabled: !hasOwnDelivery && fulfillmentSettings.runnerEnabled,
           closedNote: '',
           kycSummary,
           place: {

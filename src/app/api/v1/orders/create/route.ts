@@ -5,6 +5,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
 import { validateCouponEligibility } from '@/lib/offers/coupon-engine';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
+import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
@@ -17,9 +18,9 @@ interface CreateOrderBody {
   storeId: string;
   fulfillmentMode: FulfillmentMode;
   customerPhone: string;
-  deliveryAddress: string;
+  deliveryAddress?: string;
   deliveryLocation?: unknown;
-  pincode: string;
+  pincode?: string;
   couponCode?: string;
   items: Array<{ storeItemId: string; qty: number; isCombo?: boolean; bundleId?: string }>;
 }
@@ -32,6 +33,32 @@ function getTodayIST(): string {
   const now = new Date();
   const istOffsetMs = 5.5 * 60 * 60 * 1000;
   return new Date(now.getTime() + istOffsetMs).toISOString().slice(0, 10);
+}
+
+function getTodayPickupHours(storeData: FirebaseFirestore.DocumentData): string {
+  const place =
+    storeData.place && typeof storeData.place === 'object'
+      ? (storeData.place as Record<string, unknown>)
+      : {};
+  const schedule =
+    storeData.schedule && typeof storeData.schedule === 'object'
+      ? (storeData.schedule as Record<string, unknown>)
+      : {};
+  const days =
+    schedule.days && typeof schedule.days === 'object'
+      ? (schedule.days as Record<string, unknown>)
+      : {};
+  const shortDay = new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date()).toLowerCase();
+  const day = days[shortDay] as Record<string, unknown> | undefined;
+  if (schedule.enabled === true && day) {
+    return day.enabled === true
+      ? `${String(day.open || '')}-${String(day.close || '')} IST`
+      : 'Closed today';
+  }
+  return typeof place.openingHours === 'string' ? place.openingHours : '';
 }
 
 export async function POST(req: NextRequest) {
@@ -64,8 +91,8 @@ export async function POST(req: NextRequest) {
           Number.isFinite(Number(item.qty))
       ) ||
       typeof body.customerPhone !== 'string' ||
-      typeof body.deliveryAddress !== 'string' ||
-      typeof body.pincode !== 'string' ||
+      (body.fulfillmentMode !== 'SELF_PICKUP' &&
+        (typeof body.deliveryAddress !== 'string' || typeof body.pincode !== 'string')) ||
       (body.couponCode !== undefined && typeof body.couponCode !== 'string') ||
       !['SELF_PICKUP', 'STORE_DELIVERY', 'SYSTEM_DELIVERY'].includes(body.fulfillmentMode)
     ) {
@@ -77,7 +104,7 @@ export async function POST(req: NextRequest) {
           storeId: body.storeId,
           fulfillmentMode: body.fulfillmentMode,
           customerPhone: body.customerPhone,
-          deliveryAddress: body.deliveryAddress,
+          deliveryAddress: body.deliveryAddress || '',
           pincode: body.pincode,
           couponCode: body.couponCode || null,
           items: body.items,
@@ -149,9 +176,10 @@ export async function POST(req: NextRequest) {
     }
 
     const cityId = String(storeData.cityId || 'shiggaon');
-    const [citySnap, platformSettings] = await Promise.all([
+    const [citySnap, platformSettings, fulfillmentSettings] = await Promise.all([
       adminDb.collection('cities').doc(cityId).get(),
       getPlatformSettings(),
+      getFulfillmentSettings(),
     ]);
     const cityData = citySnap.exists ? citySnap.data()! : {};
     const autoCancelMinutes = Math.min(
@@ -161,7 +189,19 @@ export async function POST(req: NextRequest) {
     const systemDeliveryFee = Math.max(0, Number(cityData.systemDeliveryFee ?? 25));
     const platformFee = Math.max(0, Number(platformSettings.platformFeeInr ?? 0));
 
-    const mode: FulfillmentMode = body.fulfillmentMode || 'SELF_PICKUP';
+    const mode: FulfillmentMode = body.fulfillmentMode;
+    if (
+      (mode === 'SYSTEM_DELIVERY' &&
+        (!fulfillmentSettings.runnerEnabled || storeData.systemDeliveryEnabled === false)) ||
+      (mode === 'STORE_DELIVERY' && !fulfillmentSettings.storeDeliveryEnabled) ||
+      (mode === 'SELF_PICKUP' &&
+        (!fulfillmentSettings.selfPickupEnabled || storeData.selfPickupEnabled === false))
+    ) {
+      return NextResponse.json(
+        { error: 'This fulfillment option is currently unavailable. Please refresh checkout.', code: 'FULFILLMENT_DISABLED' },
+        { status: 400 }
+      );
+    }
     if (mode === 'STORE_DELIVERY' && !storeData.hasOwnDelivery) {
       return NextResponse.json(
         { error: 'This store does not offer store-owned delivery.' },
@@ -171,7 +211,10 @@ export async function POST(req: NextRequest) {
 
     const cleanPincode = (body.pincode || storeData.pincodes?.[0] || '581205').trim();
 
-    if (mode !== 'SELF_PICKUP' && !(body.deliveryAddress || '').trim()) {
+    if (
+      mode !== 'SELF_PICKUP' &&
+      (!(body.deliveryAddress || '').trim() || !/^\d{6}$/.test(cleanPincode))
+    ) {
       return NextResponse.json(
         { error: 'Delivery address is required for home delivery.' },
         { status: 400 }
@@ -331,10 +374,19 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    if (mode === 'SELF_PICKUP') {
+      deliveryFee = 0;
+      deliveryFeeOwner = 'NONE';
+    }
+
     const grandTotal = Math.max(0, itemsSubtotal + deliveryFee + platformFee - discountAmount);
     const nowDate = new Date();
     const deadlineDate = new Date(nowDate.getTime() + autoCancelMinutes * 60 * 1000);
     const orderRef = adminDb.collection('orders').doc();
+    const rawPickupPrepMinutes = Number(storeData.pickupPrepMinutes);
+    const pickupPrepMinutes = Number.isFinite(rawPickupPrepMinutes)
+      ? Math.min(120, Math.max(5, Math.floor(rawPickupPrepMinutes)))
+      : fulfillmentSettings.defaultPickupPrepMinutes;
 
     const orderDoc: OrderRecord = {
       id: orderRef.id,
@@ -342,7 +394,7 @@ export async function POST(req: NextRequest) {
       customerEmail: decoded.email || '',
       customerName: decoded.name || decoded.email?.split('@')[0] || 'Shopper',
       customerPhone: cleanPhone,
-      deliveryAddress: (body.deliveryAddress || '').trim(),
+      deliveryAddress: mode === 'SELF_PICKUP' ? '' : (body.deliveryAddress || '').trim(),
       ...(mode !== 'SELF_PICKUP' && sanitizeDeliveryLocation(body.deliveryLocation)
         ? { deliveryLocation: sanitizeDeliveryLocation(body.deliveryLocation) }
         : {}),
@@ -350,6 +402,17 @@ export async function POST(req: NextRequest) {
       storeId: body.storeId,
       storeOwnerUid: String(storeData.ownerUid || ''),
       storeName: storeData.name ?? { en: 'Local Store', kn: 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' },
+      ...(mode === 'SELF_PICKUP'
+        ? {
+            storePickupAddress: [
+              storeData.place?.addressLine,
+              storeData.place?.landmark,
+            ].filter((part) => typeof part === 'string' && part.trim()).join(', '),
+            storePickupHours: getTodayPickupHours(storeData),
+            storePhone: String(storeData.phone || ''),
+            pickupPrepMinutes,
+          }
+        : {}),
       storeUpiId: String(storeData.upiId || ''),
       cityId,
       fulfillmentMode: mode,

@@ -27,14 +27,26 @@ export function HyloTrustFooter({
   const copy = HYLO_TRUST_COPY[variant][locale] || HYLO_TRUST_COPY[variant].en;
   const message = customMessage || copy.tagline;
   const creditCopy = (config.footerCreditCopy || 'Crafted with ❤️').trim();
+  const compactMessage =
+    customMessage ||
+    (locale === 'kn'
+      ? 'ಪರಿಶೀಲಿತ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು · ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ ಪಾವತಿ'
+      : 'Verified local stores · Pay after acceptance');
 
   return (
     <footer
       aria-label={locale === 'kn' ? 'HyloDirect ವಿಶ್ವಾಸಾರ್ಹತೆ ಮಾಹಿತಿ' : 'HyloDirect trust & platform assurance'}
       className={`rounded-3xl border border-slate-200/90 bg-white shadow-[0_8px_24px_-18px_rgba(15,23,42,0.18)] ${
-        compact ? 'p-4' : 'p-5 sm:p-6'
+        compact ? 'border-0 bg-transparent p-1 shadow-none' : 'p-5 sm:p-6'
       } ${className}`}
     >
+      {compact ? (
+        <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+          <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
+          <span>{compactMessage}</span>
+        </p>
+      ) : (
+      <>
       <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-center gap-2.5">
@@ -139,6 +151,8 @@ export function HyloTrustFooter({
           {creditCopy} · {copy.rights}
         </p>
       </div>
+      </>
+      )}
     </footer>
   );
 }

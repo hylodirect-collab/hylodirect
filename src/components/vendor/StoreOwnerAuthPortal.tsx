@@ -700,7 +700,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
           </div>
         )}
 
-        <HyloTrustFooter locale={locale} variant="vendor" className="mt-8 mb-20 sm:mb-14" />
+        <HyloTrustFooter locale={locale} variant="vendor" compact className="mt-8 mb-20 sm:mb-14" />
       </main>
     </div>
   );

@@ -36,6 +36,7 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
+import type { FulfillmentSettings } from '@/types/platform';
 import {
   StickyBar,
   StickyBottomBar,
@@ -54,6 +55,122 @@ import { GlowCard } from '@/components/common/GlowSystem';
 import { HyloCheckoutSkeleton } from '@/components/common/HyloSkeletons';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 
+interface CachedCheckoutAddress {
+  address?: string;
+  phone?: string;
+  pincode?: string;
+  deliveryLocation?: DeliveryLocation | null;
+}
+
+interface ReverseGeocodeResult {
+  address: string;
+  pincode?: string;
+  landmark?: string;
+}
+
+function isFulfillmentModeEnabled(
+  mode: FulfillmentMode,
+  store: StoreProfile | null,
+  settings: FulfillmentSettings
+): boolean {
+  if (mode === 'SYSTEM_DELIVERY') return settings.runnerEnabled && store?.systemDeliveryEnabled !== false;
+  if (mode === 'STORE_DELIVERY') return settings.storeDeliveryEnabled && Boolean(store?.hasOwnDelivery);
+  return settings.selfPickupEnabled && store?.selfPickupEnabled !== false;
+}
+
+function getTodayPickupHours(store: StoreProfile, locale: 'en' | 'kn'): string {
+  const dayKeyByShortName: Record<string, keyof NonNullable<StoreProfile['schedule']>['days']> = {
+    mon: 'mon',
+    tue: 'tue',
+    wed: 'wed',
+    thu: 'thu',
+    fri: 'fri',
+    sat: 'sat',
+    sun: 'sun',
+  };
+  const shortDay = new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date()).toLowerCase();
+  const dayKey = dayKeyByShortName[shortDay];
+  const day = store.schedule?.enabled && dayKey ? store.schedule.days[dayKey] : null;
+  if (day) {
+    return day.enabled
+      ? `${day.open}–${day.close} IST`
+      : locale === 'kn'
+        ? 'ಇಂದು ಮುಚ್ಚಿದೆ'
+        : 'Closed today';
+  }
+  return store.place?.openingHours || (locale === 'kn' ? 'ಅಂಗಡಿಯ ಸಮಯ' : 'Store hours');
+}
+
+async function reverseGeocodeDeliveryLocation(
+  location: DeliveryLocation
+): Promise<ReverseGeocodeResult | null> {
+  const cacheKey = `hylodirect:reverse-geocode:${location.lat.toFixed(5)},${location.lng.toFixed(5)}`;
+  try {
+    const cached = window.localStorage.getItem(cacheKey);
+    if (cached) {
+      const parsed = JSON.parse(cached) as ReverseGeocodeResult;
+      if (typeof parsed.address === 'string' && parsed.address) return parsed;
+    }
+  } catch {
+    // Continue with the on-demand lookup when browser storage is unavailable.
+  }
+
+  try {
+    const lastRequestKey = 'hylodirect:reverse-geocode:last-request';
+    let lastRequestAt = 0;
+    try {
+      lastRequestAt = Number(window.localStorage.getItem(lastRequestKey) || 0);
+    } catch {
+      lastRequestAt = 0;
+    }
+    const waitMs = Math.max(0, 1100 - (Date.now() - lastRequestAt));
+    if (waitMs > 0) {
+      await new Promise<void>((resolve) => window.setTimeout(resolve, waitMs));
+    }
+    try {
+      window.localStorage.setItem(lastRequestKey, String(Date.now()));
+    } catch {
+      // Continue without a cross-request throttle if storage is unavailable.
+    }
+    const url = new URL('https://nominatim.openstreetmap.org/reverse');
+    url.searchParams.set('format', 'jsonv2');
+    url.searchParams.set('lat', String(location.lat));
+    url.searchParams.set('lon', String(location.lng));
+    url.searchParams.set('zoom', '18');
+    const response = await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+    if (!response.ok) return null;
+    const result = (await response.json()) as {
+      address?: Record<string, string>;
+    };
+    const parts = [
+      result.address?.house_number,
+      result.address?.road,
+      result.address?.neighbourhood,
+      result.address?.suburb,
+      result.address?.town || result.address?.village || result.address?.city,
+    ].filter((part): part is string => Boolean(part?.trim()));
+    if (parts.length === 0) return null;
+    const mapped: ReverseGeocodeResult = {
+      address: Array.from(new Set(parts)).join(', '),
+      ...(result.address?.postcode ? { pincode: result.address.postcode } : {}),
+      ...(result.address?.neighbourhood || result.address?.suburb
+        ? { landmark: result.address.neighbourhood || result.address.suburb }
+        : {}),
+    };
+    try {
+      window.localStorage.setItem(cacheKey, JSON.stringify(mapped));
+    } catch {
+      // The address is still usable even if the cache cannot be written.
+    }
+    return mapped;
+  } catch {
+    return null;
+  }
+}
+
 export default function CheckoutPage() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
@@ -65,6 +182,7 @@ export default function CheckoutPage() {
   const { config: publicConfig, ready: configReady, getCityRule, refreshConfig } = usePublicConfig();
   const activeCityId = store?.cityId || cart?.cityId || 'shiggaon';
   const liveCityRule = getCityRule(activeCityId);
+  const fulfillmentSettings = publicConfig.fulfillment;
   const systemDeliveryFee = liveCityRule.systemDeliveryFee;
   const autoCancelMinutes = liveCityRule.autoCancelMinutes;
   const platformFeeInr = Math.max(0, Number(publicConfig.platformFeeInr ?? 0));
@@ -77,6 +195,9 @@ export default function CheckoutPage() {
   const [pincode, setPincode] = useState('581205');
   const [deliveryLocation, setDeliveryLocation] = useState<DeliveryLocation | null>(null);
   const [mapModalOpen, setMapModalOpen] = useState(false);
+  const [locationPromptVisible, setLocationPromptVisible] = useState(false);
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [lastAddressNotice, setLastAddressNotice] = useState<string | null>(null);
   const [recipientNameOverride, setRecipientNameOverride] = useState<string | null>(null);
   const [addressLabel, setAddressLabel] = useState('Home');
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
@@ -97,6 +218,149 @@ export default function CheckoutPage() {
   const idempotencyKeyRef = useRef<{ fingerprint: string; key: string } | null>(null);
   const recipientName =
     recipientNameOverride ?? user?.displayName ?? user?.email?.split('@')[0] ?? '';
+
+  useEffect(() => {
+    try {
+      const cached = window.localStorage.getItem(`hylodirect:last-checkout-address:${user?.uid || 'guest'}`);
+      if (!cached) return;
+      const saved = JSON.parse(cached) as CachedCheckoutAddress;
+      if (saved.phone) setPhone((previous) => previous || saved.phone || '');
+      if (saved.address) setAddress((previous) => previous || saved.address || '');
+      if (saved.pincode) setPincode((previous) => previous === '581205' ? saved.pincode || previous : previous);
+      if (saved.deliveryLocation) {
+        setDeliveryLocation((previous) => previous || saved.deliveryLocation || null);
+      }
+    } catch {
+      setAddressMessage(isKn ? 'ಉಳಿಸಿದ ಸ್ಥಳದ ವಿವರಗಳನ್ನು ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not read the saved location details.');
+    }
+  }, [isKn, user?.uid]);
+
+  useEffect(() => {
+    let active = true;
+    const refreshGrantedLocation = () => {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          if (!active) return;
+          setDeliveryLocation((previous) => previous || {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          });
+        },
+        () => {
+          if (active) setLocationPromptVisible(true);
+        },
+        { enableHighAccuracy: false, timeout: 5000, maximumAge: 60_000 }
+      );
+    };
+
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocationPromptVisible(true);
+      return () => {
+        active = false;
+      };
+    }
+    if (!navigator.permissions?.query) {
+      setLocationPromptVisible(true);
+      return () => {
+        active = false;
+      };
+    }
+
+    let permissionStatus: PermissionStatus | null = null;
+    void navigator.permissions
+      .query({ name: 'geolocation' })
+      .then((status) => {
+        if (!active) return;
+        permissionStatus = status;
+        if (status.state === 'granted') refreshGrantedLocation();
+        else setLocationPromptVisible(true);
+        status.onchange = () => {
+          if (!active) return;
+          if (status.state === 'granted') refreshGrantedLocation();
+          else setLocationPromptVisible(true);
+        };
+      })
+      .catch(() => {
+        if (active) setLocationPromptVisible(true);
+      });
+
+    return () => {
+      active = false;
+      if (permissionStatus) permissionStatus.onchange = null;
+    };
+  }, []);
+
+  const requestCheckoutLocation = () => {
+    if (!navigator.geolocation) {
+      setAddressMessage(isKn ? 'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಸ್ಥಳ ಲಭ್ಯವಿಲ್ಲ.' : 'Location is unavailable in this browser.');
+      return;
+    }
+    setLocationBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const location = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
+        setDeliveryLocation(location);
+        setLocationPromptVisible(false);
+        setSelectedAddressId('');
+        const mappedAddress = await reverseGeocodeDeliveryLocation(location);
+        if (mappedAddress) {
+          setAddress(mappedAddress.address);
+          if (mappedAddress.pincode && /^\d{6}$/.test(mappedAddress.pincode)) {
+            setPincode(mappedAddress.pincode);
+          }
+          setAddressMessage(
+            isKn
+              ? 'ಸ್ಥಳದಿಂದ ವಿಳಾಸ ತುಂಬಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ.'
+              : 'Address filled from your location. Please review it before ordering.'
+          );
+        } else {
+          setAddressMessage(
+            isKn
+              ? 'ಸ್ಥಳ ಪಿನ್ ಉಳಿಸಲಾಗಿದೆ; ವಿಳಾಸವನ್ನು ಕೈಯಾರೆ ನಮೂದಿಸಿ.'
+              : 'Location pin saved; enter the address manually if needed.'
+          );
+        }
+        setLocationBusy(false);
+      },
+      () => {
+        setLocationBusy(false);
+        setAddressMessage(
+          isKn
+            ? 'ಸ್ಥಳ ಅನುಮತಿ ಸಿಗಲಿಲ್ಲ. ವಿಳಾಸವನ್ನು ಕೈಯಾರೆ ನಮೂದಿಸಿ ಅಥವಾ ನಕ್ಷೆಯಲ್ಲಿ ಪಿನ್ ಮಾಡಿ.'
+            : 'Location permission was not granted. Enter the address manually or pin it on the map.'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 }
+    );
+  };
+
+  const fillAddressFromPin = async () => {
+    if (!deliveryLocation) return;
+    setLocationBusy(true);
+    const mappedAddress = await reverseGeocodeDeliveryLocation(deliveryLocation);
+    if (mappedAddress) {
+      setAddress(mappedAddress.address);
+      if (mappedAddress.pincode && /^\d{6}$/.test(mappedAddress.pincode)) {
+        setPincode(mappedAddress.pincode);
+      }
+      setSelectedAddressId('');
+      setAddressMessage(
+        isKn
+          ? 'ಪಿನ್‌ನಿಂದ ವಿಳಾಸ ತುಂಬಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ.'
+          : 'Address filled from the pin. Please review it before ordering.'
+      );
+    } else {
+      setAddressMessage(
+        isKn
+          ? 'ಈ ಪಿನ್‌ಗೆ ವಿಳಾಸ ಸಿಗಲಿಲ್ಲ. ವಿಳಾಸವನ್ನು ಕೈಯಾರೆ ನಮೂದಿಸಿ.'
+          : 'No address was found for this pin. Enter the address manually.'
+      );
+    }
+    setLocationBusy(false);
+  };
 
   useEffect(() => {
     if (!authReady) return;
@@ -187,6 +451,23 @@ export default function CheckoutPage() {
       active = false;
     };
   }, [authReady, user?.uid]);
+
+  useEffect(() => {
+    if (!configReady || !store || isFulfillmentModeEnabled(mode, store, fulfillmentSettings)) return;
+    const fallback = (['STORE_DELIVERY', 'SYSTEM_DELIVERY', 'SELF_PICKUP'] as FulfillmentMode[]).find(
+      (candidate) => isFulfillmentModeEnabled(candidate, store, fulfillmentSettings)
+    );
+    if (fallback) {
+      setMode(fallback);
+      setError(null);
+    } else {
+      setError(
+        isKn
+          ? 'ಈ ಅಂಗಡಿಗೆ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿರುವ ವಿತರಣಾ ವಿಧಾನವಿಲ್ಲ. ಅಂಗಡಿ ಅಥವಾ ಬೆಂಬಲವನ್ನು ಸಂಪರ್ಕಿಸಿ.'
+          : 'This store has no fulfillment option currently enabled. Contact the store or support.'
+      );
+    }
+  }, [configReady, fulfillmentSettings, isKn, mode, store]);
 
   useEffect(() => {
     if (!configReady || checkoutLoading) return;
@@ -338,7 +619,10 @@ export default function CheckoutPage() {
 
   const subtotal = cart.items.reduce((sum, item) => sum + item.sellingPrice * item.qty, 0);
   const totalCount = cart.items.reduce((sum, item) => sum + item.qty, 0);
-  const step2Ready = mode === 'SELF_PICKUP' || (/^\d{10}$/.test(phone.trim()) && address.trim().length >= 3 && /^\d{6}$/.test(pincode.trim()));
+  const step2Ready =
+    /^\d{10}$/.test(phone.trim()) &&
+    (mode === 'SELF_PICKUP' ||
+      (address.trim().length >= 3 && /^\d{6}$/.test(pincode.trim())));
   const checkoutStep = step2Ready ? 3 : 2;
   const checkoutPercent = step2Ready ? 90 : 55;
 
@@ -357,7 +641,10 @@ export default function CheckoutPage() {
   const grandTotal = Math.max(0, subtotal + effectiveDeliveryFee + platformFeeInr - discountAmount);
 
   const freeDeliveryGap =
-    store && store.hasOwnDelivery && store.freeDeliveryMinCart > subtotal
+    store &&
+    fulfillmentSettings.storeDeliveryEnabled &&
+    store.hasOwnDelivery &&
+    store.freeDeliveryMinCart > subtotal
       ? store.freeDeliveryMinCart - subtotal
       : 0;
 
@@ -387,7 +674,15 @@ export default function CheckoutPage() {
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      await refreshConfig();
+      const currentConfig = await refreshConfig();
+      if (!store || !isFulfillmentModeEnabled(mode, store, currentConfig.fulfillment)) {
+        setError(
+          isKn
+            ? 'ಆಯ್ಕೆ ಮಾಡಿದ ವಿತರಣಾ ವಿಧಾನ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೊಂದು ವಿಧಾನ ಆಯ್ಕೆಮಾಡಿ.'
+            : 'The selected fulfillment mode is no longer available. Choose another option.'
+        );
+        return;
+      }
       const fingerprint = JSON.stringify({
         storeId: cart.storeId,
         items: cart.items.map((item) => [item.storeItemId, item.qty]),
@@ -411,9 +706,9 @@ export default function CheckoutPage() {
           storeId: cart.storeId,
           fulfillmentMode: mode,
           customerPhone: phone,
-          deliveryAddress: address,
+          ...(mode !== 'SELF_PICKUP' ? { deliveryAddress: address } : {}),
           ...(mode !== 'SELF_PICKUP' && deliveryLocation ? { deliveryLocation } : {}),
-          pincode,
+          ...(mode !== 'SELF_PICKUP' ? { pincode } : {}),
           couponCode: appliedCoupon?.valid ? appliedCoupon.code : undefined,
           couponOfferId: appliedCoupon?.valid ? appliedCoupon.offerId : undefined,
           discountAmount,
@@ -433,6 +728,21 @@ export default function CheckoutPage() {
       }
       if (!data.orderId) {
         throw new Error(isKn ? 'ಆರ್ಡರ್ ಐಡಿ ಲಭ್ಯವಿಲ್ಲ.' : 'Order confirmation was not returned.');
+      }
+
+      if (mode !== 'SELF_PICKUP') {
+        try {
+          window.localStorage.setItem(
+            `hylodirect:last-checkout-address:${user.uid}`,
+            JSON.stringify({ address, phone, pincode, deliveryLocation } satisfies CachedCheckoutAddress)
+          );
+        } catch {
+          setAddressMessage(
+            isKn
+              ? 'ಆರ್ಡರ್ ಯಶಸ್ವಿಯಾಗಿದೆ; ವಿಳಾಸವನ್ನು ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗಲಿಲ್ಲ.'
+              : 'Order placed, but this device could not save the last-used address.'
+          );
+        }
       }
 
       if (
@@ -747,7 +1057,7 @@ export default function CheckoutPage() {
             </div>
 
             <div className="grid gap-2.5">
-              {store?.hasOwnDelivery && (
+              {store?.hasOwnDelivery && fulfillmentSettings.storeDeliveryEnabled && (
                 <label
                   className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 transition ${
                     mode === 'STORE_DELIVERY'
@@ -784,6 +1094,7 @@ export default function CheckoutPage() {
                 </label>
               )}
 
+              {fulfillmentSettings.selfPickupEnabled && store?.selfPickupEnabled !== false && (
               <label
                 className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 transition ${
                   mode === 'SELF_PICKUP'
@@ -805,8 +1116,8 @@ export default function CheckoutPage() {
                     </p>
                     <p className="text-[11px] text-slate-500">
                       {isKn
-                        ? `~${store?.pickupPrepMinutes ?? 15} ನಿಮಿಷದಲ್ಲಿ ಪ್ಯಾಕ್ ಸಿದ್ಧವಾಗುತ್ತದೆ • 4-ಅಂಕಿಯ OTP ತೋರಿಸಿ ಪಡೆಯಿರಿ`
-                        : `Ready in ~${store?.pickupPrepMinutes ?? 15} mins - collect at counter with 4-digit OTP`}
+                        ? `~${store?.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes} ನಿಮಿಷದಲ್ಲಿ ಪ್ಯಾಕ್ ಸಿದ್ಧವಾಗುತ್ತದೆ • 4-ಅಂಕಿಯ OTP ತೋರಿಸಿ ಪಡೆಯಿರಿ`
+                        : `Ready in ~${store?.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes} mins - collect at counter with 4-digit OTP`}
                     </p>
                   </div>
                 </div>
@@ -814,7 +1125,9 @@ export default function CheckoutPage() {
                   {isKn ? 'ಉಚಿತ' : 'FREE'}
                 </span>
               </label>
+              )}
 
+              {fulfillmentSettings.runnerEnabled && store?.systemDeliveryEnabled !== false && (
               <label
                 className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 transition ${
                   mode === 'SYSTEM_DELIVERY'
@@ -837,7 +1150,7 @@ export default function CheckoutPage() {
                     <p className="text-[11px] text-slate-500">
                       {isKn
                         ? 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ ನಮ್ಮ ಡೆಲಿವರಿ ಪಾರ್ಟ್‌ನರ್ ಮನೆಗೆ ತಲುಪಿಸುತ್ತಾರೆ.'
-                        : 'Local delivery partner assigned once the store accepts.'}
+                        : fulfillmentSettings.runnerNote}
                     </p>
                   </div>
                 </div>
@@ -845,8 +1158,54 @@ export default function CheckoutPage() {
                   INR {systemDeliveryFee}
                 </span>
               </label>
+              )}
+              {store && (
+                !isFulfillmentModeEnabled('STORE_DELIVERY', store, fulfillmentSettings) &&
+                !isFulfillmentModeEnabled('SYSTEM_DELIVERY', store, fulfillmentSettings) &&
+                !isFulfillmentModeEnabled('SELF_PICKUP', store, fulfillmentSettings)
+              ) && (
+                <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-950">
+                  {isKn
+                    ? 'ಈ ಅಂಗಡಿಗೆ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿರುವ ಪೂರೈಕೆ ವಿಧಾನವಿಲ್ಲ. ಅಂಗಡಿ ಅಥವಾ ಬೆಂಬಲವನ್ನು ಸಂಪರ್ಕಿಸಿ.'
+                    : 'This store currently has no enabled fulfillment mode. Contact the store or support.'}
+                </p>
+              )}
             </div>
           </div>
+
+          {mode === 'SELF_PICKUP' && store && (
+            <section className="space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4" aria-label={isKn ? 'ಪಿಕಪ್ ವಿವರಗಳು' : 'Pickup details'}>
+              <h3 className="text-sm font-extrabold text-emerald-950">
+                {isKn ? 'ಅಂಗಡಿಯಿಂದ ಪಿಕಪ್ ವಿವರಗಳು' : 'Store Pickup Details'}
+              </h3>
+              <dl className="grid gap-2 text-xs sm:grid-cols-2">
+                <div>
+                  <dt className="text-slate-600">{isKn ? 'ಅಂಗಡಿ' : 'Store'}</dt>
+                  <dd className="font-bold text-slate-900">{activeStoreName}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-600">{isKn ? 'ಪಿಕಪ್ ಸಮಯ' : "Today's pickup hours / ready estimate"}</dt>
+                  <dd className="font-bold text-slate-900">
+                    {getTodayPickupHours(store, locale)} · ~{store.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes} min
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-600">{isKn ? 'ಅಂಗಡಿ ವಿಳಾಸ' : 'Shop address'}</dt>
+                  <dd className="font-bold text-slate-900">
+                    {[store.place?.addressLine, store.place?.landmark].filter(Boolean).join(', ') || (isKn ? 'ಅಂಗಡಿ ವಿಳಾಸ ಲಭ್ಯವಿಲ್ಲ' : 'Store address not provided')}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-600">{isKn ? 'ಅಂಗಡಿ ಸಂಪರ್ಕ' : 'Store contact'}</dt>
+                  <dd className="font-bold text-slate-900">{store.phone || (isKn ? 'ಲಭ್ಯವಿಲ್ಲ' : 'Not provided')}</dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-slate-600">{isKn ? 'ನಿಮ್ಮ ಸಂಪರ್ಕ ವಿವರಗಳು' : 'Your contact summary'}</dt>
+                  <dd className="font-bold text-slate-900">{recipientName || (isKn ? 'ಗ್ರಾಹಕ' : 'Customer')} · {phone || (isKn ? 'ಫೋನ್ ನಮೂದಿಸಿ' : 'Enter phone number')}</dd>
+                </div>
+              </dl>
+            </section>
+          )}
 
           {/* Step 2: Contact & Address */}
           <div id="step-address" className="scroll-mt-24 space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
@@ -862,6 +1221,41 @@ export default function CheckoutPage() {
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
+              {(locationPromptVisible || deliveryLocation) && mode !== 'SELF_PICKUP' && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 sm:col-span-2">
+                  <p className="min-w-0 flex-1 text-xs text-blue-950">
+                    {locationPromptVisible
+                      ? isKn
+                        ? 'ವಿಳಾಸ ಮತ್ತು ನಕ್ಷೆ ಪಿನ್ ಅನ್ನು ವೇಗವಾಗಿ ತುಂಬಲು ಸ್ಥಳ ಬಳಸಿ. ಅನುಮತಿ ನಿಮ್ಮ ಕ್ರಿಯೆಯ ನಂತರವೇ ಕೇಳಲಾಗುತ್ತದೆ.'
+                        : 'Use your location to prefill the address and map pin. Your browser will ask only after you choose this.'
+                      : isKn
+                        ? 'ಪಿನ್ ಉಳಿಸಲಾಗಿದೆ. ಬೇಕಾದರೆ ಅದರಿಂದ ವಿಳಾಸವನ್ನು ತುಂಬಬಹುದು.'
+                        : 'A location pin is ready. You can use it to prefill your address.'}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {locationPromptVisible && (
+                      <button
+                        type="button"
+                        disabled={locationBusy}
+                        onClick={requestCheckoutLocation}
+                        className="min-h-[44px] rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-white disabled:opacity-50"
+                      >
+                        {locationBusy ? (isKn ? 'ಸ್ಥಳ ಪಡೆಯಲಾಗುತ್ತಿದೆ…' : 'Getting location…') : (isKn ? 'ನನ್ನ ಸ್ಥಳ ಬಳಸಿ' : 'Use my location')}
+                      </button>
+                    )}
+                    {deliveryLocation && (
+                      <button
+                        type="button"
+                        disabled={locationBusy}
+                        onClick={() => void fillAddressFromPin()}
+                        className="min-h-[44px] rounded-xl border border-[#1E3A8A] bg-white px-3.5 text-xs font-extrabold text-[#1E3A8A] disabled:opacity-50"
+                      >
+                        {isKn ? 'ಪಿನ್‌ನಿಂದ ವಿಳಾಸ ತುಂಬಿ' : 'Fill from pin'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
               {user && savedAddresses.length > 0 && mode !== 'SELF_PICKUP' && (
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-[11px] font-semibold text-slate-600">
@@ -913,7 +1307,7 @@ export default function CheckoutPage() {
                   className="hd-field w-full px-3 text-sm"
                 />
               </div>
-              <div>
+              {mode !== 'SELF_PICKUP' && <div>
                 <label className="mb-1 block text-[11px] font-semibold text-slate-600">
                   {isKn ? 'ಪಿನ್‌ಕೋಡ್ *' : 'Pincode *'}
                 </label>
@@ -927,7 +1321,7 @@ export default function CheckoutPage() {
                   placeholder="581205"
                   className="hd-field w-full px-3 text-sm"
                 />
-              </div>
+              </div>}
               {mode !== 'SELF_PICKUP' && (
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-[11px] font-semibold text-slate-600">

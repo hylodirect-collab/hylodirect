@@ -117,6 +117,26 @@ export interface PhoneOtpProviderReadiness {
   otpHashSecretConfigured: boolean;
 }
 
+export interface FulfillmentSettings {
+  runnerEnabled: boolean;
+  storeDeliveryEnabled: boolean;
+  selfPickupEnabled: boolean;
+  runnerNote: string;
+  defaultPickupPrepMinutes: number;
+  defaultDeliveryFee: number;
+  defaultFreeDeliveryMinCart: number;
+}
+
+export const DEFAULT_FULFILLMENT_SETTINGS: FulfillmentSettings = {
+  runnerEnabled: true,
+  storeDeliveryEnabled: true,
+  selfPickupEnabled: true,
+  runnerNote: 'Local delivery partner assigned after the store accepts.',
+  defaultPickupPrepMinutes: 15,
+  defaultDeliveryFee: 25,
+  defaultFreeDeliveryMinCart: 499,
+};
+
 export interface PlatformSettings {
   minProductsBeforeSubmission: number;
   requireStoreLogoAndBanner: boolean;

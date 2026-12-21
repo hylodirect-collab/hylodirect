@@ -39,6 +39,9 @@ const LABEL_VALUE_MAP: Record<string, Record<string, string>> = {
     fast2sms: 'Fast2SMS',
     wa_assisted: 'WhatsApp / Manual Assisted',
   },
+  runnerEnabled: { true: 'Enabled', false: 'Disabled' },
+  storeDeliveryEnabled: { true: 'Enabled', false: 'Disabled' },
+  selfPickupEnabled: { true: 'Enabled', false: 'Disabled' },
 };
 
 const FIELD_LABEL_MAP: Record<string, string> = {
@@ -97,15 +100,22 @@ const FIELD_LABEL_MAP: Record<string, string> = {
   'verification.maxVerificationAttempts': 'OTP Verification Attempts',
   'verification.dailySendLimit': 'Daily OTP Send Limit',
   'verification.hourlySendLimit': 'Hourly OTP Send Limit',
+  'fulfillment.runnerEnabled': 'HyloDirect Runner',
+  'fulfillment.storeDeliveryEnabled': 'Store-Owned Delivery',
+  'fulfillment.selfPickupEnabled': 'Self-Pickup',
+  'fulfillment.runnerNote': 'Runner Note',
+  'fulfillment.defaultPickupPrepMinutes': 'Default Pickup Prep Time (Minutes)',
+  'fulfillment.defaultDeliveryFee': 'Default Store Delivery Fee',
+  'fulfillment.defaultFreeDeliveryMinCart': 'Default Free-Delivery Minimum Cart',
 };
 
 function formatScalar(fieldKey: string, value: unknown): string {
   if (value === null || value === undefined || value === '') return 'Empty';
-  if (typeof value === 'boolean') return value ? 'Enabled' : 'Disabled';
   if (Array.isArray(value)) return value.join(', ') || 'None';
   const str = String(value);
   const mapped = LABEL_VALUE_MAP[fieldKey.split('.').pop() || fieldKey]?.[str];
   if (mapped) return mapped;
+  if (typeof value === 'boolean') return value ? 'Enabled' : 'Disabled';
   return str.length > 64 ? `${str.slice(0, 61)}...` : str;
 }
 

@@ -92,6 +92,7 @@ export function ProductModerationAndSyncManager({
 } = {}) {
   const [subTab, setSubTab] = useState<'sku_sync' | 'products' | 'audit'>('sku_sync');
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -102,8 +103,14 @@ export function ProductModerationAndSyncManager({
   >([]);
   const [auditLogs, setAuditLogs] = useState<SkuAuditRow[]>([]);
 
-  const [skuFilter, setSkuFilter] = useState<'PENDING_REVIEW' | 'ALL'>('PENDING_REVIEW');
-  const [productFilter, setProductFilter] = useState<'PENDING_APPROVAL' | 'CHANGES_REQUESTED' | 'APPROVED' | 'ALL'>('PENDING_APPROVAL');
+  const [skuFilter, setSkuFilter] = useState<'PENDING' | 'PROCESSED'>('PENDING');
+  const [productFilter, setProductFilter] = useState<'PENDING' | 'PROCESSED'>('PENDING');
+  const [nextSkuCursor, setNextSkuCursor] = useState<string | null>(null);
+  const [nextProductCursor, setNextProductCursor] = useState<string | null>(null);
+  const [hasMoreSkus, setHasMoreSkus] = useState(false);
+  const [hasMoreProducts, setHasMoreProducts] = useState(false);
+  const [pendingSkuCount, setPendingSkuCount] = useState(0);
+  const [pendingProdCount, setPendingProdCount] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
 
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
@@ -113,27 +120,67 @@ export function ProductModerationAndSyncManager({
   const [manualMatchTarget, setManualMatchTarget] = useState<Record<string, string>>({});
   const [notesById, setNotesById] = useState<Record<string, string>>({});
 
-  const loadQueue = useCallback(async () => {
+  const loadQueue = useCallback(async (
+    skuStatus: 'PENDING' | 'PROCESSED',
+    productStatus: 'PENDING' | 'PROCESSED',
+    cursors: { sku?: string | null; product?: string | null } = {},
+    append = false
+  ) => {
     setErrorMsg(null);
+    if (append) setLoadingMore(true);
     try {
-      const res = await apiFetch('/api/v1/admin/moderation', { cache: 'no-store' });
-      const data = await res.json();
+      const params = new URLSearchParams({ skuStatus, productStatus, limit: '40' });
+      if (cursors.sku) params.set('skuCursor', cursors.sku);
+      if (cursors.product) params.set('productCursor', cursors.product);
+      const res = await apiFetch(`/api/v1/admin/moderation?${params.toString()}`, { cache: 'no-store' });
+      const data = (await res.json()) as {
+        skuSubmissions?: SkuSubmissionRow[];
+        sellerProducts?: SellerProductRow[];
+        nextSkuCursor?: string | null;
+        nextProductCursor?: string | null;
+        hasMoreSkus?: boolean;
+        hasMoreProducts?: boolean;
+        masterCatalogSummary?: Array<{ id: string; nameEn: string; unit: string; brand: string; categoryId: string }>;
+        skuAuditLogs?: SkuAuditRow[];
+        error?: string;
+      };
       if (!res.ok) throw new Error(data.error || 'Could not load moderation queue.');
-      setSkuSubmissions(Array.isArray(data.skuSubmissions) ? data.skuSubmissions : []);
-      setSellerProducts(Array.isArray(data.sellerProducts) ? data.sellerProducts : []);
+      const newSkus = Array.isArray(data.skuSubmissions) ? data.skuSubmissions : [];
+      const newProducts = Array.isArray(data.sellerProducts) ? data.sellerProducts : [];
+      setSkuSubmissions((previous) => append
+        ? Array.from(new Map([...previous, ...newSkus].map((item) => [item.id, item])).values())
+        : newSkus);
+      setSellerProducts((previous) => append
+        ? Array.from(new Map([...previous, ...newProducts].map((item) => [item.id, item])).values())
+        : newProducts);
+      if (skuStatus === 'PENDING' && (!append || cursors.sku)) {
+        setPendingSkuCount((previous) => append
+          ? previous + newSkus.filter((item) => item.status === 'PENDING_REVIEW').length
+          : newSkus.filter((item) => item.status === 'PENDING_REVIEW').length);
+      }
+      if (productStatus === 'PENDING' && (!append || cursors.product)) {
+        setPendingProdCount((previous) => append
+          ? previous + newProducts.filter((item) => item.status === 'PENDING_APPROVAL').length
+          : newProducts.filter((item) => item.status === 'PENDING_APPROVAL').length);
+      }
+      setNextSkuCursor(data.nextSkuCursor || null);
+      setNextProductCursor(data.nextProductCursor || null);
+      setHasMoreSkus(Boolean(data.hasMoreSkus));
+      setHasMoreProducts(Boolean(data.hasMoreProducts));
       setMasterSummary(Array.isArray(data.masterCatalogSummary) ? data.masterCatalogSummary : []);
       setAuditLogs(Array.isArray(data.skuAuditLogs) ? data.skuAuditLogs : []);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to load queue.');
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }, []);
 
   useEffect(() => {
     const id = window.setTimeout(() => {
       setLoading(true);
-      void loadQueue();
+      void loadQueue('PENDING', 'PENDING');
     }, 0);
     return () => window.clearTimeout(id);
   }, [loadQueue]);
@@ -170,7 +217,7 @@ export function ProductModerationAndSyncManager({
       });
       const data = await res.json();
       if (res.status === 409) {
-        await loadQueue();
+        await loadQueue(skuFilter, productFilter);
         onDataChanged?.();
         throw new Error(data.error || 'This SKU was already reviewed by another admin. Queue refreshed.');
       }
@@ -184,7 +231,10 @@ export function ProductModerationAndSyncManager({
               ? `Approved as new Master Catalogue SKU (${data.systemSku || data.masterItemId}).`
               : `Updated SKU submission (${action}).`
       );
-      await loadQueue();
+      if (skuFilter === 'PENDING') {
+        setSkuSubmissions((previous) => previous.filter((item) => item.id !== submission.id));
+        setPendingSkuCount((previous) => Math.max(0, previous - 1));
+      }
       onDataChanged?.();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Action failed.');
@@ -219,8 +269,14 @@ export function ProductModerationAndSyncManager({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Moderation failed.');
       setFeedback(`Updated ${data.updatedCount || ids.length} seller product(s) -> ${action}`);
+      if (productFilter === 'PENDING') {
+        const removedCount = sellerProducts.filter(
+          (item) => ids.includes(item.id) && item.status === 'PENDING_APPROVAL'
+        ).length;
+        setSellerProducts((previous) => previous.filter((item) => !ids.includes(item.id)));
+        setPendingProdCount((previous) => Math.max(0, previous - removedCount));
+      }
       setSelectedProductIds([]);
-      await loadQueue();
       onDataChanged?.();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not moderate products.');
@@ -231,7 +287,8 @@ export function ProductModerationAndSyncManager({
 
   const q = searchTerm.trim().toLowerCase();
   const visibleSkus = skuSubmissions.filter((s) => {
-    if (skuFilter === 'PENDING_REVIEW' && s.status !== 'PENDING_REVIEW') return false;
+    if (skuFilter === 'PENDING' && s.status !== 'PENDING_REVIEW') return false;
+    if (skuFilter === 'PROCESSED' && s.status === 'PENDING_REVIEW') return false;
     if (!q) return true;
     return (
       String(s.name?.en || '').toLowerCase().includes(q) ||
@@ -242,7 +299,8 @@ export function ProductModerationAndSyncManager({
   });
 
   const visibleProducts = sellerProducts.filter((p) => {
-    if (productFilter !== 'ALL' && p.status !== productFilter) return false;
+    if (productFilter === 'PENDING' && p.status !== 'PENDING_APPROVAL') return false;
+    if (productFilter === 'PROCESSED' && p.status === 'PENDING_APPROVAL') return false;
     if (!q) return true;
     return (
       String(p.name?.en || '').toLowerCase().includes(q) ||
@@ -251,8 +309,6 @@ export function ProductModerationAndSyncManager({
     );
   });
 
-  const pendingSkuCount = skuSubmissions.filter((s) => s.status === 'PENDING_REVIEW').length;
-  const pendingProdCount = sellerProducts.filter((p) => p.status === 'PENDING_APPROVAL').length;
   const firstPendingSku = skuSubmissions.find((s) => s.status === 'PENDING_REVIEW');
 
   return (
@@ -278,7 +334,9 @@ export function ProductModerationAndSyncManager({
                 href={`#sku-${firstPendingSku.id}`}
                 onClick={() => {
                   setSubTab('sku_sync');
-                  setSkuFilter('PENDING_REVIEW');
+                  setSkuFilter('PENDING');
+                  setLoading(true);
+                  void loadQueue('PENDING', productFilter);
                 }}
                 className="inline-flex min-h-[38px] items-center rounded-xl bg-[#F59E0B] px-3 text-[11px] font-extrabold text-[#172033] shadow-2xs hover:bg-amber-400"
               >
@@ -290,7 +348,7 @@ export function ProductModerationAndSyncManager({
               disabled={loading}
               onClick={() => {
                 setLoading(true);
-                void loadQueue();
+                void loadQueue(skuFilter, productFilter);
               }}
               aria-label="Refresh moderation queue"
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-extrabold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
@@ -367,7 +425,7 @@ export function ProductModerationAndSyncManager({
             type="button"
             onClick={() => {
               setLoading(true);
-              void loadQueue();
+              void loadQueue(skuFilter, productFilter);
             }}
             className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 shadow-xs"
           >
@@ -383,9 +441,13 @@ export function ProductModerationAndSyncManager({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setSkuFilter('PENDING_REVIEW')}
-              className={`rounded-lg px-3 py-1 text-xs font-bold ${
-                skuFilter === 'PENDING_REVIEW'
+              onClick={() => {
+                setSkuFilter('PENDING');
+                setLoading(true);
+                void loadQueue('PENDING', productFilter);
+              }}
+              className={`min-h-[44px] rounded-lg px-3 py-1 text-xs font-bold ${
+                skuFilter === 'PENDING'
                   ? 'bg-amber-100 text-amber-900'
                   : 'bg-white text-slate-600'
               }`}
@@ -394,14 +456,18 @@ export function ProductModerationAndSyncManager({
             </button>
             <button
               type="button"
-              onClick={() => setSkuFilter('ALL')}
-              className={`rounded-lg px-3 py-1 text-xs font-bold ${
-                skuFilter === 'ALL'
+              onClick={() => {
+                setSkuFilter('PROCESSED');
+                setLoading(true);
+                void loadQueue('PROCESSED', productFilter);
+              }}
+              className={`min-h-[44px] rounded-lg px-3 py-1 text-xs font-bold ${
+                skuFilter === 'PROCESSED'
                   ? 'bg-[#1E3A8A] text-white'
                   : 'bg-white text-slate-600'
               }`}
             >
-              All Submissions ({skuSubmissions.length})
+              Processed ({skuSubmissions.length})
             </button>
           </div>
 
@@ -582,25 +648,28 @@ export function ProductModerationAndSyncManager({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1.5">
-              {(['PENDING_APPROVAL', 'CHANGES_REQUESTED', 'APPROVED', 'ALL'] as const).map(
-                (st) => (
+              {(['PENDING', 'PROCESSED'] as const).map((st) => (
                   <button
                     key={st}
                     type="button"
-                    onClick={() => setProductFilter(st)}
-                    className={`rounded-lg px-3 py-1 text-xs font-bold ${
+                    onClick={() => {
+                      setProductFilter(st);
+                      setSelectedProductIds([]);
+                      setLoading(true);
+                      void loadQueue(skuFilter, st);
+                    }}
+                    className={`min-h-[44px] rounded-lg px-3 py-1 text-xs font-bold ${
                       productFilter === st
                         ? 'bg-[#1E3A8A] text-white'
                         : 'bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    {st.replace(/_/g, ' ')}
+                    {st === 'PENDING' ? 'Pending' : 'Approved / Processed'}
                   </button>
-                )
-              )}
+              ))}
             </div>
 
-            {selectedProductIds.length > 0 && (
+            {productFilter === 'PENDING' && selectedProductIds.length > 0 && (
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-[#1E3A8A]">
                   {selectedProductIds.length} selected
@@ -628,18 +697,20 @@ export function ProductModerationAndSyncManager({
                 return (
                   <div key={item.id} className="hd-surface flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-start gap-3">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(e) =>
-                          setSelectedProductIds((prev) =>
-                            e.target.checked
-                              ? [...prev, item.id]
-                              : prev.filter((x) => x !== item.id)
-                          )
-                        }
-                        className="mt-1 h-4 w-4 rounded border-slate-300"
-                      />
+                      {productFilter === 'PENDING' && (
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) =>
+                            setSelectedProductIds((prev) =>
+                              e.target.checked
+                                ? [...prev, item.id]
+                                : prev.filter((x) => x !== item.id)
+                            )
+                          }
+                          className="mt-1 h-4 w-4 rounded border-slate-300"
+                        />
+                      )}
                       {item.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -673,6 +744,7 @@ export function ProductModerationAndSyncManager({
                       </div>
                     </div>
 
+                    {productFilter === 'PENDING' && (
                     <div className="flex flex-wrap items-center gap-2">
                       <input
                         value={notesById[item.id] || ''}
@@ -719,6 +791,7 @@ export function ProductModerationAndSyncManager({
                         Reject
                       </button>
                     </div>
+                    )}
                   </div>
                 );
               })}
@@ -753,6 +826,26 @@ export function ProductModerationAndSyncManager({
             </div>
           )}
         </div>
+      )}
+      {!loading && subTab === 'sku_sync' && hasMoreSkus && (
+        <button
+          type="button"
+          disabled={loadingMore}
+          onClick={() => void loadQueue(skuFilter, productFilter, { sku: nextSkuCursor }, true)}
+          className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] disabled:opacity-50"
+        >
+          {loadingMore ? 'Loading…' : 'Load More Submissions'}
+        </button>
+      )}
+      {!loading && subTab === 'products' && hasMoreProducts && (
+        <button
+          type="button"
+          disabled={loadingMore}
+          onClick={() => void loadQueue(skuFilter, productFilter, { product: nextProductCursor }, true)}
+          className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] disabled:opacity-50"
+        >
+          {loadingMore ? 'Loading…' : 'Load More Products'}
+        </button>
       )}
       <StickyBulkActionBar
         selectedCount={selectedProductIds.length}

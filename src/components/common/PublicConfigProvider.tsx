@@ -22,6 +22,7 @@ import {
 import { DEFAULT_VERTICAL_TEMPLATE_MAP } from '@/lib/store/display-templates';
 import type {
   LaunchAnimationConfig,
+  FulfillmentSettings,
   PolicyOverridesConfig,
   SellerBgTheme,
   UiAppearanceConfig,
@@ -48,6 +49,7 @@ export interface PublicRuntimeConfig {
   uiAppearance: UiAppearanceConfig;
   policyOverrides?: PolicyOverridesConfig;
   footerCreditCopy?: string;
+  fulfillment: FulfillmentSettings;
   verticalTemplateDefaults?: VerticalTemplateDefaultsConfig;
   cities: Record<string, PublicCityRule>;
 }
@@ -75,6 +77,15 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
   },
   policyOverrides: {},
   footerCreditCopy: 'Crafted with ❤️',
+  fulfillment: {
+    runnerEnabled: true,
+    storeDeliveryEnabled: true,
+    selfPickupEnabled: true,
+    runnerNote: 'Local delivery partner assigned after the store accepts.',
+    defaultPickupPrepMinutes: 15,
+    defaultDeliveryFee: 25,
+    defaultFreeDeliveryMinCart: 499,
+  },
   verticalTemplateDefaults: { ...DEFAULT_VERTICAL_TEMPLATE_MAP },
   cities: {
     shiggaon: {

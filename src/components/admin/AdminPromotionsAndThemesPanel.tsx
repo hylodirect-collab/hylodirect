@@ -20,23 +20,67 @@ export function AdminPromotionsAndThemesPanel() {
   const [themes, setThemes] = useState<ThemeModerationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'banners' | 'bundles' | 'themes'>('banners');
+  const [queueView, setQueueView] = useState<'pending' | 'processed'>('pending');
+  const [pageCursors, setPageCursors] = useState<{
+    banners: string | null;
+    bundles: string | null;
+    themes: string | null;
+  }>({ banners: null, bundles: null, themes: null });
+  const [pageHasMore, setPageHasMore] = useState({
+    banners: false,
+    bundles: false,
+    themes: false,
+  });
   const [noteByKey, setNoteByKey] = useState<Record<string, string>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const loadQueue = useCallback(async () => {
+  const loadQueue = useCallback(async (
+    view: 'pending' | 'processed',
+    cursors: { banners?: string | null; bundles?: string | null; themes?: string | null } = {},
+    append = false
+  ) => {
     setLoading(true);
     try {
-      const res = await apiFetch('/api/v1/admin/phase4?limit=30');
+      const params = new URLSearchParams({ limit: '30', view });
+      if (cursors.banners) params.set('bannerCursor', cursors.banners);
+      if (cursors.bundles) params.set('bundleCursor', cursors.bundles);
+      if (cursors.themes) params.set('themeCursor', cursors.themes);
+      const res = await apiFetch(`/api/v1/admin/phase4?${params.toString()}`);
       if (!res.ok) throw new Error('Could not load store promotions & themes queue.');
       const data = (await res.json()) as {
         banners?: SellerOfferBanner[];
         bundles?: StoreBundle[];
         themes?: ThemeModerationItem[];
+        nextBannerCursor?: string | null;
+        nextBundleCursor?: string | null;
+        nextThemeCursor?: string | null;
+        hasMoreBanners?: boolean;
+        hasMoreBundles?: boolean;
+        hasMoreThemes?: boolean;
       };
-      setBanners(data.banners || []);
-      setBundles(data.bundles || []);
-      setThemes(data.themes || []);
+      const mergePage = <T extends { id?: string; storeId?: string }>(
+        previous: T[],
+        incoming: T[] | undefined,
+        key: 'id' | 'storeId'
+      ) => {
+        if (!append) return incoming || [];
+        const seen = new Set(previous.map((item) => item[key]));
+        return [...previous, ...(incoming || []).filter((item) => !seen.has(item[key]))];
+      };
+      setBanners((previous) => mergePage(previous, data.banners, 'id'));
+      setBundles((previous) => mergePage(previous, data.bundles, 'id'));
+      setThemes((previous) => mergePage(previous, data.themes, 'storeId'));
+      setPageCursors({
+        banners: data.nextBannerCursor || null,
+        bundles: data.nextBundleCursor || null,
+        themes: data.nextThemeCursor || null,
+      });
+      setPageHasMore({
+        banners: Boolean(data.hasMoreBanners),
+        bundles: Boolean(data.hasMoreBundles),
+        themes: Boolean(data.hasMoreThemes),
+      });
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Failed to load moderation queue.');
     } finally {
@@ -45,7 +89,7 @@ export function AdminPromotionsAndThemesPanel() {
   }, []);
 
   useEffect(() => {
-    void loadQueue();
+    void loadQueue('pending', {}, false);
   }, [loadQueue]);
 
   const moderate = async (
@@ -71,7 +115,11 @@ export function AdminPromotionsAndThemesPanel() {
       const data = (await res.json()) as { error?: string; status?: string };
       if (!res.ok) throw new Error(data.error || 'Moderation update failed.');
       setMessage(`Updated ${entityType} (${entityId}) to ${data.status}.`);
-      await loadQueue();
+      if (queueView === 'pending') {
+        if (entityType === 'banner') setBanners((items) => items.filter((item) => item.id !== entityId));
+        if (entityType === 'bundle') setBundles((items) => items.filter((item) => item.id !== entityId));
+        if (entityType === 'theme') setThemes((items) => items.filter((item) => item.storeId !== entityId));
+      }
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Moderation failed.');
     } finally {
@@ -96,7 +144,7 @@ export function AdminPromotionsAndThemesPanel() {
         </div>
         <button
           type="button"
-          onClick={() => void loadQueue()}
+          onClick={() => void loadQueue(queueView, {}, false)}
           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
         >
           <RefreshCw className="h-3.5 w-3.5" /> Refresh
@@ -113,13 +161,13 @@ export function AdminPromotionsAndThemesPanel() {
         <button
           type="button"
           onClick={() => setTab('banners')}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold ${
+          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold ${
             tab === 'banners' ? 'bg-[#1E3A8A] text-white' : 'bg-slate-100 text-slate-700'
           }`}
         >
           <Megaphone className="h-3.5 w-3.5" />
           Banners ({banners.length})
-          {pendingBanners > 0 && (
+          {queueView === 'pending' && pendingBanners > 0 && (
             <span className="rounded-full bg-amber-400 px-1.5 text-[10px] text-slate-950">
               {pendingBanners}
             </span>
@@ -128,13 +176,13 @@ export function AdminPromotionsAndThemesPanel() {
         <button
           type="button"
           onClick={() => setTab('bundles')}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold ${
+          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold ${
             tab === 'bundles' ? 'bg-[#1E3A8A] text-white' : 'bg-slate-100 text-slate-700'
           }`}
         >
           <Package className="h-3.5 w-3.5" />
           Bundles ({bundles.length})
-          {pendingBundles > 0 && (
+          {queueView === 'pending' && pendingBundles > 0 && (
             <span className="rounded-full bg-amber-400 px-1.5 text-[10px] text-slate-950">
               {pendingBundles}
             </span>
@@ -143,13 +191,13 @@ export function AdminPromotionsAndThemesPanel() {
         <button
           type="button"
           onClick={() => setTab('themes')}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold ${
+          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold ${
             tab === 'themes' ? 'bg-[#1E3A8A] text-white' : 'bg-slate-100 text-slate-700'
           }`}
         >
           <Palette className="h-3.5 w-3.5" />
           Themes ({themes.length})
-          {pendingThemes > 0 && (
+          {queueView === 'pending' && pendingThemes > 0 && (
             <span className="rounded-full bg-amber-400 px-1.5 text-[10px] text-slate-950">
               {pendingThemes}
             </span>
@@ -157,11 +205,39 @@ export function AdminPromotionsAndThemesPanel() {
         </button>
       </div>
 
+      <div className="flex gap-2" role="tablist" aria-label="Moderation status">
+        {(['pending', 'processed'] as const).map((view) => (
+          <button
+            key={view}
+            type="button"
+            role="tab"
+            aria-selected={queueView === view}
+            onClick={() => {
+              if (queueView === view) return;
+              setQueueView(view);
+              setBanners([]);
+              setBundles([]);
+              setThemes([]);
+              setPageCursors({ banners: null, bundles: null, themes: null });
+              setPageHasMore({ banners: false, bundles: false, themes: false });
+              void loadQueue(view, {}, false);
+            }}
+            className={`min-h-[40px] rounded-xl px-3 text-xs font-extrabold ${
+              queueView === view ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            {view === 'pending' ? 'Pending' : 'Approved / Processed'}
+          </button>
+        ))}
+      </div>
+
       {loading ? (
         <div className="h-28 animate-pulse rounded-xl bg-slate-100" />
       ) : tab === 'banners' ? (
         banners.length === 0 ? (
-          <p className="py-6 text-center text-xs text-slate-500">No store banners in queue.</p>
+          <p className="py-6 text-center text-xs text-slate-500">
+            {queueView === 'pending' ? 'No pending store banners.' : 'No processed store banners.'}
+          </p>
         ) : (
           <div className="space-y-3">
             {banners.map((b) => {
@@ -198,6 +274,7 @@ export function AdminPromotionsAndThemesPanel() {
                       </p>
                     </div>
                   </div>
+                  {queueView === 'pending' && (
                   <div className="flex flex-wrap items-center gap-2">
                     <input
                       value={noteByKey[key] || ''}
@@ -230,6 +307,7 @@ export function AdminPromotionsAndThemesPanel() {
                       <XCircle className="h-3.5 w-3.5" /> Reject
                     </button>
                   </div>
+                  )}
                 </div>
               );
             })}
@@ -237,7 +315,9 @@ export function AdminPromotionsAndThemesPanel() {
         )
       ) : tab === 'bundles' ? (
         bundles.length === 0 ? (
-          <p className="py-6 text-center text-xs text-slate-500">No store bundles in queue.</p>
+          <p className="py-6 text-center text-xs text-slate-500">
+            {queueView === 'pending' ? 'No pending store bundles.' : 'No processed store bundles.'}
+          </p>
         ) : (
           <div className="space-y-3">
             {bundles.map((bundle) => {
@@ -258,6 +338,7 @@ export function AdminPromotionsAndThemesPanel() {
                       </p>
                     </div>
                   </div>
+                  {queueView === 'pending' && (
                   <div className="flex flex-wrap items-center gap-2">
                     <input
                       value={noteByKey[key] || ''}
@@ -290,13 +371,16 @@ export function AdminPromotionsAndThemesPanel() {
                       <XCircle className="h-3.5 w-3.5" /> Reject
                     </button>
                   </div>
+                  )}
                 </div>
               );
             })}
           </div>
         )
       ) : themes.length === 0 ? (
-        <p className="py-6 text-center text-xs text-slate-500">No customized store themes yet.</p>
+        <p className="py-6 text-center text-xs text-slate-500">
+          {queueView === 'pending' ? 'No pending store themes.' : 'No processed store themes.'}
+        </p>
       ) : (
         <div className="space-y-3">
           {themes.map((item) => {
@@ -321,6 +405,7 @@ export function AdminPromotionsAndThemesPanel() {
                     </p>
                   </div>
                 </div>
+                {queueView === 'pending' && (
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     value={noteByKey[key] || ''}
@@ -353,10 +438,31 @@ export function AdminPromotionsAndThemesPanel() {
                     <XCircle className="h-3.5 w-3.5" /> Reject
                   </button>
                 </div>
+                )}
               </div>
             );
           })}
         </div>
+      )}
+      {pageHasMore[tab] && (
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() =>
+            void loadQueue(
+              queueView,
+              {
+                banners: pageCursors.banners,
+                bundles: pageCursors.bundles,
+                themes: pageCursors.themes,
+              },
+              true
+            )
+          }
+          className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] disabled:opacity-50"
+        >
+          {loading ? 'Loading…' : 'Load More'}
+        </button>
       )}
     </div>
   );

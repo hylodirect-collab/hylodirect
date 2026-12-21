@@ -30,6 +30,7 @@ import {
   StickyButton,
   StickyContainer,
 } from '@/components/common/StickyActionSystem';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { GstinAssistanceDrawer } from '@/components/vendor/GstinAssistanceDrawer';
 import { GoogleMapsPlaceImporter, type ImportedGooglePlace } from '@/components/vendor/GoogleMapsPlaceImporter';
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
@@ -93,6 +94,23 @@ const BUSINESS_TYPES: Array<{ id: NonGstBusinessType; en: string; kn: string }> 
 
 export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
   const isKn = locale === 'kn';
+  const { config: publicConfig, ready: publicConfigReady } = usePublicConfig();
+  const fulfillmentSettings = publicConfig.fulfillment;
+  const defaultStoreSetup = useMemo<SellerStoreSetupDraft>(
+    () => ({
+      ...DEFAULT_STORE_SETUP,
+      deliveryFee: fulfillmentSettings.defaultDeliveryFee,
+      freeDeliveryMinCart: fulfillmentSettings.defaultFreeDeliveryMinCart,
+      pickupPrepMinutes: fulfillmentSettings.defaultPickupPrepMinutes,
+    }),
+    [
+      fulfillmentSettings.defaultDeliveryFee,
+      fulfillmentSettings.defaultFreeDeliveryMinCart,
+      fulfillmentSettings.defaultPickupPrepMinutes,
+    ]
+  );
+  const defaultStoreSetupRef = useRef(defaultStoreSetup);
+  defaultStoreSetupRef.current = defaultStoreSetup;
   const router = useRouter();
   const { user, completeCustomTokenSignIn, refreshSession } = useAuthSession();
 
@@ -126,7 +144,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
   const [panPincode, setPanPincode] = useState('581205');
   const [eligibility, setEligibility] = useState<EligibilityDeclarationDraft>(DEFAULT_ELIGIBILITY);
 
-  const [storeSetup, setStoreSetup] = useState<SellerStoreSetupDraft>(DEFAULT_STORE_SETUP);
+  const [storeSetup, setStoreSetup] = useState<SellerStoreSetupDraft>(defaultStoreSetup);
 
   const applyImportedPlace = useCallback((place: ImportedGooglePlace) => {
     setStoreSetup((current) => ({
@@ -240,7 +258,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
   );
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !publicConfigReady) return;
     let active = true;
 
     const hydrate = async () => {
@@ -296,9 +314,13 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
 
         const sSetup = remote?.storeSetup || localBackup?.storeSetup;
         if (sSetup) {
-          setStoreSetup({ ...DEFAULT_STORE_SETUP, ...sSetup });
-        } else if (data.cities && data.cities.length > 0) {
-          setStoreSetup((prev) => ({ ...prev, cityId: data.cities![0].id }));
+          setStoreSetup({ ...defaultStoreSetupRef.current, ...sSetup });
+        } else {
+          setStoreSetup((prev) => ({
+            ...defaultStoreSetupRef.current,
+            ...prev,
+            ...(data.cities?.[0] ? { cityId: data.cities[0].id } : {}),
+          }));
         }
 
         const restoredStep = (remote?.currentStep || localBackup?.currentStep || (verified ? 3 : 1)) as OnboardingStep;
@@ -317,7 +339,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
     return () => {
       active = false;
     };
-  }, [draftStorageKey, user]);
+  }, [draftStorageKey, publicConfigReady, user]);
 
   // Pre-fill Step 4 Store Setup smartly whenever verified GST/PAN info becomes available.
   const applySmartDefaultsToStoreSetup = useCallback(
@@ -672,6 +694,18 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
 
   const handleCompleteRegistration = async () => {
     if (submitting) return;
+    const hasAvailableMode =
+      (storeSetup.hasOwnDelivery === true && fulfillmentSettings.storeDeliveryEnabled) ||
+      fulfillmentSettings.selfPickupEnabled ||
+      (storeSetup.hasOwnDelivery !== true && fulfillmentSettings.runnerEnabled);
+    if (!hasAvailableMode) {
+      setErrorMsg(
+        isKn
+          ? 'ಈ ಅಂಗಡಿಗೆ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿರುವ ಪೂರೈಕೆ ವಿಧಾನವಿಲ್ಲ. ಅಂಗಡಿ ಡೆಲಿವರಿ, ಪಿಕಪ್ ಅಥವಾ ರನ್ನರ್ ಲಭ್ಯವಾಗುವವರೆಗೆ ಕಾಯಿರಿ.'
+          : 'This store has no available fulfillment mode. Choose store delivery or wait until pickup/runner service is enabled.'
+      );
+      return;
+    }
     setSubmitting(true);
     setErrorMsg(null);
     try {
@@ -1673,13 +1707,14 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             <div className="grid gap-2 sm:grid-cols-2">
               <button
                 type="button"
+                disabled={!fulfillmentSettings.storeDeliveryEnabled}
                 onClick={() => setStoreSetup({ ...storeSetup, hasOwnDelivery: true })}
                 aria-pressed={storeSetup.hasOwnDelivery === true}
                 className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
                   storeSetup.hasOwnDelivery === true
                     ? 'border-[#1E3A8A] bg-white shadow-2xs'
                     : 'border-slate-200 bg-transparent text-slate-600'
-                }`}
+                } disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
                 <div>
@@ -1696,27 +1731,41 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
 
               <button
                 type="button"
+                disabled={!fulfillmentSettings.selfPickupEnabled && !fulfillmentSettings.runnerEnabled}
                 onClick={() => setStoreSetup({ ...storeSetup, hasOwnDelivery: false })}
                 aria-pressed={storeSetup.hasOwnDelivery === false}
                 className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
                   storeSetup.hasOwnDelivery === false
                     ? 'border-[#10B981] bg-white shadow-2xs'
                     : 'border-slate-200 bg-transparent text-slate-600'
-                }`}
+                } disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
                 <div>
                   <p className="text-xs font-bold text-slate-900">
-                    {isKn ? 'ಸೆಲ್ಫ್-ಪಿಕಪ್ + ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್' : 'Self-Pickup + HyloDirect Runner'}
+                    {fulfillmentSettings.runnerEnabled
+                      ? (isKn ? 'ಸೆಲ್ಫ್-ಪಿಕಪ್ + ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್' : 'Self-Pickup + HyloDirect Runner')
+                      : (isKn ? 'ಸೆಲ್ಫ್-ಪಿಕಪ್ ಮಾತ್ರ' : 'Self-Pickup Only')}
                   </p>
                   <p className="text-[11px] text-slate-500">
                     {isKn
-                      ? 'ಕೌಂಟರ್ ಪಿಕಪ್ ಅಥವಾ ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್ ಮೂಲಕ ಡೆಲಿವರಿ.'
-                      : 'Shoppers pick up at store or HyloDirect assigns a runner.'}
+                      ? (fulfillmentSettings.runnerEnabled
+                          ? 'ಕೌಂಟರ್ ಪಿಕಪ್ ಅಥವಾ ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್ ಮೂಲಕ ಡೆಲಿವರಿ.'
+                          : 'ಕೌಂಟರ್‌ನಿಂದ ಮಾತ್ರ ಪಿಕಪ್; ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿಲ್ಲ.')
+                      : (fulfillmentSettings.runnerEnabled
+                          ? 'Shoppers pick up at store or HyloDirect assigns a runner.'
+                          : 'Shoppers collect orders at your counter; runner delivery is currently disabled.')}
                   </p>
                 </div>
               </button>
             </div>
+            {!fulfillmentSettings.runnerEnabled && (
+              <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] font-semibold text-amber-900">
+                {isKn
+                  ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿಲ್ಲ; ಬೆಂಬಲಿತ ಅಂಗಡಿ ಡೆಲಿವರಿ ಅಥವಾ ಪಿಕಪ್‌ಗಾಗಿ ನೋಂದಣಿ ಮುಂದುವರಿಸಬಹುದು.'
+                  : 'HyloDirect Runner is currently unavailable. You can continue onboarding for supported store delivery or pickup.'}
+              </p>
+            )}
 
             <div className="grid gap-3 sm:grid-cols-3">
               <ManualAmountField
@@ -1855,8 +1904,12 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                       ? 'ಅಂಗಡಿ ಡೆಲಿವರಿ + ಸೆಲ್ಫ್-ಪಿಕಪ್'
                       : 'Store Delivery + Self-Pickup'
                     : isKn
-                      ? 'ಸೆಲ್ಫ್-ಪಿಕಪ್ + ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್'
-                      : 'Self-Pickup + HyloDirect Runner'}
+                      ? (fulfillmentSettings.runnerEnabled
+                          ? 'ಸೆಲ್ಫ್-ಪಿಕಪ್ + ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್'
+                          : 'ಸೆಲ್ಫ್-ಪಿಕಪ್ ಮಾತ್ರ')
+                      : (fulfillmentSettings.runnerEnabled
+                          ? 'Self-Pickup + HyloDirect Runner'
+                          : 'Self-Pickup Only')}
                 </p>
               </div>
             </div>

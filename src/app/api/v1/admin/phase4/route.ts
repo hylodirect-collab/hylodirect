@@ -22,6 +22,16 @@ export async function GET(req: NextRequest) {
     requireAdminRole(identity);
 
     const limit = clampPageSize(req.nextUrl.searchParams.get('limit'), 25, 1, 50);
+    const view = req.nextUrl.searchParams.get('view') === 'processed' ? 'processed' : 'pending';
+    const bannerStatuses = view === 'pending'
+      ? ['PENDING_REVIEW']
+      : ['APPROVED', 'REJECTED', 'CHANGES_REQUESTED'];
+    const bundleStatuses = view === 'pending'
+      ? ['PENDING_APPROVAL']
+      : ['APPROVED', 'REJECTED', 'CHANGES_REQUESTED'];
+    const themeStatuses = view === 'pending'
+      ? ['PENDING_REVIEW']
+      : ['APPROVED', 'REJECTED', 'CHANGES_REQUESTED'];
     const bannerCursor = req.nextUrl.searchParams.get('bannerCursor')?.trim() || null;
     const bundleCursor = req.nextUrl.searchParams.get('bundleCursor')?.trim() || null;
     const themeCursor = req.nextUrl.searchParams.get('themeCursor')?.trim() || null;
@@ -29,21 +39,21 @@ export async function GET(req: NextRequest) {
     const [bannerPage, bundlePage, storesThemePage] = await Promise.all([
       queryCollectionCursorPage<SellerOfferBanner>({
         collectionName: 'seller_banners',
-        baseQuery: adminDb.collection('seller_banners'),
+        baseQuery: adminDb.collection('seller_banners').where('status', 'in', bannerStatuses),
         pageSize: limit,
         cursor: bannerCursor,
         useDocumentIdOrder: true,
       }),
       queryCollectionCursorPage<StoreBundle>({
         collectionName: 'store_bundles',
-        baseQuery: adminDb.collection('store_bundles'),
+        baseQuery: adminDb.collection('store_bundles').where('status', 'in', bundleStatuses),
         pageSize: limit,
         cursor: bundleCursor,
         useDocumentIdOrder: true,
       }),
       queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
         collectionName: 'stores',
-        baseQuery: adminDb.collection('stores'),
+        baseQuery: adminDb.collection('stores').where('theme.status', 'in', themeStatuses),
         pageSize: limit,
         cursor: themeCursor,
         useDocumentIdOrder: true,
@@ -79,6 +89,7 @@ export async function GET(req: NextRequest) {
       .sort((a, b) => rankStatus(a.theme.status) - rankStatus(b.theme.status));
 
     return NextResponse.json({
+      view,
       banners,
       nextBannerCursor: bannerPage.nextCursor,
       hasMoreBanners: bannerPage.hasMore,

@@ -19,6 +19,10 @@ import {
   VERIFICATION_SETTINGS_CACHE_TAG,
 } from '@/lib/platform/verification-settings.server';
 import {
+  FULFILLMENT_SETTINGS_CACHE_TAG,
+  getFulfillmentSettings,
+} from '@/lib/platform/fulfillment-settings.server';
+import {
   isValidCustomerBgThemeInput,
   isValidSellerBgThemeInput,
   normalizeCustomerBgTheme,
@@ -28,6 +32,7 @@ import { mergeVerticalTemplateMap } from '@/lib/store/display-templates';
 import type {
   PhoneOtpProviderType,
   PhoneOtpVerificationSettings,
+  FulfillmentSettings,
   PlatformSettings,
   PlatformSettingsAuditLog,
 } from '@/types/platform';
@@ -100,15 +105,63 @@ function parsePhoneOtpSettings(
   return { settings };
 }
 
+function parseFulfillmentSettings(
+  value: unknown,
+  current: FulfillmentSettings
+): { settings?: FulfillmentSettings; error?: string } {
+  if (!isRecord(value)) return { error: 'Provide valid delivery and fulfillment settings.' };
+  const booleanKeys = ['runnerEnabled', 'storeDeliveryEnabled', 'selfPickupEnabled'] as const;
+  if (!booleanKeys.every((key) => typeof value[key] === 'boolean')) {
+    return { error: 'Fulfillment modes must be enabled or disabled.' };
+  }
+  if (!booleanKeys.some((key) => value[key] === true)) {
+    return { error: 'At least one fulfillment mode must remain enabled.' };
+  }
+
+  const limits = [
+    ['defaultPickupPrepMinutes', 5, 120],
+    ['defaultDeliveryFee', 0, 500],
+    ['defaultFreeDeliveryMinCart', 0, 50000],
+  ] as const;
+  const numbers: Partial<FulfillmentSettings> = {};
+  for (const [key, min, max] of limits) {
+    const candidate = value[key];
+    if (
+      typeof candidate !== 'number' ||
+      !Number.isInteger(candidate) ||
+      candidate < min ||
+      candidate > max
+    ) {
+      return { error: `${key} must be a whole number between ${min} and ${max}.` };
+    }
+    numbers[key] = candidate;
+  }
+  if (typeof value.runnerNote !== 'string' || value.runnerNote.trim().length > 240) {
+    return { error: 'Runner note must be text no longer than 240 characters.' };
+  }
+
+  return {
+    settings: {
+      ...current,
+      ...numbers,
+      runnerEnabled: value.runnerEnabled as boolean,
+      storeDeliveryEnabled: value.storeDeliveryEnabled as boolean,
+      selfPickupEnabled: value.selfPickupEnabled as boolean,
+      runnerNote: value.runnerNote.trim(),
+    },
+  };
+}
+
 export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
 
-    const [caller, settings, verificationSettings, auditSnap] = await Promise.all([
+    const [caller, settings, verificationSettings, fulfillmentSettings, auditSnap] = await Promise.all([
       getCallerAdminPermissions(identity),
       getPlatformSettings(),
       getPhoneOtpVerificationSettings(),
+      getFulfillmentSettings(),
       adminDb
         .collection('platform_settings_audit_logs')
         .orderBy('createdAt', 'desc')
@@ -125,6 +178,7 @@ export async function GET(req: NextRequest) {
       {
         settings,
         verificationSettings,
+        fulfillmentSettings,
         providerReadiness: getPhoneOtpProviderReadiness(),
         auditLogs,
         callerSubRole: caller.subRole,
@@ -153,12 +207,13 @@ export async function PUT(req: NextRequest) {
 
     const body = (await req.json()) as Partial<PlatformSettings> & {
       verificationSettings?: unknown;
+      fulfillmentSettings?: unknown;
     };
     const current = await getPlatformSettings();
-    const currentVerification =
-      body.verificationSettings === undefined
-        ? undefined
-        : await getPhoneOtpVerificationSettings();
+    const [currentVerification, currentFulfillment] = await Promise.all([
+      body.verificationSettings === undefined ? undefined : getPhoneOtpVerificationSettings(),
+      body.fulfillmentSettings === undefined ? undefined : getFulfillmentSettings(),
+    ]);
     const verificationResult =
       currentVerification && body.verificationSettings !== undefined
         ? parsePhoneOtpSettings(body.verificationSettings, currentVerification)
@@ -166,6 +221,16 @@ export async function PUT(req: NextRequest) {
     if (verificationResult?.error) {
       return NextResponse.json(
         { error: verificationResult.error, code: 'INVALID_VERIFICATION_SETTINGS' },
+        { status: 400 }
+      );
+    }
+    const fulfillmentResult =
+      currentFulfillment && body.fulfillmentSettings !== undefined
+        ? parseFulfillmentSettings(body.fulfillmentSettings, currentFulfillment)
+        : undefined;
+    if (fulfillmentResult?.error) {
+      return NextResponse.json(
+        { error: fulfillmentResult.error, code: 'INVALID_FULFILLMENT_SETTINGS' },
         { status: 400 }
       );
     }
@@ -290,6 +355,7 @@ export async function PUT(req: NextRequest) {
           lastProviderCheckAt: nowIso,
         }
       : undefined;
+    const nextFulfillmentSettings = fulfillmentResult?.settings;
     const nextSettings: PlatformSettings = {
       ...DEFAULT_PLATFORM_SETTINGS,
       ...current,
@@ -398,6 +464,34 @@ export async function PUT(req: NextRequest) {
         { merge: true }
       );
     }
+    if (nextFulfillmentSettings) {
+      batch.set(
+        adminDb.collection('platform_config').doc('fulfillment'),
+        {
+          ...nextFulfillmentSettings,
+          updatedAt: nowIso,
+          updatedByUid: identity.uid,
+          updatedByEmail: identity.email || '',
+        },
+        { merge: true }
+      );
+      if (currentFulfillment) {
+        for (const key of Object.keys(nextFulfillmentSettings) as Array<keyof FulfillmentSettings>) {
+          const previousValue = currentFulfillment[key];
+          const nextValue = nextFulfillmentSettings[key];
+          if (JSON.stringify(previousValue) !== JSON.stringify(nextValue)) {
+            batch.set(adminDb.collection('platform_settings_audit_logs').doc(), {
+              actorUid: identity.uid,
+              actorEmail: identity.email || '',
+              settingKey: `fulfillment.${key}`,
+              previousValue,
+              nextValue,
+              createdAt: nowIso,
+            });
+          }
+        }
+      }
+    }
 
     for (const key of keysToAudit) {
       const prevStr = JSON.stringify(current[key]);
@@ -449,11 +543,13 @@ export async function PUT(req: NextRequest) {
       CACHE_TAGS.CITIES,
       CACHE_TAGS.ADMIN_OVERVIEW,
       ...(nextVerificationSettings ? [VERIFICATION_SETTINGS_CACHE_TAG] : []),
+      ...(nextFulfillmentSettings ? [FULFILLMENT_SETTINGS_CACHE_TAG] : []),
     ]);
 
     return NextResponse.json({
       settings: nextSettings,
       ...(nextVerificationSettings ? { verificationSettings: nextVerificationSettings } : {}),
+      ...(nextFulfillmentSettings ? { fulfillmentSettings: nextFulfillmentSettings } : {}),
       providerReadiness: getPhoneOtpProviderReadiness(),
     });
   } catch (error) {

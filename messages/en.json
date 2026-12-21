@@ -56,6 +56,27 @@
     "resetConfirm": "Reset Verification Defaults",
     "saveFeedback": "Verification settings saved."
   },
+  "adminFulfillment": {
+    "sectionTitle": "Delivery & Fulfillment",
+    "sectionSubtitle": "Set the fulfillment options available to stores and customers.",
+    "runner": "HyloDirect Runner",
+    "storeDelivery": "Store-Owned Delivery",
+    "selfPickup": "Self-Pickup",
+    "atLeastOne": "At least one fulfillment mode must remain enabled.",
+    "runnerNote": "Runner delivery note",
+    "pickupPrep": "Default pickup prep time (minutes)",
+    "deliveryFee": "Default store delivery fee (INR)",
+    "freeDelivery": "Default free-delivery minimum cart (INR)",
+    "help": "These defaults apply when a store has not provided its own value. Runner delivery is available only when enabled here and supported by the selected city.",
+    "saveFeedback": "Delivery and fulfillment settings saved.",
+    "resetTitle": "Reset delivery and fulfillment defaults?",
+    "resetDescription": "Restore the default available modes and fee/preparation values.",
+    "resetConfirm": "Reset Fulfillment Defaults",
+    "confirmTitle": "Save Delivery & Fulfillment settings?",
+    "confirmDescription": "These controls take effect immediately in Seller and Customer checkout.",
+    "confirmEntity": "Delivery & Fulfillment",
+    "saveButton": "Save Changes"
+  },
   "language": {
     "label": "Language",
     "english": "English",

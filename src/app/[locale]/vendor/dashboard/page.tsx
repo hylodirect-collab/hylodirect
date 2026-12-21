@@ -803,7 +803,7 @@ export default function VendorDashboardPage() {
           </div>
         )}
 
-        <HyloTrustFooter locale={locale} variant="vendor" className="mt-8" />
+        <HyloTrustFooter locale={locale} variant="vendor" compact className="mt-8" />
       </main>
 
       {/* Mobile Fixed 5-Option Bottom Dock Mounted at Root Shell Outside Scrollable Main */}

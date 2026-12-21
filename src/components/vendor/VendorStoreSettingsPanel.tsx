@@ -20,6 +20,7 @@ import { apiFetch } from '@/lib/api/client';
 import { useLocale } from 'next-intl';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
 import {
   StickyBar,
@@ -68,6 +69,8 @@ export function VendorStoreSettingsPanel({
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const isWizard = !store;
+  const { config: publicConfig } = usePublicConfig();
+  const fulfillmentSettings = publicConfig.fulfillment;
 
   const [wizardStep, setWizardStep] = useState<SetupStep>(1);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
@@ -92,9 +95,9 @@ export function VendorStoreSettingsPanel({
   const [googleMapsUrl, setGoogleMapsUrl] = useState(store?.place?.googleMapsUrl || '');
   const [hasOwnDelivery, setHasOwnDelivery] = useState(store ? Boolean(store.hasOwnDelivery) : true);
   const [minOrderValue, setMinOrderValue] = useState(String(store?.minOrderValue ?? 0));
-  const [deliveryFee, setDeliveryFee] = useState(String(store?.deliveryFee ?? 25));
-  const [freeDeliveryMinCart, setFreeDeliveryMinCart] = useState(String(store?.freeDeliveryMinCart ?? 499));
-  const [pickupPrepMinutes, setPickupPrepMinutes] = useState(String(store?.pickupPrepMinutes ?? 15));
+  const [deliveryFee, setDeliveryFee] = useState(String(store?.deliveryFee ?? fulfillmentSettings.defaultDeliveryFee));
+  const [freeDeliveryMinCart, setFreeDeliveryMinCart] = useState(String(store?.freeDeliveryMinCart ?? fulfillmentSettings.defaultFreeDeliveryMinCart));
+  const [pickupPrepMinutes, setPickupPrepMinutes] = useState(String(store?.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes));
   const [logoUrls, setLogoUrls] = useState<string[]>(store?.logoUrl ? [store.logoUrl] : []);
   const [bannerUrls, setBannerUrls] = useState<string[]>(store?.bannerUrl ? [store.bannerUrl] : []);
 
@@ -329,8 +332,8 @@ export function VendorStoreSettingsPanel({
           googleMapsUrl: googleMapsUrl.trim(),
         },
         hasOwnDelivery,
-        systemDeliveryEnabled: true,
-        selfPickupEnabled: true,
+        systemDeliveryEnabled: fulfillmentSettings.runnerEnabled,
+        selfPickupEnabled: fulfillmentSettings.selfPickupEnabled,
         minOrderValue: Number(minOrderValue || 0),
         deliveryFee: hasOwnDelivery ? Number(deliveryFee || 0) : 0,
         freeDeliveryMinCart: hasOwnDelivery ? Number(freeDeliveryMinCart || 0) : 0,
@@ -726,6 +729,13 @@ export function VendorStoreSettingsPanel({
               <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
                 {isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ಹೇಗೆ ಪೂರೈಸುತ್ತೀರಿ?' : 'How will you fulfill orders?'}
               </h3>
+              {!fulfillmentSettings.runnerEnabled && (
+                <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] font-semibold text-amber-900">
+                  {isKn
+                    ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿಲ್ಲ. ಗ್ರಾಹಕರು ಅಂಗಡಿ-ಡೆಲಿವರಿ ಅಥವಾ ಸೆಲ್ಫ್-ಪಿಕಪ್ ಆಯ್ಕೆಮಾಡಬಹುದು.'
+                    : 'HyloDirect Runner is currently unavailable. Customers can choose supported store delivery or self-pickup only.'}
+                </p>
+              )}
 
               <div className="grid gap-2 sm:grid-cols-2">
                 <button
@@ -757,9 +767,13 @@ export function VendorStoreSettingsPanel({
                 >
                   <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
                   <div>
-                    <p className="text-xs font-bold text-slate-900">Self-Pickup + HyloDirect Runner</p>
+                    <p className="text-xs font-bold text-slate-900">
+                      {fulfillmentSettings.runnerEnabled ? 'Self-Pickup + HyloDirect Runner' : 'Self-Pickup Only'}
+                    </p>
                     <p className="text-[11px] text-slate-500">
-                      Shoppers pick up at counter or HyloDirect assigns a runner.
+                      {fulfillmentSettings.runnerEnabled
+                        ? 'Shoppers pick up at counter or HyloDirect assigns a runner.'
+                        : 'Shoppers collect orders at your counter; runner delivery is currently disabled.'}
                     </p>
                   </div>
                 </button>

@@ -26,7 +26,7 @@ export function StickyContainer({
   className = '',
 }: StickyContainerProps) {
   return (
-    <div className={`${hasBottomBar ? 'pb-28 sm:pb-24' : ''} ${className}`}>
+    <div className={`${hasBottomBar ? 'pb-[calc(8rem+env(safe-area-inset-bottom))] sm:pb-24' : ''} ${className}`}>
       {children}
     </div>
   );
@@ -44,6 +44,7 @@ export interface StickyBarProps {
   maxWidthClass?: string;
   ariaLabel?: string;
   className?: string;
+  solid?: boolean;
 }
 
 export function StickyBar({
@@ -54,6 +55,7 @@ export function StickyBar({
   maxWidthClass = 'max-w-5xl',
   ariaLabel,
   className = '',
+  solid = false,
 }: StickyBarProps) {
   if (!visible) return null;
 
@@ -92,7 +94,7 @@ export function StickyBar({
       className={`pointer-events-none fixed inset-x-0 ${bottomOffsetClass} z-[var(--hd-z-sticky-bar)] px-0 sm:px-4 ${className}`}
     >
       <div
-        className={`hd-sticky-surface hd-sticky-enter-bottom hd-safe-bottom pointer-events-auto mx-auto ${maxWidthClass} border-t border-slate-200/95 px-4 pt-3 shadow-[0_-10px_30px_-14px_rgba(15,23,42,0.28)] sm:rounded-2xl sm:border sm:py-3 sm:shadow-xl`}
+        className={`hd-sticky-surface hd-sticky-enter-bottom hd-safe-bottom pointer-events-auto mx-auto ${maxWidthClass} border-t border-slate-200/95 px-4 pt-3 shadow-[0_-10px_30px_-14px_rgba(15,23,42,0.28)] sm:rounded-2xl sm:border sm:py-3 sm:shadow-xl ${solid ? '!bg-white !backdrop-blur-none' : ''}`}
       >
         {children}
       </div>
@@ -112,6 +114,7 @@ export interface StickyBottomBarProps {
   maxWidthClass?: string;
   ariaLabel?: string;
   className?: string;
+  solid?: boolean;
 }
 
 export function StickyBottomBar({
@@ -122,6 +125,7 @@ export function StickyBottomBar({
   maxWidthClass = 'max-w-4xl',
   ariaLabel = 'Persistent action bar',
   className = '',
+  solid = false,
 }: StickyBottomBarProps) {
   if (!visible) return null;
   return (
@@ -131,6 +135,7 @@ export function StickyBottomBar({
       aboveDock={aboveDock}
       maxWidthClass={maxWidthClass}
       ariaLabel={ariaLabel}
+      solid={solid}
       className={`${mobileOnly ? 'sm:hidden' : ''} ${className}`}
     >
       {children}

@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   Ban,
+  BadgeCheck,
   Check,
   CheckCircle2,
   Clock,
@@ -129,7 +130,7 @@ export default function CustomerOrdersPage() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [activeFilter, setActiveFilter] = useState<OrderQuickFilter>('all');
+  const [activeFilter, setActiveFilter] = useState<OrderQuickFilter>('active');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copiedRef, setCopiedRef] = useState(false);
@@ -386,6 +387,12 @@ export default function CustomerOrdersPage() {
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
             <HyloAsset kind="empty-orders" alt={isKn ? 'ಆರ್ಡರ್‌ಗಳಿಲ್ಲ' : 'No orders'} className="mx-auto h-32 w-44" />
             {getHyloMessage('order', 'empty', locale)}
+            <Link
+              href={`/${locale}/stores`}
+              className="mx-auto mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-white"
+            >
+              {isKn ? 'ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'Browse Stores'}
+            </Link>
           </div>
         ) : (
           <div className="space-y-3.5">
@@ -436,22 +443,42 @@ export default function CustomerOrdersPage() {
             {filteredOrders.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-7 text-center">
                 <p className="text-sm font-bold text-slate-800">
-                  {isKn
+                  {activeFilter === 'active'
+                    ? isKn
+                      ? 'ಪ್ರಸ್ತುತ ಸಕ್ರಿಯ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.'
+                      : 'No active orders right now.'
+                    : isKn
                     ? 'ಈ ಫಿಲ್ಟರ್‌ಗೆ ಹೊಂದಿಕೆಯಾಗುವ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.'
                     : 'No loaded orders match this filter.'}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  {isKn
+                  {activeFilter === 'active'
+                    ? isKn
+                      ? 'ಹಳೆಯ ಅಥವಾ ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್‌ಗಳನ್ನು ವೀಕ್ಷಿಸಿ, ಅಥವಾ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ.'
+                      : 'View past orders or browse local stores.'
+                    : isKn
                     ? 'ಮತ್ತೊಂದು ಫಿಲ್ಟರ್ ಆಯ್ಕೆಮಾಡಿ ಅಥವಾ ಎಲ್ಲಾ ಆರ್ಡರ್‌ಗಳನ್ನು ನೋಡಿ.'
                     : 'Try another filter or view all your orders.'}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setActiveFilter('all')}
-                  className="mt-3 inline-flex min-h-[44px] items-center rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B]"
-                >
-                  {isKn ? 'ಎಲ್ಲಾ ಆರ್ಡರ್‌ಗಳನ್ನು ತೋರಿಸಿ' : 'Show All Orders'}
-                </button>
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveFilter('all')}
+                    className="inline-flex min-h-[44px] items-center rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-white"
+                  >
+                    {activeFilter === 'active'
+                      ? (isKn ? 'ಹಿಂದಿನ ಆರ್ಡರ್‌ಗಳನ್ನು ನೋಡಿ' : 'View Past Orders')
+                      : (isKn ? 'ಎಲ್ಲಾ ಆರ್ಡರ್‌ಗಳನ್ನು ತೋರಿಸಿ' : 'Show All Orders')}
+                  </button>
+                  {activeFilter === 'active' && (
+                    <Link
+                      href={`/${locale}/stores`}
+                      className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-[#1E3A8A]"
+                    >
+                      {isKn ? 'ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'Browse Stores'}
+                    </Link>
+                  )}
+                </div>
               </div>
             ) : (
               filteredOrders.map((ord) => {
@@ -471,7 +498,13 @@ export default function CustomerOrdersPage() {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="text-sm font-bold text-slate-900">{storeLabel}</p>
+                        <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-slate-900">
+                          {storeLabel}
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-800">
+                            <BadgeCheck className="h-3 w-3" aria-hidden="true" />
+                            {isKn ? 'ಪರಿಶೀಲಿತ' : 'Verified'}
+                          </span>
+                        </p>
                         <p className="text-[11px] text-slate-500">
                           Order #{ord.id.slice(0, 8)} • {ord.fulfillmentMode.replace(/_/g, ' ')}
                         </p>
@@ -516,6 +549,11 @@ export default function CustomerOrdersPage() {
                       )}
 
                       <div className="flex items-center gap-2">
+                        {ord.fulfillmentMode === 'SELF_PICKUP' && (
+                          <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-extrabold text-emerald-900">
+                            {isKn ? 'ಸ್ವಯಂ ಪಿಕಪ್' : 'SELF PICKUP'}
+                          </span>
+                        )}
                         <span className={`rounded-full px-3 py-1 text-xs font-bold ${statusBadgeCls}`}>
                           {getLocalizedStatusLabel(ord.status, isKn)}
                         </span>
@@ -527,6 +565,35 @@ export default function CustomerOrdersPage() {
                         <span className="text-sm font-extrabold text-slate-900">INR {ord.grandTotal}</span>
                       </div>
                     </div>
+
+                    {ord.fulfillmentMode === 'SELF_PICKUP' ? (
+                      <div className="grid gap-2 rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 text-xs sm:grid-cols-2">
+                        <div>
+                          <p className="text-[11px] font-semibold text-slate-600">{isKn ? 'ಪಿಕಪ್ ಸ್ಥಳ' : 'Pickup location'}</p>
+                          <p className="font-bold text-slate-900">{ord.storePickupAddress || (isKn ? 'ಅಂಗಡಿ ವಿಳಾಸ ಲಭ್ಯವಿಲ್ಲ' : 'Store address not available')}</p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] font-semibold text-slate-600">{isKn ? 'ಇಂದಿನ ಸಮಯ / ಸಿದ್ಧತೆ' : "Today's hours / ready estimate"}</p>
+                          <p className="font-bold text-slate-900">
+                            {ord.storePickupHours || (isKn ? 'ಅಂಗಡಿಯ ಸಮಯ ಪರಿಶೀಲಿಸಿ' : 'Check with store')}
+                            {ord.pickupPrepMinutes ? ` · ~${ord.pickupPrepMinutes} min` : ''}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] font-semibold text-slate-600">{isKn ? 'ಅಂಗಡಿ ಸಂಪರ್ಕ' : 'Store contact'}</p>
+                          <p className="font-bold text-slate-900">{ord.storePhone || (isKn ? 'ಲಭ್ಯವಿಲ್ಲ' : 'Not available')}</p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] font-semibold text-slate-600">{isKn ? 'ಗ್ರಾಹಕರ ಸಂಪರ್ಕ' : 'Customer contact'}</p>
+                          <p className="font-bold text-slate-900">{ord.customerName} · {ord.customerPhone}</p>
+                        </div>
+                      </div>
+                    ) : ord.deliveryAddress ? (
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                        <p className="text-[11px] font-semibold text-slate-600">{isKn ? 'ಡೆಲಿವರಿ ವಿಳಾಸ' : 'Delivery address'}</p>
+                        <p className="font-semibold text-slate-900">{ord.deliveryAddress} · {ord.pincode}</p>
+                      </div>
+                    ) : null}
 
                     {cancelled ? (
                       <div className="space-y-1.5 rounded-xl border border-rose-200 bg-rose-50/75 px-3.5 py-2.5 text-xs text-rose-900">
@@ -613,7 +680,9 @@ export default function CustomerOrdersPage() {
                             </div>
                           )}
 
-                        {ord.pickupCode && (
+                        {ord.fulfillmentMode === 'SELF_PICKUP' &&
+                          ord.pickupCode &&
+                          ACTIVE_STATUSES.has(ord.status) && (
                           <div className="flex items-center gap-2 rounded-xl bg-[#10B981]/10 px-3 py-2 text-xs font-bold text-[#10B981]">
                             <KeyRound className="h-4 w-4" />
                             <span>

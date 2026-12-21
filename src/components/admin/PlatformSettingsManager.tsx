@@ -12,9 +12,11 @@ import {
   RefreshCw,
   Save,
   ShieldCheck,
+  ShoppingBag,
   Sliders,
   Smartphone,
   Sparkles,
+  Truck,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -39,9 +41,13 @@ import {
   type StorefrontDisplayTemplate,
 } from '@/lib/store/display-templates';
 import { STORE_VERTICALS, type StoreVerticalId } from '@/lib/store/verticals';
-import { DEFAULT_PHONE_OTP_SETTINGS } from '@/types/platform';
+import {
+  DEFAULT_FULFILLMENT_SETTINGS,
+  DEFAULT_PHONE_OTP_SETTINGS,
+} from '@/types/platform';
 import type {
   CustomerBgTheme,
+  FulfillmentSettings,
   PlatformSettings,
   PlatformSettingsAuditLog,
   PhoneOtpProviderReadiness,
@@ -53,6 +59,7 @@ export type SettingsSectionKey =
   | 'hub'
   | 'business-rules'
   | 'verification'
+  | 'fulfillment'
   | 'appearance'
   | 'notifications'
   | 'policies'
@@ -78,6 +85,13 @@ export const SETTINGS_SECTIONS_META: ReadonlyArray<{
     subtitle: 'Phone OTP providers, DLT readiness, rate limits & checkout enforcement',
     icon: Smartphone,
     iconCls: 'bg-violet-50 text-violet-800',
+  },
+  {
+    id: 'fulfillment',
+    title: 'Delivery & Fulfillment',
+    subtitle: 'Runner delivery, store delivery, pickup, and default fees',
+    icon: Truck,
+    iconCls: 'bg-emerald-50 text-emerald-800',
   },
   {
     id: 'appearance',
@@ -118,6 +132,7 @@ export function PlatformSettingsManager({
 } = {}) {
   const locale = (useLocale() === 'kn' ? 'kn' : 'en') as 'en' | 'kn';
   const verificationT = useTranslations('adminVerification');
+  const fulfillmentT = useTranslations('adminFulfillment');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [canManageSettings, setCanManageSettings] = useState(true);
@@ -130,6 +145,8 @@ export function PlatformSettingsManager({
   const [savedVerificationSnapshot, setSavedVerificationSnapshot] = useState('');
   const [providerReadiness, setProviderReadiness] =
     useState<PhoneOtpProviderReadiness | null>(null);
+  const [fulfillmentSettings, setFulfillmentSettings] = useState<FulfillmentSettings | null>(null);
+  const [savedFulfillmentSnapshot, setSavedFulfillmentSnapshot] = useState('');
   const [auditLogs, setAuditLogs] = useState<PlatformSettingsAuditLog[]>([]);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
@@ -147,6 +164,10 @@ export function PlatformSettingsManager({
         setSavedVerificationSnapshot(JSON.stringify(data.verificationSettings));
       }
       setProviderReadiness(data.providerReadiness || null);
+      setFulfillmentSettings(data.fulfillmentSettings || null);
+      if (data.fulfillmentSettings) {
+        setSavedFulfillmentSnapshot(JSON.stringify(data.fulfillmentSettings));
+      }
       setAuditLogs(Array.isArray(data.auditLogs) ? data.auditLogs : []);
       if (typeof data.canManageSettings === 'boolean') {
         setCanManageSettings(data.canManageSettings);
@@ -167,7 +188,12 @@ export function PlatformSettingsManager({
   }, [loadSettings]);
 
   const executeSave = async () => {
-    if (!settings || !canManageSettings || (section === 'verification' && !verificationSettings)) return;
+    if (
+      !settings ||
+      !canManageSettings ||
+      (section === 'verification' && !verificationSettings) ||
+      (section === 'fulfillment' && !fulfillmentSettings)
+    ) return;
     setSaving(true);
     setErrorMsg(null);
     setFeedback(null);
@@ -178,7 +204,9 @@ export function PlatformSettingsManager({
         body: JSON.stringify(
           section === 'verification'
             ? { ...settings, verificationSettings }
-            : settings
+            : section === 'fulfillment'
+              ? { ...settings, fulfillmentSettings }
+              : settings
         ),
       });
       const data = await res.json();
@@ -189,12 +217,18 @@ export function PlatformSettingsManager({
         setVerificationSettings(data.verificationSettings);
         setSavedVerificationSnapshot(JSON.stringify(data.verificationSettings));
       }
+      if (data.fulfillmentSettings) {
+        setFulfillmentSettings(data.fulfillmentSettings);
+        setSavedFulfillmentSnapshot(JSON.stringify(data.fulfillmentSettings));
+      }
       setProviderReadiness(data.providerReadiness || null);
       setConfirmSaveOpen(false);
       setFeedback(
         section === 'verification'
           ? verificationT('saveFeedback')
-          : 'Settings saved and synced across Customer, Seller & Admin portals.'
+          : section === 'fulfillment'
+            ? fulfillmentT('saveFeedback')
+            : 'Settings saved and synced across Customer, Seller & Admin portals.'
       );
       broadcastPublicConfigChange('platform_settings_updated');
       await loadSettings();
@@ -208,7 +242,12 @@ export function PlatformSettingsManager({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!settings || !canManageSettings || (section === 'verification' && !verificationSettings)) return;
+    if (
+      !settings ||
+      !canManageSettings ||
+      (section === 'verification' && !verificationSettings) ||
+      (section === 'fulfillment' && !fulfillmentSettings)
+    ) return;
     setConfirmSaveOpen(true);
   };
 
@@ -218,6 +257,11 @@ export function PlatformSettingsManager({
       verificationSettings &&
         savedVerificationSnapshot &&
         JSON.stringify(verificationSettings) !== savedVerificationSnapshot
+    ) ||
+    Boolean(
+      fulfillmentSettings &&
+        savedFulfillmentSnapshot &&
+        JSON.stringify(fulfillmentSettings) !== savedFulfillmentSnapshot
     );
 
   useEffect(() => {
@@ -276,7 +320,7 @@ export function PlatformSettingsManager({
               void loadSettings();
             }}
             aria-label="Refresh settings"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
@@ -299,10 +343,18 @@ export function PlatformSettingsManager({
                   </span>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-extrabold text-slate-950">
-                      {item.id === 'verification' ? verificationT('sectionTitle') : item.title}
+                      {item.id === 'verification'
+                        ? verificationT('sectionTitle')
+                        : item.id === 'fulfillment'
+                          ? fulfillmentT('sectionTitle')
+                          : item.title}
                     </p>
                     <p className="line-clamp-1 text-xs text-slate-500">
-                      {item.id === 'verification' ? verificationT('sectionSubtitle') : item.subtitle}
+                      {item.id === 'verification'
+                        ? verificationT('sectionSubtitle')
+                        : item.id === 'fulfillment'
+                          ? fulfillmentT('sectionSubtitle')
+                          : item.subtitle}
                     </p>
                   </div>
                 </div>
@@ -339,12 +391,16 @@ export function PlatformSettingsManager({
           <h2 className="truncate text-base font-extrabold text-[#1E3A8A]">
             {section === 'verification'
               ? verificationT('sectionTitle')
-              : activeSectionMeta?.title || 'Platform Settings'}
+              : section === 'fulfillment'
+                ? fulfillmentT('sectionTitle')
+                : activeSectionMeta?.title || 'Platform Settings'}
           </h2>
           <p className="truncate text-xs text-slate-500">
             {section === 'verification'
               ? verificationT('sectionSubtitle')
-              : activeSectionMeta?.subtitle}
+              : section === 'fulfillment'
+                ? fulfillmentT('sectionSubtitle')
+                : activeSectionMeta?.subtitle}
           </p>
         </div>
         <div className="flex items-center gap-1.5">
@@ -364,7 +420,7 @@ export function PlatformSettingsManager({
               void loadSettings();
             }}
             aria-label="Refresh settings"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
@@ -388,7 +444,11 @@ export function PlatformSettingsManager({
         </div>
       )}
 
-      <form id="platform-settings-form" onSubmit={handleSave} className="space-y-4">
+      <form
+        id="platform-settings-form"
+        onSubmit={handleSave}
+        className="min-w-0 space-y-4 pb-[calc(7rem+env(safe-area-inset-bottom))]"
+      >
         {/* SECTION 1: BUSINESS RULES & APPROVALS */}
         {section === 'business-rules' && (
           <div className="hd-surface space-y-4 p-4 sm:p-5">
@@ -531,7 +591,7 @@ export function PlatformSettingsManager({
                   className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
                 />
               </div>
-              <div className="sm:col-span-2">
+              <div>
                 <label className="mb-1 block text-xs font-bold text-slate-800">
                   Cancellation Review Threshold (Count)
                 </label>
@@ -658,7 +718,7 @@ export function PlatformSettingsManager({
               </label>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
               {(
                 [
                   ['otpLength', 'otpLength', 4, 9],
@@ -700,7 +760,7 @@ export function PlatformSettingsManager({
               <h3 className="text-sm font-extrabold text-slate-900">
                 {verificationT('providerReadiness')}
               </h3>
-              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              <div className="mt-2 space-y-1.5">
                 {(
                   [
                     ['msg91', verificationT('providerMsg91')],
@@ -711,27 +771,31 @@ export function PlatformSettingsManager({
                   return (
                     <div
                       key={key}
-                      className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-3 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px]"
                     >
                       <p className="font-extrabold text-slate-900">{label}</p>
-                      <p className={readiness?.configured ? 'text-emerald-800' : 'text-rose-800'}>
-                        {verificationT('configured')}: {verificationT(readiness?.configured ? 'ready' : 'notReady')}
-                      </p>
-                      <p className={readiness?.dltConfigured ? 'text-emerald-800' : 'text-rose-800'}>
-                        {verificationT('dltConfigured')}: {verificationT(readiness?.dltConfigured ? 'ready' : 'notReady')}
-                      </p>
+                      <div className="flex flex-wrap gap-x-3 gap-y-1">
+                        <span className={readiness?.configured ? 'text-emerald-800' : 'text-rose-800'}>
+                          {verificationT('configured')}: {verificationT(readiness?.configured ? 'ready' : 'notReady')}
+                        </span>
+                        <span className={readiness?.dltConfigured ? 'text-emerald-800' : 'text-rose-800'}>
+                          {verificationT('dltConfigured')}: {verificationT(readiness?.dltConfigured ? 'ready' : 'notReady')}
+                        </span>
+                      </div>
                     </div>
                   );
                 })}
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px]">
+                  <span className="font-extrabold text-slate-900">{verificationT('hashSecret')}</span>
+                  <span
+                    className={
+                      providerReadiness?.otpHashSecretConfigured ? 'text-emerald-800' : 'text-rose-800'
+                    }
+                  >
+                    {verificationT(providerReadiness?.otpHashSecretConfigured ? 'ready' : 'notReady')}
+                  </span>
+                </div>
               </div>
-              <p
-                className={`mt-3 text-xs font-semibold ${
-                  providerReadiness?.otpHashSecretConfigured ? 'text-emerald-800' : 'text-rose-800'
-                }`}
-              >
-                {verificationT('hashSecret')}:{' '}
-                {verificationT(providerReadiness?.otpHashSecretConfigured ? 'ready' : 'notReady')}
-              </p>
             </div>
 
             {showDltWarning && (
@@ -750,6 +814,92 @@ export function PlatformSettingsManager({
               </p>
             )}
             <p className="text-xs leading-relaxed text-slate-700">{verificationT('dltNote')}</p>
+          </div>
+        )}
+
+        {section === 'fulfillment' && fulfillmentSettings && (
+          <div className="hd-surface space-y-4 p-4 sm:p-5">
+            <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+              {(
+                [
+                  ['runnerEnabled', 'runner', Truck],
+                  ['storeDeliveryEnabled', 'storeDelivery', Truck],
+                  ['selfPickupEnabled', 'selfPickup', ShoppingBag],
+                ] as const
+              ).map(([key, labelKey, Icon]) => (
+                <label
+                  key={key}
+                  className="flex min-h-[48px] min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-slate-900"
+                >
+                  <input
+                    type="checkbox"
+                    disabled={!canManageSettings}
+                    checked={fulfillmentSettings[key]}
+                    onChange={(e) =>
+                      setFulfillmentSettings({ ...fulfillmentSettings, [key]: e.target.checked })
+                    }
+                    className="h-5 w-5 shrink-0 accent-[#1E3A8A]"
+                  />
+                  <Icon className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                  <span>{fulfillmentT(labelKey)}</span>
+                </label>
+              ))}
+            </div>
+            {!fulfillmentSettings.runnerEnabled &&
+              !fulfillmentSettings.storeDeliveryEnabled &&
+              !fulfillmentSettings.selfPickupEnabled && (
+                <p role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-900">
+                  {fulfillmentT('atLeastOne')}
+                </p>
+              )}
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label htmlFor="runner-note" className="mb-1 block text-xs font-bold text-slate-800">
+                  {fulfillmentT('runnerNote')}
+                </label>
+                <textarea
+                  id="runner-note"
+                  rows={2}
+                  maxLength={240}
+                  disabled={!canManageSettings}
+                  value={fulfillmentSettings.runnerNote}
+                  onChange={(e) =>
+                    setFulfillmentSettings({ ...fulfillmentSettings, runnerNote: e.target.value })
+                  }
+                  className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                />
+              </div>
+              {(
+                [
+                  ['defaultPickupPrepMinutes', 'pickupPrep', 5, 120],
+                  ['defaultDeliveryFee', 'deliveryFee', 0, 500],
+                  ['defaultFreeDeliveryMinCart', 'freeDelivery', 0, 50000],
+                ] as const
+              ).map(([key, labelKey, min, max]) => (
+                <div key={key} className="min-w-0">
+                  <label htmlFor={`fulfillment-${key}`} className="mb-1 block text-xs font-bold text-slate-800">
+                    {fulfillmentT(labelKey)}
+                  </label>
+                  <input
+                    id={`fulfillment-${key}`}
+                    type="number"
+                    min={min}
+                    max={max}
+                    step={1}
+                    disabled={!canManageSettings}
+                    value={fulfillmentSettings[key]}
+                    onChange={(e) =>
+                      setFulfillmentSettings({
+                        ...fulfillmentSettings,
+                        [key]: Number(e.target.value),
+                      })
+                    }
+                    className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900"
+                  />
+                </div>
+              ))}
+            </div>
+            <p className="text-xs leading-relaxed text-slate-600">{fulfillmentT('help')}</p>
           </div>
         )}
 
@@ -1258,6 +1408,8 @@ export function PlatformSettingsManager({
         onConfirm={() => {
           if (section === 'verification') {
             setVerificationSettings({ ...DEFAULT_PHONE_OTP_SETTINGS });
+          } else if (section === 'fulfillment') {
+            setFulfillmentSettings({ ...DEFAULT_FULFILLMENT_SETTINGS });
           } else {
             setSettings({
               ...settings,
@@ -1284,15 +1436,35 @@ export function PlatformSettingsManager({
           setConfirmReset(false);
         }}
         severity="warning"
-        title={section === 'verification' ? verificationT('resetTitle') : 'Reset platform settings to defaults?'}
-        entityName={section === 'verification' ? verificationT('confirmEntity') : 'Global Platform Settings'}
+        title={
+          section === 'verification'
+            ? verificationT('resetTitle')
+            : section === 'fulfillment'
+              ? fulfillmentT('resetTitle')
+              : 'Reset platform settings to defaults?'
+        }
+        entityName={
+          section === 'verification'
+            ? verificationT('confirmEntity')
+            : section === 'fulfillment'
+              ? fulfillmentT('confirmEntity')
+              : 'Global Platform Settings'
+        }
         description={
           section === 'verification'
             ? verificationT('resetDescription')
-            : 'This resets onboarding rules, trash retention (30 days), and platform fees back to system defaults in the form.'
+            : section === 'fulfillment'
+              ? fulfillmentT('resetDescription')
+              : 'This resets onboarding rules, trash retention (30 days), and platform fees back to system defaults in the form.'
         }
         recoveryHint="Changes are not persisted until you click Save Changes."
-        confirmLabel={section === 'verification' ? verificationT('resetConfirm') : 'Reset Form Values'}
+        confirmLabel={
+          section === 'verification'
+            ? verificationT('resetConfirm')
+            : section === 'fulfillment'
+              ? fulfillmentT('resetConfirm')
+              : 'Reset Form Values'
+        }
       />
 
       <ConfirmModal
@@ -1304,23 +1476,35 @@ export function PlatformSettingsManager({
         title={
           section === 'verification'
             ? verificationT('confirmTitle')
-            : 'Apply updated platform settings?'
+            : section === 'fulfillment'
+              ? fulfillmentT('confirmTitle')
+              : 'Apply updated platform settings?'
         }
         entityName={
           section === 'verification'
             ? verificationT('confirmEntity')
-            : `Min Products: ${settings.minProductsBeforeSubmission} • Retention: ${settings.trashRetentionDays ?? 30}d • Fee: ₹${settings.platformFeeInr ?? 0}`
+            : section === 'fulfillment'
+              ? fulfillmentT('confirmEntity')
+              : `Min Products: ${settings.minProductsBeforeSubmission} • Retention: ${settings.trashRetentionDays ?? 30}d • Fee: ₹${settings.platformFeeInr ?? 0}`
         }
         description={
           section === 'verification'
             ? verificationT('confirmDescription')
-            : 'These rules take effect immediately across Customer checkout, Store Owner onboarding, and Admin Trash without a deployment.'
+            : section === 'fulfillment'
+              ? fulfillmentT('confirmDescription')
+              : 'These rules take effect immediately across Customer checkout, Store Owner onboarding, and Admin Trash without a deployment.'
         }
-        confirmLabel={section === 'verification' ? verificationT('saveButton') : 'Save & Sync Settings'}
+        confirmLabel={
+          section === 'verification'
+            ? verificationT('saveButton')
+            : section === 'fulfillment'
+              ? fulfillmentT('saveButton')
+              : 'Save & Sync Settings'
+        }
       />
 
       {isEditableSection && canManageSettings && (
-        <StickyBottomBar visible aboveDock ariaLabel="Save platform settings">
+        <StickyBottomBar visible aboveDock solid ariaLabel="Save platform settings">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="text-xs">
               {isDirty ? (
@@ -1336,7 +1520,15 @@ export function PlatformSettingsManager({
               {isDirty && savedSnapshot && (
                 <StickyButton
                   variant="secondary"
-                  onClick={() => setSettings(JSON.parse(savedSnapshot) as PlatformSettings)}
+                  onClick={() => {
+                    if (section === 'verification' && savedVerificationSnapshot) {
+                      setVerificationSettings(JSON.parse(savedVerificationSnapshot) as PhoneOtpVerificationSettings);
+                    } else if (section === 'fulfillment' && savedFulfillmentSnapshot) {
+                      setFulfillmentSettings(JSON.parse(savedFulfillmentSnapshot) as FulfillmentSettings);
+                    } else {
+                      setSettings(JSON.parse(savedSnapshot) as PlatformSettings);
+                    }
+                  }}
                   className="min-h-10 px-3 py-1.5 text-xs"
                 >
                   Discard

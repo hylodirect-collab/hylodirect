@@ -53,6 +53,10 @@ export interface OrderRecord {
   storeId: string;
   storeOwnerUid: string;
   storeName: BilingualText;
+  storePickupAddress?: string;
+  storePickupHours?: string;
+  storePhone?: string;
+  pickupPrepMinutes?: number;
   storeUpiId: string;
   cityId: string;
   fulfillmentMode: FulfillmentMode;

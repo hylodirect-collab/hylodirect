@@ -44,12 +44,27 @@ export async function GET(req: NextRequest) {
     const searchParams = req.nextUrl.searchParams;
     const skuCursor = searchParams.get('skuCursor')?.trim() || null;
     const productCursor = searchParams.get('productCursor')?.trim() || null;
-    const productStatusParam = searchParams.get('productStatus')?.trim() || 'ACTIONABLE';
+    const skuStatusParam = searchParams.get('skuStatus')?.trim() || 'PENDING';
+    const productStatusParam = searchParams.get('productStatus')?.trim() || 'PENDING';
     const pageSize = clampPageSize(searchParams.get('limit'), 40, 20, 50);
 
+    const skuQuery = adminDb.collection('seller_sku_submissions');
+    const filteredSkuQuery =
+      skuStatusParam === 'PENDING'
+        ? skuQuery.where('status', '==', 'PENDING_REVIEW')
+        : skuStatusParam === 'PROCESSED'
+          ? skuQuery.where('status', 'in', [
+              'MATCHED_EXISTING',
+              'APPROVED_NEW_MASTER',
+              'REJECTED',
+              'CHANGES_REQUESTED',
+            ])
+          : skuQuery;
     let productQuery: FirebaseFirestore.Query = adminDb.collection('store_items');
-    if (productStatusParam === 'ACTIONABLE') {
-      productQuery = productQuery.where('status', 'in', ['PENDING_APPROVAL', 'CHANGES_REQUESTED', 'REJECTED']);
+    if (productStatusParam === 'PENDING') {
+      productQuery = productQuery.where('status', '==', 'PENDING_APPROVAL');
+    } else if (productStatusParam === 'PROCESSED') {
+      productQuery = productQuery.where('status', 'in', ['APPROVED', 'CHANGES_REQUESTED', 'REJECTED']);
     } else if (productStatusParam !== 'ALL') {
       productQuery = productQuery.where('status', '==', productStatusParam);
     }
@@ -57,6 +72,7 @@ export async function GET(req: NextRequest) {
     const [skuPage, productsPage, masters, auditSnap] = await Promise.all([
       queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
         collectionName: 'seller_sku_submissions',
+        baseQuery: filteredSkuQuery,
         pageSize,
         cursor: skuCursor,
         useDocumentIdOrder: true,
@@ -66,7 +82,7 @@ export async function GET(req: NextRequest) {
         baseQuery: productQuery,
         pageSize,
         cursor: productCursor,
-        useDocumentIdOrder: productStatusParam === 'ALL',
+        useDocumentIdOrder: true,
       }),
       getCachedMasterCatalogList(),
       adminDb

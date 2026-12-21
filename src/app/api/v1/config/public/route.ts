@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCachedCities } from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
+import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,22 +17,6 @@ export async function GET(req: NextRequest) {
   try {
     const versionOnly = req.nextUrl.searchParams.get('versionOnly') === '1';
     const now = Date.now();
-    const cached = g.__hyloPublicConfigCache;
-    if (cached && cached.expiresAt > now) {
-      if (versionOnly) {
-        return NextResponse.json(
-          { configVersion: cached.payload.configVersion, updatedAt: cached.payload.updatedAt },
-          { headers: { 'Cache-Control': 'no-store, max-age=0' } }
-        );
-      }
-      return NextResponse.json(cached.payload, {
-        headers: {
-          'Cache-Control': 'public, max-age=5, must-revalidate',
-          ETag: `"${String(cached.payload.configVersion || '1')}"`,
-        },
-      });
-    }
-
     const metaSnap = await adminDb.collection('platform_settings').doc('public_config_meta').get();
     const meta = metaSnap.exists ? metaSnap.data() || {} : {};
     const configVersion = String(meta.version || '1');
@@ -48,9 +33,24 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const [settings, cachedCities] = await Promise.all([
+    const cached = g.__hyloPublicConfigCache;
+    if (
+      cached &&
+      cached.expiresAt > now &&
+      String(cached.payload.configVersion || '') === configVersion
+    ) {
+      return NextResponse.json(cached.payload, {
+        headers: {
+          'Cache-Control': 'public, max-age=5, must-revalidate',
+          ETag: `"${String(cached.payload.configVersion || '1')}"`,
+        },
+      });
+    }
+
+    const [settings, cachedCities, fulfillment] = await Promise.all([
       getPlatformSettings(),
       getCachedCities(),
+      getFulfillmentSettings(),
     ]);
 
     const cities: Record<
@@ -101,6 +101,7 @@ export async function GET(req: NextRequest) {
       policyOverrides: settings.policyOverrides || {},
       footerCreditCopy: settings.footerCreditCopy || 'Crafted with ❤️',
       verticalTemplateDefaults: settings.verticalTemplateDefaults || {},
+      fulfillment,
       cities,
     };
     g.__hyloPublicConfigCache = {
