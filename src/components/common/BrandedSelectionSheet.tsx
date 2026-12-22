@@ -31,6 +31,8 @@ interface BrandedSelectionSheetProps {
   onChange?: (value: string) => void;
   onChangeMultiple?: (values: string[]) => void;
   searchable?: boolean;
+  searchPosition?: 'top' | 'below-list';
+  autoFocusSearch?: boolean;
   searchPlaceholder?: string;
   emptyText?: string;
   clearLabel?: string;
@@ -58,6 +60,8 @@ export function BrandedSelectionSheet({
   onChange,
   onChangeMultiple,
   searchable = false,
+  searchPosition = 'top',
+  autoFocusSearch,
   searchPlaceholder = 'Search options...',
   emptyText = 'No matching options found.',
   clearLabel = 'Clear',
@@ -66,6 +70,7 @@ export function BrandedSelectionSheet({
   const [query, setQuery] = useState('');
   const [draftValues, setDraftValues] = useState<string[]>(values);
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const shouldAutoFocusSearch = autoFocusSearch ?? (searchable && options.length > 8);
 
   useBackDismiss(open, onClose);
 
@@ -88,12 +93,12 @@ export function BrandedSelectionSheet({
   }, [open, onClose]);
 
   useEffect(() => {
-    if (!open || !searchable) return;
+    if (!open || !shouldAutoFocusSearch) return;
     const timer = window.setTimeout(() => {
       searchRef.current?.focus();
     }, 60);
     return () => window.clearTimeout(timer);
-  }, [open, searchable]);
+  }, [open, shouldAutoFocusSearch]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -123,6 +128,35 @@ export function BrandedSelectionSheet({
     onClose();
   };
 
+  const searchBlock = searchable ? (
+    <div className="border-y border-slate-100 bg-slate-50/70 px-3.5 py-2 dark:border-slate-800 dark:bg-slate-900/80">
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+          aria-hidden="true"
+        />
+        <input
+          ref={searchRef}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={searchPlaceholder}
+          aria-label={searchPlaceholder}
+          className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pr-11 pl-9 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:text-sm"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label="Clear search"
+            className="absolute top-1/2 right-0 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </div>
+  ) : null;
+
   return createPortal(
     <div
       role="dialog"
@@ -134,9 +168,9 @@ export function BrandedSelectionSheet({
       }}
       className="fixed inset-0 z-[70] flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
     >
-      <div className="flex max-h-[85svh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] text-slate-900 shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:max-w-lg sm:rounded-3xl">
+      <div className="flex max-h-[70svh] max-h-[70dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] text-slate-900 shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:max-w-lg sm:rounded-3xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3.5 dark:border-slate-800">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
           <div className="min-w-0 flex-1">
             <h3 className="text-sm font-extrabold text-slate-950 dark:text-white sm:text-base">
               {title}
@@ -157,42 +191,15 @@ export function BrandedSelectionSheet({
           </button>
         </div>
 
-        {/* Optional Search Input */}
-        {searchable && (
-          <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/80">
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                ref={searchRef}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={searchPlaceholder}
-                aria-label={searchPlaceholder}
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pr-11 pl-9 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:text-xs"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  aria-label="Clear search"
-                  className="absolute top-1/2 right-0 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          </div>
-        )}
+        {/* Optional Search Input (top) */}
+        {searchPosition === 'top' && searchBlock}
 
         {/* Options List */}
         <div
           role="listbox"
           aria-multiselectable={multiple || undefined}
           className={`flex-1 space-y-1.5 overflow-y-auto p-3 ${
-            !multiple ? 'pb-[calc(1rem+env(safe-area-inset-bottom))]' : ''
+            !multiple && searchPosition === 'top' ? 'pb-[calc(0.75rem+env(safe-area-inset-bottom))]' : ''
           }`}
         >
           {filtered.length === 0 ? (
@@ -279,6 +286,9 @@ export function BrandedSelectionSheet({
             })
           )}
         </div>
+
+        {/* Optional Search Input (below list) */}
+        {searchPosition === 'below-list' && searchBlock}
 
         {/* Sticky Footer for Multi-Select */}
         {multiple && (
@@ -372,6 +382,8 @@ export function BrandedSelectField({
   placeholder = 'Select an option',
   ariaLabel,
   searchable = false,
+  searchPosition = 'top',
+  autoFocusSearch,
   searchPlaceholder,
   disabled = false,
   className = '',
@@ -383,6 +395,8 @@ export function BrandedSelectField({
   placeholder?: string;
   ariaLabel?: string;
   searchable?: boolean;
+  searchPosition?: 'top' | 'below-list';
+  autoFocusSearch?: boolean;
   searchPlaceholder?: string;
   disabled?: boolean;
   className?: string;
@@ -407,6 +421,8 @@ export function BrandedSelectField({
         value={value}
         onChange={onChange}
         searchable={searchable}
+        searchPosition={searchPosition}
+        autoFocusSearch={autoFocusSearch}
         searchPlaceholder={searchPlaceholder}
       />
     </>

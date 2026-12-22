@@ -19,7 +19,7 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { useCart } from '@/components/customer/CartProvider';
-import { GlowBadge, GlowSection } from '@/components/common/GlowSystem';
+import { GlowSection } from '@/components/common/GlowSystem';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { HyloProductListingSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
@@ -302,42 +302,85 @@ export function CategoriesExplorerView({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-5 px-3.5 pt-4 sm:px-6">
-        {/* Breadcrumbs & Mobile Category Drawer Trigger */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-            <Link href={`/${locale}`} className="hover:text-[#1E3A8A] hover:underline">
-              {isKn ? 'ಮುಖಪುಟ' : 'Home'}
-            </Link>
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-            <Link
-              href={`/${locale}/categories`}
-              className={slug === 'all' ? 'font-extrabold text-[#1E3A8A]' : 'hover:text-[#1E3A8A] hover:underline'}
-            >
-              {isKn ? 'ವರ್ಗಗಳು' : 'Categories'}
-            </Link>
-            {slug !== 'all' && (
-              <>
-                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                <span aria-current="page" className="font-extrabold text-[#1E3A8A]">
-                  {activeTitle}
-                </span>
-              </>
-            )}
-          </nav>
+      <main className="mx-auto max-w-6xl space-y-3 px-3 pt-2.5 sm:px-6">
+        {/* Compact Discovery Header Row (Title + Counts + Browse + Sort) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
+          <div className="min-w-0">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+              <Link href={`/${locale}`} className="hover:text-[#1E3A8A] hover:underline">
+                {isKn ? 'ಮುಖಪುಟ' : 'Home'}
+              </Link>
+              <ChevronRight className="h-3 w-3" aria-hidden="true" />
+              <Link
+                href={`/${locale}/categories`}
+                className={slug === 'all' ? 'font-bold text-[#1E3A8A]' : 'hover:text-[#1E3A8A] hover:underline'}
+              >
+                {isKn ? 'ವರ್ಗಗಳು' : 'Categories'}
+              </Link>
+              {slug !== 'all' && (
+                <>
+                  <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                  <span aria-current="page" className="truncate font-bold text-[#1E3A8A]">
+                    {activeTitle}
+                  </span>
+                </>
+              )}
+            </nav>
+            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <h1 className="text-base font-extrabold tracking-tight text-slate-950 sm:text-xl">
+                {activeTitle}
+              </h1>
+              <span className="text-xs font-semibold text-slate-600 tabular-nums">
+                {isKn
+                  ? `· ${storesCount} ಅಂಗಡಿಗಳು · ${totalCount} ಉತ್ಪನ್ನಗಳು`
+                  : `· ${storesCount} stores · ${totalCount} items`}
+              </span>
+            </div>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => setMobileDrawerOpen((o) => !o)}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#1E3A8A] shadow-2xs lg:hidden"
-          >
-            <Filter className="h-3.5 w-3.5 text-[#F59E0B]" />
-            <span>{isKn ? 'ವರ್ಗ ಆರಿಸಿ' : 'Browse Categories'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen((o) => !o)}
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] shadow-2xs lg:hidden"
+            >
+              <Filter className="h-3.5 w-3.5 text-[#F59E0B]" />
+              <span>{isKn ? 'ವರ್ಗಗಳು' : 'Filter'}</span>
+            </button>
+
+            {citiesList.length > 1 && (
+              <BrandedSelectField
+                aria-label={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
+                value={cityId}
+                onChange={setCityId}
+                title={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
+                searchable
+                options={citiesList.map((city) => ({
+                  value: city.id,
+                  label: (isKn ? city.name.kn : city.name.en) || city.name.en,
+                }))}
+                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
+              />
+            )}
+
+            <BrandedSelectField
+              aria-label={isKn ? 'ವಿಂಗಡಿಸಿ' : 'Sort items'}
+              value={sort}
+              onChange={(value) => setSort(value as SortMode)}
+              title={isKn ? 'ವಿಂಗಡಿಸಿ' : 'Sort items'}
+              options={[
+                { value: 'relevance', label: isKn ? 'ಪ್ರಸ್ತುತತೆ' : 'Sort: Popular' },
+                { value: 'discount', label: isKn ? 'ಹೆಚ್ಚು ರಿಯಾಯಿತಿ' : 'Best Discount' },
+                { value: 'price_asc', label: isKn ? 'ಕಡಿಮೆ ಬೆಲೆ' : 'Price: Low to High' },
+                { value: 'price_desc', label: isKn ? 'ಹೆಚ್ಚು ಬೆಲೆ' : 'Price: High to Low' },
+              ]}
+              className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
+            />
+          </div>
         </div>
 
         {/* Mobile Horizontal Category Pill Rail + Collapsible Panel */}
-        <div className="space-y-2 lg:hidden">
+        <div className="space-y-1.5 lg:hidden">
           <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
@@ -481,56 +524,7 @@ export function CategoriesExplorerView({
           </aside>
 
           {/* Right Product Shelf */}
-          <div className="min-w-0 flex-1 space-y-4">
-            <GlowSection variant="prominent" className="p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <GlowBadge tone="brand">
-                    {storesCount} {isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು' : 'local stores'}
-                  </GlowBadge>
-                  <h1 className="mt-2 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">
-                    {activeTitle}
-                  </h1>
-                  <p className="mt-0.5 text-xs font-medium text-slate-700">
-                    {isKn
-                      ? `${totalCount} ಉತ್ಪನ್ನಗಳು ಲಭ್ಯವಿವೆ`
-                      : `${totalCount} available items across verified neighbourhood stores`}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {citiesList.length > 1 && (
-                    <BrandedSelectField
-                      aria-label={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
-                      value={cityId}
-                      onChange={setCityId}
-                      title={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
-                      searchable
-                      options={citiesList.map((city) => ({
-                        value: city.id,
-                        label: (isKn ? city.name.kn : city.name.en) || city.name.en,
-                      }))}
-                      className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
-                    />
-                  )}
-
-                  <BrandedSelectField
-                    aria-label={isKn ? 'ವಿಂಗಡಿಸಿ' : 'Sort items'}
-                    value={sort}
-                    onChange={(value) => setSort(value as SortMode)}
-                    title={isKn ? 'ವಿಂಗಡಿಸಿ' : 'Sort items'}
-                    options={[
-                      { value: 'relevance', label: isKn ? 'ಪ್ರಸ್ತುತತೆ' : 'Sort: Popular' },
-                      { value: 'discount', label: isKn ? 'ಹೆಚ್ಚು ರಿಯಾಯಿತಿ' : 'Best Discount' },
-                      { value: 'price_asc', label: isKn ? 'ಕಡಿಮೆ ಬೆಲೆ' : 'Price: Low to High' },
-                      { value: 'price_desc', label: isKn ? 'ಹೆಚ್ಚು ಬೆಲೆ' : 'Price: High to Low' },
-                    ]}
-                    className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
-                  />
-                </div>
-              </div>
-            </GlowSection>
-
+          <div className="min-w-0 flex-1 space-y-3">
             {loading ? (
               <HyloProductListingSkeleton count={8} />
             ) : errorMsg ? (
@@ -584,7 +578,7 @@ export function CategoriesExplorerView({
               </GlowSection>
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
                   {items.map((item) => (
                     <DiscoveryProductCard
                       key={item.id}

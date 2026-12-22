@@ -11,7 +11,7 @@ import {
   normalizeTemplateAccent,
   resolveSystemDefaultTemplate,
 } from '@/lib/store/display-templates';
-import { DEFAULT_STORE_THEME, validateAndSanitizeTheme } from '@/lib/store/theme-guardrails';
+import { DEFAULT_STORE_THEME, normalizeStoreThemeConfig, validateAndSanitizeTheme } from '@/lib/store/theme-guardrails';
 import type { StoreThemeStatus } from '@/types/phase4';
 
 function failure(error: unknown) {
@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
       settings.verticalTemplateDefaults || null
     );
     return NextResponse.json({
-      theme: data.theme || DEFAULT_STORE_THEME,
+      theme: data.theme ? normalizeStoreThemeConfig(data.theme) : DEFAULT_STORE_THEME,
       requireThemeApproval: Boolean(settings.requireThemeApproval),
       storeCategory: typeof data.storeCategory === 'string' ? data.storeCategory : '',
       name: data.name || { en: 'My Store', kn: '' },

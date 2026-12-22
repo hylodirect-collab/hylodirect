@@ -95,7 +95,7 @@ function channelLuminance(v255: number): number {
 }
 
 export function getRelativeLuminance(hex: string): number {
-  const clean = hex.trim();
+  const clean = typeof hex === 'string' ? hex.trim() : '';
   if (!HEX_COLOR_RE.test(clean)) return 0;
   const r = parseInt(clean.slice(1, 3), 16);
   const g = parseInt(clean.slice(3, 5), 16);
@@ -104,17 +104,95 @@ export function getRelativeLuminance(hex: string): number {
 }
 
 export function getContrastRatio(hexA: string, hexB: string): number {
-  const l1 = getRelativeLuminance(hexA);
-  const l2 = getRelativeLuminance(hexB);
+  const safeA = isValidHexColor(String(hexA || '')) ? String(hexA).trim() : '#1E3A8A';
+  const safeB = isValidHexColor(String(hexB || '')) ? String(hexB).trim() : '#FFFFFF';
+  const l1 = getRelativeLuminance(safeA);
+  const l2 = getRelativeLuminance(safeB);
   const bright = Math.max(l1, l2);
   const dark = Math.min(l1, l2);
   return Math.round(((bright + 0.05) / (dark + 0.05)) * 100) / 100;
 }
 
 export function getReadableForegroundHex(bgHex: string): '#FFFFFF' | '#0F172A' {
-  const whiteContrast = getContrastRatio(bgHex, '#FFFFFF');
-  const darkContrast = getContrastRatio(bgHex, '#0F172A');
+  const safeBg = isValidHexColor(String(bgHex || '')) ? String(bgHex).trim() : '#1E3A8A';
+  const whiteContrast = getContrastRatio(safeBg, '#FFFFFF');
+  const darkContrast = getContrastRatio(safeBg, '#0F172A');
   return whiteContrast >= darkContrast ? '#FFFFFF' : '#0F172A';
+}
+
+export function normalizeStoreThemeConfig(raw: unknown): StoreThemeConfig {
+  const input = raw && typeof raw === 'object' ? (raw as Partial<StoreThemeConfig>) : {};
+  const presetId =
+    typeof input.presetId === 'string' && input.presetId.trim()
+      ? input.presetId.trim().slice(0, 40)
+      : DEFAULT_STORE_THEME.presetId;
+  const matchedPreset = STORE_THEME_PRESETS.find((p) => p.id === presetId);
+
+  const rawAccent = typeof input.accentHex === 'string' ? input.accentHex.trim().toUpperCase() : '';
+  const accentHex = isValidHexColor(rawAccent)
+    ? rawAccent
+    : matchedPreset?.accentHex || DEFAULT_STORE_THEME.accentHex;
+
+  const computedFg = getReadableForegroundHex(accentHex);
+  const accentForegroundHex =
+    isValidHexColor(String(input.accentForegroundHex || '')) &&
+    getContrastRatio(accentHex, String(input.accentForegroundHex)) >= 4.5
+      ? (String(input.accentForegroundHex).trim().toUpperCase() as '#FFFFFF' | '#0F172A')
+      : computedFg;
+
+  const softSurfaceHex = isValidHexColor(String(input.softSurfaceHex || ''))
+    ? String(input.softSurfaceHex).trim().toUpperCase()
+    : matchedPreset?.softSurfaceHex || DEFAULT_STORE_THEME.softSurfaceHex;
+
+  const layoutTemplate: StoreLayoutTemplate = [
+    'classic_grid',
+    'featured_hero',
+    'compact_list',
+  ].includes(String(input.layoutTemplate || ''))
+    ? (input.layoutTemplate as StoreLayoutTemplate)
+    : DEFAULT_STORE_THEME.layoutTemplate;
+
+  const fontPreset: StoreFontPreset = [
+    'hylo_sans',
+    'editorial_serif',
+    'rounded_friendly',
+  ].includes(String(input.fontPreset || ''))
+    ? (input.fontPreset as StoreFontPreset)
+    : DEFAULT_STORE_THEME.fontPreset;
+
+  const status: StoreThemeStatus = [
+    'DRAFT',
+    'PENDING_REVIEW',
+    'APPROVED',
+    'CHANGES_REQUESTED',
+    'REJECTED',
+  ].includes(String(input.status || ''))
+    ? (input.status as StoreThemeStatus)
+    : DEFAULT_STORE_THEME.status;
+
+  return {
+    presetId,
+    accentHex,
+    accentForegroundHex,
+    softSurfaceHex,
+    layoutTemplate,
+    fontPreset,
+    tagline: typeof input.tagline === 'string' ? input.tagline : '',
+    story: typeof input.story === 'string' ? input.story : '',
+    highlightBadges: Array.isArray(input.highlightBadges)
+      ? input.highlightBadges.filter((b): b is string => typeof b === 'string' && b.trim().length > 0)
+      : [],
+    logoUrl: typeof input.logoUrl === 'string' ? input.logoUrl : '',
+    coverBannerUrl: typeof input.coverBannerUrl === 'string' ? input.coverBannerUrl : '',
+    status,
+    ...(typeof input.moderationNote === 'string' && input.moderationNote
+      ? { moderationNote: input.moderationNote }
+      : {}),
+    ...(typeof input.publishedAt === 'string' && input.publishedAt
+      ? { publishedAt: input.publishedAt }
+      : {}),
+    updatedAt: typeof input.updatedAt === 'string' ? input.updatedAt : '',
+  };
 }
 
 export function sanitizeSafeText(input: unknown, maxLen: number): string {

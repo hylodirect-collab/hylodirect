@@ -31,6 +31,8 @@ export interface OtpVerifiedPayload {
   uid?: string;
   verifiedPhone: string;
   maskedPhone: string;
+  verificationStatus?: 'verified' | 'unverified' | 'temporary_review';
+  verificationMethod?: 'otp' | 'wa_assisted' | 'manual_fallback';
   isNewAccount?: boolean;
   isExistingSeller?: boolean;
   hasStore?: boolean;
@@ -43,8 +45,15 @@ interface Props {
   mode: 'login' | 'link';
   portal?: 'customer' | 'seller';
   initialPhone?: string;
+  otpEnabled?: boolean;
+  otpProvider?: 'none' | 'msg91' | 'fast2sms' | 'wa_assisted';
   onBeforeSend?: () => boolean;
   onVerified: (payload: OtpVerifiedPayload) => Promise<void> | void;
+  onContinueUnverified?: (payload: {
+    phone: string;
+    verificationStatus: 'unverified' | 'temporary_review';
+    verificationMethod: 'wa_assisted' | 'manual_fallback';
+  }) => Promise<void> | void;
   onSmsFallback?: () => void;
   title?: string;
   subtitle?: string;
@@ -158,14 +167,21 @@ export function MobileOtpWidget({
   mode,
   portal = 'seller',
   initialPhone = '',
+  otpEnabled,
+  otpProvider,
   onBeforeSend,
   onVerified,
+  onContinueUnverified,
   onSmsFallback,
   title,
   subtitle,
   submitLabel,
   helperText,
 }: Props) {
+  const otpDisabledByConfig =
+    mode === 'link' &&
+    Boolean(onContinueUnverified) &&
+    (otpEnabled === false || otpProvider === 'none' || otpProvider === 'wa_assisted');
   const isKn = locale === 'kn';
   const [phone, setPhone] = useState(() => normalizeIndianMobile(initialPhone));
   const [stage, setStage] = useState<'enter_phone' | 'enter_otp'>('enter_phone');
@@ -445,6 +461,25 @@ export function MobileOtpWidget({
                 {isKn ? 'ದೃಶ್ಯ ಪರಿಶೀಲನೆಯೊಂದಿಗೆ ಮರುಪ್ರಯತ್ನಿಸಿ' : 'Retry with Visible CAPTCHA'}
               </button>
             )}
+            {smsUnavailable && onContinueUnverified && phoneLooksValid && (
+              <button
+                type="button"
+                disabled={sending}
+                onClick={() => {
+                  void onContinueUnverified({
+                    phone: cleanPhone,
+                    verificationStatus: 'temporary_review',
+                    verificationMethod:
+                      otpProvider === 'wa_assisted' ? 'wa_assisted' : 'manual_fallback',
+                  });
+                }}
+                className="inline-flex min-h-[44px] items-center rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+              >
+                {isKn
+                  ? 'WhatsApp / OTP ಇಲ್ಲದೆ ಮುಂದುವರಿಯಿರಿ →'
+                  : 'Verify via WhatsApp / Continue without OTP →'}
+              </button>
+            )}
             {smsUnavailable && onSmsFallback && (
               <button
                 type="button"
@@ -469,6 +504,37 @@ export function MobileOtpWidget({
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            if (otpDisabledByConfig && onContinueUnverified) {
+              if (!phoneLooksValid) {
+                setErrorMsg(
+                  isKn
+                    ? 'ದಯವಿಟ್ಟು 6, 7, 8, ಅಥವಾ 9 ರಿಂದ ಪ್ರಾರಂಭವಾಗುವ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.'
+                    : 'Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.'
+                );
+                return;
+              }
+              setSending(true);
+              setErrorMsg(null);
+              void Promise.resolve(
+                onContinueUnverified({
+                  phone: cleanPhone,
+                  verificationStatus: 'temporary_review',
+                  verificationMethod:
+                    otpProvider === 'wa_assisted' ? 'wa_assisted' : 'manual_fallback',
+                })
+              )
+                .catch((err) => {
+                  setErrorMsg(
+                    err instanceof Error
+                      ? err.message
+                      : isKn
+                        ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
+                        : 'Could not save mobile number. Please try again.'
+                  );
+                })
+                .finally(() => setSending(false));
+              return;
+            }
             void sendOtp(false);
           }}
           className="space-y-3"
@@ -506,7 +572,19 @@ export function MobileOtpWidget({
                 </span>
               )}
             </div>
-            {resolvedHelper && <p className="mt-1.5 text-xs text-slate-500">{resolvedHelper}</p>}
+            {otpDisabledByConfig ? (
+              <p className="mt-1.5 text-xs leading-relaxed text-amber-800">
+                {otpProvider === 'wa_assisted'
+                  ? isKn
+                    ? 'SMS OTP ತಾತ್ಕಾಲಿಕವಾಗಿ ಆಫ್ ಆಗಿದೆ. ನಿಮ್ಮ ಸಂಖ್ಯೆಯನ್ನು ತಾತ್ಕಾಲಿಕ ವಿಮರ್ಶೆಗೆ ಉಳಿಸಿ WhatsApp ಮೂಲಕ ದೃಢೀಕರಿಸಲಾಗುತ್ತದೆ.'
+                    : 'Mobile OTP is disabled right now. Your number will be saved for Admin / WhatsApp review so you can complete store setup without waiting.'
+                  : isKn
+                    ? 'OTP ಇಲ್ಲದೆಯೂ ಮುಂದುವರಿಯಬಹುದು — ಅಂಗಡಿ ಅನುಮೋದನೆಯ ಸಮಯದಲ್ಲಿ ನಿರ್ವಾಹಕರು ನಿಮ್ಮ ಸಂಖ್ಯೆಯನ್ನು ಪರಿಶೀಲಿಸುತ್ತಾರೆ.'
+                    : 'OTP verification is disabled. Continue without OTP — Admin will review and verify your mobile number during approval.'}
+              </p>
+            ) : (
+              resolvedHelper && <p className="mt-1.5 text-xs text-slate-500">{resolvedHelper}</p>
+            )}
           </div>
 
           <div
@@ -517,12 +595,32 @@ export function MobileOtpWidget({
           <button
             type="submit"
             disabled={!phoneLooksValid || sending}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] disabled:opacity-50"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] disabled:opacity-50"
           >
             {sending ? (
-              <HyloButtonLoader label={isKn ? 'OTP ಕಳುಹಿಸುತ್ತಿದ್ದೇವೆ...' : 'Sending OTP...'} />
+              <HyloButtonLoader
+                label={
+                  otpDisabledByConfig
+                    ? isKn
+                      ? 'ಸಂಖ್ಯೆ ಉಳಿಸುತ್ತಿದ್ದೇವೆ...'
+                      : 'Saving number...'
+                    : isKn
+                      ? 'OTP ಕಳುಹಿಸುತ್ತಿದ್ದೇವೆ...'
+                      : 'Sending OTP...'
+                }
+              />
             ) : (
-              <span>{submitLabel || (isKn ? 'ಮೊಬೈಲ್ OTP ಪಡೆಯಿರಿ' : 'Continue with Mobile OTP')}</span>
+              <span>
+                {otpDisabledByConfig
+                  ? otpProvider === 'wa_assisted'
+                    ? isKn
+                      ? 'WhatsApp ಪರಿಶೀಲನೆಯೊಂದಿಗೆ ಮುಂದುವರಿಯಿರಿ'
+                      : 'Verify via WhatsApp & Continue'
+                    : isKn
+                      ? 'OTP ಇಲ್ಲದೆ ಮುಂದುವರಿಯಿರಿ'
+                      : 'Continue without OTP'
+                  : submitLabel || (isKn ? 'ಮೊಬೈಲ್ OTP ಪಡೆಯಿರಿ' : 'Continue with Mobile OTP')}
+              </span>
             )}
           </button>
         </form>

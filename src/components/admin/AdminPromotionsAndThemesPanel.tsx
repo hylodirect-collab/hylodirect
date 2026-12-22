@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Check, Megaphone, Package, Palette, RefreshCw, XCircle } from 'lucide-react';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { apiFetch } from '@/lib/api/client';
+import { normalizeStoreThemeConfig } from '@/lib/store/theme-guardrails';
 import type { SellerOfferBanner, StoreBundle, StoreThemeConfig } from '@/types/phase4';
 
 interface ThemeModerationItem {
@@ -129,7 +130,7 @@ export function AdminPromotionsAndThemesPanel() {
 
   const pendingBanners = banners.filter((b) => b.status === 'PENDING_REVIEW').length;
   const pendingBundles = bundles.filter((b) => b.status === 'PENDING_APPROVAL').length;
-  const pendingThemes = themes.filter((t) => t.theme.status === 'PENDING_REVIEW').length;
+  const pendingThemes = themes.filter((t) => normalizeStoreThemeConfig(t.theme).status === 'PENDING_REVIEW').length;
 
   return (
     <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
@@ -385,23 +386,24 @@ export function AdminPromotionsAndThemesPanel() {
         <div className="space-y-3">
           {themes.map((item) => {
             const key = `theme:${item.storeId}`;
+            const safeTheme = normalizeStoreThemeConfig(item.theme);
             return (
               <div key={item.storeId} className="space-y-2.5 rounded-2xl border border-slate-200 p-3.5">
                 <div className="flex flex-wrap items-center gap-3">
                   <span
                     className="h-8 w-8 rounded-xl border border-slate-200 shadow-2xs"
-                    style={{ backgroundColor: item.theme.accentHex }}
+                    style={{ backgroundColor: safeTheme.accentHex }}
                   />
                   <div>
                     <p className="text-sm font-extrabold text-slate-900">
                       {item.storeNameEn}{' '}
                       <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
-                        {item.theme.status}
+                        {safeTheme.status}
                       </span>
                     </p>
                     <p className="text-xs text-slate-600">
-                      Template: {item.theme.layoutTemplate} · Accent: {item.theme.accentHex} · Tagline:{' '}
-                      {item.theme.tagline || '—'}
+                      Template: {safeTheme.layoutTemplate} · Accent: {safeTheme.accentHex} · Tagline:{' '}
+                      {safeTheme.tagline || '—'}
                     </p>
                   </div>
                 </div>

@@ -521,7 +521,7 @@ export default function StorefrontPage() {
       )}
       {/* Store Identity & Delivery Terms Header (Scrolls away cleanly to maximize catalogue space) */}
       <header className="border-b border-slate-100 bg-white">
-        <div className="mx-auto max-w-4xl space-y-2.5 px-3.5 py-3 sm:px-6">
+        <div className="mx-auto max-w-4xl space-y-2 px-3 py-2 sm:px-6">
           <div className="flex items-center justify-between gap-2">
             <Link
               href={`/${locale}`}
@@ -537,24 +537,24 @@ export default function StorefrontPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-start justify-between gap-2.5">
-            <div className="flex min-w-0 flex-1 items-start gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
               {themeLogo && (
                 <img
                   src={themeLogo}
                   alt={storeDisplayName}
-                  className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 bg-white object-cover shadow-2xs"
+                  className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 bg-white object-cover shadow-2xs"
                 />
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
-                    className={`rounded-md px-2 py-0.5 text-xs font-extrabold ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
+                    className={`rounded-md px-1.5 py-0.5 text-[11px] font-extrabold ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
                   >
                     {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
                       storeAvailability.isOpen
                         ? 'bg-emerald-100 text-emerald-800'
                         : 'bg-rose-100 text-rose-800'
@@ -569,7 +569,7 @@ export default function StorefrontPage() {
                         : `Closed · ${storeAvailability.nextEventLabel || 'Opens soon'}`}
                   </span>
                 </div>
-                <h1 className="mt-1 truncate text-lg font-extrabold text-slate-950 sm:text-xl">
+                <h1 className="mt-0.5 truncate text-base font-extrabold text-slate-950 sm:text-xl">
                   {storeDisplayName}
                 </h1>
                 <p className="truncate text-xs text-slate-600">
@@ -591,7 +591,7 @@ export default function StorefrontPage() {
           </div>
 
           {!storeAvailability.isOpen && (
-            <div className="flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
+            <div className="flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>
                 {isKn
@@ -601,10 +601,10 @@ export default function StorefrontPage() {
             </div>
           )}
 
-          {/* Compact Pickup / Delivery Terms */}
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700">
+          {/* Single Compact Horizontal Metadata Rail */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs font-semibold whitespace-nowrap text-slate-700 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {displayStore.hasOwnDelivery ? (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[#1E3A8A]">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[#1E3A8A]">
                 <Truck className="h-3.5 w-3.5" />
                 {displayStore.freeDeliveryMinCart > 0
                   ? isKn
@@ -615,19 +615,19 @@ export default function StorefrontPage() {
                     : `Delivery ₹${displayStore.deliveryFee}`}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-amber-900">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-amber-900">
                 <Truck className="h-3.5 w-3.5" />
                 {isKn ? 'ರನ್ನರ್ ಡೆಲಿವರಿ' : 'Runner Delivery'}
               </span>
             )}
-            <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-emerald-800">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-emerald-800">
               <ShoppingBag className="h-3.5 w-3.5" />
               {isKn
                 ? `ಉಚಿತ ಪಿಕಪ್ ~${displayStore.pickupPrepMinutes} ನಿ.`
-                : `~${displayStore.pickupPrepMinutes}m free pickup`}
+                : `~${displayStore.pickupPrepMinutes}m pickup`}
             </span>
             {displayStore.minOrderValue > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-slate-700">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-slate-700">
                 <Clock className="h-3.5 w-3.5" />
                 {isKn ? `ಕನಿಷ್ಠ ₹${displayStore.minOrderValue}` : `Min ₹${displayStore.minOrderValue}`}
               </span>
@@ -780,7 +780,7 @@ export default function StorefrontPage() {
         </div>
       </div>
 
-      <main className="mx-auto max-w-4xl space-y-5 p-3.5 sm:p-6">
+      <main className="mx-auto max-w-4xl space-y-3 p-3 sm:p-5">
         {(themeCover || activeTheme.story || activeTheme.highlightBadges.length > 0) && (
           <section
             className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs"
@@ -790,22 +790,27 @@ export default function StorefrontPage() {
                 : undefined
             }
           >
-            {themeCover && (
+            {themeCover ? (
               <HyloShimmerImage
                 src={themeCover}
                 alt={`${storeDisplayName} cover`}
-                className="aspect-[5/2] max-h-52 w-full"
+                className="h-24 w-full sm:h-28"
                 imgClassName="object-cover"
+              />
+            ) : (
+              <div
+                className="h-2 w-full"
+                style={{ background: `linear-gradient(90deg, ${themeAccent}, ${themeAccent}55)` }}
               />
             )}
             {(activeTheme.highlightBadges.length > 0 || activeTheme.story) && (
-              <div className="space-y-2 p-3.5 sm:p-4">
+              <div className="space-y-1.5 p-3">
                 {activeTheme.highlightBadges.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1">
                     {activeTheme.highlightBadges.map((badge) => (
                       <span
                         key={badge}
-                        className="rounded-full px-2.5 py-0.5 text-xs font-extrabold"
+                        className="rounded-full px-2 py-0.5 text-[11px] font-extrabold"
                         style={{ backgroundColor: themeAccent, color: themeAccentFg }}
                       >
                         {badge}

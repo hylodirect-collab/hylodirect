@@ -103,12 +103,24 @@ export type OnboardingLifecycleStatus =
   | 'VERIFIED'
   | 'ACTION_REQUIRED';
 
+export type PhoneVerificationStatus =
+  | 'verified'
+  | 'unverified'
+  | 'temporary_review';
+
+export type PhoneVerificationMethod =
+  | 'otp'
+  | 'wa_assisted'
+  | 'manual_fallback';
+
 export interface SellerOnboardingDraft {
   uid: string;
   status: OnboardingLifecycleStatus;
   currentStep: OnboardingStep;
   verifiedPhone: string;
   phoneVerifiedAt?: string;
+  phoneVerificationStatus?: PhoneVerificationStatus;
+  phoneVerificationMethod?: PhoneVerificationMethod;
   ownerName: string;
   ownerEmail: string;
   registrationType?: SellerRegistrationType;

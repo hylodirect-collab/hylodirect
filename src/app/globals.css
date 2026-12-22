@@ -33,7 +33,12 @@
   --hd-error-surface: #fff1f2;
   --hd-info: #1d4ed8;
   --hd-info-surface: #eff6ff;
-  --hd-radius-card: 1.25rem;
+  --hd-radius-card: 1rem;
+  --hd-space-1: 0.25rem;
+  --hd-space-2: 0.5rem;
+  --hd-space-3: 0.75rem;
+  --hd-space-4: 1rem;
+  --hd-space-5: 1.25rem;
   --hd-shadow-card: 0 12px 32px -24px rgb(30 58 138 / 24%);
   --hd-shadow-brand: 0 10px 24px -16px rgb(30 58 138 / 52%);
   --hd-shadow-gold: 0 10px 24px -16px rgb(245 158 11 / 52%);
@@ -95,10 +100,11 @@
   }
 
   @media (max-width: 767px) {
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
     select,
     textarea {
-      font-size: 16px;
+      font-size: 16px !important;
+      line-height: 1.35;
     }
   }
 
@@ -107,7 +113,7 @@
   .leaflet-container *,
   .hd-allow-pinch,
   .hd-allow-pinch * {
-    touch-action: auto !important;
+    touch-action: pan-x pan-y pinch-zoom !important;
   }
 
   :focus-visible:not([class*="focus-visible:ring"]):not([class*="focus-visible:outline"]) {

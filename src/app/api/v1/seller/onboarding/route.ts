@@ -7,6 +7,7 @@ import { getClientIp } from '@/lib/api/rate-limit';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
 import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
+import { getPhoneOtpVerificationSettings } from '@/lib/platform/verification-settings.server';
 import { recordVerificationAudit } from '@/lib/verification/audit';
 import {
   evaluateNonGstEligibility,
@@ -107,6 +108,12 @@ export async function GET(req: NextRequest) {
         : userData.phoneVerified && typeof userData.phone === 'string'
           ? userData.phone
           : '';
+    const phoneVerificationStatus =
+      existingData.phoneVerificationStatus ||
+      (verifiedPhone ? (userData.phoneVerified === false ? 'temporary_review' : 'verified') : undefined);
+    const phoneVerificationMethod =
+      existingData.phoneVerificationMethod ||
+      (verifiedPhone && userData.phoneVerified !== false ? 'otp' : undefined);
 
     const defaultStep: OnboardingStep = verifiedPhone ? 2 : 1;
     const draft: SellerOnboardingDraft = {
@@ -115,6 +122,8 @@ export async function GET(req: NextRequest) {
       currentStep: onboardingSnap.exists ? clampStep(existingData.currentStep) : defaultStep,
       verifiedPhone,
       phoneVerifiedAt: existingData.phoneVerifiedAt || userData.verifiedPhoneAt || undefined,
+      phoneVerificationStatus,
+      phoneVerificationMethod,
       ownerName:
         existingData.ownerName ||
         userData.displayName ||
@@ -179,6 +188,26 @@ export async function PUT(req: NextRequest) {
     }
     if (typeof body.ownerEmail === 'string') {
       patch.ownerEmail = body.ownerEmail.trim().slice(0, 160);
+    }
+
+    if (typeof body.verifiedPhone === 'string' && !existing.verifiedPhone) {
+      const candidatePhone = normalizeIndianMobile(body.verifiedPhone);
+      if (isValidIndianMobile(candidatePhone)) {
+        const verification = await getPhoneOtpVerificationSettings();
+        const method =
+          body.phoneVerificationMethod === 'wa_assisted' ||
+          verification.phoneOtpProvider === 'wa_assisted'
+            ? 'wa_assisted'
+            : 'manual_fallback';
+        const status =
+          body.phoneVerificationStatus === 'unverified' ? 'unverified' : 'temporary_review';
+        if (!verification.phoneOtpEnabled || verification.phoneOtpProvider === 'none' || verification.phoneOtpProvider === 'wa_assisted') {
+          patch.verifiedPhone = candidatePhone;
+          patch.phoneVerificationStatus = status;
+          patch.phoneVerificationMethod = method;
+          patch.phoneVerifiedAt = existing.phoneVerifiedAt || nowIso;
+        }
+      }
     }
 
     if (body.registrationType === 'gst_registered' || body.registrationType === 'non_gst') {
@@ -322,18 +351,46 @@ export async function POST(req: NextRequest) {
     const userData = userSnap.exists ? userSnap.data()! : {};
     const existingOnboarding = onboardingSnap.exists ? onboardingSnap.data()! : {};
 
-    const verifiedPhone = normalizeIndianMobile(
+    const candidateFromBody =
+      typeof body.verifiedPhone === 'string' ? normalizeIndianMobile(body.verifiedPhone) : '';
+    const existingPhone = normalizeIndianMobile(
       String(existingOnboarding.verifiedPhone || (userData.phoneVerified ? userData.phone : '') || '')
     );
-    if (!isValidIndianMobile(verifiedPhone)) {
+    const verifiedPhone = isValidIndianMobile(existingPhone) ? existingPhone : candidateFromBody;
+
+    const verificationSettings = await getPhoneOtpVerificationSettings();
+    const allowFallbackPhone =
+      !verificationSettings.phoneOtpEnabled ||
+      verificationSettings.phoneOtpProvider === 'none' ||
+      verificationSettings.phoneOtpProvider === 'wa_assisted' ||
+      existingOnboarding.phoneVerificationStatus === 'temporary_review' ||
+      existingOnboarding.phoneVerificationStatus === 'unverified';
+
+    const phoneIsOtpVerified =
+      Boolean(userData.phoneVerified) ||
+      existingOnboarding.phoneVerificationStatus === 'verified' ||
+      existingOnboarding.phoneVerificationMethod === 'otp';
+
+    if (!isValidIndianMobile(verifiedPhone) || (!phoneIsOtpVerified && !allowFallbackPhone)) {
       return NextResponse.json(
         {
-          error: 'Please verify your 10-digit mobile number via OTP before completing registration.',
+          error: 'Please enter or verify your 10-digit mobile number before completing registration.',
           code: 'PHONE_VERIFICATION_REQUIRED',
         },
         { status: 400 }
       );
     }
+
+    const finalPhoneVerificationStatus = phoneIsOtpVerified
+      ? 'verified'
+      : existingOnboarding.phoneVerificationStatus ||
+        body.phoneVerificationStatus ||
+        'temporary_review';
+    const finalPhoneVerificationMethod = phoneIsOtpVerified
+      ? 'otp'
+      : existingOnboarding.phoneVerificationMethod ||
+        body.phoneVerificationMethod ||
+        (verificationSettings.phoneOtpProvider === 'wa_assisted' ? 'wa_assisted' : 'manual_fallback');
 
     const registrationType = (body.registrationType || existingOnboarding.registrationType) as
       | SellerRegistrationType
@@ -743,6 +800,8 @@ export async function POST(req: NextRequest) {
           ...(registrationType === 'non_gst' && panInput ? { panData: { ...panInput, confirmedBySeller: true } } : {}),
           storeSetup,
           submittedAt: nowIso,
+          phoneVerificationStatus: finalPhoneVerificationStatus,
+          phoneVerificationMethod: finalPhoneVerificationMethod,
           updatedAt: nowIso,
         },
         { merge: true }
@@ -757,6 +816,7 @@ export async function POST(req: NextRequest) {
           ownerEmail: userData.email || identity.email || '',
           name: { en: storeNameEn, kn: storeNameKn },
           phone: verifiedPhone,
+          phoneVerificationStatus: finalPhoneVerificationStatus,
           upiId: storeSetup.upiId.trim().slice(0, 100),
           cityId,
           pincodes: [cleanPincode],
@@ -814,7 +874,8 @@ export async function POST(req: NextRequest) {
           roles: combinedRoles,
           approvalStatus: finalApprovalStatus,
           phone: verifiedPhone,
-          phoneVerified: true,
+          phoneVerified: phoneIsOtpVerified,
+          phoneVerificationStatus: finalPhoneVerificationStatus,
           cityId,
           pincode: cleanPincode,
           displayName:

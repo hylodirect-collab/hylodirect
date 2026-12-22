@@ -3,6 +3,7 @@ import { getCachedCities } from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
+import { getPhoneOtpVerificationSettings } from '@/lib/platform/verification-settings.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,10 +48,11 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const [settings, cachedCities, fulfillment] = await Promise.all([
+    const [settings, cachedCities, fulfillment, verification] = await Promise.all([
       getPlatformSettings(),
       getCachedCities(),
       getFulfillmentSettings(),
+      getPhoneOtpVerificationSettings(),
     ]);
 
     const cities: Record<
@@ -102,6 +104,10 @@ export async function GET(req: NextRequest) {
       footerCreditCopy: settings.footerCreditCopy || 'Crafted with ❤️',
       verticalTemplateDefaults: settings.verticalTemplateDefaults || {},
       fulfillment,
+      verification: {
+        phoneOtpEnabled: verification.phoneOtpEnabled,
+        phoneOtpProvider: verification.phoneOtpProvider,
+      },
       cities,
     };
     g.__hyloPublicConfigCache = {

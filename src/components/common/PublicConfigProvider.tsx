@@ -23,6 +23,7 @@ import { DEFAULT_VERTICAL_TEMPLATE_MAP } from '@/lib/store/display-templates';
 import type {
   LaunchAnimationConfig,
   FulfillmentSettings,
+  PhoneOtpProviderType,
   PolicyOverridesConfig,
   SellerBgTheme,
   UiAppearanceConfig,
@@ -50,6 +51,10 @@ export interface PublicRuntimeConfig {
   policyOverrides?: PolicyOverridesConfig;
   footerCreditCopy?: string;
   fulfillment: FulfillmentSettings;
+  verification?: {
+    phoneOtpEnabled: boolean;
+    phoneOtpProvider: PhoneOtpProviderType;
+  };
   verticalTemplateDefaults?: VerticalTemplateDefaultsConfig;
   cities: Record<string, PublicCityRule>;
 }
@@ -85,6 +90,10 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
     defaultPickupPrepMinutes: 15,
     defaultDeliveryFee: 25,
     defaultFreeDeliveryMinCart: 499,
+  },
+  verification: {
+    phoneOtpEnabled: false,
+    phoneOtpProvider: 'none',
   },
   verticalTemplateDefaults: { ...DEFAULT_VERTICAL_TEMPLATE_MAP },
   cities: {

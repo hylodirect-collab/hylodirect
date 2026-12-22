@@ -5,6 +5,7 @@ import { WishlistProvider } from '@/components/customer/WishlistProvider';
 import { CartProvider } from '@/components/customer/CartProvider';
 import { AuthSessionProvider } from '@/components/auth/AuthSessionProvider';
 import { BackNavigationProvider } from '@/components/navigation/BackNavigationProvider';
+import { ViewportZoomGuard } from '@/components/navigation/ViewportZoomGuard';
 import { PublicConfigProvider } from '@/components/common/PublicConfigProvider';
 import { AppLaunchProvider } from '@/components/common/AppLaunchOrchestrator';
 import { createLocaleMetadata } from '@/lib/seo/metadata';
@@ -13,6 +14,8 @@ import '../globals.css';
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: 'cover',
   themeColor: '#1E3A8A',
 };
@@ -52,6 +55,7 @@ export default async function LocaleLayout({
     <html lang={locale}>
       <body className="bg-slate-50 text-slate-900 antialiased">
         <NextIntlClientProvider messages={messages}>
+          <ViewportZoomGuard />
           <BackNavigationProvider>
             <PublicConfigProvider>
               <AppLaunchProvider>

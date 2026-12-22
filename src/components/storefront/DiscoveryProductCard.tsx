@@ -312,9 +312,13 @@ export function DiscoveryProductCard({
           </div>
         </Link>
 
-        {/* Single data-backed status badge (or Combo badge) */}
-        {item.isCombo ? (
-          <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-[#1E3A8A] px-2 py-0.5 text-xs font-extrabold text-[#F59E0B] shadow-2xs">
+        {/* Single consolidated badge on image (no stacked badges) */}
+        {activeOffer.discountPercent > 0 ? (
+          <span className="pointer-events-none absolute top-2 left-2 rounded-md bg-[#10B981] px-1.5 py-0.5 text-[11px] font-extrabold text-white shadow-2xs">
+            {activeOffer.discountPercent}% {isKn ? 'ರಿಯಾಯಿತಿ' : 'OFF'}
+          </span>
+        ) : item.isCombo ? (
+          <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-[#1E3A8A] px-2 py-0.5 text-[11px] font-extrabold text-[#F59E0B] shadow-2xs">
             <Tag className="h-2.5 w-2.5" aria-hidden="true" />
             {isKn ? 'ಕಾಂಬೋ' : 'Combo'}
           </span>
@@ -322,19 +326,12 @@ export function DiscoveryProductCard({
           badge &&
           BadgeIcon && (
             <span
-              className={`pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-extrabold shadow-2xs ${badge.cls}`}
+              className={`pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold shadow-2xs ${badge.cls}`}
             >
               <BadgeIcon className="h-2.5 w-2.5" aria-hidden="true" />
               {isKn ? badge.kn : badge.en}
             </span>
           )
-        )}
-
-        {/* Single primary discount indicator */}
-        {activeOffer.discountPercent > 0 && (
-          <span className="pointer-events-none absolute bottom-2 left-2 rounded-lg bg-[#10B981] px-2 py-0.5 text-xs font-extrabold text-white shadow-2xs">
-            {activeOffer.discountPercent}% {isKn ? 'ರಿಯಾಯಿತಿ' : 'OFF'}
-          </span>
         )}
 
         {onQuickPreview && (
@@ -375,14 +372,14 @@ export function DiscoveryProductCard({
       </div>
 
       {/* Info + Inline Variant Picker + Store Selector + Quick-Add */}
-      <div className="flex flex-1 flex-col justify-between gap-2.5 p-3">
-        <div className="space-y-1.5">
+      <div className="flex flex-1 flex-col justify-between gap-1.5 p-2.5">
+        <div className="space-y-1">
           {/* Primary Title + Hidden Screen-Reader Category */}
           <Link href={productHref} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]">
             <span className="sr-only">{categoryName}</span>
             <h3
               title={displayName}
-              className="line-clamp-2 min-h-[2.25rem] text-xs font-extrabold leading-snug text-slate-950 group-hover:text-[#1E3A8A] sm:text-sm"
+              className="line-clamp-2 min-h-[2rem] text-xs font-extrabold leading-snug text-slate-950 group-hover:text-[#1E3A8A] sm:text-sm"
             >
               {displayName}
             </h3>
@@ -617,26 +614,26 @@ export function DiscoveryProductCard({
           )}
         </div>
 
-        {/* Clean Price + Stock + Quick-Add / Inline Stepper Footer */}
-        <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+        {/* Clean Single-Row Price + Quick-Add Footer */}
+        <div className="flex items-center justify-between gap-1.5 border-t border-slate-100 pt-1.5">
           <div className="min-w-0">
-            {hasMultiStores && !manualStoreId && (
-              <span className="block text-xs font-bold text-slate-500">
-                {isKn ? `${offers.length} ಅಂಗಡಿಗಳಿಂದ` : `From ₹${minOpenPrice}`}
-              </span>
-            )}
-            <div className="flex flex-wrap items-baseline gap-1.5">
+            <div className="flex flex-wrap items-baseline gap-1">
+              {hasMultiStores && !manualStoreId && !activeOffer.mrp ? (
+                <span className="text-[11px] font-bold text-slate-500">
+                  {isKn ? 'ಪ್ರಾರಂಭ' : 'From'}
+                </span>
+              ) : null}
               <span className="text-sm font-extrabold text-[#1E3A8A] tabular-nums sm:text-base">
-                ₹{activeOffer.sellingPrice}
+                ₹{hasMultiStores && !manualStoreId && minOpenPrice < activeOffer.sellingPrice ? minOpenPrice : activeOffer.sellingPrice}
               </span>
               {activeOffer.mrp > activeOffer.sellingPrice && (
-                <span className="text-xs font-medium text-slate-400 line-through tabular-nums">
+                <span className="text-[11px] font-medium text-slate-400 line-through tabular-nums">
                   ₹{activeOffer.mrp}
                 </span>
               )}
               {stockBadge && stockBadge.tone !== 'out' && (
                 <span
-                  className={`rounded px-1.5 py-0.5 text-xs font-bold tabular-nums ${
+                  className={`rounded px-1 py-0.5 text-[11px] font-bold tabular-nums ${
                     stockBadge.tone === 'critical'
                       ? 'bg-rose-50 text-rose-700'
                       : 'bg-amber-50 text-amber-800'

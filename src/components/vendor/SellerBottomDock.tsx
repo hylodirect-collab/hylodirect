@@ -42,7 +42,7 @@ export function SellerBottomDock({
     },
     { id: 'inventory', label: isKn ? 'ದಾಸ್ತಾನು' : 'Inventory', icon: Boxes },
     { id: 'plan', label: isKn ? 'ಯೋಜನೆ' : 'Plans', icon: BadgePercent },
-    { id: 'settings', label: isKn ? 'ಅಂಗಡಿ' : 'Store', icon: Store },
+    { id: 'settings', label: isKn ? 'ಅಂಗಡಿ & ಖಾತೆ' : 'Store & Account', icon: Store },
   ];
 
   const showDesktop = variant === 'desktop' || variant === 'both';
@@ -119,7 +119,9 @@ export function SellerBottomDock({
                     </span>
                   )}
                 </span>
-                <span className="mt-1 text-xs font-bold">{item.label}</span>
+                <span className="mt-1 max-w-full truncate px-0.5 text-[11px] leading-tight font-bold">
+                  {item.label}
+                </span>
               </button>
             );
           })}

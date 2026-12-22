@@ -6,6 +6,7 @@ import { AlertTriangle, RefreshCw, RotateCcw, Store } from 'lucide-react';
 interface AdminSectionErrorBoundaryProps {
   sectionName: string;
   onResetDefaults?: () => void;
+  resetDefaultsLabel?: string;
   onOpenFallbackTab?: () => void;
   fallbackTabLabel?: string;
   children: ReactNode;
@@ -93,7 +94,7 @@ export class AdminSectionErrorBoundary extends Component<
                     className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-800 hover:bg-slate-100"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Reset to Default Config</span>
+                    <span>{this.props.resetDefaultsLabel || 'Reset to Default Config'}</span>
                   </button>
                 )}
                 {this.props.onOpenFallbackTab && (

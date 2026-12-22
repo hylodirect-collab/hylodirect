@@ -46,6 +46,9 @@ export interface CouponValidationResult {
   code?: string;
   discountType?: 'flat' | 'percent' | 'free_delivery';
   discountAmount: number;
+  itemDiscountAmount?: number;
+  deliveryDiscountAmount?: number;
+  totalSavingsAmount?: number;
   waivesDelivery: boolean;
   finalPayable: number;
 }
@@ -76,18 +79,35 @@ function computeDiscount(
   offer: PromotionalOffer,
   eligibleSubtotal: number,
   deliveryFee: number
-): { discountAmount: number; waivesDelivery: boolean } {
+): {
+  itemDiscountAmount: number;
+  deliveryDiscountAmount: number;
+  waivesDelivery: boolean;
+} {
   const dType = offer.coupon?.discountType || 'flat';
   const dVal = Math.max(0, Number(offer.coupon?.discountValue || 0));
 
   if (dType === 'free_delivery') {
-    return { discountAmount: Math.max(0, deliveryFee), waivesDelivery: deliveryFee > 0 };
+    const waived = Math.max(0, deliveryFee);
+    return {
+      itemDiscountAmount: 0,
+      deliveryDiscountAmount: waived,
+      waivesDelivery: waived > 0,
+    };
   }
   if (dType === 'percent') {
     const rawPct = Math.round((eligibleSubtotal * Math.min(100, dVal)) / 100);
-    return { discountAmount: Math.min(eligibleSubtotal, Math.max(0, rawPct)), waivesDelivery: false };
+    return {
+      itemDiscountAmount: Math.min(eligibleSubtotal, Math.max(0, rawPct)),
+      deliveryDiscountAmount: 0,
+      waivesDelivery: false,
+    };
   }
-  return { discountAmount: Math.min(eligibleSubtotal, dVal), waivesDelivery: false };
+  return {
+    itemDiscountAmount: Math.min(eligibleSubtotal, dVal),
+    deliveryDiscountAmount: 0,
+    waivesDelivery: false,
+  };
 }
 
 export async function validateCouponEligibility(
@@ -108,6 +128,9 @@ export async function validateCouponEligibility(
     reasonCode,
     reason,
     discountAmount: 0,
+    itemDiscountAmount: 0,
+    deliveryDiscountAmount: 0,
+    totalSavingsAmount: 0,
     waivesDelivery: false,
     finalPayable: baseTotal,
     ...extra,
@@ -267,22 +290,33 @@ export async function validateCouponEligibility(
     );
   }
 
-  const { discountAmount, waivesDelivery } = computeDiscount(offer, eligibleSubtotal, deliveryFee);
-  const effectiveDelivery = waivesDelivery ? 0 : deliveryFee;
-  const finalPayable = Math.max(0, subtotal + effectiveDelivery - discountAmount);
+  const { itemDiscountAmount, deliveryDiscountAmount, waivesDelivery } = computeDiscount(
+    offer,
+    eligibleSubtotal,
+    deliveryFee
+  );
+  const effectiveDelivery = Math.max(0, deliveryFee - deliveryDiscountAmount);
+  const effectiveItemsSubtotal = Math.max(0, subtotal - itemDiscountAmount);
+  const totalSavingsAmount = itemDiscountAmount + deliveryDiscountAmount;
+  const finalPayable = Math.max(0, effectiveItemsSubtotal + effectiveDelivery);
 
   return {
     valid: true,
     reasonCode: 'COUPON_APPLIED',
     reason: isKn
-      ? `ಅದ್ಭುತ! ನಿಮ್ಮ ಕೂಪನ್ ಅನ್ವಯಿಸಲಾಗಿದೆ (₹${discountAmount} ಉಳಿತಾಯ).`
-      : `Great! Your coupon has been applied.`,
+      ? `ಅದ್ಭುತ! ನಿಮ್ಮ ಕೂಪನ್ ಅನ್ವಯಿಸಲಾಗಿದೆ (₹${totalSavingsAmount} ಉಳಿತಾಯ).`
+      : waivesDelivery
+        ? `Free delivery applied (Saved ₹${deliveryDiscountAmount}).`
+        : `Great! Your coupon has been applied.`,
     offerId: offer.id,
     campaignName: offer.campaignName,
     code: normalized,
     discountType: offer.coupon?.discountType || 'flat',
     minOrderValue: minOrder > 0 ? minOrder : undefined,
-    discountAmount,
+    discountAmount: itemDiscountAmount,
+    itemDiscountAmount,
+    deliveryDiscountAmount,
+    totalSavingsAmount,
     waivesDelivery,
     finalPayable,
   };

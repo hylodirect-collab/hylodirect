@@ -612,20 +612,23 @@ export default function AdminDashboardPage() {
 
         {/* 5. MORE / MANAGE HUB + SUB-VIEWS */}
         {activeTab === 'more' && (
-          <div className="space-y-3.5">
+          <div className="space-y-3">
             {moreSubView !== 'hub' && (
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-1.5">
                 <button
                   type="button"
                   onClick={() => {
                     setCampaignWizardOpen(false);
                     setMoreSubView('hub');
                   }}
-                  className="inline-flex min-h-[36px] items-center gap-1 text-xs font-extrabold text-[#1E3A8A] hover:underline"
+                  className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-lg px-1 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-100 hover:underline"
                 >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>More Tools</span>
+                  <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">More Tools</span>
                 </button>
+                <span className="truncate text-xs font-bold text-slate-500">
+                  {moreTiles.find((tile) => tile.id === moreSubView)?.title || ''}
+                </span>
               </div>
             )}
 

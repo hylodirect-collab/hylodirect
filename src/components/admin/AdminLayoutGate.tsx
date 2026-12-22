@@ -31,7 +31,7 @@ export function AdminLayoutGate({ children }: { children: ReactNode }) {
       return;
     }
     if (!hasAdminAccess) {
-      router.replace(`/${locale}/account?denied=admin`);
+      router.replace(user.experiences?.storeOwner ? `/${locale}/seller` : `/${locale}`);
     }
   }, [hasAdminAccess, ready, user, locale, pathname, router]);
 

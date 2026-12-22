@@ -19,6 +19,8 @@ import {
   MapPin,
   ExternalLink,
   Share2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import {
   StickyBar,
@@ -89,6 +91,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
     action: 'MARK_CUSTOMER_UNREACHABLE' | 'MARK_PICKUP_NO_SHOW';
   } | null>(null);
   const [noShowAttemptNote, setNoShowAttemptNote] = useState('');
+  const [expandedItemsIds, setExpandedItemsIds] = useState<Record<string, boolean>>({});
 
   const fetchOrders = async (
     runSweeper = true,
@@ -399,45 +402,87 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
   };
 
   return (
-    <StickyContainer hasBottomBar={selectedOrderIds.length > 0} className="space-y-5">
-      <StickyBar position="inline-top" ariaLabel="Order filters and export" className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-[#1E3A8A]">{isKn ? `ಆರ್ಡರ್‌ಗಳು (${orders.length})` : `Store orders (${orders.length})`}</h2>
-            <p className="text-xs text-slate-500">
-              {isKn ? `${activeOrders.length} ಸಕ್ರಿಯ · ${completedOrders.length} ಪೂರ್ಣ` : `${activeOrders.length} active · ${completedOrders.length} completed`}
+    <StickyContainer hasBottomBar={selectedOrderIds.length > 0} className="space-y-3.5">
+      <StickyBar position="inline-top" ariaLabel="Order filters and export" className="space-y-2">
+        {/* Row 1: Title + Refresh & Export buttons */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-extrabold text-[#1E3A8A]">
+              {isKn ? `ಆರ್ಡರ್‌ಗಳು (${orders.length})` : `Store orders (${orders.length})`}
+            </h2>
+            <p className="truncate text-xs text-slate-500">
+              {isKn
+                ? `${activeOrders.length} ಸಕ್ರಿಯ · ${completedOrders.length} ಪೂರ್ಣ`
+                : `${activeOrders.length} active · ${completedOrders.length} completed`}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               disabled={visibleOrders.length === 0}
               onClick={() => exportOrdersCsv()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-45"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-45"
             >
-              <Download className="h-3.5 w-3.5" />
-              Export CSV
+              <Download className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">Export CSV</span>
+              <span className="sm:hidden">CSV</span>
             </button>
             <button
               type="button"
+              aria-label={isKn ? 'ರಿಫ್ರೆಶ್' : 'Refresh orders'}
               onClick={() => {
                 setLoading(true);
                 void loadOrders(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold whitespace-nowrap text-slate-700 hover:bg-slate-50"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              {isKn ? 'ರಿಫ್ರೆಶ್' : 'Refresh'}
+              <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">{isKn ? 'ರಿಫ್ರೆಶ್' : 'Refresh'}</span>
             </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label={isKn ? 'ಆರ್ಡರ್ ಫಿಲ್ಟರ್' : 'Order filter'} className="flex flex-wrap gap-1.5">
+        {/* Row 2: Search + Dates dropdown + Single-row scrollable filter rail */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-1.5">
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search customer, phone, order ID..."
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2 pl-8 pr-2.5 text-base sm:text-xs"
+              />
+            </div>
+            <BrandedSelectField
+              value={dateRange}
+              onChange={(value) => {
+                const next = value as SellerDateRange;
+                setDateRange(next);
+                setCutoffMs(getDateRangeCutoff(next));
+              }}
+              aria-label="Filter orders by date"
+              title="Filter orders by date"
+              options={[
+                { value: 'all', label: 'All dates' },
+                { value: 'today', label: 'Today' },
+                { value: '24h', label: 'Last 24h' },
+                { value: '7d', label: 'Last 7 days' },
+                { value: '30d', label: 'Last 30 days' },
+              ]}
+              className="min-h-[44px] shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-700"
+            />
+          </div>
+
+          <div
+            role="group"
+            aria-label={isKn ? 'ಆರ್ಡರ್ ಫಿಲ್ಟರ್' : 'Order filter'}
+            className="flex items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             {([
               ['active', isKn ? 'ಸಕ್ರಿಯ' : 'Active', activeOrders.length],
-              ['all', isKn ? 'ಎಲ್ಲಾ' : 'All', orders.length],
               ['completed', isKn ? 'ಪೂರ್ಣಗೊಂಡ' : 'Completed', completedOrders.length],
+              ['all', isKn ? 'ಎಲ್ಲಾ' : 'All', orders.length],
               ['disputed', isKn ? 'ವಿವಾದಗಳು' : 'Disputed / No-Show', disputedOrders.length],
             ] as const).map(([filter, label, count]) => (
               <button
@@ -445,43 +490,16 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                 type="button"
                 aria-pressed={orderFilter === filter}
                 onClick={() => setOrderFilter(filter)}
-                className={`min-h-9 rounded-xl px-3 text-xs font-bold ${
+                className={`inline-flex min-h-[38px] shrink-0 items-center rounded-full px-3 text-xs font-bold transition ${
                   orderFilter === filter
-                    ? 'bg-[#1E3A8A] text-white'
+                    ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                {label} <span className="ml-1 opacity-75">{count}</span>
+                {label} <span className="ml-1 opacity-80 tabular-nums">({count})</span>
               </button>
             ))}
           </div>
-          <div className="relative min-w-44 flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-            <input
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search customer, phone, order ID..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-xs"
-            />
-          </div>
-          <BrandedSelectField
-            value={dateRange}
-            onChange={(value) => {
-              const next = value as SellerDateRange;
-              setDateRange(next);
-              setCutoffMs(getDateRangeCutoff(next));
-            }}
-            aria-label="Filter orders by date"
-            title="Filter orders by date"
-            options={[
-              { value: 'all', label: 'All dates' },
-              { value: 'today', label: 'Today' },
-              { value: '24h', label: 'Last 24h' },
-              { value: '7d', label: 'Last 7 days' },
-              { value: '30d', label: 'Last 30 days' },
-            ]}
-            className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700"
-          />
         </div>
       </StickyBar>
 
@@ -519,9 +537,11 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
               : isKn ? 'ಇನ್ನೂ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.' : 'No orders found yet.'}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {visibleOrders.map((ord) => {
             const busy = busyOrderId === ord.id;
+            const itemCount = ord.items?.length ?? 0;
+            const itemsExpanded = expandedItemsIds[ord.id] ?? itemCount <= 2;
             const fulfillmentAddress =
               ord.fulfillmentMode === 'SELF_PICKUP'
                 ? ord.storePickupAddress || 'Pickup at store'
@@ -529,7 +549,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
             return (
               <div
                 key={ord.id}
-                className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"
+                className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs"
               >
                 {busy && (
                   <div role="status" aria-live="polite" className="flex items-center gap-2 text-xs font-semibold text-[#1E3A8A]">
@@ -537,9 +557,10 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                     <span>{isKn ? 'ಆರ್ಡರ್ ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ...' : 'Updating order...'}</span>
                   </div>
                 )}
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex items-start gap-2.5">
-                    <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                {/* Top Hierarchy Row: Checkbox + Order #ID · Customer | Status + Total */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-start gap-1.5">
+                    <label className="flex h-11 w-9 shrink-0 cursor-pointer items-center justify-center">
                       <input
                         type="checkbox"
                         aria-label={`Select order ${ord.id.slice(0, 8)}`}
@@ -551,86 +572,115 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                               : prev.filter((id) => id !== ord.id)
                           )
                         }
-                        className="h-5 w-5 rounded border-slate-300 accent-[#1E3A8A]"
+                        className="h-4.5 w-4.5 rounded border-slate-300 accent-[#1E3A8A]"
                       />
                     </label>
-                    <div>
-                      <p className="text-sm font-bold text-slate-900">
-                        {isKn ? 'ಆರ್ಡರ್' : 'Order'} #<CodeText>{ord.id.slice(0, 8)}</CodeText> - {ord.customerName}
+                    <div className="min-w-0 pt-1">
+                      <p className="truncate text-sm font-extrabold text-slate-950">
+                        #<CodeText>{ord.id.slice(0, 8)}</CodeText> · {ord.customerName}
                       </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <a
-                          href={`tel:${ord.customerPhone.replace(/[^\d+]/g, '')}`}
-                          aria-label={isKn ? `${ord.customerName} ಗೆ ಕರೆ ಮಾಡಿ` : `Call ${ord.customerName}`}
-                          title={isKn ? 'ಗ್ರಾಹಕರಿಗೆ ಕರೆ ಮಾಡಿ' : 'Call customer'}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-[#1E3A8A] hover:bg-slate-50"
-                        >
-                          <Phone className="h-4 w-4" aria-hidden="true" />
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => window.print()}
-                          aria-label={isKn ? 'ಇನ್ವಾಯ್ಸ್ ಮುದ್ರಿಸಿ' : 'Print invoice'}
-                          title={isKn ? 'ಇನ್ವಾಯ್ಸ್ ಮುದ್ರಿಸಿ' : 'Print invoice'}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
-                        >
-                          <Printer className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleShareOrder(ord)}
-                          aria-label={isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ' : 'Share order details'}
-                          title={isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ' : 'Share order details'}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
-                        >
-                          <Share2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      </div>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Mode: <strong>{ord.fulfillmentMode.replace('_', ' ')}</strong> - Payment:{' '}
-                        <strong>{ord.paymentStatus}</strong>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {ord.fulfillmentMode.replace('_', ' ')} · {ord.paymentStatus}
                       </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
-                        <span className="min-w-0 break-words">
-                          {fulfillmentAddress}
-                          {ord.fulfillmentMode !== 'SELF_PICKUP' && ord.pincode
-                            ? ` · ${ord.pincode}`
-                            : ''}
-                        </span>
-                        {ord.deliveryLocation && ord.fulfillmentMode !== 'SELF_PICKUP' && (
-                          <a
-                            href={buildGoogleMapsPinUrl(ord.deliveryLocation)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={isKn ? 'ಗ್ರಾಹಕರ ಸ್ಥಳವನ್ನು ನಕ್ಷೆಯಲ್ಲಿ ತೆರೆಯಿರಿ' : 'Open customer location in Google Maps'}
-                            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg bg-blue-50 px-2 py-1 font-bold text-[#1E3A8A] hover:bg-blue-100"
-                          >
-                            <MapPin className="h-3.5 w-3.5" />
-                            <span>{isKn ? 'ನಕ್ಷೆ' : 'Map'}</span>
-                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                          </a>
-                        )}
-                      </div>
                     </div>
                   </div>
 
-                  <div className="text-right">
+                  <div className="shrink-0 text-right">
                     <StatusPill tone={getStatusTone(ord.status)}>{getStatusLabel(ord.status)}</StatusPill>
-                    <p className="mt-1 text-sm font-extrabold text-slate-900">
-                      Total: INR {ord.grandTotal}
+                    <p className="mt-1 text-sm font-extrabold text-slate-950 tabular-nums">
+                      ₹{ord.grandTotal}
                     </p>
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
-                  {ord.items?.map((i, idx) => (
-                    <div key={`${i.storeItemId}-${idx}`} className="flex justify-between py-0.5">
+                {/* Compact Address + Map Link + Grouped Utility Icon Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50/90 px-2.5 py-2 text-xs text-slate-700">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="min-w-0 break-words">
+                      {fulfillmentAddress}
+                      {ord.fulfillmentMode !== 'SELF_PICKUP' && ord.pincode
+                        ? ` · ${ord.pincode}`
+                        : ''}
+                    </span>
+                    {ord.deliveryLocation && ord.fulfillmentMode !== 'SELF_PICKUP' && (
+                      <a
+                        href={buildGoogleMapsPinUrl(ord.deliveryLocation)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={isKn ? 'ಗ್ರಾಹಕರ ಸ್ಥಳವನ್ನು ನಕ್ಷೆಯಲ್ಲಿ ತೆರೆಯಿರಿ' : 'Open customer location in Google Maps'}
+                        className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-blue-50 px-2 py-1 font-bold text-[#1E3A8A] hover:bg-blue-100"
+                      >
+                        <MapPin className="h-3.5 w-3.5" />
+                        <span>{isKn ? 'ನಕ್ಷೆ' : 'Map'}</span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <a
+                      href={`tel:${ord.customerPhone.replace(/[^\d+]/g, '')}`}
+                      aria-label={isKn ? `${ord.customerName} ಗೆ ಕರೆ ಮಾಡಿ` : `Call ${ord.customerName}`}
+                      title={isKn ? 'ಗ್ರಾಹಕರಿಗೆ ಕರೆ ಮಾಡಿ' : 'Call customer'}
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#1E3A8A] hover:bg-slate-100"
+                    >
+                      <Phone className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      aria-label={isKn ? 'ಇನ್ವಾಯ್ಸ್ ಮುದ್ರಿಸಿ' : 'Print invoice'}
+                      title={isKn ? 'ಇನ್ವಾಯ್ಸ್ ಮುದ್ರಿಸಿ' : 'Print invoice'}
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                    >
+                      <Printer className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleShareOrder(ord)}
+                      aria-label={isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ' : 'Share order details'}
+                      title={isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ' : 'Share order details'}
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                    >
+                      <Share2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Expandable Items Summary */}
+                <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                  {itemCount > 2 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedItemsIds((prev) => ({ ...prev, [ord.id]: !itemsExpanded }))
+                      }
+                      className="flex min-h-[36px] w-full items-center justify-between font-bold text-[#1E3A8A]"
+                    >
                       <span>
-                        {i.qty}x {i.name?.en} ({i.unit})
+                        {isKn ? `${itemCount} ಉತ್ಪನ್ನಗಳು` : `${itemCount} items`}
                       </span>
-                      <span className="font-semibold">INR {i.lineTotal}</span>
+                      <span className="inline-flex items-center gap-1">
+                        {itemsExpanded ? (isKn ? 'ಮುಚ್ಚಿ' : 'Hide') : (isKn ? 'ನೋಡಿ' : 'Show')}
+                        {itemsExpanded ? (
+                          <ChevronUp className="h-3.5 w-3.5" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        )}
+                      </span>
+                    </button>
+                  )}
+                  {itemsExpanded && (
+                    <div className={itemCount > 2 ? 'mt-1.5 border-t border-slate-200/70 pt-1.5' : ''}>
+                      {ord.items?.map((i, idx) => (
+                        <div key={`${i.storeItemId}-${idx}`} className="flex justify-between gap-2 py-0.5">
+                          <span className="min-w-0 truncate">
+                            {i.qty}× {i.name?.en} ({i.unit})
+                          </span>
+                          <span className="shrink-0 font-semibold tabular-nums">₹{i.lineTotal}</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  )}
                 </div>
 
                 {ord.cancellationRequested && (

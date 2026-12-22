@@ -702,32 +702,41 @@ export function HomeStorefrontClient({
               </span>
             </Link>
 
-            <div
-              title={`${activeCityName} • ${activePincode}`}
-              className="flex min-h-9 min-w-[6.75rem] max-w-[10.5rem] items-center gap-1 rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-1 transition hover:border-[#1E3A8A]/40 sm:max-w-[13rem] sm:px-3"
-            >
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
-              <BrandedSelectField
-                aria-label={isKn ? 'ನಗರ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
-                value={selectedCityId}
-                onChange={(cityId) => {
-                  setSelectedCityId(cityId);
-                  setLoading(true);
-                  setCatalogError(null);
-                }}
-                title={isKn ? 'ನಗರ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
-                searchable
-                options={
-                  cities.length === 0
-                    ? [{ value: 'shiggaon', label: isKn ? 'ಶಿಗ್ಗಾಂವ್' : 'Shiggaon' }]
-                    : cities.map((city) => ({
-                        value: city.id,
-                        label: (isKn ? city.name?.kn : city.name?.en) || city.name?.en || city.id,
-                      }))
-                }
-                className="min-w-0 w-full cursor-pointer truncate bg-transparent text-xs font-bold leading-none text-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
-              />
-            </div>
+            {cities.length <= 1 ? (
+              <div
+                title={`${activeCityName} • ${activePincode}`}
+                className="inline-flex min-h-[36px] min-w-0 max-w-[9.5rem] items-center gap-1 rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-1 text-xs font-bold text-[#1E3A8A] sm:max-w-[12rem] sm:px-3"
+              >
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                <span className="truncate">{activeCityName}</span>
+              </div>
+            ) : (
+              <div
+                title={`${activeCityName} • ${activePincode}`}
+                className="flex min-h-[36px] min-w-[6.5rem] max-w-[10.5rem] items-center gap-1 rounded-full border border-slate-200/90 bg-slate-50 px-2 py-0.5 transition hover:border-[#1E3A8A]/40 sm:max-w-[13rem] sm:px-2.5"
+              >
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                <BrandedSelectField
+                  aria-label={isKn ? 'ನಗರ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
+                  value={selectedCityId}
+                  onChange={(cityId) => {
+                    setSelectedCityId(cityId);
+                    setLoading(true);
+                    setCatalogError(null);
+                  }}
+                  title={isKn ? 'ನಗರ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
+                  searchable={cities.length > 4}
+                  searchPosition="below-list"
+                  autoFocusSearch={false}
+                  options={cities.map((city) => ({
+                    value: city.id,
+                    label: (isKn ? city.name?.kn : city.name?.en) || city.name?.en || city.id,
+                    metadata: city.pincodes?.join(', ') || undefined,
+                  }))}
+                  className="!min-h-[36px] min-w-0 w-full cursor-pointer truncate border-0 bg-transparent !px-0 !py-0 text-xs font-bold leading-none text-[#1E3A8A] shadow-none"
+                />
+              </div>
+            )}
           </div>
 
           {/* Desktop Inline Search Bar */}

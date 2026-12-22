@@ -331,7 +331,7 @@ export function DeliveryMapPickerModal({
 
           <div
             ref={mapContainerRef}
-            className="h-64 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 sm:h-72"
+            className="hd-allow-pinch h-64 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 sm:h-72"
           />
 
           <div className="flex items-center justify-between text-xs text-slate-600">

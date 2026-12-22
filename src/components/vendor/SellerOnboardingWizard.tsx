@@ -54,6 +54,8 @@ import type {
   NonGstBusinessType,
   OnboardingStep,
   PanDetailsDraft,
+  PhoneVerificationMethod,
+  PhoneVerificationStatus,
   SellerOnboardingDraft,
   SellerRegistrationType,
   SellerStoreSetupDraft,
@@ -137,6 +139,12 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
   const [cities, setCities] = useState<CityConfig[]>([]);
   const [step, setStep] = useState<OnboardingStep>(1);
   const [verifiedPhone, setVerifiedPhone] = useState('');
+  const [phoneVerificationStatus, setPhoneVerificationStatus] = useState<
+    PhoneVerificationStatus | undefined
+  >(undefined);
+  const [phoneVerificationMethod, setPhoneVerificationMethod] = useState<
+    PhoneVerificationMethod | undefined
+  >(undefined);
   const [ownerName, setOwnerName] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
   const [registrationType, setRegistrationType] = useState<SellerRegistrationType | undefined>(undefined);
@@ -190,6 +198,9 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
   const buildCurrentDraftPayload = useCallback(
     (overrideStep?: OnboardingStep): Partial<SellerOnboardingDraft> => ({
       currentStep: overrideStep ?? step,
+      verifiedPhone: verifiedPhone || undefined,
+      phoneVerificationStatus,
+      phoneVerificationMethod,
       ownerName,
       ownerEmail,
       registrationType,
@@ -231,10 +242,13 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
       panData,
       panInput,
       panPincode,
+      phoneVerificationMethod,
+      phoneVerificationStatus,
       registrationType,
       registeredName,
       step,
       storeSetup,
+      verifiedPhone,
     ]
   );
 
@@ -297,6 +311,12 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
 
         const verified = remote?.verifiedPhone || (user.phoneVerified ? user.phone || '' : '');
         setVerifiedPhone(verified);
+        setPhoneVerificationStatus(
+          remote?.phoneVerificationStatus || (user.phoneVerified ? 'verified' : undefined)
+        );
+        setPhoneVerificationMethod(
+          remote?.phoneVerificationMethod || (user.phoneVerified ? 'otp' : undefined)
+        );
         setOwnerName(remote?.ownerName || localBackup?.ownerName || user.displayName || '');
         setOwnerEmail(remote?.ownerEmail || localBackup?.ownerEmail || user.email || '');
 
@@ -400,6 +420,8 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
 
   const handleStep1PhoneLinked = async (payload: OtpVerifiedPayload) => {
     setVerifiedPhone(payload.verifiedPhone);
+    setPhoneVerificationStatus(payload.verificationStatus || 'verified');
+    setPhoneVerificationMethod(payload.verificationMethod || 'otp');
     setErrorMsg(null);
     setNoticeMsg(
       isKn
@@ -409,6 +431,36 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
     await refreshSession();
     setStep(3);
     await saveDraftToServer(3);
+  };
+
+  const handleStep1UnverifiedPhone = async (payload: {
+    phone: string;
+    verificationStatus: 'unverified' | 'temporary_review';
+    verificationMethod: 'wa_assisted' | 'manual_fallback';
+  }) => {
+    setVerifiedPhone(payload.phone);
+    setPhoneVerificationStatus(payload.verificationStatus);
+    setPhoneVerificationMethod(payload.verificationMethod);
+    setErrorMsg(null);
+    setNoticeMsg(
+      isKn
+        ? `ಮೊಬೈಲ್ ಸಂಖ್ಯೆ +91 ${payload.phone} ಉಳಿಸಲಾಗಿದೆ (ಅನುಮೋದನೆಯ ಸಮಯದಲ್ಲಿ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ).`
+        : `Mobile number +91 ${payload.phone} saved for review. You can finish setup now.`
+    );
+    if (user) {
+      await apiFetch('/api/v1/seller/onboarding', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...buildCurrentDraftPayload(3),
+          currentStep: 3,
+          verifiedPhone: payload.phone,
+          phoneVerificationStatus: payload.verificationStatus,
+          phoneVerificationMethod: payload.verificationMethod,
+        }),
+      }).catch(() => undefined);
+    }
+    setStep(3);
   };
 
   const handleSelectRegistrationType = async (type: SellerRegistrationType) => {
@@ -975,7 +1027,11 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
           <MobileOtpWidget
             locale={locale}
             mode="link"
+            initialPhone={verifiedPhone}
+            otpEnabled={publicConfig.verification?.phoneOtpEnabled ?? false}
+            otpProvider={publicConfig.verification?.phoneOtpProvider ?? 'none'}
             onVerified={handleStep1PhoneLinked}
+            onContinueUnverified={handleStep1UnverifiedPhone}
           />
         </div>
       )}

@@ -130,13 +130,18 @@ export function CouponApplyBox({
   };
 
   if (appliedCoupon?.valid) {
+    const savedTotal =
+      appliedCoupon.totalSavingsAmount ??
+      (appliedCoupon.waivesDelivery || appliedCoupon.discountType === 'free_delivery'
+        ? Math.max(0, Number(appliedCoupon.deliveryDiscountAmount ?? deliveryFee))
+        : Math.max(0, Number(appliedCoupon.itemDiscountAmount ?? appliedCoupon.discountAmount ?? 0)));
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/85 px-3.5 py-3 text-xs">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <div className="min-w-0">
             <p className="font-extrabold text-emerald-900">
-              {appliedCoupon.code} — {isKn ? `₹${appliedCoupon.discountAmount} ಉಳಿತಾಯ` : `Saved ₹${appliedCoupon.discountAmount}`}
+              {appliedCoupon.code} — {isKn ? `₹${savedTotal} ಉಳಿತಾಯ` : `Saved ₹${savedTotal}`}
             </p>
             <p className="text-xs text-emerald-700">
               {appliedCoupon.reason || appliedCoupon.campaignName}

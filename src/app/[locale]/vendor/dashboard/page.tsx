@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowLeft,
   BadgePercent,
   BarChart3,
   Boxes,
@@ -18,9 +17,11 @@ import {
   Megaphone,
   Palette,
   Power,
-  RotateCcw,
   Settings,
+  Shield,
+  ShoppingBag,
   Store,
+  HelpCircle,
 } from 'lucide-react';
 import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
@@ -45,8 +46,10 @@ import { SellerBottomDock, type SellerWorkspaceTab } from '@/components/vendor/S
 import { StoreScheduleEditor } from '@/components/vendor/StoreScheduleEditor';
 import { SellerBannersManager } from '@/components/vendor/SellerBannersManager';
 import { StoreThemeEditor } from '@/components/vendor/StoreThemeEditor';
+import { AdminSectionErrorBoundary } from '@/components/admin/AdminSectionErrorBoundary';
+import { PageHeader } from '@/components/common/BrandUI';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
-import { GlowBadge, GlowCard } from '@/components/common/GlowSystem';
+import { GlowCard } from '@/components/common/GlowSystem';
 import { HyloAdminSkeleton } from '@/components/common/HyloSkeletons';
 import { normalizeUserRoles } from '@/lib/auth/rbac';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
@@ -123,7 +126,7 @@ export default function VendorDashboardPage() {
         hasStore: user.hasStore,
       }).includes('vendor');
     if (!hasStoreOwnerAccess) {
-      router.replace(`/${locale}/account?denied=store_owner`);
+      router.replace(user.experiences?.admin ? `/${locale}/admin` : `/${locale}`);
       return;
     }
     void Promise.resolve().then(loadVendorData);
@@ -348,214 +351,23 @@ export default function VendorDashboardPage() {
               />
             )}
 
-            {/* Full Store Availability & Schedule Card (shown on Home/Overview & Store > Availability) */}
-            {(activeTab === 'overview' || (activeTab === 'settings' && storeSubView === 'availability')) && (
-            activeTab === 'overview' ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-3 shadow-2xs">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${availability.isOpen ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-                <span className="text-sm font-extrabold text-slate-950">
-                  {availability.isOpen
-                    ? (isKn ? 'ಆರ್ಡರ್‌ಗಳಿಗೆ ತೆರೆದಿದೆ' : 'Open for Orders')
-                    : (isKn ? 'ಅಂಗಡಿ ಮುಚ್ಚಿದೆ' : 'Closed')}
-                </span>
-                <span className="hidden rounded-full bg-slate-100 px-2 py-1 text-xs font-bold text-slate-600 sm:inline-flex">
-                  {availability.overrideActive
-                    ? (isKn ? 'ಕೈಯಾರೆ' : 'Manual override')
-                    : (isKn ? 'ವೇಳಾಪಟ್ಟಿ ಮೋಡ್' : 'Schedule mode')}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab('settings');
-                    setStoreSubView('availability');
-                  }}
-                  className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 px-3 text-xs font-bold text-slate-700"
-                >
-                  {isKn ? 'ಸಮಯ' : 'Hours'}
-                </button>
-              </div>
-            </div>
-            ) : (
-            <GlowCard
-              variant={!store.isApproved || store.isPausedForDues ? 'prominent' : 'subtle'}
-              tone={!store.isApproved || store.isPausedForDues ? 'amber' : availability.isOpen ? 'emerald' : 'brand'}
-              className="space-y-3.5 p-4 sm:p-5"
-            >
-              {store.kycSummary && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-slate-800">
-                      {store.kycSummary.registrationType === 'gst_registered'
-                        ? isKn
-                          ? 'GST ನೋಂದಾಯಿತ:'
-                          : 'GST Registered:'
-                        : isKn
-                          ? 'PAN ಆಧಾರಿತ (Non-GST):'
-                          : 'PAN-Based (Non-GST):'}
-                    </span>
-                    <span className="font-mono font-bold text-[#1E3A8A]">
-                      {store.kycSummary.gstinMasked || store.kycSummary.panMasked}
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
-                        store.kycSummary.taxVerificationStatus === 'VERIFIED'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-900'
-                      }`}
-                    >
-                      {store.kycSummary.taxVerificationStatus === 'VERIFIED'
-                        ? isKn
-                          ? 'ಪರಿಶೀಲಿತ'
-                          : 'Verified'
-                        : isKn
-                          ? 'ಪರಿಶೀಲನೆ ಬಾಕಿ'
-                          : 'Verification Pending'}
-                    </span>
+            {/* Concise Status Banners only when Verification Pending or Paused on Availability view */}
+            {activeTab === 'settings' && storeSubView === 'availability' && (!store.isApproved || store.isPausedForDues) && (
+              <div className="space-y-2">
+                {!store.isApproved && (
+                  <div className="rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/15 p-3 text-xs text-[#1E3A8A]">
+                    <strong>{isKn ? 'ಪರಿಶೀಲನೆ ಬಾಕಿಯಿದೆ:' : 'Verification pending:'}</strong>{' '}
+                    {isKn
+                      ? 'ನಿಮ್ಮ ಅಂಗಡಿ ವಿವರಗಳನ್ನು ಕಳುಹಿಸಲಾಗಿದೆ. ಆಡಳಿತ ಅನುಮೋದಿಸಿದ ನಂತರ ಗ್ರಾಹಕರು ಆರ್ಡರ್ ಮಾಡಬಹುದು.'
+                      : 'Your shop details are submitted. Customers can order once HyloDirect Admin approves your store and UPI details.'}
                   </div>
-                  <Link
-                    href={`/${locale}/vendor/onboarding`}
-                    className="font-bold text-[#1E3A8A] hover:underline"
-                  >
-                    {isKn ? 'KYC ನೋಡಿ' : 'View / Update KYC'}
-                  </Link>
-                </div>
-              )}
-
-              {!store.isApproved && (
-                <div className="rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/15 p-3 text-xs text-[#1E3A8A]">
-                  <strong>{isKn ? 'ಪರಿಶೀಲನೆ ಬಾಕಿಯಿದೆ:' : 'Verification pending:'}</strong>{' '}
-                  {isKn
-                    ? 'ನಿಮ್ಮ ಅಂಗಡಿ ವಿವರಗಳನ್ನು ಕಳುಹಿಸಲಾಗಿದೆ. ಆಡಳಿತ ಅನುಮೋದಿಸಿದ ನಂತರ ಗ್ರಾಹಕರು ಆರ್ಡರ್ ಮಾಡಬಹುದು.'
-                    : 'Your shop details are submitted. Customers can order once HyloDirect Admin approves your store and UPI details.'}
-                </div>
-              )}
-              {store.isPausedForDues && (
-                <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
-                  <strong>Storefront paused:</strong> Pending platform dues must be settled with HyloDirect Admin before customers can place new orders.
-                </div>
-              )}
-
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-extrabold text-slate-950">
-                      {isKn ? 'ಅಂಗಡಿ ಸ್ಥಿತಿ' : 'Store Availability'}
-                    </span>
-                    <GlowBadge
-                      tone={availability.isOpen ? 'emerald' : 'amber'}
-                      prominent={availability.isOpen}
-                      className={availability.isOpen ? '' : 'bg-rose-100 text-rose-800 border-rose-300'}
-                    >
-                      {availability.isOpen
-                        ? isKn
-                          ? 'ಆರ್ಡರ್‌ಗಳಿಗೆ ತೆರೆದಿದೆ'
-                          : 'OPEN FOR ORDERS'
-                        : isKn
-                          ? 'ಮುಚ್ಚಲಾಗಿದೆ'
-                          : 'CLOSED'}
-                    </GlowBadge>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
-                      {availability.overrideActive
-                        ? isKn
-                          ? 'ಕೈಯಾರೆ ಬದಲಾವಣೆ'
-                          : 'Manual Override'
-                        : availability.source === 'schedule'
-                          ? isKn
-                            ? 'ಸ್ವಯಂ ವೇಳಾಪಟ್ಟಿ'
-                            : 'Scheduled (IST)'
-                          : isKn
-                            ? 'ಸಾಮಾನ್ಯ ಮೋಡ್'
-                            : 'Manual Mode'}
-                    </span>
+                )}
+                {store.isPausedForDues && (
+                  <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+                    <strong>Storefront paused:</strong> Pending platform dues must be settled with HyloDirect Admin before customers can place new orders.
                   </div>
-                  <p className="text-xs font-semibold text-slate-700">
-                    {availability.nextEventLabel}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {availability.overrideActive && store.schedule?.enabled && (
-                    <button
-                      type="button"
-                      disabled={togglingOpen}
-                      onClick={() => void handleResumeSchedule()}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{isKn ? 'ವೇಳಾಪಟ್ಟಿ ಅನುಸರಿಸಿ' : 'Resume Schedule'}</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    disabled={togglingOpen}
-                    aria-busy={togglingOpen}
-                    onClick={() => setAvailabilityConfirmOpen(true)}
-                    className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold text-white shadow-xs transition disabled:opacity-50 ${
-                      availability.isOpen
-                        ? 'bg-rose-600 hover:bg-rose-700'
-                        : 'bg-[#10B981] hover:bg-emerald-600'
-                    }`}
-                  >
-                    {togglingOpen ? (
-                      <HyloButtonLoader label={isKn ? 'ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ...' : 'Updating...'} />
-                    ) : (
-                      <>
-                        <Power className="h-4 w-4" aria-hidden="true" />
-                        <span>
-                          {availability.isOpen
-                            ? isKn
-                              ? 'ಈಗ ಅಂಗಡಿ ಮುಚ್ಚಿ'
-                              : 'Close store'
-                            : isKn
-                              ? 'ಈಗ ಅಂಗಡಿ ತೆರೆಯಿರಿ'
-                              : 'Open store'}
-                        </span>
-                      </>
-                    )}
-                  </button>
-                </div>
+                )}
               </div>
-
-              {store.schedule?.enabled && (
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
-                  <label className="flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={autoResumeNextOpen}
-                      onChange={(e) => setAutoResumeNextOpen(e.target.checked)}
-                      className="h-4 w-4 rounded accent-[#1E3A8A]"
-                    />
-                    <span>
-                      {isKn
-                        ? 'ಮುಂದಿನ ನಿಗದಿತ ಸಮಯದಲ್ಲಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತೆರೆಯಿರಿ'
-                        : 'Auto-resume at next scheduled open time'}
-                    </span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('settings')}
-                    className="inline-flex items-center gap-1 font-bold text-[#1E3A8A] hover:underline"
-                  >
-                    <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{isKn ? 'ಸಮಯ ಬದಲಿಸಿ' : 'Edit hours'}</span>
-                  </button>
-                </div>
-              )}
-
-              {!availability.isOpen && (
-                <input
-                  value={closedNote}
-                  onChange={(e) => setClosedNote(e.target.value)}
-                  placeholder="Optional note shown to shoppers (e.g. Opens at 4:30 PM)"
-                  className="min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-                />
-              )}
-            </GlowCard>
-            )
             )}
           </>
         )}
@@ -612,36 +424,58 @@ export default function VendorDashboardPage() {
         )}
 
         {(!store || activeTab === 'settings') && (
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             {store && storeSubView !== 'hub' && (
-              <button
-                type="button"
-                onClick={() => setStoreSubView('hub')}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-extrabold text-[#1E3A8A] shadow-2xs hover:bg-slate-50"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                <span>{isKn ? 'ಅಂಗಡಿ ಮೆನುಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Store'}</span>
-              </button>
+              <PageHeader
+                backLabel={isKn ? 'ಅಂಗಡಿ & ಖಾತೆ' : 'Store & Account'}
+                onBack={() => setStoreSubView('hub')}
+                title={
+                  storeSubView === 'availability'
+                    ? isKn
+                      ? 'ಲಭ್ಯತೆ & ಸಮಯ'
+                      : 'Weekly Hours'
+                    : storeSubView === 'profile'
+                      ? isKn
+                        ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್'
+                        : 'Store Profile'
+                      : storeSubView === 'banners'
+                        ? isKn
+                          ? 'ಆಫರ್ ಬ್ಯಾನರ್‌ಗಳು'
+                          : 'Offers & Promos'
+                        : storeSubView === 'theme'
+                          ? isKn
+                            ? 'ಅಂಗಡಿ ವಿನ್ಯಾಸ'
+                            : 'Storefront Theme'
+                          : isKn
+                            ? 'ಖಾತೆ & ಭಾಷೆ'
+                            : 'Settings & Language'
+                }
+                className="border-b border-slate-200/80 pb-2"
+              />
             )}
 
             {store && storeSubView === 'hub' && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
+              <div className="space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
                     <h2 className="text-base font-extrabold text-slate-950">
-                      {isKn ? 'ಅಂಗಡಿ ನಿರ್ವಹಣೆ' : 'Manage Your Store'}
+                      {isKn ? 'ಅಂಗಡಿ ಮತ್ತು ಖಾತೆ' : 'Store & Account'}
                     </h2>
-                    <p className="text-xs text-slate-600">
-                      {isKn ? 'ಪ್ರಮುಖ ಅಂಗಡಿ ಸೇವೆಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ' : 'Quick access to store profile, timings, promos & settings'}
+                    <p className="truncate text-xs text-slate-600">
+                      {store.isApproved
+                        ? `${isKn ? 'ಅನುಮೋದಿತ ಮತ್ತು ಲೈವ್' : 'Approved & Live'} · ${store.id}`
+                        : isKn
+                          ? 'ಅಂಗಡಿ ವಿವರಗಳು, ಸಮಯ ಮತ್ತು ಖಾತೆ'
+                          : 'Store profile, hours, themes & account'}
                     </p>
                   </div>
                   {(store.isApproved || store.hasPendingChanges) && (
                     <Link
                       href={`/${locale}/store/${store.id}?preview=1`}
-                      className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#1E3A8A]/20 bg-blue-50/70 px-3 text-xs font-bold text-[#1E3A8A]"
+                      className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-[#1E3A8A]/20 bg-blue-50/70 px-3 text-xs font-bold text-[#1E3A8A]"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
-                      <span>{isKn ? 'ಅಂಗಡಿ ನೋಡಿ' : 'Preview'}</span>
+                      <span>{isKn ? 'ಪೂರ್ವವೀಕ್ಷಣೆ' : 'Preview'}</span>
                     </Link>
                   )}
                 </div>
@@ -752,6 +586,67 @@ export default function VendorDashboardPage() {
                     );
                   })}
                 </div>
+
+                {/* Account, Role Switching, Support & Sign Out */}
+                <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                      {isKn ? 'ಖಾತೆ & ಬೆಂಬಲ' : 'Account & Support'}
+                    </h3>
+                    <span className="truncate text-xs font-semibold text-slate-500">
+                      {user?.email || user?.phone || ''}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <Link
+                      href={`/${locale}`}
+                      className="flex min-h-[44px] items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800 hover:bg-slate-100"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <ShoppingBag className="h-4 w-4 text-[#1E3A8A]" />
+                        {isKn ? 'ಗ್ರಾಹಕ ಅಪ್ಲಿಕೇಶನ್‌ಗೆ ಬದಲಿಸಿ' : 'Switch to Customer'}
+                      </span>
+                      <ChevronRight className="h-4 w-4 text-slate-400" />
+                    </Link>
+
+                    {user?.experiences?.admin && (
+                      <Link
+                        href={`/${locale}/admin`}
+                        className="flex min-h-[44px] items-center justify-between rounded-xl border border-[#1E3A8A]/25 bg-blue-50/70 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Shield className="h-4 w-4" />
+                          {isKn ? 'ಆಡಳಿತ ಕನ್ಸೋಲ್ ತೆರೆಯಿರಿ' : 'Admin Dashboard'}
+                        </span>
+                        <ChevronRight className="h-4 w-4" />
+                      </Link>
+                    )}
+
+                    <Link
+                      href={`/${locale}/help`}
+                      className="flex min-h-[44px] items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800 hover:bg-slate-100"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <HelpCircle className="h-4 w-4 text-emerald-700" />
+                        {isKn ? 'ಸಹಾಯ ಮತ್ತು ಬೆಂಬಲ' : 'Help & Support'}
+                      </span>
+                      <ChevronRight className="h-4 w-4 text-slate-400" />
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => setLogoutModalOpen(true)}
+                      className="flex min-h-[44px] items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-extrabold text-rose-700 hover:bg-rose-100"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <LogOut className="h-4 w-4" />
+                        {isKn ? 'ಸೈನ್ ಔಟ್' : 'Sign Out'}
+                      </span>
+                      <ChevronRight className="h-4 w-4 text-rose-500" />
+                    </button>
+                  </div>
+                </section>
               </div>
             )}
 
@@ -790,15 +685,41 @@ export default function VendorDashboardPage() {
             {store && storeSubView === 'banners' && <SellerBannersManager storeId={store.id} />}
 
             {store && storeSubView === 'theme' && (
-              <StoreThemeEditor
-                storeId={store.id}
-                storeNameEn={store.name?.en || 'My Store'}
-                initialTheme={store.theme}
-                onThemeUpdated={() => {
+              <AdminSectionErrorBoundary
+                sectionName="Storefront Theme"
+                resetDefaultsLabel={isKn ? 'ಡೀಫಾಲ್ಟ್ ವಿನ್ಯಾಸಕ್ಕೆ ಮರುಹೊಂದಿಸಿ' : 'Reset to Default Theme'}
+                onOpenFallbackTab={() => setStoreSubView('hub')}
+                fallbackTabLabel={isKn ? 'ಅಂಗಡಿ & ಖಾತೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Store & Account'}
+                onResetDefaults={async () => {
+                  await apiFetch('/api/v1/vendor/theme', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      presetId: 'trust_navy',
+                      displayTemplate: 'catalog_grid',
+                      templateAccent: 'navy',
+                      highlightBadges: [],
+                      tagline: '',
+                      story: '',
+                      logoUrl: store.logoUrl || '',
+                      coverBannerUrl: store.bannerUrl || '',
+                      intent: 'publish',
+                    }),
+                  }).catch(() => undefined);
                   setRefreshSignal((s) => s + 1);
-                  void loadVendorData();
+                  await loadVendorData();
                 }}
-              />
+              >
+                <StoreThemeEditor
+                  storeId={store.id}
+                  storeNameEn={store.name?.en || 'My Store'}
+                  initialTheme={store.theme}
+                  onThemeUpdated={() => {
+                    setRefreshSignal((s) => s + 1);
+                    void loadVendorData();
+                  }}
+                />
+              </AdminSectionErrorBoundary>
             )}
 
             {store && storeSubView === 'account' && (
@@ -865,20 +786,78 @@ export default function VendorDashboardPage() {
         severity={availability.isOpen ? 'danger' : 'warning'}
         title={
           availability.isOpen
-            ? (isKn ? 'ಅಂಗಡಿಯನ್ನು ಮುಚ್ಚುವಿರಾ?' : 'Close your store?')
-            : (isKn ? 'ಅಂಗಡಿಯನ್ನು ತೆರೆಯುವಿರಾ?' : 'Open your store?')
+            ? (isKn ? 'ಅಂಗಡಿಯನ್ನು ಮುಚ್ಚುವಿರಾ?' : 'Store Availability & Hours')
+            : (isKn ? 'ಅಂಗಡಿಯನ್ನು ತೆರೆಯುವಿರಾ?' : 'Store Availability & Hours')
         }
         description={
-          availability.isOpen
-            ? (isKn
-                ? 'ಮುಚ್ಚಿದಾಗ ಗ್ರಾಹಕರು ಹೊಸ ಆರ್ಡರ್‌ಗಳನ್ನು ಮಾಡಲು ಸಾಧ್ಯವಾಗುವುದಿಲ್ಲ.'
-                : 'Customers will not be able to place new orders while your store is closed.')
-            : (isKn
-                ? 'ತೆರೆದ ನಂತರ ಗ್ರಾಹಕರು ಹೊಸ ಆರ್ಡರ್‌ಗಳನ್ನು ಮಾಡಬಹುದು.'
-                : 'Customers will be able to place new orders when your store is open.')
+          <div className="space-y-2.5 text-left text-xs">
+            <p className="font-semibold text-slate-700">
+              {availability.isOpen
+                ? isKn
+                  ? 'ಪ್ರಸ್ತುತ ತೆರೆದಿದೆ. ಮುಚ್ಚಿದರೆ ಹೊಸ ಆರ್ಡರ್‌ಗಳನ್ನು ತಾತ್ಕಾಲಿಕವಾಗಿ ನಿಲ್ಲಿಸಲಾಗುತ್ತದೆ.'
+                  : 'Currently OPEN. Closing pauses new customer orders until reopened.'
+                : isKn
+                  ? 'ಪ್ರಸ್ತುತ ಮುಚ್ಚಿದೆ. ತೆರೆದರೆ ಗ್ರಾಹಕರು ತಕ್ಷಣ ಆರ್ಡರ್ ಮಾಡಬಹುದು.'
+                  : 'Currently CLOSED. Opening allows customers to place new orders.'}
+            </p>
+            {availability.nextEventLabel && (
+              <p className="text-slate-500">{availability.nextEventLabel}</p>
+            )}
+            {!availability.isOpen && null}
+            {availability.isOpen && (
+              <input
+                value={closedNote}
+                onChange={(e) => setClosedNote(e.target.value)}
+                placeholder="Optional note when closed (e.g. Opens at 4:30 PM)"
+                className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 sm:text-xs"
+              />
+            )}
+            {store?.schedule?.enabled && (
+              <label className="flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={autoResumeNextOpen}
+                  onChange={(e) => setAutoResumeNextOpen(e.target.checked)}
+                  className="h-4 w-4 rounded accent-[#1E3A8A]"
+                />
+                <span>
+                  {isKn
+                    ? 'ಮುಂದಿನ ನಿಗದಿತ ಸಮಯದಲ್ಲಿ ಸ್ವಯಂ ತೆರೆಯಿರಿ'
+                    : 'Auto-resume at next scheduled open time'}
+                </span>
+              </label>
+            )}
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setAvailabilityConfirmOpen(false);
+                  setActiveTab('settings');
+                  setStoreSubView('availability');
+                }}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 font-bold text-[#1E3A8A] hover:bg-slate-100"
+              >
+                <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isKn ? 'ವಾರದ ಸಮಯ (Hours)' : 'Edit Weekly Hours'}</span>
+              </button>
+              {availability.overrideActive && store?.schedule?.enabled && (
+                <button
+                  type="button"
+                  disabled={togglingOpen}
+                  onClick={async () => {
+                    await handleResumeSchedule();
+                    setAvailabilityConfirmOpen(false);
+                  }}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  <span>{isKn ? 'ವೇಳಾಪಟ್ಟಿ ಅನುಸರಿಸಿ' : 'Resume Schedule'}</span>
+                </button>
+              )}
+            </div>
+          </div>
         }
-        confirmLabel={availability.isOpen ? (isKn ? 'ಮುಚ್ಚಿ' : 'Close Store') : (isKn ? 'ತೆರೆಯಿರಿ' : 'Open Store')}
-        cancelLabel={isKn ? 'ಹಿಂತಿರುಗಿ' : 'Go Back'}
+        confirmLabel={availability.isOpen ? (isKn ? 'ಈಗ ಮುಚ್ಚಿ' : 'Close Store Now') : (isKn ? 'ಈಗ ತೆರೆಯಿರಿ' : 'Open Store Now')}
+        cancelLabel={isKn ? 'ರದ್ದುಮಾಡಿ' : 'Keep Current'}
         onConfirm={async () => {
           await handleToggleStoreOpen();
           setAvailabilityConfirmOpen(false);

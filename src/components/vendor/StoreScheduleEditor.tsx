@@ -67,7 +67,26 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
           wed: { ...mon },
           thu: { ...mon },
           fri: { ...mon },
+        },
+      };
+    });
+  };
+
+  const copyMondayToAllDays = () => {
+    setSavedNotice(null);
+    setErrorMsg(null);
+    setSchedule((prev) => {
+      const mon = prev.days.mon;
+      return {
+        ...prev,
+        days: {
+          mon: { ...mon },
+          tue: { ...mon },
+          wed: { ...mon },
+          thu: { ...mon },
+          fri: { ...mon },
           sat: { ...mon },
+          sun: { ...mon },
         },
       };
     });
@@ -104,25 +123,27 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
     }
   };
 
+  const uniqueDayKeys = useMemo(() => Array.from(new Set(STORE_DAY_KEYS)), []);
+
   return (
-    <GlowSection variant="subtle" className="space-y-4 p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <GlowSection variant="subtle" className="space-y-3 p-3.5 pb-24 sm:p-5 sm:pb-6">
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <CalendarClock className="h-4 w-4 text-[#1E3A8A]" aria-hidden="true" />
             <h3 className="text-sm font-extrabold text-slate-950 sm:text-base">
-              {isKn ? 'ವಾರದ ಅಂಗಡಿ ತೆರೆಯುವ / ಮುಚ್ಚುವ ಸಮಯ' : 'Weekly Open & Close Schedule'}
+              {isKn ? 'ವಾರದ ಅಂಗಡಿ ಸಮಯ' : 'Weekly Open & Close Schedule'}
             </h3>
             <GlowBadge tone="brand">IST · Asia/Kolkata</GlowBadge>
           </div>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-0.5 text-xs text-slate-600">
             {isKn
-              ? 'ನಿಮ್ಮ ಅಂಗಡಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತೆರೆಯಲು ಮತ್ತು ಮುಚ್ಚಲು ಪ್ರತಿದಿನದ ಸಮಯ ಹೊಂದಿಸಿ.'
-              : 'Automate your daily store availability in IST. You can still manually override anytime.'}
+              ? 'ಪ್ರತಿದಿನದ ತೆರೆಯುವ ಮತ್ತು ಮುಚ್ಚುವ ಸಮಯವನ್ನು ಹೊಂದಿಸಿ.'
+              : 'Configure opening and closing hours for Monday–Sunday (IST).'}
           </p>
         </div>
 
-        <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-slate-900">
+        <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-extrabold text-slate-900">
           <input
             type="checkbox"
             checked={schedule.enabled}
@@ -132,15 +153,15 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
             }}
             className="h-4 w-4 rounded accent-[#1E3A8A]"
           />
-          <span>{isKn ? 'ಸ್ವಯಂ ವೇಳಾಪಟ್ಟಿ ಸಕ್ರಿಯ' : 'Enable Auto-Schedule'}</span>
+          <span>{isKn ? 'ಸ್ವಯಂ ವೇಳಾಪಟ್ಟಿ' : 'Enable Auto-Schedule'}</span>
         </label>
       </div>
 
-      {/* Live Preview Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50/90 px-3.5 py-2.5 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Live Preview + Quick Apply Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-2 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span
-            className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
+            className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
               livePreview.isOpen
                 ? 'bg-emerald-100 text-emerald-800'
                 : 'bg-rose-100 text-rose-800'
@@ -148,24 +169,34 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
           >
             {livePreview.isOpen
               ? isKn
-                ? 'ಪ್ರಸ್ತುತ ತೆರೆದಿದೆ'
-                : 'Preview: OPEN'
+                ? 'ತೆರೆದಿದೆ'
+                : 'OPEN'
               : isKn
-                ? 'ಪ್ರಸ್ತುತ ಮುಚ್ಚಿದೆ'
-                : 'Preview: CLOSED'}
+                ? 'ಮುಚ್ಚಿದೆ'
+                : 'CLOSED'}
           </span>
           <span className="font-semibold text-slate-700">{livePreview.nextEventLabel}</span>
         </div>
 
         {schedule.enabled && (
-          <button
-            type="button"
-            onClick={copyMondayToWeekdays}
-            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50"
-          >
-            <Copy className="h-3 w-3" aria-hidden="true" />
-            <span>{isKn ? 'ಸೋಮವಾರ → ಶನಿ ನಕಲಿಸಿ' : 'Copy Mon → Mon–Sat'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={copyMondayToWeekdays}
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50"
+            >
+              <Copy className="h-3 w-3" aria-hidden="true" />
+              <span>{isKn ? 'ವಾರದ ದಿನಗಳು' : 'Apply weekdays'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={copyMondayToAllDays}
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50"
+            >
+              <Copy className="h-3 w-3" aria-hidden="true" />
+              <span>{isKn ? 'ಎಲ್ಲಾ 7 ದಿನಗಳು' : 'Copy to all days'}</span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -181,59 +212,55 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
         </div>
       )}
 
-      {/* Monday - Sunday Grid */}
-      <div className={`space-y-2 ${!schedule.enabled ? 'opacity-65' : ''}`}>
-        {STORE_DAY_KEYS.map((dayKey) => {
+      {/* Canonical Monday - Sunday Single-Row Layout (7 unique days) */}
+      <div className={`space-y-1.5 ${!schedule.enabled ? 'opacity-65' : ''}`}>
+        {uniqueDayKeys.map((dayKey) => {
           const day = schedule.days[dayKey];
           const label = isKn ? STORE_DAY_LABELS[dayKey].fullKn : STORE_DAY_LABELS[dayKey].fullEn;
+          const shortLabel = isKn ? STORE_DAY_LABELS[dayKey].shortKn : STORE_DAY_LABELS[dayKey].shortEn;
           return (
             <div
               key={dayKey}
-              className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white p-3"
+              className="flex min-h-[48px] items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5"
             >
-              <label className="flex min-w-[7.5rem] cursor-pointer items-center gap-2.5 text-xs font-extrabold text-slate-900">
+              <label className="flex min-h-[44px] min-w-[6.25rem] cursor-pointer items-center gap-2 text-xs font-extrabold text-slate-900 sm:min-w-[7.25rem]">
                 <input
                   type="checkbox"
                   checked={day.enabled}
                   disabled={!schedule.enabled}
                   onChange={(e) => updateDay(dayKey, { enabled: e.target.checked })}
-                  className="h-4 w-4 rounded accent-[#1E3A8A]"
+                  className="h-4 w-4 shrink-0 rounded accent-[#1E3A8A]"
                 />
-                <span>{label}</span>
+                <span className="hidden sm:inline">{label}</span>
+                <span className="sm:hidden">{shortLabel}</span>
               </label>
 
               {day.enabled ? (
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <label className="flex items-center gap-1.5 font-semibold text-slate-600">
-                    <span>{isKn ? 'ತೆರೆಯುವ' : 'Open'}</span>
-                    <input
-                      type="time"
-                      aria-label={`${label} opening time`}
-                      disabled={!schedule.enabled}
-                      value={day.open}
-                      onChange={(e) => updateDay(dayKey, { open: e.target.value })}
-                      className="min-h-9 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-bold text-slate-900"
-                    />
-                  </label>
-                  <span className="text-slate-400">–</span>
-                  <label className="flex items-center gap-1.5 font-semibold text-slate-600">
-                    <span>{isKn ? 'ಮುಚ್ಚುವ' : 'Close'}</span>
-                    <input
-                      type="time"
-                      aria-label={`${label} closing time`}
-                      disabled={!schedule.enabled}
-                      value={day.close}
-                      onChange={(e) => updateDay(dayKey, { close: e.target.value })}
-                      className="min-h-9 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-bold text-slate-900"
-                    />
-                  </label>
-                  <span className="hidden text-xs font-medium text-slate-500 sm:inline">
+                <div className="flex min-w-0 flex-1 items-center justify-end gap-1 text-xs">
+                  <input
+                    type="time"
+                    aria-label={`${label} opening time`}
+                    disabled={!schedule.enabled}
+                    value={day.open}
+                    onChange={(e) => updateDay(dayKey, { open: e.target.value })}
+                    className="min-h-[40px] min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-1.5 text-base font-bold text-slate-900 sm:px-2 sm:text-xs"
+                  />
+                  <span className="shrink-0 font-bold text-slate-400">–</span>
+                  <input
+                    type="time"
+                    aria-label={`${label} closing time`}
+                    disabled={!schedule.enabled}
+                    value={day.close}
+                    onChange={(e) => updateDay(dayKey, { close: e.target.value })}
+                    className="min-h-[40px] min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-1.5 text-base font-bold text-slate-900 sm:px-2 sm:text-xs"
+                  />
+                  <span className="hidden shrink-0 text-xs font-medium text-slate-500 md:inline">
                     ({formatScheduleTime(day.open, locale)} – {formatScheduleTime(day.close, locale)})
                   </span>
                 </div>
               ) : (
                 <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
-                  {isKn ? 'ರಜೆ / ಮುಚ್ಚಿದೆ' : 'Closed all day'}
+                  {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
                 </span>
               )}
             </div>
@@ -241,12 +268,13 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
         })}
       </div>
 
-      <div className="flex justify-end pt-1">
+      {/* Explicit Sticky Save Footer */}
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex justify-end rounded-xl border border-slate-200/80 bg-white/95 p-2 shadow-sm backdrop-blur-sm lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
         <button
           type="button"
           disabled={saving}
           onClick={() => void handleSaveSchedule()}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1E3A8A] px-5 text-xs font-extrabold text-[#F59E0B] shadow-2xs transition hover:bg-[#14295F] disabled:opacity-60"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-5 text-xs font-extrabold text-[#F59E0B] shadow-2xs transition hover:bg-[#14295F] disabled:opacity-60 sm:w-auto"
         >
           {saving ? (
             <HyloButtonLoader label={isKn ? 'ಉಳಿಸುತ್ತಿದೆ...' : 'Saving schedule...'} />

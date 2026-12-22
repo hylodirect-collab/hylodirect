@@ -22,11 +22,14 @@ import {
   getContrastRatio,
   getReadableForegroundHex,
   getStoreFontClass,
+  normalizeStoreThemeConfig,
   STORE_HIGHLIGHT_BADGE_SUGGESTIONS,
   STORE_THEME_PRESETS,
 } from '@/lib/store/theme-guardrails';
 import {
   DISPLAY_TEMPLATES_META,
+  normalizeDisplayTemplate,
+  normalizeTemplateAccent,
   resolveTemplateAccentPalette,
   TEMPLATE_ACCENT_META,
   type StorefrontDisplayTemplate,
@@ -43,7 +46,7 @@ interface Props {
 }
 
 export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUpdated }: Props) {
-  const [theme, setTheme] = useState<StoreThemeConfig>(initialTheme || DEFAULT_STORE_THEME);
+  const [theme, setTheme] = useState<StoreThemeConfig>(() => normalizeStoreThemeConfig(initialTheme));
   const [displayTemplate, setDisplayTemplate] = useState<StorefrontDisplayTemplate>('bazaar_grid');
   const [templateAccent, setTemplateAccent] = useState<TemplateAccentToken>('navy');
   const [recommendedTemplate, setRecommendedTemplate] = useState<StorefrontDisplayTemplate>('bazaar_grid');
@@ -73,13 +76,18 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
         verticalId?: StoreVerticalId;
         name?: { en?: string; kn?: string };
       };
-      if (data.theme) setTheme(data.theme);
-      if (data.recommendedTemplate) setRecommendedTemplate(data.recommendedTemplate);
+      if (data.theme) setTheme(normalizeStoreThemeConfig(data.theme));
+      const safeRecommended = normalizeDisplayTemplate(data.recommendedTemplate, 'bazaar_grid');
+      setRecommendedTemplate(safeRecommended);
       if (data.verticalId) setVerticalId(data.verticalId);
       if (data.name?.kn) setStoreNameKn(data.name.kn);
-      setDisplayTemplate(data.displayTemplate || data.recommendedTemplate || 'bazaar_grid');
-      setAdminOverrideTemplate(data.adminTemplateOverride || null);
-      if (data.templateAccent) setTemplateAccent(data.templateAccent);
+      setDisplayTemplate(normalizeDisplayTemplate(data.displayTemplate, safeRecommended));
+      setAdminOverrideTemplate(
+        data.adminTemplateOverride
+          ? normalizeDisplayTemplate(data.adminTemplateOverride, safeRecommended)
+          : null
+      );
+      if (data.templateAccent) setTemplateAccent(normalizeTemplateAccent(data.templateAccent, 'navy'));
       setRequireApproval(Boolean(data.requireThemeApproval));
     } catch {
       // keep fallback theme cleanly
@@ -120,14 +128,17 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
     }));
   };
 
+  const badges = Array.isArray(theme.highlightBadges) ? theme.highlightBadges : [];
+
   const toggleBadge = (badge: string) => {
     setTheme((prev) => {
-      const exists = prev.highlightBadges.includes(badge);
+      const currentBadges = Array.isArray(prev.highlightBadges) ? prev.highlightBadges : [];
+      const exists = currentBadges.includes(badge);
       if (exists) {
-        return { ...prev, highlightBadges: prev.highlightBadges.filter((b) => b !== badge) };
+        return { ...prev, highlightBadges: currentBadges.filter((b) => b !== badge) };
       }
-      if (prev.highlightBadges.length >= 3) return prev;
-      return { ...prev, highlightBadges: [...prev.highlightBadges, badge] };
+      if (currentBadges.length >= 3) return prev;
+      return { ...prev, highlightBadges: [...currentBadges, badge] };
     });
   };
 
@@ -165,9 +176,9 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
         error?: string;
       };
       if (!res.ok) throw new Error(data.error || 'Could not save theme.');
-      if (data.theme) setTheme(data.theme);
-      if (data.displayTemplate) setDisplayTemplate(data.displayTemplate);
-      if (data.templateAccent) setTemplateAccent(data.templateAccent);
+      if (data.theme) setTheme(normalizeStoreThemeConfig(data.theme));
+      if (data.displayTemplate) setDisplayTemplate(normalizeDisplayTemplate(data.displayTemplate, 'bazaar_grid'));
+      if (data.templateAccent) setTemplateAccent(normalizeTemplateAccent(data.templateAccent, 'navy'));
       setFeedback({ kind: 'ok', text: data.message || 'Store design saved!' });
       onThemeUpdated?.();
     } catch (e) {
@@ -442,11 +453,11 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
             </div>
             <div>
               <p className="mb-1 text-xs font-bold text-slate-700">
-                Highlight Badges ({theme.highlightBadges.length}/3)
+                Highlight Badges ({badges.length}/3)
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {STORE_HIGHLIGHT_BADGE_SUGGESTIONS.map((badge) => {
-                  const picked = theme.highlightBadges.includes(badge);
+                  const picked = badges.includes(badge);
                   return (
                     <button
                       key={badge}

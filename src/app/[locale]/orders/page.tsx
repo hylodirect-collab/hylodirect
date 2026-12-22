@@ -728,7 +728,10 @@ export default function CustomerOrdersPage() {
                         </span>
                         {ord.couponCode && (
                           <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-[#10B981]">
-                            <CodeText>{ord.couponCode}</CodeText> (-INR {ord.discountAmount || 0})
+                            <CodeText>{ord.couponCode}</CodeText>{' '}
+                            {ord.deliveryDiscountAmount && !(ord.discountAmount)
+                              ? `(Free delivery · Saved ₹${ord.deliveryDiscountAmount})`
+                              : `(-INR ${(ord.discountAmount || 0) + (ord.deliveryDiscountAmount || 0)})`}
                           </span>
                         )}
                         <span className="text-sm font-extrabold text-slate-900">INR {ord.grandTotal}</span>
@@ -1257,13 +1260,19 @@ export default function CustomerOrdersPage() {
                 </div>
                 <div className="flex justify-between gap-3">
                   <span>{isKn ? 'ವಿತರಣಾ ಶುಲ್ಕ' : 'Delivery fee'}</span>
-                  <strong>INR {detailsOrderTarget.deliveryFee}</strong>
+                  <strong>
+                    {detailsOrderTarget.deliveryDiscountAmount && detailsOrderTarget.deliveryFee === 0
+                      ? isKn
+                        ? `ಉಚಿತ (₹${detailsOrderTarget.deliveryDiscountAmount} ಉಳಿತಾಯ)`
+                        : `FREE (Saved ₹${detailsOrderTarget.deliveryDiscountAmount})`
+                      : `INR ${detailsOrderTarget.deliveryFee}`}
+                  </strong>
                 </div>
                 <div className="flex justify-between gap-3">
                   <span>{isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಶುಲ್ಕ' : 'Platform fee'}</span>
                   <strong>INR {detailsOrderTarget.platformFee || 0}</strong>
                 </div>
-                {detailsOrderTarget.couponCode && (
+                {detailsOrderTarget.couponCode && (detailsOrderTarget.discountAmount || 0) > 0 && (
                   <div className="flex justify-between gap-3 text-emerald-800">
                     <span><CodeText>{detailsOrderTarget.couponCode}</CodeText></span>
                     <strong>-INR {detailsOrderTarget.discountAmount || 0}</strong>

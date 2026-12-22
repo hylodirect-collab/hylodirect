@@ -640,17 +640,36 @@ export default function CheckoutPage() {
     computedDeliveryFee = systemDeliveryFee;
   }
 
-  const effectiveDeliveryFee =
-    appliedCoupon?.valid && appliedCoupon.waivesDelivery ? 0 : computedDeliveryFee;
-  const discountAmount = appliedCoupon?.valid ? Number(appliedCoupon.discountAmount || 0) : 0;
-  const grandTotal = Math.max(0, subtotal + effectiveDeliveryFee + platformFeeInr - discountAmount);
+  const deliveryDiscountAmount =
+    appliedCoupon?.valid &&
+    (appliedCoupon.waivesDelivery || appliedCoupon.discountType === 'free_delivery')
+      ? Math.min(
+          computedDeliveryFee,
+          Math.max(0, Number(appliedCoupon.deliveryDiscountAmount ?? computedDeliveryFee))
+        )
+      : 0;
+  const effectiveDeliveryFee = Math.max(0, computedDeliveryFee - deliveryDiscountAmount);
+  const discountAmount =
+    appliedCoupon?.valid &&
+    !appliedCoupon.waivesDelivery &&
+    appliedCoupon.discountType !== 'free_delivery'
+      ? Math.min(
+          subtotal,
+          Math.max(0, Number(appliedCoupon.itemDiscountAmount ?? appliedCoupon.discountAmount ?? 0))
+        )
+      : 0;
+  const totalCouponSavings = discountAmount + deliveryDiscountAmount;
+  const grandTotal = Math.max(0, subtotal - discountAmount + effectiveDeliveryFee + platformFeeInr);
 
   const freeDeliveryGap =
     store &&
+    mode === 'STORE_DELIVERY' &&
     fulfillmentSettings.storeDeliveryEnabled &&
     store.hasOwnDelivery &&
-    store.freeDeliveryMinCart > subtotal
-      ? store.freeDeliveryMinCart - subtotal
+    Number(store.deliveryFee ?? 0) > 0 &&
+    Number(store.freeDeliveryMinCart ?? 0) > subtotal &&
+    !(appliedCoupon?.valid && (appliedCoupon.waivesDelivery || appliedCoupon.discountType === 'free_delivery'))
+      ? Number(store.freeDeliveryMinCart) - subtotal
       : 0;
 
   const storeAvailability = store ? evaluateStoreAvailability(store, locale as 'en' | 'kn') : null;
@@ -1494,11 +1513,20 @@ export default function CheckoutPage() {
             <div className="flex justify-between text-xs text-slate-600">
               <span>{isKn ? 'ಡೆಲಿವರಿ ಶುಲ್ಕ' : 'Delivery Fee'}</span>
               <span className="font-bold text-slate-900">
-                {effectiveDeliveryFee === 0
-                  ? isKn
-                    ? 'ಉಚಿತ'
-                    : 'FREE'
-                  : `INR ${effectiveDeliveryFee}`}
+                {deliveryDiscountAmount > 0 ? (
+                  <>
+                    <span className="mr-1.5 text-slate-400 line-through">INR {computedDeliveryFee}</span>
+                    <span className="font-extrabold text-emerald-700">
+                      {isKn
+                        ? `ಉಚಿತ (₹${deliveryDiscountAmount} ಉಳಿತಾಯ)`
+                        : `FREE (Saved ₹${deliveryDiscountAmount})`}
+                    </span>
+                  </>
+                ) : effectiveDeliveryFee === 0 ? (
+                  isKn ? 'ಉಚಿತ' : 'FREE'
+                ) : (
+                  `INR ${effectiveDeliveryFee}`
+                )}
               </span>
             </div>
             {platformFeeInr > 0 && (
@@ -1544,7 +1572,20 @@ export default function CheckoutPage() {
                 <div className="flex justify-between text-slate-600">
                   <span>{isKn ? 'ಡೆಲಿವರಿ ಶುಲ್ಕ' : 'Delivery Fee'}</span>
                   <span className="font-bold text-slate-900">
-                    {effectiveDeliveryFee === 0 ? (isKn ? 'ಉಚಿತ' : 'FREE') : `INR ${effectiveDeliveryFee}`}
+                    {deliveryDiscountAmount > 0 ? (
+                      <>
+                        <span className="mr-1.5 text-slate-400 line-through">INR {computedDeliveryFee}</span>
+                        <span className="font-extrabold text-emerald-700">
+                          {isKn
+                            ? `ಉಚಿತ (₹${deliveryDiscountAmount} ಉಳಿತಾಯ)`
+                            : `FREE (Saved ₹${deliveryDiscountAmount})`}
+                        </span>
+                      </>
+                    ) : effectiveDeliveryFee === 0 ? (
+                      isKn ? 'ಉಚಿತ' : 'FREE'
+                    ) : (
+                      `INR ${effectiveDeliveryFee}`
+                    )}
                   </span>
                 </div>
                 {platformFeeInr > 0 && (
@@ -1610,7 +1651,7 @@ export default function CheckoutPage() {
           <StickySummary
             primaryText={`INR ${grandTotal}`}
             secondaryText={`${totalCount} ${isKn ? 'ಸಾಮಾನುಗಳು' : totalCount === 1 ? 'item' : 'items'} · ${mode === 'SELF_PICKUP' ? 'Pickup' : 'Delivery'}`}
-            badge={discountAmount > 0 ? `-₹${discountAmount}` : undefined}
+            badge={totalCouponSavings > 0 ? `Saved ₹${totalCouponSavings}` : undefined}
           />
           <StickyButton
             type="submit"

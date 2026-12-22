@@ -1,9 +1,13 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { SmartBackButton } from '@/components/navigation/SmartBackButton';
 
 type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
+type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
+  size?: ButtonSize;
   leadingIcon?: ReactNode;
 }
 
@@ -18,20 +22,43 @@ const buttonStyles: Record<ButtonVariant, string> = {
     'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 focus-visible:outline-rose-500',
 };
 
+const buttonSizes: Record<ButtonSize, string> = {
+  sm: 'min-h-[44px] px-3 py-1 text-xs',
+  md: 'min-h-[44px] px-4 py-2 text-sm',
+  lg: 'min-h-[48px] px-5 py-2.5 text-sm',
+};
+
 export function BrandButton({
   variant = 'primary',
+  size = 'md',
   leadingIcon,
   className = '',
   children,
   ...props
 }: ButtonProps) {
+  if (size === 'sm') {
+    return (
+      <button
+        className={`group inline-flex min-h-[44px] min-w-0 max-w-full items-center justify-center whitespace-nowrap focus-visible:outline-2 ${className}`}
+        {...props}
+      >
+        <span
+          className={`inline-flex h-9 min-w-0 max-w-full items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition group-disabled:cursor-not-allowed group-disabled:opacity-55 ${buttonStyles[variant]}`}
+        >
+          {leadingIcon}
+          <span className="min-w-0 max-w-full truncate">{children}</span>
+        </span>
+      </button>
+    );
+  }
+
   return (
     <button
-      className={`inline-flex min-h-11 min-w-0 max-w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-55 ${buttonStyles[variant]} ${className}`}
+      className={`inline-flex min-w-0 max-w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl font-bold transition disabled:cursor-not-allowed disabled:opacity-55 ${buttonSizes[size]} ${buttonStyles[variant]} ${className}`}
       {...props}
     >
       {leadingIcon}
-      <span className="min-w-0 max-w-full">{children}</span>
+      <span className="min-w-0 max-w-full truncate">{children}</span>
     </button>
   );
 }
@@ -41,6 +68,149 @@ export function Surface({
   ...props
 }: HTMLAttributes<HTMLDivElement>) {
   return <div className={`hd-surface ${className}`} {...props} />;
+}
+
+export function SurfaceCard({
+  className = '',
+  ...props
+}: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={`rounded-2xl border border-slate-200/85 bg-white p-3 shadow-2xs sm:p-3.5 ${className}`}
+      {...props}
+    />
+  );
+}
+
+interface PageHeaderProps {
+  title: string;
+  subtitle?: string;
+  backHref?: string;
+  backLabel?: string;
+  onBack?: () => void;
+  actions?: ReactNode;
+  className?: string;
+}
+
+export function PageHeader({
+  title,
+  subtitle,
+  backHref,
+  backLabel = 'Back',
+  onBack,
+  actions,
+  className = '',
+}: PageHeaderProps) {
+  return (
+    <div className={`flex min-w-0 flex-wrap items-center justify-between gap-2 ${className}`}>
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        {(backHref || onBack) && (
+          <SmartBackButton
+            fallbackHref={backHref || '/'}
+            label={backLabel}
+            onClickOverride={onBack}
+            className="shrink-0"
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl">
+            {title}
+          </h1>
+          {subtitle && (
+            <p className="truncate text-xs font-medium text-slate-600">{subtitle}</p>
+          )}
+        </div>
+      </div>
+      {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
+    </div>
+  );
+}
+
+interface StatTileProps {
+  label: string;
+  value: string | number;
+  subtext?: string;
+  icon?: ReactNode;
+  tone?: 'default' | 'amber' | 'emerald' | 'rose';
+  onClick?: () => void;
+  className?: string;
+}
+
+export function StatTile({
+  label,
+  value,
+  subtext,
+  icon,
+  tone = 'default',
+  onClick,
+  className = '',
+}: StatTileProps) {
+  const toneBorder =
+    tone === 'amber'
+      ? 'border-amber-200 bg-amber-50/40'
+      : tone === 'emerald'
+        ? 'border-emerald-200 bg-emerald-50/35'
+        : tone === 'rose'
+          ? 'border-rose-200 bg-rose-50/40'
+          : 'border-slate-200 bg-white';
+
+  const body = (
+    <>
+      <div className="flex w-full items-center justify-between gap-1.5">
+        <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-600">
+          {label}
+        </span>
+        <span className="flex shrink-0 items-center gap-1">
+          {icon}
+          {onClick && <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />}
+        </span>
+      </div>
+      <div className="mt-1.5">
+        <p className="text-xl font-extrabold leading-none text-slate-950 tabular-nums">
+          {value}
+        </p>
+        {subtext && (
+          <p className="mt-1 truncate text-xs font-medium text-slate-600">{subtext}</p>
+        )}
+      </div>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={`flex min-h-[92px] w-full min-w-0 flex-col justify-between rounded-2xl border p-3 text-left shadow-2xs transition hover:border-[#1E3A8A]/45 active:scale-[0.98] ${toneBorder} ${className}`}
+      >
+        {body}
+      </button>
+    );
+  }
+
+  return (
+    <div
+      className={`flex min-h-[92px] min-w-0 flex-col justify-between rounded-2xl border p-3 shadow-2xs ${toneBorder} ${className}`}
+    >
+      {body}
+    </div>
+  );
+}
+
+export function FilterToolbar({
+  children,
+  className = '',
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`space-y-2 rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-2xs backdrop-blur-sm sm:p-3 ${className}`}
+    >
+      {children}
+    </div>
+  );
 }
 
 interface SectionHeadingProps {

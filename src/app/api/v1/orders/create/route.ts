@@ -361,6 +361,7 @@ export async function POST(req: NextRequest) {
     const normalizedCoupon = (body.couponCode || '').trim().toUpperCase();
     let matchedOfferId: string | null = null;
     let discountAmount = 0;
+    let deliveryDiscountAmount = 0;
 
     if (normalizedCoupon) {
       const couponCheck = await validateCouponEligibility({
@@ -384,19 +385,31 @@ export async function POST(req: NextRequest) {
       }
 
       matchedOfferId = couponCheck.offerId;
-      discountAmount = couponCheck.discountAmount;
-      if (couponCheck.waivesDelivery) {
-        deliveryFee = 0;
-        deliveryFeeOwner = 'NONE';
+      if (couponCheck.waivesDelivery || couponCheck.discountType === 'free_delivery') {
+        deliveryDiscountAmount = Math.min(
+          deliveryFee,
+          Math.max(0, Number(couponCheck.deliveryDiscountAmount ?? deliveryFee))
+        );
+        deliveryFee = Math.max(0, deliveryFee - deliveryDiscountAmount);
+        if (deliveryFee === 0) {
+          deliveryFeeOwner = 'NONE';
+        }
+        discountAmount = 0;
+      } else {
+        discountAmount = Math.min(
+          itemsSubtotal,
+          Math.max(0, Number(couponCheck.itemDiscountAmount ?? couponCheck.discountAmount ?? 0))
+        );
       }
     }
 
     if (mode === 'SELF_PICKUP') {
       deliveryFee = 0;
+      deliveryDiscountAmount = 0;
       deliveryFeeOwner = 'NONE';
     }
 
-    const grandTotal = Math.max(0, itemsSubtotal + deliveryFee + platformFee - discountAmount);
+    const grandTotal = Math.max(0, itemsSubtotal - discountAmount + deliveryFee + platformFee);
     const nowDate = new Date();
     const deadlineDate = new Date(nowDate.getTime() + autoCancelMinutes * 60 * 1000);
     const orderRef = adminDb.collection('orders').doc();
@@ -438,7 +451,13 @@ export async function POST(req: NextRequest) {
       deliveryFee,
       platformFee,
       deliveryFeeOwner,
-      ...(normalizedCoupon ? { couponCode: normalizedCoupon, discountAmount } : {}),
+      ...(normalizedCoupon
+        ? {
+            couponCode: normalizedCoupon,
+            discountAmount,
+            ...(deliveryDiscountAmount > 0 ? { deliveryDiscountAmount } : {}),
+          }
+        : {}),
       grandTotal,
       status: 'PENDING_ACCEPTANCE',
       paymentStatus: 'PENDING_STORE_ACCEPTANCE',

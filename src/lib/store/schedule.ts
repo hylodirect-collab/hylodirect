@@ -66,8 +66,18 @@ export function normalizeWeeklySchedule(
     string,
     Partial<StoreDaySchedule> | undefined
   >;
+  const legacyIndexToKey: Record<string, StoreDayKey> = {
+    '0': 'sun',
+    '1': 'mon',
+    '2': 'tue',
+    '3': 'wed',
+    '4': 'thu',
+    '5': 'fri',
+    '6': 'sat',
+  };
   for (const key of STORE_DAY_KEYS) {
-    const d = rawDays[key];
+    const legacyIdx = Object.entries(legacyIndexToKey).find(([, v]) => v === key)?.[0];
+    const d = rawDays[key] ?? (legacyIdx ? rawDays[legacyIdx] : undefined);
     if (!d) continue;
     const open = typeof d.open === 'string' && TIME_HHMM_RE.test(d.open) ? d.open : base.days[key].open;
     const close = typeof d.close === 'string' && TIME_HHMM_RE.test(d.close) ? d.close : base.days[key].close;
