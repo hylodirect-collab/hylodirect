@@ -37,6 +37,7 @@ import { HyloAsset } from '@/components/common/HyloBrandAssets';
 import { HyloOrderSkeleton } from '@/components/common/HyloSkeletons';
 import { CopyChip } from '@/components/ui/glass-controls';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
+import { RichItemDetails } from '@/components/common/RichItemDetails';
 import { CodeText } from '@/components/common/CodeText';
 import { createSignInHref } from '@/lib/auth/return-to';
 
@@ -1222,37 +1223,25 @@ export default function CustomerOrdersPage() {
                     (isKn ? item.name?.kn : item.name?.en) || item.name?.en,
                     isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
                   );
-                  const savings =
-                    typeof item.mrp === 'number' && item.mrp > item.unitPrice
-                      ? (item.mrp - item.unitPrice) * item.qty
-                      : 0;
                   return (
                     <div
                       key={`${item.storeItemId}-${index}`}
-                      className="flex items-center gap-3 p-3"
+                      className="p-3"
                     >
-                      <img
-                        src={item.imageUrl || '/assets/placeholders/products/default-product.svg'}
-                        alt=""
-                        className="h-12 w-12 shrink-0 rounded-lg bg-slate-100 object-contain"
-                        onError={(event) => {
-                          event.currentTarget.style.display = 'none';
-                        }}
+                      <RichItemDetails
+                        locale={isKn ? 'kn' : 'en'}
+                        storeId={detailsOrderTarget.storeId}
+                        productId={item.isCombo ? undefined : item.storeItemId}
+                        bundleId={item.bundleId}
+                        name={name}
+                        unit={item.unit}
+                        qty={item.qty}
+                        unitPrice={item.unitPrice}
+                        mrp={item.mrp}
+                        imageUrl={item.imageUrl}
+                        isCombo={item.isCombo}
+                        bundleConstituents={item.bundleConstituents}
                       />
-                      <div className="min-w-0 flex-1">
-                        <p className="line-clamp-2 text-xs font-bold text-slate-900">{name}</p>
-                        <p className="text-xs text-slate-600">
-                          {item.unit || (isKn ? 'ಗಾತ್ರ ಲಭ್ಯವಿಲ್ಲ' : 'Unit unavailable')} · Qty {item.qty} · INR {item.unitPrice} each
-                        </p>
-                        {savings > 0 && (
-                          <p className="text-xs font-semibold text-emerald-700">
-                            {isKn ? 'MRP' : 'MRP'} INR {item.mrp} · {isKn ? 'ಉಳಿತಾಯ' : 'saved'} INR {savings}
-                          </p>
-                        )}
-                      </div>
-                      <p className="shrink-0 text-xs font-extrabold text-slate-900">
-                        INR {item.lineTotal}
-                      </p>
                     </div>
                   );
                 })}

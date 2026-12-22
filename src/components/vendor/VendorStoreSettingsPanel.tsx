@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -23,6 +23,7 @@ import { NotificationPreferencesPanel } from '@/components/common/NotificationPr
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 import {
   StickyBar,
   StickyBottomBar,
@@ -49,6 +50,19 @@ const STORE_CATEGORIES = [
   'Home & Kitchen',
   'General Merchandise',
 ];
+
+function canonicalStoreCategory(raw: unknown): string {
+  const normalized = String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
+  return (
+    STORE_CATEGORIES.find(
+      (category) =>
+        category.toLowerCase().replace(/[^a-z0-9]+/g, '') === normalized
+    ) || ''
+  );
+}
 
 const DRAFT_STORAGE_KEY = 'hylodirect:store_profile_wizard_draft_v1';
 
@@ -85,7 +99,12 @@ export function VendorStoreSettingsPanel({
 
   const [nameEn, setNameEn] = useState(store?.name?.en || '');
   const [nameKn, setNameKn] = useState(store?.name?.kn || '');
-  const [storeCategory, setStoreCategory] = useState(store?.storeCategory || 'Grocery & Kirana');
+  const [storeCategory, setStoreCategory] = useState(
+    canonicalStoreCategory(store?.storeCategory) || 'Grocery & Kirana'
+  );
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+  const leaveTargetRef = useRef<Element | null>(null);
+  const allowLeaveClickRef = useRef(false);
   const [phone, setPhone] = useState(store?.phone || '');
   const [upiId, setUpiId] = useState(store?.upiId || '');
   const [cityId, setCityId] = useState(store?.cityId || 'shiggaon');
@@ -116,7 +135,9 @@ export function VendorStoreSettingsPanel({
       const d = JSON.parse(raw) as Record<string, unknown>;
       if (typeof d.nameEn === 'string') setNameEn(d.nameEn);
       if (typeof d.nameKn === 'string') setNameKn(d.nameKn);
-      if (typeof d.storeCategory === 'string') setStoreCategory(d.storeCategory);
+      if (typeof d.storeCategory === 'string') {
+        setStoreCategory(canonicalStoreCategory(d.storeCategory) || d.storeCategory);
+      }
       if (typeof d.phone === 'string') setPhone(d.phone);
       if (typeof d.upiId === 'string') setUpiId(d.upiId);
       if (typeof d.cityId === 'string') setCityId(d.cityId);
@@ -149,7 +170,7 @@ export function VendorStoreSettingsPanel({
       JSON.stringify({
         nameEn: store?.name?.en || '',
         nameKn: store?.name?.kn || '',
-        storeCategory: store?.storeCategory || 'Grocery & Kirana',
+        storeCategory: canonicalStoreCategory(store?.storeCategory) || 'Grocery & Kirana',
         phone: store?.phone || '',
         upiId: store?.upiId || '',
         cityId: store?.cityId || 'shiggaon',
@@ -199,6 +220,30 @@ export function VendorStoreSettingsPanel({
   });
 
   const isDirty = !store || currentFingerprint !== initialFingerprint;
+  const discardChanges = () => {
+    setNameEn(store?.name?.en || '');
+    setNameKn(store?.name?.kn || '');
+    setStoreCategory(canonicalStoreCategory(store?.storeCategory) || 'Grocery & Kirana');
+    setPhone(store?.phone || '');
+    setUpiId(store?.upiId || '');
+    setCityId(store?.cityId || 'shiggaon');
+    setPincodesRaw((store?.pincodes || ['581205']).join(', '));
+    setAddressLine(store?.place?.addressLine || '');
+    setLandmark(store?.place?.landmark || '');
+    setOpeningHours(store?.place?.openingHours || '07:30 AM - 09:30 PM');
+    setGoogleMapsUrl(store?.place?.googleMapsUrl || '');
+    setHasOwnDelivery(store ? Boolean(store.hasOwnDelivery) : true);
+    setMinOrderValue(String(store?.minOrderValue ?? 0));
+    setDeliveryFee(String(store?.deliveryFee ?? fulfillmentSettings.defaultDeliveryFee));
+    setFreeDeliveryMinCart(String(store?.freeDeliveryMinCart ?? fulfillmentSettings.defaultFreeDeliveryMinCart));
+    setPickupPrepMinutes(String(store?.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes));
+    setLogoUrls(store?.logoUrl ? [store.logoUrl] : []);
+    setBannerUrls(store?.bannerUrl ? [store.bannerUrl] : []);
+    setBankHolderName(store?.bankDetails?.accountHolderName || '');
+    setBankAccountNumber(store?.bankDetails?.accountNumberMasked || '');
+    setBankIfsc(store?.bankDetails?.ifsc || '');
+    setBankName(store?.bankDetails?.bankName || '');
+  };
 
   useEffect(() => {
     if (!isDirty || !store) return;
@@ -218,16 +263,14 @@ export function VendorStoreSettingsPanel({
       ) {
         return;
       }
-      if (
-        !window.confirm(
-          isKn
-            ? 'ಉಳಿಸದ ಅಂಗಡಿ ಬದಲಾವಣೆಗಳಿವೆ. ಸಲ್ಲಿಸದೆ ಹೊರಹೋಗಬೇಕೆ?'
-            : 'You have unsaved store changes. Leave without submitting?'
-        )
-      ) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
+      if (allowLeaveClickRef.current) {
+        allowLeaveClickRef.current = false;
+        return;
       }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      leaveTargetRef.current = control;
+      setLeaveConfirmOpen(true);
     };
     document.addEventListener('click', onInternalNavigation, true);
     return () => {
@@ -1073,6 +1116,11 @@ export function VendorStoreSettingsPanel({
             </div>
 
             <div className="flex items-center gap-2">
+              {isDirty && (
+                <StickyButton variant="secondary" onClick={discardChanges}>
+                  {isKn ? 'ತ್ಯಜಿಸಿ' : 'Discard'}
+                </StickyButton>
+              )}
               {store && (
                 <Link
                   href={`/${locale}/store/${store.id}`}
@@ -1097,6 +1145,34 @@ export function VendorStoreSettingsPanel({
           </div>
         )}
       </StickyBottomBar>
+      <ConfirmModal
+        open={leaveConfirmOpen}
+        onClose={() => {
+          setLeaveConfirmOpen(false);
+          leaveTargetRef.current = null;
+        }}
+        onConfirm={() => {
+          const target = leaveTargetRef.current;
+          setLeaveConfirmOpen(false);
+          leaveTargetRef.current = null;
+          if (target instanceof HTMLElement) {
+            allowLeaveClickRef.current = true;
+            target.click();
+            window.setTimeout(() => {
+              allowLeaveClickRef.current = false;
+            }, 0);
+          }
+        }}
+        title={isKn ? 'ಉಳಿಸದ ಬದಲಾವಣೆಗಳಿವೆಯೇ?' : 'Unsaved store changes'}
+        description={
+          isKn
+            ? 'ನೀವು ಸಲ್ಲಿಸದೆ ಹೊರಹೋದರೆ ಈ ಬದಲಾವಣೆಗಳು ಕಳೆದುಹೋಗುತ್ತವೆ.'
+            : 'Leaving now will discard changes that have not been submitted.'
+        }
+        severity="warning"
+        confirmLabel={isKn ? 'ಬದಲಾವಣೆ ತ್ಯಜಿಸಿ ಮತ್ತು ಮುಂದುವರಿಸಿ' : 'Discard & Continue'}
+        cancelLabel={isKn ? 'ಇಲ್ಲಿ ಉಳಿಯಿರಿ' : 'Stay here'}
+      />
     </StickyContainer>
   );
 }

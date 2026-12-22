@@ -25,7 +25,6 @@ import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { HyloCategorySkeleton, HyloProductListingSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { useCart } from '@/components/customer/CartProvider';
 import { VoiceSearchButton } from '@/components/storefront/VoiceSearchButton';
-import { StickyCartBar } from '@/components/storefront/StickyCartBar';
 import { SellerBannersCarousel } from '@/components/storefront/SellerBannersCarousel';
 import { StoreTemplateCatalogue } from '@/components/storefront/StoreTemplateCatalogue';
 import { LiveSearchPill, ShareBloom, ThemeModeSwitch } from '@/components/ui/glass-controls';
@@ -596,6 +595,13 @@ export default function StorefrontPage() {
                   />
                 }
               />
+              {filterText.trim() && (
+                <p className="px-1 text-xs font-semibold text-slate-600" aria-live="polite">
+                  {isKn
+                    ? `${menuGroups.length + visibleBundles.length} ಫಲಿತಾಂಶಗಳು “${filterText.trim()}” ಗಾಗಿ`
+                    : `Showing ${menuGroups.length + visibleBundles.length} results for “${filterText.trim()}”`}
+                </p>
+              )}
             </div>
 
             <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -990,7 +996,6 @@ export default function StorefrontPage() {
         <HyloTrustFooter locale={locale} variant="customer" className="mt-8" />
       </main>
 
-      <StickyCartBar locale={locale} hasBottomDock={false} />
     </div>
   );
 }

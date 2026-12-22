@@ -27,7 +27,6 @@ import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { DiscoveryProductCard } from '@/components/storefront/DiscoveryProductCard';
 import { QuickProductPreviewModal } from '@/components/storefront/QuickProductPreviewModal';
-import { StickyCartBar } from '@/components/storefront/StickyCartBar';
 import { getSwrCache, setSwrCache } from '@/lib/cache/client-swr-cache';
 import { DEFAULT_CATEGORY_PLACEHOLDER } from '@/lib/media/product-images';
 import type { CategoryConfig } from '@/types/admin';
@@ -631,8 +630,6 @@ export function CategoriesExplorerView({
         returnTo={returnTo}
         onClose={() => setPreviewItem(null)}
       />
-
-      <StickyCartBar locale={locale} />
 
       <CustomerBottomDock
         locale={locale}

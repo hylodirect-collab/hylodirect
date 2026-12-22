@@ -27,11 +27,8 @@ export function LiveSearchPill({
   trailingAction,
   className = '',
 }: LiveSearchPillProps) {
-  const count = Math.max(0, Math.floor(matchCount));
-  const resultLabel =
-    locale === 'kn'
-      ? `${count} ${count === 1 ? 'ಫಲಿತಾಂಶ' : 'ಫಲಿತಾಂಶಗಳು'}`
-      : `${count} found`;
+  void matchCount;
+  void locale;
 
   return (
     <div
@@ -46,12 +43,6 @@ export function LiveSearchPill({
         aria-label={ariaLabel}
         className="min-h-11 min-w-0 flex-1 bg-transparent px-1 text-base text-slate-950 outline-none placeholder:text-slate-500 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 sm:text-sm dark:text-slate-50 dark:placeholder:text-slate-300"
       />
-      <span
-        aria-hidden="true"
-        className="inline-flex max-w-[5.5rem] shrink-0 truncate rounded-full border border-slate-200 bg-white/70 px-1.5 py-1 text-xs font-bold tabular-nums text-slate-700 sm:px-2 sm:text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-      >
-        {resultLabel}
-      </span>
       {value && (
         <button
           type="button"
@@ -63,9 +54,6 @@ export function LiveSearchPill({
         </button>
       )}
       {trailingAction}
-      <span className="sr-only" aria-live="polite" aria-atomic="true">
-        {resultLabel}
-      </span>
     </div>
   );
 }

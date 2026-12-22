@@ -81,7 +81,6 @@ import { DiscoveryProductCard } from '@/components/storefront/DiscoveryProductCa
 import { HowItWorksStrip } from '@/components/storefront/HowItWorksStrip';
 import { ProductCarouselSection } from '@/components/storefront/ProductCarouselSection';
 import { QuickProductPreviewModal } from '@/components/storefront/QuickProductPreviewModal';
-import { StickyCartBar } from '@/components/storefront/StickyCartBar';
 import {
   StorefrontSearchBar,
   StorefrontSearchResults,
@@ -1192,8 +1191,6 @@ export function HomeStorefrontClient({
         returnTo={returnTo}
         onClose={() => setPreviewItem(null)}
       />
-
-      <StickyCartBar locale={locale} />
 
       <CustomerBottomDock
         locale={locale}

@@ -9,6 +9,7 @@ import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { useCart } from '@/components/customer/CartProvider';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
+import { RichItemDetails } from '@/components/common/RichItemDetails';
 
 export function CartPageClient() {
   const locale = useLocale() as 'en' | 'kn';
@@ -134,15 +135,22 @@ export function CartPageClient() {
             return (
               <li
                 key={item.storeItemId}
-                className="flex min-w-0 flex-wrap items-center gap-3 p-4 sm:flex-nowrap sm:p-5"
+                className="flex min-w-0 flex-wrap items-start gap-3 p-4 sm:flex-nowrap sm:p-5"
               >
-                <div className="min-w-0 flex-1">
-                  <h3 className="line-clamp-2 text-sm font-semibold text-slate-950">{name}</h3>
-                  {item.unit && <p className="mt-1 text-xs font-medium text-slate-600">{item.unit}</p>}
-                  <p className="mt-1 text-sm font-bold tabular-nums text-[#1E3A8A]">
-                    ₹{item.sellingPrice} <span className="text-xs font-medium text-slate-500">each</span>
-                  </p>
-                </div>
+                <RichItemDetails
+                  locale={locale}
+                  storeId={cart.storeId}
+                  productId={item.isCombo ? undefined : item.storeItemId}
+                  bundleId={item.bundleId}
+                  name={name}
+                  unit={item.unit}
+                  qty={item.qty}
+                  unitPrice={item.sellingPrice}
+                  mrp={item.mrp}
+                  imageUrl={item.imageUrl}
+                  isCombo={item.isCombo}
+                  bundleConstituents={item.bundleConstituents}
+                />
 
                 <div className="flex min-h-11 shrink-0 items-center rounded-xl border border-slate-200">
                   <button
@@ -166,19 +174,14 @@ export function CartPageClient() {
                   </button>
                 </div>
 
-                <div className="flex w-full shrink-0 items-center justify-between gap-3 sm:w-auto sm:justify-end">
-                  <p className="text-sm font-extrabold tabular-nums text-slate-950">
-                    ₹{item.sellingPrice * item.qty}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => removeItem(item.storeItemId)}
-                    aria-label={isKn ? `${name} ತೆಗೆದುಹಾಕಿ` : `Remove ${name}`}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-700"
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => removeItem(item.storeItemId)}
+                  aria-label={isKn ? `${name} ತೆಗೆದುಹಾಕಿ` : `Remove ${name}`}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-700"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
               </li>
             );
           })}

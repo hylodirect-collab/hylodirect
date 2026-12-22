@@ -272,6 +272,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const current = readCart(user?.uid);
       if (!current) return null;
       const target = current.items.find((i) => i.storeItemId === storeItemId) || null;
+      if (!target) return null;
       const items = current.items.filter((i) => i.storeItemId !== storeItemId);
       commitCart(
         items.length > 0
@@ -279,9 +280,35 @@ export function CartProvider({ children }: { children: ReactNode }) {
           : null,
         false
       );
+      setToasts([
+        {
+          id: `removed-${storeItemId}-${Date.now()}`,
+          tone: 'info',
+          message: isKn ? 'ಕಾರ್ಟ್‌ನಿಂದ ಐಟಂ ತೆಗೆದುಹಾಕಲಾಗಿದೆ' : 'Item removed from your cart',
+          action: {
+            label: isKn ? 'ಮರುಸ್ಥಾಪಿಸಿ' : 'Undo',
+            onClick: () => {
+              const active = readCart(user?.uid);
+              if (active) {
+                if (!active.items.some((item) => item.storeItemId === storeItemId)) {
+                  commitCart(
+                    { ...active, items: [...active.items, target], updatedAt: new Date().toISOString() },
+                    false
+                  );
+                }
+              } else {
+                commitCart(
+                  { ...current, items: [target], updatedAt: new Date().toISOString() },
+                  false
+                );
+              }
+            },
+          },
+        },
+      ]);
       return target;
     },
-    [commitCart, user?.uid]
+    [commitCart, isKn, user?.uid]
   );
 
   const clearActiveCart = useCallback(() => {

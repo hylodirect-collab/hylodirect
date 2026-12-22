@@ -78,8 +78,10 @@ export function ConfirmModal({
   const [typedText, setTypedText] = useState('');
   const [reason, setReason] = useState('');
   const [showAffected, setShowAffected] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
-  const dismiss = useBackDismiss(open && !busy, onClose);
+  const combinedBusy = busy || confirming;
+  const dismiss = useBackDismiss(open && !combinedBusy, onClose);
 
   // Reset internal modal state whenever opened
   useEffect(() => {
@@ -106,7 +108,7 @@ export function ConfirmModal({
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy) {
+      if (e.key === 'Escape' && !combinedBusy) {
         e.preventDefault();
         dismiss();
         return;
@@ -131,7 +133,7 @@ export function ConfirmModal({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, busy, dismiss]);
+  }, [open, combinedBusy, dismiss]);
 
   if (!open) return null;
 
@@ -140,7 +142,17 @@ export function ConfirmModal({
     !requiredTypedText ||
     typedText.trim().toLowerCase() === requiredTypedText.trim().toLowerCase();
   const reasonValid = !reasonRequired || reason.trim().length > 0;
-  const canExecuteFinal = isStepTwoActive && typedMatches && reasonValid && !busy;
+  const canExecuteFinal = isStepTwoActive && typedMatches && reasonValid && !combinedBusy;
+
+  const executeConfirm = async () => {
+    if (!canExecuteFinal) return;
+    setConfirming(true);
+    try {
+      await onConfirm({ reason: reason.trim(), typedText: typedText.trim() });
+    } finally {
+      setConfirming(false);
+    }
+  };
 
   const badgeStyles: Record<ConfirmSeverity, string> = {
     info: 'bg-blue-50 text-[#1E3A8A]',
@@ -173,7 +185,7 @@ export function ConfirmModal({
       aria-labelledby={titleId}
       aria-describedby={descId}
       onClick={(e) => {
-        if (e.target === e.currentTarget && !busy) dismiss();
+        if (e.target === e.currentTarget && !combinedBusy) dismiss();
       }}
     >
       <div
@@ -199,10 +211,10 @@ export function ConfirmModal({
           <button
             type="button"
             data-close-icon="true"
-            disabled={busy}
+            disabled={combinedBusy}
             onClick={dismiss}
             aria-label="Close confirmation dialog"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
@@ -295,9 +307,9 @@ export function ConfirmModal({
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3.5">
           <button
             type="button"
-            disabled={busy}
+            disabled={combinedBusy}
             onClick={dismiss}
-            className="min-h-10 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+            className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -305,9 +317,9 @@ export function ConfirmModal({
           {requireTwoStep && step === 1 ? (
             <button
               type="button"
-              disabled={busy || !reasonValid}
+              disabled={combinedBusy || !reasonValid}
               onClick={() => setStep(2)}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-xs disabled:opacity-50 ${confirmBtnStyles[severity]}`}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-xs disabled:opacity-50 ${confirmBtnStyles[severity]}`}
             >
               {stepTwoLabel || 'Continue to Final Confirmation'}
             </button>
@@ -315,16 +327,16 @@ export function ConfirmModal({
             renderConfirmControl({
               disabled: !canExecuteFinal,
               busy,
-              onConfirm: () => void onConfirm({ reason: reason.trim(), typedText: typedText.trim() }),
+              onConfirm: () => void executeConfirm(),
             })
           ) : (
             <button
               type="button"
               disabled={!canExecuteFinal}
-              onClick={() => void onConfirm({ reason: reason.trim(), typedText: typedText.trim() })}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-xs disabled:opacity-40 ${confirmBtnStyles[severity]}`}
+              onClick={() => void executeConfirm()}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-xs disabled:opacity-40 ${confirmBtnStyles[severity]}`}
             >
-              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {combinedBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {confirmLabel}
             </button>
           )}

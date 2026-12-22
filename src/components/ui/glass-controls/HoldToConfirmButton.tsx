@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
+import { ConfirmModal } from '@/components/common/ConfirmModal';
 
 export interface HoldToConfirmButtonProps {
   onConfirm: () => void | Promise<void>;
@@ -41,6 +42,7 @@ export function HoldToConfirmButton({
   const startRef = useRef(0);
   const activeRef = useRef(false);
   const helpId = useId();
+  const [assistiveConfirmOpen, setAssistiveConfirmOpen] = useState(false);
 
   const cancelHold = () => {
     if (!activeRef.current) return;
@@ -102,6 +104,7 @@ export function HoldToConfirmButton({
       : 'border-slate-300 bg-white/85 text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
 
   return (
+    <>
     <button
       type="button"
       disabled={disabled || busy}
@@ -127,12 +130,7 @@ export function HoldToConfirmButton({
       onBlur={cancelHold}
       onClick={(event) => {
         if (event.detail === 0 && !disabled && !busy) {
-          const prompt =
-            assistiveConfirmPrompt ||
-            (locale === 'kn'
-              ? 'ಈ ಕ್ರಮವನ್ನು ದೃಢೀಕರಿಸುವಿರಾ?'
-              : 'Confirm this action?');
-          if (window.confirm(prompt)) void onConfirm();
+          setAssistiveConfirmOpen(true);
         }
       }}
       className={`relative isolate inline-flex min-h-11 items-center justify-center gap-1.5 overflow-hidden rounded-xl border px-4 py-2 text-xs font-extrabold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] dark:focus-visible:outline-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none ${styles} ${className}`}
@@ -167,5 +165,22 @@ export function HoldToConfirmButton({
           : ''}
       </span>
     </button>
+    <ConfirmModal
+      open={assistiveConfirmOpen}
+      onClose={() => setAssistiveConfirmOpen(false)}
+      onConfirm={async () => {
+        await onConfirm();
+        setAssistiveConfirmOpen(false);
+      }}
+      title={locale === 'kn' ? 'ಈ ಕ್ರಮವನ್ನು ದೃಢೀಕರಿಸಿ' : 'Confirm this action'}
+      description={
+        assistiveConfirmPrompt ||
+        (locale === 'kn' ? 'ಈ ವಿನಾಶಕಾರಿ ಕ್ರಮವನ್ನು ಮುಂದುವರಿಸುವಿರಾ?' : 'Proceed with this destructive action?')
+      }
+      severity="danger"
+      confirmLabel={locale === 'kn' ? 'ದೃಢೀಕರಿಸಿ' : 'Confirm'}
+      cancelLabel={locale === 'kn' ? 'ರದ್ದುಮಾಡಿ' : 'Cancel'}
+    />
+    </>
   );
 }

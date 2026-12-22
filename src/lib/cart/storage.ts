@@ -36,8 +36,8 @@ function isLocalCartState(value: unknown): value is LocalCartState {
       typeof item.masterItemId === 'string' &&
       typeof item.name?.en === 'string' &&
       typeof item.name?.kn === 'string' &&
-      typeof item.unit === 'string' &&
-      typeof item.imageUrl === 'string' &&
+      (typeof item.unit === 'string' || typeof item.unit === 'undefined') &&
+      (typeof item.imageUrl === 'string' || typeof item.imageUrl === 'undefined') &&
       Number.isFinite(item.mrp) &&
       Number.isFinite(item.sellingPrice) &&
       Number.isFinite(item.qty) &&
@@ -83,7 +83,17 @@ export function readCartWithStatus(uid: string | null | undefined): CartReadResu
     return { cart: null, issue: 'invalid' };
   }
 
-  return { cart: parsed, issue: null };
+  const rawCart = parsed as LocalCartState;
+  const normalizedCart: LocalCartState = {
+    ...rawCart,
+    items: rawCart.items.map((item) => ({
+      ...item,
+      unit: typeof item.unit === 'string' ? item.unit : '',
+      imageUrl: typeof item.imageUrl === 'string' ? item.imageUrl : '',
+    })),
+  };
+
+  return { cart: normalizedCart, issue: null };
 }
 
 export function readCart(uid: string | null | undefined): LocalCartState | null {

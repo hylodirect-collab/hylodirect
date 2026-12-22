@@ -310,16 +310,18 @@ export default function VendorDashboardPage() {
         {store && (
           <>
             {/* Desktop Top Navigation Bar */}
-            <SellerBottomDock
-              variant="desktop"
-              locale={locale}
-              activeTab={activeTab}
-              pendingOrdersCount={pendingOrdersCount}
-              onSelectTab={(tab) => {
-                setActiveTab(tab);
-                if (tab === 'settings') setStoreSubView('hub');
-              }}
-            />
+            {!(activeTab === 'settings' && storeSubView === 'profile') && (
+              <SellerBottomDock
+                variant="desktop"
+                locale={locale}
+                activeTab={activeTab}
+                pendingOrdersCount={pendingOrdersCount}
+                onSelectTab={(tab) => {
+                  setActiveTab(tab);
+                  if (tab === 'settings') setStoreSubView('hub');
+                }}
+              />
+            )}
 
             {/* Full Store Availability & Schedule Card (shown on Home/Overview & Store > Availability) */}
             {(activeTab === 'overview' || (activeTab === 'settings' && storeSubView === 'availability')) && (
@@ -815,7 +817,7 @@ export default function VendorDashboardPage() {
       </main>
 
       {/* Mobile Fixed 5-Option Bottom Dock Mounted at Root Shell Outside Scrollable Main */}
-      {store && (
+      {store && !(activeTab === 'settings' && storeSubView === 'profile') && (
         <SellerBottomDock
           variant="mobile"
           locale={locale}
