@@ -80,6 +80,8 @@ interface AdminMetrics {
   totalStores: number;
   pendingStores: number;
   pendingStoreChangesCount?: number;
+  pendingNewStoresSummary?: Array<{ id: string; nameEn: string; approvalStatus: string; at: string }>;
+  pendingChangeStoresSummary?: Array<{ id: string; nameEn: string; changeCount: number; at: string }>;
   totalCustomers: number;
   totalSOs: number;
   flaggedUsers: number;
@@ -183,6 +185,20 @@ export default function AdminDashboardPage() {
       void Promise.resolve().then(loadMetrics);
     }
   }, [ready, loadMetrics, user]);
+
+  // Honor deep links from Admin notifications (e.g. /admin?tab=stores&filter=NEEDS_REVIEW)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    const tabParam = sp.get('tab');
+    const filterParam = sp.get('filter');
+    if (tabParam === 'stores' || tabParam === 'orders' || tabParam === 'approvals' || tabParam === 'more' || tabParam === 'home') {
+      setActiveTab(tabParam);
+    }
+    if (filterParam === 'NEEDS_REVIEW' || filterParam === 'CHANGES_REQUESTED' || filterParam === 'ALL') {
+      setStoresInitialFilter(filterParam);
+    }
+  }, []);
 
   const navigateFromOverview = (ws: AdminWorkspaceId) => {
     if (ws === 'overview') setActiveTab('home');
@@ -452,9 +468,74 @@ export default function AdminDashboardPage() {
           </p>
         )}
 
-        {/* 1. HOME TAB: Pending Action Queue + Executive KPIs */}
+        {/* 1. HOME TAB: Highlighted Store Submission Alerts + Pending Action Queue + Executive KPIs */}
         {activeTab === 'home' && (
           <div className="space-y-3.5">
+            {((metrics.pendingNewStoresSummary && metrics.pendingNewStoresSummary.length > 0) ||
+              (metrics.pendingChangeStoresSummary && metrics.pendingChangeStoresSummary.length > 0)) && (
+              <div className="space-y-2">
+                {metrics.pendingNewStoresSummary && metrics.pendingNewStoresSummary.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStoresInitialFilter('NEEDS_REVIEW');
+                      setActiveTab('stores');
+                    }}
+                    className="motion-safe:animate-pulse motion-reduce:animate-none flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-white to-amber-50/90 px-3.5 py-2.5 text-left shadow-sm transition hover:border-[#1E3A8A]"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-xs font-extrabold text-slate-950">
+                        NEW
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-xs font-extrabold text-slate-950 sm:text-sm">
+                          New store submitted for review: {metrics.pendingNewStoresSummary[0].nameEn}
+                          {metrics.pendingNewStoresSummary.length > 1
+                            ? ` (+${metrics.pendingNewStoresSummary.length - 1} more)`
+                            : ''}
+                        </span>
+                        <span className="block truncate text-xs font-semibold text-amber-900">
+                          Review KYC, UPI &amp; catalogue in Stores → Needs Review
+                        </span>
+                      </span>
+                    </span>
+                    <span className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B]">
+                      Review Now
+                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                  </button>
+                )}
+
+                {metrics.pendingChangeStoresSummary && metrics.pendingChangeStoresSummary.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStoresInitialFilter('CHANGES_REQUESTED');
+                      setActiveTab('stores');
+                    }}
+                    className="flex min-h-[48px] w-full items-center justify-between gap-2.5 rounded-2xl border border-orange-300 bg-orange-50/90 px-3.5 py-2 text-left shadow-2xs transition hover:border-[#1E3A8A]"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="rounded-lg bg-orange-200 px-2 py-0.5 text-[11px] font-extrabold uppercase text-orange-950">
+                        Edit
+                      </span>
+                      <span className="min-w-0 truncate text-xs font-extrabold text-slate-950">
+                        Store profile/theme changes awaiting approval:{' '}
+                        {metrics.pendingChangeStoresSummary[0].nameEn}
+                        {metrics.pendingChangeStoresSummary.length > 1
+                          ? ` (+${metrics.pendingChangeStoresSummary.length - 1} more)`
+                          : ''}
+                      </span>
+                    </span>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-[#1E3A8A]">
+                      Review
+                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+
             {(pendingApprovalsTotal > 0 ||
               metrics.pendingStores > 0 ||
               pendingStoreChangesTotal > 0 ||

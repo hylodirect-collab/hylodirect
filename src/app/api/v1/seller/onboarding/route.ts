@@ -5,6 +5,13 @@ import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/
 import { pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
 import { getClientIp } from '@/lib/api/rate-limit';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import {
+  CACHE_TAGS,
+  cityCatalogTag,
+  revalidateCacheTags,
+  storeTag,
+} from '@/lib/cache/firestore-cache.server';
+import { notifyAdminsStoreEvent } from '@/lib/notifications/admin-alerts.server';
 import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
 import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
 import { getPhoneOtpVerificationSettings } from '@/lib/platform/verification-settings.server';
@@ -916,6 +923,22 @@ export async function POST(req: NextRequest) {
         cityId,
       },
     });
+
+    await notifyAdminsStoreEvent({
+      storeId: identity.uid,
+      kind: 'onboarding_submitted',
+      title: 'New store onboarding completed',
+      message: `${storeSetup.storeNameEn.trim().slice(0, 100)} completed seller registration and awaits review.`,
+      actionHref: '/en/admin?tab=stores&filter=NEEDS_REVIEW',
+    });
+
+    revalidateCacheTags([
+      CACHE_TAGS.STORES,
+      CACHE_TAGS.ADMIN_OVERVIEW,
+      CACHE_TAGS.CITY_CATALOG,
+      storeTag(identity.uid),
+      cityCatalogTag(cityId),
+    ]);
 
     try {
       revalidatePath('/en', 'layout');

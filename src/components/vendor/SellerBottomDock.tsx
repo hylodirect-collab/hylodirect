@@ -42,7 +42,7 @@ export function SellerBottomDock({
     },
     { id: 'inventory', label: isKn ? 'ದಾಸ್ತಾನು' : 'Inventory', icon: Boxes },
     { id: 'plan', label: isKn ? 'ಯೋಜನೆ' : 'Plans', icon: BadgePercent },
-    { id: 'settings', label: isKn ? 'ಅಂಗಡಿ & ಖಾತೆ' : 'Store & Account', icon: Store },
+    { id: 'settings', label: isKn ? 'ಖಾತೆ' : 'Account', icon: Store },
   ];
 
   const showDesktop = variant === 'desktop' || variant === 'both';

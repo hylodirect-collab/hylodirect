@@ -21,6 +21,7 @@ import {
   Share2,
   ChevronDown,
   ChevronUp,
+  Calendar,
 } from 'lucide-react';
 import {
   StickyBar,
@@ -442,63 +443,78 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
           </div>
         </div>
 
-        {/* Row 2: Search + Dates dropdown + Single-row scrollable filter rail */}
+        {/* Row 2: Distinct Non-Overlapping Search + Date Filter & Padded Scrollable Tab Rail */}
         <div className="space-y-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex w-full items-center gap-2">
             <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
               <input
+                type="search"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search customer, phone, order ID..."
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2 pl-8 pr-2.5 text-base sm:text-xs"
+                placeholder={isKn ? 'ಗ್ರಾಹಕ, ಫೋನ್, ಆರ್ಡರ್ ID...' : 'Search customer, phone, ID...'}
+                aria-label={isKn ? 'ಆರ್ಡರ್ ಹುಡುಕಿ' : 'Search orders'}
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-base text-slate-900 placeholder:text-slate-400 sm:text-xs"
               />
             </div>
-            <BrandedSelectField
-              value={dateRange}
-              onChange={(value) => {
-                const next = value as SellerDateRange;
-                setDateRange(next);
-                setCutoffMs(getDateRangeCutoff(next));
-              }}
-              aria-label="Filter orders by date"
-              title="Filter orders by date"
-              options={[
-                { value: 'all', label: 'All dates' },
-                { value: 'today', label: 'Today' },
-                { value: '24h', label: 'Last 24h' },
-                { value: '7d', label: 'Last 7 days' },
-                { value: '30d', label: 'Last 30 days' },
-              ]}
-              className="min-h-[44px] shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-700"
-            />
+            <div className="shrink-0">
+              <BrandedSelectField
+                value={dateRange}
+                onChange={(value) => {
+                  const next = value as SellerDateRange;
+                  setDateRange(next);
+                  setCutoffMs(getDateRangeCutoff(next));
+                }}
+                aria-label={isKn ? 'ದಿನಾಂಕದ ಪ್ರಕಾರ ಫಿಲ್ಟರ್ ಮಾಡಿ' : 'Filter orders by date'}
+                title={isKn ? 'ದಿನಾಂಕ ಫಿಲ್ಟರ್' : 'Filter orders by date'}
+                leading={<Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                options={[
+                  { value: 'all', label: isKn ? 'ಎಲ್ಲಾ ದಿನಗಳು' : 'All dates' },
+                  { value: 'today', label: isKn ? 'ಇಂದು' : 'Today' },
+                  { value: '24h', label: isKn ? 'ಕಳೆದ 24ಗಂ' : 'Last 24h' },
+                  { value: '7d', label: isKn ? '7 ದಿನಗಳು' : 'Last 7 days' },
+                  { value: '30d', label: isKn ? '30 ದಿನಗಳು' : 'Last 30 days' },
+                ]}
+                className="!w-auto min-h-[44px] whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-700"
+              />
+            </div>
           </div>
 
-          <div
-            role="group"
-            aria-label={isKn ? 'ಆರ್ಡರ್ ಫಿಲ್ಟರ್' : 'Order filter'}
-            className="flex items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {([
-              ['active', isKn ? 'ಸಕ್ರಿಯ' : 'Active', activeOrders.length],
-              ['completed', isKn ? 'ಪೂರ್ಣಗೊಂಡ' : 'Completed', completedOrders.length],
-              ['all', isKn ? 'ಎಲ್ಲಾ' : 'All', orders.length],
-              ['disputed', isKn ? 'ವಿವಾದಗಳು' : 'Disputed / No-Show', disputedOrders.length],
-            ] as const).map(([filter, label, count]) => (
-              <button
-                key={filter}
-                type="button"
-                aria-pressed={orderFilter === filter}
-                onClick={() => setOrderFilter(filter)}
-                className={`inline-flex min-h-[38px] shrink-0 items-center rounded-full px-3 text-xs font-bold transition ${
-                  orderFilter === filter
-                    ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
-                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                {label} <span className="ml-1 opacity-80 tabular-nums">({count})</span>
-              </button>
-            ))}
+          <div className="relative -mx-1">
+            <div
+              role="group"
+              aria-label={isKn ? 'ಆರ್ಡರ್ ಫಿಲ್ಟರ್' : 'Order filter'}
+              className="flex items-center gap-1.5 overflow-x-auto px-1 pb-1 pr-8 whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {([
+                ['active', isKn ? 'ಸಕ್ರಿಯ' : 'Active', activeOrders.length],
+                ['completed', isKn ? 'ಪೂರ್ಣಗೊಂಡ' : 'Completed', completedOrders.length],
+                ['all', isKn ? 'ಎಲ್ಲಾ' : 'All', orders.length],
+                ['disputed', isKn ? 'ವಿವಾದಗಳು' : 'Disputed / No-Show', disputedOrders.length],
+              ] as const).map(([filter, label, count]) => (
+                <button
+                  key={filter}
+                  type="button"
+                  aria-pressed={orderFilter === filter}
+                  onClick={() => setOrderFilter(filter)}
+                  className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-bold transition ${
+                    orderFilter === filter
+                      ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
+                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <span>{label}</span>
+                  <span className="ml-1 opacity-80 tabular-nums">({count})</span>
+                </button>
+              ))}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white to-transparent"
+            />
           </div>
         </div>
       </StickyBar>
@@ -527,14 +543,46 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
       {loading ? (
         <HyloOrderSkeleton count={3} />
       ) : visibleOrders.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-          {orderFilter === 'active'
-            ? isKn ? 'ಈಗ ಯಾವುದೇ ಸಕ್ರಿಯ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.' : 'No active orders right now.'
-            : orderFilter === 'completed'
-              ? isKn ? 'ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್‌ಗಳು ಇನ್ನೂ ಇಲ್ಲ.' : 'No completed orders yet.'
-              : orderFilter === 'disputed'
-                ? isKn ? 'ಯಾವುದೇ ವಿವಾದಿತ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.' : 'No disputed or no-show orders.'
-              : isKn ? 'ಇನ್ನೂ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.' : 'No orders found yet.'}
+        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center">
+          <p className="text-sm font-semibold text-slate-600">
+            {orderFilter === 'active'
+              ? isKn
+                ? 'ಈಗ ಯಾವುದೇ ಸಕ್ರಿಯ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.'
+                : 'No active orders right now.'
+              : orderFilter === 'completed'
+                ? isKn
+                  ? 'ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್‌ಗಳು ಇನ್ನೂ ಇಲ್ಲ.'
+                  : 'No completed orders yet.'
+                : orderFilter === 'disputed'
+                  ? isKn
+                    ? 'ಯಾವುದೇ ವಿವಾದಿತ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.'
+                    : 'No disputed or no-show orders.'
+                  : isKn
+                    ? 'ಇನ್ನೂ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.'
+                    : 'No orders found yet.'}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                void loadOrders(true);
+              }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{isKn ? 'ರಿಫ್ರೆಶ್' : 'Refresh'}</span>
+            </button>
+            {orderFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setOrderFilter('all')}
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+              >
+                {isKn ? `ಎಲ್ಲವನ್ನೂ ನೋಡಿ (${orders.length})` : `View All (${orders.length})`}
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         <div className="space-y-2.5">

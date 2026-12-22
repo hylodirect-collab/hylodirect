@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
+import {
+  CACHE_TAGS,
+  cityCatalogTag,
+  revalidateCacheTags,
+  storeTag,
+} from '@/lib/cache/firestore-cache.server';
+import { notifyAdminsStoreEvent } from '@/lib/notifications/admin-alerts.server';
 import { FieldPath } from 'firebase-admin/firestore';
 import {
   deriveStoreApprovalStatus,
@@ -255,14 +262,33 @@ export async function POST(req: NextRequest) {
 
     await batch.commit();
 
-    await pushUserNotification({
-      uid: identity.uid,
-      title: settings.notificationTemplates.storeSubmittedTitle,
-      message: `Application ${submissionRef} (${productCount} products) is now in the Admin review queue.`,
-      category: 'store_approval',
-      referenceId: submissionRef,
-      actionHref: '/en/vendor/dashboard',
-    });
+    const storeDisplayName = String(storeData.name?.en || storeData.name?.kn || 'A seller store').trim();
+
+    await Promise.allSettled([
+      pushUserNotification({
+        uid: identity.uid,
+        title: settings.notificationTemplates.storeSubmittedTitle,
+        message: `Application ${submissionRef} (${productCount} products) is now in the Admin review queue.`,
+        category: 'store_approval',
+        referenceId: submissionRef,
+        actionHref: '/en/vendor/dashboard',
+      }),
+      notifyAdminsStoreEvent({
+        storeId: identity.uid,
+        kind: 'new_store_submitted',
+        title: 'New store submitted for review',
+        message: `${storeDisplayName} submitted ${productCount} products (${submissionRef}) for approval.`,
+        actionHref: '/en/admin?tab=stores&filter=NEEDS_REVIEW',
+      }),
+    ]);
+
+    revalidateCacheTags([
+      CACHE_TAGS.STORES,
+      CACHE_TAGS.ADMIN_OVERVIEW,
+      CACHE_TAGS.CITY_CATALOG,
+      storeTag(identity.uid),
+      cityCatalogTag(String(storeData.cityId || 'shiggaon')),
+    ]);
 
     return NextResponse.json({
       ok: true,

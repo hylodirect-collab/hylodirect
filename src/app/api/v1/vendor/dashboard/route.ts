@@ -2,8 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
 import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
-import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
-import { sanitizeSafeImageUrl } from '@/lib/store/theme-guardrails';
+import { notifyAdminsStoreEvent } from '@/lib/notifications/admin-alerts.server';
+import {
+  isValidDisplayTemplate,
+  isValidTemplateAccent,
+  normalizeDisplayTemplate,
+  normalizeTemplateAccent,
+} from '@/lib/store/display-templates';
+import { normalizeStoreThemeConfig, sanitizeSafeImageUrl } from '@/lib/store/theme-guardrails';
 import {
   computeNextScheduledOpenAt,
   evaluateStoreAvailability,
@@ -167,6 +173,30 @@ export async function PUT(req: NextRequest) {
       typeof body.bannerUrl === 'string'
         ? { bannerUrl: body.bannerUrl.trim() ? sanitizeSafeImageUrl(body.bannerUrl) : '' }
         : {};
+    const displayTemplatePatch =
+      isValidDisplayTemplate(body.displayTemplate)
+        ? { displayTemplate: normalizeDisplayTemplate(body.displayTemplate) }
+        : {};
+    const templateAccentPatch =
+      isValidTemplateAccent(body.templateAccent)
+        ? { templateAccent: normalizeTemplateAccent(body.templateAccent) }
+        : {};
+    const themePatch =
+      body.theme && typeof body.theme === 'object' && !Array.isArray(body.theme)
+        ? {
+            theme: normalizeStoreThemeConfig({
+              ...(liveData.theme && typeof liveData.theme === 'object'
+                ? (liveData.theme as Record<string, unknown>)
+                : {}),
+              ...(body.theme as Record<string, unknown>),
+              ...(typeof logoUrlPatch.logoUrl === 'string' ? { logoUrl: logoUrlPatch.logoUrl } : {}),
+              ...(typeof bannerUrlPatch.bannerUrl === 'string'
+                ? { coverBannerUrl: bannerUrlPatch.bannerUrl }
+                : {}),
+              updatedAt: now,
+            }),
+          }
+        : {};
 
     const payload = {
       ownerUid: identity.uid,
@@ -187,6 +217,9 @@ export async function PUT(req: NextRequest) {
       storeCategory: typeof body.storeCategory === 'string' ? body.storeCategory.slice(0, 60) : existing.get('storeCategory') || 'kirana',
       ...logoUrlPatch,
       ...bannerUrlPatch,
+      ...displayTemplatePatch,
+      ...templateAccentPatch,
+      ...themePatch,
       ...bankDetailsPatch,
       place,
       ...(validatedSchedule ? { schedule: validatedSchedule } : {}),
@@ -205,7 +238,10 @@ export async function PUT(req: NextRequest) {
         : {}),
     };
     const previousCityId = String(liveData.cityId || '').trim();
-    if (existing.exists) {
+    const isAlreadyLiveApproved =
+      existing.exists &&
+      (liveData.isApproved === true || String(liveData.approvalStatus || '') === 'APPROVED');
+    if (isAlreadyLiveApproved) {
       const live = liveData;
       const { ownerUid: _ownerUid, ownerEmail: _ownerEmail, updatedAt: _updatedAt, ...candidate } = payload;
       const previousPending =
@@ -228,6 +264,22 @@ export async function PUT(req: NextRequest) {
           return {
             en: String(n.en || ''),
             kn: String(n.kn || ''),
+          };
+        }
+        if (key === 'theme' && val && typeof val === 'object') {
+          const t = val as Record<string, unknown>;
+          return {
+            presetId: String(t.presetId || ''),
+            accentHex: String(t.accentHex || ''),
+            accentForegroundHex: String(t.accentForegroundHex || ''),
+            softSurfaceHex: String(t.softSurfaceHex || ''),
+            fontPreset: String(t.fontPreset || ''),
+            layoutTemplate: String(t.layoutTemplate || ''),
+            tagline: String(t.tagline || ''),
+            story: String(t.story || ''),
+            highlightBadges: Array.isArray(t.highlightBadges) ? t.highlightBadges : [],
+            logoUrl: String(t.logoUrl || ''),
+            coverBannerUrl: String(t.coverBannerUrl || ''),
           };
         }
         if (key === 'logoUrl' || key === 'bannerUrl' || key === 'closedNote') {
@@ -263,37 +315,13 @@ export async function PUT(req: NextRequest) {
           { merge: true }
         );
 
-        const adminUsers = await adminDb
-          .collection('users')
-          .where('role', '==', 'admin')
-          .limit(20)
-          .get();
-        const adminIds = adminUsers.docs.map((doc) => doc.id).slice(0, 20);
-        await Promise.allSettled(
-          adminIds.map(async (uid) => {
-            await adminDb.collection('user_notifications').doc(`store_pending_${identity.uid}_${uid}`).set(
-              {
-                uid,
-                category: 'seller_onboarding',
-                title: 'Store changes pending approval',
-                message: `${String(live.name?.en || 'A store')} submitted ${changedFields.length} store change(s) for review.`,
-                actionHref: '/en/admin',
-                referenceId: identity.uid,
-                read: false,
-                createdAt: nowMeta,
-              },
-              { merge: true }
-            );
-            await dispatchPersonalizedNotification({
-              uid,
-              category: 'seller_onboarding',
-              title: 'Store changes pending approval',
-              message: `${String(live.name?.en || 'A store')} submitted ${changedFields.length} store change(s) for review.`,
-              actionHref: '/en/admin',
-              critical: false,
-            });
-          })
-        );
+        await notifyAdminsStoreEvent({
+          storeId: identity.uid,
+          kind: 'store_changes',
+          title: 'Store changes pending approval',
+          message: `${String(live.name?.en || name.en.trim() || 'A store')} submitted ${changedFields.length} store change(s) for review.`,
+          actionHref: '/en/admin?tab=stores&filter=CHANGES_REQUESTED',
+        });
       } else {
         await storeRef.set(
           {
@@ -306,7 +334,29 @@ export async function PUT(req: NextRequest) {
         );
       }
     } else {
-      await storeRef.set(payload, { merge: true });
+      await storeRef.set(
+        {
+          ...payload,
+          ...(existing.exists
+            ? {
+                pendingChanges: null,
+                pendingChangesMeta: null,
+                hasPendingChanges: false,
+              }
+            : {}),
+        },
+        { merge: true }
+      );
+      const st = String(liveData.approvalStatus || '');
+      if (st === 'SUBMITTED' || st === 'UNDER_REVIEW' || st === 'CHANGES_REQUESTED') {
+        await notifyAdminsStoreEvent({
+          storeId: identity.uid,
+          kind: 'new_store_submitted',
+          title: 'Store application updated',
+          message: `${name.en.trim()} updated its profile while awaiting Admin review.`,
+          actionHref: '/en/admin?tab=stores&filter=NEEDS_REVIEW',
+        });
+      }
     }
     if (validatedSchedule) {
       await adminDb.collection('store_audit_logs').add({

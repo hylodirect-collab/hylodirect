@@ -117,25 +117,44 @@ const getCachedOverviewBase = unstable_cache(
     let approvedStores = 0;
     let rejectedStores = 0;
     let suspendedStores = 0;
+    const pendingNewStoresSummary: Array<{ id: string; nameEn: string; approvalStatus: string; at: string }> = [];
+    const pendingChangeStoresSummary: Array<{ id: string; nameEn: string; changeCount: number; at: string }> = [];
     const recentActivities: Array<{ id: string; kind: string; title: string; subtitle: string; at: string }> = [];
 
     for (const s of filteredStores) {
       const rec = s as Record<string, unknown>;
       const st = deriveStoreApprovalStatus(rec);
       const hasPendingEdits = hasActivePendingChanges(rec);
+      const storeNameEn = String((rec.name as { en?: string } | undefined)?.en || s.id);
       if (st === 'SUBMITTED' || st === 'UNDER_REVIEW' || st === 'CHANGES_REQUESTED') pendingStores++;
       else if (st === 'APPROVED') approvedStores++;
       else if (st === 'REJECTED') rejectedStores++;
       else if (st === 'SUSPENDED') suspendedStores++;
 
+      if (st === 'SUBMITTED' || st === 'UNDER_REVIEW') {
+        pendingNewStoresSummary.push({
+          id: s.id,
+          nameEn: storeNameEn,
+          approvalStatus: st,
+          at: String(rec.submittedAt || rec.updatedAt || rec.createdAt || ''),
+        });
+      }
+
       if (hasPendingEdits) {
         pendingStoreChangesCount++;
+        const meta = rec.pendingChangesMeta as { changeCount?: number; submittedAt?: string } | undefined;
+        pendingChangeStoresSummary.push({
+          id: s.id,
+          nameEn: storeNameEn,
+          changeCount: Number(meta?.changeCount || 1),
+          at: String(meta?.submittedAt || rec.updatedAt || ''),
+        });
       }
 
       recentActivities.push({
         id: `store_${s.id}`,
         kind: 'store',
-        title: `${String((rec.name as { en?: string } | undefined)?.en || s.id)} • ${
+        title: `${storeNameEn} • ${
           hasPendingEdits ? 'Pending Change Request' : st.replace(/_/g, ' ')
         }`,
         subtitle: String(rec.ownerEmail || rec.cityId || ''),
@@ -235,6 +254,12 @@ const getCachedOverviewBase = unstable_cache(
         totalStores: filteredStores.length,
         pendingStores,
         pendingStoreChangesCount,
+        pendingNewStoresSummary: pendingNewStoresSummary
+          .sort((a, b) => b.at.localeCompare(a.at))
+          .slice(0, 5),
+        pendingChangeStoresSummary: pendingChangeStoresSummary
+          .sort((a, b) => b.at.localeCompare(a.at))
+          .slice(0, 5),
         approvedStores,
         rejectedStores,
         suspendedStores,

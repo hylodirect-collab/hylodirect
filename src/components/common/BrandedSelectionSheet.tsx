@@ -381,6 +381,8 @@ export function BrandedSelectField({
   title,
   placeholder = 'Select an option',
   ariaLabel,
+  leading,
+  swatchHex,
   searchable = false,
   searchPosition = 'top',
   autoFocusSearch,
@@ -394,6 +396,8 @@ export function BrandedSelectField({
   title: string;
   placeholder?: string;
   ariaLabel?: string;
+  leading?: ReactNode;
+  swatchHex?: string;
   searchable?: boolean;
   searchPosition?: 'top' | 'below-list';
   autoFocusSearch?: boolean;
@@ -409,6 +413,8 @@ export function BrandedSelectField({
       <BrandedPickerTrigger
         label={selectedOption?.label || placeholder}
         ariaLabel={ariaLabel || title}
+        leading={leading}
+        swatchHex={swatchHex}
         disabled={disabled}
         onClick={() => setOpen(true)}
         className={className}

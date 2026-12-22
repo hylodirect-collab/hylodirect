@@ -373,7 +373,9 @@ export default function StorefrontPage() {
   }
 
   const rawApprovedTheme =
-    displayStore?.theme && displayStore.theme.status === 'APPROVED' ? displayStore.theme : null;
+    displayStore?.theme && (isAuthorizedPreview || displayStore.theme.status === 'APPROVED')
+      ? displayStore.theme
+      : null;
   const activeThemeAccentHex =
     rawApprovedTheme && isValidHexColor(rawApprovedTheme.accentHex)
       ? rawApprovedTheme.accentHex

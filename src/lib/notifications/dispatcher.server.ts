@@ -106,6 +106,7 @@ export interface DispatchNotificationInput {
   category: NotificationCategoryId;
   title: string;
   message: string;
+  notificationDocId?: string;
   referenceId?: string;
   actionHref?: string;
   critical?: boolean;
@@ -193,8 +194,16 @@ export async function dispatchPersonalizedNotification(
           ? 'orders'
           : 'system';
 
-  const notifRef = adminDb.collection('user_notifications').doc();
-  await notifRef.set({
+  const safeDocId =
+    typeof input.notificationDocId === 'string' &&
+    input.notificationDocId.trim() &&
+    !input.notificationDocId.includes('/')
+      ? input.notificationDocId.trim().slice(0, 120)
+      : '';
+  const notifRef = safeDocId
+    ? adminDb.collection('user_notifications').doc(safeDocId)
+    : adminDb.collection('user_notifications').doc();
+  const notifPayload = {
     uid: input.uid,
     title: finalTitle,
     message: finalMessage,
@@ -205,7 +214,12 @@ export async function dispatchPersonalizedNotification(
     priority: isCritical ? 'high' : 'normal',
     read: false,
     createdAt: nowIso,
-  });
+  };
+  if (safeDocId) {
+    await notifRef.set(notifPayload, { merge: true });
+  } else {
+    await notifRef.set(notifPayload);
+  }
 
   await incrementCategoryMetric(input.category, 'sent', 1);
 

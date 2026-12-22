@@ -1,4 +1,6 @@
 import type { StoreProfile } from '@/types/catalog';
+import type { StorefrontDisplayTemplate, TemplateAccentToken } from '@/lib/store/display-templates';
+import type { StoreThemeConfig } from '@/types/phase4';
 
 export type PendingChangesStatus = 'none' | 'pending_admin_approval' | 'changes_requested';
 
@@ -34,6 +36,9 @@ export interface StorePreviewDraft {
   pickupPrepMinutes?: number;
   logoUrl?: string;
   bannerUrl?: string;
+  displayTemplate?: StorefrontDisplayTemplate;
+  templateAccent?: TemplateAccentToken;
+  theme?: Partial<StoreThemeConfig> | null;
   savedAt?: string;
 }
 
@@ -143,6 +148,20 @@ export function mergeStoreWithChanges(
     ...(typeof src.closedNote === 'string' ? { closedNote: src.closedNote } : {}),
     ...(typeof src.logoUrl === 'string' ? { logoUrl: src.logoUrl } : {}),
     ...(typeof src.bannerUrl === 'string' ? { bannerUrl: src.bannerUrl } : {}),
+    ...(typeof src.displayTemplate === 'string'
+      ? { displayTemplate: src.displayTemplate as StorefrontDisplayTemplate }
+      : {}),
+    ...(typeof src.templateAccent === 'string'
+      ? { templateAccent: src.templateAccent as TemplateAccentToken }
+      : {}),
+    ...(src.theme && typeof src.theme === 'object'
+      ? {
+          theme: {
+            ...(baseStore.theme || {}),
+            ...(src.theme as Partial<StoreThemeConfig>),
+          } as StoreThemeConfig,
+        }
+      : {}),
     ...(overlayBank ? { bankDetails: overlayBank } : {}),
     name: overlayName
       ? {
@@ -408,6 +427,55 @@ export function buildPendingDiffEntries(
     }
   }
 
+  if ('displayTemplate' in pendingChanges) {
+    pushIfChanged(
+      'displayTemplate',
+      'Display Template',
+      formatTextVal(liveStore.displayTemplate || 'bazaar_grid'),
+      formatTextVal(pendingChanges.displayTemplate)
+    );
+  }
+  if ('templateAccent' in pendingChanges) {
+    pushIfChanged(
+      'templateAccent',
+      'Template Accent',
+      formatTextVal(liveStore.templateAccent || 'navy'),
+      formatTextVal(pendingChanges.templateAccent)
+    );
+  }
+  if (pendingChanges.theme && typeof pendingChanges.theme === 'object') {
+    const liveTheme =
+      liveStore.theme && typeof liveStore.theme === 'object'
+        ? (liveStore.theme as Record<string, unknown>)
+        : {};
+    const reqTheme = pendingChanges.theme as Record<string, unknown>;
+    if ('presetId' in reqTheme || 'accentHex' in reqTheme) {
+      pushIfChanged(
+        'theme.accentHex',
+        'Theme Accent',
+        `${formatTextVal(liveTheme.presetId, 'default')} (${formatTextVal(liveTheme.accentHex, '#1E3A8A')})`,
+        `${formatTextVal(reqTheme.presetId, 'default')} (${formatTextVal(reqTheme.accentHex, '#1E3A8A')})`
+      );
+    }
+    if ('tagline' in reqTheme) {
+      pushIfChanged('theme.tagline', 'Store Tagline', formatTextVal(liveTheme.tagline), formatTextVal(reqTheme.tagline));
+    }
+    if ('story' in reqTheme) {
+      pushIfChanged('theme.story', 'Store Story', formatTextVal(liveTheme.story), formatTextVal(reqTheme.story));
+    }
+    if ('fontPreset' in reqTheme) {
+      pushIfChanged('theme.fontPreset', 'Theme Font', formatTextVal(liveTheme.fontPreset), formatTextVal(reqTheme.fontPreset));
+    }
+    if ('highlightBadges' in reqTheme) {
+      pushIfChanged(
+        'theme.highlightBadges',
+        'Highlight Badges',
+        formatTextVal(liveTheme.highlightBadges),
+        formatTextVal(reqTheme.highlightBadges)
+      );
+    }
+  }
+
   // Fallback for any unexpected custom pending key not explicitly mapped above
   const knownKeys = new Set([
     'name',
@@ -428,6 +496,9 @@ export function buildPendingDiffEntries(
     'bankDetails',
     'logoUrl',
     'bannerUrl',
+    'displayTemplate',
+    'templateAccent',
+    'theme',
   ]);
   for (const [k, v] of Object.entries(pendingChanges)) {
     if (knownKeys.has(k)) continue;

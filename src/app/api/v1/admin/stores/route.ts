@@ -451,20 +451,32 @@ export async function PATCH(req: NextRequest) {
           if (typeof appliedChanges.cityId === 'string' && appliedChanges.cityId.trim()) {
             nextCityId = appliedChanges.cityId.trim();
           }
-          // Keep store.theme logo/cover in sync if seller updated logoUrl/bannerUrl
+          // Keep store.theme & accentHex in sync if seller updated theme, logoUrl, or bannerUrl
           const existingTheme =
             store.theme && typeof store.theme === 'object'
               ? ({ ...(store.theme as Record<string, unknown>) } as Record<string, unknown>)
+              : {};
+          const pendingTheme =
+            appliedChanges.theme && typeof appliedChanges.theme === 'object'
+              ? (appliedChanges.theme as Record<string, unknown>)
               : null;
-          if (existingTheme && ('logoUrl' in appliedChanges || 'bannerUrl' in appliedChanges)) {
+          if (pendingTheme || 'logoUrl' in appliedChanges || 'bannerUrl' in appliedChanges) {
+            const mergedTheme: Record<string, unknown> = {
+              ...existingTheme,
+              ...(pendingTheme || {}),
+              status: 'APPROVED',
+              updatedAt: nowIso,
+            };
             if ('logoUrl' in appliedChanges && typeof appliedChanges.logoUrl === 'string') {
-              existingTheme.logoUrl = appliedChanges.logoUrl;
+              mergedTheme.logoUrl = appliedChanges.logoUrl;
             }
             if ('bannerUrl' in appliedChanges && typeof appliedChanges.bannerUrl === 'string') {
-              existingTheme.coverBannerUrl = appliedChanges.bannerUrl;
+              mergedTheme.coverBannerUrl = appliedChanges.bannerUrl;
             }
-            existingTheme.updatedAt = nowIso;
-            appliedChanges.theme = existingTheme;
+            appliedChanges.theme = mergedTheme;
+            if (typeof mergedTheme.accentHex === 'string' && mergedTheme.accentHex) {
+              appliedChanges.accentHex = mergedTheme.accentHex;
+            }
           }
 
           const historyEntry = {

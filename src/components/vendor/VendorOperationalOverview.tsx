@@ -1,24 +1,27 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
   Boxes,
+  CheckCircle2,
   Clock,
   PackagePlus,
   PlusCircle,
   RefreshCw,
   Settings2,
+  ShieldAlert,
   ShoppingBag,
   TrendingUp,
   Wallet,
-  X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { useLocale } from 'next-intl';
 import type { StoreProfile } from '@/types/catalog';
 import type { OrderRecord } from '@/types/order';
+import { formatStoreTimestamp, hasActivePendingChanges } from '@/lib/store/pending-changes';
 import { GlowCard } from '@/components/common/GlowSystem';
 import { StatTile } from '@/components/common/BrandUI';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -42,6 +45,11 @@ interface ProgressSummary {
   pendingCount: number;
   changesRequestedCount: number;
   outOfStockCount: number;
+  approvalStatus?: string;
+  minProductsRequired?: number;
+  storeProfileComplete?: boolean;
+  canSubmit?: boolean;
+  nextAction?: string;
 }
 
 function normalizeCount(value: unknown): number {
@@ -121,6 +129,13 @@ export function VendorOperationalOverview({
         pendingCount: normalizeCount(result.pendingCount),
         changesRequestedCount: normalizeCount(result.changesRequestedCount),
         outOfStockCount: normalizeCount(result.outOfStockCount),
+        approvalStatus: typeof result.approvalStatus === 'string' ? result.approvalStatus : undefined,
+        minProductsRequired:
+          typeof result.minProductsRequired === 'number' ? result.minProductsRequired : undefined,
+        storeProfileComplete:
+          typeof result.storeProfileComplete === 'boolean' ? result.storeProfileComplete : undefined,
+        canSubmit: typeof result.canSubmit === 'boolean' ? result.canSubmit : undefined,
+        nextAction: typeof result.nextAction === 'string' ? result.nextAction : undefined,
       });
     } catch (error) {
       setProgressError(
@@ -197,9 +212,177 @@ export function VendorOperationalOverview({
     .join(' · ');
   const currentDues = Number(store.duesBalance || 0);
   const duesWarning = Boolean(store.isPausedForDues) || currentDues >= 400;
+  const resolvedApprovalStatus =
+    progressStats?.approvalStatus ||
+    store.approvalStatus ||
+    (store.isPausedForDues || store.isActive === false
+      ? 'SUSPENDED'
+      : store.isApproved
+        ? 'APPROVED'
+        : 'ONBOARDING_IN_PROGRESS');
+  const hasPendingEdits = hasActivePendingChanges(store);
+  const pendingEditsRejected = store.pendingChangesMeta?.status === 'changes_requested';
+  const minRequired = progressStats?.minProductsRequired ?? store.requiredProductsSnapshot ?? 10;
+  const productCountNow = progressStats?.productsCount ?? 0;
+  const productsShortfall = Math.max(0, minRequired - productCountNow);
+  const submittedTimeFormatted = formatStoreTimestamp(
+    store.pendingChangesMeta?.submittedAt || store.submittedAt || store.updatedAt,
+    isKn ? 'kn' : 'en'
+  );
 
   return (
     <div className="space-y-3.5">
+      {/* Reactive Store Submission / Approval Status Banner */}
+      {resolvedApprovalStatus === 'SUSPENDED' || store.isPausedForDues ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-950 shadow-2xs"
+        >
+          <div className="flex min-w-0 flex-1 items-start gap-2">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="font-extrabold">
+                {isKn ? 'ಅಂಗಡಿ ಅಮಾನತುಗೊಂಡಿದೆ' : 'Store Suspended'}
+              </p>
+              <p className="mt-0.5 text-rose-900">
+                {store.adminFeedback ||
+                  (store.isPausedForDues
+                    ? isKn
+                      ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬಾಕಿ ಮಿತಿ ಮೀರಿದೆ. ಪುನಃ ಪ್ರಾರಂಭಿಸಲು ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.'
+                      : 'Storefront paused due to platform dues limit. Settle dues with Admin to resume.'
+                    : isKn
+                      ? 'ಹೆಚ್ಚಿನ ವಿವರಗಳಿಗಾಗಿ HyloDirect ಬೆಂಬಲವನ್ನು ಸಂಪರ್ಕಿಸಿ.'
+                      : 'Storefront paused by Admin. Reach out to HyloDirect support for details.')}
+              </p>
+            </div>
+          </div>
+          <Link
+            href={`/${isKn ? 'kn' : 'en'}/help`}
+            className="inline-flex min-h-[40px] shrink-0 items-center rounded-xl border border-rose-300 bg-white px-3 text-xs font-extrabold text-rose-800 hover:bg-rose-100"
+          >
+            {isKn ? 'ಬೆಂಬಲ ಸಂಪರ್ಕಿಸಿ' : 'Contact Support'}
+          </Link>
+        </div>
+      ) : resolvedApprovalStatus === 'CHANGES_REQUESTED' || resolvedApprovalStatus === 'REJECTED' || pendingEditsRejected ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-orange-300 bg-orange-50 px-3.5 py-2.5 text-xs text-orange-950 shadow-2xs"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="font-extrabold">
+              {isKn ? 'ತಿದ್ದುಪಡಿಗಳು ಅಗತ್ಯವಿದೆ' : 'Changes Requested by Admin'}
+            </p>
+            <p className="mt-0.5 text-orange-900">
+              {store.pendingChangesMeta?.adminNote ||
+                store.adminFeedback ||
+                (isKn
+                  ? 'ದಯವಿಟ್ಟು ಅಂಗಡಿ ವಿವರಗಳನ್ನು ನವೀಕರಿಸಿ ಮತ್ತೆ ಸಲ್ಲಿಸಿ.'
+                  : 'Review Admin feedback, update your store details, and resubmit.')}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              onOpenStoreSubView ? onOpenStoreSubView('profile') : onNavigateTab('settings')
+            }
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+          >
+            {isKn ? 'ಅಂಗಡಿ ನವೀಕರಿಸಿ' : 'Update Store'}
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      ) : resolvedApprovalStatus === 'SUBMITTED' || resolvedApprovalStatus === 'UNDER_REVIEW' ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-950 shadow-2xs"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="flex flex-wrap items-center gap-1.5 font-extrabold">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+              <span>
+                {isKn ? 'ಸಲ್ಲಿಸಲಾಗಿದೆ · Admin ಪರಿಶೀಲನೆ ಬಾಕಿ' : 'Submitted · Pending Admin Review'}
+              </span>
+              {submittedTimeFormatted && (
+                <span className="font-semibold text-amber-800">· {submittedTimeFormatted}</span>
+              )}
+            </p>
+            <p className="mt-0.5 text-amber-900">
+              {isKn
+                ? 'Admin ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದ್ದಾರೆ. ನೀವು ಸಂಪಾದನೆಯನ್ನು ಮುಂದುವರಿಸಬಹುದು—ಬದಲಾವಣೆಗಳು ಪರಿಶೀಲನೆಗೆ ವಿಲೀನಗೊಳ್ಳುತ್ತವೆ.'
+                : 'Admin is reviewing your store. You can keep editing—updates merge into your pending review.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              onOpenStoreSubView ? onOpenStoreSubView('profile') : onNavigateTab('settings')
+            }
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl border border-amber-300 bg-white px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-amber-100/70"
+          >
+            {isKn ? 'ವಿವರ ಸಂಪಾದಿಸಿ' : 'Edit Profile'}
+          </button>
+        </div>
+      ) : resolvedApprovalStatus === 'APPROVED' || store.isApproved ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/75 px-3.5 py-2 text-xs">
+          <div className="flex min-w-0 items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+            <span className="truncate font-extrabold text-emerald-950">
+              {isKn ? 'ಅನುಮೋದಿತ ಮತ್ತು ಲೈವ್' : 'Approved & Live'}
+            </span>
+            {hasPendingEdits && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-900">
+                {isKn ? 'ಬದಲಾವಣೆ ಪರಿಶೀಲನೆ ಬಾಕಿ' : 'Edits Pending Review'}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              onOpenStoreSubView ? onOpenStoreSubView('profile') : onNavigateTab('settings')
+            }
+            className="text-xs font-extrabold text-[#1E3A8A] hover:underline"
+          >
+            {hasPendingEdits ? (isKn ? 'ಬಾಕಿ ನೋಡಿ' : 'View Pending') : (isKn ? 'ಪ್ರೊಫೈಲ್ & ಥೀಮ್' : 'Profile & Theme')}
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs">
+          <div className="min-w-0 flex-1">
+            <p className="font-extrabold text-slate-950">
+              {isKn ? 'ಕರಡು / ಆನ್‌ಬೋರ್ಡಿಂಗ್ ಪ್ರಗತಿಯಲ್ಲಿದೆ' : 'Draft / Onboarding in Progress'}
+            </p>
+            <p className="mt-0.5 text-slate-600">
+              {progressStats?.storeProfileComplete === false
+                ? isKn
+                  ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು UPI ವಿವರಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.'
+                  : 'Complete required store profile, address & UPI details.'
+                : productsShortfall > 0
+                  ? isKn
+                    ? `ಸಲ್ಲಿಸಲು ಇನ್ನೂ ${productsShortfall} ಉತ್ಪನ್ನಗಳನ್ನು ಸೇರಿಸಿ (${productCountNow}/${minRequired}).`
+                    : `Add ${productsShortfall} more item${productsShortfall === 1 ? '' : 's'} (${productCountNow}/${minRequired}) to submit for review.`
+                  : isKn
+                    ? 'ಅಂಗಡಿ ಪರಿಶೀಲನೆಗೆ ಸಿದ್ಧವಾಗಿದೆ.'
+                    : 'Your store is ready to submit for Admin approval.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (progressStats?.storeProfileComplete === false) {
+                if (onOpenStoreSubView) onOpenStoreSubView('profile');
+                else onNavigateTab('settings');
+              } else {
+                onNavigateTab('inventory', 'master');
+              }
+            }}
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+          >
+            {isKn ? 'ಸೆಟಪ್ ಮುಂದುವರಿಸಿ' : 'Continue Setup'}
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {pendingActionCount > 0 && (
         <button
           type="button"
@@ -363,9 +546,9 @@ export function VendorOperationalOverview({
           </span>
           <div>
             <p className="text-xs font-bold text-slate-900">
-              {isKn ? 'ಅಂಗಡಿ ಸೆಟ್ಟಿಂಗ್' : 'Store & Bank'}
+              {isKn ? 'ಪ್ರೊಫೈಲ್ & ಥೀಮ್' : 'Profile & Theme'}
             </p>
-            <p className="text-xs text-slate-500">Logo, hours & UPI</p>
+            <p className="text-xs text-slate-500">Logo, theme, hours &amp; UPI</p>
           </div>
         </button>
       </div>

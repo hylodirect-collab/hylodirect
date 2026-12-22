@@ -15,7 +15,6 @@ import {
   Layers,
   LogOut,
   Megaphone,
-  Palette,
   Power,
   Settings,
   Shield,
@@ -45,7 +44,6 @@ import { SellerOnboardingWizard } from '@/components/vendor/SellerOnboardingWiza
 import { SellerBottomDock, type SellerWorkspaceTab } from '@/components/vendor/SellerBottomDock';
 import { StoreScheduleEditor } from '@/components/vendor/StoreScheduleEditor';
 import { SellerBannersManager } from '@/components/vendor/SellerBannersManager';
-import { StoreThemeEditor } from '@/components/vendor/StoreThemeEditor';
 import { AdminSectionErrorBoundary } from '@/components/admin/AdminSectionErrorBoundary';
 import { PageHeader } from '@/components/common/BrandUI';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
@@ -64,8 +62,11 @@ export default function VendorDashboardPage() {
   const [cities, setCities] = useState<CityConfig[]>([]);
   const [activeTab, setActiveTab] = useState<SellerWorkspaceTab>('overview');
   const [storeSubView, setStoreSubView] = useState<
-    'hub' | 'profile' | 'availability' | 'banners' | 'theme' | 'account'
+    'hub' | 'profile' | 'availability' | 'banners' | 'account'
   >('hub');
+  const [profileInitialSection, setProfileInitialSection] = useState<
+    'branding' | 'identity' | 'location' | 'fulfillment' | 'payments' | undefined
+  >(undefined);
   const [inventorySubTab, setInventorySubTab] = useState<
     'shelf' | 'master' | 'create_sku' | 'bundles' | 'restock'
   >('shelf');
@@ -129,6 +130,19 @@ export default function VendorDashboardPage() {
       router.replace(user.experiences?.admin ? `/${locale}/admin` : `/${locale}`);
       return;
     }
+    // Redirect any legacy Storefront Theme deep link to unified Store Profile & Theme
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      const subParam = sp.get('subView') || sp.get('tab') || sp.get('section');
+      if (subParam === 'theme' || subParam === 'branding') {
+        setActiveTab('settings');
+        setStoreSubView('profile');
+        setProfileInitialSection('branding');
+      } else if (subParam === 'profile') {
+        setActiveTab('settings');
+        setStoreSubView('profile');
+      }
+    }
     void Promise.resolve().then(loadVendorData);
     // Load once per authenticated identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,6 +164,19 @@ export default function VendorDashboardPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authReady, user?.uid]);
+
+  const openStoreSubView = (
+    subView: 'profile' | 'availability' | 'banners' | 'theme' | 'account'
+  ) => {
+    setActiveTab('settings');
+    if (subView === 'theme') {
+      setProfileInitialSection('branding');
+      setStoreSubView('profile');
+      return;
+    }
+    setProfileInitialSection(undefined);
+    setStoreSubView(subView);
+  };
 
   // Also refresh when entering Store Profile settings view
   useEffect(() => {
@@ -381,10 +408,7 @@ export default function VendorDashboardPage() {
               if (subTab) setInventorySubTab(subTab);
               setActiveTab(tab);
             }}
-            onOpenStoreSubView={(subView) => {
-              setActiveTab('settings');
-              setStoreSubView(subView);
-            }}
+            onOpenStoreSubView={openStoreSubView}
           />
         )}
 
@@ -436,19 +460,15 @@ export default function VendorDashboardPage() {
                       : 'Weekly Hours'
                     : storeSubView === 'profile'
                       ? isKn
-                        ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್'
-                        : 'Store Profile'
+                        ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ & ಥೀಮ್'
+                        : 'Store Profile & Theme'
                       : storeSubView === 'banners'
                         ? isKn
                           ? 'ಆಫರ್ ಬ್ಯಾನರ್‌ಗಳು'
                           : 'Offers & Promos'
-                        : storeSubView === 'theme'
-                          ? isKn
-                            ? 'ಅಂಗಡಿ ವಿನ್ಯಾಸ'
-                            : 'Storefront Theme'
-                          : isKn
-                            ? 'ಖಾತೆ & ಭಾಷೆ'
-                            : 'Settings & Language'
+                        : isKn
+                          ? 'ಖಾತೆ & ಭಾಷೆ'
+                          : 'Settings & Language'
                 }
                 className="border-b border-slate-200/80 pb-2"
               />
@@ -495,11 +515,16 @@ export default function VendorDashboardPage() {
                     },
                     {
                       id: 'profile',
-                      title: isKn ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್' : 'Store Profile',
-                      subtitle: store.place?.addressLine ? 'Address, UPI & bank' : 'Setup required',
+                      title: isKn ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ & ಥೀಮ್' : 'Store Profile & Theme',
+                      subtitle: isKn
+                        ? 'ಲೋಗೋ, ಥೀಮ್, ವಿಳಾಸ & UPI'
+                        : 'Branding, theme, address & UPI',
                       icon: Store,
                       iconCls: 'bg-blue-50 text-[#1E3A8A]',
-                      onClick: () => setStoreSubView('profile'),
+                      onClick: () => {
+                        setProfileInitialSection(undefined);
+                        setStoreSubView('profile');
+                      },
                     },
                     {
                       id: 'inventory',
@@ -516,14 +541,6 @@ export default function VendorDashboardPage() {
                       icon: Megaphone,
                       iconCls: 'bg-amber-50 text-[#D97706]',
                       onClick: () => setStoreSubView('banners'),
-                    },
-                    {
-                      id: 'theme',
-                      title: isKn ? 'ಅಂಗಡಿ ವಿನ್ಯಾಸ' : 'Storefront Theme',
-                      subtitle: store.theme?.status || 'Default Hylo',
-                      icon: Palette,
-                      iconCls: 'bg-indigo-50 text-[#1E3A8A]',
-                      onClick: () => setStoreSubView('theme'),
                     },
                     {
                       id: 'plans',
@@ -668,35 +685,18 @@ export default function VendorDashboardPage() {
             )}
 
             {store && storeSubView === 'profile' && (
-              <VendorStoreSettingsPanel
-                key={store.id}
-                store={store}
-                cities={cities}
-                onSaved={async (updatedStore) => {
-                  if (updatedStore) {
-                    setStore(updatedStore);
-                  }
-                  setRefreshSignal((s) => s + 1);
-                  await loadVendorData();
-                }}
-              />
-            )}
-
-            {store && storeSubView === 'banners' && <SellerBannersManager storeId={store.id} />}
-
-            {store && storeSubView === 'theme' && (
               <AdminSectionErrorBoundary
-                sectionName="Storefront Theme"
-                resetDefaultsLabel={isKn ? 'ಡೀಫಾಲ್ಟ್ ವಿನ್ಯಾಸಕ್ಕೆ ಮರುಹೊಂದಿಸಿ' : 'Reset to Default Theme'}
+                sectionName="Store Profile & Theme"
+                resetDefaultsLabel={isKn ? 'ಡೀಫಾಲ್ಟ್ ಥೀಮ್ ಮರುಹೊಂದಿಸಿ' : 'Reset to Default Theme'}
                 onOpenFallbackTab={() => setStoreSubView('hub')}
-                fallbackTabLabel={isKn ? 'ಅಂಗಡಿ & ಖಾತೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Store & Account'}
+                fallbackTabLabel={isKn ? 'ಖಾತೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Store & Account'}
                 onResetDefaults={async () => {
                   await apiFetch('/api/v1/vendor/theme', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                       presetId: 'trust_navy',
-                      displayTemplate: 'catalog_grid',
+                      displayTemplate: 'bazaar_grid',
                       templateAccent: 'navy',
                       highlightBadges: [],
                       tagline: '',
@@ -710,17 +710,23 @@ export default function VendorDashboardPage() {
                   await loadVendorData();
                 }}
               >
-                <StoreThemeEditor
-                  storeId={store.id}
-                  storeNameEn={store.name?.en || 'My Store'}
-                  initialTheme={store.theme}
-                  onThemeUpdated={() => {
+                <VendorStoreSettingsPanel
+                  key={store.id}
+                  store={store}
+                  cities={cities}
+                  initialExpandedSection={profileInitialSection}
+                  onSaved={async (updatedStore) => {
+                    if (updatedStore) {
+                      setStore(updatedStore);
+                    }
                     setRefreshSignal((s) => s + 1);
-                    void loadVendorData();
+                    await loadVendorData();
                   }}
                 />
               </AdminSectionErrorBoundary>
             )}
+
+            {store && storeSubView === 'banners' && <SellerBannersManager storeId={store.id} />}
 
             {store && storeSubView === 'account' && (
               <div className="space-y-4">
