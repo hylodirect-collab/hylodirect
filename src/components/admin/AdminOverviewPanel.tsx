@@ -23,6 +23,7 @@ import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 export type AdminWorkspaceId =
   | 'overview'
   | 'stores'
+  | 'stores_changes'
   | 'moderation'
   | 'master'
   | 'settings'
@@ -40,6 +41,7 @@ interface OverviewMetrics {
   seededCities: number;
   totalStores: number;
   pendingStores: number;
+  pendingStoreChangesCount?: number;
   approvedStores: number;
   rejectedStores: number;
   suspendedStores: number;
@@ -261,14 +263,28 @@ export function AdminOverviewPanel({
           {/* Scannable 2-Column Mobile KPI Tile Grid */}
           <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
             <GlowCard
-              variant={metrics.pendingStores > 0 ? 'prominent' : 'subtle'}
-              tone={metrics.pendingStores > 0 ? 'amber' : 'brand'}
-              focalPulse={metrics.pendingStores > 0}
+              variant={
+                metrics.pendingStores > 0 || (metrics.pendingStoreChangesCount ?? 0) > 0
+                  ? 'prominent'
+                  : 'subtle'
+              }
+              tone={
+                metrics.pendingStores > 0 || (metrics.pendingStoreChangesCount ?? 0) > 0
+                  ? 'amber'
+                  : 'brand'
+              }
+              focalPulse={metrics.pendingStores > 0 || (metrics.pendingStoreChangesCount ?? 0) > 0}
               className="h-full min-w-0 p-0"
             >
               <button
                 type="button"
-                onClick={() => onSelectWorkspace('stores')}
+                onClick={() =>
+                  onSelectWorkspace(
+                    (metrics.pendingStoreChangesCount ?? 0) > 0 && metrics.pendingStores === 0
+                      ? 'stores_changes'
+                      : 'stores'
+                  )
+                }
                 className="flex h-full w-full min-w-0 flex-col justify-between rounded-[inherit] p-3.5 text-left"
               >
                 <div className="flex min-w-0 items-center justify-between gap-1">
@@ -277,19 +293,23 @@ export function AdminOverviewPanel({
                   </span>
                   <span
                     className={`shrink-0 rounded-full px-1.5 py-0.5 text-xs font-extrabold ${
-                      metrics.pendingStores > 0
+                      metrics.pendingStores > 0 || (metrics.pendingStoreChangesCount ?? 0) > 0
                         ? 'bg-amber-100 text-amber-900'
                         : 'bg-emerald-50 text-emerald-700'
                     }`}
                   >
-                    {metrics.pendingStores > 0 ? 'Action' : 'Clear'}
+                    {metrics.pendingStores > 0 || (metrics.pendingStoreChangesCount ?? 0) > 0
+                      ? 'Action'
+                      : 'Clear'}
                   </span>
                 </div>
                 <p className="mt-1.5 text-2xl font-extrabold text-amber-700 tabular-nums">
-                  {metrics.pendingStores}
+                  {metrics.pendingStores + (metrics.pendingStoreChangesCount ?? 0)}
                 </p>
                 <p className="mt-1 truncate text-xs text-slate-600">
-                  {metrics.approvedStores} live · {metrics.suspendedStores} paused
+                  {(metrics.pendingStoreChangesCount ?? 0) > 0
+                    ? `${metrics.pendingStoreChangesCount} change reqs · ${metrics.approvedStores} live`
+                    : `${metrics.approvedStores} live · ${metrics.suspendedStores} paused`}
                 </p>
               </button>
             </GlowCard>
@@ -452,14 +472,22 @@ export function AdminOverviewPanel({
               <div className="grid min-w-0 grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => onSelectWorkspace('stores')}
+                  onClick={() =>
+                    onSelectWorkspace(
+                      (metrics.pendingStoreChangesCount ?? 0) > 0 && metrics.pendingStores === 0
+                        ? 'stores_changes'
+                        : 'stores'
+                    )
+                  }
                   className="flex h-full min-w-0 flex-col justify-between rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-left transition hover:bg-amber-50"
                 >
                   <p className="break-words text-xs font-bold leading-snug text-amber-900">
-                    {metrics.pendingStores} Store Reviews
+                    {metrics.pendingStores + (metrics.pendingStoreChangesCount ?? 0)} Store Reviews
                   </p>
                   <p className="mt-1 line-clamp-2 break-words text-xs leading-snug text-amber-700">
-                    Inspect KYC & product lists
+                    {(metrics.pendingStoreChangesCount ?? 0) > 0
+                      ? `${metrics.pendingStoreChangesCount} change request(s) · ${metrics.pendingStores} KYC`
+                      : 'Inspect KYC & product lists'}
                   </p>
                 </button>
                 <button

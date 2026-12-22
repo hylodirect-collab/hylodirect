@@ -79,6 +79,7 @@ interface AdminMetrics {
   seededCities: number;
   totalStores: number;
   pendingStores: number;
+  pendingStoreChangesCount?: number;
   totalCustomers: number;
   totalSOs: number;
   flaggedUsers: number;
@@ -112,6 +113,9 @@ export default function AdminDashboardPage() {
   const { user, ready, logout } = useAuthSession();
 
   const [activeTab, setActiveTab] = useState<AdminRootTab>('home');
+  const [storesInitialFilter, setStoresInitialFilter] = useState<
+    'ALL' | 'NEEDS_REVIEW' | 'CHANGES_REQUESTED'
+  >('ALL');
   const [moreSubView, setMoreSubView] = useState<MoreSubView>('hub');
   const [campaignsLaunchMode, setCampaignsLaunchMode] = useState<{
     tab: 'campaigns' | 'analytics';
@@ -182,8 +186,13 @@ export default function AdminDashboardPage() {
 
   const navigateFromOverview = (ws: AdminWorkspaceId) => {
     if (ws === 'overview') setActiveTab('home');
-    else if (ws === 'stores') setActiveTab('stores');
-    else if (ws === 'moderation') {
+    else if (ws === 'stores') {
+      setStoresInitialFilter(metrics.pendingStores > 0 ? 'NEEDS_REVIEW' : 'ALL');
+      setActiveTab('stores');
+    } else if (ws === 'stores_changes') {
+      setStoresInitialFilter('CHANGES_REQUESTED');
+      setActiveTab('stores');
+    } else if (ws === 'moderation') {
       setActiveTab('approvals');
       setApprovalsSubTab('skus');
     } else {
@@ -197,6 +206,8 @@ export default function AdminDashboardPage() {
     (metrics.pendingBundlesCount ?? 0) +
     (metrics.pendingSkuSync ?? 0) +
     (metrics.productsPendingApproval ?? 0);
+  const pendingStoreChangesTotal = metrics.pendingStoreChangesCount ?? 0;
+  const pendingStoresBadgeTotal = (metrics.pendingStores ?? 0) + pendingStoreChangesTotal;
   const pendingOrdersTotal = metrics.pendingOrdersCount ?? 0;
   const hideRootDock =
     activeTab === 'more' && (moreSubView === 'settings' || moreSubView === 'merch');
@@ -424,9 +435,11 @@ export default function AdminDashboardPage() {
             variant="desktop"
             activeTab={activeTab}
             pendingApprovalsCount={pendingApprovalsTotal}
+            pendingStoresCount={pendingStoresBadgeTotal}
             pendingOrdersCount={pendingOrdersTotal}
             onSelectTab={(tab) => {
               setCampaignWizardOpen(false);
+              if (tab === 'stores') setStoresInitialFilter('ALL');
               setActiveTab(tab);
               if (tab === 'more') setMoreSubView('hub');
             }}
@@ -442,22 +455,51 @@ export default function AdminDashboardPage() {
         {/* 1. HOME TAB: Pending Action Queue + Executive KPIs */}
         {activeTab === 'home' && (
           <div className="space-y-3.5">
-            {(pendingApprovalsTotal > 0 || metrics.pendingStores > 0 || pendingOrdersTotal > 0) && (
+            {(pendingApprovalsTotal > 0 ||
+              metrics.pendingStores > 0 ||
+              pendingStoreChangesTotal > 0 ||
+              pendingOrdersTotal > 0) && (
               <section className="rounded-2xl border border-amber-200 bg-amber-50/75 p-3.5 shadow-2xs">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
                     Pending Action Queue
                   </p>
                   <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-xs font-extrabold text-amber-950">
-                    {metrics.pendingStores + pendingApprovalsTotal + pendingOrdersTotal} urgent
+                    {metrics.pendingStores +
+                      pendingStoreChangesTotal +
+                      pendingApprovalsTotal +
+                      pendingOrdersTotal}{' '}
+                    urgent
                   </span>
                 </div>
-                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {pendingStoreChangesTotal > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStoresInitialFilter('CHANGES_REQUESTED');
+                        setActiveTab('stores');
+                      }}
+                      className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-orange-300 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 shadow-2xs hover:border-[#1E3A8A]"
+                    >
+                      <span className="min-w-0 truncate">
+                        <span className="mr-1.5 inline-block rounded bg-orange-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-orange-900">
+                          Edit
+                        </span>
+                        {pendingStoreChangesTotal} Store change{' '}
+                        {pendingStoreChangesTotal === 1 ? 'request' : 'requests'} awaiting approval →
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                    </button>
+                  )}
                   {metrics.pendingStores > 0 && (
                     <button
                       type="button"
-                      onClick={() => setActiveTab('stores')}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
+                      onClick={() => {
+                        setStoresInitialFilter('NEEDS_REVIEW');
+                        setActiveTab('stores');
+                      }}
+                      className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
                     >
                       <span className="min-w-0 truncate">
                         <span className="mr-1.5 inline-block rounded bg-rose-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-rose-800">
@@ -472,7 +514,7 @@ export default function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setActiveTab('orders')}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
+                      className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
                     >
                       <span className="min-w-0 truncate">
                         <span className="mr-1.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-amber-900">
@@ -494,7 +536,7 @@ export default function AdminDashboardPage() {
                         );
                         setActiveTab('approvals');
                       }}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
+                      className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
                     >
                       <span className="min-w-0 truncate">
                         <span className="mr-1.5 inline-block rounded bg-blue-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-[#1E3A8A]">
@@ -553,7 +595,12 @@ export default function AdminDashboardPage() {
         )}
 
         {/* 3. STORES TAB */}
-        {activeTab === 'stores' && <StoreApprovalsManager onDataChanged={handleDataUpdate} />}
+        {activeTab === 'stores' && (
+          <StoreApprovalsManager
+            initialStatusFilter={storesInitialFilter}
+            onDataChanged={handleDataUpdate}
+          />
+        )}
 
         {/* 4. ORDERS TAB */}
         {activeTab === 'orders' && (
@@ -680,9 +727,11 @@ export default function AdminDashboardPage() {
           variant="mobile"
           activeTab={activeTab}
           pendingApprovalsCount={pendingApprovalsTotal}
+          pendingStoresCount={pendingStoresBadgeTotal}
           pendingOrdersCount={pendingOrdersTotal}
           onSelectTab={(tab) => {
             setCampaignWizardOpen(false);
+            if (tab === 'stores') setStoresInitialFilter('ALL');
             setActiveTab(tab);
             if (tab === 'more') setMoreSubView('hub');
           }}

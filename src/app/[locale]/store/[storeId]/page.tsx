@@ -20,6 +20,8 @@ import {
 import { StoreProfile } from '@/types/catalog';
 import { StoreItem } from '@/types/inventory';
 import type { SellerOfferBanner, StoreBundle } from '@/types/phase4';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { apiFetch } from '@/lib/api/client';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { HyloCategorySkeleton, HyloProductListingSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
@@ -30,6 +32,12 @@ import { StoreTemplateCatalogue } from '@/components/storefront/StoreTemplateCat
 import { StickyCartBar } from '@/components/storefront/StickyCartBar';
 import { LiveSearchPill, ShareBloom, ThemeModeSwitch } from '@/components/ui/glass-controls';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
+import {
+  hasActivePendingChanges,
+  mergeStoreWithChanges,
+  readStorePreviewDraft,
+  type StorePreviewDraft,
+} from '@/lib/store/pending-changes';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import {
   resolveActiveDisplayTemplate,
@@ -51,10 +59,14 @@ export default function StorefrontPage() {
   const storeId = params.storeId;
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, ready: authReady } = useAuthSession();
   const { config: publicConfig } = usePublicConfig();
   const { cart, getItemQty: getGlobalItemQty, addItem, updateQty } = useCart();
 
+  const isPreviewRequested = searchParams.get('preview') === '1';
   const [store, setStore] = useState<StoreProfile | null>(null);
+  const [previewAuthorizedFromApi, setPreviewAuthorizedFromApi] = useState(false);
+  const [previewDraft, setPreviewDraft] = useState<StorePreviewDraft | null>(null);
   const [items, setItems] = useState<StoreItem[]>([]);
   const [bundles, setBundles] = useState<StoreBundle[]>([]);
   const [banners, setBanners] = useState<SellerOfferBanner[]>([]);
@@ -105,14 +117,21 @@ export default function StorefrontPage() {
 
   useEffect(() => {
     if (!storeId) return;
+    if (isPreviewRequested && !authReady) return;
     let active = true;
     const loadStorefront = async () => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/v1/stores/${encodeURIComponent(storeId)}?limit=24`);
+        const endpoint = isPreviewRequested
+          ? `/api/v1/stores/${encodeURIComponent(storeId)}?limit=24&preview=1`
+          : `/api/v1/stores/${encodeURIComponent(storeId)}?limit=24`;
+        const res = isPreviewRequested
+          ? await apiFetch(endpoint, { cache: 'no-store' })
+          : await fetch(endpoint, { cache: 'no-store' });
         if (res.ok) {
           const data = (await res.json()) as {
             store?: StoreProfile | null;
+            previewAuthorized?: boolean;
             items?: StoreItem[];
             bundles?: StoreBundle[];
             banners?: SellerOfferBanner[];
@@ -121,6 +140,7 @@ export default function StorefrontPage() {
           };
           if (!active) return;
           if (data.store) setStore(data.store);
+          setPreviewAuthorizedFromApi(Boolean(data.previewAuthorized));
           setItems(Array.isArray(data.items) ? data.items : []);
           setBundles(Array.isArray(data.bundles) ? data.bundles : []);
           setBanners(Array.isArray(data.banners) ? data.banners : []);
@@ -138,7 +158,40 @@ export default function StorefrontPage() {
     return () => {
       active = false;
     };
-  }, [storeId]);
+  }, [storeId, isPreviewRequested, authReady, user?.uid]);
+
+  const isAuthorizedPreview = useMemo(() => {
+    if (!isPreviewRequested || !store) return false;
+    if (previewAuthorizedFromApi) return true;
+    if (!authReady || !user) return false;
+    const isOwner = user.uid === store.id || user.uid === store.ownerUid;
+    const isAdminOrSubAdmin =
+      user.role === 'admin' ||
+      Boolean(user.adminRole) ||
+      Boolean(user.roles?.includes('admin'));
+    return isOwner || isAdminOrSubAdmin;
+  }, [isPreviewRequested, store, previewAuthorizedFromApi, authReady, user]);
+
+  useEffect(() => {
+    if (!isAuthorizedPreview || !storeId) {
+      setPreviewDraft(null);
+      return;
+    }
+    setPreviewDraft(readStorePreviewDraft(storeId));
+  }, [isAuthorizedPreview, storeId]);
+
+  const displayStore = useMemo<StoreProfile | null>(() => {
+    if (!store) return null;
+    if (!isAuthorizedPreview) return store;
+    let merged = store;
+    if (hasActivePendingChanges(store)) {
+      merged = mergeStoreWithChanges(merged, store.pendingChanges);
+    }
+    if (previewDraft) {
+      merged = mergeStoreWithChanges(merged, previewDraft);
+    }
+    return merged;
+  }, [store, isAuthorizedPreview, previewDraft]);
 
   const loadMoreItems = async () => {
     if (!storeId || !nextCursor || loadingMore) return;
@@ -172,14 +225,14 @@ export default function StorefrontPage() {
   };
 
   const updateItemQty = (item: StoreItem, delta: number) => {
-    if (!store) return;
+    if (!displayStore) return;
     if (delta > 0 && getItemQty(item.id) === 0) {
       addItem({
         storeItemId: item.id,
         masterItemId: item.masterItemId,
-        storeId: store.id,
-        storeName: store.name,
-        cityId: store.cityId,
+        storeId: displayStore.id,
+        storeName: displayStore.name,
+        cityId: displayStore.cityId,
         name: item.name,
         unit: item.unit,
         imageUrl: item.imageUrl,
@@ -271,8 +324,8 @@ export default function StorefrontPage() {
   };
 
   const storeAvailability = useMemo(
-    () => evaluateStoreAvailability(store, locale),
-    [store, locale]
+    () => evaluateStoreAvailability(displayStore, locale),
+    [displayStore, locale]
   );
 
   if (loading) {
@@ -291,7 +344,7 @@ export default function StorefrontPage() {
     );
   }
 
-  if (!store) {
+  if (!displayStore) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 p-6">
         <p className="text-sm font-semibold text-slate-700">
@@ -304,7 +357,7 @@ export default function StorefrontPage() {
     );
   }
 
-  if (!store.isApproved || store.isPausedForDues) {
+  if ((!displayStore.isApproved || displayStore.isPausedForDues) && !isAuthorizedPreview) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 p-6 text-center">
         <p className="text-sm font-semibold text-slate-700">
@@ -320,7 +373,7 @@ export default function StorefrontPage() {
   }
 
   const rawApprovedTheme =
-    store?.theme && store.theme.status === 'APPROVED' ? store.theme : null;
+    displayStore?.theme && displayStore.theme.status === 'APPROVED' ? displayStore.theme : null;
   const activeThemeAccentHex =
     rawApprovedTheme && isValidHexColor(rawApprovedTheme.accentHex)
       ? rawApprovedTheme.accentHex
@@ -330,9 +383,7 @@ export default function StorefrontPage() {
         ...DEFAULT_STORE_THEME,
         ...rawApprovedTheme,
         accentHex: activeThemeAccentHex,
-        accentForegroundHex: isValidHexColor(rawApprovedTheme.accentForegroundHex)
-          ? rawApprovedTheme.accentForegroundHex
-          : getReadableForegroundHex(activeThemeAccentHex),
+        accentForegroundHex: getReadableForegroundHex(activeThemeAccentHex),
         softSurfaceHex: isValidHexColor(rawApprovedTheme.softSurfaceHex)
           ? rawApprovedTheme.softSurfaceHex
           : DEFAULT_STORE_THEME.softSurfaceHex,
@@ -345,27 +396,41 @@ export default function StorefrontPage() {
         accentHex: activeThemeAccentHex,
         accentForegroundHex: getReadableForegroundHex(activeThemeAccentHex),
       };
+  const hasCustomApprovedTheme = Boolean(
+    rawApprovedTheme &&
+      ((rawApprovedTheme.presetId && rawApprovedTheme.presetId !== 'hylo_navy') ||
+        (isValidHexColor(rawApprovedTheme.accentHex) &&
+          rawApprovedTheme.accentHex.trim().toUpperCase() !== DEFAULT_STORE_THEME.accentHex.toUpperCase()))
+  );
   const accentPalette = resolveTemplateAccentPalette(
-    store.templateAccent,
+    displayStore.templateAccent,
     activeTheme.accentHex || '#1E3A8A',
     activeTheme.accentForegroundHex || '#FFFFFF',
     activeTheme.softSurfaceHex || '#EFF6FF'
   );
-  const themeAccent = store.templateAccent ? accentPalette.hex : activeTheme.accentHex || '#1E3A8A';
-  const themeAccentFg = store.templateAccent
-    ? accentPalette.fgHex
-    : activeTheme.accentForegroundHex || '#FFFFFF';
-  const themeSoftSurface = store.templateAccent
-    ? accentPalette.softHex
-    : activeTheme.softSurfaceHex || '#EFF6FF';
+  const themeAccent = hasCustomApprovedTheme
+    ? activeTheme.accentHex
+    : displayStore.templateAccent
+      ? accentPalette.hex
+      : activeTheme.accentHex || '#1E3A8A';
+  const themeAccentFg = hasCustomApprovedTheme
+    ? getReadableForegroundHex(themeAccent)
+    : displayStore.templateAccent
+      ? accentPalette.fgHex
+      : getReadableForegroundHex(themeAccent);
+  const themeSoftSurface = hasCustomApprovedTheme
+    ? activeTheme.softSurfaceHex || '#EFF6FF'
+    : displayStore.templateAccent
+      ? accentPalette.softHex
+      : activeTheme.softSurfaceHex || '#EFF6FF';
   const resolvedTemplateInfo = resolveActiveDisplayTemplate({
     store: {
-      id: store.id,
-      name: store.name,
-      storeCategory: store.storeCategory,
+      id: displayStore.id,
+      name: displayStore.name,
+      storeCategory: displayStore.storeCategory,
       topCategoryIds: storeCategories,
-      displayTemplate: store.displayTemplate,
-      adminTemplateOverride: store.adminTemplateOverride,
+      displayTemplate: displayStore.displayTemplate,
+      adminTemplateOverride: displayStore.adminTemplateOverride,
     },
     adminVerticalMap: publicConfig.verticalTemplateDefaults || null,
   });
@@ -379,38 +444,44 @@ export default function StorefrontPage() {
     : viewModeOverride === 'list'
       ? 'ledger_list'
       : 'bazaar_grid';
-  const storeCartActive = Boolean(cart && cart.storeId === store.id && cart.items.length > 0);
+  const storeCartActive = Boolean(cart && cart.storeId === displayStore.id && cart.items.length > 0);
   const storeCartSubtotal = storeCartActive
     ? cart!.items.reduce((sum, ci) => sum + ci.sellingPrice * ci.qty, 0)
     : 0;
-  const themeLogo = activeTheme.logoUrl || store?.logoUrl || '';
-  const themeCover = activeTheme.coverBannerUrl || store?.bannerUrl || '';
+  const draftExplicitLogo = Boolean(isAuthorizedPreview && previewDraft && 'logoUrl' in previewDraft);
+  const draftExplicitBanner = Boolean(isAuthorizedPreview && previewDraft && 'bannerUrl' in previewDraft);
+  const themeLogo = draftExplicitLogo
+    ? previewDraft?.logoUrl || ''
+    : displayStore.logoUrl || activeTheme.logoUrl || '';
+  const themeCover = draftExplicitBanner
+    ? previewDraft?.bannerUrl || ''
+    : displayStore.bannerUrl || activeTheme.coverBannerUrl || '';
   const verticalMeta = getVerticalMeta(
     resolveStoreVertical({
-      id: store.id,
-      name: store.name,
-      phone: store.phone,
-      cityId: store.cityId,
-      pincodes: store.pincodes,
+      id: displayStore.id,
+      name: displayStore.name,
+      phone: displayStore.phone,
+      cityId: displayStore.cityId,
+      pincodes: displayStore.pincodes,
       isOpen: storeAvailability.isOpen,
-      closedNote: store.closedNote,
-      hasOwnDelivery: store.hasOwnDelivery,
-      deliveryFee: store.deliveryFee,
-      freeDeliveryMinCart: store.freeDeliveryMinCart,
-      minOrderValue: store.minOrderValue,
-      selfPickupEnabled: store.selfPickupEnabled,
-      pickupPrepMinutes: store.pickupPrepMinutes,
-      systemDeliveryEnabled: store.systemDeliveryEnabled,
-      searchBoostWeight: store.searchBoostWeight,
-      addressLine: store.place?.addressLine || '',
-      landmark: store.place?.landmark || '',
-      openingHours: store.place?.openingHours || '',
-      storeCategory: store.storeCategory,
+      closedNote: displayStore.closedNote,
+      hasOwnDelivery: displayStore.hasOwnDelivery,
+      deliveryFee: displayStore.deliveryFee,
+      freeDeliveryMinCart: displayStore.freeDeliveryMinCart,
+      minOrderValue: displayStore.minOrderValue,
+      selfPickupEnabled: displayStore.selfPickupEnabled,
+      pickupPrepMinutes: displayStore.pickupPrepMinutes,
+      systemDeliveryEnabled: displayStore.systemDeliveryEnabled,
+      searchBoostWeight: displayStore.searchBoostWeight,
+      addressLine: displayStore.place?.addressLine || '',
+      landmark: displayStore.place?.landmark || '',
+      openingHours: displayStore.place?.openingHours || '',
+      storeCategory: displayStore.storeCategory,
       topCategoryIds: storeCategories,
     })
   );
   const storeDisplayName = sanitizeCustomerDisplayLabel(
-    (isKn ? store.name.kn : store.name.en) || store.name.en,
+    (isKn ? displayStore.name.kn : displayStore.name.en) || displayStore.name.en,
     isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
   );
   const getBundleDisplayName = (name: { en?: string; kn?: string }) =>
@@ -427,6 +498,27 @@ export default function StorefrontPage() {
           : 'pb-8'
       }`}
     >
+      {isAuthorizedPreview && (
+        <div
+          role="status"
+          className="border-b border-amber-300 bg-amber-100 px-3.5 py-2 text-xs font-extrabold text-amber-950"
+        >
+          <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 sm:px-2.5">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-amber-600" aria-hidden="true" />
+              {isKn
+                ? 'ಪೂರ್ವವೀಕ್ಷಣೆ ಮೋಡ್ (ಅನುಮೋದನೆಯಾಗದ ಕರಡು)'
+                : 'Preview Mode (Unapproved Draft)'}
+            </span>
+            <Link
+              href={`/${locale}/vendor/dashboard`}
+              className="rounded-lg bg-amber-950 px-2.5 py-1 text-xs font-bold text-amber-50 hover:bg-amber-900"
+            >
+              {isKn ? 'ಸೆಟ್ಟಿಂಗ್ಸ್‌ಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Store Settings'}
+            </Link>
+          </div>
+        </div>
+      )}
       {/* Store Identity & Delivery Terms Header (Scrolls away cleanly to maximize catalogue space) */}
       <header className="border-b border-slate-100 bg-white">
         <div className="mx-auto max-w-4xl space-y-2.5 px-3.5 py-3 sm:px-6">
@@ -481,12 +573,12 @@ export default function StorefrontPage() {
                   {storeDisplayName}
                 </h1>
                 <p className="truncate text-xs text-slate-600">
-                  {activeTheme.tagline || store.place?.addressLine}
+                  {activeTheme.tagline || displayStore.place?.addressLine}
                 </p>
               </div>
             </div>
             <ShareBloom
-              url={`/${locale}/store/${encodeURIComponent(store.id)}`}
+              url={`/${locale}/store/${encodeURIComponent(displayStore.id)}`}
               title={storeDisplayName}
               text={
                 activeTheme.tagline ||
@@ -503,24 +595,24 @@ export default function StorefrontPage() {
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>
                 {isKn
-                  ? `ಈ ಅಂಗಡಿ ಪ್ರಸ್ತುತ ಮುಚ್ಚಿದೆ (${storeAvailability.nextEventLabel || store.closedNote || 'ಶೀಘ್ರದಲ್ಲೇ ತೆರೆಯುತ್ತದೆ'}).`
-                  : `Currently closed (${storeAvailability.nextEventLabel || store.closedNote || 'Check back soon'}). Ordering is paused.`}
+                  ? `ಈ ಅಂಗಡಿ ಪ್ರಸ್ತುತ ಮುಚ್ಚಿದೆ (${storeAvailability.nextEventLabel || displayStore.closedNote || 'ಶೀಘ್ರದಲ್ಲೇ ತೆರೆಯುತ್ತದೆ'}).`
+                  : `Currently closed (${storeAvailability.nextEventLabel || displayStore.closedNote || 'Check back soon'}). Ordering is paused.`}
               </span>
             </div>
           )}
 
           {/* Compact Pickup / Delivery Terms */}
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700">
-            {store.hasOwnDelivery ? (
+            {displayStore.hasOwnDelivery ? (
               <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[#1E3A8A]">
                 <Truck className="h-3.5 w-3.5" />
-                {store.freeDeliveryMinCart > 0
+                {displayStore.freeDeliveryMinCart > 0
                   ? isKn
-                    ? `₹${store.freeDeliveryMinCart}+ ಉಚಿತ ಡೆಲಿವರಿ`
-                    : `Free delivery ₹${store.freeDeliveryMinCart}+`
+                    ? `₹${displayStore.freeDeliveryMinCart}+ ಉಚಿತ ಡೆಲಿವರಿ`
+                    : `Free delivery ₹${displayStore.freeDeliveryMinCart}+`
                   : isKn
-                    ? `ಡೆಲಿವರಿ ₹${store.deliveryFee}`
-                    : `Delivery ₹${store.deliveryFee}`}
+                    ? `ಡೆಲಿವರಿ ₹${displayStore.deliveryFee}`
+                    : `Delivery ₹${displayStore.deliveryFee}`}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-amber-900">
@@ -531,13 +623,13 @@ export default function StorefrontPage() {
             <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-emerald-800">
               <ShoppingBag className="h-3.5 w-3.5" />
               {isKn
-                ? `ಉಚಿತ ಪಿಕಪ್ ~${store.pickupPrepMinutes} ನಿ.`
-                : `~${store.pickupPrepMinutes}m free pickup`}
+                ? `ಉಚಿತ ಪಿಕಪ್ ~${displayStore.pickupPrepMinutes} ನಿ.`
+                : `~${displayStore.pickupPrepMinutes}m free pickup`}
             </span>
-            {store.minOrderValue > 0 && (
+            {displayStore.minOrderValue > 0 && (
               <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-slate-700">
                 <Clock className="h-3.5 w-3.5" />
-                {isKn ? `ಕನಿಷ್ಠ ₹${store.minOrderValue}` : `Min ₹${store.minOrderValue}`}
+                {isKn ? `ಕನಿಷ್ಠ ₹${displayStore.minOrderValue}` : `Min ₹${displayStore.minOrderValue}`}
               </span>
             )}
           </div>
@@ -746,7 +838,13 @@ export default function StorefrontPage() {
                 {isKn ? 'ವಿಶೇಷ ಕಾಂಬೊ & ಬಂಡಲ್‌ಗಳು' : 'Combos & Value Bundles'}
               </h2>
               <span className="text-xs font-bold text-slate-500">
-                {visibleBundles.length} {isKn ? 'ಕಾಂಬೊಗಳು' : 'combos'}
+                {visibleBundles.length === 1
+                  ? isKn
+                    ? '1 ಕಾಂಬೊ'
+                    : '1 combo'
+                  : isKn
+                    ? `${visibleBundles.length} ಕಾಂಬೊಗಳು`
+                    : `${visibleBundles.length} combos`}
               </span>
             </div>
             <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
@@ -774,7 +872,9 @@ export default function StorefrontPage() {
                           style={{ backgroundColor: themeAccent, color: themeAccentFg }}
                         >
                           <Tag className="h-2.5 w-2.5" aria-hidden="true" />
-                          Combo · {bundle.constituents.length} items
+                          {isKn
+                            ? `ಕಾಂಬೊ · ${bundle.constituents.length} ${bundle.constituents.length === 1 ? 'ಉತ್ಪನ್ನ' : 'ಉತ್ಪನ್ನಗಳು'}`
+                            : `Combo · ${bundle.constituents.length} ${bundle.constituents.length === 1 ? 'item' : 'items'}`}
                         </span>
                         {disc > 0 && (
                           <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-extrabold text-emerald-700">
@@ -833,10 +933,10 @@ export default function StorefrontPage() {
 
                     <div className="flex w-24 shrink-0 flex-col items-center gap-2">
                       <HyloShimmerImage
-                        src={bundle.imageUrl}
+                        src={bundle.imageUrl || themeCover || themeLogo || '/assets/placeholders/products/default-product.svg'}
                         alt={getBundleDisplayName(bundle.name)}
                         className="h-24 w-24 rounded-2xl border border-slate-100 bg-slate-50"
-                        imgClassName="object-contain p-1.5"
+                        imgClassName={bundle.imageUrl ? 'object-contain p-1.5' : 'object-cover'}
                       />
                       {!canOrderBundle ? (
                         <span className="w-full rounded-xl bg-slate-100 py-2 text-center text-xs font-bold text-slate-600">
@@ -849,12 +949,12 @@ export default function StorefrontPage() {
                             addItem({
                               storeItemId: bundle.id,
                               masterItemId: bundle.id,
-                              storeId: store.id,
-                              storeName: store.name,
-                              cityId: store.cityId,
+                              storeId: displayStore.id,
+                              storeName: displayStore.name,
+                              cityId: displayStore.cityId,
                               name: bundle.name,
-                              unit: `Combo (${bundle.constituents.length} items)`,
-                              imageUrl: bundle.imageUrl,
+                              unit: `Combo (${bundle.constituents.length} ${bundle.constituents.length === 1 ? 'item' : 'items'})`,
+                              imageUrl: bundle.imageUrl || themeCover || themeLogo || '',
                               mrp: bundle.mrp,
                               sellingPrice: bundle.bundlePrice,
                               stockQty: stock,
@@ -907,12 +1007,12 @@ export default function StorefrontPage() {
             {isKn ? 'ಈ ಅಂಗಡಿಯಲ್ಲಿ ಹೊಂದಿಕೆಯಾಗುವ ಉತ್ಪನ್ನಗಳಿಲ್ಲ.' : 'No items match your filter in this store.'}
           </p>
         ) : menuGroups.length > 0 && (
-          <section aria-label={getStoreCatalogueHeading({ storeCategory: store.storeCategory, name: store.name, topCategoryIds: storeCategories }, locale)} className="space-y-2.5">
+          <section aria-label={getStoreCatalogueHeading({ storeCategory: displayStore.storeCategory, name: displayStore.name, topCategoryIds: storeCategories }, locale)} className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-baseline gap-2 min-w-0">
                 <h2 className="truncate text-base font-extrabold text-slate-950">
                   {getStoreCatalogueHeading(
-                    { storeCategory: store.storeCategory, name: store.name, topCategoryIds: storeCategories },
+                    { storeCategory: displayStore.storeCategory, name: displayStore.name, topCategoryIds: storeCategories },
                     locale
                   )}
                 </h2>
@@ -960,14 +1060,14 @@ export default function StorefrontPage() {
               template={effectiveTemplate}
               catalogueViewMode={viewModeOverride}
               locale={locale}
-              storeId={store.id}
-              storeIsApproved={store.isApproved}
-              storePausedForDues={store.isPausedForDues}
+              storeId={displayStore.id}
+              storeIsApproved={displayStore.isApproved}
+              storePausedForDues={displayStore.isPausedForDues}
               storeIsOpen={storeAvailability.isOpen}
               storeClosedLabel={storeAvailability.nextEventLabel}
-              freeDeliveryMinCart={store.freeDeliveryMinCart}
+              freeDeliveryMinCart={displayStore.freeDeliveryMinCart}
               cartSubtotal={storeCartSubtotal}
-              hasOwnDelivery={store.hasOwnDelivery}
+              hasOwnDelivery={displayStore.hasOwnDelivery}
               storeTagline={activeTheme.tagline}
               storeStory={activeTheme.story}
               themeAccent={themeAccent}
@@ -1003,7 +1103,7 @@ export default function StorefrontPage() {
         <HyloTrustFooter locale={locale} variant="customer" className="mt-8" />
       </main>
 
-      <StickyCartBar locale={locale} hasBottomDock={false} storeId={store.id} />
+      <StickyCartBar locale={locale} hasBottomDock={false} storeId={displayStore.id} />
     </div>
   );
 }

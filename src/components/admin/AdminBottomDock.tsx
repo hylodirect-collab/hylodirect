@@ -14,6 +14,7 @@ interface AdminBottomDockProps {
   activeTab: AdminRootTab;
   onSelectTab: (tab: AdminRootTab) => void;
   pendingApprovalsCount?: number;
+  pendingStoresCount?: number;
   pendingOrdersCount?: number;
   variant?: 'desktop' | 'mobile' | 'both';
 }
@@ -22,6 +23,7 @@ export function AdminBottomDock({
   activeTab,
   onSelectTab,
   pendingApprovalsCount = 0,
+  pendingStoresCount = 0,
   pendingOrdersCount = 0,
   variant = 'both',
 }: AdminBottomDockProps) {
@@ -38,7 +40,12 @@ export function AdminBottomDock({
       icon: CheckSquare,
       badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : undefined,
     },
-    { id: 'stores', label: 'Stores', icon: Store },
+    {
+      id: 'stores',
+      label: 'Stores',
+      icon: Store,
+      badge: pendingStoresCount > 0 ? pendingStoresCount : undefined,
+    },
     {
       id: 'orders',
       label: 'Orders',

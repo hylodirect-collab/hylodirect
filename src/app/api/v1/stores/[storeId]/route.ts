@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
+import { getIdentityRoles, getOptionalApiIdentity } from '@/lib/api/auth';
 import {
   CACHE_TAGS,
   clampPageSize,
@@ -65,7 +66,11 @@ function normalizeStoreTheme(raw: unknown): StoreProfile['theme'] {
   };
 }
 
-function toPublicStoreProfile(id: string, d: Record<string, unknown>): StoreProfile {
+function toPublicStoreProfile(
+  id: string,
+  d: Record<string, unknown>,
+  includePending = false
+): StoreProfile {
   return {
     id,
     ownerUid: String(d.ownerUid || id),
@@ -97,6 +102,20 @@ function toPublicStoreProfile(id: string, d: Record<string, unknown>): StoreProf
     isApproved: Boolean(d.isApproved),
     isPausedForDues: Boolean(d.isPausedForDues),
     duesBalance: Number(d.duesBalance ?? d.duesAmount ?? 0),
+    storeVersion: typeof d.storeVersion === 'number' ? d.storeVersion : undefined,
+    ...(includePending
+      ? {
+          hasPendingChanges: d.hasPendingChanges === true,
+          pendingChanges:
+            d.pendingChanges && typeof d.pendingChanges === 'object'
+              ? (d.pendingChanges as Record<string, unknown>)
+              : null,
+          pendingChangesMeta:
+            d.pendingChangesMeta && typeof d.pendingChangesMeta === 'object'
+              ? (d.pendingChangesMeta as StoreProfile['pendingChangesMeta'])
+              : null,
+        }
+      : {}),
     place: (d.place as StoreProfile['place']) || {
       addressLine: '',
       googlePlaceId: null,
@@ -200,21 +219,52 @@ export async function GET(
 
     const sp = req.nextUrl.searchParams;
     const metaOnly = sp.get('metaOnly') === '1';
+    const previewRequested = sp.get('preview') === '1';
     const itemId = sp.get('itemId')?.trim() || '';
     const cursor = sp.get('cursor')?.trim() || null;
     const limit = clampPageSize(sp.get('limit'), 24, 10, 50);
 
-    const store = await getCachedStoreProfile(cleanStoreId);
+    let store: StoreProfile | null = null;
+    let previewAuthorized = false;
+
+    if (previewRequested) {
+      const identity = await getOptionalApiIdentity(req);
+      if (identity) {
+        const freshSnap = await adminDb.collection('stores').doc(cleanStoreId).get();
+        if (freshSnap.exists) {
+          const raw = freshSnap.data() || {};
+          const roles = getIdentityRoles(identity);
+          const isOwner = identity.uid === cleanStoreId || identity.uid === String(raw.ownerUid || '');
+          const isAdminOrSubAdmin =
+            roles.includes('admin') ||
+            Boolean(identity.adminRole) ||
+            (Array.isArray(identity.roles) &&
+              (identity.roles.includes('admin') || identity.roles.includes('subadmin')));
+          if (isOwner || isAdminOrSubAdmin) {
+            previewAuthorized = true;
+            store = toPublicStoreProfile(freshSnap.id, raw, true);
+          }
+        }
+      }
+    }
+
+    if (!store) {
+      store = await getCachedStoreProfile(cleanStoreId);
+    }
     if (!store) {
       return NextResponse.json({ store: null, items: [], bundles: [], banners: [] }, { status: 404 });
     }
 
+    const cacheHeader = previewAuthorized
+      ? 'no-store'
+      : 'public, max-age=0, s-maxage=60, stale-while-revalidate=120';
+
     if (metaOnly) {
       return NextResponse.json(
-        { store },
+        { store, previewAuthorized },
         {
           headers: {
-            'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=300',
+            'Cache-Control': cacheHeader,
           },
         }
       );
@@ -277,6 +327,7 @@ export async function GET(
     return NextResponse.json(
       {
         store,
+        previewAuthorized,
         items: itemsPage.items,
         nextCursor: itemsPage.nextCursor,
         hasMore: itemsPage.hasMore,
@@ -285,7 +336,7 @@ export async function GET(
       },
       {
         headers: {
-          'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=300',
+          'Cache-Control': cacheHeader,
         },
       }
     );

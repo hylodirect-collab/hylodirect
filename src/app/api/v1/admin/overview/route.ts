@@ -13,6 +13,7 @@ import {
 import { getCallerAdminPermissions } from '@/lib/auth/admin-permissions.server';
 import { getPromoPermissions, resolveAdminSubRole } from '@/lib/auth/promo-rbac';
 import { deriveStoreApprovalStatus, getPlatformSettings } from '@/lib/platform/settings.server';
+import { hasActivePendingChanges } from '@/lib/store/pending-changes';
 
 const SALES_STATUSES = new Set([
   'ACCEPTED',
@@ -112,6 +113,7 @@ const getCachedOverviewBase = unstable_cache(
       (s) => cityFilter === 'all' || String((s as { cityId?: unknown }).cityId || '') === cityFilter
     );
     let pendingStores = 0;
+    let pendingStoreChangesCount = 0;
     let approvedStores = 0;
     let rejectedStores = 0;
     let suspendedStores = 0;
@@ -120,17 +122,31 @@ const getCachedOverviewBase = unstable_cache(
     for (const s of filteredStores) {
       const rec = s as Record<string, unknown>;
       const st = deriveStoreApprovalStatus(rec);
+      const hasPendingEdits = hasActivePendingChanges(rec);
       if (st === 'SUBMITTED' || st === 'UNDER_REVIEW' || st === 'CHANGES_REQUESTED') pendingStores++;
       else if (st === 'APPROVED') approvedStores++;
       else if (st === 'REJECTED') rejectedStores++;
       else if (st === 'SUSPENDED') suspendedStores++;
 
+      if (hasPendingEdits) {
+        pendingStoreChangesCount++;
+      }
+
       recentActivities.push({
         id: `store_${s.id}`,
         kind: 'store',
-        title: `${String((rec.name as { en?: string } | undefined)?.en || s.id)} • ${st.replace(/_/g, ' ')}`,
+        title: `${String((rec.name as { en?: string } | undefined)?.en || s.id)} • ${
+          hasPendingEdits ? 'Pending Change Request' : st.replace(/_/g, ' ')
+        }`,
         subtitle: String(rec.ownerEmail || rec.cityId || ''),
-        at: String(rec.updatedAt || rec.createdAt || ''),
+        at: String(
+          (hasPendingEdits
+            ? (rec.pendingChangesMeta as { submittedAt?: string } | undefined)?.submittedAt
+            : null) ||
+            rec.updatedAt ||
+            rec.createdAt ||
+            ''
+        ),
       });
     }
 
@@ -218,6 +234,7 @@ const getCachedOverviewBase = unstable_cache(
         ).length,
         totalStores: filteredStores.length,
         pendingStores,
+        pendingStoreChangesCount,
         approvedStores,
         rejectedStores,
         suspendedStores,

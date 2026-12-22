@@ -365,12 +365,12 @@ export const getCachedPublicStoresByCity = unstable_cache(
               ? data.theme.logoUrl
               : undefined,
         bannerUrl:
-          typeof data.theme?.coverBannerUrl === 'string' &&
-          data.theme.coverBannerUrl &&
-          data.theme?.status === 'APPROVED'
-            ? data.theme.coverBannerUrl
-            : typeof data.bannerUrl === 'string' && data.bannerUrl
-              ? data.bannerUrl
+          typeof data.bannerUrl === 'string' && data.bannerUrl
+            ? data.bannerUrl
+            : typeof data.theme?.coverBannerUrl === 'string' &&
+                data.theme.coverBannerUrl &&
+                data.theme?.status === 'APPROVED'
+              ? data.theme.coverBannerUrl
               : undefined,
         accentHex:
           typeof data.theme?.accentHex === 'string' && data.theme?.status === 'APPROVED'

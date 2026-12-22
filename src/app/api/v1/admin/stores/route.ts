@@ -19,6 +19,7 @@ import {
   pushUserNotification,
 } from '@/lib/platform/settings.server';
 import { sanitizeSafeText } from '@/lib/store/theme-guardrails';
+import { hasActivePendingChanges } from '@/lib/store/pending-changes';
 import { STORE_VERTICALS } from '@/lib/store/verticals';
 import type { StoreApprovalStatus } from '@/types/platform';
 
@@ -84,9 +85,15 @@ export async function GET(req: NextRequest) {
 
     const summary = await getCachedAdminStoresSummary();
     const stores = [...summary.stores].sort((a, b) => {
-      const rank = (s: StoreApprovalStatus) =>
-        s === 'SUBMITTED' ? 0 : s === 'UNDER_REVIEW' ? 1 : s === 'CHANGES_REQUESTED' ? 2 : 3;
-      return rank(a.approvalStatus) - rank(b.approvalStatus);
+      const rank = (row: (typeof summary.stores)[number]) => {
+        const s = row.approvalStatus;
+        if (s === 'SUBMITTED') return 0;
+        if (s === 'UNDER_REVIEW') return 1;
+        if (hasActivePendingChanges(row as Record<string, unknown>)) return 2;
+        if (s === 'CHANGES_REQUESTED') return 3;
+        return 4;
+      };
+      return rank(a) - rank(b);
     });
 
     return NextResponse.json({
@@ -341,12 +348,6 @@ export async function PATCH(req: NextRequest) {
     const feedback = typeof body.feedback === 'string' ? body.feedback.trim().slice(0, 500) : '';
     const internalNote =
       typeof body.internalNote === 'string' ? body.internalNote.trim().slice(0, 500) : '';
-    if ((action === 'REQUEST_CHANGES' || action === 'REJECT') && !feedback) {
-      return NextResponse.json(
-        { error: 'Please include feedback explaining what the seller needs to update.' },
-        { status: 400 }
-      );
-    }
 
     const settings = await getPlatformSettings();
     const targetStatus = ACTION_TO_STATUS[action as Exclude<StoreAction, 'EDIT_STORE'>];
@@ -371,6 +372,11 @@ export async function PATCH(req: NextRequest) {
         const store = storeSnap.data()!;
         const currentStatus = deriveStoreApprovalStatus(store);
         const currentUpdatedAt = String(store.updatedAt || '');
+        const pendingChanges =
+          store.pendingChanges && typeof store.pendingChanges === 'object'
+            ? (store.pendingChanges as Record<string, unknown>)
+            : null;
+        const hasPendingChanges = hasActivePendingChanges(store) && Boolean(pendingChanges);
 
         if (expectedUpdatedAt && currentUpdatedAt && currentUpdatedAt !== expectedUpdatedAt) {
           throw new ApiAuthenticationError(
@@ -386,21 +392,21 @@ export async function PATCH(req: NextRequest) {
             'CONFLICT_STORE_ALREADY_UPDATED'
           );
         }
-        if (currentStatus === targetStatus && !feedback && !internalNote) {
+        if (!hasPendingChanges && (action === 'REQUEST_CHANGES' || action === 'REJECT') && !feedback) {
+          throw new ApiAuthenticationError(
+            'Please include feedback explaining what the seller needs to update.',
+            400,
+            'FEEDBACK_REQUIRED'
+          );
+        }
+        if (currentStatus === targetStatus && !feedback && !internalNote && !hasPendingChanges) {
           return { found: true as const, skipped: true as const };
         }
 
         const ownerUid = String(store.ownerUid || storeId);
-        const cityId = String(store.cityId || 'shiggaon');
+        const oldCityId = String(store.cityId || 'shiggaon');
         const history = Array.isArray(store.approvalHistory) ? store.approvalHistory : [];
-        const historyEntry = {
-          status: targetStatus,
-          actorUid: identity.uid,
-          actorEmail: identity.email || '',
-          ...(feedback ? { note: feedback } : {}),
-          ...(internalNote ? { internalNote } : {}),
-          at: nowIso,
-        };
+        const nextVersion = Number(store.storeVersion || 0) + 1;
 
         const onboardingRef = adminDb.collection('seller_onboarding').doc(ownerUid);
         const onboardingSnap = await tx.get(onboardingRef);
@@ -410,25 +416,76 @@ export async function PATCH(req: NextRequest) {
             ? await tx.get(adminDb.collection('store_items').where('storeId', '==', storeId))
             : null;
 
-        const pendingChanges =
-          store.pendingChanges && typeof store.pendingChanges === 'object'
-            ? (store.pendingChanges as Record<string, unknown>)
-            : null;
-        const hasPendingChanges = store.hasPendingChanges === true && pendingChanges && Object.keys(pendingChanges).length > 0;
+        let appliedPendingChanges = false;
+        let rejectedPendingChanges = false;
+        let nextCityId = oldCityId;
+        let effectiveStoreName = String(store.name?.en || storeId);
 
-        if (action === 'APPROVE' && hasPendingChanges) {
-          const appliedChanges = { ...pendingChanges };
+        if (action === 'APPROVE' && hasPendingChanges && pendingChanges) {
+          appliedPendingChanges = true;
+          const appliedChanges: Record<string, unknown> = { ...pendingChanges };
+          if (appliedChanges.name && typeof appliedChanges.name === 'object') {
+            const mergedName = {
+              ...(store.name && typeof store.name === 'object' ? (store.name as Record<string, unknown>) : {}),
+              ...(appliedChanges.name as Record<string, unknown>),
+            };
+            appliedChanges.name = mergedName;
+            if (typeof mergedName.en === 'string' && mergedName.en.trim()) {
+              effectiveStoreName = mergedName.en.trim();
+            }
+          }
           if (appliedChanges.place && typeof appliedChanges.place === 'object') {
             appliedChanges.place = {
-              ...(store.place && typeof store.place === 'object' ? store.place : {}),
+              ...(store.place && typeof store.place === 'object' ? (store.place as Record<string, unknown>) : {}),
               ...(appliedChanges.place as Record<string, unknown>),
             };
           }
+          if (appliedChanges.bankDetails && typeof appliedChanges.bankDetails === 'object') {
+            appliedChanges.bankDetails = {
+              ...(store.bankDetails && typeof store.bankDetails === 'object'
+                ? (store.bankDetails as Record<string, unknown>)
+                : {}),
+              ...(appliedChanges.bankDetails as Record<string, unknown>),
+            };
+          }
+          if (typeof appliedChanges.cityId === 'string' && appliedChanges.cityId.trim()) {
+            nextCityId = appliedChanges.cityId.trim();
+          }
+          // Keep store.theme logo/cover in sync if seller updated logoUrl/bannerUrl
+          const existingTheme =
+            store.theme && typeof store.theme === 'object'
+              ? ({ ...(store.theme as Record<string, unknown>) } as Record<string, unknown>)
+              : null;
+          if (existingTheme && ('logoUrl' in appliedChanges || 'bannerUrl' in appliedChanges)) {
+            if ('logoUrl' in appliedChanges && typeof appliedChanges.logoUrl === 'string') {
+              existingTheme.logoUrl = appliedChanges.logoUrl;
+            }
+            if ('bannerUrl' in appliedChanges && typeof appliedChanges.bannerUrl === 'string') {
+              existingTheme.coverBannerUrl = appliedChanges.bannerUrl;
+            }
+            existingTheme.updatedAt = nowIso;
+            appliedChanges.theme = existingTheme;
+          }
+
+          const historyEntry = {
+            status: 'APPROVED' as StoreApprovalStatus,
+            actorUid: identity.uid,
+            actorEmail: identity.email || '',
+            note: feedback || `Approved ${Object.keys(pendingChanges).length} pending store change(s)`,
+            ...(internalNote ? { internalNote } : {}),
+            at: nowIso,
+          };
+
           tx.update(storeRef, {
             ...appliedChanges,
+            approvalStatus: 'APPROVED',
+            isApproved: true,
+            isActive: true,
+            isPausedForDues: false,
             pendingChanges: null,
             pendingChangesMeta: null,
             hasPendingChanges: false,
+            storeVersion: nextVersion,
             approvedAt: nowIso,
             reviewedAt: nowIso,
             reviewedByEmail: identity.email || '',
@@ -438,27 +495,59 @@ export async function PATCH(req: NextRequest) {
             updatedAt: nowIso,
           });
         } else if (hasPendingChanges && (action === 'REQUEST_CHANGES' || action === 'REJECT')) {
+          rejectedPendingChanges = true;
+          const noteForSeller =
+            feedback || internalNote || 'Please review and update your requested store changes before resubmitting.';
+          const historyEntry = {
+            status: currentStatus === 'APPROVED' ? ('APPROVED' as StoreApprovalStatus) : targetStatus,
+            actorUid: identity.uid,
+            actorEmail: identity.email || '',
+            note: noteForSeller,
+            ...(internalNote ? { internalNote } : {}),
+            at: nowIso,
+          };
           tx.update(storeRef, {
+            // Preserve live store fields & APPROVED status so live stores stay online
+            ...(currentStatus === 'APPROVED'
+              ? { approvalStatus: 'APPROVED', isApproved: true, isActive: true }
+              : {}),
             pendingChangesMeta: {
               ...(store.pendingChangesMeta && typeof store.pendingChangesMeta === 'object'
                 ? (store.pendingChangesMeta as Record<string, unknown>)
                 : {}),
               status: 'changes_requested',
-              adminNote: feedback || internalNote,
+              adminNote: noteForSeller,
               reviewedAt: nowIso,
+              reviewedByEmail: identity.email || '',
             },
-            adminFeedback: feedback,
+            adminFeedback: noteForSeller,
             ...(internalNote ? { internalReviewNotes: internalNote } : {}),
             approvalHistory: [...history, historyEntry],
             updatedAt: nowIso,
           });
         } else {
+          const historyEntry = {
+            status: targetStatus,
+            actorUid: identity.uid,
+            actorEmail: identity.email || '',
+            ...(feedback ? { note: feedback } : {}),
+            ...(internalNote ? { internalNote } : {}),
+            at: nowIso,
+          };
           tx.update(storeRef, {
             approvalStatus: targetStatus,
             isApproved: targetStatus === 'APPROVED',
             isActive: targetStatus !== 'SUSPENDED' && targetStatus !== 'REJECTED',
             isPausedForDues: targetStatus === 'SUSPENDED',
-            ...(targetStatus === 'APPROVED' ? { approvedAt: nowIso } : {}),
+            ...(targetStatus === 'APPROVED'
+              ? {
+                  approvedAt: nowIso,
+                  pendingChanges: null,
+                  pendingChangesMeta: null,
+                  hasPendingChanges: false,
+                }
+              : {}),
+            storeVersion: nextVersion,
             reviewedAt: nowIso,
             reviewedByEmail: identity.email || '',
             ...(feedback
@@ -472,7 +561,7 @@ export async function PATCH(req: NextRequest) {
           });
         }
 
-        if (onboardingSnap.exists) {
+        if (onboardingSnap.exists && !rejectedPendingChanges) {
           tx.update(onboardingRef, {
             status:
               targetStatus === 'APPROVED'
@@ -497,9 +586,16 @@ export async function PATCH(req: NextRequest) {
           actorUid: identity.uid,
           actorEmail: identity.email || '',
           module: 'store_approvals',
-          action,
+          action: appliedPendingChanges
+            ? 'APPROVE_PENDING_CHANGES'
+            : rejectedPendingChanges
+              ? 'REQUEST_CHANGES_PENDING'
+              : action,
           targetId: storeId,
-          targetStatus,
+          targetStatus: rejectedPendingChanges && currentStatus === 'APPROVED' ? 'APPROVED' : targetStatus,
+          ...(appliedPendingChanges && pendingChanges
+            ? { appliedFields: Object.keys(pendingChanges).sort() }
+            : {}),
           note: feedback || internalNote,
           createdAt: nowIso,
         });
@@ -508,8 +604,10 @@ export async function PATCH(req: NextRequest) {
           found: true as const,
           skipped: false as const,
           ownerUid,
-          cityId,
-          storeName: String(store.name?.en || storeId),
+          cityIds: Array.from(new Set([oldCityId, nextCityId].filter(Boolean))),
+          storeName: effectiveStoreName,
+          appliedPendingChanges,
+          rejectedPendingChanges,
         };
       });
 
@@ -520,25 +618,42 @@ export async function PATCH(req: NextRequest) {
       }
 
       updatedCount++;
-      touchedCities.add(txResult.cityId);
+      for (const cid of txResult.cityIds) {
+        touchedCities.add(cid);
+      }
 
-      await pushUserNotification({
-        uid: txResult.ownerUid,
-        title:
-          targetStatus === 'APPROVED'
+      const notifTitle = txResult.appliedPendingChanges
+        ? 'Store changes approved'
+        : txResult.rejectedPendingChanges
+          ? 'Updates needed for your store changes'
+          : targetStatus === 'APPROVED'
             ? settings.notificationTemplates.storeApprovedTitle
             : targetStatus === 'CHANGES_REQUESTED'
               ? settings.notificationTemplates.storeChangesTitle
-              : `Store status updated: ${targetStatus.replace(/_/g, ' ')}`,
-        message:
-          feedback ||
-          (targetStatus === 'APPROVED'
-            ? `"${txResult.storeName}" is now approved and live for shoppers.`
-            : `"${txResult.storeName}" status changed to ${targetStatus.replace(/_/g, ' ')}.`),
+              : `Store status updated: ${targetStatus.replace(/_/g, ' ')}`;
+
+      const notifMessage = txResult.appliedPendingChanges
+        ? 'Your store changes were approved and are now live.'
+        : txResult.rejectedPendingChanges
+          ? feedback ||
+            `Admin requested updates to your pending changes for "${txResult.storeName}". Your live store remains online.`
+          : feedback ||
+            (targetStatus === 'APPROVED'
+              ? `"${txResult.storeName}" is now approved and live for shoppers.`
+              : `"${txResult.storeName}" status changed to ${targetStatus.replace(/_/g, ' ')}.`);
+
+      await pushUserNotification({
+        uid: txResult.ownerUid,
+        title: notifTitle,
+        message: notifMessage,
         category: 'store_approval',
         referenceId: storeId,
         actionHref: '/en/vendor/dashboard',
       });
+    }
+
+    if (updatedCount > 0) {
+      await bumpPublicConfigVersion('admin_store_approval', identity.email || '');
     }
 
     revalidateCacheTags([
@@ -553,6 +668,13 @@ export async function PATCH(req: NextRequest) {
     try {
       revalidatePath('/en', 'layout');
       revalidatePath('/kn', 'layout');
+      revalidatePath('/en');
+      revalidatePath('/kn');
+      for (const storeId of targets) {
+        revalidatePath(`/en/store/${storeId}`);
+        revalidatePath(`/kn/store/${storeId}`);
+        revalidatePath(`/api/v1/stores/${storeId}`);
+      }
       for (const cityId of touchedCities) {
         revalidatePath(`/api/v1/catalog/${cityId}`);
       }

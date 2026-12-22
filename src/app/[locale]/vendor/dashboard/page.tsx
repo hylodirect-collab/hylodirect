@@ -80,7 +80,7 @@ export default function VendorDashboardPage() {
 
   const loadVendorData = async (): Promise<boolean> => {
     try {
-      const response = await apiFetch('/api/v1/vendor/dashboard');
+      const response = await apiFetch('/api/v1/vendor/dashboard', { cache: 'no-store' });
       setErrorMsg(null);
       const result = (await response.json()) as {
         store?: StoreProfile | null;
@@ -130,6 +130,31 @@ export default function VendorDashboardPage() {
     // Load once per authenticated identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authReady, locale, router, user?.uid]);
+
+  // Refetch live store profile on window focus / tab visibility so Admin approval immediately clears pending banners
+  useEffect(() => {
+    if (!authReady || !user?.uid) return;
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void loadVendorData();
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady, user?.uid]);
+
+  // Also refresh when entering Store Profile settings view
+  useEffect(() => {
+    if (authReady && user?.uid && activeTab === 'settings' && storeSubView === 'profile') {
+      void loadVendorData();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, storeSubView]);
 
   const triggerRevalidate = async (targetCityId: string) => {
     const response = await apiFetch('/api/v1/cache/revalidate', {
@@ -610,9 +635,9 @@ export default function VendorDashboardPage() {
                       {isKn ? 'ಪ್ರಮುಖ ಅಂಗಡಿ ಸೇವೆಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ' : 'Quick access to store profile, timings, promos & settings'}
                     </p>
                   </div>
-                  {store.isApproved && (
+                  {(store.isApproved || store.hasPendingChanges) && (
                     <Link
-                      href={`/${locale}/store/${store.id}`}
+                      href={`/${locale}/store/${store.id}?preview=1`}
                       className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#1E3A8A]/20 bg-blue-50/70 px-3 text-xs font-bold text-[#1E3A8A]"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -749,10 +774,13 @@ export default function VendorDashboardPage() {
 
             {store && storeSubView === 'profile' && (
               <VendorStoreSettingsPanel
-                key={`${store.id}_${store.updatedAt || ''}`}
+                key={store.id}
                 store={store}
                 cities={cities}
-                onSaved={async () => {
+                onSaved={async (updatedStore) => {
+                  if (updatedStore) {
+                    setStore(updatedStore);
+                  }
                   setRefreshSignal((s) => s + 1);
                   await loadVendorData();
                 }}

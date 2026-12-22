@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowRight,
@@ -31,13 +31,20 @@ import {
   StickyContainer,
   StickyProgress,
 } from '@/components/common/StickyActionSystem';
+import {
+  clearStorePreviewDraft,
+  formatStoreTimestamp,
+  hasActivePendingChanges,
+  mergeStoreWithChanges,
+  saveStorePreviewDraft,
+} from '@/lib/store/pending-changes';
 import type { CityConfig } from '@/types/admin';
 import type { StoreProfile } from '@/types/catalog';
 
 interface VendorStoreSettingsPanelProps {
   store: StoreProfile | null;
   cities: CityConfig[];
-  onSaved: () => Promise<void>;
+  onSaved: (updatedStore?: StoreProfile | null) => Promise<void>;
 }
 
 const STORE_CATEGORIES = [
@@ -83,65 +90,120 @@ export function VendorStoreSettingsPanel({
 }: VendorStoreSettingsPanelProps) {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
+  const router = useRouter();
   const isWizard = !store;
   const { config: publicConfig } = usePublicConfig();
   const fulfillmentSettings = publicConfig.fulfillment;
+
+  const [syncedStore, setSyncedStore] = useState<StoreProfile | null>(store);
+
   const effectiveStore = useMemo<StoreProfile | null>(() => {
-    if (!store) return null;
-    const pending = (store.pendingChanges || {}) as Record<string, unknown>;
-    const pendingPlace =
-      pending.place && typeof pending.place === 'object'
-        ? (pending.place as Record<string, unknown>)
-        : {};
-    return {
-      ...store,
-      ...pending,
-      name:
-        pending.name && typeof pending.name === 'object'
-          ? (pending.name as StoreProfile['name'])
-          : store.name,
-      place: { ...store.place, ...pendingPlace } as StoreProfile['place'],
-    } as StoreProfile;
-  }, [store]);
+    const src = syncedStore || store;
+    if (!src) return null;
+    return hasActivePendingChanges(src)
+      ? mergeStoreWithChanges(src, src.pendingChanges)
+      : src;
+  }, [syncedStore, store]);
+
+  const extractSnapshot = useCallback(
+    (src: StoreProfile | null) => ({
+      nameEn: src?.name?.en || '',
+      nameKn: src?.name?.kn || '',
+      storeCategory:
+        canonicalStoreCategory(src?.storeCategory) ||
+        (src?.storeCategory ? src.storeCategory : 'Grocery & Kirana'),
+      phone: src?.phone || '',
+      upiId: src?.upiId || '',
+      cityId: src?.cityId || 'shiggaon',
+      pincodesRaw: (src?.pincodes && src.pincodes.length > 0 ? src.pincodes : ['581205']).join(', '),
+      addressLine: src?.place?.addressLine || '',
+      landmark: src?.place?.landmark || '',
+      openingHours: src?.place?.openingHours || '07:30 AM - 09:30 PM',
+      googleMapsUrl: src?.place?.googleMapsUrl || '',
+      hasOwnDelivery: src ? Boolean(src.hasOwnDelivery) : true,
+      minOrderValue: String(src?.minOrderValue ?? 0),
+      deliveryFee: String(src?.deliveryFee ?? fulfillmentSettings.defaultDeliveryFee),
+      freeDeliveryMinCart: String(src?.freeDeliveryMinCart ?? fulfillmentSettings.defaultFreeDeliveryMinCart),
+      pickupPrepMinutes: String(src?.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes),
+      logoUrl: src?.logoUrl || '',
+      bannerUrl: src?.bannerUrl || '',
+      bankHolderName: src?.bankDetails?.accountHolderName || '',
+      bankAccountNumber: src?.bankDetails?.accountNumberMasked || '',
+      bankIfsc: src?.bankDetails?.ifsc || '',
+      bankName: src?.bankDetails?.bankName || '',
+    }),
+    [
+      fulfillmentSettings.defaultDeliveryFee,
+      fulfillmentSettings.defaultFreeDeliveryMinCart,
+      fulfillmentSettings.defaultPickupPrepMinutes,
+    ]
+  );
 
   const [wizardStep, setWizardStep] = useState<SetupStep>(1);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
-  const [showOptionalBank, setShowOptionalBank] = useState(
-    false
-  );
+  const [showOptionalBank, setShowOptionalBank] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const statusBannerRef = useRef<HTMLDivElement | null>(null);
 
-  const [nameEn, setNameEn] = useState(effectiveStore?.name?.en || '');
-  const [nameKn, setNameKn] = useState(effectiveStore?.name?.kn || '');
-  const [storeCategory, setStoreCategory] = useState(
-    canonicalStoreCategory(effectiveStore?.storeCategory) || 'Grocery & Kirana'
-  );
+  const initialSnap = extractSnapshot(effectiveStore);
+  const [nameEn, setNameEn] = useState(initialSnap.nameEn);
+  const [nameKn, setNameKn] = useState(initialSnap.nameKn);
+  const [storeCategory, setStoreCategory] = useState(initialSnap.storeCategory);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const leaveTargetRef = useRef<Element | null>(null);
   const allowLeaveClickRef = useRef(false);
-  const [phone, setPhone] = useState(effectiveStore?.phone || '');
-  const [upiId, setUpiId] = useState(effectiveStore?.upiId || '');
-  const [cityId, setCityId] = useState(effectiveStore?.cityId || 'shiggaon');
-  const [pincodesRaw, setPincodesRaw] = useState((effectiveStore?.pincodes || ['581205']).join(', '));
-  const [addressLine, setAddressLine] = useState(effectiveStore?.place?.addressLine || '');
-  const [landmark, setLandmark] = useState(effectiveStore?.place?.landmark || '');
-  const [openingHours, setOpeningHours] = useState(effectiveStore?.place?.openingHours || '07:30 AM - 09:30 PM');
-  const [googleMapsUrl, setGoogleMapsUrl] = useState(effectiveStore?.place?.googleMapsUrl || '');
-  const [hasOwnDelivery, setHasOwnDelivery] = useState(store ? Boolean(effectiveStore?.hasOwnDelivery) : true);
-  const [minOrderValue, setMinOrderValue] = useState(String(effectiveStore?.minOrderValue ?? 0));
-  const [deliveryFee, setDeliveryFee] = useState(String(effectiveStore?.deliveryFee ?? fulfillmentSettings.defaultDeliveryFee));
-  const [freeDeliveryMinCart, setFreeDeliveryMinCart] = useState(String(effectiveStore?.freeDeliveryMinCart ?? fulfillmentSettings.defaultFreeDeliveryMinCart));
-  const [pickupPrepMinutes, setPickupPrepMinutes] = useState(String(effectiveStore?.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes));
-  const [logoUrls, setLogoUrls] = useState<string[]>(effectiveStore?.logoUrl ? [effectiveStore.logoUrl] : []);
-  const [bannerUrls, setBannerUrls] = useState<string[]>(effectiveStore?.bannerUrl ? [effectiveStore.bannerUrl] : []);
+  const [phone, setPhone] = useState(initialSnap.phone);
+  const [upiId, setUpiId] = useState(initialSnap.upiId);
+  const [cityId, setCityId] = useState(initialSnap.cityId);
+  const [pincodesRaw, setPincodesRaw] = useState(initialSnap.pincodesRaw);
+  const [addressLine, setAddressLine] = useState(initialSnap.addressLine);
+  const [landmark, setLandmark] = useState(initialSnap.landmark);
+  const [openingHours, setOpeningHours] = useState(initialSnap.openingHours);
+  const [googleMapsUrl, setGoogleMapsUrl] = useState(initialSnap.googleMapsUrl);
+  const [hasOwnDelivery, setHasOwnDelivery] = useState(initialSnap.hasOwnDelivery);
+  const [minOrderValue, setMinOrderValue] = useState(initialSnap.minOrderValue);
+  const [deliveryFee, setDeliveryFee] = useState(initialSnap.deliveryFee);
+  const [freeDeliveryMinCart, setFreeDeliveryMinCart] = useState(initialSnap.freeDeliveryMinCart);
+  const [pickupPrepMinutes, setPickupPrepMinutes] = useState(initialSnap.pickupPrepMinutes);
+  const [logoUrls, setLogoUrls] = useState<string[]>(initialSnap.logoUrl ? [initialSnap.logoUrl] : []);
+  const [bannerUrls, setBannerUrls] = useState<string[]>(initialSnap.bannerUrl ? [initialSnap.bannerUrl] : []);
 
-  const [bankHolderName, setBankHolderName] = useState(effectiveStore?.bankDetails?.accountHolderName || '');
-  const [bankAccountNumber, setBankAccountNumber] = useState(effectiveStore?.bankDetails?.accountNumberMasked || '');
-  const [bankIfsc, setBankIfsc] = useState(effectiveStore?.bankDetails?.ifsc || '');
-  const [bankName, setBankName] = useState(effectiveStore?.bankDetails?.bankName || '');
+  const [bankHolderName, setBankHolderName] = useState(initialSnap.bankHolderName);
+  const [bankAccountNumber, setBankAccountNumber] = useState(initialSnap.bankAccountNumber);
+  const [bankIfsc, setBankIfsc] = useState(initialSnap.bankIfsc);
+  const [bankName, setBankName] = useState(initialSnap.bankName);
+
+  const [baselineFingerprint, setBaselineFingerprint] = useState(() => JSON.stringify(initialSnap));
+  const prevHasPendingRef = useRef<boolean>(hasActivePendingChanges(store));
+
+  const applySnapshotToForm = useCallback((snap: ReturnType<typeof extractSnapshot>) => {
+    setNameEn(snap.nameEn);
+    setNameKn(snap.nameKn);
+    setStoreCategory(snap.storeCategory);
+    setPhone(snap.phone);
+    setUpiId(snap.upiId);
+    setCityId(snap.cityId);
+    setPincodesRaw(snap.pincodesRaw);
+    setAddressLine(snap.addressLine);
+    setLandmark(snap.landmark);
+    setOpeningHours(snap.openingHours);
+    setGoogleMapsUrl(snap.googleMapsUrl);
+    setHasOwnDelivery(snap.hasOwnDelivery);
+    setMinOrderValue(snap.minOrderValue);
+    setDeliveryFee(snap.deliveryFee);
+    setFreeDeliveryMinCart(snap.freeDeliveryMinCart);
+    setPickupPrepMinutes(snap.pickupPrepMinutes);
+    setLogoUrls(snap.logoUrl ? [snap.logoUrl] : []);
+    setBannerUrls(snap.bannerUrl ? [snap.bannerUrl] : []);
+    setBankHolderName(snap.bankHolderName);
+    setBankAccountNumber(snap.bankAccountNumber);
+    setBankIfsc(snap.bankIfsc);
+    setBankName(snap.bankName);
+    setBaselineFingerprint(JSON.stringify(snap));
+  }, []);
 
   // Hydrate saved draft once for new store setup
   useEffect(() => {
@@ -182,35 +244,6 @@ export function VendorStoreSettingsPanel({
     }
   }, [isWizard]);
 
-  const initialFingerprint = useMemo(
-    () =>
-      JSON.stringify({
-        nameEn: store?.name?.en || '',
-        nameKn: store?.name?.kn || '',
-        storeCategory: canonicalStoreCategory(store?.storeCategory) || 'Grocery & Kirana',
-        phone: store?.phone || '',
-        upiId: store?.upiId || '',
-        cityId: store?.cityId || 'shiggaon',
-        pincodesRaw: (store?.pincodes || ['581205']).join(', '),
-        addressLine: store?.place?.addressLine || '',
-        landmark: store?.place?.landmark || '',
-        openingHours: store?.place?.openingHours || '07:30 AM - 09:30 PM',
-        googleMapsUrl: store?.place?.googleMapsUrl || '',
-        hasOwnDelivery: store ? Boolean(store.hasOwnDelivery) : true,
-        minOrderValue: String(store?.minOrderValue ?? 0),
-        deliveryFee: String(store?.deliveryFee ?? 25),
-        freeDeliveryMinCart: String(store?.freeDeliveryMinCart ?? 499),
-        pickupPrepMinutes: String(store?.pickupPrepMinutes ?? 15),
-        logoUrl: store?.logoUrl || '',
-        bannerUrl: store?.bannerUrl || '',
-        bankHolderName: store?.bankDetails?.accountHolderName || '',
-        bankAccountNumber: store?.bankDetails?.accountNumberMasked || '',
-        bankIfsc: store?.bankDetails?.ifsc || '',
-        bankName: store?.bankDetails?.bankName || '',
-      }),
-    [store]
-  );
-
   const currentFingerprint = JSON.stringify({
     nameEn,
     nameKn,
@@ -236,34 +269,79 @@ export function VendorStoreSettingsPanel({
     bankName,
   });
 
-  const isDirty = !store || currentFingerprint !== initialFingerprint;
+  const activeStore = syncedStore || store;
+  const hasPendingApproval = hasActivePendingChanges(activeStore);
+  const isDirty = !activeStore || currentFingerprint !== baselineFingerprint;
+
+  // Sync local store & form baseline whenever live store props refresh (e.g. after Admin approval)
+  useEffect(() => {
+    if (!store) return;
+    setSyncedStore(store);
+    const nextPending = hasActivePendingChanges(store);
+    const pendingClearedByAdmin = prevHasPendingRef.current && !nextPending;
+    prevHasPendingRef.current = nextPending;
+
+    if (pendingClearedByAdmin) {
+      clearStorePreviewDraft(store.id);
+    }
+
+    const nextEffective = nextPending
+      ? mergeStoreWithChanges(store, store.pendingChanges)
+      : store;
+    const nextSnap = extractSnapshot(nextEffective);
+    const nextFp = JSON.stringify(nextSnap);
+
+    if (!isDirty || pendingClearedByAdmin) {
+      if (nextFp !== baselineFingerprint || pendingClearedByAdmin) {
+        applySnapshotToForm(nextSnap);
+      }
+    }
+    // Intentionally omit isDirty/baselineFingerprint from triggering loops; run when store prop changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store, extractSnapshot, applySnapshotToForm]);
+
   const discardChanges = () => {
-    setNameEn(store?.name?.en || '');
-    setNameKn(store?.name?.kn || '');
-    setStoreCategory(canonicalStoreCategory(store?.storeCategory) || 'Grocery & Kirana');
-    setPhone(store?.phone || '');
-    setUpiId(store?.upiId || '');
-    setCityId(store?.cityId || 'shiggaon');
-    setPincodesRaw((store?.pincodes || ['581205']).join(', '));
-    setAddressLine(store?.place?.addressLine || '');
-    setLandmark(store?.place?.landmark || '');
-    setOpeningHours(store?.place?.openingHours || '07:30 AM - 09:30 PM');
-    setGoogleMapsUrl(store?.place?.googleMapsUrl || '');
-    setHasOwnDelivery(store ? Boolean(store.hasOwnDelivery) : true);
-    setMinOrderValue(String(store?.minOrderValue ?? 0));
-    setDeliveryFee(String(store?.deliveryFee ?? fulfillmentSettings.defaultDeliveryFee));
-    setFreeDeliveryMinCart(String(store?.freeDeliveryMinCart ?? fulfillmentSettings.defaultFreeDeliveryMinCart));
-    setPickupPrepMinutes(String(store?.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes));
-    setLogoUrls(store?.logoUrl ? [store.logoUrl] : []);
-    setBannerUrls(store?.bannerUrl ? [store.bannerUrl] : []);
-    setBankHolderName(store?.bankDetails?.accountHolderName || '');
-    setBankAccountNumber(store?.bankDetails?.accountNumberMasked || '');
-    setBankIfsc(store?.bankDetails?.ifsc || '');
-    setBankName(store?.bankDetails?.bankName || '');
+    const snap = extractSnapshot(effectiveStore);
+    applySnapshotToForm(snap);
+    setErrorMsg(null);
+  };
+
+  const handlePreviewStore = () => {
+    if (!activeStore) return;
+    const pincodes = pincodesRaw
+      .split(',')
+      .map((p) => p.trim())
+      .filter((p) => /^\d{6}$/.test(p));
+    saveStorePreviewDraft(activeStore.id, {
+      name: {
+        en: nameEn.trim() || activeStore.name?.en || '',
+        kn: (nameKn || nameEn).trim() || activeStore.name?.kn || '',
+      },
+      storeCategory,
+      phone: phone.trim(),
+      upiId: upiId.trim(),
+      cityId,
+      pincodes: pincodes.length > 0 ? pincodes : activeStore.pincodes,
+      place: {
+        addressLine: addressLine.trim(),
+        landmark: landmark.trim(),
+        openingHours: openingHours.trim(),
+        googleMapsUrl: googleMapsUrl.trim(),
+      },
+      hasOwnDelivery,
+      minOrderValue: Number(minOrderValue || 0),
+      deliveryFee: hasOwnDelivery ? Number(deliveryFee || 0) : 0,
+      freeDeliveryMinCart: hasOwnDelivery ? Number(freeDeliveryMinCart || 0) : 0,
+      pickupPrepMinutes: Number(pickupPrepMinutes || 15),
+      logoUrl: logoUrls[0] || '',
+      bannerUrl: bannerUrls[0] || '',
+      savedAt: new Date().toISOString(),
+    });
+    router.push(`/${locale}/store/${encodeURIComponent(activeStore.id)}?preview=1`);
   };
 
   useEffect(() => {
-    if (!isDirty || !store) return;
+    if (!isDirty || !activeStore) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = '';
@@ -273,9 +351,13 @@ export function VendorStoreSettingsPanel({
       const target = event.target instanceof Element ? event.target : null;
       const control = target?.closest('a, button');
       if (!control) return;
+      if (control.getAttribute('data-preview-trigger') === 'true') {
+        return;
+      }
       if (
         control instanceof HTMLButtonElement &&
-        (control.type === 'submit' || control.form?.id === 'vendor-store-settings-form' ||
+        (control.type === 'submit' ||
+          control.form?.id === 'vendor-store-settings-form' ||
           control.closest('#vendor-store-settings-form'))
       ) {
         return;
@@ -294,7 +376,7 @@ export function VendorStoreSettingsPanel({
       window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('click', onInternalNavigation, true);
     };
-  }, [isDirty, isKn, store]);
+  }, [isDirty, isKn, activeStore]);
 
   const persistWizardDraft = (nextStep: SetupStep = wizardStep) => {
     if (!isWizard || typeof window === 'undefined') return;
@@ -462,16 +544,47 @@ export function VendorStoreSettingsPanel({
         }
       }
 
+      const savedStore = (data.store || null) as StoreProfile | null;
+      if (savedStore) {
+        setSyncedStore(savedStore);
+        prevHasPendingRef.current = hasActivePendingChanges(savedStore);
+        const mergedSaved = hasActivePendingChanges(savedStore)
+          ? mergeStoreWithChanges(savedStore, savedStore.pendingChanges)
+          : savedStore;
+        applySnapshotToForm(extractSnapshot(mergedSaved));
+      } else {
+        setBaselineFingerprint(currentFingerprint);
+      }
+
+      const submittedPending = savedStore ? hasActivePendingChanges(savedStore) : false;
       setSuccessMsg(
         store
-          ? isKn
-            ? 'ಅಂಗಡಿ ಬದಲಾವಣೆಗಳನ್ನು ಸಲ್ಲಿಸಿ ಸಿಂಕ್ ಮಾಡಲಾಗಿದೆ.'
-            : 'Store changes submitted & synced.'
+          ? submittedPending
+            ? isKn
+              ? 'ನಿಮ್ಮ ಬದಲಾವಣೆಗಳನ್ನು Admin ಅನುಮೋದನೆಗಾಗಿ ಸಲ್ಲಿಸಲಾಗಿದೆ.'
+              : 'Changes submitted for Admin approval and synced.'
+            : isKn
+              ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಸಿಂಕ್ ಆಗಿದೆ.'
+              : 'Store profile is synced with live platform.'
           : isKn
             ? 'ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ! ಈಗ ಉತ್ಪನ್ನಗಳನ್ನು ಸೇರಿಸಿ.'
             : 'Store profile created! Next, add products to complete your submission.'
       );
-      await onSaved();
+
+      await onSaved(savedStore);
+
+      if (typeof window !== 'undefined') {
+        window.requestAnimationFrame(() => {
+          const banner = statusBannerRef.current;
+          if (!banner) return;
+          const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+          banner.scrollIntoView({
+            behavior: prefersReducedMotion ? 'auto' : 'smooth',
+            block: 'start',
+          });
+          banner.focus({ preventScroll: true });
+        });
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to save store profile.');
     } finally {
@@ -495,18 +608,63 @@ export function VendorStoreSettingsPanel({
       <form
         id="vendor-store-settings-form"
         onSubmit={handleSubmit}
-        className="hd-surface space-y-5 p-4 pb-36 sm:p-6 sm:pb-32"
+        className="hd-surface space-y-5 p-4 pb-[calc(10.5rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-36"
       >
-        {store?.hasPendingChanges && (
-          <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs font-semibold text-amber-950">
-            {isKn
-              ? 'ನಿಮ್ಮ ಇತ್ತೀಚಿನ ಬದಲಾವಣೆಗಳು Admin ಅನುಮೋದನೆಗಾಗಿ ಬಾಕಿ ಉಳಿದಿವೆ. ನೀವು ಸಂಪಾದನೆ ಮುಂದುವರಿಸಿ ಮತ್ತೆ ಸಲ್ಲಿಸಬಹುದು; ಬದಲಾವಣೆಗಳು ವಿಲೀನಗೊಳ್ಳುತ್ತವೆ.'
-              : 'Your latest changes are pending Admin approval. You can continue editing and submit additional changes—they will be merged with your pending changes.'}
-            {store.pendingChangesMeta?.submittedAt && (
-              <span className="mt-1 block font-bold">Pending Admin Approval · {store.pendingChangesMeta.submittedAt}</span>
-            )}
-          </div>
-        )}
+        <div
+          ref={statusBannerRef}
+          tabIndex={-1}
+          aria-live="polite"
+          className="scroll-mt-20 space-y-2.5 focus:outline-none"
+        >
+          {hasPendingApproval && (
+            <div
+              role="status"
+              className={`rounded-xl border px-3.5 py-3 text-xs font-semibold ${
+                activeStore?.pendingChangesMeta?.status === 'changes_requested'
+                  ? 'border-orange-300 bg-orange-50 text-orange-950'
+                  : 'border-amber-200 bg-amber-50 text-amber-950'
+              }`}
+            >
+              <p>
+                {activeStore?.pendingChangesMeta?.status === 'changes_requested'
+                  ? isKn
+                    ? 'Admin ನಿಮ್ಮ ಬಾಕಿ ಬದಲಾವಣೆಗಳಿಗೆ ತಿದ್ದುಪಡಿ ಕೋರಿದ್ದಾರೆ. ಕೆಳಗೆ ನವೀಕರಿಸಿ ಮತ್ತೆ ಸಲ್ಲಿಸಿ.'
+                    : 'Admin requested updates to your pending changes. Your live store remains online—edit below and resubmit.'
+                  : isKn
+                    ? 'ನಿಮ್ಮ ಇತ್ತೀಚಿನ ಬದಲಾವಣೆಗಳು Admin ಅನುಮೋದನೆಗಾಗಿ ಬಾಕಿ ಉಳಿದಿವೆ. ನೀವು ಸಂಪಾದನೆ ಮುಂದುವರಿಸಿ ಮತ್ತೆ ಸಲ್ಲಿಸಬಹುದು; ಬದಲಾವಣೆಗಳು ವಿಲೀನಗೊಳ್ಳುತ್ತವೆ.'
+                    : 'Your latest changes are pending Admin approval. You can continue editing and submit additional changes—they will be merged with your pending changes.'}
+              </p>
+              {activeStore?.pendingChangesMeta?.adminNote && (
+                <p className="mt-1.5 rounded-lg bg-white/80 px-2.5 py-1.5 text-xs font-bold text-orange-900">
+                  {isKn ? 'Admin ಟಿಪ್ಪಣಿ: ' : 'Admin note: '}
+                  {activeStore.pendingChangesMeta.adminNote}
+                </p>
+              )}
+              {activeStore?.pendingChangesMeta?.submittedAt && (
+                <span className="mt-1.5 block font-bold">
+                  {activeStore.pendingChangesMeta.status === 'changes_requested'
+                    ? isKn
+                      ? 'ತಿದ್ದುಪಡಿ ಕೋರಲಾಗಿದೆ'
+                      : 'Changes Requested'
+                    : isKn
+                      ? 'Admin ಅನುಮೋದನೆ ಬಾಕಿ'
+                      : 'Pending Admin Approval'}{' '}
+                  · {formatStoreTimestamp(activeStore.pendingChangesMeta.submittedAt, locale)}
+                </span>
+              )}
+            </div>
+          )}
+          {errorMsg && (
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+              {errorMsg}
+            </div>
+          )}
+          {successMsg && (
+            <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
+              {successMsg}
+            </div>
+          )}
+        </div>
         {isWizard ? (
           /* Single Unified Progress Header for Step-by-Step Store Setup */
           <div className="space-y-2.5 border-b border-slate-100 pb-4">
@@ -579,14 +737,16 @@ export function VendorStoreSettingsPanel({
                   <a href="#settings-bank" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Bank &amp; UPI</a>
                   <a href="#settings-delivery" className="rounded-lg px-2 py-1 hover:bg-slate-100 hover:text-[#1E3A8A]">Delivery</a>
                 </div>
-                {store && (
-                  <Link
-                    href={`/${locale}/store/${store.id}`}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A8A]/8 px-2.5 py-1 text-xs font-bold text-[#1E3A8A]"
+                {activeStore && (
+                  <button
+                    type="button"
+                    data-preview-trigger="true"
+                    onClick={handlePreviewStore}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-[#1E3A8A]/8 px-2.5 py-1 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/15"
                   >
                     <ExternalLink className="h-3 w-3" />
                     Preview Store
-                  </Link>
+                  </button>
                 )}
               </div>
             </StickyBar>
@@ -604,17 +764,6 @@ export function VendorStoreSettingsPanel({
               </p>
             </div>
           </>
-        )}
-
-        {errorMsg && (
-          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
-            {errorMsg}
-          </div>
-        )}
-        {successMsg && (
-          <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
-            {successMsg}
-          </div>
         )}
 
         {/* STEP 1 (or Full Mode): Store Identity & Branding */}
@@ -1128,34 +1277,51 @@ export function VendorStoreSettingsPanel({
             )}
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="text-xs">
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex min-w-0 items-center justify-between gap-2 text-xs">
               {isDirty ? (
-                <span className="inline-flex items-center gap-1.5 font-bold text-amber-800">
-                  <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
-                  {isKn ? 'ಉಳಿಸದ ಬದಲಾವಣೆಗಳಿವೆ' : 'Unsaved changes'}
+                <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-bold text-amber-800">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-[#F59E0B]" />
+                  <span className="truncate">{isKn ? 'ಉಳಿಸದ ಬದಲಾವಣೆಗಳಿವೆ' : 'Unsaved changes'}</span>
+                </span>
+              ) : hasPendingApproval ? (
+                <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-bold text-amber-900">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" />
+                  <span className="truncate">
+                    {isKn ? 'ಸಿಂಕ್ ಆಗಿದೆ · Admin ಅನುಮೋದನೆ ಬಾಕಿ' : 'Synced · Pending Admin Approval'}
+                  </span>
                 </span>
               ) : (
-                <span className="font-semibold text-emerald-700">
-                  {isKn ? 'ಲೈವ್ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ನೊಂದಿಗೆ ಸಿಂಕ್ ಆಗಿದೆ' : 'Synced with live platform'}
+                <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-semibold text-emerald-700">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-[#10B981]" />
+                  <span className="truncate">
+                    {isKn ? 'ಲೈವ್ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ನೊಂದಿಗೆ ಸಿಂಕ್ ಆಗಿದೆ' : 'Synced with live platform'}
+                  </span>
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 w-full flex-nowrap items-center justify-end gap-1.5 sm:gap-2">
               {isDirty && (
-                <StickyButton variant="secondary" onClick={discardChanges}>
+                <StickyButton
+                  variant="secondary"
+                  onClick={discardChanges}
+                  className="min-h-11 min-w-0 shrink-0 whitespace-nowrap px-2.5 sm:px-3.5"
+                >
                   {isKn ? 'ತ್ಯಜಿಸಿ' : 'Discard'}
                 </StickyButton>
               )}
-              {store && (
-                <Link
-                  href={`/${locale}/store/${store.id}`}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              {activeStore && (
+                <button
+                  type="button"
+                  data-preview-trigger="true"
+                  onClick={handlePreviewStore}
+                  className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] sm:flex-initial sm:px-3.5"
                 >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  <span>{isKn ? 'ಅಂಗಡಿ ನೋಡಿ' : 'Preview Store'}</span>
-                </Link>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="sm:hidden">{isKn ? 'ನೋಡಿ' : 'Preview'}</span>
+                  <span className="hidden sm:inline">{isKn ? 'ಅಂಗಡಿ ನೋಡಿ' : 'Preview Store'}</span>
+                </button>
               )}
               <StickyButton
                 type="submit"
@@ -1165,8 +1331,10 @@ export function VendorStoreSettingsPanel({
                 loadingLabel={isKn ? 'ಉಳಿಸುತ್ತಿದೆ...' : 'Saving...'}
                 disabled={!isDirty}
                 disabledReason="No changes to save yet"
+                className="min-h-11 min-w-0 flex-1 whitespace-nowrap px-2.5 sm:flex-initial sm:px-4"
               >
-                {isKn ? 'ಬದಲಾವಣೆಗಳನ್ನು ಸಲ್ಲಿಸಿ' : 'Submit Changes'}
+                <span className="sm:hidden">{isKn ? 'ಸಲ್ಲಿಸಿ' : 'Submit'}</span>
+                <span className="hidden sm:inline">{isKn ? 'ಬದಲಾವಣೆಗಳನ್ನು ಸಲ್ಲಿಸಿ' : 'Submit Changes'}</span>
               </StickyButton>
             </div>
           </div>

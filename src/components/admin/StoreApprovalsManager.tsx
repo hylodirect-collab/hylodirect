@@ -25,6 +25,11 @@ import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { BrandedPickerTrigger, BrandedSelectionSheet } from '@/components/common/BrandedSelectionSheet';
 import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
 import { STORE_VERTICALS } from '@/lib/store/verticals';
+import {
+  buildPendingDiffEntries,
+  formatStoreTimestamp,
+  hasActivePendingChanges,
+} from '@/lib/store/pending-changes';
 import type { StoreApprovalHistoryEntry, StoreApprovalStatus } from '@/types/platform';
 import { GlowBadge, GlowSection } from '@/components/common/GlowSystem';
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
@@ -57,7 +62,12 @@ interface StoreRow {
   selfPickupEnabled?: boolean;
   closedNote?: string;
   manualOverride?: { mode?: 'open' | 'closed' } | null;
-  place?: { addressLine?: string } | null;
+  place?: {
+    addressLine?: string;
+    landmark?: string;
+    openingHours?: string;
+    googleMapsUrl?: string;
+  } | null;
   isApproved?: boolean;
   isActive?: boolean;
   approvalStatus: StoreApprovalStatus;
@@ -66,8 +76,13 @@ interface StoreRow {
   pendingChangesMeta?: {
     status?: string;
     submittedAt?: string;
+    submittedBy?: string;
+    submittedByEmail?: string;
+    changeCount?: number;
     changedFields?: string[];
     adminNote?: string;
+    reviewedAt?: string;
+    reviewedByEmail?: string;
   } | null;
   updatedAt?: string;
   submissionRef?: string;
@@ -79,6 +94,7 @@ interface StoreRow {
   bankDetails?: {
     accountHolderName?: string;
     accountNumberMasked?: string;
+    ifsc?: string;
     ifscCode?: string;
     bankName?: string;
   };
@@ -118,14 +134,20 @@ type StatusFilter =
   | 'REJECTED'
   | 'ONBOARDING';
 
-export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () => void } = {}) {
+export function StoreApprovalsManager({
+  onDataChanged,
+  initialStatusFilter,
+}: {
+  onDataChanged?: () => void;
+  initialStatusFilter?: StatusFilter;
+} = {}) {
   const [stores, setStores] = useState<StoreRow[]>([]);
   const [minProductsRequired, setMinProductsRequired] = useState(10);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
 
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialStatusFilter || 'ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -139,6 +161,11 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deletingStoreId, setDeletingStoreId] = useState<string | null>(null);
   const [bulkConfirmAction, setBulkConfirmAction] = useState<'APPROVE' | 'SUSPEND' | null>(null);
+  const [pendingActionModal, setPendingActionModal] = useState<{
+    store: StoreRow;
+    action: 'APPROVE' | 'REQUEST_CHANGES' | 'REJECT' | 'SUSPEND' | 'REACTIVATE';
+    isPendingChangesReview: boolean;
+  } | null>(null);
   const [editingStore, setEditingStore] = useState<StoreRow | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
@@ -182,6 +209,12 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (initialStatusFilter) {
+      setStatusFilter(initialStatusFilter);
+    }
+  }, [initialStatusFilter]);
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -260,10 +293,56 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
       }
       if (!res.ok) throw new Error(data.error || 'Could not update store status.');
 
+      const wasPendingChanges = Boolean(singleTarget && hasActivePendingChanges(singleTarget));
+      if (action === 'APPROVE') {
+        broadcastPublicConfigChange(
+          wasPendingChanges ? 'admin_approve_store_changes' : 'admin_approve_store'
+        );
+      }
+
+      if (action === 'APPROVE' && singleTarget && wasPendingChanges) {
+        setStores((prev) =>
+          prev.map((row) =>
+            row.id === singleTarget.id
+              ? {
+                  ...row,
+                  approvalStatus: 'APPROVED',
+                  isApproved: true,
+                  hasPendingChanges: false,
+                  pendingChanges: undefined,
+                  pendingChangesMeta: null,
+                }
+              : row
+          )
+        );
+        if (detailStore?.id === singleTarget.id) {
+          setDetailStore((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  approvalStatus: 'APPROVED',
+                  isApproved: true,
+                  hasPendingChanges: false,
+                  pendingChanges: undefined,
+                  pendingChangesMeta: null,
+                }
+              : null
+          );
+        }
+      }
+
       setFeedbackBanner(
         data.idempotent
           ? `Already in ${String(data.targetStatus || action).replace(/_/g, ' ')} state (idempotent).`
-          : `Updated ${data.updatedCount || targetIds.length} store(s) -> ${String(data.targetStatus || action).replace(/_/g, ' ')}`
+          : action === 'APPROVE' && wasPendingChanges && singleTarget
+            ? `Approved store changes for "${singleTarget.name?.en || singleTarget.id}" — now live across all portals.`
+            : (action === 'REQUEST_CHANGES' || action === 'REJECT') &&
+                wasPendingChanges &&
+                singleTarget
+              ? `Recorded change feedback for "${singleTarget.name?.en || singleTarget.id}". Live store remains online.`
+              : `Updated ${data.updatedCount || targetIds.length} store(s) -> ${String(
+                  data.targetStatus || action
+                ).replace(/_/g, ' ')}`
       );
       setSelectedIds([]);
       await loadStores();
@@ -414,7 +493,7 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
     const st = s.approvalStatus;
     if (statusFilter === 'NEEDS_REVIEW') return st === 'SUBMITTED' || st === 'UNDER_REVIEW';
     if (statusFilter === 'CHANGES_REQUESTED')
-      return st === 'CHANGES_REQUESTED' || s.hasPendingChanges === true;
+      return st === 'CHANGES_REQUESTED' || hasActivePendingChanges(s);
     if (statusFilter === 'APPROVED') return st === 'APPROVED';
     if (statusFilter === 'SUSPENDED') return st === 'SUSPENDED';
     if (statusFilter === 'REJECTED') return st === 'REJECTED';
@@ -423,6 +502,26 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
     }
     return true;
   };
+
+  const tabCounts: Record<StatusFilter, number> = {
+    ALL: stores.length,
+    NEEDS_REVIEW: stores.filter(
+      (s) => s.approvalStatus === 'SUBMITTED' || s.approvalStatus === 'UNDER_REVIEW'
+    ).length,
+    CHANGES_REQUESTED: stores.filter(
+      (s) => s.approvalStatus === 'CHANGES_REQUESTED' || hasActivePendingChanges(s)
+    ).length,
+    APPROVED: stores.filter((s) => s.approvalStatus === 'APPROVED').length,
+    SUSPENDED: stores.filter((s) => s.approvalStatus === 'SUSPENDED').length,
+    REJECTED: stores.filter((s) => s.approvalStatus === 'REJECTED').length,
+    ONBOARDING: stores.filter(
+      (s) =>
+        s.approvalStatus === 'DRAFT' ||
+        s.approvalStatus === 'ONBOARDING_IN_PROGRESS' ||
+        s.approvalStatus === 'READY_FOR_SUBMISSION'
+    ).length,
+  };
+  const pendingChangeRequestsQueue = stores.filter((s) => hasActivePendingChanges(s));
 
   const q = searchTerm.trim().toLowerCase();
   const visibleStores = stores.filter((s) => {
@@ -482,7 +581,10 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
   };
 
   const pendingStoresQueue = stores.filter(
-    (s) => s.approvalStatus === 'SUBMITTED' || s.approvalStatus === 'UNDER_REVIEW'
+    (s) =>
+      s.approvalStatus === 'SUBMITTED' ||
+      s.approvalStatus === 'UNDER_REVIEW' ||
+      hasActivePendingChanges(s)
   );
 
   const openNextPendingStore = (currentId: string) => {
@@ -564,22 +666,44 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
               ['REJECTED', 'Rejected'],
               ['ONBOARDING', 'Draft / Onboarding'],
             ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={statusFilter === key}
-              onClick={() => setStatusFilter(key)}
-              className={`min-h-[40px] shrink-0 snap-start whitespace-nowrap rounded-full px-3.5 text-xs font-extrabold transition ${
-                statusFilter === key
-                  ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+          ).map(([key, label]) => {
+            const count = tabCounts[key];
+            const isSelected = statusFilter === key;
+            const highlightChanges = key === 'CHANGES_REQUESTED' && count > 0;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setStatusFilter(key)}
+                className={`inline-flex min-h-[40px] shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-extrabold transition ${
+                  isSelected
+                    ? highlightChanges
+                      ? 'bg-orange-700 text-white shadow-2xs ring-2 ring-orange-300'
+                      : 'bg-[#1E3A8A] text-white shadow-2xs'
+                    : highlightChanges
+                      ? 'border border-orange-300 bg-orange-50 text-orange-900 ring-1 ring-orange-200 hover:bg-orange-100'
+                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <span>{label}</span>
+                {count > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums ${
+                      isSelected
+                        ? 'bg-white/20 text-white'
+                        : highlightChanges
+                          ? 'bg-orange-600 text-white'
+                          : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
         <div
           aria-hidden="true"
@@ -619,20 +743,39 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
           <div className="flex flex-wrap items-center gap-2.5">
             <GlowBadge tone="amber" prominent>
               <Clock className="h-3 w-3" />
-              {pendingStoresQueue.length} pending verification
+              {pendingStoresQueue.length} pending review
             </GlowBadge>
             <p className="text-xs font-semibold text-slate-700">
-              Submitted store profiles are waiting for KYC, UPI, and catalogue approval.
+              {pendingChangeRequestsQueue.length > 0
+                ? `${pendingChangeRequestsQueue.length} store change ${
+                    pendingChangeRequestsQueue.length === 1 ? 'request' : 'requests'
+                  } awaiting approval${
+                    tabCounts.NEEDS_REVIEW > 0
+                      ? ` · ${tabCounts.NEEDS_REVIEW} new KYC application(s)`
+                      : ''
+                  }.`
+                : 'Submitted store profiles are waiting for KYC, UPI, and catalogue approval.'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void openInspector(pendingStoresQueue[0])}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 py-1.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
-          >
-            <Eye className="h-3.5 w-3.5" />
-            Inspect Next Store
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {pendingChangeRequestsQueue.length > 0 && statusFilter !== 'CHANGES_REQUESTED' && (
+              <button
+                type="button"
+                onClick={() => setStatusFilter('CHANGES_REQUESTED')}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-3 text-xs font-extrabold text-orange-900 hover:bg-orange-100"
+              >
+                Changes Requested ({tabCounts.CHANGES_REQUESTED})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void openInspector(pendingStoresQueue[0])}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 py-1.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              Inspect Next Store
+            </button>
+          </div>
         </GlowSection>
       )}
 
@@ -669,6 +812,13 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
             const isExpanded = expandedStoreId === store.id;
             const checked = selectedIds.includes(store.id);
             const isBusy = busyId === store.id;
+            const storeHasPendingEdits = hasActivePendingChanges(store);
+            const storeDiffEntries = storeHasPendingEdits
+              ? buildPendingDiffEntries(
+                  store as unknown as Record<string, unknown>,
+                  store.pendingChanges
+                )
+              : [];
             const stats = store.productStats || {
               total: 0,
               pending: 0,
@@ -678,7 +828,12 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
             };
 
             return (
-              <div key={store.id} className="hd-surface p-4 sm:p-5">
+              <div
+                key={store.id}
+                className={`hd-surface p-4 sm:p-5 ${
+                  storeHasPendingEdits ? 'ring-1 ring-orange-200' : ''
+                }`}
+              >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
                     <input
@@ -718,6 +873,14 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                         >
                           {store.approvalStatus.replace(/_/g, ' ')}
                         </span>
+                        {storeHasPendingEdits && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-extrabold text-orange-900 ring-1 ring-orange-300">
+                            <Clock className="h-3 w-3 shrink-0" />
+                            {store.pendingChangesMeta?.status === 'changes_requested'
+                              ? 'Changes Requested'
+                              : `Pending Changes (${storeDiffEntries.length || store.pendingChangesMeta?.changeCount || 1})`}
+                          </span>
+                        )}
                         {store.submissionRef && (
                           <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600">
                             <CodeText>{store.submissionRef}</CodeText>
@@ -777,11 +940,33 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                       <span className="whitespace-nowrap">Edit Store</span>
                     </button>
 
-                    {store.approvalStatus === 'SUSPENDED' ? (
+                    {storeHasPendingEdits ? (
                       <button
                         type="button"
                         disabled={isBusy}
-                        onClick={() => void runStoreAction([store.id], 'REACTIVATE', '', '')}
+                        onClick={() =>
+                          setPendingActionModal({
+                            store,
+                            action: 'APPROVE',
+                            isPendingChangesReview: true,
+                          })
+                        }
+                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-emerald-700 px-2.5 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:opacity-50 sm:flex-initial sm:px-3"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                        <span>Approve Changes</span>
+                      </button>
+                    ) : store.approvalStatus === 'SUSPENDED' ? (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() =>
+                          setPendingActionModal({
+                            store,
+                            action: 'REACTIVATE',
+                            isPendingChangesReview: false,
+                          })
+                        }
                         className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-emerald-700 px-2.5 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:opacity-50 sm:flex-initial sm:px-3"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -791,7 +976,13 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                       <button
                         type="button"
                         disabled={isBusy}
-                        onClick={() => void runStoreAction([store.id], 'APPROVE', '', '')}
+                        onClick={() =>
+                          setPendingActionModal({
+                            store,
+                            action: 'APPROVE',
+                            isPendingChangesReview: false,
+                          })
+                        }
                         className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#10B981] px-2.5 text-xs font-extrabold text-white hover:bg-emerald-600 disabled:opacity-50 sm:flex-initial sm:px-3"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -802,12 +993,11 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                         type="button"
                         disabled={isBusy}
                         onClick={() =>
-                          void runStoreAction(
-                            [store.id],
-                            'SUSPEND',
-                            'Temporarily suspended by Admin review',
-                            ''
-                          )
+                          setPendingActionModal({
+                            store,
+                            action: 'SUSPEND',
+                            isPendingChangesReview: false,
+                          })
                         }
                         className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-amber-300 bg-amber-50 px-2.5 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50 sm:flex-initial sm:px-3"
                       >
@@ -827,35 +1017,178 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                     ) : (
                       (() => {
                         const det = detailStore || store;
+                        const detHasPending = hasActivePendingChanges(det);
+                        const diffEntries = detHasPending
+                          ? buildPendingDiffEntries(
+                              det as unknown as Record<string, unknown>,
+                              det.pendingChanges
+                            )
+                          : [];
+                        const textDiffs = diffEntries.filter((d) => !d.isImage);
+                        const imageDiffs = diffEntries.filter((d) => d.isImage);
+                        const submittedLabel = formatStoreTimestamp(
+                          det.pendingChangesMeta?.submittedAt,
+                          'en'
+                        );
+                        const submitterLabel =
+                          det.pendingChangesMeta?.submittedByEmail ||
+                          det.ownerEmail ||
+                          det.ownerName ||
+                          'Store Owner';
+
                         return (
                           <div className="space-y-4">
-                            {det.hasPendingChanges && det.pendingChanges && (
-                              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
-                                <p className="text-xs font-extrabold text-amber-950">Pending store changes</p>
-                                <p className="mt-1 text-xs text-amber-900">
-                                  Submitted {det.pendingChangesMeta?.submittedAt ? new Date(det.pendingChangesMeta.submittedAt).toLocaleString() : 'recently'}
-                                </p>
-                                <div className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
-                                  {Object.entries(det.pendingChanges).map(([field, value]) => (
-                                    <div key={field} className="min-w-0 rounded-lg bg-white px-2.5 py-2">
-                                      <p className="font-bold text-slate-800">{field}</p>
-                                      <p className="mt-0.5 break-words text-slate-600">
-                                        Requested: {typeof value === 'object' ? JSON.stringify(value) : String(value)}
+                            {detHasPending && det.pendingChanges && (
+                              <div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50/85 p-3.5 sm:p-4">
+                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <p className="text-xs font-extrabold uppercase tracking-wide text-amber-950">
+                                        Requested Store Changes ({diffEntries.length})
                                       </p>
+                                      {det.pendingChangesMeta?.status === 'changes_requested' && (
+                                        <span className="rounded-full bg-orange-200 px-2 py-0.5 text-[11px] font-extrabold text-orange-950">
+                                          Changes Requested
+                                        </span>
+                                      )}
                                     </div>
-                                  ))}
-                                </div>
-                                {(typeof det.pendingChanges.logoUrl === 'string' || typeof det.pendingChanges.bannerUrl === 'string') && (
-                                  <div className="mt-2 flex flex-wrap gap-2">
-                                    {typeof det.pendingChanges.logoUrl === 'string' && det.pendingChanges.logoUrl && (
-                                      // eslint-disable-next-line @next/next/no-img-element
-                                      <img src={det.pendingChanges.logoUrl} alt="Requested store logo" className="h-16 w-16 rounded-xl border border-amber-200 object-cover" />
-                                    )}
-                                    {typeof det.pendingChanges.bannerUrl === 'string' && det.pendingChanges.bannerUrl && (
-                                      // eslint-disable-next-line @next/next/no-img-element
-                                      <img src={det.pendingChanges.bannerUrl} alt="Requested store banner" className="h-16 w-28 rounded-xl border border-amber-200 object-cover" />
-                                    )}
+                                    <p className="mt-0.5 text-xs text-amber-900">
+                                      Submitted {submittedLabel || 'recently'} · By{' '}
+                                      <span className="font-semibold">{submitterLabel}</span>
+                                    </p>
                                   </div>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() =>
+                                        setPendingActionModal({
+                                          store: det,
+                                          action: 'APPROVE',
+                                          isPendingChangesReview: true,
+                                        })
+                                      }
+                                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-extrabold text-white shadow-2xs hover:bg-emerald-800 disabled:opacity-50"
+                                    >
+                                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                                      <span>Approve Changes</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() =>
+                                        setPendingActionModal({
+                                          store: det,
+                                          action: 'REQUEST_CHANGES',
+                                          isPendingChangesReview: true,
+                                        })
+                                      }
+                                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3.5 text-xs font-extrabold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                                    >
+                                      <ShieldAlert className="h-4 w-4 shrink-0" />
+                                      <span>Request Changes / Reject</span>
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {det.pendingChangesMeta?.adminNote && (
+                                  <div className="rounded-xl border border-orange-200 bg-white px-3 py-2 text-xs text-orange-950">
+                                    <span className="font-extrabold">Previous Admin Note:</span>{' '}
+                                    {det.pendingChangesMeta.adminNote}
+                                  </div>
+                                )}
+
+                                {imageDiffs.length > 0 && (
+                                  <div className="grid gap-3 sm:grid-cols-2">
+                                    {imageDiffs.map((imgDiff) => {
+                                      const isBanner = imgDiff.imageKind === 'banner';
+                                      const boxClass = isBanner
+                                        ? 'h-20 w-36 rounded-xl'
+                                        : 'h-16 w-16 rounded-xl';
+                                      return (
+                                        <div
+                                          key={imgDiff.key}
+                                          className="rounded-xl border border-amber-200 bg-white p-3"
+                                        >
+                                          <p className="text-xs font-extrabold text-slate-900">
+                                            {imgDiff.label}
+                                          </p>
+                                          <div className="mt-2 flex flex-wrap items-start gap-3">
+                                            <div className="space-y-1">
+                                              <span className="block text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                                                Current Live
+                                              </span>
+                                              {imgDiff.currentUrl ? (
+                                                // eslint-disable-next-line @next/next/no-img-element
+                                                <img
+                                                  src={imgDiff.currentUrl}
+                                                  alt={`Current ${imgDiff.label}`}
+                                                  className={`${boxClass} border border-slate-200 object-cover`}
+                                                />
+                                              ) : (
+                                                <div
+                                                  className={`${boxClass} flex items-center justify-center border border-dashed border-slate-300 bg-slate-50 px-2 text-center text-[11px] font-semibold text-slate-500`}
+                                                >
+                                                  {isBanner ? 'No banner' : 'No logo'}
+                                                </div>
+                                              )}
+                                            </div>
+                                            <div className="space-y-1">
+                                              <span className="block text-[11px] font-extrabold uppercase tracking-wide text-emerald-700">
+                                                Requested New
+                                              </span>
+                                              {imgDiff.requestedUrl ? (
+                                                // eslint-disable-next-line @next/next/no-img-element
+                                                <img
+                                                  src={imgDiff.requestedUrl}
+                                                  alt={`Requested ${imgDiff.label}`}
+                                                  className={`${boxClass} border-2 border-emerald-400 object-cover shadow-2xs`}
+                                                />
+                                              ) : (
+                                                <div
+                                                  className={`${boxClass} flex items-center justify-center border border-dashed border-rose-300 bg-rose-50 px-2 text-center text-[11px] font-bold text-rose-700`}
+                                                >
+                                                  Removed
+                                                </div>
+                                              )}
+                                            </div>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+
+                                {textDiffs.length > 0 && (
+                                  <div className="grid gap-2 text-xs sm:grid-cols-2">
+                                    {textDiffs.map((entry) => (
+                                      <div
+                                        key={entry.key}
+                                        className="min-w-0 rounded-xl border border-amber-200/80 bg-white px-3 py-2.5"
+                                      >
+                                        <p className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">
+                                          {entry.label}
+                                        </p>
+                                        <div className="mt-1.5 space-y-1">
+                                          <p className="break-words text-slate-500">
+                                            <span className="font-bold text-slate-600">Current:</span>{' '}
+                                            <span className="line-through">{entry.currentValue}</span>
+                                          </p>
+                                          <p className="break-words font-bold text-emerald-800">
+                                            <span className="text-amber-800">Requested:</span>{' '}
+                                            {entry.requestedValue}
+                                          </p>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {diffEntries.length === 0 && (
+                                  <p className="rounded-xl bg-white px-3 py-2 text-xs font-medium text-slate-600">
+                                    Pending payload matches live store values. Approving will clear the
+                                    pending flag cleanly.
+                                  </p>
                                 )}
                               </div>
                             )}
@@ -863,12 +1196,15 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1.5">
                                 <p className="font-bold text-[#1E3A8A]">Store & Settlement Info</p>
                                 <p>ID: <CodeText>{det.id}</CodeText></p>
-                                <p>Address: {det.addressLine || '—'} ({(det.pincodes || []).join(', ')})</p>
+                                <p>
+                                  Address: {det.place?.addressLine || det.addressLine || '—'} (
+                                  {(det.pincodes || []).join(', ')})
+                                </p>
                                 <p>UPI: <strong className="font-code-id">{det.upiId || '—'}</strong></p>
                                 {det.bankDetails?.accountNumberMasked && (
                                   <p>
                                     Bank: {det.bankDetails.bankName || '—'} • {det.bankDetails.accountNumberMasked}{' '}
-                                    ({det.bankDetails.ifscCode || '—'})
+                                    ({det.bankDetails.ifsc || det.bankDetails.ifscCode || '—'})
                                   </p>
                                 )}
                                 <p>
@@ -988,15 +1324,28 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                                     <StickyButton
                                       variant="success"
                                       loading={isBusy}
-                                      onClick={() => void runStoreAction([store.id], 'APPROVE')}
+                                      onClick={() =>
+                                        setPendingActionModal({
+                                          store: det,
+                                          action: 'APPROVE',
+                                          isPendingChangesReview: detHasPending,
+                                        })
+                                      }
                                       className="min-h-[44px] w-full px-3.5 text-xs"
                                     >
-                                      <CheckCircle2 className="h-4 w-4" /> Approve Store
+                                      <CheckCircle2 className="h-4 w-4" />{' '}
+                                      {detHasPending ? 'Approve Changes' : 'Approve Store'}
                                     </StickyButton>
                                     <StickyButton
                                       variant="accent"
                                       loading={isBusy}
-                                      onClick={() => void runStoreAction([store.id], 'REQUEST_CHANGES')}
+                                      onClick={() =>
+                                        setPendingActionModal({
+                                          store: det,
+                                          action: 'REQUEST_CHANGES',
+                                          isPendingChangesReview: detHasPending,
+                                        })
+                                      }
                                       className="min-h-[44px] w-full px-3 text-xs"
                                     >
                                       <ShieldAlert className="h-4 w-4" /> Request Changes
@@ -1014,7 +1363,13 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                                     <StickyButton
                                       variant="danger"
                                       loading={isBusy}
-                                      onClick={() => void runStoreAction([store.id], 'REJECT')}
+                                      onClick={() =>
+                                        setPendingActionModal({
+                                          store: det,
+                                          action: 'REJECT',
+                                          isPendingChangesReview: detHasPending,
+                                        })
+                                      }
                                       className="min-h-[44px] w-full px-3 text-xs"
                                     >
                                       <XCircle className="h-4 w-4" /> Reject
@@ -1476,6 +1831,110 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
         showReasonInput={bulkConfirmAction === 'SUSPEND'}
         reasonPlaceholder="Suspension feedback shown to sellers..."
         confirmLabel={bulkConfirmAction === 'SUSPEND' ? 'Suspend Stores' : 'Approve Stores'}
+      />
+
+      <ConfirmModal
+        open={Boolean(pendingActionModal)}
+        onClose={() => setPendingActionModal(null)}
+        busy={Boolean(pendingActionModal && busyId === pendingActionModal.store.id)}
+        severity={
+          pendingActionModal?.action === 'REJECT' || pendingActionModal?.action === 'SUSPEND'
+            ? 'danger'
+            : pendingActionModal?.action === 'REQUEST_CHANGES'
+              ? 'warning'
+              : 'info'
+        }
+        title={
+          !pendingActionModal
+            ? ''
+            : pendingActionModal.action === 'APPROVE'
+              ? pendingActionModal.isPendingChangesReview
+                ? `Approve pending changes for "${pendingActionModal.store.name?.en || pendingActionModal.store.id}"?`
+                : `Approve store "${pendingActionModal.store.name?.en || pendingActionModal.store.id}"?`
+              : pendingActionModal.action === 'REQUEST_CHANGES'
+                ? pendingActionModal.isPendingChangesReview
+                  ? `Request changes on pending edits for "${pendingActionModal.store.name?.en || pendingActionModal.store.id}"?`
+                  : `Request changes from "${pendingActionModal.store.name?.en || pendingActionModal.store.id}"?`
+                : pendingActionModal.action === 'REJECT'
+                  ? pendingActionModal.isPendingChangesReview
+                    ? `Reject pending edits for "${pendingActionModal.store.name?.en || pendingActionModal.store.id}"?`
+                    : `Reject store "${pendingActionModal.store.name?.en || pendingActionModal.store.id}"?`
+                  : pendingActionModal.action === 'SUSPEND'
+                    ? `Suspend store "${pendingActionModal.store.name?.en || pendingActionModal.store.id}"?`
+                    : `Resume store "${pendingActionModal.store.name?.en || pendingActionModal.store.id}"?`
+        }
+        entityName={pendingActionModal?.store.name?.en || pendingActionModal?.store.id}
+        description={
+          !pendingActionModal
+            ? undefined
+            : pendingActionModal.action === 'APPROVE' && pendingActionModal.isPendingChangesReview
+              ? 'All requested profile changes will be merged into the live storefront immediately, portal caches will be invalidated, and the seller will be notified.'
+              : pendingActionModal.action === 'APPROVE'
+                ? 'This store will be published live on customer storefronts and directory listings.'
+                : (pendingActionModal.action === 'REQUEST_CHANGES' ||
+                      pendingActionModal.action === 'REJECT') &&
+                    pendingActionModal.isPendingChangesReview
+                  ? 'The live storefront will remain online unchanged. Your note (optional) will be shared with the seller so they can revise and resubmit.'
+                  : pendingActionModal.action === 'SUSPEND'
+                    ? 'Suspending pauses this store and hides it from customer storefronts.'
+                    : pendingActionModal.action === 'REACTIVATE'
+                      ? 'Resuming restores this store as live for customers.'
+                      : 'The seller will receive your feedback and must update their store before approval.'
+        }
+        affectedItems={
+          pendingActionModal?.isPendingChangesReview
+            ? buildPendingDiffEntries(
+                pendingActionModal.store as unknown as Record<string, unknown>,
+                pendingActionModal.store.pendingChanges
+              ).map((entry) => `${entry.label}: ${entry.currentValue} → ${entry.requestedValue}`)
+            : undefined
+        }
+        showReasonInput={
+          pendingActionModal?.action === 'REQUEST_CHANGES' ||
+          pendingActionModal?.action === 'REJECT' ||
+          pendingActionModal?.action === 'SUSPEND'
+        }
+        reasonRequired={
+          (pendingActionModal?.action === 'REQUEST_CHANGES' ||
+            pendingActionModal?.action === 'REJECT') &&
+          !pendingActionModal.isPendingChangesReview &&
+          !sellerFeedbackInput.trim()
+        }
+        reasonPlaceholder={
+          pendingActionModal?.isPendingChangesReview
+            ? 'Optional note for the seller (e.g. Upload a clearer shop banner)...'
+            : pendingActionModal?.action === 'SUSPEND'
+              ? 'Reason for suspending this store...'
+              : 'Explain what needs correction for the seller...'
+        }
+        confirmLabel={
+          !pendingActionModal
+            ? 'Confirm'
+            : pendingActionModal.action === 'APPROVE'
+              ? pendingActionModal.isPendingChangesReview
+                ? 'Approve & Publish Live'
+                : 'Approve Store'
+              : pendingActionModal.action === 'REQUEST_CHANGES'
+                ? 'Send Feedback'
+                : pendingActionModal.action === 'REJECT'
+                  ? pendingActionModal.isPendingChangesReview
+                    ? 'Reject Changes'
+                    : 'Reject Store'
+                  : pendingActionModal.action === 'SUSPEND'
+                    ? 'Suspend Store'
+                    : 'Resume Store'
+        }
+        onConfirm={async (extra) => {
+          if (!pendingActionModal) return;
+          const modal = pendingActionModal;
+          const reasonText = (extra?.reason || '').trim() || sellerFeedbackInput.trim();
+          const finalFeedback =
+            modal.action === 'SUSPEND'
+              ? reasonText || 'Temporarily suspended by Admin review'
+              : reasonText;
+          await runStoreAction([modal.store.id], modal.action, finalFeedback, internalNoteInput);
+          setPendingActionModal(null);
+        }}
       />
     </StickyContainer>
   );

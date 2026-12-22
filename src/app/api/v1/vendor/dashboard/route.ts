@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
-import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
+import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
+import { sanitizeSafeImageUrl } from '@/lib/store/theme-guardrails';
 import {
   computeNextScheduledOpenAt,
   evaluateStoreAvailability,
@@ -36,12 +37,15 @@ export async function GET(req: NextRequest) {
       adminDb.collection('cities').where('isActive', '==', true).get(),
     ]);
 
-    return NextResponse.json({
-      store: storeSnapshot.exists
-        ? { id: storeSnapshot.id, ...storeSnapshot.data() }
-        : null,
-      cities: citiesSnapshot.docs.map((city) => ({ id: city.id, ...city.data() })),
-    });
+    return NextResponse.json(
+      {
+        store: storeSnapshot.exists
+          ? { id: storeSnapshot.id, ...storeSnapshot.data() }
+          : null,
+        cities: citiesSnapshot.docs.map((city) => ({ id: city.id, ...city.data() })),
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
   } catch (error) {
     return failure(error);
   }
@@ -122,6 +126,48 @@ export async function PUT(req: NextRequest) {
         (typeof placeInput.openingHours === 'string' ? placeInput.openingHours.slice(0, 100) : ''),
       googleMapsUrl: typeof placeInput.googleMapsUrl === 'string' ? placeInput.googleMapsUrl.slice(0, 500) : '',
     };
+    const liveData = existing.exists ? existing.data() || {} : {};
+    const existingBank =
+      liveData.bankDetails && typeof liveData.bankDetails === 'object'
+        ? (liveData.bankDetails as Record<string, unknown>)
+        : null;
+    const bankDetailsPatch = (() => {
+      if (typeof body.bankDetails !== 'object' || body.bankDetails === null) return {};
+      const b = body.bankDetails as Record<string, unknown>;
+      const holder = typeof b.accountHolderName === 'string' ? b.accountHolderName.trim().slice(0, 80) : '';
+      const rawAcct = typeof b.accountNumber === 'string' ? b.accountNumber.trim() : '';
+      const acctDigits = rawAcct.replace(/\D/g, '');
+      const ifsc = typeof b.ifsc === 'string' ? b.ifsc.trim().toUpperCase().slice(0, 11) : '';
+      const bankName = typeof b.bankName === 'string' ? b.bankName.trim().slice(0, 60) : '';
+      if (!holder || !ifsc || acctDigits.length < 4) return {};
+      const masked = `••••${acctDigits.slice(-4)}`;
+      const nextBank = {
+        accountHolderName: holder,
+        accountNumberMasked: masked,
+        ifsc,
+        bankName,
+      };
+      if (
+        existingBank &&
+        String(existingBank.accountHolderName || '') === nextBank.accountHolderName &&
+        String(existingBank.accountNumberMasked || '') === nextBank.accountNumberMasked &&
+        String(existingBank.ifsc || '') === nextBank.ifsc &&
+        String(existingBank.bankName || '') === nextBank.bankName
+      ) {
+        return {};
+      }
+      return { bankDetails: nextBank };
+    })();
+
+    const logoUrlPatch =
+      typeof body.logoUrl === 'string'
+        ? { logoUrl: body.logoUrl.trim() ? sanitizeSafeImageUrl(body.logoUrl) : '' }
+        : {};
+    const bannerUrlPatch =
+      typeof body.bannerUrl === 'string'
+        ? { bannerUrl: body.bannerUrl.trim() ? sanitizeSafeImageUrl(body.bannerUrl) : '' }
+        : {};
+
     const payload = {
       ownerUid: identity.uid,
       ownerEmail: identity.email || '',
@@ -137,29 +183,11 @@ export async function PUT(req: NextRequest) {
       selfPickupEnabled: body.selfPickupEnabled,
       pickupPrepMinutes: Math.max(1, numericValues.pickupPrepMinutes),
       systemDeliveryEnabled: body.systemDeliveryEnabled,
-      closedNote: typeof body.closedNote === 'string' ? body.closedNote.slice(0, 200) : '',
+      ...(typeof body.closedNote === 'string' ? { closedNote: body.closedNote.slice(0, 200) } : {}),
       storeCategory: typeof body.storeCategory === 'string' ? body.storeCategory.slice(0, 60) : existing.get('storeCategory') || 'kirana',
-      ...(typeof body.logoUrl === 'string' && body.logoUrl.trim() ? { logoUrl: body.logoUrl.trim().slice(0, 300) } : {}),
-      ...(typeof body.bannerUrl === 'string' && body.bannerUrl.trim() ? { bannerUrl: body.bannerUrl.trim().slice(0, 300) } : {}),
-      ...(typeof body.bankDetails === 'object' && body.bankDetails !== null
-        ? (() => {
-            const b = body.bankDetails as Record<string, unknown>;
-            const holder = typeof b.accountHolderName === 'string' ? b.accountHolderName.trim().slice(0, 80) : '';
-            const acct = typeof b.accountNumber === 'string' ? b.accountNumber.replace(/\D/g, '') : '';
-            const ifsc = typeof b.ifsc === 'string' ? b.ifsc.trim().toUpperCase().slice(0, 11) : '';
-            if (holder && ifsc && acct.length >= 4) {
-              return {
-                bankDetails: {
-                  accountHolderName: holder,
-                  accountNumberMasked: `••••${acct.slice(-4)}`,
-                  ifsc,
-                  bankName: typeof b.bankName === 'string' ? b.bankName.trim().slice(0, 60) : '',
-                },
-              };
-            }
-            return {};
-          })()
-        : {}),
+      ...logoUrlPatch,
+      ...bannerUrlPatch,
+      ...bankDetailsPatch,
       place,
       ...(validatedSchedule ? { schedule: validatedSchedule } : {}),
       updatedAt: now,
@@ -171,24 +199,48 @@ export async function PUT(req: NextRequest) {
             isPausedForDues: false,
             duesBalance: 0,
             searchBoostWeight: 1,
+            storeVersion: 1,
             createdAt: now,
           }
         : {}),
     };
+    const previousCityId = String(liveData.cityId || '').trim();
     if (existing.exists) {
-      const live = existing.data() || {};
+      const live = liveData;
       const { ownerUid: _ownerUid, ownerEmail: _ownerEmail, updatedAt: _updatedAt, ...candidate } = payload;
       const previousPending =
         live.pendingChanges && typeof live.pendingChanges === 'object'
           ? (live.pendingChanges as Record<string, unknown>)
           : {};
       const merged = { ...previousPending, ...candidate };
-      const deepEqual = (a: unknown, b: unknown) =>
-        JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+      const normalizeForDiff = (key: string, val: unknown): unknown => {
+        if (key === 'place' && val && typeof val === 'object') {
+          const p = val as Record<string, unknown>;
+          return {
+            addressLine: String(p.addressLine || ''),
+            landmark: String(p.landmark || ''),
+            openingHours: String(p.openingHours || ''),
+            googleMapsUrl: String(p.googleMapsUrl || ''),
+          };
+        }
+        if (key === 'name' && val && typeof val === 'object') {
+          const n = val as Record<string, unknown>;
+          return {
+            en: String(n.en || ''),
+            kn: String(n.kn || ''),
+          };
+        }
+        if (key === 'logoUrl' || key === 'bannerUrl' || key === 'closedNote') {
+          return String(val || '');
+        }
+        return val ?? null;
+      };
+      const deepEqual = (key: string, a: unknown, b: unknown) =>
+        JSON.stringify(normalizeForDiff(key, a)) === JSON.stringify(normalizeForDiff(key, b));
       const pending = Object.fromEntries(
         Object.entries(merged).filter(([key, value]) => {
           const liveValue = key === 'place' ? live.place : live[key];
-          return !deepEqual(value, liveValue);
+          return !deepEqual(key, value, liveValue);
         })
       );
       const nowMeta = new Date().toISOString();
@@ -201,24 +253,22 @@ export async function PUT(req: NextRequest) {
               status: 'pending_admin_approval',
               submittedAt: nowMeta,
               submittedBy: identity.uid,
+              submittedByEmail: identity.email || '',
               changeCount: changedFields.length,
               changedFields,
             },
             hasPendingChanges: true,
+            updatedAt: nowMeta,
           },
           { merge: true }
         );
 
-        const adminUsers = await adminDb.collection('users').limit(20).get();
-        const adminIds = adminUsers.docs
-          .filter((doc) => {
-            const roles = Array.isArray(doc.get('roles'))
-              ? (doc.get('roles') as unknown[])
-              : [doc.get('role')];
-            return roles.includes('admin') || roles.includes('subadmin');
-          })
-          .map((doc) => doc.id)
-          .slice(0, 20);
+        const adminUsers = await adminDb
+          .collection('users')
+          .where('role', '==', 'admin')
+          .limit(20)
+          .get();
+        const adminIds = adminUsers.docs.map((doc) => doc.id).slice(0, 20);
         await Promise.allSettled(
           adminIds.map(async (uid) => {
             await adminDb.collection('user_notifications').doc(`store_pending_${identity.uid}_${uid}`).set(
@@ -226,7 +276,7 @@ export async function PUT(req: NextRequest) {
                 uid,
                 category: 'seller_onboarding',
                 title: 'Store changes pending approval',
-                message: `${String(live.name?.en || 'A store')} submitted store changes for review.`,
+                message: `${String(live.name?.en || 'A store')} submitted ${changedFields.length} store change(s) for review.`,
                 actionHref: '/en/admin',
                 referenceId: identity.uid,
                 read: false,
@@ -238,7 +288,7 @@ export async function PUT(req: NextRequest) {
               uid,
               category: 'seller_onboarding',
               title: 'Store changes pending approval',
-              message: `${String(live.name?.en || 'A store')} submitted store changes for review.`,
+              message: `${String(live.name?.en || 'A store')} submitted ${changedFields.length} store change(s) for review.`,
               actionHref: '/en/admin',
               critical: false,
             });
@@ -250,6 +300,7 @@ export async function PUT(req: NextRequest) {
             pendingChanges: null,
             pendingChangesMeta: null,
             hasPendingChanges: false,
+            updatedAt: nowMeta,
           },
           { merge: true }
         );
@@ -268,9 +319,19 @@ export async function PUT(req: NextRequest) {
         createdAt: now,
       });
     }
-    revalidateCacheTags([CACHE_TAGS.STORES, CACHE_TAGS.CITY_CATALOG, cityCatalogTag(cityId)]);
+    revalidateCacheTags([
+      CACHE_TAGS.STORES,
+      CACHE_TAGS.CITY_CATALOG,
+      CACHE_TAGS.ADMIN_OVERVIEW,
+      storeTag(identity.uid),
+      cityCatalogTag(cityId),
+      ...(previousCityId && previousCityId !== cityId ? [cityCatalogTag(previousCityId)] : []),
+    ]);
     const saved = await storeRef.get();
-    return NextResponse.json({ store: { id: saved.id, ...saved.data() } });
+    return NextResponse.json(
+      { store: { id: saved.id, ...saved.data() } },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
   } catch (error) {
     return failure(error);
   }
