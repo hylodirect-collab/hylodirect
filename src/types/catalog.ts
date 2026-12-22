@@ -116,6 +116,16 @@ export interface StoreProfile {
   adminFeedback?: string;
   requiredProductsSnapshot?: number;
   approvalHistory?: StoreApprovalHistoryEntry[];
+  pendingChanges?: Record<string, unknown>;
+  pendingChangesMeta?: {
+    status?: string;
+    submittedAt?: string;
+    submittedBy?: string;
+    changeCount?: number;
+    changedFields?: string[];
+    adminNote?: string;
+  } | null;
+  hasPendingChanges?: boolean;
   isPausedForDues: boolean;
   duesBalance: number;
   searchBoostWeight: number;

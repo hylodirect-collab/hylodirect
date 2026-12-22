@@ -86,6 +86,23 @@ export function VendorStoreSettingsPanel({
   const isWizard = !store;
   const { config: publicConfig } = usePublicConfig();
   const fulfillmentSettings = publicConfig.fulfillment;
+  const effectiveStore = useMemo<StoreProfile | null>(() => {
+    if (!store) return null;
+    const pending = (store.pendingChanges || {}) as Record<string, unknown>;
+    const pendingPlace =
+      pending.place && typeof pending.place === 'object'
+        ? (pending.place as Record<string, unknown>)
+        : {};
+    return {
+      ...store,
+      ...pending,
+      name:
+        pending.name && typeof pending.name === 'object'
+          ? (pending.name as StoreProfile['name'])
+          : store.name,
+      place: { ...store.place, ...pendingPlace } as StoreProfile['place'],
+    } as StoreProfile;
+  }, [store]);
 
   const [wizardStep, setWizardStep] = useState<SetupStep>(1);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
@@ -97,34 +114,34 @@ export function VendorStoreSettingsPanel({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const [nameEn, setNameEn] = useState(store?.name?.en || '');
-  const [nameKn, setNameKn] = useState(store?.name?.kn || '');
+  const [nameEn, setNameEn] = useState(effectiveStore?.name?.en || '');
+  const [nameKn, setNameKn] = useState(effectiveStore?.name?.kn || '');
   const [storeCategory, setStoreCategory] = useState(
-    canonicalStoreCategory(store?.storeCategory) || 'Grocery & Kirana'
+    canonicalStoreCategory(effectiveStore?.storeCategory) || 'Grocery & Kirana'
   );
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const leaveTargetRef = useRef<Element | null>(null);
   const allowLeaveClickRef = useRef(false);
-  const [phone, setPhone] = useState(store?.phone || '');
-  const [upiId, setUpiId] = useState(store?.upiId || '');
-  const [cityId, setCityId] = useState(store?.cityId || 'shiggaon');
-  const [pincodesRaw, setPincodesRaw] = useState((store?.pincodes || ['581205']).join(', '));
-  const [addressLine, setAddressLine] = useState(store?.place?.addressLine || '');
-  const [landmark, setLandmark] = useState(store?.place?.landmark || '');
-  const [openingHours, setOpeningHours] = useState(store?.place?.openingHours || '07:30 AM - 09:30 PM');
-  const [googleMapsUrl, setGoogleMapsUrl] = useState(store?.place?.googleMapsUrl || '');
-  const [hasOwnDelivery, setHasOwnDelivery] = useState(store ? Boolean(store.hasOwnDelivery) : true);
-  const [minOrderValue, setMinOrderValue] = useState(String(store?.minOrderValue ?? 0));
-  const [deliveryFee, setDeliveryFee] = useState(String(store?.deliveryFee ?? fulfillmentSettings.defaultDeliveryFee));
-  const [freeDeliveryMinCart, setFreeDeliveryMinCart] = useState(String(store?.freeDeliveryMinCart ?? fulfillmentSettings.defaultFreeDeliveryMinCart));
-  const [pickupPrepMinutes, setPickupPrepMinutes] = useState(String(store?.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes));
-  const [logoUrls, setLogoUrls] = useState<string[]>(store?.logoUrl ? [store.logoUrl] : []);
-  const [bannerUrls, setBannerUrls] = useState<string[]>(store?.bannerUrl ? [store.bannerUrl] : []);
+  const [phone, setPhone] = useState(effectiveStore?.phone || '');
+  const [upiId, setUpiId] = useState(effectiveStore?.upiId || '');
+  const [cityId, setCityId] = useState(effectiveStore?.cityId || 'shiggaon');
+  const [pincodesRaw, setPincodesRaw] = useState((effectiveStore?.pincodes || ['581205']).join(', '));
+  const [addressLine, setAddressLine] = useState(effectiveStore?.place?.addressLine || '');
+  const [landmark, setLandmark] = useState(effectiveStore?.place?.landmark || '');
+  const [openingHours, setOpeningHours] = useState(effectiveStore?.place?.openingHours || '07:30 AM - 09:30 PM');
+  const [googleMapsUrl, setGoogleMapsUrl] = useState(effectiveStore?.place?.googleMapsUrl || '');
+  const [hasOwnDelivery, setHasOwnDelivery] = useState(store ? Boolean(effectiveStore?.hasOwnDelivery) : true);
+  const [minOrderValue, setMinOrderValue] = useState(String(effectiveStore?.minOrderValue ?? 0));
+  const [deliveryFee, setDeliveryFee] = useState(String(effectiveStore?.deliveryFee ?? fulfillmentSettings.defaultDeliveryFee));
+  const [freeDeliveryMinCart, setFreeDeliveryMinCart] = useState(String(effectiveStore?.freeDeliveryMinCart ?? fulfillmentSettings.defaultFreeDeliveryMinCart));
+  const [pickupPrepMinutes, setPickupPrepMinutes] = useState(String(effectiveStore?.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes));
+  const [logoUrls, setLogoUrls] = useState<string[]>(effectiveStore?.logoUrl ? [effectiveStore.logoUrl] : []);
+  const [bannerUrls, setBannerUrls] = useState<string[]>(effectiveStore?.bannerUrl ? [effectiveStore.bannerUrl] : []);
 
-  const [bankHolderName, setBankHolderName] = useState(store?.bankDetails?.accountHolderName || '');
-  const [bankAccountNumber, setBankAccountNumber] = useState(store?.bankDetails?.accountNumberMasked || '');
-  const [bankIfsc, setBankIfsc] = useState(store?.bankDetails?.ifsc || '');
-  const [bankName, setBankName] = useState(store?.bankDetails?.bankName || '');
+  const [bankHolderName, setBankHolderName] = useState(effectiveStore?.bankDetails?.accountHolderName || '');
+  const [bankAccountNumber, setBankAccountNumber] = useState(effectiveStore?.bankDetails?.accountNumberMasked || '');
+  const [bankIfsc, setBankIfsc] = useState(effectiveStore?.bankDetails?.ifsc || '');
+  const [bankName, setBankName] = useState(effectiveStore?.bankDetails?.bankName || '');
 
   // Hydrate saved draft once for new store setup
   useEffect(() => {
@@ -478,8 +495,18 @@ export function VendorStoreSettingsPanel({
       <form
         id="vendor-store-settings-form"
         onSubmit={handleSubmit}
-        className="hd-surface space-y-5 p-4 sm:p-6"
+        className="hd-surface space-y-5 p-4 pb-36 sm:p-6 sm:pb-32"
       >
+        {store?.hasPendingChanges && (
+          <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs font-semibold text-amber-950">
+            {isKn
+              ? 'ನಿಮ್ಮ ಇತ್ತೀಚಿನ ಬದಲಾವಣೆಗಳು Admin ಅನುಮೋದನೆಗಾಗಿ ಬಾಕಿ ಉಳಿದಿವೆ. ನೀವು ಸಂಪಾದನೆ ಮುಂದುವರಿಸಿ ಮತ್ತೆ ಸಲ್ಲಿಸಬಹುದು; ಬದಲಾವಣೆಗಳು ವಿಲೀನಗೊಳ್ಳುತ್ತವೆ.'
+              : 'Your latest changes are pending Admin approval. You can continue editing and submit additional changes—they will be merged with your pending changes.'}
+            {store.pendingChangesMeta?.submittedAt && (
+              <span className="mt-1 block font-bold">Pending Admin Approval · {store.pendingChangesMeta.submittedAt}</span>
+            )}
+          </div>
+        )}
         {isWizard ? (
           /* Single Unified Progress Header for Step-by-Step Store Setup */
           <div className="space-y-2.5 border-b border-slate-100 pb-4">

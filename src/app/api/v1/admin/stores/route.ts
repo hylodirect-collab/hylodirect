@@ -410,23 +410,67 @@ export async function PATCH(req: NextRequest) {
             ? await tx.get(adminDb.collection('store_items').where('storeId', '==', storeId))
             : null;
 
-        tx.update(storeRef, {
-          approvalStatus: targetStatus,
-          isApproved: targetStatus === 'APPROVED',
-          isActive: targetStatus !== 'SUSPENDED' && targetStatus !== 'REJECTED',
-          isPausedForDues: targetStatus === 'SUSPENDED',
-          ...(targetStatus === 'APPROVED' ? { approvedAt: nowIso } : {}),
-          reviewedAt: nowIso,
-          reviewedByEmail: identity.email || '',
-          ...(feedback
-            ? { adminFeedback: feedback }
-            : action === 'APPROVE' || action === 'REACTIVATE'
-              ? { adminFeedback: '' }
-              : {}),
-          ...(internalNote ? { internalReviewNotes: internalNote } : {}),
-          approvalHistory: [...history, historyEntry],
-          updatedAt: nowIso,
-        });
+        const pendingChanges =
+          store.pendingChanges && typeof store.pendingChanges === 'object'
+            ? (store.pendingChanges as Record<string, unknown>)
+            : null;
+        const hasPendingChanges = store.hasPendingChanges === true && pendingChanges && Object.keys(pendingChanges).length > 0;
+
+        if (action === 'APPROVE' && hasPendingChanges) {
+          const appliedChanges = { ...pendingChanges };
+          if (appliedChanges.place && typeof appliedChanges.place === 'object') {
+            appliedChanges.place = {
+              ...(store.place && typeof store.place === 'object' ? store.place : {}),
+              ...(appliedChanges.place as Record<string, unknown>),
+            };
+          }
+          tx.update(storeRef, {
+            ...appliedChanges,
+            pendingChanges: null,
+            pendingChangesMeta: null,
+            hasPendingChanges: false,
+            approvedAt: nowIso,
+            reviewedAt: nowIso,
+            reviewedByEmail: identity.email || '',
+            adminFeedback: '',
+            ...(internalNote ? { internalReviewNotes: internalNote } : {}),
+            approvalHistory: [...history, historyEntry],
+            updatedAt: nowIso,
+          });
+        } else if (hasPendingChanges && (action === 'REQUEST_CHANGES' || action === 'REJECT')) {
+          tx.update(storeRef, {
+            pendingChangesMeta: {
+              ...(store.pendingChangesMeta && typeof store.pendingChangesMeta === 'object'
+                ? (store.pendingChangesMeta as Record<string, unknown>)
+                : {}),
+              status: 'changes_requested',
+              adminNote: feedback || internalNote,
+              reviewedAt: nowIso,
+            },
+            adminFeedback: feedback,
+            ...(internalNote ? { internalReviewNotes: internalNote } : {}),
+            approvalHistory: [...history, historyEntry],
+            updatedAt: nowIso,
+          });
+        } else {
+          tx.update(storeRef, {
+            approvalStatus: targetStatus,
+            isApproved: targetStatus === 'APPROVED',
+            isActive: targetStatus !== 'SUSPENDED' && targetStatus !== 'REJECTED',
+            isPausedForDues: targetStatus === 'SUSPENDED',
+            ...(targetStatus === 'APPROVED' ? { approvedAt: nowIso } : {}),
+            reviewedAt: nowIso,
+            reviewedByEmail: identity.email || '',
+            ...(feedback
+              ? { adminFeedback: feedback }
+              : action === 'APPROVE' || action === 'REACTIVATE'
+                ? { adminFeedback: '' }
+                : {}),
+            ...(internalNote ? { internalReviewNotes: internalNote } : {}),
+            approvalHistory: [...history, historyEntry],
+            updatedAt: nowIso,
+          });
+        }
 
         if (onboardingSnap.exists) {
           tx.update(onboardingRef, {

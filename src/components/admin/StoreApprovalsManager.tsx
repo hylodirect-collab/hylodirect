@@ -61,6 +61,14 @@ interface StoreRow {
   isApproved?: boolean;
   isActive?: boolean;
   approvalStatus: StoreApprovalStatus;
+  hasPendingChanges?: boolean;
+  pendingChanges?: Record<string, unknown>;
+  pendingChangesMeta?: {
+    status?: string;
+    submittedAt?: string;
+    changedFields?: string[];
+    adminNote?: string;
+  } | null;
   updatedAt?: string;
   submissionRef?: string;
   requiredProductsSnapshot?: number;
@@ -405,7 +413,8 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
   const matchesFilter = (s: StoreRow) => {
     const st = s.approvalStatus;
     if (statusFilter === 'NEEDS_REVIEW') return st === 'SUBMITTED' || st === 'UNDER_REVIEW';
-    if (statusFilter === 'CHANGES_REQUESTED') return st === 'CHANGES_REQUESTED';
+    if (statusFilter === 'CHANGES_REQUESTED')
+      return st === 'CHANGES_REQUESTED' || s.hasPendingChanges === true;
     if (statusFilter === 'APPROVED') return st === 'APPROVED';
     if (statusFilter === 'SUSPENDED') return st === 'SUSPENDED';
     if (statusFilter === 'REJECTED') return st === 'REJECTED';
@@ -820,6 +829,36 @@ export function StoreApprovalsManager({ onDataChanged }: { onDataChanged?: () =>
                         const det = detailStore || store;
                         return (
                           <div className="space-y-4">
+                            {det.hasPendingChanges && det.pendingChanges && (
+                              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
+                                <p className="text-xs font-extrabold text-amber-950">Pending store changes</p>
+                                <p className="mt-1 text-xs text-amber-900">
+                                  Submitted {det.pendingChangesMeta?.submittedAt ? new Date(det.pendingChangesMeta.submittedAt).toLocaleString() : 'recently'}
+                                </p>
+                                <div className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
+                                  {Object.entries(det.pendingChanges).map(([field, value]) => (
+                                    <div key={field} className="min-w-0 rounded-lg bg-white px-2.5 py-2">
+                                      <p className="font-bold text-slate-800">{field}</p>
+                                      <p className="mt-0.5 break-words text-slate-600">
+                                        Requested: {typeof value === 'object' ? JSON.stringify(value) : String(value)}
+                                      </p>
+                                    </div>
+                                  ))}
+                                </div>
+                                {(typeof det.pendingChanges.logoUrl === 'string' || typeof det.pendingChanges.bannerUrl === 'string') && (
+                                  <div className="mt-2 flex flex-wrap gap-2">
+                                    {typeof det.pendingChanges.logoUrl === 'string' && det.pendingChanges.logoUrl && (
+                                      // eslint-disable-next-line @next/next/no-img-element
+                                      <img src={det.pendingChanges.logoUrl} alt="Requested store logo" className="h-16 w-16 rounded-xl border border-amber-200 object-cover" />
+                                    )}
+                                    {typeof det.pendingChanges.bannerUrl === 'string' && det.pendingChanges.bannerUrl && (
+                                      // eslint-disable-next-line @next/next/no-img-element
+                                      <img src={det.pendingChanges.bannerUrl} alt="Requested store banner" className="h-16 w-28 rounded-xl border border-amber-200 object-cover" />
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            )}
                             <div className="grid gap-4 sm:grid-cols-2">
                               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1.5">
                                 <p className="font-bold text-[#1E3A8A]">Store & Settlement Info</p>

@@ -9,7 +9,7 @@ import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { useCart } from '@/components/customer/CartProvider';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
-import { RichItemDetails } from '@/components/common/RichItemDetails';
+import { SmoothImage } from '@/components/common/SmoothImage';
 
 export function CartPageClient() {
   const locale = useLocale() as 'en' | 'kn';
@@ -106,7 +106,7 @@ export function CartPageClient() {
       {writeIssueNotice}
 
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 sm:p-5">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-slate-100 p-4 sm:p-5">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               {isKn ? 'ಒಂದು ಅಂಗಡಿಯ ಬುಟ್ಟಿ' : 'One-store cart'}
@@ -120,7 +120,7 @@ export function CartPageClient() {
           </div>
           <Link
             href={`/${locale}/store/${encodeURIComponent(cart.storeId)}`}
-            className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-[#1E3A8A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A8A]"
+            className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl px-3 text-sm font-bold text-[#1E3A8A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A8A]"
           >
             {isKn ? 'ಇನ್ನಷ್ಟು ಸೇರಿಸಿ' : 'Add more'}
           </Link>
@@ -133,55 +133,45 @@ export function CartPageClient() {
               isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
             );
             return (
-              <li
-                key={item.storeItemId}
-                className="flex min-w-0 flex-wrap items-start gap-3 p-4 sm:flex-nowrap sm:p-5"
-              >
-                <RichItemDetails
-                  locale={locale}
-                  storeId={cart.storeId}
-                  productId={item.isCombo ? undefined : item.storeItemId}
-                  bundleId={item.bundleId}
-                  name={name}
-                  unit={item.unit}
-                  qty={item.qty}
-                  unitPrice={item.sellingPrice}
-                  mrp={item.mrp}
-                  imageUrl={item.imageUrl}
-                  isCombo={item.isCombo}
-                  bundleConstituents={item.bundleConstituents}
-                />
-
-                <div className="flex min-h-11 shrink-0 items-center rounded-xl border border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => updateQty(item.storeItemId, -1)}
-                    aria-label={isKn ? `${name} ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ` : `Decrease ${name} quantity`}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-l-xl text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1E3A8A]"
-                  >
-                    <Minus className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <span aria-live="polite" className="min-w-8 text-center text-sm font-bold tabular-nums">
-                    {item.qty}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => updateQty(item.storeItemId, 1)}
-                    aria-label={isKn ? `${name} ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ` : `Increase ${name} quantity`}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-r-xl text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1E3A8A]"
-                  >
-                    <Plus className="h-4 w-4" aria-hidden="true" />
+              <li key={item.storeItemId} className="p-3 sm:p-4">
+                <div className="grid grid-cols-[64px_minmax(0,1fr)_44px] items-start gap-2">
+                  {item.isCombo && item.bundleId ? (
+                    <Link href={`/${locale}/store/${encodeURIComponent(cart.storeId)}#bundle-${encodeURIComponent(item.bundleId)}`} className="h-16 w-16 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                      {item.imageUrl ? <SmoothImage src={item.imageUrl} fallbackSrc="/assets/placeholders/products/default-product.svg" alt="" className="h-full w-full" imageClassName="object-contain p-1" /> : <ShoppingBag className="m-auto h-7 w-7 text-slate-400" />}
+                    </Link>
+                  ) : item.storeItemId ? (
+                    <Link href={`/${locale}/store/${encodeURIComponent(cart.storeId)}/product/${encodeURIComponent(item.storeItemId)}`} className="h-16 w-16 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                      {item.imageUrl ? <SmoothImage src={item.imageUrl} fallbackSrc="/assets/placeholders/products/default-product.svg" alt="" className="h-full w-full" imageClassName="object-contain p-1" /> : <ShoppingBag className="m-auto h-7 w-7 text-slate-400" />}
+                    </Link>
+                  ) : <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-slate-200 bg-slate-50"><ShoppingBag className="h-7 w-7 text-slate-400" /></div>}
+                  {item.isCombo && item.bundleId ? (
+                    <Link href={`/${locale}/store/${encodeURIComponent(cart.storeId)}#bundle-${encodeURIComponent(item.bundleId)}`} className="min-w-0 line-clamp-2 text-sm font-extrabold leading-snug text-slate-950">{name}</Link>
+                  ) : item.storeItemId ? (
+                    <Link href={`/${locale}/store/${encodeURIComponent(cart.storeId)}/product/${encodeURIComponent(item.storeItemId)}`} className="min-w-0 line-clamp-2 text-sm font-extrabold leading-snug text-slate-950">{name}</Link>
+                  ) : <p className="min-w-0 line-clamp-2 text-sm font-extrabold leading-snug text-slate-950">{name}</p>}
+                  <button type="button" onClick={() => removeItem(item.storeItemId)} aria-label={isKn ? `${name} ತೆಗೆದುಹಾಕಿ` : `Remove ${name}`} className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700">
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => removeItem(item.storeItemId)}
-                  aria-label={isKn ? `${name} ತೆಗೆದುಹಾಕಿ` : `Remove ${name}`}
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-700"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </button>
+                <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-slate-600">
+                  <span className="font-semibold">{item.isCombo ? (isKn ? `ಕಾಂಬೊ · ${item.bundleConstituents?.length || 0} ವಸ್ತುಗಳು` : `Combo · ${item.bundleConstituents?.length || 0} items`) : item.unit}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-extrabold text-[#1E3A8A] tabular-nums">₹{item.sellingPrice}</span>
+                  {item.mrp > item.sellingPrice && (
+                    <>
+                      <span className="text-slate-400 line-through tabular-nums">₹{item.mrp}</span>
+                      <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 font-bold text-emerald-800">Save ₹{item.mrp - item.sellingPrice}</span>
+                    </>
+                  )}
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <div className="flex h-11 items-center rounded-xl border border-slate-200" onClick={(event) => event.stopPropagation()}>
+                    <button type="button" onClick={() => updateQty(item.storeItemId, -1)} aria-label={isKn ? `${name} ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ` : `Decrease ${name} quantity`} className="inline-flex h-11 w-11 items-center justify-center text-slate-700"><Minus className="h-4 w-4" /></button>
+                    <span aria-live="polite" className="min-w-8 text-center text-sm font-bold tabular-nums">{item.qty}</span>
+                    <button type="button" onClick={() => updateQty(item.storeItemId, 1)} aria-label={isKn ? `${name} ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ` : `Increase ${name} quantity`} className="inline-flex h-11 w-11 items-center justify-center text-slate-700"><Plus className="h-4 w-4" /></button>
+                  </div>
+                  <p className="text-right text-sm font-extrabold text-slate-950 tabular-nums">{isKn ? 'ಮೊತ್ತ' : 'Line total'} ₹{item.sellingPrice * item.qty}</p>
+                </div>
               </li>
             );
           })}

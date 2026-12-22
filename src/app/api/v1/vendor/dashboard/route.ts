@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
 import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
+import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
 import {
   computeNextScheduledOpenAt,
   evaluateStoreAvailability,
@@ -174,7 +175,88 @@ export async function PUT(req: NextRequest) {
           }
         : {}),
     };
-    await storeRef.set(payload, { merge: true });
+    if (existing.exists) {
+      const live = existing.data() || {};
+      const { ownerUid: _ownerUid, ownerEmail: _ownerEmail, updatedAt: _updatedAt, ...candidate } = payload;
+      const previousPending =
+        live.pendingChanges && typeof live.pendingChanges === 'object'
+          ? (live.pendingChanges as Record<string, unknown>)
+          : {};
+      const merged = { ...previousPending, ...candidate };
+      const deepEqual = (a: unknown, b: unknown) =>
+        JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+      const pending = Object.fromEntries(
+        Object.entries(merged).filter(([key, value]) => {
+          const liveValue = key === 'place' ? live.place : live[key];
+          return !deepEqual(value, liveValue);
+        })
+      );
+      const nowMeta = new Date().toISOString();
+      if (Object.keys(pending).length > 0) {
+        const changedFields = Object.keys(pending).sort();
+        await storeRef.set(
+          {
+            pendingChanges: pending,
+            pendingChangesMeta: {
+              status: 'pending_admin_approval',
+              submittedAt: nowMeta,
+              submittedBy: identity.uid,
+              changeCount: changedFields.length,
+              changedFields,
+            },
+            hasPendingChanges: true,
+          },
+          { merge: true }
+        );
+
+        const adminUsers = await adminDb.collection('users').limit(20).get();
+        const adminIds = adminUsers.docs
+          .filter((doc) => {
+            const roles = Array.isArray(doc.get('roles'))
+              ? (doc.get('roles') as unknown[])
+              : [doc.get('role')];
+            return roles.includes('admin') || roles.includes('subadmin');
+          })
+          .map((doc) => doc.id)
+          .slice(0, 20);
+        await Promise.allSettled(
+          adminIds.map(async (uid) => {
+            await adminDb.collection('user_notifications').doc(`store_pending_${identity.uid}_${uid}`).set(
+              {
+                uid,
+                category: 'seller_onboarding',
+                title: 'Store changes pending approval',
+                message: `${String(live.name?.en || 'A store')} submitted store changes for review.`,
+                actionHref: '/en/admin',
+                referenceId: identity.uid,
+                read: false,
+                createdAt: nowMeta,
+              },
+              { merge: true }
+            );
+            await dispatchPersonalizedNotification({
+              uid,
+              category: 'seller_onboarding',
+              title: 'Store changes pending approval',
+              message: `${String(live.name?.en || 'A store')} submitted store changes for review.`,
+              actionHref: '/en/admin',
+              critical: false,
+            });
+          })
+        );
+      } else {
+        await storeRef.set(
+          {
+            pendingChanges: null,
+            pendingChangesMeta: null,
+            hasPendingChanges: false,
+          },
+          { merge: true }
+        );
+      }
+    } else {
+      await storeRef.set(payload, { merge: true });
+    }
     if (validatedSchedule) {
       await adminDb.collection('store_audit_logs').add({
         storeId: identity.uid,
