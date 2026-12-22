@@ -554,7 +554,7 @@ export function StoreTemplateCatalogue({
                   </div>
                 </div>
                 <div className="border-t border-slate-200/70 bg-white px-4 py-3">
-                  {renderQtyAction(activeItem, true, isKn ? 'ಈಗ ಸೇರಿಸಿ' : 'Add to Order')}
+                  {renderQtyAction(activeItem, true, isKn ? 'ಚೀಲಕ್ಕೆ ಸೇರಿಸಿ' : 'Add to Bag')}
                 </div>
               </div>
             );

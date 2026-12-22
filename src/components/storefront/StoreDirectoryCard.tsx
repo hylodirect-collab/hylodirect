@@ -63,7 +63,7 @@ export function StoreDirectoryCard({
   const verticalId = resolveStoreVertical(store);
   const verticalMeta = getVerticalMeta(verticalId);
 
-  const showRating = (store.reviewCount || 0) >= 3 && (store.averageRating || 0) > 0;
+  const hyloRated = (store.reviewCount || 0) >= 3 && (store.averageRating || 0) > 0;
   const offerPill =
     activeBannerBadge ||
     ((store.maxDiscountPercent || 0) > 0
@@ -81,8 +81,7 @@ export function StoreDirectoryCard({
       prefetch
       className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xs transition hover:-translate-y-0.5 hover:border-[#1E3A8A]/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] motion-reduce:transition-none"
     >
-      {/* Card Top: High-Aspect Cover / Banner + Logo Badge + Offer Pill + Open/Closed Status */}
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
+      <div className="relative h-24 w-full overflow-hidden sm:h-28">
         {store.bannerUrl ? (
           <SmoothImage
             src={store.bannerUrl}
@@ -93,34 +92,32 @@ export function StoreDirectoryCard({
           />
         ) : (
           <div
-            className="flex h-full w-full flex-col justify-end p-4"
+            className="flex h-full w-full items-center gap-3 px-3"
             style={{
-              background: `linear-gradient(135deg, ${accent} 0%, #0F2359 68%, #1E3A8A 100%)`,
+              background: `linear-gradient(135deg, ${accent} 0%, #0F2359 72%, #1E3A8A 100%)`,
             }}
           >
-            <span className="text-xs font-bold uppercase tracking-wider text-white/75">
-              {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
+              <Store className="h-5 w-5" aria-hidden="true" />
             </span>
-            <p className="mt-0.5 line-clamp-1 text-lg font-extrabold text-white">{storeName}</p>
+            <span className="min-w-0">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-white/80">
+                {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
+              </span>
+              <span className="block truncate text-sm font-extrabold text-white">{storeName}</span>
+            </span>
           </div>
         )}
 
-        <div
-          aria-hidden="true"
-          className="hd-gradient-edge pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/72 via-slate-950/45 to-transparent"
-        />
-
-        {/* Single Primary Offer Pill */}
         {offerPill && (
-          <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-[#F59E0B] px-2.5 py-1 text-xs font-extrabold text-[#14295F] shadow-sm">
-            <BadgePercent className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="max-w-[11rem] truncate">{offerPill}</span>
+          <span className="absolute top-2 left-2 inline-flex max-w-[70%] items-center gap-1 rounded-full bg-[#F59E0B] px-2 py-0.5 text-[11px] font-extrabold text-[#14295F] shadow-sm">
+            <BadgePercent className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span className="truncate">{offerPill}</span>
           </span>
         )}
 
-        {/* Open / Closed Status Badge */}
         <span
-          className={`absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold shadow-sm ${
+          className={`absolute top-2 right-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold shadow-sm ${
             avail.isOpen
               ? 'bg-emerald-600 text-white'
               : 'bg-slate-900/85 text-amber-200 ring-1 ring-white/20'
@@ -131,46 +128,25 @@ export function StoreDirectoryCard({
           />
           {avail.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
         </span>
-
-        {/* Store Logo Badge */}
-        <div className="absolute bottom-2.5 left-3 flex items-center gap-2">
-          {store.logoUrl ? (
-            <SmoothImage
-              src={store.logoUrl}
-              alt=""
-              fallbackSrc="/assets/placeholders/categories/default-category.svg"
-              className="h-11 w-11 shrink-0 rounded-xl border-2 border-white bg-white shadow-md"
-              imageClassName="rounded-xl object-cover"
-            />
-          ) : (
-            <div
-              className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-white bg-white text-[#1E3A8A] shadow-md"
-              style={store.accentHex ? { color: store.accentHex } : undefined}
-            >
-              <Store className="h-5 w-5" aria-hidden="true" />
-            </div>
-          )}
-        </div>
       </div>
 
-      {/* Card Body: Store Identity First */}
-      <div className="flex flex-1 flex-col justify-between gap-3 p-4">
-        <div className="space-y-2">
+      <div className="flex flex-1 flex-col justify-between gap-2 p-3">
+        <div className="space-y-1.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <h3
                 title={storeName}
-                className="line-clamp-2 break-words text-base font-extrabold leading-snug text-slate-950 group-hover:text-[#1E3A8A]"
+                className="line-clamp-1 break-words text-base font-extrabold leading-snug text-slate-950 group-hover:text-[#1E3A8A]"
               >
                 {storeName}
               </h3>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <span
-                  className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-extrabold ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
+                  className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-extrabold ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
                 >
                   {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
                 </span>
-                <span className="truncate text-xs font-medium text-slate-600">
+                <span className="truncate text-[11px] font-medium text-slate-600">
                   {!avail.isOpen && avail.nextEventLabel
                     ? avail.nextEventLabel
                     : store.addressLine || cityName}
@@ -178,12 +154,20 @@ export function StoreDirectoryCard({
               </div>
             </div>
 
-            {showRating && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-2 py-1 text-xs font-extrabold text-white tabular-nums">
-                {store.averageRating!.toFixed(1)}
-                <Star className="h-3 w-3 fill-current" aria-hidden="true" />
-              </span>
-            )}
+            <span
+              className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-extrabold tabular-nums ${
+                hyloRated ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              {hyloRated ? (
+                <>
+                  HyloDirect {store.averageRating!.toFixed(1)}
+                  <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+                </>
+              ) : (
+                <span>{isKn ? 'ಹೊಸದು' : 'New on HyloDirect'}</span>
+              )}
+            </span>
           </div>
 
           {/* Secondary Fulfillment Metadata Row */}
@@ -237,7 +221,7 @@ export function StoreDirectoryCard({
           )}
         </div>
 
-        <div className="flex min-h-[44px] items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-extrabold text-[#1E3A8A] transition group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-[#F59E0B]">
+        <div className="flex min-h-11 items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-extrabold text-[#1E3A8A] transition group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-[#F59E0B]">
           <span>{getStoreCtaLabel(verticalId, store.itemCount, isKn)}</span>
           <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </div>

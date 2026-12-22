@@ -27,6 +27,7 @@ import { useCart } from '@/components/customer/CartProvider';
 import { VoiceSearchButton } from '@/components/storefront/VoiceSearchButton';
 import { SellerBannersCarousel } from '@/components/storefront/SellerBannersCarousel';
 import { StoreTemplateCatalogue } from '@/components/storefront/StoreTemplateCatalogue';
+import { StickyCartBar } from '@/components/storefront/StickyCartBar';
 import { LiveSearchPill, ShareBloom, ThemeModeSwitch } from '@/components/ui/glass-controls';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
@@ -378,10 +379,10 @@ export default function StorefrontPage() {
     : viewModeOverride === 'list'
       ? 'ledger_list'
       : 'bazaar_grid';
-  const storeCartSubtotal =
-    cart && cart.storeId === store.id
-      ? cart.items.reduce((sum, ci) => sum + ci.sellingPrice * ci.qty, 0)
-      : 0;
+  const storeCartActive = Boolean(cart && cart.storeId === store.id && cart.items.length > 0);
+  const storeCartSubtotal = storeCartActive
+    ? cart!.items.reduce((sum, ci) => sum + ci.sellingPrice * ci.qty, 0)
+    : 0;
   const themeLogo = activeTheme.logoUrl || store?.logoUrl || '';
   const themeCover = activeTheme.coverBannerUrl || store?.bannerUrl || '';
   const verticalMeta = getVerticalMeta(
@@ -419,7 +420,13 @@ export default function StorefrontPage() {
     );
 
   return (
-    <div className={`hd-smart-bg min-h-screen pb-28 sm:pb-24 ${getStoreFontClass(activeTheme.fontPreset)}`}>
+    <div
+      className={`hd-smart-bg min-h-screen ${getStoreFontClass(activeTheme.fontPreset)} ${
+        storeCartActive
+          ? 'pb-[calc(6.25rem+env(safe-area-inset-bottom))]'
+          : 'pb-8'
+      }`}
+    >
       {/* Store Identity & Delivery Terms Header (Scrolls away cleanly to maximize catalogue space) */}
       <header className="border-b border-slate-100 bg-white">
         <div className="mx-auto max-w-4xl space-y-2.5 px-3.5 py-3 sm:px-6">
@@ -996,6 +1003,7 @@ export default function StorefrontPage() {
         <HyloTrustFooter locale={locale} variant="customer" className="mt-8" />
       </main>
 
+      <StickyCartBar locale={locale} hasBottomDock={false} storeId={store.id} />
     </div>
   );
 }

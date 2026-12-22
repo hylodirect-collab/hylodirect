@@ -247,7 +247,7 @@ export function HyloToastStack({
   if (!activeToast) return null;
 
   const bottomPositionCls = isStoreDetail
-    ? 'bottom-[calc(4.9rem+env(safe-area-inset-bottom))] sm:bottom-24'
+    ? 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))] sm:bottom-24'
     : 'bottom-[calc(9.1rem+env(safe-area-inset-bottom))] sm:bottom-24';
 
   return (

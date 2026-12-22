@@ -8,14 +8,17 @@ import { useCart } from '@/components/customer/CartProvider';
 interface StickyCartBarProps {
   locale: 'en' | 'kn';
   hasBottomDock?: boolean;
+  /** When set, only show the bar for this store's cart. */
+  storeId?: string;
 }
 
-export function StickyCartBar({ locale, hasBottomDock }: StickyCartBarProps) {
+export function StickyCartBar({ locale, hasBottomDock, storeId }: StickyCartBarProps) {
   const isKn = locale === 'kn';
   const pathname = usePathname() || '';
   const { cart, totalCount, subtotal, totalSavings } = useCart();
 
   if (!cart || totalCount <= 0) return null;
+  if (storeId && cart.storeId !== storeId) return null;
 
   const isStorefrontRoute = /^\/(en|kn)\/store\/[^/]+(\/|$)/.test(pathname);
   const dockPresent = hasBottomDock ?? !isStorefrontRoute;
@@ -39,7 +42,7 @@ export function StickyCartBar({ locale, hasBottomDock }: StickyCartBarProps) {
             <ShoppingBag className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs font-extrabold">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
               <span>
                 {totalCount}{' '}
                 {isKn ? (totalCount === 1 ? 'ಸಾಮಾನು' : 'ಸಾಮಾನುಗಳು') : totalCount === 1 ? 'item' : 'items'}
@@ -56,7 +59,7 @@ export function StickyCartBar({ locale, hasBottomDock }: StickyCartBarProps) {
           </div>
         </div>
 
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-white/12 px-3 py-2 text-xs font-extrabold text-white">
+        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-white/12 px-3 py-2 text-xs font-extrabold text-white">
           {isKn ? 'ಬುಟ್ಟಿ ನೋಡಿ' : 'View Cart'}
           <ArrowRight className="h-3.5 w-3.5 text-[#F59E0B]" />
         </span>

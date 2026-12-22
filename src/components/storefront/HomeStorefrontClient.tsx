@@ -690,7 +690,7 @@ export function HomeStorefrontClient({
 
       {/* Compact Conversion-Focused Sticky Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-2.5 sm:gap-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               href={`/${locale}`}
@@ -831,7 +831,7 @@ export function HomeStorefrontClient({
         </div>
 
         {/* Mobile/Tablet Search Row */}
-        <div className="mx-auto max-w-6xl px-3.5 pb-2.5 md:hidden">
+        <div className="mx-auto max-w-6xl px-3 pb-2 md:hidden">
           <StorefrontSearchBar
             locale={locale}
             cityId={selectedCityId}
@@ -847,7 +847,7 @@ export function HomeStorefrontClient({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-5 px-3.5 pt-4 sm:space-y-6 sm:px-6 sm:pt-6">
+      <main className="mx-auto max-w-6xl space-y-3 px-3 pt-3 sm:space-y-5 sm:px-6 sm:pt-5">
         {catalogError && (
           <div
             role="alert"
@@ -951,32 +951,9 @@ export function HomeStorefrontClient({
             </section>
           </div>
         ) : (
-          <div className="space-y-5 sm:space-y-6">
-            {/* 1. Store Verticals / Categories Rail ("Explore Local Stores") */}
-            <section aria-label={isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ ವಿಭಾಗಗಳು' : 'Explore local stores'}>
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-extrabold tracking-tight text-slate-950 sm:text-lg">
-                    {isKn
-                      ? `${activeCityName} ನ ಎಲ್ಲಾ ಸ್ಥಳೀಯ ಮಳಿಗೆಗಳು`
-                      : `Explore Local Stores in ${activeCityName}`}
-                  </h2>
-                  <p className="text-xs text-slate-600">
-                    {isKn
-                      ? 'ಹೋಟೆಲ್‌ಗಳು, ಕಿರಾಣಿ, ಹಾಲು & ಬೇಕರಿ, ಮೆಡಿಕಲ್ ಮತ್ತು ಇನ್ನಷ್ಟು ಒಂದೇ ಕಡೆ'
-                      : 'Hotels, kirana, bakery, pharmacy & neighbourhood shops under one roof'}
-                  </p>
-                </div>
-                <Link
-                  href={`/${locale}/stores`}
-                  prefetch
-                  className="shrink-0 text-xs font-extrabold text-[#1E3A8A] hover:underline"
-                >
-                  {isKn ? 'ಎಲ್ಲವನ್ನೂ ನೋಡಿ →' : 'Directory →'}
-                </Link>
-              </div>
-
-              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="space-y-3 sm:space-y-4">
+            <section aria-label={isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ ವಿಭಾಗಗಳು' : 'Store types'}>
+              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {activeVerticals.map((vertical) => {
                   const isActive = selectedVertical === vertical.id;
                   return (
@@ -987,14 +964,14 @@ export function HomeStorefrontClient({
                         setSelectedVertical(vertical.id);
                         setVisibleStoreCount(12);
                       }}
-                      className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-2xl border px-3.5 py-2 text-xs font-extrabold transition active:scale-95 ${
+                      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-extrabold transition active:scale-95 motion-reduce:transition-none ${
                         isActive
                           ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B] shadow-sm'
                           : 'border-slate-200 bg-white text-slate-800 hover:border-[#1E3A8A]/40'
                       }`}
                     >
                       <span
-                        className={`flex h-7 w-7 items-center justify-center rounded-xl ${
+                        className={`flex h-6 w-6 items-center justify-center rounded-full ${
                           isActive
                             ? 'bg-white/15 text-[#F59E0B]'
                             : `${vertical.accentBg} ${vertical.accentText}`
@@ -1002,9 +979,9 @@ export function HomeStorefrontClient({
                       >
                         {renderVerticalIcon(vertical.iconKey)}
                       </span>
-                      <span>{isKn ? vertical.labelKn : vertical.labelEn}</span>
+                      <span className="whitespace-nowrap">{isKn ? vertical.labelKn : vertical.labelEn}</span>
                       <span
-                        className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
+                        className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${
                           isActive ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'
                         }`}
                       >
@@ -1016,42 +993,49 @@ export function HomeStorefrontClient({
               </div>
             </section>
 
-            {/* 2. Featured Offers / Store Spotlights Carousel */}
-            <section aria-label={isKn ? 'ವಿಶೇಷ ಕೊಡುಗೆಗಳು' : 'Featured offers'} className="space-y-4">
-              <PromotionalOffersCarousel
-                audience="customer"
-                placement="customer_landing_carousel"
-                locale={locale}
-                pincode={activePincode}
-                initialOffers={
-                  selectedCityId === 'shiggaon' && publicOffers.length > 0
-                    ? publicOffers
-                    : undefined
-                }
-              />
-              {dedupedSellerSpotlights.length > 0 && (
-                <SellerBannersCarousel
-                  banners={dedupedSellerSpotlights}
+            {(publicOffers.length > 0 || dedupedSellerSpotlights.length > 0) && (
+              <section aria-label={isKn ? 'ವಿಶೇಷ ಕೊಡುಗೆಗಳು' : 'Featured offers'} className="space-y-3">
+                <PromotionalOffersCarousel
+                  audience="customer"
+                  placement="customer_landing_carousel"
                   locale={locale}
-                  variant="homepage_strip"
+                  pincode={activePincode}
+                  initialOffers={
+                    selectedCityId === 'shiggaon' && publicOffers.length > 0
+                      ? publicOffers
+                      : undefined
+                  }
                 />
-              )}
-            </section>
+                {dedupedSellerSpotlights.length > 0 && (
+                  <SellerBannersCarousel
+                    banners={dedupedSellerSpotlights}
+                    locale={locale}
+                    variant="homepage_strip"
+                  />
+                )}
+              </section>
+            )}
 
-            {/* 3. Quick Filter Chips + Store-First Primary Feed */}
-            <section id="trusted-stores" aria-labelledby="shop-by-stores-heading" className="scroll-mt-28 space-y-3.5">
+            <section id="trusted-stores" aria-labelledby="shop-by-stores-heading" className="scroll-mt-28 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 items-center gap-2">
                   <h2
                     id="shop-by-stores-heading"
-                    className="text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl"
+                    className="text-base font-extrabold tracking-tight text-slate-950 sm:text-xl"
                   >
                     {isKn ? 'ಅಂಗಡಿಗಳು & ಹೋಟೆಲ್‌ಗಳು' : `Stores & Hotels in ${activeCityName}`}
                   </h2>
-                  <span className="rounded-full bg-[#1E3A8A]/10 px-2.5 py-0.5 text-xs font-extrabold text-[#1E3A8A] tabular-nums">
+                  <span className="rounded-full bg-[#1E3A8A]/10 px-2 py-0.5 text-[11px] font-extrabold text-[#1E3A8A] tabular-nums">
                     {filteredStores.length}
                   </span>
                 </div>
+                <Link
+                  href={`/${locale}/stores`}
+                  prefetch
+                  className="shrink-0 text-xs font-extrabold text-[#1E3A8A] hover:underline"
+                >
+                  {isKn ? 'ಎಲ್ಲವನ್ನೂ ನೋಡಿ →' : 'Directory →'}
+                </Link>
               </div>
 
               {/* Quick Filter Pills */}
@@ -1072,7 +1056,7 @@ export function HomeStorefrontClient({
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleQuickFilter(chip.key)}
-                      className={`inline-flex min-h-[40px] shrink-0 items-center rounded-full border px-3.5 text-xs font-extrabold transition ${
+                      className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-extrabold transition ${
                         active
                           ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white shadow-2xs'
                           : 'border-slate-200 bg-white text-slate-700 hover:border-[#1E3A8A]/40'
@@ -1116,16 +1100,26 @@ export function HomeStorefrontClient({
                 </div>
               ) : (
                 <>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {paginatedStores.map((store) => (
-                      <StoreDirectoryCard
-                        key={store.id}
-                        store={store}
-                        locale={locale}
-                        cityName={activeCityName}
-                        activeBannerBadge={store.activeBannerBadge || bannerBadgeByStoreId.get(store.id)}
-                      />
-                    ))}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+                    {paginatedStores.map((store) => {
+                      const badge = store.activeBannerBadge || bannerBadgeByStoreId.get(store.id);
+                      const prominent = (store.searchBoostWeight || 0) > 0 || Boolean(badge);
+                      const card = (
+                        <StoreDirectoryCard
+                          store={store}
+                          locale={locale}
+                          cityName={activeCityName}
+                          activeBannerBadge={badge}
+                        />
+                      );
+                      return prominent ? (
+                        <GlowCard key={store.id} variant="prominent" className="h-full rounded-3xl">
+                          {card}
+                        </GlowCard>
+                      ) : (
+                        <div key={store.id}>{card}</div>
+                      );
+                    })}
                   </div>
 
                   {filteredStores.length > paginatedStores.length && (

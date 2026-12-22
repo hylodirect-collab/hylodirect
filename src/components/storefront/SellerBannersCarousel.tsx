@@ -85,7 +85,7 @@ export function SellerBannersCarousel({
               <HyloShimmerImage
                 src={b.imageUrl}
                 alt={b.title}
-                className="aspect-[5/2] w-full"
+                className="h-[140px] max-h-[156px] w-full"
                 imgClassName="object-cover transition-transform duration-300 motion-reduce:transition-none group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent p-3.5 flex flex-col justify-end">

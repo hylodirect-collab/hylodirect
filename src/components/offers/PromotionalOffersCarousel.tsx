@@ -406,7 +406,7 @@ export function PromotionalOffersCarousel({
                 }
               }}
               style={{ backgroundImage: gradient }}
-              className={`hd-banner-ambient group relative flex min-h-[164px] shrink-0 snap-start cursor-pointer flex-col justify-between overflow-hidden rounded-3xl p-4.5 shadow-md ring-1 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] sm:min-h-[184px] sm:p-5 ${
+              className={`hd-banner-ambient group relative flex min-h-[140px] max-h-[160px] shrink-0 snap-start cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-3 shadow-md ring-1 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] motion-reduce:transition-none sm:p-3.5 ${
                 isLight ? 'ring-amber-300/60' : 'ring-white/15'
               } ${activeOffers.length > 1 ? 'w-[86%] sm:w-[420px]' : 'w-full'}`}
             >
@@ -463,7 +463,7 @@ export function PromotionalOffersCarousel({
                   </div>
 
                   <h3
-                    className={`mt-2.5 line-clamp-2 text-base font-extrabold leading-tight sm:text-lg ${
+                    className={`mt-1.5 line-clamp-2 text-sm font-extrabold leading-tight sm:text-base ${
                       isLight ? 'text-[#1E3A8A]' : 'text-white'
                     }`}
                   >
@@ -472,7 +472,7 @@ export function PromotionalOffersCarousel({
 
                   {card.subtitle && (
                     <p
-                      className={`mt-1 line-clamp-2 text-xs leading-snug ${
+                      className={`mt-0.5 line-clamp-1 text-xs leading-snug ${
                         isLight ? 'text-slate-900/85' : 'text-blue-100/95'
                       }`}
                     >
@@ -481,21 +481,20 @@ export function PromotionalOffersCarousel({
                   )}
                 </div>
 
-                {card.mediaType !== 'video_url' && (
-                  <div className="hd-banner-float h-20 w-20 shrink-0 rounded-2xl bg-white/15 p-1 shadow-sm ring-1 ring-white/25 transition-transform duration-300 group-hover:scale-105 sm:h-24 sm:w-24">
+                {card.mediaType !== 'video_url' && Boolean(card.imageUrl?.trim()) && (
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/25 sm:h-16 sm:w-16">
                     <HyloShimmerImage
-                      src={card.imageUrl || '/assets/banners/promotions/offer-template.svg'}
-                      fallbackSrc="/assets/banners/promotions/offer-template.svg"
+                      src={card.imageUrl}
                       alt={card.altText || card.title}
                       loading={idx === 0 ? 'eager' : 'lazy'}
-                      className="h-full w-full rounded-xl"
+                      className="h-full w-full"
                       imgClassName="object-cover"
                     />
                   </div>
                 )}
               </div>
 
-              <div className="relative z-10 mt-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="relative z-10 mt-2 flex flex-wrap items-center justify-between gap-2">
                 {card.couponCode ? (
                   <button
                     type="button"

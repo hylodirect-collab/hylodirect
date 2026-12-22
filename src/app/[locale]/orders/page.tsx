@@ -466,7 +466,7 @@ export default function CustomerOrdersPage() {
   };
 
   return (
-    <StickyContainer hasBottomBar className="hd-smart-bg min-h-screen">
+    <StickyContainer className="hd-smart-bg min-h-screen pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-20">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
           <Link
@@ -655,10 +655,14 @@ export default function CustomerOrdersPage() {
                     : whatsappPhone;
                 const cancelled = isCancelledStatus(ord.status);
                 const paymentCaptured = ord.paymentStatus === 'PAID_CONFIRMED';
-                const progressSteps =
-                  ord.fulfillmentMode === 'SELF_PICKUP'
-                    ? ['Placed', 'Accepted', 'Preparing', 'Ready for Pickup', 'Picked Up']
-                    : ['Placed', 'Accepted', 'Preparing', 'Out for Delivery', 'Delivered', 'Received'];
+                const isPickup = ord.fulfillmentMode === 'SELF_PICKUP';
+                const progressSteps = isPickup
+                  ? isKn
+                    ? ['ಇಟ್ಟ', 'ಒಪ್ಪಿ', 'ಸಿದ್ಧ', 'ರೆಡಿ', 'ತೆಗೆದು']
+                    : ['Placed', 'Accept', 'Prep', 'Ready', 'Picked']
+                  : isKn
+                    ? ['ಇಟ್ಟ', 'ಒಪ್ಪಿ', 'ಸಿದ್ಧ', 'ದಾರಿ', 'ತಲುಪಿ', 'ಸ್ವೀಕೃ']
+                    : ['Placed', 'Accept', 'Prep', 'Out', 'Done', 'Got'];
                 const progressStep =
                   ord.status === 'PENDING_ACCEPTANCE'
                     ? 1
@@ -685,7 +689,7 @@ export default function CustomerOrdersPage() {
                     className="scroll-mt-24 space-y-3 rounded-2xl border border-slate-200 bg-white p-5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-slate-900">
                           {storeLabel}
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-xs font-bold text-emerald-800">
@@ -693,46 +697,28 @@ export default function CustomerOrdersPage() {
                             {isKn ? 'ಪರಿಶೀಲಿತ' : 'Verified'}
                           </span>
                         </p>
-                        <p className="text-xs text-slate-500">
-                          Order #<CodeText>{ord.id.slice(0, 8)}</CodeText> • {ord.fulfillmentMode.replace(/_/g, ' ')}
-                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <p className="text-xs text-slate-500">
+                            Order #<CodeText>{ord.id.slice(0, 8)}</CodeText> • {ord.fulfillmentMode.replace(/_/g, ' ')}
+                          </p>
+                          <CopyChip
+                            value={ord.id}
+                            locale={isKn ? 'kn' : 'en'}
+                            label={isKn ? `ನಕಲಿಸಿ #${ord.id.slice(0, 8)}` : `Copy #${ord.id.slice(0, 8)}`}
+                            className="px-2.5"
+                          />
+                        </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => setDetailsOrderTarget(ord)}
-                        className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
+                        className="inline-flex min-h-11 whitespace-nowrap items-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
                       >
                         {isKn ? `ವಿವರಗಳು · ${ord.items?.length || 0}` : `View Order Details · ${ord.items?.length || 0} items`}
                       </button>
 
-                      {!cancelled && ord.status !== 'NO_SHOW_DISPUTED' && (
-                        <div
-                          className={`grid gap-1 ${progressSteps.length === 6 ? 'grid-cols-6' : 'grid-cols-5'}`}
-                          role="progressbar"
-                          aria-label={isKn ? 'ಆರ್ಡರ್ ಪ್ರಗತಿ' : 'Order progress'}
-                          aria-valuemin={1}
-                          aria-valuemax={progressSteps.length}
-                          aria-valuenow={progressStep}
-                        >
-                          {progressSteps.map((step, index) => {
-                            const localizedStep =
-                              isKn
-                                ? ['ಕಳುಹಿಸಲಾಗಿದೆ', 'ಒಪ್ಪಿಗೆ', 'ಸಿದ್ಧತೆ', 'ಸಿದ್ಧ', 'ಪೂರ್ಣಗೊಂಡಿದೆ', 'ಸ್ವೀಕರಿಸಲಾಗಿದೆ'][index]
-                                : step;
-                            return (
-                              <div key={step} className="min-w-0">
-                                <div className={`h-1.5 rounded-full ${index < progressStep ? 'bg-[#10B981]' : 'bg-slate-200'}`} />
-                                <p className={`mt-1 truncate text-xs font-semibold ${index < progressStep ? 'text-emerald-800' : 'text-slate-400'}`}>
-                                  {localizedStep}
-                                </p>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-
                       <div className="flex items-center gap-2">
-                        {ord.fulfillmentMode === 'SELF_PICKUP' && (
+                        {isPickup && (
                           <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-extrabold text-emerald-900">
                             {isKn ? 'ಸ್ವಯಂ ಪಿಕಪ್' : 'SELF PICKUP'}
                           </span>
@@ -748,6 +734,30 @@ export default function CustomerOrdersPage() {
                         <span className="text-sm font-extrabold text-slate-900">INR {ord.grandTotal}</span>
                       </div>
                     </div>
+
+                    {!cancelled && ord.status !== 'NO_SHOW_DISPUTED' && (
+                      <div
+                        className={`grid w-full gap-1 ${progressSteps.length === 6 ? 'grid-cols-6' : 'grid-cols-5'}`}
+                        role="progressbar"
+                        aria-label={isKn ? 'ಆರ್ಡರ್ ಪ್ರಗತಿ' : 'Order progress'}
+                        aria-valuemin={1}
+                        aria-valuemax={progressSteps.length}
+                        aria-valuenow={progressStep}
+                      >
+                        {progressSteps.map((step, index) => (
+                          <div key={`${ord.id}-step-${index}`} className="min-w-0">
+                            <div className={`h-1.5 rounded-full ${index < progressStep ? 'bg-[#10B981]' : 'bg-slate-200'}`} />
+                            <p
+                              className={`mt-1 text-center text-[10px] font-semibold leading-tight sm:text-xs ${
+                                index < progressStep ? 'text-emerald-800' : 'text-slate-400'
+                              }`}
+                            >
+                              {step}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
 
                     {ord.status === 'NO_SHOW_DISPUTED' && (
                       <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-xs text-amber-950">
@@ -1087,11 +1097,11 @@ export default function CustomerOrdersPage() {
           visible
           ariaLabel={isKn ? 'ಆರ್ಡರ್ ಕ್ರಿಯೆಗಳು' : 'Order quick actions'}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-nowrap items-center justify-between gap-2">
             {placedOrderId ? (
               <StickySummary
                 primaryText={`Order #${placedOrderId.slice(0, 8)}`}
-                secondaryText={isKn ? 'ನಿಮ್ಮ ಆರ್ಡರ್ ರೆಫರೆನ್ಸ್' : 'Tap Copy to save reference'}
+                secondaryText={isKn ? 'ರೆಫರೆನ್ಸ್ ನಕಲಿಸಿ' : 'Copy your order ref'}
               />
             ) : (
               <StickySummary
@@ -1100,10 +1110,11 @@ export default function CustomerOrdersPage() {
               />
             )}
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               {placedOrderId && (
                 <StickyButton
                   variant="secondary"
+                  className="whitespace-nowrap"
                   onClick={() => {
                     void navigator.clipboard?.writeText(placedOrderId).catch(() => {});
                     setCopiedRef(true);
@@ -1111,20 +1122,12 @@ export default function CustomerOrdersPage() {
                   }}
                 >
                   {copiedRef ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Copy className="h-3.5 w-3.5" />}
-                  <span>{copiedRef ? (isKn ? 'ನಕಲಿಸಲಾಗಿದೆ' : 'Copied') : (isKn ? 'ರೆಫರೆನ್ಸ್ ನಕಲಿಸಿ' : 'Copy Ref')}</span>
+                  <span>{copiedRef ? (isKn ? 'ನಕಲಿಸಲಾಗಿದೆ' : 'Copied') : (isKn ? 'ರೆಫ್ ನಕಲಿಸಿ' : 'Copy Ref')}</span>
                 </StickyButton>
-              )}
-              {placedOrderId && (
-                <a
-                  href={`#order-${placedOrderId}`}
-                  className="inline-flex min-h-11 items-center rounded-xl border border-[#1E3A8A] bg-white px-3.5 text-xs font-bold text-[#1E3A8A]"
-                >
-                  {isKn ? 'ಆರ್ಡರ್ ವಿವರ ನೋಡಿ' : 'View Order Details'}
-                </a>
               )}
               <Link
                 href={`/${locale}`}
-                className="inline-flex min-h-11 items-center rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B]"
+                className="inline-flex min-h-11 whitespace-nowrap items-center rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B]"
               >
                 {isKn ? 'ಖರೀದಿ ಮುಂದುವರಿಸಿ' : 'Continue Shopping'}
               </Link>

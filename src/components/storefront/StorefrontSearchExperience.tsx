@@ -201,7 +201,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
             persistRecentSearch(queryText);
             setFocused(false);
           }}
-          className="relative rounded-[0.95rem] bg-white"
+          className="relative flex min-h-11 items-center rounded-[0.95rem] bg-white"
         >
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -220,7 +220,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
                 : 'Search stores or products...'
             }
             aria-label={isKn ? 'ಅಂಗಡಿಗಳು, ಹೋಟೆಲ್ ಅಥವಾ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search stores, hotels, items, or categories'}
-            className="min-h-11 w-full min-w-0 rounded-[0.95rem] border border-transparent bg-slate-50/85 py-2.5 pr-22 pl-10 text-base text-slate-900 placeholder:text-ellipsis placeholder:text-slate-500 outline-none focus:border-transparent focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus:ring-0 sm:text-sm"
+            className="h-10 min-h-10 w-full min-w-0 rounded-[0.95rem] border border-transparent bg-slate-50/85 py-1.5 pr-22 pl-10 text-sm text-slate-900 placeholder:text-ellipsis placeholder:text-slate-500 outline-none focus:border-transparent focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus:ring-0"
           />
           {queryText && (
             <button
