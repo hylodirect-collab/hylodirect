@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale } from 'next-intl';
@@ -26,10 +26,15 @@ import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { SessionUser, useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
-import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
+import {
+  HyloFullPageLoader,
+  HyloVerificationStageLoader,
+  type HyloVerificationStage,
+} from '@/components/common/HyloLoaders';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { getSafeReturnPath } from '@/lib/auth/return-to';
 import { captureReferralCodeFromQuery } from '@/lib/referrals/client';
+import { normalizeIndianMobile } from '@/lib/verification/indian-tax';
 
 type AuthMode = 'signin' | 'signup';
 
@@ -198,6 +203,8 @@ function CustomerAuthContent() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [authStage, setAuthStage] = useState<string | null>(null);
+  const [verifyStage, setVerifyStage] = useState<HyloVerificationStage | null>(null);
+  const authFlowActiveRef = useRef(false);
 
   const isProtectedRedirect = Boolean(
     safeNext &&
@@ -246,7 +253,9 @@ function CustomerAuthContent() {
   };
 
   useEffect(() => {
-    if (sessionUser && !busy && !googleBusy) redirectAfterAuth(sessionUser);
+    if (sessionUser && !busy && !googleBusy && !authFlowActiveRef.current) {
+      redirectAfterAuth(sessionUser);
+    }
     // Redirect when a secure session is established.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionUser, busy, googleBusy, locale, safeNext]);
@@ -268,7 +277,9 @@ function CustomerAuthContent() {
   };
 
   const handleCustomerOtpSuccess = async (payload: OtpVerifiedPayload) => {
-    setAuthStage(getHyloMessage('session', 'loading', locale));
+    authFlowActiveRef.current = true;
+    setVerifyStage('resolving_profile');
+    let navigated = false;
     try {
       let session: SessionUser;
       if (payload.firebaseUser) {
@@ -286,11 +297,18 @@ function CustomerAuthContent() {
       } else {
         return;
       }
+      setVerifyStage('preparing_workspace');
+      navigated = true;
       redirectAfterAuth(session);
     } catch (err) {
       setErrorMsg(mapFirebaseError(err, isKn));
+      setVerifyStage(null);
     } finally {
+      authFlowActiveRef.current = false;
       setAuthStage(null);
+      if (!navigated) {
+        setVerifyStage(null);
+      }
     }
   };
 
@@ -417,11 +435,18 @@ function CustomerAuthContent() {
       <Suspense fallback={null}>
         <LoginQuerySync onSync={handleQuerySync} />
       </Suspense>
-      {authStage && (
+      {verifyStage ? (
+        <HyloVerificationStageLoader
+          variant="fullscreen"
+          locale={locale}
+          stage={verifyStage}
+          portal="customer"
+        />
+      ) : authStage ? (
         <div className="fixed inset-0 z-[120]">
           <HyloFullPageLoader locale={locale} message={authStage} />
         </div>
-      )}
+      ) : null}
       {/* Compact Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
@@ -553,6 +578,7 @@ function CustomerAuthContent() {
                 locale={locale}
                 mode="login"
                 portal="customer"
+                onStageChange={setVerifyStage}
                 onBeforeSend={() => {
                   if (mode === 'signup' && !fullName.trim()) {
                     setErrorMsg(
@@ -679,10 +705,10 @@ function CustomerAuthContent() {
                         id="email-signup-phone"
                         type="tel"
                         inputMode="numeric"
-                        maxLength={10}
+                        maxLength={14}
                         autoComplete="tel"
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        onChange={(e) => setPhone(normalizeIndianMobile(e.target.value))}
                         placeholder="9845012345"
                         className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
                       />

@@ -1,9 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   linkWithPhoneNumber,
   RecaptchaVerifier,
+  signInWithCustomToken,
   signInWithPhoneNumber,
   signOut,
   type ConfirmationResult,
@@ -16,8 +18,13 @@ import {
   RefreshCw,
   ShieldCheck,
   Smartphone,
+  X,
 } from 'lucide-react';
-import { HyloButtonLoader } from '@/components/common/HyloLoaders';
+import {
+  HyloButtonLoader,
+  HyloVerificationStageLoader,
+  type HyloVerificationStage,
+} from '@/components/common/HyloLoaders';
 import { apiFetch } from '@/lib/api/client';
 import { clientAuth, initFirebaseAppCheck } from '@/lib/firebase/client';
 import type { PhoneOtpProviderType } from '@/types/platform';
@@ -58,6 +65,7 @@ interface Props {
     verificationMethod: 'wa_assisted' | 'manual_fallback';
   }) => Promise<void> | void;
   onSmsFallback?: () => void;
+  onStageChange?: (stage: HyloVerificationStage | null) => void;
   title?: string;
   subtitle?: string;
   submitLabel?: string;
@@ -214,6 +222,7 @@ export function MobileOtpWidget({
   onVerified,
   onContinueUnverified,
   onSmsFallback,
+  onStageChange,
   title,
   subtitle,
   submitLabel,
@@ -228,12 +237,16 @@ export function MobileOtpWidget({
   const [stage, setStage] = useState<'enter_phone' | 'enter_otp'>('enter_phone');
   const [maskedPhone, setMaskedPhone] = useState('');
   const [otp, setOtp] = useState('');
+  const [otpFocused, setOtpFocused] = useState(false);
   const [resendSeconds, setResendSeconds] = useState(0);
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [verifyStage, setVerifyStage] = useState<HyloVerificationStage | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [smsUnavailable, setSmsUnavailable] = useState(false);
   const [captchaMode, setCaptchaMode] = useState<'invisible' | 'normal'>('invisible');
+  const [normalCaptchaOpen, setNormalCaptchaOpen] = useState(false);
+  const [portalMounted, setPortalMounted] = useState(false);
   const [showCaptchaSwitch, setShowCaptchaSwitch] = useState(false);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
@@ -242,10 +255,27 @@ export function MobileOtpWidget({
   const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   const confirmationRef = useRef<ConfirmationResult | null>(null);
   const usedTempPhoneSignInRef = useRef<boolean>(false);
+  const verifyInFlightRef = useRef<boolean>(false);
   const lastAutoSubmittedRef = useRef<string>('');
+  const resendUntilMsRef = useRef<number>(0);
 
   const cleanPhone = normalizeIndianMobile(phone);
   const phoneLooksValid = isValidIndianMobile(cleanPhone);
+
+  const updateVerifyStage = useCallback(
+    (nextStage: HyloVerificationStage | null) => {
+      setVerifyStage(nextStage);
+      onStageChange?.(nextStage);
+    },
+    [onStageChange]
+  );
+
+  const dismissKeyboard = useCallback(() => {
+    otpInputRef.current?.blur();
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  }, []);
 
   const clearRecaptcha = useCallback(() => {
     if (recaptchaVerifierRef.current) {
@@ -259,22 +289,50 @@ export function MobileOtpWidget({
     if (recaptchaHostRef.current) {
       recaptchaHostRef.current.replaceChildren();
     }
+    setNormalCaptchaOpen(false);
   }, []);
 
   useEffect(() => {
+    setPortalMounted(true);
     return () => {
       clearRecaptcha();
       confirmationRef.current = null;
     };
   }, [clearRecaptcha]);
 
+  const startResendCooldown = useCallback((seconds = 30) => {
+    resendUntilMsRef.current = Date.now() + seconds * 1000;
+    setResendSeconds(seconds);
+  }, []);
+
   useEffect(() => {
     if (resendSeconds <= 0) return;
-    const timer = window.setInterval(() => {
-      setResendSeconds((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [resendSeconds]);
+    const syncRemaining = () => {
+      const remaining = Math.max(0, Math.ceil((resendUntilMsRef.current - Date.now()) / 1000));
+      setResendSeconds(remaining);
+    };
+    const timer = window.setInterval(syncRemaining, 500);
+    document.addEventListener('visibilitychange', syncRemaining);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncRemaining);
+    };
+  }, [resendSeconds > 0]);
+
+  const handleOtpInputChange = useCallback(
+    (rawValue: string) => {
+      const sixDigitMatch = rawValue.match(/\d{6}/);
+      const digits = sixDigitMatch ? sixDigitMatch[0] : rawValue.replace(/\D/g, '').slice(0, 6);
+      if (digits.length < 6) {
+        lastAutoSubmittedRef.current = '';
+      } else {
+        dismissKeyboard();
+      }
+      setOtp(digits);
+      setErrorMsg(null);
+    },
+    [dismissKeyboard]
+  );
 
   // Attempt WebOTP auto-retrieval strictly during enter_otp after SMS has been sent.
   useEffect(() => {
@@ -294,14 +352,21 @@ export function MobileOtpWidget({
       })
       .then((cred) => {
         if (cred?.code) {
-          const digits = cred.code.replace(/\D/g, '').slice(0, 6);
-          if (digits.length === 6) setOtp(digits);
+          const sixDigitMatch = cred.code.match(/\d{6}/);
+          const digits = sixDigitMatch
+            ? sixDigitMatch[0]
+            : cred.code.replace(/\D/g, '').slice(0, 6);
+          if (digits.length === 6) {
+            dismissKeyboard();
+            lastAutoSubmittedRef.current = '';
+            setOtp(digits);
+          }
         }
       })
       .catch(() => undefined);
 
     return () => controller.abort();
-  }, [stage]);
+  }, [stage, dismissKeyboard]);
 
   const createFreshVerifier = useCallback(
     (widgetSize: 'invisible' | 'normal'): RecaptchaVerifier => {
@@ -310,14 +375,19 @@ export function MobileOtpWidget({
       if (!host) {
         throw new Error('Verification container unavailable. Please refresh and try again.');
       }
-      // Fresh detached child element guarantees reCAPTCHA never hits "already rendered in this element".
+      // Fresh detached child element outside clipped card/modal ancestors prevents corner clipping.
       const mountChild = document.createElement('div');
       host.appendChild(mountChild);
+      if (widgetSize === 'normal') {
+        setNormalCaptchaOpen(true);
+      }
 
       const verifier = new RecaptchaVerifier(clientAuth, mountChild, {
         size: widgetSize,
+        ...(widgetSize === 'invisible' ? { badge: 'bottomright' as const } : {}),
         callback: () => {
           setErrorMsg(null);
+          setNormalCaptchaOpen(false);
         },
         'expired-callback': () => {
           clearRecaptcha();
@@ -377,9 +447,10 @@ export function MobileOtpWidget({
         );
       }
 
+      clearRecaptcha();
       confirmationRef.current = confirmation;
       setMaskedPhone(maskMobile(cleanPhone));
-      setResendSeconds(30);
+      startResendCooldown(30);
       setOtp('');
       lastAutoSubmittedRef.current = '';
       setStage('enter_otp');
@@ -388,7 +459,7 @@ export function MobileOtpWidget({
           ? `+91 ${cleanPhone} ಗೆ 6-ಅಂಕಿಯ OTP ಕಳುಹಿಸಲಾಗಿದೆ.`
           : `6-digit SMS code sent to +91 ${cleanPhone}.`
       );
-      window.setTimeout(() => otpInputRef.current?.focus(), 60);
+      window.setTimeout(() => otpInputRef.current?.focus(), 80);
     } catch (err) {
       clearRecaptcha();
       const mapped = mapFirebasePhoneError(err, isKn);
@@ -402,7 +473,7 @@ export function MobileOtpWidget({
 
   const verifyOtp = async (codeOverride?: string) => {
     const code = (codeOverride ?? otp).replace(/\D/g, '').slice(0, 6);
-    if (code.length !== 6 || verifying) return;
+    if (code.length !== 6 || verifying || verifyInFlightRef.current) return;
     if (!confirmationRef.current) {
       setErrorMsg(
         isKn
@@ -412,12 +483,18 @@ export function MobileOtpWidget({
       return;
     }
 
+    dismissKeyboard();
+    verifyInFlightRef.current = true;
     setVerifying(true);
     setErrorMsg(null);
+    updateVerifyStage('verifying_otp');
+
+    let verificationSucceeded = false;
     try {
       const cred = await confirmationRef.current.confirm(code);
 
       if (mode === 'link') {
+        updateVerifyStage('resolving_profile');
         const firebasePhoneIdToken = await cred.user.getIdToken(true);
         const res = await apiFetch('/api/v1/auth/phone/link', {
           method: 'POST',
@@ -443,23 +520,77 @@ export function MobileOtpWidget({
           );
         }
 
+        updateVerifyStage('preparing_workspace');
         await onVerified(data);
+        verificationSucceeded = true;
         return;
       }
 
+      updateVerifyStage('resolving_profile');
+      const idToken = await cred.user.getIdToken(true);
+      const reconcileRes = await apiFetch('/api/v1/auth/reconcile-phone', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+      const reconcileData = (await reconcileRes.json().catch(() => null)) as {
+        status?: string;
+        uid?: string;
+        customToken?: string;
+        hasStore?: boolean;
+        isExistingSeller?: boolean;
+        onboardingStatus?: string | null;
+        error?: string;
+      } | null;
+
+      if (!reconcileRes.ok) {
+        if (reconcileRes.status === 409 || reconcileRes.status === 403) {
+          await signOut(clientAuth).catch(() => undefined);
+        }
+        throw new Error(
+          reconcileData?.error ||
+            (isKn
+              ? 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+              : 'Could not resolve your HyloDirect account. Please try again.')
+        );
+      }
+
+      let resolvedUser = cred.user;
+      if (reconcileData?.status === 'unified' && reconcileData.customToken) {
+        const unifiedCred = await signInWithCustomToken(clientAuth, reconcileData.customToken);
+        resolvedUser = unifiedCred.user;
+      }
+
+      const resolvedHasStore = Boolean(reconcileData?.hasStore);
+      const resolvedIsExistingSeller = Boolean(reconcileData?.isExistingSeller);
+
+      updateVerifyStage('preparing_workspace');
       await onVerified({
         mode: 'authenticated',
-        firebaseUser: cred.user,
-        uid: cred.user.uid,
+        firebaseUser: resolvedUser,
+        uid: resolvedUser.uid,
         verifiedPhone: cleanPhone,
         maskedPhone: maskMobile(cleanPhone),
+        isExistingSeller: resolvedIsExistingSeller,
+        hasStore: resolvedHasStore,
+        onboardingStatus: reconcileData?.onboardingStatus ?? undefined,
+        isNewAccount: !resolvedHasStore && !resolvedIsExistingSeller,
       });
+      verificationSucceeded = true;
     } catch (err) {
       const mapped = mapFirebasePhoneError(err, isKn);
+      lastAutoSubmittedRef.current = '';
+      setOtp('');
       setErrorMsg(mapped.message);
       setSmsUnavailable(mapped.suggestFallback);
+      updateVerifyStage(null);
     } finally {
+      verifyInFlightRef.current = false;
       setVerifying(false);
+      if (!verificationSucceeded || !onStageChange) {
+        updateVerifyStage(null);
+      }
     }
   };
 
@@ -469,14 +600,16 @@ export function MobileOtpWidget({
       stage === 'enter_otp' &&
       clean.length === 6 &&
       !verifying &&
+      !verifyInFlightRef.current &&
       lastAutoSubmittedRef.current !== clean
     ) {
+      dismissKeyboard();
       lastAutoSubmittedRef.current = clean;
       void verifyOtp(clean);
     }
     // Auto-submit once per 6-digit entry.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [otp, stage]);
+  }, [otp, stage, dismissKeyboard]);
 
   const resolvedHelper =
     helperText ??
@@ -614,12 +747,21 @@ export function MobileOtpWidget({
                 type="tel"
                 inputMode="numeric"
                 autoComplete="tel-national"
-                maxLength={10}
+                maxLength={14}
                 value={cleanPhone}
                 onChange={(e) => {
-                  setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+                  setPhone(normalizeIndianMobile(e.target.value));
                   setErrorMsg(null);
                   setSmsUnavailable(false);
+                }}
+                onPaste={(e) => {
+                  const pasted = e.clipboardData?.getData('text');
+                  if (pasted) {
+                    e.preventDefault();
+                    setPhone(normalizeIndianMobile(pasted));
+                    setErrorMsg(null);
+                    setSmsUnavailable(false);
+                  }
                 }}
                 placeholder="9845012345"
                 className="min-h-11 w-full bg-transparent px-3.5 py-2.5 text-base font-bold tracking-wide text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
@@ -644,11 +786,6 @@ export function MobileOtpWidget({
               resolvedHelper && <p className="mt-1.5 text-xs text-slate-500">{resolvedHelper}</p>
             )}
           </div>
-
-          <div
-            ref={recaptchaHostRef}
-            className={captchaMode === 'normal' ? 'flex justify-center overflow-x-auto py-1' : ''}
-          />
 
           <button
             type="submit"
@@ -682,6 +819,13 @@ export function MobileOtpWidget({
             )}
           </button>
         </form>
+      ) : verifyStage && !onStageChange ? (
+        <HyloVerificationStageLoader
+          variant="inline"
+          locale={locale}
+          stage={verifyStage}
+          portal={portal}
+        />
       ) : (
         <form
           onSubmit={(e) => {
@@ -702,6 +846,7 @@ export function MobileOtpWidget({
               onClick={() => {
                 clearRecaptcha();
                 confirmationRef.current = null;
+                lastAutoSubmittedRef.current = '';
                 setStage('enter_phone');
                 setOtp('');
                 setErrorMsg(null);
@@ -714,8 +859,6 @@ export function MobileOtpWidget({
             </button>
           </div>
 
-          <div ref={recaptchaHostRef} className="hidden" />
-
           <div>
             <label
               htmlFor="hd-phone-otp-code"
@@ -723,21 +866,62 @@ export function MobileOtpWidget({
             >
               {isKn ? '6-ಅಂಕಿಯ OTP ನಮೂದಿಸಿ' : 'Enter 6-digit OTP'}
             </label>
-            <input
-              ref={otpInputRef}
-              id="hd-phone-otp-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={otp}
-              onChange={(e) => {
-                setOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
-                setErrorMsg(null);
-              }}
-              placeholder="• • • • • •"
-              className="font-code-id min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-xl font-extrabold tracking-[0.45em] text-slate-900 placeholder:tracking-[0.3em] placeholder:text-slate-300 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
-            />
+            <div
+              className="relative mx-auto w-full max-w-[340px]"
+              onClick={() => otpInputRef.current?.focus()}
+            >
+              <div aria-hidden="true" className="grid grid-cols-6 gap-1.5 sm:gap-2">
+                {Array.from({ length: 6 }, (_, index) => {
+                  const char = otp[index] || '';
+                  const isActiveSlot =
+                    otpFocused && (otp.length === index || (otp.length === 6 && index === 5));
+                  return (
+                    <div
+                      key={index}
+                      className={`font-code-id flex h-12 min-w-0 items-center justify-center rounded-xl border-2 text-lg font-extrabold transition sm:h-13 sm:text-xl ${
+                        isActiveSlot
+                          ? 'border-[#1E3A8A] bg-white text-slate-950 ring-2 ring-[#1E3A8A]/20'
+                          : char
+                            ? 'border-[#1E3A8A]/65 bg-blue-50/45 text-slate-950'
+                            : 'border-slate-300 bg-white text-slate-400'
+                      }`}
+                    >
+                      {char ? (
+                        char
+                      ) : isActiveSlot ? (
+                        <span className="h-5 w-0.5 animate-pulse rounded-full bg-[#1E3A8A]" />
+                      ) : (
+                        <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <input
+                ref={otpInputRef}
+                id="hd-phone-otp-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]*"
+                enterKeyHint="done"
+                maxLength={6}
+                aria-label={isKn ? '6-ಅಂಕಿಯ OTP ನಮೂದಿಸಿ' : 'Enter 6-digit OTP'}
+                value={otp}
+                onFocus={() => setOtpFocused(true)}
+                onBlur={() => setOtpFocused(false)}
+                onChange={(e) => handleOtpInputChange(e.target.value)}
+                onPaste={(e) => {
+                  const pasted = e.clipboardData?.getData('text');
+                  if (pasted) {
+                    e.preventDefault();
+                    handleOtpInputChange(pasted);
+                  }
+                }}
+                className="absolute inset-0 z-10 h-full w-full cursor-text bg-transparent text-base text-transparent caret-transparent opacity-0 selection:bg-transparent"
+              />
+            </div>
           </div>
 
           <button
@@ -776,6 +960,47 @@ export function MobileOtpWidget({
           </div>
         </form>
       )}
+
+      {portalMounted &&
+        createPortal(
+          normalCaptchaOpen && captchaMode === 'normal' ? (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={isKn ? 'ಭದ್ರತಾ ಪರಿಶೀಲನೆ' : 'Security verification'}
+              className="fixed inset-0 z-[115] flex items-center justify-center bg-slate-900/50 p-3 backdrop-blur-[1px]"
+            >
+              <div className="w-full max-w-[calc(100vw-16px)] sm:max-w-sm rounded-2xl bg-white p-3.5 shadow-xl">
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-slate-800">
+                    {isKn ? 'ಭದ್ರತಾ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಳಿಸಿ' : 'Complete Security Check'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearRecaptcha();
+                      setCaptchaMode('invisible');
+                      setSending(false);
+                    }}
+                    aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="flex justify-center overflow-visible py-1 max-[348px]:scale-[0.9] max-[348px]:origin-center">
+                  <div ref={recaptchaHostRef} />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div
+              ref={recaptchaHostRef}
+              className="pointer-events-none fixed right-2 bottom-2 z-[115]"
+            />
+          ),
+          document.body
+        )}
     </div>
   );
 }

@@ -14,7 +14,8 @@ export type VerificationAuditEvent =
   | 'ONBOARDING_COMPLETED'
   | 'DUPLICATE_TAX_BLOCKED'
   | 'PHONE_LINKED'
-  | 'PHONE_LINK_CONFLICT';
+  | 'PHONE_LINK_CONFLICT'
+  | 'PHONE_ACCOUNT_UNIFIED';
 
 export async function recordVerificationAudit(entry: {
   uid?: string | null;

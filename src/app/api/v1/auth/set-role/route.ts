@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireSameOrigin } from '@/lib/api/auth';
+import { buildPhoneProfileFields } from '@/lib/auth/phone-unification.server';
 import { normalizeUserRoles, pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
 import { UserRole } from '@/types/domain';
 
@@ -144,8 +145,9 @@ export async function POST(req: NextRequest) {
     }
     if (phone && phone.length === 10) {
       profilePatch.phone = phone;
+      profilePatch.phoneNormalized = phone;
       if (signInProvider === 'phone' || tokenPhone10 === phone) {
-        profilePatch.normalizedPhone = `+91${phone}`;
+        Object.assign(profilePatch, buildPhoneProfileFields(phone));
         profilePatch.phoneVerified = true;
         profilePatch.verifiedPhoneAt = existingData.verifiedPhoneAt || nowIso;
       }

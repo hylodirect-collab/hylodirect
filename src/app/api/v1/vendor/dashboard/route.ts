@@ -209,6 +209,8 @@ export async function PUT(req: NextRequest) {
       ownerEmail: identity.email || '',
       name: { en: name.en.trim().slice(0, 100), kn: name.kn.trim().slice(0, 100) },
       phone: phone.slice(0, 30),
+      phoneNormalized: phone.replace(/\D/g, '').slice(-10),
+      ownerPhone: phone.replace(/\D/g, '').slice(-10),
       upiId: upiId.slice(0, 100),
       cityId,
       pincodes: [...new Set(pincodes)],

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
 import { getClientIp } from '@/lib/api/rate-limit';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { buildPhoneProfileFields } from '@/lib/auth/phone-unification.server';
 import { recordVerificationAudit } from '@/lib/verification/audit';
 import { maskMobile, normalizeIndianMobile } from '@/lib/verification/indian-tax';
 
@@ -97,8 +98,7 @@ export async function POST(req: NextRequest) {
     const nowIso = new Date().toISOString();
     await adminDb.collection('users').doc(identity.uid).set(
       {
-        phone: tokenPhone10,
-        normalizedPhone: `+91${tokenPhone10}`,
+        ...buildPhoneProfileFields(tokenPhone10),
         phoneVerified: true,
         verifiedPhoneAt: nowIso,
         updatedAt: nowIso,

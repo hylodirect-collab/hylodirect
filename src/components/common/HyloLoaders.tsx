@@ -212,3 +212,98 @@ export function HyloButtonLoader({ label }: { label: string }) {
     </span>
   );
 }
+
+export type HyloVerificationStage =
+  | 'verifying_otp'
+  | 'resolving_profile'
+  | 'preparing_workspace';
+
+const VERIFICATION_STAGE_COPY: Record<
+  HyloVerificationStage,
+  {
+    progress: number;
+    en: { customer: string; seller: string };
+    kn: { customer: string; seller: string };
+  }
+> = {
+  verifying_otp: {
+    progress: 35,
+    en: {
+      customer: 'Verifying your OTP securely...',
+      seller: 'Verifying your OTP securely...',
+    },
+    kn: {
+      customer: 'ನಿಮ್ಮ OTP ಅನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ...',
+      seller: 'ನಿಮ್ಮ OTP ಅನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ...',
+    },
+  },
+  resolving_profile: {
+    progress: 72,
+    en: {
+      customer: 'Syncing your HyloDirect profile...',
+      seller: 'Checking your store & seller access...',
+    },
+    kn: {
+      customer: 'ನಿಮ್ಮ HyloDirect ಪ್ರೊಫೈಲ್ ಸಿಂಕ್ ಆಗುತ್ತಿದೆ...',
+      seller: 'ನಿಮ್ಮ ಅಂಗಡಿ ಮತ್ತು ಮಾರಾಟಗಾರರ ಪ್ರವೇಶವನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ...',
+    },
+  },
+  preparing_workspace: {
+    progress: 94,
+    en: {
+      customer: 'Preparing your workspace...',
+      seller: 'Preparing your Seller Portal...',
+    },
+    kn: {
+      customer: 'ನಿಮ್ಮ ಶಾಪಿಂಗ್ ಸ್ಥಳವನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇವೆ...',
+      seller: 'ನಿಮ್ಮ ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್ ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇವೆ...',
+    },
+  },
+};
+
+export function HyloVerificationStageLoader({
+  locale = 'en',
+  stage,
+  portal = 'customer',
+  customMessage,
+  variant = 'fullscreen',
+}: {
+  locale?: 'en' | 'kn';
+  stage: HyloVerificationStage;
+  portal?: 'customer' | 'seller';
+  customMessage?: string;
+  variant?: 'fullscreen' | 'inline';
+}) {
+  const stageConfig = VERIFICATION_STAGE_COPY[stage];
+  const message = customMessage || stageConfig[locale][portal];
+  const progressLabel = locale === 'kn' ? 'ಪರಿಶೀಲನಾ ಪ್ರಗತಿ' : 'Verification progress';
+
+  if (variant === 'inline') {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        className="flex flex-col items-center justify-center rounded-2xl border border-[#1E3A8A]/12 bg-white/95 px-5 py-7 text-center shadow-xs"
+      >
+        <HyloLogoLoader message={message} size="md" />
+        <HyloProgressBar
+          value={stageConfig.progress}
+          label={progressLabel}
+          className="mt-5 w-full max-w-xs"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 z-[120]">
+      <HyloFullPageLoader
+        locale={locale}
+        message={message}
+        progress={stageConfig.progress}
+        operation="auth"
+      />
+    </div>
+  );
+}

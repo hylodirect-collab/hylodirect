@@ -875,6 +875,8 @@ export async function POST(req: NextRequest) {
           ...(storeCategory ? { storeCategory } : {}),
           ...(claimedLeadId ? { sourceLeadId: claimedLeadId } : {}),
           phone: verifiedPhone,
+          phoneNormalized: verifiedPhone,
+          ownerPhone: verifiedPhone,
           phoneVerificationStatus: finalPhoneVerificationStatus,
           upiId: storeSetup.upiId.trim().slice(0, 100),
           cityId,
@@ -962,6 +964,13 @@ export async function POST(req: NextRequest) {
           roles: combinedRoles,
           approvalStatus: finalApprovalStatus,
           phone: verifiedPhone,
+          phoneNormalized: verifiedPhone,
+          ...(phoneIsOtpVerified
+            ? {
+                phoneNumber: `+91${verifiedPhone}`,
+                normalizedPhone: `+91${verifiedPhone}`,
+              }
+            : {}),
           phoneVerified: phoneIsOtpVerified,
           phoneVerificationStatus: finalPhoneVerificationStatus,
           cityId,

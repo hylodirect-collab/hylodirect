@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale } from 'next-intl';
@@ -29,7 +29,11 @@ import {
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
-import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
+import {
+  HyloFullPageLoader,
+  HyloVerificationStageLoader,
+  type HyloVerificationStage,
+} from '@/components/common/HyloLoaders';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
 import { SellerOnboardingWizard } from '@/components/vendor/SellerOnboardingWizard';
@@ -185,15 +189,17 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [authStage, setAuthStage] = useState<string | null>(null);
+  const [verifyStage, setVerifyStage] = useState<HyloVerificationStage | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   const [checkingStoreState, setCheckingStoreState] = useState(false);
   const [showOnboardingWizard, setShowOnboardingWizard] = useState(forceOnboardingView);
   const [newSellerReadyCard, setNewSellerReadyCard] = useState(false);
+  const otpFlowActiveRef = useRef(false);
 
   useEffect(() => {
-    if (!ready || !user || forceOnboardingView) return;
+    if (!ready || !user || forceOnboardingView || otpFlowActiveRef.current) return;
 
     let active = true;
     const inspectSellerStatus = async () => {
@@ -241,26 +247,30 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   }, [forceOnboardingView, locale, ready, router, safeNext, user]);
 
   const handleOtpLoginSuccess = async (payload: OtpVerifiedPayload) => {
-    setAuthStage(getHyloMessage('session', 'loading', locale));
+    otpFlowActiveRef.current = true;
+    setVerifyStage('resolving_profile');
+    let navigatingToDashboard = false;
     try {
-      let existingSeller = Boolean(payload.isExistingSeller);
+      let existingSeller = Boolean(payload.isExistingSeller || payload.hasStore);
       if (payload.firebaseUser) {
         await completeFirebaseSignIn(payload.firebaseUser, {
           requestedRole: 'vendor',
           upgradeToVendor: true,
           profile: { phone: payload.verifiedPhone },
         });
-        const onboardingRes = await apiFetch('/api/v1/seller/onboarding').catch(() => null);
-        if (onboardingRes?.ok) {
-          const obData = (await onboardingRes.json().catch(() => null)) as {
-            hasStore?: boolean;
-            onboarding?: { status?: string };
-          } | null;
-          existingSeller =
-            Boolean(obData?.hasStore) ||
-            ['SUBMITTED', 'VERIFIED', 'PENDING_REVIEW'].includes(
-              String(obData?.onboarding?.status || '')
-            );
+        if (!existingSeller) {
+          const onboardingRes = await apiFetch('/api/v1/seller/onboarding').catch(() => null);
+          if (onboardingRes?.ok) {
+            const obData = (await onboardingRes.json().catch(() => null)) as {
+              hasStore?: boolean;
+              onboarding?: { status?: string };
+            } | null;
+            existingSeller =
+              Boolean(obData?.hasStore) ||
+              ['SUBMITTED', 'VERIFIED', 'PENDING_REVIEW'].includes(
+                String(obData?.onboarding?.status || '')
+              );
+          }
         }
       } else if (payload.customToken) {
         await completeCustomTokenSignIn(payload.customToken, {
@@ -271,13 +281,20 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
       }
 
       if (existingSeller && !forceOnboardingView) {
+        navigatingToDashboard = true;
+        setVerifyStage('preparing_workspace');
         router.replace(safeNext || `/${locale}/vendor/dashboard`);
         return;
       }
       setNewSellerReadyCard(Boolean(payload.isNewAccount ?? !existingSeller));
       setShowOnboardingWizard(true);
+      setVerifyStage(null);
     } finally {
+      otpFlowActiveRef.current = false;
       setAuthStage(null);
+      if (!navigatingToDashboard) {
+        setVerifyStage(null);
+      }
     }
   };
 
@@ -390,11 +407,18 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
 
   return (
     <div className="min-h-screen bg-[#F5F7FB] text-slate-900">
-      {authStage && (
+      {verifyStage ? (
+        <HyloVerificationStageLoader
+          variant="fullscreen"
+          locale={locale}
+          stage={verifyStage}
+          portal="seller"
+        />
+      ) : authStage ? (
         <div className="fixed inset-0 z-[120]">
           <HyloFullPageLoader locale={locale} message={authStage} />
         </div>
-      )}
+      ) : null}
 
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-xs">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3">
@@ -428,9 +452,12 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
 
       <main className="mx-auto max-w-2xl px-4 py-6 sm:py-8">
         {user && checkingStoreState ? (
-          <div className="hd-surface p-8 text-center text-xs font-semibold text-slate-600">
-            {isKn ? 'ನಿಮ್ಮ ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ...' : 'Checking your store profile...'}
-          </div>
+          <HyloVerificationStageLoader
+            variant="inline"
+            locale={locale}
+            stage="resolving_profile"
+            portal="seller"
+          />
         ) : user && showOnboardingWizard ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#1E3A8A]/15 bg-white px-4 py-3 shadow-2xs">
@@ -575,6 +602,8 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                   <MobileOtpWidget
                     locale={locale}
                     mode="login"
+                    portal="seller"
+                    onStageChange={setVerifyStage}
                     title={isKn ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಪ್ರವೇಶಿಸಿ' : 'Sign in or Register with Mobile'}
                     subtitle={
                       isKn
