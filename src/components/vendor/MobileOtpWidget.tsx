@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import { apiFetch } from '@/lib/api/client';
-import { clientAuth } from '@/lib/firebase/client';
+import { clientAuth, initFirebaseAppCheck } from '@/lib/firebase/client';
 import type { PhoneOtpProviderType } from '@/types/platform';
 import {
   isValidIndianMobile,
@@ -126,6 +126,17 @@ function mapFirebasePhoneError(
         suggestFallback: true,
         suggestVisibleCaptcha: true,
       };
+    case 'auth/firebase-app-check-token-is-invalid':
+    case 'appCheck/fetch-status-error':
+    case 'appCheck/fetch-network-error':
+    case 'appCheck/recaptcha-error':
+      return {
+        message: isKn
+          ? 'ಆ್ಯಪ್ ಭದ್ರತಾ ಪರಿಶೀಲನೆ (App Check) ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ.'
+          : 'App security verification (App Check) failed or timed out. Please retry in a moment or refresh the page.',
+        suggestFallback: true,
+        suggestVisibleCaptcha: false,
+      };
     case 'auth/network-request-failed':
       return {
         message: isKn
@@ -168,17 +179,27 @@ function mapFirebasePhoneError(
         suggestFallback: false,
         suggestVisibleCaptcha: false,
       };
-    default:
+    default: {
+      const rawMessage = err instanceof Error ? err.message : '';
+      if (/app[-_\s]?check/i.test(rawMessage)) {
+        return {
+          message: isKn
+            ? 'ಆ್ಯಪ್ ಭದ್ರತಾ ಪರಿಶೀಲನೆ (App Check) ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ.'
+            : 'App security verification (App Check) failed. Please retry or refresh the page.',
+          suggestFallback: true,
+          suggestVisibleCaptcha: false,
+        };
+      }
       return {
         message:
-          err instanceof Error
-            ? err.message
-            : isKn
-              ? 'OTP ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
-              : 'Could not complete mobile verification. Please try again or use Email / Google.',
+          rawMessage ||
+          (isKn
+            ? 'OTP ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+            : 'Could not complete mobile verification. Please try again or use Email / Google.'),
         suggestFallback: true,
         suggestVisibleCaptcha: true,
       };
+    }
   }
 }
 
@@ -335,6 +356,7 @@ export function MobileOtpWidget({
     setShowCaptchaSwitch(false);
 
     try {
+      initFirebaseAppCheck();
       const verifier = createFreshVerifier(activeSize);
       const formattedPhone = `+91${cleanPhone}`;
       let confirmation: ConfirmationResult;

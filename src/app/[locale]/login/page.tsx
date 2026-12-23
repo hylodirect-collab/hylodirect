@@ -83,7 +83,19 @@ function mapFirebaseError(err: unknown, isKn: boolean): string {
       return isKn
         ? 'ಹಲವು ಪ್ರಯತ್ನಗಳಾಗಿವೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.'
         : 'Too many attempts. Please wait a moment and try again.';
+    case 'auth/firebase-app-check-token-is-invalid':
+    case 'appCheck/fetch-status-error':
+    case 'appCheck/fetch-network-error':
+    case 'appCheck/recaptcha-error':
+      return isKn
+        ? 'ಆ್ಯಪ್ ಭದ್ರತಾ ಪರಿಶೀಲನೆ (App Check) ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ.'
+        : 'App security verification (App Check) failed or timed out. Please retry in a moment or refresh the page.';
     default:
+      if (err instanceof Error && /app[-_\s]?check/i.test(err.message)) {
+        return isKn
+          ? 'ಆ್ಯಪ್ ಭದ್ರತಾ ಪರಿಶೀಲನೆ (App Check) ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ.'
+          : 'App security verification (App Check) failed. Please retry or refresh the page.';
+      }
       return err instanceof Error
         ? err.message
         : isKn

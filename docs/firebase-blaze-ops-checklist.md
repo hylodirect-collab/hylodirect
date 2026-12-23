@@ -15,6 +15,8 @@ Where to get them: **Firebase Console → select your project → Project Settin
 - `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` → `messagingSenderId`
 - `NEXT_PUBLIC_FIREBASE_APP_ID` → `appId`
 - `NEXT_PUBLIC_FIREBASE_VAPID_KEY` → **Firebase Console → Project Settings → Cloud Messaging → Web configuration → Web Push certificates** (`Key pair` string; generate one if empty). Required for real browser FCM push token registration.
+- `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` → **Google Cloud Console → Security → reCAPTCHA Enterprise → Keys → Create Key** (Website, score/checkbox-free key for your domains) and register the same site key in **Firebase Console → Build → App Check → Apps → Web app → reCAPTCHA Enterprise**.
+- `NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN` *(local dev only, omit in prod)* → Set `"true"` in `.env.local` to generate a debug token in browser DevTools console (or paste a registered debug token UUID from **Firebase Console → App Check → Apps → Manage debug tokens**).
 - `NEXT_PUBLIC_SITE_URL` *(recommended in prod)* → Your canonical deployment URL (e.g. `https://hylodirect.in` or `https://<project>.vercel.app`), from **Vercel → Project → Settings → Domains**.
 
 ### 1.2 Firebase Admin SDK (Server-Only Secrets)
