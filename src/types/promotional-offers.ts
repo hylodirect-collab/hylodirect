@@ -102,6 +102,7 @@ export interface OfferTargeting {
   radiusKm?: number;
   storeOwnerStatuses?: StoreOwnerStatusTarget[];
   storeCategoryIds?: string[];
+  restrictedToUid?: string;
   dailyImpressionCap?: number;
   abVariant?: string;
 }

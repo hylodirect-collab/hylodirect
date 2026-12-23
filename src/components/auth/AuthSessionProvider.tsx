@@ -25,6 +25,7 @@ import { useAppLaunch } from '@/components/common/AppLaunchOrchestrator';
 import { clientAuth } from '@/lib/firebase/client';
 import { clearAllCartStorage, clearGuestCartStorage, migrateGuestCartToUser } from '@/lib/cart/storage';
 import { getHyloMessage } from '@/lib/messages/catalog';
+import { registerPendingReferralIfPresent } from '@/lib/referrals/client';
 import type { ExperienceAccess, UserRole } from '@/types/domain';
 
 export type SessionUser = {
@@ -343,6 +344,8 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       setError(null);
       const currentSession = await createServerSession(firebaseUser, options);
       migrateGuestCartToUser(currentSession.uid);
+      const idToken = await firebaseUser.getIdToken().catch(() => undefined);
+      void registerPendingReferralIfPresent(idToken);
       setCurrentUser(currentSession);
       return currentSession;
     },
@@ -355,6 +358,8 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       const cred = await signInWithCustomToken(clientAuth, customToken);
       const currentSession = await createServerSession(cred.user, options);
       migrateGuestCartToUser(currentSession.uid);
+      const idToken = await cred.user.getIdToken().catch(() => undefined);
+      void registerPendingReferralIfPresent(idToken);
       setCurrentUser(currentSession);
       return currentSession;
     },

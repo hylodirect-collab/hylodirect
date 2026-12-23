@@ -29,6 +29,7 @@ import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/Mo
 import { HyloFullPageLoader } from '@/components/common/HyloLoaders';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { getSafeReturnPath } from '@/lib/auth/return-to';
+import { captureReferralCodeFromQuery } from '@/lib/referrals/client';
 
 type AuthMode = 'signin' | 'signup';
 
@@ -116,6 +117,7 @@ function LoginQuerySync({
     nextParam: string | null;
     returnToParam: string | null;
     recoveryParam: string | null;
+    refCode: string | null;
   }) => void;
 }) {
   const searchParams = useSearchParams();
@@ -123,12 +125,14 @@ function LoginQuerySync({
   const nextParam = searchParams.get('next');
   const returnToParam = searchParams.get('returnTo');
   const recoveryParam = searchParams.get('recovery');
+  const refParam = searchParams.get('ref');
   useEffect(() => {
+    const refCode = captureReferralCodeFromQuery(refParam);
     const id = window.setTimeout(() => {
-      onSync({ modeParam, nextParam, returnToParam, recoveryParam });
+      onSync({ modeParam, nextParam, returnToParam, recoveryParam, refCode });
     }, 0);
     return () => window.clearTimeout(id);
-  }, [modeParam, nextParam, returnToParam, recoveryParam, onSync]);
+  }, [modeParam, nextParam, returnToParam, recoveryParam, refParam, onSync]);
   return null;
 }
 
@@ -142,6 +146,7 @@ function CustomerAuthContent() {
   const [authChannel, setAuthChannel] = useState<'otp' | 'email'>('otp');
   const [rawNextParam, setRawNextParam] = useState<string | null>(null);
   const [isAdminRecoveryMode, setIsAdminRecoveryMode] = useState(false);
+  const [capturedRefCode, setCapturedRefCode] = useState<string | null>(null);
   const safeNext = getSafeReturnPath(rawNextParam, locale);
   const handleQuerySync = useCallback(
     ({
@@ -149,16 +154,22 @@ function CustomerAuthContent() {
       nextParam,
       returnToParam,
       recoveryParam,
+      refCode,
     }: {
       modeParam: string | null;
       nextParam: string | null;
       returnToParam: string | null;
       recoveryParam: string | null;
+      refCode: string | null;
     }) => {
       if (modeParam === 'signup' && recoveryParam !== 'admin') setMode('signup');
       if (recoveryParam === 'admin') {
         setIsAdminRecoveryMode(true);
         setMode('signin');
+      }
+      if (refCode) {
+        setCapturedRefCode(refCode);
+        if (!modeParam && recoveryParam !== 'admin') setMode('signup');
       }
       setRawNextParam(returnToParam ?? nextParam);
     },
@@ -448,6 +459,21 @@ function CustomerAuthContent() {
               {isKn ? 'ಹೊಸ ಖಾತೆ' : 'Create Account'}
             </button>
           </div>
+
+          {/* Captured Referral Badge */}
+          {capturedRefCode && !isAdminRecoveryMode && (
+            <div
+              role="status"
+              className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-900"
+            >
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+              <span>
+                {isKn
+                  ? `ರೇಫರಲ್ ಕೋಡ್ ${capturedRefCode} ಅನ್ವಯಿಸಲಾಗಿದೆ — ಪೂರ್ಣಗೊಳಿಸಲು ಸೈನ್ ಅಪ್ ಮಾಡಿ.`
+                  : `Referral code ${capturedRefCode} applied — complete sign-up to link it.`}
+              </span>
+            </div>
+          )}
 
           {/* Admin Break-Glass Recovery Banner */}
           {isAdminRecoveryMode && (

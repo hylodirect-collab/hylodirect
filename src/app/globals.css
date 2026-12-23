@@ -77,6 +77,12 @@
     overflow-x: clip;
   }
 
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
   body {
     background-color: var(--hd-canvas);
     color: var(--hd-ink);

@@ -93,9 +93,9 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Dedicated paginated Master Catalogue fetch (default 10, max 20 items per load)
+    // Dedicated paginated Master Catalogue fetch (default 10, up to 50 items per page)
     if (scope === 'master') {
-      const masterLimit = clampPageSize(searchParams.get('limit'), 10, 1, 20);
+      const masterLimit = clampPageSize(searchParams.get('limit'), 10, 1, 50);
       const isFiltered =
         Boolean(searchQuery) ||
         (Boolean(categoryId) && categoryId !== 'all') ||

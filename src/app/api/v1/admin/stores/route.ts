@@ -18,6 +18,12 @@ import {
   getPlatformSettings,
   pushUserNotification,
 } from '@/lib/platform/settings.server';
+import {
+  applyReferralAttributionWritesInTransaction,
+  finalizeReferralAttributionSideEffects,
+  getCachedReferralConfig,
+  prepareReferralAttributionReadsInTransaction,
+} from '@/lib/platform/referrals.server';
 import { sanitizeSafeText } from '@/lib/store/theme-guardrails';
 import { hasActivePendingChanges } from '@/lib/store/pending-changes';
 import { STORE_VERTICALS } from '@/lib/store/verticals';
@@ -287,6 +293,7 @@ export async function PATCH(req: NextRequest) {
         }
 
         tx.set(storeRef, patch, { merge: true });
+
         tx.set(adminDb.collection('admin_audit_logs').doc(), {
           actorUid: identity.uid,
           actorEmail: identity.email || '',
@@ -349,7 +356,10 @@ export async function PATCH(req: NextRequest) {
     const internalNote =
       typeof body.internalNote === 'string' ? body.internalNote.trim().slice(0, 500) : '';
 
-    const settings = await getPlatformSettings();
+    const [settings, referralConfig] = await Promise.all([
+      getPlatformSettings(),
+      action === 'APPROVE' ? getCachedReferralConfig() : Promise.resolve(null),
+    ]);
     const targetStatus = ACTION_TO_STATUS[action as Exclude<StoreAction, 'EDIT_STORE'>];
     const nowIso = new Date().toISOString();
     const touchedCities = new Set<string>();
@@ -414,6 +424,15 @@ export async function PATCH(req: NextRequest) {
         const itemDocs =
           (action === 'APPROVE' || action === 'REACTIVATE') && body.approvePendingProducts !== false
             ? await tx.get(adminDb.collection('store_items').where('storeId', '==', storeId))
+            : null;
+
+        const preparedReferral =
+          action === 'APPROVE' && store.isApproved !== true && referralConfig
+            ? await prepareReferralAttributionReadsInTransaction(tx, {
+                referredUid: ownerUid,
+                event: 'STORE_APPROVED',
+                config: referralConfig,
+              })
             : null;
 
         let appliedPendingChanges = false;
@@ -594,6 +613,13 @@ export async function PATCH(req: NextRequest) {
           }
         }
 
+        if (preparedReferral) {
+          applyReferralAttributionWritesInTransaction(tx, preparedReferral, {
+            nowIso,
+            storeId,
+          });
+        }
+
         tx.set(adminDb.collection('admin_audit_logs').doc(), {
           actorUid: identity.uid,
           actorEmail: identity.email || '',
@@ -620,6 +646,7 @@ export async function PATCH(req: NextRequest) {
           storeName: effectiveStoreName,
           appliedPendingChanges,
           rejectedPendingChanges,
+          preparedReferral,
         };
       });
 
@@ -662,6 +689,10 @@ export async function PATCH(req: NextRequest) {
         referenceId: storeId,
         actionHref: '/en/vendor/dashboard',
       });
+
+      if (txResult.preparedReferral) {
+        await finalizeReferralAttributionSideEffects(txResult.preparedReferral);
+      }
     }
 
     if (updatedCount > 0) {

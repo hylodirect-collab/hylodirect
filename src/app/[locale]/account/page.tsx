@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { SectionHeading } from '@/components/common/BrandUI';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
+import { CustomerReferralCard } from '@/components/customer/CustomerReferralCard';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { SmartBackgroundSelector } from '@/components/common/SmartBackgroundSelector';
@@ -415,6 +416,8 @@ function CustomerAccountContent() {
             {renderTiles(shoppingTiles)}
           </section>
         )}
+
+        {experiences.customer && <CustomerReferralCard locale={locale} />}
 
         <section className="space-y-3">
           <SectionHeading

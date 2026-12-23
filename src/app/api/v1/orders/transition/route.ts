@@ -9,6 +9,13 @@ import {
   postOrderDuesInTransaction,
 } from '@/lib/orders/order-lifecycle.server';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
+import {
+  applyReferralAttributionWritesInTransaction,
+  finalizeReferralAttributionSideEffects,
+  getCachedReferralConfig,
+  prepareReferralAttributionReadsInTransaction,
+  type PreparedReferralAttribution,
+} from '@/lib/platform/referrals.server';
 import { recordCustomerRiskIncident } from '@/lib/orders/customer-risk.server';
 import type { BundleConstituent } from '@/types/phase4';
 import type { CustomerOrderRestrictions } from '@/types/platform';
@@ -96,26 +103,10 @@ export async function POST(req: NextRequest) {
       }
     }
     const customerUid = preOrderSnap.exists ? String(preOrderSnap.data()?.customerUid || '') : '';
-    const mayPostDues =
-      body.action === 'MARK_DELIVERED' ||
-      body.action === 'COMPLETE' ||
-      body.action === 'CONFIRM_RECEIVED';
-    const pendingRefsSnap = customerUid && mayPostDues
-      ? await adminDb
-          .collection('referrals')
-          .where('refereeUid', '==', customerUid)
-          .where('status', '==', 'PENDING_FIRST_ORDER')
-          .limit(1)
-          .get()
-      : null;
-    const pendingRefDoc =
-      pendingRefsSnap && !pendingRefsSnap.empty ? pendingRefsSnap.docs[0] : null;
-    const ruleSnap = mayPostDues
-      ? await adminDb.collection('referral_rules').doc('default').get()
-      : null;
-    const minOrderForReferral = ruleSnap?.exists
-      ? Number(ruleSnap.data()?.minOrderInr ?? 149)
-      : 149;
+    const mayCompleteReferral =
+      body.action === 'CONFIRM_RECEIVED' || body.action === 'COMPLETE';
+    const referralConfig = mayCompleteReferral ? await getCachedReferralConfig() : null;
+    let finalizedReferral: PreparedReferralAttribution | null = null;
 
     const result: { status: string; [key: string]: unknown } =
       await adminDb.runTransaction(async (tx) => {
@@ -491,10 +482,7 @@ export async function POST(req: NextRequest) {
             tx,
             orderRef,
             order,
-            nowIso,
-            pendingRefDoc
-              ? { ref: pendingRefDoc.ref, minimumOrderInr: minOrderForReferral }
-              : undefined
+            nowIso
           );
           if (order.status === 'DELIVERED') {
             return { status: 'DELIVERED', alreadyDelivered: true, ...dues };
@@ -517,15 +505,39 @@ export async function POST(req: NextRequest) {
             return { status: 'COMPLETED', alreadyCompleted: true };
           }
           if (order.status !== 'DELIVERED') throw new Error('ORDER_NOT_DELIVERED');
+          const preparedReferral = referralConfig
+            ? await prepareReferralAttributionReadsInTransaction(tx, {
+                referredUid: String(order.customerUid || ''),
+                orderSubtotalInr: Number(order.itemsSubtotal || 0),
+                event: 'ORDER_COMPLETED',
+                config: referralConfig,
+              })
+            : null;
           const dues = await postOrderDuesInTransaction(
             tx,
             orderRef,
             order,
-            nowIso,
-            pendingRefDoc
-              ? { ref: pendingRefDoc.ref, minimumOrderInr: minOrderForReferral }
-              : undefined
+            nowIso
           );
+          if (
+            preparedReferral &&
+            preparedReferral.outcome === 'CREDIT' &&
+            preparedReferral.rewardType === 'SELLER_PLAN_AND_DUES' &&
+            preparedReferral.referrerUid === String(order.storeId || '') &&
+            dues.duesAdded > 0
+          ) {
+            const baseDues = Number(dues.duesBalance ?? preparedReferral.referrerNextDues ?? 0);
+            const adjustedCredit = Math.min(baseDues, preparedReferral.rewardInr);
+            preparedReferral.rewardDuesCreditedInr = adjustedCredit;
+            preparedReferral.referrerNextDues = Math.max(0, baseDues - adjustedCredit);
+          }
+          const referralGrant = preparedReferral
+            ? applyReferralAttributionWritesInTransaction(tx, preparedReferral, {
+                nowIso,
+                orderId: orderRef.id,
+              })
+            : { creditedInr: 0, planDaysAdded: 0 };
+          finalizedReferral = preparedReferral;
           tx.update(orderRef, {
             status: 'COMPLETED',
             receivedAt: nowIso,
@@ -536,7 +548,11 @@ export async function POST(req: NextRequest) {
             isLockedForCancel: true,
             updatedAt: nowIso,
           });
-          return { status: 'COMPLETED', ...dues };
+          return {
+            status: 'COMPLETED',
+            ...dues,
+            referralCreditedInr: referralGrant.creditedInr,
+          };
         }
 
         case 'COMPLETE': {
@@ -557,15 +573,39 @@ export async function POST(req: NextRequest) {
                 throw new Error('INVALID_PICKUP_OTP');
               }
             }
+            const preparedReferral = referralConfig
+              ? await prepareReferralAttributionReadsInTransaction(tx, {
+                  referredUid: String(order.customerUid || ''),
+                  orderSubtotalInr: Number(order.itemsSubtotal || 0),
+                  event: 'ORDER_COMPLETED',
+                  config: referralConfig,
+                })
+              : null;
             const dues = await postOrderDuesInTransaction(
               tx,
               orderRef,
               order,
-              nowIso,
-              pendingRefDoc
-                ? { ref: pendingRefDoc.ref, minimumOrderInr: minOrderForReferral }
-                : undefined
+              nowIso
             );
+            if (
+              preparedReferral &&
+              preparedReferral.outcome === 'CREDIT' &&
+              preparedReferral.rewardType === 'SELLER_PLAN_AND_DUES' &&
+              preparedReferral.referrerUid === String(order.storeId || '') &&
+              dues.duesAdded > 0
+            ) {
+              const baseDues = Number(dues.duesBalance ?? preparedReferral.referrerNextDues ?? 0);
+              const adjustedCredit = Math.min(baseDues, preparedReferral.rewardInr);
+              preparedReferral.rewardDuesCreditedInr = adjustedCredit;
+              preparedReferral.referrerNextDues = Math.max(0, baseDues - adjustedCredit);
+            }
+            const referralGrant = preparedReferral
+              ? applyReferralAttributionWritesInTransaction(tx, preparedReferral, {
+                  nowIso,
+                  orderId: orderRef.id,
+                })
+              : { creditedInr: 0, planDaysAdded: 0 };
+            finalizedReferral = preparedReferral;
             tx.update(orderRef, {
               status: 'COMPLETED',
               paymentStatus: 'PAID_CONFIRMED',
@@ -578,7 +618,12 @@ export async function POST(req: NextRequest) {
               isLockedForCancel: true,
               updatedAt: nowIso,
             });
-            return { status: 'COMPLETED', paymentStatus: 'PAID_CONFIRMED', ...dues };
+            return {
+              status: 'COMPLETED',
+              paymentStatus: 'PAID_CONFIRMED',
+              ...dues,
+              referralCreditedInr: referralGrant.creditedInr,
+            };
           }
           if (order.status !== 'OUT_FOR_DELIVERY') {
             throw new Error('INVALID_STATE_FOR_DELIVERY');
@@ -587,10 +632,7 @@ export async function POST(req: NextRequest) {
             tx,
             orderRef,
             order,
-            nowIso,
-            pendingRefDoc
-              ? { ref: pendingRefDoc.ref, minimumOrderInr: minOrderForReferral }
-              : undefined
+            nowIso
           );
           tx.update(orderRef, {
             status: 'DELIVERED',
@@ -727,6 +769,10 @@ export async function POST(req: NextRequest) {
           dedupeKey: `order_transition_${body.orderId}_${event.key}`,
         });
       }
+    }
+
+    if (finalizedReferral) {
+      await finalizeReferralAttributionSideEffects(finalizedReferral);
     }
 
     if (['REJECTED', 'CANCELLED', 'AUTO_CANCELLED'].includes(result.status)) {

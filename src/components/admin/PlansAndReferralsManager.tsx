@@ -15,7 +15,6 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
-import { listAdminData, upsertAdminData } from '@/lib/api/admin-client';
 import { ReferralRuleConfig, SubscriptionPlan } from '@/types/growth';
 
 interface PlanDraftForm {
@@ -71,7 +70,15 @@ export function PlansAndReferralsManager() {
   const [editingForm, setEditingForm] = useState<PlanDraftForm | null>(null);
   const [customerReward, setCustomerReward] = useState('25');
   const [storeReward, setStoreReward] = useState('50');
+  const [sellerPlanExtensionDays, setSellerPlanExtensionDays] = useState('7');
   const [minOrderInr, setMinOrderInr] = useState('149');
+  const [maxRewardsPerReferrer, setMaxRewardsPerReferrer] = useState('10');
+  const [referralActive, setReferralActive] = useState(true);
+  const [referralStats, setReferralStats] = useState<{
+    totalCount: number;
+    creditedCount: number;
+    blockedCount: number;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -80,9 +87,9 @@ export function PlansAndReferralsManager() {
   const loadGrowthConfig = async () => {
     setLoading(true);
     try {
-      const [plansRes, rules] = await Promise.all([
+      const [plansRes, refRes] = await Promise.all([
         apiFetch('/api/v1/admin/plans', { cache: 'no-store' }),
-        listAdminData<ReferralRuleConfig & { id: string }>('referral_rules'),
+        apiFetch('/api/v1/admin/referrals', { cache: 'no-store' }),
       ]);
       const plansJson = (await plansRes.json()) as {
         plans?: SubscriptionPlan[];
@@ -91,11 +98,20 @@ export function PlansAndReferralsManager() {
       if (!plansRes.ok) throw new Error(plansJson.error || 'Could not load plans.');
       setPlans(Array.isArray(plansJson.plans) ? plansJson.plans : []);
 
-      const defaultRuleDoc = rules.find((rule) => rule.id === 'default');
-      if (defaultRuleDoc) {
-        setCustomerReward(String(defaultRuleDoc.customerRewardInr ?? 25));
-        setStoreReward(String(defaultRuleDoc.storeRewardInr ?? 50));
-        setMinOrderInr(String(defaultRuleDoc.minOrderInr ?? 149));
+      if (refRes.ok) {
+        const refJson = (await refRes.json()) as {
+          config?: ReferralRuleConfig;
+          stats?: { totalCount: number; creditedCount: number; blockedCount: number };
+        };
+        if (refJson.config) {
+          setCustomerReward(String(refJson.config.customerRewardInr ?? 25));
+          setStoreReward(String(refJson.config.storeRewardInr ?? 50));
+          setSellerPlanExtensionDays(String(refJson.config.sellerPlanExtensionDays ?? 7));
+          setMinOrderInr(String(refJson.config.minOrderInr ?? 149));
+          setMaxRewardsPerReferrer(String(refJson.config.maxRewardsPerReferrer ?? 10));
+          setReferralActive(refJson.config.isActive !== false);
+        }
+        if (refJson.stats) setReferralStats(refJson.stats);
       }
       setError(null);
     } catch (loadError) {
@@ -272,14 +288,21 @@ export function PlansAndReferralsManager() {
     setToast(null);
     setError(null);
     try {
-      await upsertAdminData('referral_rules', 'default', {
-        customerRewardInr: Number(customerReward) || 0,
-        storeRewardInr: Number(storeReward) || 0,
-        minOrderInr: Number(minOrderInr) || 0,
-        isActive: true,
-        updatedAt: new Date().toISOString(),
+      const res = await apiFetch('/api/v1/admin/referrals', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerRewardInr: Number(customerReward) || 0,
+          storeRewardInr: Number(storeReward) || 0,
+          sellerPlanExtensionDays: Number(sellerPlanExtensionDays) || 0,
+          minOrderInr: Number(minOrderInr) || 0,
+          maxRewardsPerReferrer: Number(maxRewardsPerReferrer) || 10,
+          isActive: referralActive,
+        }),
       });
-      setToast('Referral reward rules updated!');
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error || 'Could not save referral rules.');
+      setToast('Referral reward rules & anti-fraud caps updated!');
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Could not save referral rules.');
     } finally {
@@ -590,22 +613,37 @@ export function PlansAndReferralsManager() {
         onSubmit={handleSaveReferralRule}
         className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
       >
-        <div className="flex items-center gap-2">
-          <Share2 className="h-5 w-5 text-[#F59E0B]" />
-          <div>
-            <h2 className="text-base font-extrabold text-[#1E3A8A]">
-              Customer &amp; Store Referral Rules
-            </h2>
-            <p className="text-xs text-slate-600">
-              Rewards credit automatically when a referred user completes a qualifying first order.
-            </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Share2 className="h-5 w-5 text-[#F59E0B]" />
+            <div>
+              <h2 className="text-base font-extrabold text-[#1E3A8A]">
+                Hardened Customer &amp; Store Referral Rules
+              </h2>
+              <p className="text-xs text-slate-600">
+                Server-computed coupons, dues credits &amp; plan days granted only on completed first order or store approval.
+              </p>
+            </div>
           </div>
+          {referralStats && (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold">
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700 tabular-nums">
+                {referralStats.totalCount} Total
+              </span>
+              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800 tabular-nums">
+                {referralStats.creditedCount} Credited
+              </span>
+              <span className="rounded-full bg-rose-100 px-2.5 py-1 text-rose-800 tabular-nums">
+                {referralStats.blockedCount} Self-Blocked
+              </span>
+            </div>
+          )}
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-600">
-              Customer Referral Reward (INR)
+              Customer Coupon Reward (INR)
             </label>
             <input
               type="number"
@@ -617,13 +655,26 @@ export function PlansAndReferralsManager() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-600">
-              Store Referral Reward (INR)
+              Store Dues Credit Reward (INR)
             </label>
             <input
               type="number"
               min={0}
               value={storeReward}
               onChange={(e) => setStoreReward(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">
+              Seller Plan Extension (Days)
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={180}
+              value={sellerPlanExtensionDays}
+              onChange={(e) => setSellerPlanExtensionDays(e.target.value)}
               className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
@@ -639,6 +690,28 @@ export function PlansAndReferralsManager() {
               className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">
+              Max Rewards Per Referrer
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={200}
+              value={maxRewardsPerReferrer}
+              onChange={(e) => setMaxRewardsPerReferrer(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 self-end rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800">
+            <input
+              type="checkbox"
+              checked={referralActive}
+              onChange={(e) => setReferralActive(e.target.checked)}
+              className="h-4 w-4 accent-[#1E3A8A]"
+            />
+            <span>Referral Program Active</span>
+          </label>
         </div>
 
         <button

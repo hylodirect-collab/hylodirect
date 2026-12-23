@@ -26,6 +26,7 @@ import { GlowCard } from '@/components/common/GlowSystem';
 import { StatTile } from '@/components/common/BrandUI';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { DashboardCardSkeleton } from '@/components/common/HyloSkeletons';
+import { LowCatalogueWarningBanner } from '@/components/vendor/LowCatalogueWarningBanner';
 
 interface VendorOperationalOverviewProps {
   store: StoreProfile;
@@ -223,6 +224,12 @@ export function VendorOperationalOverview({
   const hasPendingEdits = hasActivePendingChanges(store);
   const pendingEditsRejected = store.pendingChangesMeta?.status === 'changes_requested';
   const minRequired = progressStats?.minProductsRequired ?? store.requiredProductsSnapshot ?? 10;
+  const eligibleHomeShelfCount =
+    progressStats !== null
+      ? store.isApproved
+        ? progressStats.approvedCount
+        : Math.max(0, progressStats.productsCount - progressStats.changesRequestedCount)
+      : minRequired;
   const productCountNow = progressStats?.productsCount ?? 0;
   const productsShortfall = Math.max(0, minRequired - productCountNow);
   const submittedTimeFormatted = formatStoreTimestamp(
@@ -358,8 +365,8 @@ export function VendorOperationalOverview({
                   : 'Complete required store profile, address & UPI details.'
                 : productsShortfall > 0
                   ? isKn
-                    ? `ಸಲ್ಲಿಸಲು ಇನ್ನೂ ${productsShortfall} ಉತ್ಪನ್ನಗಳನ್ನು ಸೇರಿಸಿ (${productCountNow}/${minRequired}).`
-                    : `Add ${productsShortfall} more item${productsShortfall === 1 ? '' : 's'} (${productCountNow}/${minRequired}) to submit for review.`
+                    ? `ಪರಿಶೀಲನೆಗೆ ಕನಿಷ್ಠ ${minRequired} ಉತ್ಪನ್ನಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.`
+                    : `Finish adding required shelf items to unlock store submission.`
                   : isKn
                     ? 'ಅಂಗಡಿ ಪರಿಶೀಲನೆಗೆ ಸಿದ್ಧವಾಗಿದೆ.'
                     : 'Your store is ready to submit for Admin approval.'}
@@ -375,12 +382,32 @@ export function VendorOperationalOverview({
                 onNavigateTab('inventory', 'master');
               }
             }}
-            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold whitespace-nowrap text-[#F59E0B] hover:bg-[#14295F]"
           >
             {isKn ? 'ಸೆಟಪ್ ಮುಂದುವರಿಸಿ' : 'Continue Setup'}
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
+      )}
+
+      {/* Persistent Low-Catalogue Warning (< minProductsBeforeSubmission) */}
+      {progressStats && (
+        <LowCatalogueWarningBanner
+          currentCount={eligibleHomeShelfCount}
+          minRequired={minRequired}
+          isKn={isKn}
+          isStoreApproved={Boolean(store.isApproved)}
+          ctaLabel={
+            store.isApproved
+              ? isKn
+                ? 'ಮಾಸ್ಟರ್‌ನಿಂದ ಸೇರಿಸಿ'
+                : 'Add from Master Catalogue'
+              : isKn
+                ? 'ಸೆಟಪ್ ಮುಂದುವರಿಸಿ'
+                : 'Continue Setup'
+          }
+          onAction={() => onNavigateTab('inventory', 'master')}
+        />
       )}
 
       {pendingActionCount > 0 && (

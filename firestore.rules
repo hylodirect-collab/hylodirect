@@ -113,8 +113,11 @@ service cloud.firestore {
     }
 
     match /referral_rules/{ruleId} {
-      allow read: if true;
-      allow write: if false;
+      allow read, write: if false;
+    }
+
+    match /referral_codes/{code} {
+      allow read, write: if false;
     }
 
     match /referrals/{refId} {

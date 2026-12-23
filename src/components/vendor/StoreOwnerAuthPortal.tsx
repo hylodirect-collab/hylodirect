@@ -36,6 +36,7 @@ import { SellerOnboardingWizard } from '@/components/vendor/SellerOnboardingWiza
 import { apiFetch } from '@/lib/api/client';
 import { clientAuth } from '@/lib/firebase/client';
 import { getHyloMessage } from '@/lib/messages/catalog';
+import { captureReferralCodeFromQuery, registerPendingReferralIfPresent } from '@/lib/referrals/client';
 
 type AuthEntryTab = 'seller' | 'owner';
 type OwnerAuthMode = 'signin' | 'signup';
@@ -140,6 +141,18 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   const initialMode: OwnerAuthMode =
     searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
   const safeNext = getSafeVendorNext(searchParams.get('next'), locale);
+  const rawRefParam = searchParams.get('ref');
+  const [capturedRefCode, setCapturedRefCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    const code = captureReferralCodeFromQuery(rawRefParam);
+    if (code) {
+      setCapturedRefCode(code);
+      if (user) {
+        void registerPendingReferralIfPresent();
+      }
+    }
+  }, [rawRefParam, user]);
 
   const [entryTab, setEntryTab] = useState<AuthEntryTab>(initialTab);
   const [ownerMode, setOwnerMode] = useState<OwnerAuthMode>(initialMode);
@@ -457,6 +470,19 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
             </div>
 
             {/* Two Distinct Authentication Experiences */}
+            {capturedRefCode && (
+              <div
+                role="status"
+                className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-900"
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+                <span>
+                  {isKn
+                    ? `ರೇಫರಲ್ ಕೋಡ್ ${capturedRefCode} ಅನ್ವಯಿಸಲಾಗಿದೆ — ಅಂಗಡಿ ಅನುಮೋದನೆಯ ನಂತರ ಬಹುಮಾನ ಸಿಗುತ್ತದೆ.`
+                    : `Referral code ${capturedRefCode} applied — reward activates after store approval.`}
+                </span>
+              </div>
+            )}
             <div className="hd-surface p-5 sm:p-6">
               <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1">
                 <button

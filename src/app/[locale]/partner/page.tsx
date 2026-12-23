@@ -1,18 +1,35 @@
 'use client';
 
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { ArrowRight, ShieldCheck, Store, TrendingUp } from 'lucide-react';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
+import { captureReferralCodeFromQuery, getPendingReferralCode } from '@/lib/referrals/client';
+
+function PartnerReferralCapture({ onCaptured }: { onCaptured: (code: string | null) => void }) {
+  const sp = useSearchParams();
+  const refParam = sp.get('ref');
+  useEffect(() => {
+    const code = captureReferralCodeFromQuery(refParam) || getPendingReferralCode();
+    onCaptured(code);
+  }, [refParam, onCaptured]);
+  return null;
+}
 
 export default function PartnerOnboardingPage() {
   const params = useParams();
   const locale: 'en' | 'kn' = params?.locale === 'kn' ? 'kn' : 'en';
   const isKn = locale === 'kn';
+  const [refCode, setRefCode] = useState<string | null>(null);
+  const refQuery = refCode ? `&ref=${encodeURIComponent(refCode)}` : '';
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
+      <Suspense fallback={null}>
+        <PartnerReferralCapture onCaptured={setRefCode} />
+      </Suspense>
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
           <Link href={`/${locale}`} className="flex items-center gap-2">
@@ -28,7 +45,7 @@ export default function PartnerOnboardingPage() {
           </Link>
 
           <Link
-            href={`/${locale}/vendor?entry=seller`}
+            href={`/${locale}/vendor?entry=seller${refQuery}`}
             className="inline-flex items-center gap-1 rounded-xl bg-[#1E3A8A] px-3.5 py-2 text-xs font-bold text-[#F59E0B]"
           >
             {locale === 'kn' ? 'ಲಾಗಿನ್ / ನೋಂದಣಿ' : 'Seller Login'}
@@ -85,14 +102,14 @@ export default function PartnerOnboardingPage() {
 
           <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
             <Link
-              href={`/${locale}/vendor?entry=seller`}
+              href={`/${locale}/vendor?entry=seller${refQuery}`}
               className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#14295F]"
             >
               {locale === 'kn' ? 'ಮೊಬೈಲ್ OTP ಮೂಲಕ ಪ್ರಾರಂಭಿಸಿ' : 'Start with Mobile OTP'}
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href={`/${locale}/vendor?entry=owner&mode=signup`}
+              href={`/${locale}/vendor?entry=owner&mode=signup${refQuery}`}
               className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/5 px-4 py-3 text-sm font-extrabold text-[#1E3A8A] transition hover:bg-[#1E3A8A]/10"
             >
               {locale === 'kn' ? 'Store Owner ಖಾತೆ ತೆರೆಯಿರಿ' : 'Store Owner Email / Google'}

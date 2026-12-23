@@ -267,7 +267,7 @@ export default function VendorDashboardPage() {
   }
 
   return (
-    <div className="hd-seller-smart-bg min-h-screen w-full text-slate-900">
+    <div className="hd-seller-smart-bg min-h-screen w-full max-w-full overflow-x-clip text-slate-900">
       {/* Clean Mobile-First Header with Persistent Bilingual Switch */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">

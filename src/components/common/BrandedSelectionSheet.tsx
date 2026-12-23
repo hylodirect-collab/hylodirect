@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
+import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 
 export interface BrandedSelectOption {
   value: string;
@@ -70,7 +71,9 @@ export function BrandedSelectionSheet({
   const [query, setQuery] = useState('');
   const [draftValues, setDraftValues] = useState<string[]>(values);
   const searchRef = useRef<HTMLInputElement | null>(null);
-  const shouldAutoFocusSearch = autoFocusSearch ?? (searchable && options.length > 8);
+  // Never auto-focus search on short lists (<= 8 options) so the soft keyboard doesn't cover options on open.
+  const shouldAutoFocusSearch = options.length > 8 && (autoFocusSearch ?? searchable);
+  const { maxHeightPx, viewportHeight, keyboardOpen } = useVisualViewportHeight(open, 12);
 
   useBackDismiss(open, onClose);
 
@@ -129,7 +132,7 @@ export function BrandedSelectionSheet({
   };
 
   const searchBlock = searchable ? (
-    <div className="border-y border-slate-100 bg-slate-50/70 px-3.5 py-2 dark:border-slate-800 dark:bg-slate-900/80">
+    <div className="shrink-0 border-y border-slate-100 bg-slate-50/70 px-3.5 py-1.5 dark:border-slate-800 dark:bg-slate-900/80">
       <div className="relative">
         <Search
           className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -139,6 +142,11 @@ export function BrandedSelectionSheet({
           ref={searchRef}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onFocus={(e) => {
+            window.setTimeout(() => {
+              e.currentTarget?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            }, 80);
+          }}
           placeholder={searchPlaceholder}
           aria-label={searchPlaceholder}
           className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pr-11 pl-9 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:text-sm"
@@ -169,9 +177,21 @@ export function BrandedSelectionSheet({
       }}
       className="fixed inset-0 z-[70] flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
     >
-      <div className="flex max-h-[75svh] max-h-[75dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] text-slate-900 shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:max-w-lg sm:rounded-3xl">
+      <div
+        style={
+          maxHeightPx
+            ? {
+                maxHeight: `${Math.min(
+                  maxHeightPx,
+                  Math.round((viewportHeight || maxHeightPx) * (keyboardOpen ? 0.96 : 0.8))
+                )}px`,
+              }
+            : undefined
+        }
+        className="flex min-h-0 max-h-[80svh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] text-slate-900 shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:max-w-lg sm:rounded-3xl"
+      >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-2.5 dark:border-slate-800">
           <div className="min-w-0 flex-1">
             <h3 className="text-sm font-extrabold text-slate-950 dark:text-white sm:text-base">
               {title}
@@ -199,8 +219,8 @@ export function BrandedSelectionSheet({
         <div
           role="listbox"
           aria-multiselectable={multiple || undefined}
-          className={`flex-1 space-y-1.5 overflow-y-auto p-3 ${
-            !multiple && searchPosition === 'top' ? 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]' : ''
+          className={`min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain p-3 ${
+            !multiple && searchPosition === 'top' ? 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]' : ''
           }`}
         >
           {filtered.length === 0 ? (
@@ -360,11 +380,11 @@ export function BrandedPickerTrigger({
           <span className="shrink-0 text-[#1E3A8A] dark:text-[#F59E0B]">{leading}</span>
         ) : null}
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-extrabold text-slate-950 dark:text-white sm:text-sm">
+          <span className="block truncate text-xs font-extrabold text-slate-950 dark:text-white sm:text-sm">
             {label}
           </span>
           {metadata && (
-            <span className="block text-xs font-medium text-slate-600 dark:text-slate-400">
+            <span className="block truncate text-xs font-medium text-slate-600 dark:text-slate-400">
               {metadata}
             </span>
           )}

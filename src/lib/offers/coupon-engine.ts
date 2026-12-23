@@ -65,7 +65,18 @@ export async function findOfferByCouponCode(code: string): Promise<PromotionalOf
   const normalized = code.trim().toUpperCase();
   if (!normalized) return null;
 
-  const snapshot = await adminDb.collection('promotional_offers').get();
+  const directSnap = await adminDb
+    .collection('promotional_offers')
+    .where('coupon.code', '==', normalized)
+    .limit(1)
+    .get();
+  if (!directSnap.empty) {
+    const doc = directSnap.docs[0];
+    return { ...(doc.data() as Omit<PromotionalOffer, 'id'>), id: doc.id };
+  }
+
+  // Bounded fallback scan for legacy offers with non-normalized code casing
+  const snapshot = await adminDb.collection('promotional_offers').limit(50).get();
   for (const d of snapshot.docs) {
     const raw = d.data() as Omit<PromotionalOffer, 'id'>;
     if ((raw.coupon?.code || '').trim().toUpperCase() === normalized) {
@@ -181,6 +192,25 @@ export async function validateCouponEligibility(
         ? 'ಈ ಕೂಪನ್ ಇನ್ನೂ ಪ್ರಾರಂಭವಾಗಿಲ್ಲ.'
         : 'This coupon offer has not started yet.'
     );
+  }
+
+  if (offer.targeting?.restrictedToUid) {
+    if (!input.userId) {
+      return fail(
+        'SIGN_IN_REQUIRED',
+        isKn
+          ? 'ಈ ರೇಫರಲ್ ಕೂಪನ್ ಬಳಸಲು ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ.'
+          : 'Sign in to apply this referral reward coupon.'
+      );
+    }
+    if (input.userId !== offer.targeting.restrictedToUid) {
+      return fail(
+        'INVALID_CODE',
+        isKn
+          ? 'ಈ ರೇಫರಲ್ ಕೂಪನ್ ಬೇರೆ ಖಾತೆಗೆ ಸೇರಿದೆ.'
+          : 'This referral reward coupon is linked to another account.'
+      );
+    }
   }
 
   const cleanPincode = (input.pincode || '').trim();
