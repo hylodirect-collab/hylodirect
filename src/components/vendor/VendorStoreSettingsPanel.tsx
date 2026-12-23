@@ -629,7 +629,7 @@ export function VendorStoreSettingsPanel({
   };
 
   useEffect(() => {
-    if (!isDirty || !activeStore) return;
+    if (!isDirty || !activeStore || leaveConfirmOpen) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = '';
@@ -637,6 +637,9 @@ export function VendorStoreSettingsPanel({
     window.addEventListener('beforeunload', onBeforeUnload);
     const onInternalNavigation = (event: MouseEvent) => {
       const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('[data-hylo-selection-sheet="true"], [role="dialog"]')) {
+        return;
+      }
       const control = target?.closest('a, button');
       if (!control) return;
       if (control.getAttribute('data-preview-trigger') === 'true') {
@@ -664,7 +667,7 @@ export function VendorStoreSettingsPanel({
       window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('click', onInternalNavigation, true);
     };
-  }, [isDirty, isKn, activeStore]);
+  }, [isDirty, isKn, activeStore, leaveConfirmOpen]);
 
   const persistWizardDraft = (nextStep: SetupStep = wizardStep) => {
     if (!isWizard || typeof window === 'undefined') return;

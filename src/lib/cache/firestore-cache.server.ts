@@ -24,6 +24,7 @@ export const CACHE_TAGS = {
   ADMIN_OVERVIEW: 'admin-overview',
   RECOMMENDATIONS: 'customer-recommendations',
   SETTINGS: 'platform-settings',
+  PLANS: 'subscription-plans',
   PUBLIC_OFFERS: 'public_offers',
   ENGAGEMENT: 'product-engagement',
 } as const;

@@ -13,6 +13,7 @@ import {
   revalidateCacheTags,
 } from '@/lib/cache/firestore-cache.server';
 import { resolveServerProductImage } from '@/lib/media/product-images.server';
+import { resolveStorePlanLimits } from '@/lib/platform/plans.server';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { dispatchPersonalizedNotification } from '@/lib/notifications/dispatcher.server';
 
@@ -41,8 +42,15 @@ async function getOwnerStore(req: NextRequest) {
       id: string;
       name?: { en?: string; kn?: string };
       cityId?: string;
+      subscriptionPlanId?: string;
       searchBoostWeight?: number;
-      snapshotLimits?: { maxItems?: unknown };
+      snapshotLimits?: {
+        planId?: string;
+        planNameEn?: string;
+        maxItems?: number;
+        searchBoostWeight?: number;
+        expiresAt?: string;
+      };
     },
   };
 }
@@ -343,7 +351,9 @@ export async function POST(req: NextRequest) {
       const existingMasterIds = new Set(
         existingShelfDocs.filter((d) => d.exists).map((d) => String(d.get('masterItemId') || ''))
       );
-      const maxItems = Math.max(1, Number(store.snapshotLimits?.maxItems || 350));
+      const resolvedPlan = await resolveStorePlanLimits(store);
+      const maxItems = Math.max(1, resolvedPlan.maxItems);
+      const boostWeight = resolvedPlan.searchBoostWeight || 1;
 
       const errors: Array<{ row: number; message: string }> = [];
       const batch = adminDb.batch();
@@ -399,7 +409,7 @@ export async function POST(req: NextRequest) {
                 ? 'PENDING_APPROVAL'
                 : 'APPROVED',
             skuSyncStatus: 'MASTER_LINKED',
-            searchBoostWeight: store.searchBoostWeight || 1,
+            searchBoostWeight: boostWeight,
             updatedAt: nowIso,
             createdAt: nowIso,
           },
@@ -421,13 +431,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ importedCount, errors });
     }
 
-    const currentCountAgg = await adminDb
-      .collection('store_items')
-      .where('storeId', '==', store.id)
-      .count()
-      .get();
+    const [currentCountAgg, resolvedPlan] = await Promise.all([
+      adminDb.collection('store_items').where('storeId', '==', store.id).count().get(),
+      resolveStorePlanLimits(store),
+    ]);
     const currentShelfCount = Number(currentCountAgg.data().count || 0);
-    const maxItems = Math.max(1, Number(store.snapshotLimits?.maxItems || 350));
+    const maxItems = Math.max(1, resolvedPlan.maxItems);
+    const boostWeight = resolvedPlan.searchBoostWeight || 1;
 
     // Mode 3: Create a new Seller SKU (Option B)
     if (mode === 'custom_sku') {
@@ -526,7 +536,7 @@ export async function POST(req: NextRequest) {
         status: itemStatus,
         skuSyncStatus: settings.requireNewSkuReview ? 'NEW_SKU_PENDING_REVIEW' : 'MASTER_LINKED',
         isSellerCreated: true,
-        searchBoostWeight: store.searchBoostWeight || 1,
+        searchBoostWeight: boostWeight,
         createdAt: nowIso,
         updatedAt: nowIso,
       };
@@ -632,7 +642,7 @@ export async function POST(req: NextRequest) {
       isAvailable: stockQty > 0,
       status: body.asDraft === true ? 'DRAFT' : 'APPROVED',
       skuSyncStatus: 'MASTER_LINKED',
-      searchBoostWeight: store.searchBoostWeight || 1,
+      searchBoostWeight: boostWeight,
       createdAt: nowIso,
       updatedAt: nowIso,
     };

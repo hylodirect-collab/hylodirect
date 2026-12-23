@@ -5,7 +5,6 @@ import { useLocale } from 'next-intl';
 import {
   AlertTriangle,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -15,7 +14,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Sparkles,
   ToggleLeft,
   ToggleRight,
   Trash2,
@@ -29,7 +27,7 @@ import {
   ProductListSkeleton,
 } from '@/components/common/HyloSkeletons';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
-import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
+import { BrandedSelectField, BrandedSelectionSheet } from '@/components/common/BrandedSelectionSheet';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HoldToConfirmButton } from '@/components/ui/glass-controls';
 import { BundleBuilderModalOrPanel } from '@/components/vendor/BundleBuilderModalOrPanel';
@@ -104,7 +102,7 @@ export function VendorInventoryManager({
   const [inlineStock, setInlineStock] = useState<Record<string, string>>({});
   const [inlinePrice, setInlinePrice] = useState<Record<string, string>>({});
   const [selectedShelfIds, setSelectedShelfIds] = useState<string[]>([]);
-  const [bulkToolsOpen, setBulkToolsOpen] = useState(false);
+  const [csvMenuOpen, setCsvMenuOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
 
   // Master Catalogue paginated selection state (default 10 items per load)
@@ -875,9 +873,9 @@ export function VendorInventoryManager({
         </div>
       )}
 
-      {/* De-scattered Inventory Controls: Segmented Switch + Primary Actions + Collapsible Bulk CSV */}
+      {/* High-Density Inventory Controls: Row 1 Switch + Row 2 Non-Wrapping Action Bar */}
       {subTab === 'restock' ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3">
           <div>
             <p className="text-sm font-extrabold text-amber-950">Restock Shelf</p>
             <p className="text-xs text-amber-900">Showing only items with zero stock.</p>
@@ -892,7 +890,7 @@ export function VendorInventoryManager({
           </button>
         </div>
       ) : (
-      <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+      <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xs sm:p-3">
         <div
           role="tablist"
           aria-label="Catalogue view"
@@ -903,7 +901,7 @@ export function VendorInventoryManager({
             role="tab"
             aria-selected={subTab === 'shelf'}
             onClick={() => setSubTab('shelf')}
-            className={`min-h-[44px] rounded-lg px-3 text-xs font-extrabold transition ${
+            className={`min-h-[44px] min-w-0 truncate rounded-lg px-2 text-xs font-extrabold transition ${
               subTab === 'shelf'
                 ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
                 : 'text-slate-700 hover:text-[#1E3A8A]'
@@ -916,7 +914,7 @@ export function VendorInventoryManager({
             role="tab"
             aria-selected={subTab === 'master'}
             onClick={() => setSubTab('master')}
-            className={`min-h-[44px] rounded-lg px-3 text-xs font-extrabold transition ${
+            className={`min-h-[44px] min-w-0 truncate rounded-lg px-2 text-xs font-extrabold transition ${
               subTab === 'master'
                 ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
                 : 'text-slate-700 hover:text-[#1E3A8A]'
@@ -926,62 +924,70 @@ export function VendorInventoryManager({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        {/* Single non-wrapping action row (fits 320px with zero overflow) */}
+        <div className="flex w-full min-w-0 flex-nowrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setSubTab('create_sku')}
-            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition ${
+            className={`inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-extrabold whitespace-nowrap transition ${
               subTab === 'create_sku'
                 ? 'bg-[#F59E0B] text-[#14295F] ring-2 ring-[#1E3A8A]/20'
                 : 'bg-[#1E3A8A] text-white hover:bg-[#14295F]'
             }`}
           >
-            <Plus className="h-4 w-4 text-[#F59E0B]" />
-            + Add SKU
+            <Plus className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" aria-hidden="true" />
+            <span>+ Add SKU</span>
           </button>
           <button
             type="button"
             onClick={() => setSubTab('bundles')}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            className={`inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-bold whitespace-nowrap transition ${
+              subTab === 'bundles'
+                ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
           >
-            <Package className="h-3.5 w-3.5 text-[#1E3A8A]" />
-            Create Bundle
+            <Package className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+            <span className="min-[360px]:hidden">Bundle</span>
+            <span className="hidden min-[360px]:inline">Create Bundle</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setCsvMenuOpen(true)}
+            aria-label="CSV Import and Export"
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold whitespace-nowrap text-slate-700 hover:bg-slate-100"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+            <span>CSV</span>
           </button>
         </div>
 
-        <div className="flex justify-end">
-          <button
-            type="button"
-            aria-expanded={bulkToolsOpen}
-            onClick={() => setBulkToolsOpen((open) => !open)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
-          >
-            <FileSpreadsheet className="h-3.5 w-3.5 text-[#10B981]" />
-            <span>CSV</span>
-            <ChevronDown className={`h-3.5 w-3.5 transition ${bulkToolsOpen ? 'rotate-180' : ''}`} />
-          </button>
-        </div>
-        {bulkToolsOpen && (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-2.5">
-            <button
-              type="button"
-              onClick={() => exportCsv()}
-              disabled={storeItems.length === 0}
-              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-45 sm:flex-initial"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export CSV
-            </button>
-            <button
-              type="button"
-              onClick={() => setCsvOpen(true)}
-              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:flex-initial"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-[#10B981]" />
-              Bulk CSV Import
-            </button>
-          </div>
-        )}
+        <BrandedSelectionSheet
+          open={csvMenuOpen}
+          onClose={() => setCsvMenuOpen(false)}
+          title="Inventory CSV Tools"
+          subtitle="Export current shelf items or bulk import from Master Catalogue."
+          value=""
+          options={[
+            {
+              value: 'export',
+              label: 'Export Shelf CSV',
+              metadata: `${storeItems.length} shelf items`,
+              icon: <Download className="h-4 w-4" />,
+              disabled: storeItems.length === 0,
+            },
+            {
+              value: 'import',
+              label: 'Bulk CSV Import',
+              metadata: 'Paste masterItemId,mrp,sellingPrice,stockQty rows',
+              icon: <FileSpreadsheet className="h-4 w-4" />,
+            },
+          ]}
+          onChange={(action) => {
+            if (action === 'export') exportCsv();
+            if (action === 'import') setCsvOpen(true);
+          }}
+        />
       </div>
       )}
 
@@ -1108,21 +1114,22 @@ export function VendorInventoryManager({
           }}
         />
       ) : subTab === 'shelf' ? (
-        <div className="space-y-2.5 rounded-3xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-4">
+        <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-4">
           <div className="space-y-2">
             <div className="relative w-full">
-              <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
+                type="search"
                 value={shelfSearch}
                 onChange={(e) => {
                   setShelfSearch(e.target.value);
                   setShelfPage(1);
                 }}
-                placeholder="Search by product name, SKU, brand, barcode..."
-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-xs focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                placeholder="Search name, SKU, brand, barcode..."
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-base text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
               />
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
               <BrandedSelectField
                 title="Filter by product category"
                 ariaLabel="Filter by product category"
@@ -1160,60 +1167,62 @@ export function VendorInventoryManager({
                 ]}
                 className="w-full"
               />
-              <BrandedSelectField
-                title="Products per page"
-                ariaLabel="Products per page"
-                value={String(shelfPageSize)}
-                onChange={(size) => {
-                  setShelfPageSize(Number(size) as PageSize);
-                  setShelfPage(1);
-                }}
-                options={[
-                  { value: '10', label: '10 / page' },
-                  { value: '20', label: '20 / page' },
-                  { value: '30', label: '30 / page' },
-                ]}
-                className="w-full"
-              />
+              <div className="col-span-2 sm:col-span-1">
+                <BrandedSelectField
+                  title="Products per page"
+                  ariaLabel="Products per page"
+                  value={String(shelfPageSize)}
+                  onChange={(size) => {
+                    setShelfPageSize(Number(size) as PageSize);
+                    setShelfPage(1);
+                  }}
+                  options={[
+                    { value: '10', label: '10 / page' },
+                    { value: '20', label: '20 / page' },
+                    { value: '30', label: '30 / page' },
+                  ]}
+                  className="w-full"
+                />
+              </div>
             </div>
           </div>
 
           {paginatedShelf.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
-              <Package className="mx-auto h-8 w-8 text-slate-300" />
+            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center">
+              <Package className="mx-auto h-7 w-7 text-slate-300" />
               <p className="mt-2 text-sm font-bold text-slate-800">No products match this view</p>
               <p className="mt-1 text-xs text-slate-500">
-                Add items from the Master Catalogue or create a new SKU to start building your store.
+                Add items from Master Catalogue or create a new SKU.
               </p>
-              <div className="mt-4 flex justify-center gap-2">
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
                 <button
                   type="button"
                   onClick={() => setSubTab('master')}
-                  className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-white"
+                  className="min-h-11 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-bold text-white"
                 >
                   Browse Master Catalogue
                 </button>
                 <button
                   type="button"
                   onClick={() => setSubTab('create_sku')}
-                  className="rounded-xl bg-[#F59E0B] px-4 py-2 text-xs font-bold text-[#1E3A8A]"
+                  className="min-h-11 rounded-xl bg-[#F59E0B] px-3.5 text-xs font-extrabold text-[#1E3A8A]"
                 >
                   Create New SKU
                 </button>
               </div>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {paginatedShelf.map((item) => {
                 const stKey = item.status || 'APPROVED';
                 const badge = PRODUCT_STATUS_BADGE[stKey] || PRODUCT_STATUS_BADGE.APPROVED;
                 return (
                   <div
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/40 p-3"
+                    className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/40 p-2.5"
                   >
-                    <div className="flex min-w-[220px] flex-1 items-center gap-3">
-                      <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                    <div className="flex items-center gap-2">
+                      <label className="flex h-11 w-8 shrink-0 cursor-pointer items-center justify-center">
                         <input
                           type="checkbox"
                           aria-label={`Select ${item.name?.en || item.id}`}
@@ -1225,107 +1234,114 @@ export function VendorInventoryManager({
                                 : prev.filter((id) => id !== item.id)
                             )
                           }
-                          className="h-5 w-5 rounded border-slate-300 accent-[#1E3A8A]"
+                          className="h-4.5 w-4.5 rounded border-slate-300 accent-[#1E3A8A]"
                         />
                       </label>
                       <HyloShimmerImage
                         src={item.imageUrl}
                         alt={item.name?.en || 'Product'}
-                        className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 bg-white"
+                        className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 bg-white"
                         imgClassName="object-contain p-1"
                       />
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <p className="truncate text-sm font-extrabold text-slate-900">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-1.5">
+                          <p className="line-clamp-2 text-xs font-extrabold leading-snug text-slate-900 sm:text-sm">
                             {item.name?.en}
                           </p>
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${badge.cls}`}>
+                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${badge.cls}`}>
                             {badge.label}
                           </span>
-                          {item.skuSyncStatus === 'NEW_SKU_PENDING_REVIEW' && (
-                            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">
-                              SKU Sync Pending
-                            </span>
-                          )}
                         </div>
-                        <p className="mt-0.5 text-xs text-slate-500">
-                          {item.unit} {item.brand ? `• ${item.brand}` : ''} • MRP INR {item.mrp}
-                          {item.sellerSku ? ` • SKU: ${item.sellerSku}` : ''}
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          {item.unit} {item.categoryId ? `· ${item.categoryId}` : ''} · MRP ₹{item.mrp}
                         </p>
+                        {(item.sellerSku || item.skuSyncStatus === 'NEW_SKU_PENDING_REVIEW') && (
+                          <p className="truncate font-mono text-[11px] text-slate-400">
+                            {item.sellerSku ? `SKU: ${item.sellerSku}` : ''}
+                            {item.skuSyncStatus === 'NEW_SKU_PENDING_REVIEW' ? ' · Sync Pending' : ''}
+                          </p>
+                        )}
                         {item.moderationNote && (
-                          <p className="mt-1 text-xs font-semibold text-rose-700">
+                          <p className="mt-0.5 text-xs font-semibold text-rose-700">
                             Admin note: {item.moderationNote}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className="text-xs font-semibold text-slate-600">
-                        Price
-                        <input
-                          type="number"
-                          value={inlinePrice[item.id] ?? String(item.sellingPrice)}
-                          onChange={(e) =>
-                            setInlinePrice((prev) => ({ ...prev, [item.id]: e.target.value }))
-                          }
-                          className="ml-1 min-h-11 w-18 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold"
-                        />
-                      </label>
-                      <label className="text-xs font-semibold text-slate-600">
-                        Stock
-                        <input
-                          type="number"
-                          min={0}
-                          value={inlineStock[item.id] ?? String(item.stockQty ?? 25)}
-                          onChange={(e) =>
-                            setInlineStock((prev) => ({ ...prev, [item.id]: e.target.value }))
-                          }
-                          className="ml-1 min-h-11 w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold"
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        disabled={busyItemId === item.id}
-                        onClick={() => void handleQuickPatch(item)}
-                        className="min-h-11 rounded-lg bg-[#1E3A8A] px-2.5 text-xs font-bold text-white hover:bg-[#14295F] disabled:opacity-50"
-                      >
-                        Save
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyItemId === item.id}
-                        onClick={() => void toggleAvailability(item)}
-                        className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold ${
-                          item.isAvailable
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-slate-200 text-slate-600'
-                        }`}
-                      >
-                        {item.isAvailable ? (
-                          <ToggleRight className="h-4 w-4 text-emerald-600" />
-                        ) : (
-                          <ToggleLeft className="h-4 w-4" />
-                        )}
-                        {item.isAvailable ? 'Active' : 'Paused'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(item)}
-                        aria-label="Edit product"
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-[#1E3A8A]"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyItemId === item.id}
-                        onClick={() => setRemovingItemTarget(item)}
-                        aria-label={`Remove product ${item.name?.en || item.id}`}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-slate-200/70 pt-2">
+                      <div className="flex items-center gap-1.5">
+                        <label className="flex items-center gap-1 text-[11px] font-bold text-slate-600">
+                          <span>₹</span>
+                          <input
+                            type="number"
+                            aria-label={`Selling price for ${item.name?.en}`}
+                            value={inlinePrice[item.id] ?? String(item.sellingPrice)}
+                            onChange={(e) =>
+                              setInlinePrice((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            }
+                            className="min-h-10 w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-base font-bold text-slate-900 sm:text-xs"
+                          />
+                        </label>
+                        <label className="flex items-center gap-1 text-[11px] font-bold text-slate-600">
+                          <span>Qty</span>
+                          <input
+                            type="number"
+                            min={0}
+                            aria-label={`Stock quantity for ${item.name?.en}`}
+                            value={inlineStock[item.id] ?? String(item.stockQty ?? 25)}
+                            onChange={(e) =>
+                              setInlineStock((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            }
+                            className="min-h-10 w-14 rounded-lg border border-slate-200 bg-white px-2 py-1 text-base font-bold text-slate-900 sm:text-xs"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={busyItemId === item.id}
+                          onClick={() => void handleQuickPatch(item)}
+                          className="min-h-10 rounded-lg bg-[#1E3A8A] px-2.5 text-xs font-extrabold text-white hover:bg-[#14295F] disabled:opacity-50"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyItemId === item.id}
+                          onClick={() => void toggleAvailability(item)}
+                          className={`inline-flex min-h-10 items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold ${
+                            item.isAvailable
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-slate-200 text-slate-600'
+                          }`}
+                        >
+                          {item.isAvailable ? (
+                            <ToggleRight className="h-3.5 w-3.5 text-emerald-600" />
+                          ) : (
+                            <ToggleLeft className="h-3.5 w-3.5" />
+                          )}
+                          <span>{item.isAvailable ? 'Active' : 'Paused'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(item)}
+                          aria-label="Edit product"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-[#1E3A8A]"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyItemId === item.id}
+                          onClick={() => setRemovingItemTarget(item)}
+                          aria-label={`Remove product ${item.name?.en || item.id}`}
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -1336,14 +1352,14 @@ export function VendorInventoryManager({
           {totalShelfPages > 1 && (
             <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
               <span>
-                Page {shelfPage} of {totalShelfPages} ({filteredShelf.length} items)
+                Page {shelfPage} of {totalShelfPages} ({filteredShelf.length})
               </span>
               <div className="flex gap-1.5">
                 <button
                   type="button"
                   disabled={shelfPage <= 1}
                   onClick={() => setShelfPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40"
+                  className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                   Prev
@@ -1352,7 +1368,7 @@ export function VendorInventoryManager({
                   type="button"
                   disabled={shelfPage >= totalShelfPages}
                   onClick={() => setShelfPage((p) => Math.min(totalShelfPages, p + 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40"
+                  className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40"
                 >
                   Next
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -1362,35 +1378,38 @@ export function VendorInventoryManager({
           )}
         </div>
       ) : subTab === 'master' ? (
-        <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-4">
+          {/* Compact Section Header + Inline Create Link */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-extrabold text-[#1E3A8A]">
-                Select Products from Master Catalogue
-              </h3>
+            <div className="min-w-0">
+              <h3 className="text-sm font-extrabold text-[#1E3A8A]">Master Catalogue</h3>
               <p className="text-xs text-slate-500">
-                Search by name, brand, barcode, or SKU. Auto-fills product details — just set your selling price and quantity.
+                {masterTotalCount !== null
+                  ? `Showing ${paginatedMasters.length} of ${masterTotalCount} items`
+                  : `Showing ${paginatedMasters.length} items`}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setSubTab('create_sku')}
-              className="rounded-xl bg-[#F59E0B] px-3 py-1.5 text-xs font-extrabold text-[#1E3A8A]"
+              className="inline-flex min-h-9 shrink-0 items-center text-xs font-extrabold text-[#1E3A8A] underline-offset-2 hover:underline"
             >
-              Product missing? Create New SKU →
+              Product missing? Create SKU →
             </button>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <div className="relative min-w-[220px] flex-1">
+          {/* Search Input Row + Compact Filter Row */}
+          <div className="space-y-2">
+            <div className="relative w-full">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 ref={masterSearchRef}
+                type="search"
                 value={masterSearch}
                 onChange={(e) => setMasterSearch(e.target.value)}
-                placeholder="Search rice, oil, brand, SKU, or barcode..."
+                placeholder="Search rice, oil, brand, SKU, barcode..."
                 aria-label="Search master catalogue"
-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-11 pl-9 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-11 pl-9 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
               />
               {masterSearch && (
                 <button
@@ -1408,57 +1427,52 @@ export function VendorInventoryManager({
                 </button>
               )}
             </div>
-            <BrandedSelectField
-              title="Filter master catalogue by category"
-              ariaLabel="Filter master catalogue by category"
-              value={masterCategory}
-              onChange={setMasterCategory}
-              options={[
-                { value: 'all', label: 'All Categories' },
-                ...categories.map((category) => ({
-                  value: category.id,
-                  label: category.name?.en || category.id,
-                  searchText: category.id,
-                })),
-              ]}
-              searchable
-            />
-            {masterBrands.length > 0 && (
+
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
               <BrandedSelectField
-                title="Filter master catalogue by brand"
-                ariaLabel="Filter master catalogue by brand"
-                value={masterBrand}
-                onChange={setMasterBrand}
+                title="Filter master catalogue by category"
+                ariaLabel="Filter master catalogue by category"
+                value={masterCategory}
+                onChange={setMasterCategory}
                 options={[
-                  { value: 'all', label: 'All Brands' },
-                  ...masterBrands.map((brand) => ({ value: brand, label: brand })),
+                  { value: 'all', label: 'All Categories' },
+                  ...categories.map((category) => ({
+                    value: category.id,
+                    label: category.name?.en || category.id,
+                    searchText: category.id,
+                  })),
                 ]}
                 searchable
+                className="w-full"
               />
-            )}
-            <BrandedSelectField
-              title="Master items per load"
-              ariaLabel="Master items per load"
-              value={String(masterPageSize)}
-              onChange={(size) => setMasterPageSize(Number(size) === 20 ? 20 : 10)}
-              options={[
-                { value: '10', label: '10 / load' },
-                { value: '20', label: '20 / load' },
-              ]}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-            <span className="font-semibold tabular-nums">
-              {masterTotalCount !== null
-                ? `Showing ${paginatedMasters.length} of ${masterTotalCount} items`
-                : `Showing ${paginatedMasters.length} items`}
-            </span>
-            {!masterLoading && !masterHasMore && paginatedMasters.length > 0 && (
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600">
-                End of catalogue
-              </span>
-            )}
+              {masterBrands.length > 0 && (
+                <BrandedSelectField
+                  title="Filter master catalogue by brand"
+                  ariaLabel="Filter master catalogue by brand"
+                  value={masterBrand}
+                  onChange={setMasterBrand}
+                  options={[
+                    { value: 'all', label: 'All Brands' },
+                    ...masterBrands.map((brand) => ({ value: brand, label: brand })),
+                  ]}
+                  searchable
+                  className="w-full"
+                />
+              )}
+              <div className={masterBrands.length > 0 ? 'col-span-2 sm:col-span-1' : 'col-span-1'}>
+                <BrandedSelectField
+                  title="Master items per load"
+                  ariaLabel="Master items per load"
+                  value={String(masterPageSize)}
+                  onChange={(size) => setMasterPageSize(Number(size) === 20 ? 20 : 10)}
+                  options={[
+                    { value: '10', label: '10 / load' },
+                    { value: '20', label: '20 / load' },
+                  ]}
+                  className="w-full"
+                />
+              </div>
+            </div>
           </div>
 
           {masterError ? (
@@ -1479,10 +1493,10 @@ export function VendorInventoryManager({
           ) : masterLoading ? (
             <ProductListSkeleton count={4} />
           ) : paginatedMasters.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center">
+            <div className="rounded-2xl border border-dashed border-slate-200 p-6 text-center">
               <p className="text-sm font-bold text-slate-800">No matching Master products found</p>
               <p className="mt-1 text-xs text-slate-500">
-                Create this product as a new SKU and our Admin team will review & add it to the Master Catalogue.
+                Create this product as a new SKU and Admin will review &amp; add it.
               </p>
               <button
                 type="button"
@@ -1490,75 +1504,92 @@ export function VendorInventoryManager({
                   setSkuNameEn(masterSearch);
                   setSubTab('create_sku');
                 }}
-                className="mt-3 rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-white"
+                className="mt-3 min-h-11 rounded-xl bg-[#1E3A8A] px-4 text-xs font-bold text-white"
               >
                 Create &ldquo;{masterSearch || 'New Product'}&rdquo; as SKU
               </button>
             </div>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-2.5 md:grid-cols-2">
               {paginatedMasters.map((m) => {
                 const isAdded = addedMasterIds.has(m.id);
                 return (
                   <div
                     key={m.id}
-                    className={`flex flex-col justify-between gap-3 rounded-2xl border p-3.5 ${
-                      isAdded ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200 bg-slate-50/40'
+                    className={`flex flex-col justify-between gap-2 rounded-2xl border p-2.5 ${
+                      isAdded ? 'border-emerald-200 bg-emerald-50/25' : 'border-slate-200 bg-slate-50/40'
                     }`}
                   >
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-start gap-2.5">
                       <HyloShimmerImage
                         src={m.imageUrl}
                         alt={m.name?.en || 'Master product'}
-                        className="h-16 w-16 shrink-0 rounded-xl border border-slate-200 bg-white"
+                        className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 bg-white"
                         imgClassName="object-contain p-1"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-extrabold text-slate-900">{m.name?.en}</p>
-                        <p className="text-xs text-slate-500">
-                          {m.unit} {m.brand ? `• ${m.brand}` : ''} • {m.categoryId}
+                        <p className="line-clamp-2 text-xs font-extrabold leading-snug text-slate-900 sm:text-sm">
+                          {m.name?.en}
                         </p>
-                        <p className="mt-0.5 font-mono text-xs text-slate-400">
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          {m.unit || '1 Unit'} · {m.categoryId}
+                        </p>
+                        <p className="truncate font-mono text-[11px] text-slate-400">
                           SKU: {m.systemSku || m.id}
                         </p>
                       </div>
                     </div>
 
                     {isAdded ? (
-                      <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-100 py-2 text-xs font-extrabold text-emerald-800">
-                        <CheckCircle2 className="h-4 w-4" />
-                        Already Added to Your Shelf
+                      <div className="flex items-center justify-between gap-2 border-t border-emerald-200/70 pt-1.5 text-xs">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 font-extrabold text-emerald-800">
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Added
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShelfSearch(m.name?.en || '');
+                            setShelfPage(1);
+                            setSubTab('shelf');
+                          }}
+                          className="min-h-9 font-extrabold text-[#1E3A8A] hover:underline"
+                        >
+                          View on Shelf →
+                        </button>
                       </div>
                     ) : (
-                      <div className="flex flex-wrap items-end gap-2">
-                        <label className="text-xs font-bold text-slate-600">
-                          MRP
-                          <input
-                            type="number"
-                            value={draftMrp[m.id] ?? ''}
-                            onChange={(e) => setDraftMrp((p) => ({ ...p, [m.id]: e.target.value }))}
-                            className="mt-0.5 block w-18 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
-                          />
-                        </label>
-                        <label className="text-xs font-bold text-slate-600">
-                          Selling Price *
-                          <input
-                            type="number"
-                            value={draftPrice[m.id] ?? ''}
-                            onChange={(e) => setDraftPrice((p) => ({ ...p, [m.id]: e.target.value }))}
-                            className="mt-0.5 block w-20 rounded-lg border border-[#1E3A8A]/35 bg-white px-2 py-1.5 text-xs font-bold"
-                          />
-                        </label>
-                        <label className="text-xs font-bold text-slate-600">
-                          Qty
-                          <input
-                            type="number"
-                            min={0}
-                            value={draftQty[m.id] ?? '25'}
-                            onChange={(e) => setDraftQty((p) => ({ ...p, [m.id]: e.target.value }))}
-                            className="mt-0.5 block w-16 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
-                          />
-                        </label>
+                      <div className="flex items-end justify-between gap-1.5 border-t border-slate-200/70 pt-2">
+                        <div className="flex min-w-0 items-end gap-1.5">
+                          <label className="min-w-0 text-[11px] font-bold text-slate-600">
+                            <span className="block">MRP</span>
+                            <input
+                              type="number"
+                              value={draftMrp[m.id] ?? ''}
+                              onChange={(e) => setDraftMrp((p) => ({ ...p, [m.id]: e.target.value }))}
+                              className="mt-0.5 min-h-10 w-14 rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-base font-semibold text-slate-900 sm:text-xs"
+                            />
+                          </label>
+                          <label className="min-w-0 text-[11px] font-bold text-slate-600">
+                            <span className="block">Price *</span>
+                            <input
+                              type="number"
+                              value={draftPrice[m.id] ?? ''}
+                              onChange={(e) => setDraftPrice((p) => ({ ...p, [m.id]: e.target.value }))}
+                              className="mt-0.5 min-h-10 w-16 rounded-lg border border-[#1E3A8A]/35 bg-white px-1.5 py-1 text-base font-extrabold text-slate-900 sm:text-xs"
+                            />
+                          </label>
+                          <label className="min-w-0 text-[11px] font-bold text-slate-600">
+                            <span className="block">Qty</span>
+                            <input
+                              type="number"
+                              min={0}
+                              value={draftQty[m.id] ?? '25'}
+                              onChange={(e) => setDraftQty((p) => ({ ...p, [m.id]: e.target.value }))}
+                              className="mt-0.5 min-h-10 w-12 rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-base font-semibold text-slate-900 sm:text-xs"
+                            />
+                          </label>
+                        </div>
                         <button
                           type="button"
                           disabled={addingId === m.id}
@@ -1570,10 +1601,10 @@ export function VendorInventoryManager({
                               m.suggestedSellingPrice
                             )
                           }
-                          className="ml-auto inline-flex items-center gap-1 rounded-xl bg-[#10B981] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-emerald-600 disabled:opacity-50"
+                          className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-[#10B981] px-3 text-xs font-extrabold whitespace-nowrap text-white hover:bg-emerald-600 disabled:opacity-50"
                         >
-                          <Plus className="h-3.5 w-3.5" />
-                          {addingId === m.id ? 'Adding...' : 'Add'}
+                          <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{addingId === m.id ? 'Adding...' : 'Add'}</span>
                         </button>
                       </div>
                     )}
@@ -1584,11 +1615,11 @@ export function VendorInventoryManager({
           )}
 
           {(masterHasMore || paginatedMasters.length > 0) && !masterLoading && (
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1 pb-2 text-xs text-slate-600">
               <span className="tabular-nums">
                 {masterTotalCount !== null
-                  ? `Showing ${paginatedMasters.length} of ${masterTotalCount} SKUs`
-                  : `Showing ${paginatedMasters.length} SKUs`}
+                  ? `Showing ${paginatedMasters.length} of ${masterTotalCount}`
+                  : `Showing ${paginatedMasters.length}`}
               </span>
               {masterHasMore && masterNextCursor ? (
                 <button

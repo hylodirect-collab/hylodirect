@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  BadgePercent,
   Boxes,
   ClipboardList,
   Home,
@@ -41,9 +40,10 @@ export function SellerBottomDock({
       badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
     },
     { id: 'inventory', label: isKn ? 'ದಾಸ್ತಾನು' : 'Inventory', icon: Boxes },
-    { id: 'plan', label: isKn ? 'ಯೋಜನೆ' : 'Plans', icon: BadgePercent },
     { id: 'settings', label: isKn ? 'ಖಾತೆ' : 'Account', icon: Store },
   ];
+
+  const resolvedActiveTab: SellerWorkspaceTab = activeTab === 'plan' ? 'settings' : activeTab;
 
   const showDesktop = variant === 'desktop' || variant === 'both';
   const showMobile = variant === 'mobile' || variant === 'both';
@@ -54,11 +54,11 @@ export function SellerBottomDock({
       {showDesktop && (
         <nav
           aria-label={isKn ? 'ಮಾರಾಟಗಾರರ ನ್ಯಾವಿಗೇಷನ್' : 'Seller portal navigation'}
-          className="hidden grid-cols-5 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs lg:grid"
+          className="hidden grid-cols-4 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs lg:grid"
         >
         {items.map((item) => {
           const Icon = item.icon;
-          const active = activeTab === item.id;
+          const active = resolvedActiveTab === item.id;
           return (
             <button
               key={item.id}
@@ -84,17 +84,17 @@ export function SellerBottomDock({
         </nav>
       )}
 
-      {/* Persistent Mobile & Tablet 5-Option Bottom Dock (Opaque & Pinned to Viewport Bottom) */}
+      {/* Persistent Mobile & Tablet 4-Option Bottom Dock (Opaque & Pinned to Viewport Bottom) */}
       {showMobile && (
         <nav
           aria-label={isKn ? 'ಮಾರಾಟಗಾರರ ಬಾಟಮ್ ಡಾಕ್' : 'Seller bottom navigation'}
           style={{ position: 'fixed', bottom: 0, left: 0, right: 0 }}
           className="z-50 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.16)] lg:hidden"
         >
-          <div className="mx-auto grid max-w-2xl grid-cols-5">
+          <div className="mx-auto grid max-w-2xl grid-cols-4">
             {items.map((item) => {
               const Icon = item.icon;
-              const active = activeTab === item.id;
+              const active = resolvedActiveTab === item.id;
               return (
                 <button
                   key={item.id}

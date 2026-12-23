@@ -179,7 +179,7 @@ export function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs motion-reduce:transition-none"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs motion-reduce:transition-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}

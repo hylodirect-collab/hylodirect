@@ -22,7 +22,6 @@ import {
   Store,
   HelpCircle,
 } from 'lucide-react';
-import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { CityConfig } from '@/types/admin';
@@ -432,11 +431,15 @@ export default function VendorDashboardPage() {
         )}
 
         {store && activeTab === 'plan' && (
-          <>
-            <PromotionalOffersCarousel
-              audience="store_owner"
-              placement="store_owner_dashboard_banner"
-              locale={locale}
+          <div className="space-y-3 pb-4">
+            <PageHeader
+              backLabel={isKn ? 'ಖಾತೆ' : 'Account'}
+              onBack={() => {
+                setActiveTab('settings');
+                setStoreSubView('hub');
+              }}
+              title={isKn ? 'ಯೋಜನೆ ಮತ್ತು ರೇಫರಲ್' : 'Plans & Billing'}
+              className="border-b border-slate-200/80 pb-2"
             />
             <VendorPlanAndReferralCard
               store={store}
@@ -444,7 +447,7 @@ export default function VendorDashboardPage() {
                 await loadVendorData();
               }}
             />
-          </>
+          </div>
         )}
 
         {(!store || activeTab === 'settings') && (

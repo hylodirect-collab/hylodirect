@@ -1,37 +1,107 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Award, Share2, Sparkles, CheckCircle2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Award,
+  CheckCircle2,
+  Edit3,
+  Plus,
+  RotateCcw,
+  Save,
+  Share2,
+  Star,
+  X,
+} from 'lucide-react';
+import { apiFetch } from '@/lib/api/client';
 import { listAdminData, upsertAdminData } from '@/lib/api/admin-client';
 import { ReferralRuleConfig, SubscriptionPlan } from '@/types/growth';
 
+interface PlanDraftForm {
+  id: string;
+  isNew: boolean;
+  nameEn: string;
+  nameKn: string;
+  priceInr: string;
+  durationDays: string;
+  maxItems: string;
+  searchBoostWeight: string;
+  descriptionEn: string;
+  featuresText: string;
+  isActive: boolean;
+  isDefault: boolean;
+}
+
+function planToForm(plan?: SubscriptionPlan | null): PlanDraftForm {
+  if (!plan) {
+    return {
+      id: '',
+      isNew: true,
+      nameEn: '',
+      nameKn: '',
+      priceInr: '99',
+      durationDays: '30',
+      maxItems: '150',
+      searchBoostWeight: '1.5',
+      descriptionEn: '',
+      featuresText: '',
+      isActive: true,
+      isDefault: false,
+    };
+  }
+  return {
+    id: plan.id,
+    isNew: false,
+    nameEn: plan.nameEn,
+    nameKn: plan.nameKn || '',
+    priceInr: String(plan.priceInr),
+    durationDays: String(plan.durationDays),
+    maxItems: String(plan.maxItems),
+    searchBoostWeight: String(plan.searchBoostWeight),
+    descriptionEn: plan.descriptionEn || '',
+    featuresText: Array.isArray(plan.features) ? plan.features.join('\n') : '',
+    isActive: plan.isActive !== false,
+    isDefault: Boolean(plan.isDefault),
+  };
+}
+
 export function PlansAndReferralsManager() {
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
+  const [editingForm, setEditingForm] = useState<PlanDraftForm | null>(null);
   const [customerReward, setCustomerReward] = useState('25');
   const [storeReward, setStoreReward] = useState('50');
   const [minOrderInr, setMinOrderInr] = useState('149');
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadGrowthConfig = async () => {
+    setLoading(true);
     try {
-      const [plans, rules] = await Promise.all([
-        listAdminData<SubscriptionPlan>('subscription_plans'),
+      const [plansRes, rules] = await Promise.all([
+        apiFetch('/api/v1/admin/plans', { cache: 'no-store' }),
         listAdminData<ReferralRuleConfig & { id: string }>('referral_rules'),
       ]);
-
-      setPlans(plans);
+      const plansJson = (await plansRes.json()) as {
+        plans?: SubscriptionPlan[];
+        error?: string;
+      };
+      if (!plansRes.ok) throw new Error(plansJson.error || 'Could not load plans.');
+      setPlans(Array.isArray(plansJson.plans) ? plansJson.plans : []);
 
       const defaultRuleDoc = rules.find((rule) => rule.id === 'default');
       if (defaultRuleDoc) {
-        const r = defaultRuleDoc;
-        setCustomerReward(String(r.customerRewardInr ?? 25));
-        setStoreReward(String(r.storeRewardInr ?? 50));
-        setMinOrderInr(String(r.minOrderInr ?? 149));
+        setCustomerReward(String(defaultRuleDoc.customerRewardInr ?? 25));
+        setStoreReward(String(defaultRuleDoc.storeRewardInr ?? 50));
+        setMinOrderInr(String(defaultRuleDoc.minOrderInr ?? 149));
       }
+      setError(null);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Could not load growth settings.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -39,33 +109,20 @@ export function PlansAndReferralsManager() {
     void Promise.resolve().then(loadGrowthConfig);
   }, []);
 
-  const seedDefaultPlans = async () => {
+  const persistPlans = async (nextPlans: SubscriptionPlan[], message: string) => {
     setSaving(true);
     setToast(null);
-    const now = new Date().toISOString();
+    setError(null);
     try {
-      await upsertAdminData('subscription_plans', 'starter-free', {
-        nameEn: 'Starter Free',
-        nameKn: '\u0CB8\u0CCD\u0C9F\u0CBE\u0CB0\u0CCD\u0C9F\u0CB0\u0CCD \u0C89\u0C9A\u0CBF\u0CA4',
-        priceInr: 0,
-        durationDays: 365,
-        maxItems: 50,
-        searchBoostWeight: 1,
-        isActive: true,
-        updatedAt: now,
+      const res = await apiFetch('/api/v1/admin/plans', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plans: nextPlans }),
       });
-      await upsertAdminData('subscription_plans', 'growth-pro', {
-        nameEn: 'Shiggaon Growth Pro',
-        nameKn: '\u0C97\u0CCD\u0CB0\u0CCB\u0CA4\u0CCD \u0CAA\u0CCD\u0CB0\u0CCB',
-        priceInr: 199,
-        durationDays: 30,
-        maxItems: 350,
-        searchBoostWeight: 2,
-        isActive: true,
-        updatedAt: now,
-      });
-      setToast('Seeded Starter Free & Shiggaon Growth Pro plans!');
-      await loadGrowthConfig();
+      const data = (await res.json()) as { plans?: SubscriptionPlan[]; error?: string };
+      if (!res.ok) throw new Error(data.error || 'Could not save subscription plans.');
+      if (Array.isArray(data.plans)) setPlans(data.plans);
+      setToast(message);
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Could not save subscription plans.');
     } finally {
@@ -73,18 +130,155 @@ export function PlansAndReferralsManager() {
     }
   };
 
+  const handleSavePlanForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingForm) return;
+    const cleanNameEn = editingForm.nameEn.trim();
+    if (!cleanNameEn) {
+      setError('Plan name (English) is required.');
+      return;
+    }
+    const computedId = (editingForm.isNew ? editingForm.id.trim() || cleanNameEn : editingForm.id)
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]+/g, '-')
+      .replace(/(^-|-$)/g, '')
+      .slice(0, 64);
+    if (!computedId) {
+      setError('Enter a valid plan slug or name.');
+      return;
+    }
+
+    const features = editingForm.featuresText
+      .split(/\r?\n|,/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 8);
+
+    const updatedPlan: SubscriptionPlan = {
+      id: computedId,
+      nameEn: cleanNameEn,
+      nameKn: editingForm.nameKn.trim() || cleanNameEn,
+      priceInr: Math.max(0, Math.round(Number(editingForm.priceInr) || 0)),
+      durationDays: Math.max(1, Math.round(Number(editingForm.durationDays) || 30)),
+      maxItems: Math.max(1, Math.round(Number(editingForm.maxItems) || 50)),
+      searchBoostWeight: Math.max(1, Number(editingForm.searchBoostWeight) || 1),
+      descriptionEn: editingForm.descriptionEn.trim(),
+      features,
+      isActive: editingForm.isActive,
+      isDefault: editingForm.isDefault && editingForm.isActive,
+      displayOrder: editingForm.isNew ? plans.length + 1 : undefined,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const nextList = editingForm.isNew
+      ? [...plans, updatedPlan]
+      : plans.map((p) => (p.id === updatedPlan.id ? { ...p, ...updatedPlan } : p));
+
+    const finalList = updatedPlan.isDefault
+      ? nextList.map((p) => ({ ...p, isDefault: p.id === updatedPlan.id }))
+      : nextList;
+
+    await persistPlans(
+      finalList,
+      editingForm.isNew ? `Created plan "${updatedPlan.nameEn}".` : `Updated "${updatedPlan.nameEn}".`
+    );
+    setEditingForm(null);
+  };
+
+  const movePlan = async (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= plans.length) return;
+    const copy = [...plans];
+    const [moved] = copy.splice(index, 1);
+    copy.splice(target, 0, moved);
+    const reindexed = copy.map((p, i) => ({ ...p, displayOrder: i + 1 }));
+    await persistPlans(reindexed, 'Plan order updated.');
+  };
+
+  const setDefaultPlan = async (planId: string) => {
+    const next = plans.map((p) => ({
+      ...p,
+      isDefault: p.id === planId,
+      isActive: p.id === planId ? true : p.isActive,
+    }));
+    await persistPlans(next, 'Default store plan updated.');
+  };
+
+  const togglePlanActive = async (planId: string) => {
+    const activeCount = plans.filter((p) => p.isActive).length;
+    const target = plans.find((p) => p.id === planId);
+    if (target?.isActive && activeCount <= 1) {
+      setError('Keep at least one active plan available for stores.');
+      return;
+    }
+    const next = plans.map((p) =>
+      p.id === planId
+        ? { ...p, isActive: !p.isActive, isDefault: !p.isActive ? p.isDefault : false }
+        : p
+    );
+    await persistPlans(next, 'Plan availability updated.');
+  };
+
+  const resetDefaultPlans = async () => {
+    const now = new Date().toISOString();
+    await persistPlans(
+      [
+        {
+          id: 'starter-free',
+          nameEn: 'Starter Free',
+          nameKn: 'ಸ್ಟಾರ್ಟರ್ ಉಚಿತ',
+          priceInr: 0,
+          durationDays: 365,
+          maxItems: 50,
+          searchBoostWeight: 1,
+          descriptionEn: 'Launch your Shiggaon store with essential catalogue & UPI checkout.',
+          features: [
+            'Up to 50 shelf SKUs',
+            '1x standard directory visibility',
+            'Direct pay-after-acceptance UPI',
+          ],
+          displayOrder: 1,
+          isDefault: true,
+          isActive: true,
+          updatedAt: now,
+        },
+        {
+          id: 'growth-pro',
+          nameEn: 'Shiggaon Growth Pro',
+          nameKn: 'ಗ್ರೋತ್ ಪ್ರೋ',
+          priceInr: 199,
+          durationDays: 30,
+          maxItems: 350,
+          searchBoostWeight: 2,
+          descriptionEn: 'Expand catalogue capacity & boost store ranking in local search.',
+          features: [
+            'Up to 350 shelf SKUs',
+            '2x customer search & directory boost',
+            'Promotional store banners & combo bundles',
+          ],
+          displayOrder: 2,
+          isDefault: false,
+          isActive: true,
+          updatedAt: now,
+        },
+      ],
+      'Restored default Starter Free & Growth Pro plans.'
+    );
+  };
+
   const handleSaveReferralRule = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setToast(null);
+    setError(null);
     try {
       await upsertAdminData('referral_rules', 'default', {
-          customerRewardInr: Number(customerReward) || 0,
-          storeRewardInr: Number(storeReward) || 0,
-          minOrderInr: Number(minOrderInr) || 0,
-          isActive: true,
-          updatedAt: new Date().toISOString(),
-        });
+        customerRewardInr: Number(customerReward) || 0,
+        storeRewardInr: Number(storeReward) || 0,
+        minOrderInr: Number(minOrderInr) || 0,
+        isActive: true,
+        updatedAt: new Date().toISOString(),
+      });
       setToast('Referral reward rules updated!');
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Could not save referral rules.');
@@ -94,68 +288,314 @@ export function PlansAndReferralsManager() {
   };
 
   return (
-    <div className="space-y-6">
-      {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+    <div className="space-y-5">
+      {error && (
+        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">
+          {error}
+        </p>
+      )}
       {toast && (
-        <div className="flex items-center gap-2 rounded-xl bg-[#10B981]/10 p-3 text-xs font-bold text-[#10B981]">
-          <CheckCircle2 className="h-4 w-4" />
-          {toast}
+        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
+          <span>{toast}</span>
         </div>
       )}
 
-      {/* Subscription Plans Card */}
-      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Dynamic Subscription Plans Manager */}
+      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <Award className="h-5 w-5 text-[#1E3A8A]" />
+            <Award className="h-5 w-5 shrink-0 text-[#1E3A8A]" />
             <div>
-              <h2 className="text-base font-bold text-[#1E3A8A]">Store Subscription Plans</h2>
+              <h2 className="text-base font-extrabold text-[#1E3A8A]">
+                Store Subscription Plans (Dynamic)
+              </h2>
               <p className="text-xs text-slate-600">
-                Controls shelf SKU caps (snapshotLimits) and search boost weight.
+                Cached in <code>platform_config/plans</code>. Enforces live shelf SKU caps and search ranking boost.
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={saving}
-            onClick={seedDefaultPlans}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-white hover:bg-[#10B981]/90 disabled:opacity-50"
-          >
-            <Sparkles className="h-4 w-4" />
-            Seed Default Plans
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void resetDefaultPlans()}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset Defaults</span>
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setEditingForm(planToForm(null))}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add Plan</span>
+            </button>
+          </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          {plans.map((p) => (
-            <div key={p.id} className="rounded-xl border border-slate-200 p-4">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-bold text-slate-900">
-                  {p.nameEn} ({p.nameKn})
-                </p>
-                <span className="rounded-full bg-[#1E3A8A]/10 px-2.5 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
-                  INR {p.priceInr} / {p.durationDays}d
-                </span>
+        {loading ? (
+          <div className="h-28 animate-pulse rounded-xl bg-slate-100" />
+        ) : (
+          <div className="space-y-2.5">
+            {plans.map((p, index) => (
+              <div
+                key={p.id}
+                className={`rounded-2xl border p-3.5 ${
+                  p.isActive ? 'border-slate-200 bg-slate-50/45' : 'border-slate-200 bg-slate-100/70 opacity-75'
+                }`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-sm font-extrabold text-slate-950">
+                        {p.nameEn}
+                      </p>
+                      {p.nameKn && p.nameKn !== p.nameEn && (
+                        <span className="text-xs font-medium text-slate-500">({p.nameKn})</span>
+                      )}
+                      {p.isDefault && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-900">
+                          <Star className="h-3 w-3" /> Default
+                        </span>
+                      )}
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                          p.isActive
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {p.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs font-semibold text-slate-700">
+                      INR {p.priceInr} / {p.durationDays} days · Max {p.maxItems} SKUs ·{' '}
+                      {p.searchBoostWeight}x Search Boost
+                    </p>
+                    {p.descriptionEn && (
+                      <p className="mt-1 text-xs text-slate-500">{p.descriptionEn}</p>
+                    )}
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={saving || index === 0}
+                      onClick={() => void movePlan(index, -1)}
+                      aria-label={`Move ${p.nameEn} up`}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving || index === plans.length - 1}
+                      onClick={() => void movePlan(index, 1)}
+                      aria-label={`Move ${p.nameEn} down`}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                    {!p.isDefault && (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void setDefaultPlan(p.id)}
+                        className="min-h-10 rounded-xl border border-amber-300 bg-amber-50 px-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-40"
+                      >
+                        Set Default
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void togglePlanActive(p.id)}
+                      className="min-h-10 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      {p.isActive ? 'Deactivate' : 'Activate'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => setEditingForm(planToForm(p))}
+                      aria-label={`Edit ${p.nameEn}`}
+                      className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-[#1E3A8A]/25 bg-blue-50/70 px-2.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                      <span>Edit</span>
+                    </button>
+                  </div>
+                </div>
               </div>
-              <p className="mt-2 text-xs text-slate-600">
-                Max Shelf Items: <strong>{p.maxItems}</strong> • Search Boost:{' '}
-                <strong>{p.searchBoostWeight}x</strong>
-              </p>
+            ))}
+          </div>
+        )}
+
+        {/* Inline Add / Edit Plan Drawer */}
+        {editingForm && (
+          <form
+            onSubmit={handleSavePlanForm}
+            className="space-y-3 rounded-2xl border-2 border-[#1E3A8A]/25 bg-blue-50/35 p-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-extrabold text-[#1E3A8A]">
+                {editingForm.isNew ? 'Create Subscription Plan' : `Edit Plan: ${editingForm.nameEn}`}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingForm(null)}
+                aria-label="Close plan editor"
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:bg-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-          ))}
-        </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-xs font-bold text-slate-700">
+                Plan Name (English) *
+                <input
+                  required
+                  value={editingForm.nameEn}
+                  onChange={(e) => setEditingForm({ ...editingForm, nameEn: e.target.value })}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                Plan Name (Kannada)
+                <input
+                  value={editingForm.nameKn}
+                  onChange={(e) => setEditingForm({ ...editingForm, nameKn: e.target.value })}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                Price (INR) *
+                <input
+                  type="number"
+                  min={0}
+                  value={editingForm.priceInr}
+                  onChange={(e) => setEditingForm({ ...editingForm, priceInr: e.target.value })}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                Duration (Days) *
+                <input
+                  type="number"
+                  min={1}
+                  value={editingForm.durationDays}
+                  onChange={(e) => setEditingForm({ ...editingForm, durationDays: e.target.value })}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                Max Shelf Items / SKUs *
+                <input
+                  type="number"
+                  min={1}
+                  value={editingForm.maxItems}
+                  onChange={(e) => setEditingForm({ ...editingForm, maxItems: e.target.value })}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                Search Boost Multiplier (e.g. 1, 2, 3) *
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  step="0.5"
+                  value={editingForm.searchBoostWeight}
+                  onChange={(e) =>
+                    setEditingForm({ ...editingForm, searchBoostWeight: e.target.value })
+                  }
+                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-700 sm:col-span-2">
+                Short Description
+                <input
+                  value={editingForm.descriptionEn}
+                  onChange={(e) =>
+                    setEditingForm({ ...editingForm, descriptionEn: e.target.value })
+                  }
+                  placeholder="Summary shown on Seller Plans page"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-700 sm:col-span-2">
+                Features / Highlights (one per line)
+                <textarea
+                  rows={3}
+                  value={editingForm.featuresText}
+                  onChange={(e) =>
+                    setEditingForm({ ...editingForm, featuresText: e.target.value })
+                  }
+                  placeholder={'Up to 350 shelf SKUs\n2x customer search boost'}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-3 text-xs"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-bold text-slate-800">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={editingForm.isActive}
+                  onChange={(e) => setEditingForm({ ...editingForm, isActive: e.target.checked })}
+                  className="h-4 w-4 accent-[#1E3A8A]"
+                />
+                <span>Active plan</span>
+              </label>
+              <label className="flex min-h-10 cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={editingForm.isDefault}
+                  onChange={(e) => setEditingForm({ ...editingForm, isDefault: e.target.checked })}
+                  className="h-4 w-4 accent-[#1E3A8A]"
+                />
+                <span>Default plan for new stores</span>
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingForm(null)}
+                className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>{saving ? 'Saving...' : 'Save Plan'}</span>
+              </button>
+            </div>
+          </form>
+        )}
       </div>
 
       {/* Referral Rules Form */}
       <form
         onSubmit={handleSaveReferralRule}
-        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5"
+        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
       >
         <div className="flex items-center gap-2">
           <Share2 className="h-5 w-5 text-[#F59E0B]" />
           <div>
-            <h2 className="text-base font-bold text-[#1E3A8A]">Customer & Store Referral Rules</h2>
+            <h2 className="text-base font-extrabold text-[#1E3A8A]">
+              Customer &amp; Store Referral Rules
+            </h2>
             <p className="text-xs text-slate-600">
               Rewards credit automatically when a referred user completes a qualifying first order.
             </p>
@@ -172,7 +612,7 @@ export function PlansAndReferralsManager() {
               min={0}
               value={customerReward}
               onChange={(e) => setCustomerReward(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
           <div>
@@ -184,7 +624,7 @@ export function PlansAndReferralsManager() {
               min={0}
               value={storeReward}
               onChange={(e) => setStoreReward(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
           <div>
@@ -196,7 +636,7 @@ export function PlansAndReferralsManager() {
               min={0}
               value={minOrderInr}
               onChange={(e) => setMinOrderInr(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
         </div>
@@ -204,7 +644,7 @@ export function PlansAndReferralsManager() {
         <button
           type="submit"
           disabled={saving}
-          className="rounded-xl bg-[#F59E0B] px-5 py-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-[#F59E0B]/90 disabled:opacity-50"
+          className="min-h-11 rounded-xl bg-[#F59E0B] px-5 py-2.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-[#F59E0B]/90 disabled:opacity-50"
         >
           Save Referral Rules
         </button>

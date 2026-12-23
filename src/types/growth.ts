@@ -6,6 +6,10 @@ export interface SubscriptionPlan {
   durationDays: number;
   maxItems: number;
   searchBoostWeight: number;
+  descriptionEn?: string;
+  features?: string[];
+  displayOrder?: number;
+  isDefault?: boolean;
   isActive: boolean;
   updatedAt: string;
 }

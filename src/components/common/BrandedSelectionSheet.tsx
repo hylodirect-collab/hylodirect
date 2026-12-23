@@ -162,13 +162,14 @@ export function BrandedSelectionSheet({
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      data-hylo-selection-sheet="true"
       onClick={(e) => {
         e.stopPropagation();
         if (e.target === e.currentTarget) onClose();
       }}
       className="fixed inset-0 z-[70] flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
     >
-      <div className="flex max-h-[70svh] max-h-[70dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] text-slate-900 shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:max-w-lg sm:rounded-3xl">
+      <div className="flex max-h-[75svh] max-h-[75dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] text-slate-900 shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:max-w-lg sm:rounded-3xl">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
           <div className="min-w-0 flex-1">
@@ -199,7 +200,7 @@ export function BrandedSelectionSheet({
           role="listbox"
           aria-multiselectable={multiple || undefined}
           className={`flex-1 space-y-1.5 overflow-y-auto p-3 ${
-            !multiple && searchPosition === 'top' ? 'pb-[calc(0.75rem+env(safe-area-inset-bottom))]' : ''
+            !multiple && searchPosition === 'top' ? 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]' : ''
           }`}
         >
           {filtered.length === 0 ? (
