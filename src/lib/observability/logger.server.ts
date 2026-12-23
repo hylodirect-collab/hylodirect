@@ -11,7 +11,6 @@ const UPI_KEY_RE = /^(upi|upiid|storeupiid)$/i;
 function getObservabilitySalt(): string {
   return (
     process.env.OBSERVABILITY_SALT?.trim() ||
-    process.env.PHONE_OTP_HASH_SECRET?.trim() ||
     process.env.LEAD_CLAIM_SECRET?.trim() ||
     process.env.NEXT_PUBLIC_FIREBASE_APP_ID?.trim() ||
     'hylodirect-obs-salt'

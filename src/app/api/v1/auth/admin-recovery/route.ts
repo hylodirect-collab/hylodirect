@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createHash } from 'node:crypto';
+import { Timestamp } from 'firebase-admin/firestore';
 import {
   ApiAuthenticationError,
   requireSameOrigin,
@@ -54,6 +55,7 @@ export async function POST(req: NextRequest) {
         windowStartMs: count === 0 ? nowMs : windowStart,
         count: count + 1,
         updatedAt: new Date(nowMs).toISOString(),
+        expiresAt: Timestamp.fromMillis(nowMs + Math.max(RATE_LIMIT_WINDOW_MS, 24 * 60 * 60 * 1000)),
       });
     });
 

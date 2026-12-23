@@ -34,9 +34,8 @@ const LABEL_VALUE_MAP: Record<string, Record<string, string>> = {
     instant: 'Instant Skip',
   },
   phoneOtpProvider: {
+    firebase: 'Firebase Phone Auth',
     none: 'Disabled (None)',
-    msg91: 'MSG91',
-    fast2sms: 'Fast2SMS',
     wa_assisted: 'WhatsApp / Manual Assisted',
   },
   runnerEnabled: { true: 'Enabled', false: 'Disabled' },

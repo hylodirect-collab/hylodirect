@@ -145,6 +145,7 @@ export async function POST(req: NextRequest) {
     if (phone && phone.length === 10) {
       profilePatch.phone = phone;
       if (signInProvider === 'phone' || tokenPhone10 === phone) {
+        profilePatch.normalizedPhone = `+91${phone}`;
         profilePatch.phoneVerified = true;
         profilePatch.verifiedPhoneAt = existingData.verifiedPhoneAt || nowIso;
       }

@@ -94,8 +94,8 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
     defaultFreeDeliveryMinCart: 499,
   },
   verification: {
-    phoneOtpEnabled: false,
-    phoneOtpProvider: 'none',
+    phoneOtpEnabled: true,
+    phoneOtpProvider: 'firebase',
   },
   verticalTemplateDefaults: { ...DEFAULT_VERTICAL_TEMPLATE_MAP },
   cities: {

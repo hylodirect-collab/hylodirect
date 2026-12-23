@@ -372,18 +372,12 @@ export function PlatformSettingsManager({
 
   const activeSectionMeta = SETTINGS_SECTIONS_META.find((s) => s.id === section);
   const isEditableSection = section !== 'audit-log';
-  const verificationProvider = verificationSettings?.phoneOtpProvider || 'none';
-  const selectedProviderReadiness =
-    verificationProvider === 'msg91'
-      ? providerReadiness?.msg91
-      : verificationProvider === 'fast2sms'
-        ? providerReadiness?.fast2sms
-        : null;
-  const isSelectedSmsProvider = verificationProvider === 'msg91' || verificationProvider === 'fast2sms';
+  const verificationProvider = verificationSettings?.phoneOtpProvider || 'firebase';
+  const isSelectedSmsProvider = verificationProvider === 'firebase';
   const showDltWarning =
     Boolean(verificationSettings?.phoneOtpEnabled) &&
     isSelectedSmsProvider &&
-    (!selectedProviderReadiness?.configured || !selectedProviderReadiness.dltConfigured);
+    (!providerReadiness?.firebase?.configured || !providerReadiness?.firebase?.identityPlatformReady);
   const showMissingProviderWarning =
     Boolean(verificationSettings?.phoneOtpEnabled) && verificationProvider === 'none';
 
@@ -809,7 +803,7 @@ export function PlatformSettingsManager({
                     setVerificationSettings({
                       ...verificationSettings,
                       phoneOtpProvider: provider,
-                      ...(provider === 'msg91' || provider === 'fast2sms'
+                      ...(provider === 'firebase'
                         ? {}
                         : { enforceCustomerOtpOnCheckout: false }),
                     });
@@ -817,10 +811,9 @@ export function PlatformSettingsManager({
                   title={verificationT('provider')}
                   ariaLabel="Phone OTP provider"
                   options={[
-                    { value: 'none', label: verificationT('providerNone') },
-                    { value: 'msg91', label: verificationT('providerMsg91') },
-                    { value: 'fast2sms', label: verificationT('providerFast2Sms') },
+                    { value: 'firebase', label: verificationT('providerFirebase') },
                     { value: 'wa_assisted', label: verificationT('providerWaAssisted') },
+                    { value: 'none', label: verificationT('providerNone') },
                   ]}
                   className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 focus:border-[#1E3A8A] focus:outline-hidden focus:ring-2 focus:ring-blue-200"
                 />
@@ -890,39 +883,34 @@ export function PlatformSettingsManager({
                 {verificationT('providerReadiness')}
               </h3>
               <div className="mt-2 space-y-1.5">
-                {(
-                  [
-                    ['msg91', verificationT('providerMsg91')],
-                    ['fast2sms', verificationT('providerFast2Sms')],
-                  ] as const
-                ).map(([key, label]) => {
-                  const readiness = providerReadiness?.[key];
-                  return (
-                    <div
-                      key={key}
-                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+                  <p className="font-extrabold text-slate-900">
+                    {verificationT('providerFirebase')}
+                  </p>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1">
+                    <span
+                      className={
+                        providerReadiness?.firebase?.identityPlatformReady
+                          ? 'text-emerald-800'
+                          : 'text-rose-800'
+                      }
                     >
-                      <p className="font-extrabold text-slate-900">{label}</p>
-                      <div className="flex flex-wrap gap-x-3 gap-y-1">
-                        <span className={readiness?.configured ? 'text-emerald-800' : 'text-rose-800'}>
-                          {verificationT('configured')}: {verificationT(readiness?.configured ? 'ready' : 'notReady')}
-                        </span>
-                        <span className={readiness?.dltConfigured ? 'text-emerald-800' : 'text-rose-800'}>
-                          {verificationT('dltConfigured')}: {verificationT(readiness?.dltConfigured ? 'ready' : 'notReady')}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
-                  <span className="font-extrabold text-slate-900">{verificationT('hashSecret')}</span>
-                  <span
-                    className={
-                      providerReadiness?.otpHashSecretConfigured ? 'text-emerald-800' : 'text-rose-800'
-                    }
-                  >
-                    {verificationT(providerReadiness?.otpHashSecretConfigured ? 'ready' : 'notReady')}
-                  </span>
+                      {verificationT('configured')}:{' '}
+                      {verificationT(
+                        providerReadiness?.firebase?.identityPlatformReady ? 'ready' : 'notReady'
+                      )}
+                    </span>
+                    <span
+                      className={
+                        providerReadiness?.firebase?.configured
+                          ? 'text-emerald-800'
+                          : 'text-rose-800'
+                      }
+                    >
+                      {verificationT('dltConfigured')}:{' '}
+                      {verificationT(providerReadiness?.firebase?.configured ? 'ready' : 'notReady')}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

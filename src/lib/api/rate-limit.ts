@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { createHash } from 'node:crypto';
+import { Timestamp } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError } from '@/lib/api/auth';
 
@@ -23,6 +24,7 @@ export async function enforceRateLimit(options: {
   const docId = `${options.scope}_${createHash('sha256').update(options.key).digest('hex')}`;
   const ref = adminDb.collection('rate_limits').doc(docId);
   const now = Date.now();
+  const expiresAt = Timestamp.fromMillis(now + Math.max(options.windowMs, 24 * 60 * 60 * 1000));
 
   const allowed = await adminDb.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
@@ -36,6 +38,7 @@ export async function enforceRateLimit(options: {
         windowStart: now,
         count: 1,
         updatedAt: now,
+        expiresAt,
       });
       return true;
     }
@@ -47,6 +50,7 @@ export async function enforceRateLimit(options: {
     tx.update(ref, {
       count: count + 1,
       updatedAt: now,
+      expiresAt,
     });
     return true;
   });

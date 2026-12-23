@@ -13,8 +13,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-function isPhoneOtpProvider(value: unknown): value is PhoneOtpProviderType {
-  return value === 'none' || value === 'msg91' || value === 'fast2sms' || value === 'wa_assisted';
+function normalizeProvider(value: unknown): PhoneOtpProviderType {
+  if (value === 'firebase' || value === 'none' || value === 'wa_assisted') {
+    return value;
+  }
+  // Migrate legacy MSG91/Fast2SMS values cleanly to Firebase Phone Auth
+  if (value === 'msg91' || value === 'fast2sms') {
+    return 'firebase';
+  }
+  return DEFAULT_PHONE_OTP_SETTINGS.phoneOtpProvider;
 }
 
 function boundedInteger(value: unknown, fallback: number, min: number, max: number): number {
@@ -25,20 +32,15 @@ function boundedInteger(value: unknown, fallback: number, min: number, max: numb
 
 export function normalizePhoneOtpSettings(rawValue: unknown): PhoneOtpVerificationSettings {
   const raw = isRecord(rawValue) ? rawValue : {};
-  const storedProvider = raw.phoneOtpProvider;
-  // Legacy or unknown providers always fall back to the disabled default.
-  const provider: PhoneOtpProviderType =
-    isPhoneOtpProvider(storedProvider)
-      ? storedProvider
-      : DEFAULT_PHONE_OTP_SETTINGS.phoneOtpProvider;
+  const provider = normalizeProvider(raw.phoneOtpProvider);
   const phoneOtpEnabled =
     typeof raw.phoneOtpEnabled === 'boolean'
       ? raw.phoneOtpEnabled
       : DEFAULT_PHONE_OTP_SETTINGS.phoneOtpEnabled;
   const enforceCustomerOtpOnCheckout =
-    raw.enforceCustomerOtpOnCheckout === true &&
-    phoneOtpEnabled &&
-    (provider === 'msg91' || provider === 'fast2sms');
+    typeof raw.enforceCustomerOtpOnCheckout === 'boolean'
+      ? raw.enforceCustomerOtpOnCheckout && phoneOtpEnabled && provider === 'firebase'
+      : phoneOtpEnabled && provider === 'firebase';
 
   return {
     phoneOtpEnabled,

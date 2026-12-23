@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  linkWithPhoneNumber,
   RecaptchaVerifier,
   signInWithPhoneNumber,
   signOut,
@@ -17,7 +18,9 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
+import { apiFetch } from '@/lib/api/client';
 import { clientAuth } from '@/lib/firebase/client';
+import type { PhoneOtpProviderType } from '@/types/platform';
 import {
   isValidIndianMobile,
   maskMobile,
@@ -46,7 +49,7 @@ interface Props {
   portal?: 'customer' | 'seller';
   initialPhone?: string;
   otpEnabled?: boolean;
-  otpProvider?: 'none' | 'msg91' | 'fast2sms' | 'wa_assisted';
+  otpProvider?: PhoneOtpProviderType;
   onBeforeSend?: () => boolean;
   onVerified: (payload: OtpVerifiedPayload) => Promise<void> | void;
   onContinueUnverified?: (payload: {
@@ -139,6 +142,23 @@ function mapFirebasePhoneError(
         suggestFallback: false,
         suggestVisibleCaptcha: false,
       };
+    case 'auth/credential-already-in-use':
+    case 'auth/account-exists-with-different-credential':
+      return {
+        message: isKn
+          ? 'ಈ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಈಗಾಗಲೇ ಮತ್ತೊಂದು ಖಾತೆಗೆ ಲಿಂಕ್ ಆಗಿದೆ. ದಯವಿಟ್ಟು ಬೇರೆ ಸಂಖ್ಯೆ ಬಳಸಿ ಅಥವಾ ಮೊಬೈಲ್ OTP ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ.'
+          : 'This mobile number is already linked to another account. Sign in with Mobile OTP instead, or use another number.',
+        suggestFallback: true,
+        suggestVisibleCaptcha: false,
+      };
+    case 'auth/provider-already-linked':
+      return {
+        message: isKn
+          ? 'ಈ ಖಾತೆಗೆ ಈಗಾಗಲೇ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಲಿಂಕ್ ಆಗಿದೆ.'
+          : 'A mobile number is already linked to this account.',
+        suggestFallback: false,
+        suggestVisibleCaptcha: false,
+      };
     case 'auth/code-expired':
     case 'auth/session-expired':
       return {
@@ -200,6 +220,7 @@ export function MobileOtpWidget({
   const recaptchaHostRef = useRef<HTMLDivElement | null>(null);
   const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   const confirmationRef = useRef<ConfirmationResult | null>(null);
+  const usedTempPhoneSignInRef = useRef<boolean>(false);
   const lastAutoSubmittedRef = useRef<string>('');
 
   const cleanPhone = normalizeIndianMobile(phone);
@@ -315,11 +336,24 @@ export function MobileOtpWidget({
 
     try {
       const verifier = createFreshVerifier(activeSize);
-      const confirmation = await signInWithPhoneNumber(
-        clientAuth,
-        `+91${cleanPhone}`,
-        verifier
-      );
+      const formattedPhone = `+91${cleanPhone}`;
+      let confirmation: ConfirmationResult;
+
+      if (mode === 'link' && clientAuth.currentUser) {
+        usedTempPhoneSignInRef.current = false;
+        confirmation = await linkWithPhoneNumber(
+          clientAuth.currentUser,
+          formattedPhone,
+          verifier
+        );
+      } else {
+        usedTempPhoneSignInRef.current = mode === 'link';
+        confirmation = await signInWithPhoneNumber(
+          clientAuth,
+          formattedPhone,
+          verifier
+        );
+      }
 
       confirmationRef.current = confirmation;
       setMaskedPhone(maskMobile(cleanPhone));
@@ -363,20 +397,22 @@ export function MobileOtpWidget({
 
       if (mode === 'link') {
         const firebasePhoneIdToken = await cred.user.getIdToken(true);
-        const res = await fetch('/api/v1/seller/auth/otp/verify', {
+        const res = await apiFetch('/api/v1/auth/phone/link', {
           method: 'POST',
-          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             firebasePhoneIdToken,
-            linkToCurrentSession: true,
+            portal,
           }),
         });
         const data = (await res.json().catch(() => null)) as
           | (OtpVerifiedPayload & { error?: string })
           | null;
 
-        await signOut(clientAuth).catch(() => undefined);
+        if (usedTempPhoneSignInRef.current) {
+          await signOut(clientAuth).catch(() => undefined);
+          usedTempPhoneSignInRef.current = false;
+        }
 
         if (!res.ok || !data) {
           throw new Error(

@@ -11,9 +11,7 @@ import {
   DEFAULT_PLATFORM_SETTINGS,
   getPlatformSettings,
 } from '@/lib/platform/settings.server';
-import {
-  getPhoneOtpProviderReadiness,
-} from '@/lib/verification/phone-otp-provider.server';
+import { isFirebaseAdminConfigured } from '@/lib/firebase/admin';
 import {
   getPhoneOtpVerificationSettings,
   VERIFICATION_SETTINGS_CACHE_TAG,
@@ -42,7 +40,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isPhoneOtpProvider(value: unknown): value is PhoneOtpProviderType {
-  return value === 'none' || value === 'msg91' || value === 'fast2sms' || value === 'wa_assisted';
+  return value === 'firebase' || value === 'none' || value === 'wa_assisted';
+}
+
+function getFirebasePhoneReadiness() {
+  const hasWebApiKey = Boolean(process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim());
+  return {
+    firebase: {
+      configured: hasWebApiKey && isFirebaseAdminConfigured,
+      identityPlatformReady: hasWebApiKey,
+    },
+  };
 }
 
 function parsePhoneOtpSettings(
@@ -95,11 +103,10 @@ function parsePhoneOtpSettings(
   };
   if (
     settings.enforceCustomerOtpOnCheckout &&
-    (!settings.phoneOtpEnabled ||
-      (settings.phoneOtpProvider !== 'msg91' && settings.phoneOtpProvider !== 'fast2sms'))
+    (!settings.phoneOtpEnabled || settings.phoneOtpProvider !== 'firebase')
   ) {
     return {
-      error: 'Checkout OTP enforcement requires enabled SMS OTP with MSG91 or Fast2SMS.',
+      error: 'Checkout OTP enforcement requires Firebase Phone Auth to be enabled.',
     };
   }
   return { settings };
@@ -179,7 +186,7 @@ export async function GET(req: NextRequest) {
         settings,
         verificationSettings,
         fulfillmentSettings,
-        providerReadiness: getPhoneOtpProviderReadiness(),
+        providerReadiness: getFirebasePhoneReadiness(),
         auditLogs,
         callerSubRole: caller.subRole,
         canManageSettings: caller.permissions.canManageSettings,
@@ -614,7 +621,7 @@ export async function PUT(req: NextRequest) {
       settings: nextSettings,
       ...(nextVerificationSettings ? { verificationSettings: nextVerificationSettings } : {}),
       ...(nextFulfillmentSettings ? { fulfillmentSettings: nextFulfillmentSettings } : {}),
-      providerReadiness: getPhoneOtpProviderReadiness(),
+      providerReadiness: getFirebasePhoneReadiness(),
     });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {

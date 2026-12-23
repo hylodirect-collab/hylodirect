@@ -56,7 +56,8 @@ import { HyloAsset } from '@/components/common/HyloBrandAssets';
 import { GlowCard } from '@/components/common/GlowSystem';
 import { HyloCheckoutSkeleton } from '@/components/common/HyloSkeletons';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
-import { createSignInHref } from '@/lib/auth/return-to';
+import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
+import { isValidIndianMobile, normalizeIndianMobile } from '@/lib/verification/indian-tax';
 
 interface CachedCheckoutAddress {
   address?: string;
@@ -178,7 +179,7 @@ export default function CheckoutPage() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const router = useRouter();
-  const { user, ready: authReady } = useAuthSession();
+  const { user, ready: authReady, completeFirebaseSignIn, refreshSession } = useAuthSession();
 
   const [cart, setCart] = useState<LocalCartState | null>(null);
   const [store, setStore] = useState<StoreProfile | null>(null);
@@ -194,6 +195,15 @@ export default function CheckoutPage() {
 
   const [mode, setMode] = useState<FulfillmentMode>('SELF_PICKUP');
   const [phone, setPhone] = useState('');
+  const [editingVerifiedPhone, setEditingVerifiedPhone] = useState(false);
+  const verifiedUserPhone = normalizeIndianMobile(user?.phone || '');
+  const isPhoneVerified = Boolean(user?.phoneVerified && isValidIndianMobile(verifiedUserPhone));
+
+  useEffect(() => {
+    if (isPhoneVerified && !editingVerifiedPhone) {
+      setPhone(verifiedUserPhone);
+    }
+  }, [isPhoneVerified, verifiedUserPhone, editingVerifiedPhone]);
   const [address, setAddress] = useState('');
   const [pincode, setPincode] = useState('581205');
   const [deliveryLocation, setDeliveryLocation] = useState<DeliveryLocation | null>(null);
@@ -629,7 +639,10 @@ export default function CheckoutPage() {
   const subtotal = cart.items.reduce((sum, item) => sum + item.sellingPrice * item.qty, 0);
   const totalCount = cart.items.reduce((sum, item) => sum + item.qty, 0);
   const step2Ready =
-    /^\d{10}$/.test(phone.trim()) &&
+    isPhoneVerified &&
+    !editingVerifiedPhone &&
+    isValidIndianMobile(phone.trim()) &&
+    phone.trim() === verifiedUserPhone &&
     (mode === 'SELF_PICKUP' ||
       (address.trim().length >= 3 && /^\d{6}$/.test(pincode.trim())));
   const checkoutStep = step2Ready ? 3 : 2;
@@ -697,8 +710,15 @@ export default function CheckoutPage() {
 
     if (submittingRef.current) return;
 
-    if (!user) {
-      router.push(createSignInHref(locale, `/${locale}/checkout`));
+    if (!user || !isPhoneVerified || editingVerifiedPhone || phone.trim() !== verifiedUserPhone) {
+      setError(
+        isKn
+          ? 'ಆರ್ಡರ್ ಕಳುಹಿಸುವ ಮೊದಲು ದಯವಿಟ್ಟು ನಿಮ್ಮ ಮೊಬೈಲ್ ನಂಬರ್ ಅನ್ನು OTP ಮೂಲಕ ಪರಿಶೀಲಿಸಿ.'
+          : 'Please verify your mobile number via OTP below before placing your order.'
+      );
+      document
+        .getElementById('checkout-phone-verify')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
@@ -823,7 +843,9 @@ export default function CheckoutPage() {
     const saved = savedAddresses.find((item) => item.id === addressId);
     if (!saved) return;
     setRecipientNameOverride(saved.recipientName);
-    setPhone(saved.phone);
+    if (!isPhoneVerified) {
+      setPhone(saved.phone);
+    }
     setAddress([saved.line1, saved.landmark].filter(Boolean).join(', '));
     setPincode(saved.pincode);
     setAddressLabel(saved.label);
@@ -1343,16 +1365,87 @@ export default function CheckoutPage() {
                 <label className="mb-1 block text-xs font-semibold text-slate-600">
                   {isKn ? '10-ಅಂಕಿಯ ಮೊಬೈಲ್ ನಂಬರ್ *' : '10-Digit Mobile Number *'}
                 </label>
-                <input
-                  required
-                  value={phone}
-                  onChange={(e) => {
-                    setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
-                    setSelectedAddressId('');
-                  }}
-                  placeholder="9845012345"
-                  className="hd-field w-full px-3 text-sm"
-                />
+                {user && isPhoneVerified && !editingVerifiedPhone ? (
+                  <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                      <span className="text-sm font-bold text-slate-900">
+                        +91 {verifiedUserPhone}
+                      </span>
+                      <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                        {isKn ? 'ಪರಿಶೀಲಿಸಲಾಗಿದೆ' : 'Verified'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingVerifiedPhone(true);
+                        setPhone('');
+                        setSelectedAddressId('');
+                      }}
+                      className="min-h-[36px] whitespace-nowrap rounded-lg px-2.5 text-xs font-bold text-[#14436C] hover:bg-emerald-100/70"
+                    >
+                      {isKn ? 'ಬದಲಿಸಿ' : 'Change'}
+                    </button>
+                  </div>
+                ) : (
+                  <div id="checkout-phone-verify" className="space-y-2">
+                    <MobileOtpWidget
+                      locale={locale}
+                      mode={user ? 'link' : 'login'}
+                      portal="customer"
+                      otpEnabled={true}
+                      otpProvider="firebase"
+                      initialPhone={phone}
+                      title={
+                        isKn
+                          ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲು ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ'
+                          : 'Verify Mobile Number to Place Order'
+                      }
+                      subtitle={
+                        user
+                          ? isKn
+                            ? 'ನಿಮ್ಮ ಖಾತೆಗೆ ಪರಿಶೀಲಿಸಿದ ಮೊಬೈಲ್ ನಂಬರ್ ಸೇರಿಸಲು OTP ನಮೂದಿಸಿ.'
+                            : 'Verify via SMS OTP to link your mobile number without losing your cart.'
+                          : isKn
+                            ? 'ಕಾರ್ಟ್ ಉಳಿಸಿಕೊಂಡು ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಲು OTP ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ.'
+                            : 'Verify via SMS OTP to sign in and place your order without losing your cart.'
+                      }
+                      submitLabel={isKn ? 'OTP ಕಳುಹಿಸಿ' : 'Send OTP'}
+                      onVerified={async (payload: OtpVerifiedPayload) => {
+                        setSelectedAddressId('');
+                        setError(null);
+                        if (payload.mode === 'authenticated' && payload.firebaseUser) {
+                          await completeFirebaseSignIn(payload.firebaseUser, {
+                            requestedRole: 'customer',
+                            profile: {
+                              phone: payload.verifiedPhone,
+                              fullName: recipientName.trim() || undefined,
+                            },
+                          });
+                        } else {
+                          await refreshSession();
+                        }
+                        setPhone(payload.verifiedPhone);
+                        setEditingVerifiedPhone(false);
+                      }}
+                    />
+                    {editingVerifiedPhone && isPhoneVerified && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingVerifiedPhone(false);
+                          setPhone(verifiedUserPhone);
+                        }}
+                        className="min-h-[44px] text-xs font-bold text-slate-600 underline hover:text-slate-900"
+                      >
+                        {isKn
+                          ? `+91 ${verifiedUserPhone} ನಂಬರ್‌ಗೆ ಹಿಂತಿರುಗಿ`
+                          : `Keep verified +91 ${verifiedUserPhone}`}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
               {mode !== 'SELF_PICKUP' && <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">
@@ -1639,18 +1732,26 @@ export default function CheckoutPage() {
               )}
 
               <StickyButton
-                type="submit"
-                form="checkout-order-form"
+                type={!user || !isPhoneVerified || editingVerifiedPhone ? 'button' : 'submit'}
+                form={!user || !isPhoneVerified || editingVerifiedPhone ? undefined : 'checkout-order-form'}
+                onClick={
+                  !user || !isPhoneVerified || editingVerifiedPhone
+                    ? () =>
+                        document
+                          .getElementById('checkout-phone-verify')
+                          ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                    : undefined
+                }
                 variant="primary"
                 disabled={isStoreClosed}
                 loading={submitting}
                 loadingLabel={isKn ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Placing Order...'}
                 className="w-full text-sm text-[#F59E0B]"
               >
-                {!user
+                {!user || !isPhoneVerified || editingVerifiedPhone
                   ? isKn
-                    ? 'ಸೈನ್ ಇನ್ ಮಾಡಿ ಆರ್ಡರ್ ಕಳುಹಿಸಿ'
-                    : 'Sign In to Place Order'
+                    ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ ಆರ್ಡರ್ ಮಾಡಿ'
+                    : 'Verify Mobile to Order'
                   : isKn
                     ? `ಆರ್ಡರ್ ಕಳುಹಿಸಿ · INR ${grandTotal}`
                     : `Place Order · INR ${grandTotal}`}
@@ -1680,18 +1781,26 @@ export default function CheckoutPage() {
             badge={totalCouponSavings > 0 ? `Saved ₹${totalCouponSavings}` : undefined}
           />
           <StickyButton
-            type="submit"
-            form="checkout-order-form"
+            type={!user || !isPhoneVerified || editingVerifiedPhone ? 'button' : 'submit'}
+            form={!user || !isPhoneVerified || editingVerifiedPhone ? undefined : 'checkout-order-form'}
+            onClick={
+              !user || !isPhoneVerified || editingVerifiedPhone
+                ? () =>
+                    document
+                      .getElementById('checkout-phone-verify')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                : undefined
+            }
             variant="accent"
             disabled={isStoreClosed}
             loading={submitting}
             loadingLabel={isKn ? 'ಕಳುಹಿಸುತ್ತಿದೆ...' : 'Placing...'}
             className="min-w-40"
           >
-            {!user
+            {!user || !isPhoneVerified || editingVerifiedPhone
               ? isKn
-                ? 'ಸೈನ್ ಇನ್ & ಆರ್ಡರ್'
-                : 'Sign In & Order'
+                ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ'
+                : 'Verify Mobile'
               : isKn
                 ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಿ'
                 : 'Place Order'}

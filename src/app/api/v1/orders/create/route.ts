@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
@@ -15,6 +15,7 @@ import { markCityCatalogSummaryDirty } from '@/lib/cache/catalog-summaries.serve
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { FulfillmentMode, OrderLineItem, OrderRecord } from '@/types/order';
 import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
+import { isValidIndianMobile, normalizeIndianMobile } from '@/lib/verification/indian-tax';
 import type { BundleConstituent } from '@/types/phase4';
 
 class CustomerOrderRiskHoldError extends Error {
@@ -159,15 +160,50 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'The previous order request could not be recovered.' }, { status: 409 });
     }
 
-    const cleanPhone = (body.customerPhone || '').trim();
-    if (!/^\d{10}$/.test(cleanPhone)) {
+    const cleanPhone = normalizeIndianMobile(body.customerPhone || '');
+    if (!isValidIndianMobile(cleanPhone)) {
       return NextResponse.json(
-        { error: 'Enter a valid 10-digit mobile number.' },
+        { error: 'Enter a valid 10-digit Indian mobile number.' },
         { status: 400 }
       );
     }
 
-    const storeSnap = await adminDb.collection('stores').doc(body.storeId).get();
+    const [storeSnap, userSnap] = await Promise.all([
+      adminDb.collection('stores').doc(body.storeId).get(),
+      adminDb.collection('users').doc(decoded.uid).get(),
+    ]);
+
+    const tokenPhone10 = normalizeIndianMobile(decoded.phone_number || '');
+    const userData = userSnap.exists ? (userSnap.data() || {}) : {};
+    const dbPhone10 =
+      userData.phoneVerified === true
+        ? normalizeIndianMobile(String(userData.phone || userData.normalizedPhone || ''))
+        : '';
+    const verifiedPhone10 = isValidIndianMobile(tokenPhone10)
+      ? tokenPhone10
+      : isValidIndianMobile(dbPhone10)
+        ? dbPhone10
+        : '';
+
+    if (!verifiedPhone10) {
+      return NextResponse.json(
+        {
+          code: 'PHONE_VERIFICATION_REQUIRED',
+          error: 'Verify your mobile number via OTP before placing an order.',
+        },
+        { status: 403 }
+      );
+    }
+
+    if (cleanPhone !== verifiedPhone10) {
+      return NextResponse.json(
+        {
+          code: 'PHONE_MISMATCH_UNVERIFIED',
+          error: 'Order mobile number must match your verified mobile number.',
+        },
+        { status: 400 }
+      );
+    }
     if (!storeSnap.exists) {
       return NextResponse.json({ error: 'Store not found.' }, { status: 404 });
     }
@@ -777,7 +813,7 @@ export async function POST(req: NextRequest) {
           orderId: orderRef.id,
           requestFingerprint,
           createdAt: nowDate.toISOString(),
-          expiresAt: new Date(nowDate.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          expiresAt: Timestamp.fromMillis(nowDate.getTime() + 7 * 24 * 60 * 60 * 1000),
         });
         return { orderId: orderRef.id, order: orderDoc, reused: false as const };
       });

@@ -2,38 +2,66 @@
 
 This document covers environment configuration, Firestore rules/indexes/TTL deployment, Cloudinary media migration, billing alerts, and Phase 2 Postgres/Redis revisit triggers.
 
-## 1. Required Environment Variables
+## 1. Required Environment Variables & Where to Get Values
 
-Configure these in `.env.local` for local development and in **Vercel → Project Settings → Environment Variables** (`Production` + `Preview`):
+Configure these in `.env.local` for local development and in **Vercel → Project Settings → Environment Variables** (`Production` + `Preview`). Never commit `.env.local` or service-account JSON files.
 
-### Firebase Client (Public)
-- `NEXT_PUBLIC_FIREBASE_API_KEY`
-- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
-- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
-- `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
-- `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
-- `NEXT_PUBLIC_FIREBASE_APP_ID`
-- `NEXT_PUBLIC_FIREBASE_VAPID_KEY` (required for real browser FCM push token registration)
+### 1.1 Firebase Client (Public — safe for `NEXT_PUBLIC_*`)
+Where to get them: **Firebase Console → select your project → Project Settings (gear icon) → General → Your apps → Web app (`</>`) → SDK setup and configuration (`Config`)**:
+- `NEXT_PUBLIC_FIREBASE_API_KEY` → `apiKey`
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` → `authDomain` (e.g. `<project-id>.firebaseapp.com`)
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID` → `projectId`
+- `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` → `storageBucket`
+- `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` → `messagingSenderId`
+- `NEXT_PUBLIC_FIREBASE_APP_ID` → `appId`
+- `NEXT_PUBLIC_FIREBASE_VAPID_KEY` → **Firebase Console → Project Settings → Cloud Messaging → Web configuration → Web Push certificates** (`Key pair` string; generate one if empty). Required for real browser FCM push token registration.
+- `NEXT_PUBLIC_SITE_URL` *(recommended in prod)* → Your canonical deployment URL (e.g. `https://hylodirect.in` or `https://<project>.vercel.app`), from **Vercel → Project → Settings → Domains**.
 
-### Firebase Admin SDK (Server-Only)
-Prefer `FIREBASE_SERVICE_ACCOUNT_JSON` (raw or base64 JSON) OR the explicit triplet:
+### 1.2 Firebase Admin SDK (Server-Only Secrets)
+Where to get them: **Firebase Console → Project Settings (gear icon) → Service accounts → Firebase Admin SDK → Generate new private key** (downloads a `<project>-firebase-adminsdk-*.json` file).
+
+**Option A (Recommended on Vercel):** Paste the minified JSON content (or base64-encoded JSON) into one variable:
 - `FIREBASE_SERVICE_ACCOUNT_JSON` (or `FIREBASE_SERVICE_ACCOUNT_KEY`)
-- `FIREBASE_PROJECT_ID`
-- `FIREBASE_CLIENT_EMAIL`
-- `FIREBASE_PRIVATE_KEY` (newlines normalized automatically for `\n`, `\\n`, and `\r\n`)
 
-### Cloudinary Signed Media Uploads (Server-Only)
-- `CLOUDINARY_URL` **or** all three:
-  - `CLOUDINARY_CLOUD_NAME`
-  - `CLOUDINARY_API_KEY`
-  - `CLOUDINARY_API_SECRET`
-- **Important:** Do NOT use unsigned upload presets in production. Missing credentials return `503 MEDIA_STORAGE_NOT_CONFIGURED` cleanly without failing `tsc` or `next build`.
+**Option B (Explicit triplet — used in `.env.local` / CLI scripts):** Copy fields directly from the downloaded JSON file:
+- `FIREBASE_PROJECT_ID` → `"project_id"`
+- `FIREBASE_CLIENT_EMAIL` → `"client_email"` (e.g. `firebase-adminsdk-xxxx@<project>.iam.gserviceaccount.com`)
+- `FIREBASE_PRIVATE_KEY` → `"private_key"` (keep full `-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n`; newlines `\n`, `\\n`, and `\r\n` are normalized automatically by `src/lib/firebase/admin.ts`)
 
-### Security, OTP & Observability Secrets (Server-Only)
-- `PHONE_OTP_HASH_SECRET` (minimum 32 random chars)
-- `LEAD_CLAIM_SECRET` (minimum 32 random chars for HMAC claim links)
-- `OBSERVABILITY_SALT` (salted IP hashing for JSON logs & verification audit logs)
-- Optional break-glass recovery (never `NEXT_PUBLIC_*`): `ADMIN_RECOVERY_EMAIL`, `BOOTSTRAP_ADMIN_UID`
+### 1.3 Cloudinary Signed Media Uploads (Server-Only)
+Where to get them: **Cloudinary Console (`console.cloudinary.com`) → Settings (or Dashboard / API Keys → Security → Access Keys)**:
+- `CLOUDINARY_URL` → Copy the **API Environment variable** link (`cloudinary://<API_KEY>:<API_SECRET>@<CLOUD_NAME>`), **or** set the three individual keys:
+  - `CLOUDINARY_CLOUD_NAME` → **Product Environment / Cloud name** on Dashboard top-left
+  - `CLOUDINARY_API_KEY` → **API Key** under **Settings → API Keys**
+  - `CLOUDINARY_API_SECRET` → **API Secret** (click the eye icon in **Settings → API Keys** to reveal)
+- **Important:** Do NOT use unsigned upload presets (`NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET`) in production. Missing credentials return `503 MEDIA_STORAGE_NOT_CONFIGURED` cleanly without failing `tsc` or `next build`.
+
+### 1.4 Security, OTP, Cron & Observability Secrets (You Generate These Locally)
+These keys do **not** come from any external dashboard — generate a unique random secret (at least 32 characters; 64 hex chars recommended) for each using Node.js or OpenSSL:
+
+```bash
+# Run once per secret key (generates a 64-character hex secret):
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+# Or with OpenSSL:
+openssl rand -hex 32
+```
+
+Set distinct generated values in both `.env.local` (if testing those flows locally) and **Vercel → Environment Variables**:
+- `LEAD_CLAIM_SECRET` → Required in prod (`>= 32` chars) to HMAC-sign Seller Lead onboarding claim links (`src/lib/leads/claim-token.server.ts`; falls back to `SESSION_SECRET` / `FIREBASE_PRIVATE_KEY` only if omitted).
+- `OBSERVABILITY_SALT` → Recommended (`>= 32` chars) to salt IP hashes in structured server logs and verification audits (`src/lib/observability/logger.server.ts`).
+- `CRON_SECRET` → Automatically sent as `Authorization: Bearer <CRON_SECRET>` by Vercel Cron Jobs to protect `/api/v1/cron/subscriptions`; generate a random 32+ char secret and add it in **Vercel → Project Settings → Environment Variables** (`Production`).
+- `TAX_HASH_PEPPER` *(optional, recommended in prod)* → Random 32+ char secret used to hash PAN/GSTIN dedupe keys (`src/lib/verification/indian-tax.ts`).
+- `SESSION_SECRET` *(optional)* → Extra random 32+ char server secret if using `LEAD_CLAIM_SECRET` fallback.
+
+### 1.5 Optional Integrations & Break-Glass Recovery
+- **Break-Glass Super Admin Recovery** *(never prefix with `NEXT_PUBLIC_*`)*:
+  - `ADMIN_RECOVERY_EMAIL` → Verified Google/email login address of the owner who is allowed to claim emergency Super Admin access via `/api/v1/auth/admin-recovery`.
+  - `BOOTSTRAP_ADMIN_UID` → Copy the **User UID** from **Firebase Console → Authentication → Users** for that admin account.
+- **Google Maps Places / Location Dialog Server Helper:**
+  - `GOOGLE_MAPS_SERVER_API_KEY` → **Google Cloud Console → APIs & Services → Credentials → Create Credentials → API key** (enable **Places API** & **Geocoding API**; restrict key by server/API scope, do not expose via `NEXT_PUBLIC_*`). Used by `/api/v1/partner/import-maps-place`.
+- **SMS OTP:** Handled exclusively by **Firebase Authentication (Phone Auth / Identity Platform)** via `RecaptchaVerifier` + `signInWithPhoneNumber` / `linkWithPhoneNumber` (enable **Phone** sign-in provider in **Firebase Console → Authentication → Sign-in method** and add your domains under **Authorized domains**). No Twilio, MSG91, or Fast2SMS keys are required.
+- **GSTIN / PAN Verification APIs (optional external KYC lookup in Admin/Seller onboarding):**
+  - `GST_VERIFICATION_API_URL`, `GST_VERIFICATION_API_KEY`, `GST_PAN_SEARCH_API_URL`, `PAN_VERIFICATION_API_URL`, `PAN_VERIFICATION_API_KEY` → From your chosen Indian KYC/GST verification API provider.
 
 ---
 
@@ -48,10 +76,13 @@ Verify key protections:
 - `orders/{orderId}` and `orders/{orderId}/messages/{messageId}` are locked (`allow read, write: if false;`) — all order operations go through Next.js API routes.
 - `referrals` and `referral_codes` and `seller_leads` are locked to server Admin SDK access.
 
-Configure Firestore **TTL policies** in Google Cloud Console (`Firestore → Time-to-live`) to prevent unbounded document accumulation:
-- Collection `order_idempotency` → TTL field `expiresAt`
-- Collection `rate_limits` / `phone_otp_rate_limits` → TTL field `expiresAt` (or periodic cleanup)
-- Collection `phone_verified_tokens` → TTL field `expiresAt`
+Configure Firestore **TTL policies** in Google Cloud Console (`Firestore → Time-to-live → Create policy`) to prevent unbounded document accumulation:
+- **Set `Expiration offset` = `0` (None / `0 seconds`)** for every collection below because the app already writes a future Firestore `Timestamp` directly into `expiresAt` (Firestore rejects/ignores ISO strings, and background deletion runs within 24–72 hours after `expiresAt + offset`):
+  - Collection group `order_idempotency` → Timestamp field `expiresAt` → Offset `0` *(app writes `now + 7 days`)*
+  - Collection group `rate_limits` → Timestamp field `expiresAt` → Offset `0` *(app writes `now + 24h..40d` depending on limiter)*
+  - Collection group `phone_otp_rate_limits` → Timestamp field `expiresAt` → Offset `0` *(app writes `now + 2 days`)*
+  - Collection group `phone_verified_tokens` → Timestamp field `expiresAt` → Offset `0` *(app writes `now + 5 minutes`)*
+  - Optional: `otp_challenges` → Timestamp field `expiresAt` → Offset `0` *(app writes `now + otpExpirySeconds`)*
 
 ---
 
