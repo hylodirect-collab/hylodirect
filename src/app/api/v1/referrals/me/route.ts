@@ -10,6 +10,24 @@ import type { ReferralRecord } from '@/types/growth';
 export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
+    const recentReferralsPromise = adminDb
+      .collection('referrals')
+      .where('referrerUid', '==', identity.uid)
+      .orderBy('createdAt', 'desc')
+      .limit(15)
+      .get()
+      .catch(async (err) => {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (!msg.includes('FAILED_PRECONDITION') && !msg.includes('requires an index')) {
+          throw err;
+        }
+        return adminDb
+          .collection('referrals')
+          .where('referrerUid', '==', identity.uid)
+          .limit(15)
+          .get();
+      });
+
     const [codeRecord, config, invitedAgg, qualifiedAgg, recentSnap, couponsSnap] =
       await Promise.all([
         ensureUserReferralCode(identity.uid),
@@ -25,12 +43,7 @@ export async function GET(req: NextRequest) {
           .where('status', '==', 'CREDITED')
           .count()
           .get(),
-        adminDb
-          .collection('referrals')
-          .where('referrerUid', '==', identity.uid)
-          .orderBy('createdAt', 'desc')
-          .limit(15)
-          .get(),
+        recentReferralsPromise,
         adminDb
           .collection('promotional_offers')
           .where('targeting.restrictedToUid', '==', identity.uid)
@@ -38,20 +51,22 @@ export async function GET(req: NextRequest) {
           .get(),
       ]);
 
-    const recentReferrals = recentSnap.docs.map((doc) => {
-      const r = doc.data() as ReferralRecord;
-      return {
-        id: doc.id,
-        refereeRole: r.refereeRole || 'customer',
-        status: r.status,
-        rewardInr: Number(r.rewardInr || 0),
-        rewardPlanDaysAdded: Number(r.rewardPlanDaysAdded || 0),
-        rewardDuesCreditedInr: Number(r.rewardDuesCreditedInr || 0),
-        rewardCouponCode: r.rewardCouponCode || undefined,
-        createdAt: r.createdAt,
-        creditedAt: r.creditedAt || undefined,
-      };
-    });
+    const recentReferrals = recentSnap.docs
+      .map((doc) => {
+        const r = doc.data() as ReferralRecord;
+        return {
+          id: doc.id,
+          refereeRole: r.refereeRole || 'customer',
+          status: r.status,
+          rewardInr: Number(r.rewardInr || 0),
+          rewardPlanDaysAdded: Number(r.rewardPlanDaysAdded || 0),
+          rewardDuesCreditedInr: Number(r.rewardDuesCreditedInr || 0),
+          rewardCouponCode: r.rewardCouponCode || undefined,
+          createdAt: r.createdAt,
+          creditedAt: r.creditedAt || undefined,
+        };
+      })
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 
     const userSnap = await adminDb.collection('users').doc(identity.uid).get();
     const earnedInr = Number(userSnap.get('referralEarnedInr') || 0);

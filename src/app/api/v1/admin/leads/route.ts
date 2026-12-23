@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
 
     const leadsCol = adminDb.collection('seller_leads');
 
-    const [newAgg, contactedAgg, onboardingAgg, convertedMonthAgg] = await Promise.all([
+    const [newAgg, contactedAgg, onboardingAgg, convertedMonthCount] = await Promise.all([
       leadsCol.where('leadStatus', '==', 'new').count().get(),
       leadsCol.where('leadStatus', '==', 'contacted').count().get(),
       leadsCol.where('leadStatus', '==', 'onboarding_started').count().get(),
@@ -67,14 +67,23 @@ export async function GET(req: NextRequest) {
         .where('leadStatus', '==', 'converted')
         .where('updatedAt', '>=', monthStartIso)
         .count()
-        .get(),
+        .get()
+        .then((s) => Number(s.data().count || 0))
+        .catch(async (err) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          if (!msg.includes('FAILED_PRECONDITION') && !msg.includes('requires an index')) {
+            throw err;
+          }
+          const snap = await leadsCol.where('leadStatus', '==', 'converted').limit(50).get();
+          return snap.docs.filter((d) => String(d.get('updatedAt') || '') >= monthStartIso).length;
+        }),
     ]);
 
     const kpis = {
       newCount: Number(newAgg.data().count || 0),
       contactedCount: Number(contactedAgg.data().count || 0),
       onboardingStartedCount: Number(onboardingAgg.data().count || 0),
-      convertedThisMonthCount: Number(convertedMonthAgg.data().count || 0),
+      convertedThisMonthCount: convertedMonthCount,
     };
 
     const hasSecondaryFilter =
@@ -155,23 +164,46 @@ export async function GET(req: NextRequest) {
       } else if ((city !== 'all' || vertical !== 'all') && leadStatus !== 'all') {
         orderedQuery = orderedQuery.orderBy('updatedAt', 'desc');
       }
-      const page = await queryCollectionCursorPage<SellerLead>({
-        collectionName: 'seller_leads',
-        baseQuery: orderedQuery,
-        pageSize,
-        cursor,
-        useDocumentIdOrder:
-          leadStatus === 'all' && city === 'all' && vertical === 'all',
-      });
-      return NextResponse.json(
-        {
-          leads: page.items,
-          nextCursor: page.nextCursor,
-          hasMore: page.hasMore,
-          kpis,
-        },
-        { headers: { 'Cache-Control': 'no-store' } }
-      );
+      try {
+        const page = await queryCollectionCursorPage<SellerLead>({
+          collectionName: 'seller_leads',
+          baseQuery: orderedQuery,
+          pageSize,
+          cursor,
+          useDocumentIdOrder:
+            leadStatus === 'all' && city === 'all' && vertical === 'all',
+        });
+        return NextResponse.json(
+          {
+            leads: page.items,
+            nextCursor: page.nextCursor,
+            hasMore: page.hasMore,
+            kpis,
+          },
+          { headers: { 'Cache-Control': 'no-store' } }
+        );
+      } catch (queryErr) {
+        const msg = queryErr instanceof Error ? queryErr.message : String(queryErr);
+        if (!msg.includes('FAILED_PRECONDITION') && !msg.includes('requires an index')) {
+          throw queryErr;
+        }
+        const fallbackPage = await queryCollectionCursorPage<SellerLead>({
+          collectionName: 'seller_leads',
+          baseQuery: q,
+          pageSize,
+          cursor,
+          useDocumentIdOrder: false,
+        });
+        return NextResponse.json(
+          {
+            leads: fallbackPage.items,
+            nextCursor: fallbackPage.nextCursor,
+            hasMore: fallbackPage.hasMore,
+            kpis,
+          },
+          { headers: { 'Cache-Control': 'no-store' } }
+        );
+      }
     }
 
     // Bounded secondary filtering when search/checkbox filters are active
