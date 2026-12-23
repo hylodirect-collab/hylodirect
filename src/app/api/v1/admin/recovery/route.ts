@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   ApiAuthenticationError,
-  evictUserSessionsFromCache,
   requireAdminRole,
   requireApiIdentity,
+  revokeUserSessions,
 } from '@/lib/api/auth';
 import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import {
@@ -242,7 +242,7 @@ export async function POST(req: NextRequest) {
       },
       { merge: true }
     );
-    evictUserSessionsFromCache(targetAuth.uid);
+    await revokeUserSessions(targetAuth.uid);
 
     const demoteTo = body.demoteSelfToSubRole;
     if (demoteTo && demoteTo in ADMIN_ROLE_LABELS && demoteTo !== 'super_admin') {
@@ -255,7 +255,7 @@ export async function POST(req: NextRequest) {
         { adminRole: demoteTo, updatedAt: nowIso },
         { merge: true }
       );
-      evictUserSessionsFromCache(identity.uid);
+      await revokeUserSessions(identity.uid);
     }
 
     await adminDb.collection('admin_role_audit_logs').doc().set({

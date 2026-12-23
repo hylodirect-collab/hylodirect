@@ -18,8 +18,8 @@ const SESSION_CACHE_TTL_MS = 30 * 1000;
 const SESSION_CACHE_MAX_ENTRIES = 500;
 const SESSION_COLLECTION = 'auth_sessions';
 
-function clampSessionDurationDays(days?: number): number {
-  if (typeof days === 'number' && Number.isFinite(days) && days >= 1 && days <= 30) {
+export function clampSessionDurationDays(days?: number): number {
+  if (typeof days === 'number' && Number.isFinite(days) && days >= 1 && days <= 14) {
     return Math.floor(days);
   }
   return DEFAULT_SESSION_DURATION_DAYS;
@@ -196,6 +196,28 @@ export async function revokeApiSession(sessionCookie?: string): Promise<void> {
     .doc(sessionHash)
     .delete()
     .catch(() => undefined);
+}
+
+/**
+ * Revokes Firebase refresh tokens, deletes persisted auth_sessions (bounded),
+ * and evicts the in-memory session cache for immediate privilege revocation.
+ */
+export async function revokeUserSessions(uid: string): Promise<void> {
+  if (!uid) return;
+  evictUserSessionsFromCache(uid);
+  await adminAuth.revokeRefreshTokens(uid).catch(() => undefined);
+  for (let pass = 0; pass < 4; pass++) {
+    const snap = await adminDb
+      .collection(SESSION_COLLECTION)
+      .where('uid', '==', uid)
+      .limit(50)
+      .get();
+    if (snap.empty) break;
+    const batch = adminDb.batch();
+    snap.docs.forEach((doc) => batch.delete(doc.ref));
+    await batch.commit();
+    if (snap.docs.length < 50) break;
+  }
 }
 
 async function resolveVerifiedSession(

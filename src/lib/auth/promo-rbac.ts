@@ -58,9 +58,9 @@ export function resolveAdminSubRole(
   if (adminRole && valid.includes(adminRole as AdminSubRole)) {
     return adminRole as AdminSubRole;
   }
-  // Any user inside the Admin Console without a restricted sub-role defaults to super_admin
-  if (!role || role === 'admin' || role === 'super_admin') return 'super_admin';
-  return 'super_admin';
+  // Fail closed: unknown or omitted admin sub-roles default to least privilege.
+  if (role === 'admin' || role === 'super_admin') return 'analyst';
+  return 'analyst';
 }
 
 export function getAdminModulePermissions(subRole: AdminSubRole): AdminModulePermissions {

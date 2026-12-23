@@ -44,6 +44,7 @@ export interface PublicRuntimeConfig {
   updatedAt: string;
   currency: string;
   platformFeeInr: number;
+  maxPendingDuesInr?: number;
   minProductsBeforeSubmission: number;
   maxImageSizeMb: number;
   launchAnimation: LaunchAnimationConfig;
@@ -64,6 +65,7 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
   updatedAt: '',
   currency: 'INR',
   platformFeeInr: 0,
+  maxPendingDuesInr: 2500,
   minProductsBeforeSubmission: 10,
   maxImageSizeMb: 5,
   launchAnimation: {
@@ -102,7 +104,7 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
       name: { en: 'Shiggaon', kn: 'ಶಿಗ್ಗಾಂವ್' },
       pincodes: ['581205'],
       systemDeliveryFee: 25,
-      autoCancelMinutes: 25,
+      autoCancelMinutes: 20,
       isActive: true,
     },
   },
@@ -290,7 +292,7 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
 
   const checkVersionAndRefresh = useCallback(async () => {
     try {
-      const res = await fetch('/api/v1/config/public?versionOnly=1', { cache: 'no-store' });
+      const res = await fetch('/api/v1/config/public?versionOnly=1');
       if (!res.ok) return;
       const data = (await res.json()) as { configVersion?: string };
       if (data.configVersion && data.configVersion !== versionRef.current) {
@@ -326,12 +328,12 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    // 2. Lightweight 120s version-check fallback (tiny cached payload) when visible
+    // 2. Lightweight 300s cached version-check fallback when visible
     const pollId = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void checkVersionAndRefresh();
       }
-    }, 120_000);
+    }, 300_000);
 
     window.addEventListener('storage', onStorage);
     window.addEventListener('focus', onFocusOrOnline);

@@ -166,18 +166,31 @@ export const getCachedCities = unstable_cache(
 );
 
 /**
- * Cached category counts (TTL: 5 minutes, uses field projection + 50-doc cursor pages).
+ * Cached category counts (uses pre-aggregated city_catalog_summaries/global_category_counts
+ * first with bounded read-through fallback so cold starts avoid scanning thousands of items).
  */
 export const getCachedCategoryCounts = unstable_cache(
   async (): Promise<Record<string, { masterCount: number; storeItemCount: number }>> => {
+    const summarySnap = await adminDb
+      .collection('city_catalog_summaries')
+      .doc('global_category_counts')
+      .get()
+      .catch(() => null);
+    if (summarySnap?.exists && summarySnap.get('dirty') !== true) {
+      const cachedCounts = summarySnap.get('counts');
+      if (cachedCounts && typeof cachedCounts === 'object') {
+        return cachedCounts as Record<string, { masterCount: number; storeItemCount: number }>;
+      }
+    }
+
     const [masterDocs, storeItemDocs] = await Promise.all([
       collectCursorBatches(
         adminDb.collection('master_items').select('categoryId', 'isDeleted'),
-        { batchSize: 50, maxDocs: 1500 }
+        { batchSize: 50, maxDocs: 800 }
       ),
       collectCursorBatches(
         adminDb.collection('store_items').select('categoryId', 'isDeleted'),
-        { batchSize: 50, maxDocs: 2000 }
+        { batchSize: 50, maxDocs: 1000 }
       ),
     ]);
 
@@ -194,9 +207,16 @@ export const getCachedCategoryCounts = unstable_cache(
       if (!counts[cid]) counts[cid] = { masterCount: 0, storeItemCount: 0 };
       counts[cid].storeItemCount++;
     }
+
+    await adminDb
+      .collection('city_catalog_summaries')
+      .doc('global_category_counts')
+      .set({ counts, dirty: false, updatedAt: new Date().toISOString() }, { merge: true })
+      .catch(() => undefined);
+
     return counts;
   },
-  ['hylo-cached-category-counts-v1'],
+  ['hylo-cached-category-counts-v2'],
   {
     tags: [CACHE_TAGS.CATEGORIES, CACHE_TAGS.MASTER_ITEMS, CACHE_TAGS.STORE_ITEMS],
     revalidate: 1800,
@@ -414,40 +434,53 @@ export const getCachedPublicStoresByCity = unstable_cache(
  */
 export const getCachedAdminStoresSummary = unstable_cache(
   async () => {
-    const [storeDocs, itemDocs, settings] = await Promise.all([
+    const [storeDocs, settings] = await Promise.all([
       collectCursorBatches(adminDb.collection('stores').orderBy(FieldPath.documentId()), {
         batchSize: 50,
-        maxDocs: 500,
+        maxDocs: 250,
       }),
-      collectCursorBatches(
-        adminDb.collection('store_items').select('storeId', 'status', 'isSellerCreated', 'isDeleted'),
-        { batchSize: 50, maxDocs: 2000 }
-      ),
       getPlatformSettings(),
     ]);
 
+    const hasInlineStats = (stats: unknown): stats is {
+      total: number;
+      pending: number;
+      approved: number;
+      rejected: number;
+      customSkus: number;
+    } => Boolean(stats && typeof stats === 'object' && typeof (stats as { total?: unknown }).total === 'number');
+
+    const storesMissingStats = storeDocs.filter((d) => !hasInlineStats(d.get('productStats')));
     const itemStats = new Map<
       string,
       { total: number; pending: number; approved: number; rejected: number; customSkus: number }
     >();
-    for (const d of itemDocs) {
-      if (d.get('isDeleted') === true) continue;
-      const sid = String(d.get('storeId') || '');
-      if (!sid) continue;
-      const st = itemStats.get(sid) || {
-        total: 0,
-        pending: 0,
-        approved: 0,
-        rejected: 0,
-        customSkus: 0,
-      };
-      st.total++;
-      const status = String(d.get('status') || 'APPROVED');
-      if (status === 'PENDING_APPROVAL') st.pending++;
-      else if (status === 'REJECTED' || status === 'CHANGES_REQUESTED') st.rejected++;
-      else if (status === 'APPROVED') st.approved++;
-      if (d.get('isSellerCreated')) st.customSkus++;
-      itemStats.set(sid, st);
+
+    // Only scan store_items in bounded batches for legacy stores lacking productStats
+    if (storesMissingStats.length > 0) {
+      const itemDocs = await collectCursorBatches(
+        adminDb.collection('store_items').select('storeId', 'status', 'isSellerCreated', 'isDeleted'),
+        { batchSize: 50, maxDocs: 800 }
+      );
+      for (const d of itemDocs) {
+        if (d.get('isDeleted') === true) continue;
+        const sid = String(d.get('storeId') || '');
+        if (!sid) continue;
+        const st = itemStats.get(sid) || {
+          total: 0,
+          pending: 0,
+          approved: 0,
+          rejected: 0,
+          customSkus: 0,
+        };
+        st.total++;
+        const status = String(d.get('status') || 'APPROVED');
+        if (status === 'PENDING_APPROVAL') st.pending++;
+        else if (status === 'REJECTED' || status === 'CHANGES_REQUESTED') st.rejected++;
+        else if (status === 'APPROVED') st.approved++;
+        if (d.get('isSellerCreated')) st.customSkus++;
+        itemStats.set(sid, st);
+      }
     }
 
     const ownerUids = Array.from(
@@ -471,13 +504,15 @@ export const getCachedAdminStoresSummary = unstable_cache(
       const data = d.data();
       const owner = userMap.get(String(data.ownerUid || d.id));
       const approvalStatus = deriveStoreApprovalStatus(data);
-      const stats = itemStats.get(d.id) || {
-        total: 0,
-        pending: 0,
-        approved: 0,
-        rejected: 0,
-        customSkus: 0,
-      };
+      const stats = hasInlineStats(data.productStats)
+        ? data.productStats
+        : itemStats.get(d.id) || {
+            total: 0,
+            pending: 0,
+            approved: 0,
+            rejected: 0,
+            customSkus: 0,
+          };
       return {
         id: d.id,
         ...data,
@@ -493,7 +528,7 @@ export const getCachedAdminStoresSummary = unstable_cache(
       minProductsBeforeSubmission: settings.minProductsBeforeSubmission,
     };
   },
-  ['hylo-cached-admin-stores-summary-v1'],
+  ['hylo-cached-admin-stores-summary-v2'],
   { tags: [CACHE_TAGS.STORES, CACHE_TAGS.STORE_ITEMS], revalidate: 600 }
 );
 

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireSameOrigin } from '@/lib/api/auth';
 import { enforceRateLimit, getClientIp } from '@/lib/api/rate-limit';
 import { adminDb } from '@/lib/firebase/admin';
+import { logServerEvent } from '@/lib/observability/logger.server';
 import { recordVerificationAudit } from '@/lib/verification/audit';
 import {
   isValidIndianMobile,
@@ -159,7 +160,10 @@ export async function POST(req: NextRequest) {
         { status: error.status, headers: { 'Cache-Control': 'no-store' } }
       );
     }
-    console.error('[seller/auth/otp/send] Error:', error);
+    logServerEvent('error', 'seller.otp.send_failed', {
+      ip,
+      error: error instanceof Error ? error.message : 'otp_send_error',
+    });
     return NextResponse.json(
       { error: 'Unable to send verification code. Please try again.', code: 'OTP_SEND_ERROR' },
       { status: 500, headers: { 'Cache-Control': 'no-store' } }

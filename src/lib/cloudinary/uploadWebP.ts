@@ -1,3 +1,5 @@
+import { apiFetch } from '@/lib/api/client';
+
 export interface CompressedUploadResult {
   secureUrl: string;
   publicId: string;
@@ -87,36 +89,36 @@ export async function uploadImageToCloudinary(
   file: File,
   folder = 'hylodirect/categories'
 ): Promise<CompressedUploadResult> {
-  const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-  const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
-
-  if (!cloudName || !uploadPreset) {
-    throw new Error('Missing NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME or NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET in .env.local');
-  }
-
   const { blob, width, height } = await compressToWebPUnder80KB(file);
 
   const formData = new FormData();
   formData.append('file', blob, `${Date.now()}.webp`);
-  formData.append('upload_preset', uploadPreset);
+  formData.append('preset', folder.includes('categor') ? 'category' : folder.includes('banner') ? 'banner' : 'product');
   formData.append('folder', folder);
 
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+  const res = await apiFetch('/api/v1/media/upload', {
     method: 'POST',
     body: formData,
   });
 
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Cloudinary upload failed: ${errText}`);
+  const data = (await res.json().catch(() => null)) as {
+    url?: string;
+    assetId?: string;
+    width?: number;
+    height?: number;
+    sizeBytes?: number;
+    error?: string;
+  } | null;
+
+  if (!res.ok || !data?.url) {
+    throw new Error(data?.error || `Media upload failed (HTTP ${res.status}).`);
   }
 
-  const data = await res.json();
   return {
-    secureUrl: data.secure_url,
-    publicId: data.public_id,
-    sizeBytes: blob.size,
-    width,
-    height,
+    secureUrl: data.url,
+    publicId: data.assetId || '',
+    sizeBytes: data.sizeBytes ?? blob.size,
+    width: data.width ?? width,
+    height: data.height ?? height,
   };
 }

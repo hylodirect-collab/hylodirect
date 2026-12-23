@@ -12,23 +12,46 @@ interface CachedPublicConfig {
   payload: Record<string, unknown>;
 }
 
-const g = globalThis as { __hyloPublicConfigCache?: CachedPublicConfig };
+interface CachedConfigMeta {
+  expiresAt: number;
+  configVersion: string;
+  updatedAt: string;
+}
+
+const g = globalThis as {
+  __hyloPublicConfigCache?: CachedPublicConfig;
+  __hyloPublicConfigMetaCache?: CachedConfigMeta;
+};
 
 export async function GET(req: NextRequest) {
   try {
     const versionOnly = req.nextUrl.searchParams.get('versionOnly') === '1';
     const now = Date.now();
-    const metaSnap = await adminDb.collection('platform_settings').doc('public_config_meta').get();
-    const meta = metaSnap.exists ? metaSnap.data() || {} : {};
-    const configVersion = String(meta.version || '1');
-    const updatedAt = String(meta.updatedAt || '');
+    let configVersion = '1';
+    let updatedAt = '';
+
+    const cachedMeta = g.__hyloPublicConfigMetaCache;
+    if (versionOnly && cachedMeta && cachedMeta.expiresAt > now) {
+      configVersion = cachedMeta.configVersion;
+      updatedAt = cachedMeta.updatedAt;
+    } else {
+      const metaSnap = await adminDb.collection('platform_settings').doc('public_config_meta').get();
+      const meta = metaSnap.exists ? metaSnap.data() || {} : {};
+      configVersion = String(meta.version || '1');
+      updatedAt = String(meta.updatedAt || '');
+      g.__hyloPublicConfigMetaCache = {
+        expiresAt: now + 30_000,
+        configVersion,
+        updatedAt,
+      };
+    }
 
     if (versionOnly) {
       return NextResponse.json(
         { configVersion, updatedAt },
         {
           headers: {
-            'Cache-Control': 'no-store, max-age=0',
+            'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120',
           },
         }
       );
@@ -67,13 +90,26 @@ export async function GET(req: NextRequest) {
       }
     > = {};
 
+    const defaultPendingMinutes = Math.min(
+      60,
+      Math.max(5, Number(settings.orderInactivityTimeouts?.pendingAcceptanceMinutes ?? 20))
+    );
+
     for (const data of cachedCities) {
+      const rawCancel = data.autoCancelMinutes;
+      const parsedCancel =
+        rawCancel !== undefined && rawCancel !== null && rawCancel !== ''
+          ? Number(rawCancel)
+          : NaN;
       cities[data.id] = {
         id: data.id,
         name: (data.name as { en: string; kn: string }) || { en: data.id, kn: data.id },
         pincodes: Array.isArray(data.pincodes) ? data.pincodes : [],
         systemDeliveryFee: Math.max(0, Number(data.systemDeliveryFee ?? 25)),
-        autoCancelMinutes: Math.min(60, Math.max(5, Number(data.autoCancelMinutes ?? 25))),
+        autoCancelMinutes:
+          Number.isFinite(parsedCancel) && parsedCancel > 0
+            ? Math.min(60, Math.max(5, Math.floor(parsedCancel)))
+            : defaultPendingMinutes,
         isActive: data.isActive !== false,
       };
     }
@@ -83,6 +119,7 @@ export async function GET(req: NextRequest) {
       updatedAt: updatedAt || settings.updatedAt,
       currency: 'INR',
       platformFeeInr: Math.max(0, Number(settings.platformFeeInr ?? 0)),
+      maxPendingDuesInr: Math.max(500, Number(settings.storeSuspensionRules?.maxPendingDuesInr ?? 2500)),
       minProductsBeforeSubmission: settings.minProductsBeforeSubmission,
       maxImageSizeMb: settings.maxImageSizeMb,
       trashRetentionDays: settings.trashRetentionDays ?? 30,

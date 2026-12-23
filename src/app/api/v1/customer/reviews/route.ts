@@ -59,6 +59,7 @@ export async function GET(req: NextRequest) {
           .collection('orders')
           .where('customerUid', '==', identity.uid)
           .where('status', '==', 'DELIVERED')
+          .limit(50)
           .get(),
         adminDb.collection('product_reviews').doc(reviewId).get(),
       ]);
@@ -115,6 +116,7 @@ export async function POST(req: NextRequest) {
       .collection('orders')
       .where('customerUid', '==', identity.uid)
       .where('status', '==', 'DELIVERED')
+      .limit(50)
       .get();
     const verifiedOrder = orders.docs.find((order) => {
       const items = order.get('items');

@@ -4,7 +4,6 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { doc, getDoc } from 'firebase/firestore';
 import { ArrowLeft, Check, Heart, Share2, ShoppingBag } from 'lucide-react';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
@@ -14,7 +13,6 @@ import { useWishlist } from '@/components/customer/WishlistProvider';
 import { useCart } from '@/components/customer/CartProvider';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { StickyBottomBar, StickyButton, StickySummary } from '@/components/common/StickyActionSystem';
-import { clientDb } from '@/lib/firebase/client';
 import { fetchCityCatalogWithIndexedDB } from '@/lib/search/cityCatalogSearch';
 import type { StoreItem } from '@/types/inventory';
 import { getHyloMessage } from '@/lib/messages/catalog';
@@ -105,41 +103,53 @@ function WishlistContent() {
         }
         const catalog = await fetchCityCatalogWithIndexedDB('shiggaon').catch(() => null);
         const byId = new Map((catalog?.items || []).map((it) => [it.id, it]));
-        const loaded = await Promise.all(
-          itemIds.map(async (id): Promise<WishlistProduct> => {
-            const cached = byId.get(id);
-            if (cached) {
-              return {
-                id,
-                item: {
-                  id: cached.id,
-                  storeId: cached.storeId,
-                  ownerUid: cached.storeId,
-                  cityId: catalog?.cityId || 'shiggaon',
-                  masterItemId: cached.masterItemId || cached.id,
-                  categoryId: cached.categoryId,
-                  name: { en: cached.nameEn, kn: cached.nameKn },
-                  unit: cached.unit,
-                  imageUrl: cached.imageUrl,
-                  searchTokens: [],
-                  mrp: cached.mrp,
-                  sellingPrice: cached.sellingPrice,
-                  stockQty: cached.stockQty,
-                  isAvailable: cached.inStock !== false,
-                  searchBoostWeight: cached.searchBoostWeight,
-                  updatedAt: cached.updatedAt,
-                },
-              };
+        const missingIds = itemIds.filter((id) => !byId.has(id));
+        const liveById = new Map<string, StoreItem>();
+        for (let i = 0; i < missingIds.length; i += 25) {
+          const chunk = missingIds.slice(i, i + 25);
+          const res = await fetch('/api/v1/catalog/items/batch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ itemIds: chunk }),
+          }).catch(() => null);
+          if (res?.ok) {
+            const payload = (await res.json()) as { items?: StoreItem[] };
+            for (const item of payload.items || []) {
+              liveById.set(item.id, item);
             }
-            const snapshot = await getDoc(doc(clientDb, 'store_items', id));
+          }
+        }
+
+        const loaded: WishlistProduct[] = itemIds.map((id) => {
+          const cached = byId.get(id);
+          if (cached) {
             return {
               id,
-              item: snapshot.exists()
-                ? ({ id: snapshot.id, ...snapshot.data() } as StoreItem)
-                : null,
+              item: {
+                id: cached.id,
+                storeId: cached.storeId,
+                ownerUid: cached.storeId,
+                cityId: catalog?.cityId || 'shiggaon',
+                masterItemId: cached.masterItemId || cached.id,
+                categoryId: cached.categoryId,
+                name: { en: cached.nameEn, kn: cached.nameKn },
+                unit: cached.unit,
+                imageUrl: cached.imageUrl,
+                searchTokens: [],
+                mrp: cached.mrp,
+                sellingPrice: cached.sellingPrice,
+                stockQty: cached.stockQty,
+                isAvailable: cached.inStock !== false,
+                searchBoostWeight: cached.searchBoostWeight,
+                updatedAt: cached.updatedAt,
+              },
             };
-          })
-        );
+          }
+          return {
+            id,
+            item: liveById.get(id) || null,
+          };
+        });
         if (active) setProducts(loaded);
       } catch {
         if (active) setError(isKn ? 'ಇಚ್ಛಾಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not load your wishlist.');

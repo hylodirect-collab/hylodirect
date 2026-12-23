@@ -11,7 +11,7 @@ interface CouponApplyBoxProps {
   subtotal: number;
   deliveryFee?: number;
   pincode?: string | null;
-  items?: Array<{ storeItemId: string; qty: number }>;
+  items?: Array<{ storeItemId: string; qty: number; isCombo?: boolean }>;
   appliedCoupon?: CouponValidationResult | null;
   onApply: (result: CouponValidationResult) => void;
   onClear: () => void;
@@ -146,6 +146,13 @@ export function CouponApplyBox({
             <p className="text-xs text-emerald-700">
               {appliedCoupon.reason || appliedCoupon.campaignName}
             </p>
+            {appliedCoupon.excludedBundlesSubtotal && appliedCoupon.excludedBundlesSubtotal > 0 ? (
+              <p className="mt-0.5 text-[11px] font-medium text-emerald-800/90">
+                {isKn
+                  ? `ಕಾಂಬೊಗಳು ಪ್ರತ್ಯೇಕ (₹${appliedCoupon.excludedBundlesSubtotal}); ₹${appliedCoupon.eligibleSubtotal || 0} ಸಾಮಾನುಗಳಿಗೆ ಅನ್ವಯಿಸಲಾಗಿದೆ.`
+                  : `Combos excluded (₹${appliedCoupon.excludedBundlesSubtotal}); applied to ₹${appliedCoupon.eligibleSubtotal || 0} individual items.`}
+              </p>
+            ) : null}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">

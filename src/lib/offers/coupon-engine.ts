@@ -7,6 +7,7 @@ export interface CouponCartItemInput {
   storeItemId: string;
   categoryId?: string;
   lineTotal: number;
+  isCombo?: boolean;
 }
 
 export interface CouponValidationInput {
@@ -33,7 +34,8 @@ export type CouponReasonCode =
   | 'FIRST_ORDER_ONLY'
   | 'SIGN_IN_REQUIRED'
   | 'USER_LIMIT_REACHED'
-  | 'ALREADY_FREE_DELIVERY';
+  | 'ALREADY_FREE_DELIVERY'
+  | 'COUPON_NOT_APPLICABLE_TO_BUNDLES';
 
 export interface CouponValidationResult {
   valid: boolean;
@@ -41,6 +43,8 @@ export interface CouponValidationResult {
   reason?: string;
   shortfallInr?: number;
   minOrderValue?: number;
+  eligibleSubtotal?: number;
+  excludedBundlesSubtotal?: number;
   offerId?: string;
   campaignName?: string;
   code?: string;
@@ -53,7 +57,12 @@ export interface CouponValidationResult {
   finalPayable: number;
 }
 
-const NON_COUNTING_ORDER_STATUSES = new Set(['CANCELLED', 'REJECTED', 'EXPIRED']);
+const NON_COUNTING_ORDER_STATUSES = new Set([
+  'CANCELLED',
+  'REJECTED',
+  'EXPIRED',
+  'AUTO_CANCELLED',
+]);
 
 function getTodayIST(): string {
   const now = new Date();
@@ -224,12 +233,42 @@ export async function validateCouponEligibility(
     );
   }
 
+  // Exclude combo bundles (bnd_* / isCombo) from coupon eligibility & math
+  let individualSubtotal = subtotal;
+  let bundleSubtotal = 0;
+  let individualItems: CouponCartItemInput[] | undefined = input.items;
+  if (Array.isArray(input.items) && input.items.length > 0) {
+    individualItems = [];
+    let indSum = 0;
+    let bndSum = 0;
+    for (const item of input.items) {
+      const lineAmt = Math.max(0, Number(item.lineTotal || 0));
+      const isBundle = Boolean(item.isCombo) || String(item.storeItemId || '').startsWith('bnd_');
+      if (isBundle) {
+        bndSum += lineAmt;
+      } else {
+        indSum += lineAmt;
+        individualItems.push(item);
+      }
+    }
+    if (individualItems.length === 0) {
+      return fail(
+        'COUPON_NOT_APPLICABLE_TO_BUNDLES',
+        isKn
+          ? 'ಕಾಂಬೊ ಮತ್ತು ಬಂಡಲ್‌ಗಳಲ್ಲಿ ಈಗಾಗಲೇ ವಿಶೇಷ ರಿಯಾಯಿತಿ ಸೇರಿದೆ; ಕೂಪನ್‌ಗಳು ಪ್ರತ್ಯೇಕ ಸಾಮಾನುಗಳಿಗೆ ಮಾತ್ರ ಅನ್ವಯಿಸುತ್ತವೆ.'
+          : 'Combos & bundles already include value discounts; coupons apply only to individual items.'
+      );
+    }
+    individualSubtotal = indSum;
+    bundleSubtotal = bndSum;
+  }
+
   // Category / product restriction check when targeting.storeCategoryIds is specified
   const allowedCategories = (offer.targeting?.storeCategoryIds || []).map((c) => c.trim()).filter(Boolean);
-  let eligibleSubtotal = subtotal;
-  if (allowedCategories.length > 0 && Array.isArray(input.items) && input.items.length > 0) {
+  let eligibleSubtotal = individualSubtotal;
+  if (allowedCategories.length > 0 && Array.isArray(individualItems) && individualItems.length > 0) {
     const allowedSet = new Set(allowedCategories);
-    const eligibleItems = input.items.filter(
+    const eligibleItems = individualItems.filter(
       (item) => item.categoryId && allowedSet.has(item.categoryId)
     );
     if (eligibleItems.length === 0) {
@@ -325,9 +364,11 @@ export async function validateCouponEligibility(
     eligibleSubtotal,
     deliveryFee
   );
+  const clampedItemDiscount = Math.min(individualSubtotal, itemDiscountAmount);
   const effectiveDelivery = Math.max(0, deliveryFee - deliveryDiscountAmount);
-  const effectiveItemsSubtotal = Math.max(0, subtotal - itemDiscountAmount);
-  const totalSavingsAmount = itemDiscountAmount + deliveryDiscountAmount;
+  const cartTotalWithBundles = Math.max(subtotal, individualSubtotal + bundleSubtotal);
+  const effectiveItemsSubtotal = Math.max(0, cartTotalWithBundles - clampedItemDiscount);
+  const totalSavingsAmount = clampedItemDiscount + deliveryDiscountAmount;
   const finalPayable = Math.max(0, effectiveItemsSubtotal + effectiveDelivery);
 
   return {
@@ -337,19 +378,81 @@ export async function validateCouponEligibility(
       ? `ಅದ್ಭುತ! ನಿಮ್ಮ ಕೂಪನ್ ಅನ್ವಯಿಸಲಾಗಿದೆ (₹${totalSavingsAmount} ಉಳಿತಾಯ).`
       : waivesDelivery
         ? `Free delivery applied (Saved ₹${deliveryDiscountAmount}).`
-        : `Great! Your coupon has been applied.`,
+        : bundleSubtotal > 0
+          ? `Coupon applied to ₹${individualSubtotal} individual items (combos excluded).`
+          : `Great! Your coupon has been applied.`,
     offerId: offer.id,
     campaignName: offer.campaignName,
     code: normalized,
     discountType: offer.coupon?.discountType || 'flat',
     minOrderValue: minOrder > 0 ? minOrder : undefined,
-    discountAmount: itemDiscountAmount,
-    itemDiscountAmount,
+    eligibleSubtotal: individualSubtotal,
+    ...(bundleSubtotal > 0 ? { excludedBundlesSubtotal: bundleSubtotal } : {}),
+    discountAmount: clampedItemDiscount,
+    itemDiscountAmount: clampedItemDiscount,
     deliveryDiscountAmount,
     totalSavingsAmount,
     waivesDelivery,
     finalPayable,
   };
+}
+
+export interface PreparedCouponRollback {
+  offerRef: FirebaseFirestore.DocumentReference;
+  nextOfferRedemptionCount: number;
+  redRef: FirebaseFirestore.DocumentReference;
+  nextUserCount: number;
+  shouldUpdateRedemption: boolean;
+}
+
+export async function prepareCouponRollbackReadsInTransaction(
+  tx: FirebaseFirestore.Transaction,
+  order: FirebaseFirestore.DocumentData,
+  preResolvedOfferId?: string | null
+): Promise<PreparedCouponRollback | null> {
+  if (!order.couponCode || order.couponRestored === true) return null;
+  const customerUid = typeof order.customerUid === 'string' ? order.customerUid : '';
+  const offerId =
+    typeof order.couponOfferId === 'string' && order.couponOfferId.trim()
+      ? order.couponOfferId.trim()
+      : preResolvedOfferId || null;
+  if (!offerId || !customerUid) return null;
+
+  const offerRef = adminDb.collection('promotional_offers').doc(offerId);
+  const redRef = adminDb
+    .collection('promotional_offer_redemptions')
+    .doc(`${offerId}_${customerUid}`);
+  const [offerSnap, redSnap] = await Promise.all([tx.get(offerRef), tx.get(redRef)]);
+  if (!offerSnap.exists) return null;
+
+  const usedCount = Number(offerSnap.get('coupon.redemptionCount') || 0);
+  const userCount = redSnap.exists ? Number(redSnap.get('count') || 0) : 0;
+  return {
+    offerRef,
+    nextOfferRedemptionCount: Math.max(0, usedCount - 1),
+    redRef,
+    nextUserCount: Math.max(0, userCount - 1),
+    shouldUpdateRedemption: redSnap.exists && userCount > 0,
+  };
+}
+
+export function applyCouponRollbackWritesInTransaction(
+  tx: FirebaseFirestore.Transaction,
+  prepared: PreparedCouponRollback | null,
+  nowIso: string
+): boolean {
+  if (!prepared) return false;
+  tx.update(prepared.offerRef, {
+    'coupon.redemptionCount': prepared.nextOfferRedemptionCount,
+    updatedAt: nowIso,
+  });
+  if (prepared.shouldUpdateRedemption) {
+    tx.update(prepared.redRef, {
+      count: prepared.nextUserCount,
+      updatedAt: nowIso,
+    });
+  }
+  return true;
 }
 
 export async function redeemCouponTransactionally(params: {

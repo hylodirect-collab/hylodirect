@@ -57,7 +57,7 @@ export function CitiesManager({ onDataChanged }: Props) {
   const [nameKn, setNameKn] = useState('');
   const [pincodesRaw, setPincodesRaw] = useState('');
   const [systemDeliveryFee, setSystemDeliveryFee] = useState('25');
-  const [autoCancelMinutes, setAutoCancelMinutes] = useState('25');
+  const [autoCancelMinutes, setAutoCancelMinutes] = useState('20');
 
   const loadCities = async () => {
     try {
@@ -87,7 +87,7 @@ export function CitiesManager({ onDataChanged }: Props) {
   const startEditingRules = (targetCity: ExtendedCity) => {
     setEditingCityId(targetCity.id);
     setEditDeliveryFee(String(targetCity.systemDeliveryFee ?? 25));
-    setEditAutoCancel(String(targetCity.autoCancelMinutes ?? 25));
+    setEditAutoCancel(String(targetCity.autoCancelMinutes ?? 20));
   };
 
   const handleSaveRules = async (targetCityId: string) => {
@@ -95,7 +95,7 @@ export function CitiesManager({ onDataChanged }: Props) {
     setToast(null);
     try {
       const fee = Math.max(0, Number(editDeliveryFee) || 0);
-      const cancelMins = Math.min(60, Math.max(5, Number(editAutoCancel) || 25));
+      const cancelMins = Math.min(60, Math.max(5, Number(editAutoCancel) || 20));
 
       await updateAdminData('cities', targetCityId, {
         systemDeliveryFee: fee,
@@ -139,7 +139,7 @@ export function CitiesManager({ onDataChanged }: Props) {
           },
           pincodes: pincodes.length > 0 ? pincodes : ['581205'],
           systemDeliveryFee: Number(systemDeliveryFee) || 25,
-          autoCancelMinutes: Math.min(60, Math.max(5, Number(autoCancelMinutes) || 25)),
+          autoCancelMinutes: Math.min(60, Math.max(5, Number(autoCancelMinutes) || 20)),
           isActive: true,
           isSeeded: false,
           updatedAt: new Date().toISOString(),

@@ -40,6 +40,7 @@ export async function GET(req: NextRequest) {
       .collection('users')
       .doc(identity.uid)
       .collection('addresses')
+      .limit(15)
       .get();
     const addresses: SavedAddress[] = snapshot.docs
       .map((item) => ({ id: item.id, ...item.data() }) as SavedAddress)
@@ -71,7 +72,7 @@ export async function POST(req: NextRequest) {
     }
 
     const addressCollection = adminDb.collection('users').doc(identity.uid).collection('addresses');
-    const existing = await addressCollection.get();
+    const existing = await addressCollection.limit(15).get();
     if (existing.size >= 10) {
       return NextResponse.json({ error: 'You can save up to 10 addresses.' }, { status: 400 });
     }

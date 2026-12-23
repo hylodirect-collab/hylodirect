@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Clock3, ExternalLink, Trash2, X } from 'lucide-react';
-import { doc, getDoc } from 'firebase/firestore';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
@@ -13,7 +12,6 @@ import { NotificationPreferencesPanel } from '@/components/common/NotificationPr
 import { isPolicySectionSlug, PolicySupportView } from '@/components/customer/PolicySupportView';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { createSignInHref } from '@/lib/auth/return-to';
-import { clientDb } from '@/lib/firebase/client';
 import { fetchCityCatalogWithIndexedDB } from '@/lib/search/cityCatalogSearch';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import {
@@ -65,41 +63,67 @@ export default function AccountSectionPage() {
       const catalog = await fetchCityCatalogWithIndexedDB('shiggaon').catch(() => null);
       const byId = new Map((catalog?.items || []).map((it) => [it.id, it]));
 
-      const enriched = await Promise.all(
-        entries.map(async (entry): Promise<EnrichedRecentItem> => {
-          const cached = byId.get(entry.itemId);
-          if (cached) {
-            return {
-              ...entry,
-              nameEn: cached.nameEn || entry.nameEn,
-              nameKn: cached.nameKn || entry.nameKn,
-              imageUrl: cached.imageUrl,
-              sellingPrice: cached.sellingPrice,
-              unit: cached.unit,
+      const missingIds = Array.from(
+        new Set(entries.filter((e) => !byId.has(e.itemId)).map((e) => e.itemId))
+      ).slice(0, 25);
+      const batchItemMap = new Map<
+        string,
+        {
+          imageUrl?: string;
+          sellingPrice?: number;
+          unit?: string;
+          name?: { en?: string; kn?: string };
+        }
+      >();
+      if (missingIds.length > 0) {
+        try {
+          const res = await fetch('/api/v1/catalog/items/batch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ itemIds: missingIds }),
+          });
+          if (res.ok) {
+            const payload = (await res.json()) as {
+              items?: Array<{
+                id: string;
+                imageUrl?: string;
+                sellingPrice?: number;
+                unit?: string;
+                name?: { en?: string; kn?: string };
+              }>;
             };
+            for (const item of payload.items || []) {
+              batchItemMap.set(item.id, item);
+            }
           }
-          try {
-            const snap = await getDoc(doc(clientDb, 'store_items', entry.itemId));
-            if (!snap.exists()) return entry;
-            const d = snap.data() as {
-              imageUrl?: string;
-              sellingPrice?: number;
-              unit?: string;
-              name?: { en?: string; kn?: string };
-            };
-            return {
-              ...entry,
-              nameEn: d.name?.en || entry.nameEn,
-              nameKn: d.name?.kn || entry.nameKn,
-              imageUrl: d.imageUrl,
-              sellingPrice: typeof d.sellingPrice === 'number' ? d.sellingPrice : undefined,
-              unit: d.unit,
-            };
-          } catch {
-            return entry;
-          }
-        })
-      );
+        } catch {
+          // keep local snapshot values
+        }
+      }
+
+      const enriched = entries.map((entry): EnrichedRecentItem => {
+        const cached = byId.get(entry.itemId);
+        if (cached) {
+          return {
+            ...entry,
+            nameEn: cached.nameEn || entry.nameEn,
+            nameKn: cached.nameKn || entry.nameKn,
+            imageUrl: cached.imageUrl,
+            sellingPrice: cached.sellingPrice,
+            unit: cached.unit,
+          };
+        }
+        const live = batchItemMap.get(entry.itemId);
+        if (!live) return entry;
+        return {
+          ...entry,
+          nameEn: live.name?.en || entry.nameEn,
+          nameKn: live.name?.kn || entry.nameKn,
+          imageUrl: live.imageUrl,
+          sellingPrice: typeof live.sellingPrice === 'number' ? live.sellingPrice : undefined,
+          unit: live.unit,
+        };
+      });
       if (active) setRecentItems(enriched);
     };
 

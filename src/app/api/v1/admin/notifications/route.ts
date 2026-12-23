@@ -13,15 +13,15 @@ export async function GET(req: NextRequest) {
     requireAdminRole(identity);
 
     const [analyticsSnap, prefsSnap, logsSnap, tokensSnap] = await Promise.all([
-      adminDb.collection('notification_analytics').get(),
-      adminDb.collection('notification_preferences').get(),
+      adminDb.collection('notification_analytics').limit(50).get(),
+      adminDb.collection('notification_preferences').limit(100).get(),
       adminDb
         .collection('notification_delivery_logs')
         .orderBy('createdAt', 'desc')
         .limit(50)
         .get()
         .catch(() => ({ docs: [] })),
-      adminDb.collection('push_tokens').where('isActive', '==', true).get(),
+      adminDb.collection('push_tokens').where('isActive', '==', true).limit(100).get(),
     ]);
 
     const optOutByCategory: Record<string, number> = {};

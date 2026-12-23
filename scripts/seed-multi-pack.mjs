@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { assertSeedScriptEnvironment, commitSeedOpsSafely, parseSeedCliFlags } from './_seed-guard.mjs';
+
+const seedFlags = parseSeedCliFlags();
 
 const envText = fs.readFileSync('.env.local', 'utf8');
 for (const line of envText.split(/\r?\n/)) {
@@ -234,18 +237,10 @@ async function seedMultiPackVariants() {
     });
   }
 
-  const CHUNK_SIZE = 400;
-  for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
-    const chunk = ops.slice(i, i + CHUNK_SIZE);
-    const batch = db.batch();
-    for (const op of chunk) {
-      batch.set(op.ref, op.data, { merge: true });
-    }
-    await batch.commit();
-  }
-
+  assertSeedScriptEnvironment(seedFlags);
+  const { written, skippedExisting } = await commitSeedOpsSafely(db, ops, seedFlags);
   console.log(
-    `[SUCCESS] Added ${MULTI_PACK_ITEMS.length} multi-size bilingual Karnataka SKUs (all standard pack sizes + reference prices)!`
+    `[SUCCESS] Multi-pack SKU seed complete (${written} written, ${skippedExisting} preserved existing, dryRun=${seedFlags.dryRun}, force=${seedFlags.force}).`
   );
 }
 

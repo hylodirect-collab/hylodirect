@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
+import { logServerEvent } from '@/lib/observability/logger.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,8 +11,11 @@ export async function POST(req: NextRequest) {
     const identity = await requireApiIdentity(req);
     const body = (await req.json()) as { token?: string; platform?: string };
     const token = typeof body.token === 'string' ? body.token.trim() : '';
-    if (!token || token.length < 16 || token.length > 512) {
-      return NextResponse.json({ error: 'Provide a valid push token.' }, { status: 400 });
+    if (!token || token.length < 16 || token.length > 512 || token.startsWith('webpush-')) {
+      return NextResponse.json(
+        { error: 'Provide a valid push notification token.', code: 'INVALID_PUSH_TOKEN' },
+        { status: 400 }
+      );
     }
     const tokenHash = createHash('sha256').update(token).digest('hex');
     const nowIso = new Date().toISOString();
@@ -42,7 +46,9 @@ export async function POST(req: NextRequest) {
     if (error instanceof ApiAuthenticationError) {
       return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
     }
-    console.error('[notifications/tokens POST] error:', error);
+    logServerEvent('error', 'notifications.tokens.post_failed', {
+      error: error instanceof Error ? error.message : 'token_save_error',
+    });
     return NextResponse.json({ error: 'Could not register push token.' }, { status: 500 });
   }
 }
@@ -65,6 +71,7 @@ export async function DELETE(req: NextRequest) {
       .collection('push_tokens')
       .where('uid', '==', identity.uid)
       .where('isActive', '==', true)
+      .limit(50)
       .get();
     if (!snap.empty) {
       const batch = adminDb.batch();

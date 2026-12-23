@@ -399,23 +399,72 @@ export async function PATCH(req: NextRequest) {
       const primaryOfferPill = sanitizeSafeText(body.primaryOfferPill, 60);
       const openingHours = sanitizeSafeText(body.openingHours, 60);
 
-      const deliveryFee = Math.max(0, Math.min(500, Number(body.deliveryFee ?? current.deliveryFee ?? 0)));
-      const freeDeliveryMinCart = Math.max(
+      const canMutateOpsPricing = Boolean(permissions.canManageSettings || permissions.canApproveStores);
+      const currentDeliveryFee = Math.max(0, Math.min(500, Number(current.deliveryFee ?? 0)));
+      const currentFreeDeliveryMinCart = Math.max(
         0,
-        Math.min(10000, Number(body.freeDeliveryMinCart ?? current.freeDeliveryMinCart ?? 0))
+        Math.min(10000, Number(current.freeDeliveryMinCart ?? 0))
       );
-      const minOrderValue = Math.max(
-        0,
-        Math.min(5000, Number(body.minOrderValue ?? current.minOrderValue ?? 0))
-      );
-      const pickupPrepMinutes = Math.max(
+      const currentMinOrderValue = Math.max(0, Math.min(5000, Number(current.minOrderValue ?? 0)));
+      const currentPickupPrepMinutes = Math.max(
         5,
-        Math.min(120, Math.round(Number(body.pickupPrepMinutes ?? current.pickupPrepMinutes ?? 15)))
+        Math.min(120, Math.round(Number(current.pickupPrepMinutes ?? 15)))
       );
-      const searchBoostWeight = Math.max(
+      const currentHasOwnDelivery = Boolean(current.hasOwnDelivery);
+      const currentSearchBoostWeight = Math.max(
         0.5,
-        Math.min(5, Number(body.searchBoostWeight ?? current.searchBoostWeight ?? 1))
+        Math.min(5, Number(current.searchBoostWeight ?? 1))
       );
+
+      const requestedDeliveryFee = Math.max(
+        0,
+        Math.min(500, Number(body.deliveryFee ?? currentDeliveryFee))
+      );
+      const requestedFreeDeliveryMinCart = Math.max(
+        0,
+        Math.min(10000, Number(body.freeDeliveryMinCart ?? currentFreeDeliveryMinCart))
+      );
+      const requestedMinOrderValue = Math.max(
+        0,
+        Math.min(5000, Number(body.minOrderValue ?? currentMinOrderValue))
+      );
+      const requestedPickupPrepMinutes = Math.max(
+        5,
+        Math.min(120, Math.round(Number(body.pickupPrepMinutes ?? currentPickupPrepMinutes)))
+      );
+      const requestedHasOwnDelivery =
+        typeof body.hasOwnDelivery === 'boolean' ? body.hasOwnDelivery : currentHasOwnDelivery;
+      const requestedSearchBoostWeight = Math.max(
+        0.5,
+        Math.min(5, Number(body.searchBoostWeight ?? currentSearchBoostWeight))
+      );
+
+      const mutatesRestrictedOpsFields =
+        requestedDeliveryFee !== currentDeliveryFee ||
+        requestedFreeDeliveryMinCart !== currentFreeDeliveryMinCart ||
+        requestedMinOrderValue !== currentMinOrderValue ||
+        requestedPickupPrepMinutes !== currentPickupPrepMinutes ||
+        requestedHasOwnDelivery !== currentHasOwnDelivery ||
+        requestedSearchBoostWeight !== currentSearchBoostWeight;
+      if (mutatesRestrictedOpsFields && !canMutateOpsPricing) {
+        throw new ApiAuthenticationError(
+          `Your admin role (${subRole}) cannot modify store fees, delivery rules, or fulfillment settings.`,
+          403,
+          'ADMIN_PERMISSION_DENIED'
+        );
+      }
+
+      const deliveryFee = canMutateOpsPricing ? requestedDeliveryFee : currentDeliveryFee;
+      const freeDeliveryMinCart = canMutateOpsPricing
+        ? requestedFreeDeliveryMinCart
+        : currentFreeDeliveryMinCart;
+      const minOrderValue = canMutateOpsPricing ? requestedMinOrderValue : currentMinOrderValue;
+      const pickupPrepMinutes = canMutateOpsPricing
+        ? requestedPickupPrepMinutes
+        : currentPickupPrepMinutes;
+      const searchBoostWeight = canMutateOpsPricing
+        ? requestedSearchBoostWeight
+        : currentSearchBoostWeight;
 
       const currentTheme = (current.theme && typeof current.theme === 'object' ? current.theme : {}) as Record<
         string,
@@ -468,8 +517,7 @@ export async function PATCH(req: NextRequest) {
         bannerUrl,
         primaryOfferPill,
         accentHex,
-        hasOwnDelivery:
-          typeof body.hasOwnDelivery === 'boolean' ? body.hasOwnDelivery : Boolean(current.hasOwnDelivery),
+        hasOwnDelivery: canMutateOpsPricing ? requestedHasOwnDelivery : currentHasOwnDelivery,
         deliveryFee,
         freeDeliveryMinCart,
         minOrderValue,

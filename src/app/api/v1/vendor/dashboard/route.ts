@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity, requireStoreOwnerRole } from '@/lib/api/auth';
-import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
+import {
+  CACHE_TAGS,
+  cityCatalogTag,
+  getCachedCities,
+  revalidateCacheTags,
+  storeTag,
+} from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { notifyAdminsStoreEvent } from '@/lib/notifications/admin-alerts.server';
 import {
@@ -38,9 +44,9 @@ async function requireVendorOrAdmin(req: NextRequest) {
 export async function GET(req: NextRequest) {
   try {
     const identity = await requireVendorOrAdmin(req);
-    const [storeSnapshot, citiesSnapshot] = await Promise.all([
+    const [storeSnapshot, cachedCities] = await Promise.all([
       adminDb.collection('stores').doc(identity.uid).get(),
-      adminDb.collection('cities').where('isActive', '==', true).get(),
+      getCachedCities(),
     ]);
 
     return NextResponse.json(
@@ -48,7 +54,7 @@ export async function GET(req: NextRequest) {
         store: storeSnapshot.exists
           ? { id: storeSnapshot.id, ...storeSnapshot.data() }
           : null,
-        cities: citiesSnapshot.docs.map((city) => ({ id: city.id, ...city.data() })),
+        cities: cachedCities.filter((city) => city.isActive !== false),
       },
       { headers: { 'Cache-Control': 'no-store' } }
     );

@@ -73,7 +73,7 @@ function resolveOrderCancellationInfo(ord: OrderWithMeta): {
       return {
         code: 'SLA_TIMEOUT',
         label: 'Auto-cancelled · SLA timeout',
-        detail: `Store did not respond within ${ord.autoCancelMinutes || 25}m acceptance deadline.`,
+        detail: `Store did not respond within ${ord.autoCancelMinutes || 20}m acceptance deadline.`,
       };
     }
     return {

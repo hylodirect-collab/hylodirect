@@ -14,6 +14,11 @@ import {
 } from '@/lib/cache/firestore-cache.server';
 import { resolveServerProductImage } from '@/lib/media/product-images.server';
 import { getPlatformSettings, pushUserNotification } from '@/lib/platform/settings.server';
+import {
+  markCityCatalogSummaryDirty,
+  recomputeGlobalCategoryCounts,
+  syncStoreProductStats,
+} from '@/lib/cache/catalog-summaries.server';
 
 function scoreMasterMatch(
   submission: Record<string, unknown>,
@@ -271,8 +276,21 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
+    const touchedStores = Array.from(
+      new Set(
+        targets
+          .map((id) => (id.includes('_') ? id.slice(0, id.indexOf('_')) : ''))
+          .filter(Boolean)
+      )
+    );
+    await Promise.all([
+      ...touchedStores.slice(0, 15).map((sid) => syncStoreProductStats(sid)),
+      ...Array.from(touchedCities).map((cid) => markCityCatalogSummaryDirty(cid)),
+    ]);
+
     revalidateCacheTags([
       CACHE_TAGS.STORE_ITEMS,
+      CACHE_TAGS.STORES,
       CACHE_TAGS.CITY_CATALOG,
       CACHE_TAGS.ADMIN_OVERVIEW,
       ...Array.from(touchedCities).map(cityCatalogTag),
@@ -353,6 +371,7 @@ export async function POST(req: NextRequest) {
             status: currentSubStatus,
             masterItemId: String(sub.matchedMasterItemId || ''),
             systemSku: String(sub.canonicalSystemSku || ''),
+            storeId: String(sub.storeId || ''),
             ownerUid: String(sub.ownerUid || ''),
             cityId: 'shiggaon',
             title: '',
@@ -421,6 +440,7 @@ export async function POST(req: NextRequest) {
         return {
           status: 'MATCHED_EXISTING',
           masterItemId: targetMasterId,
+          storeId: String(sub.storeId || storeItemSnap.get('storeId') || ''),
           ownerUid: String(sub.ownerUid || ''),
           cityId: String(storeItemSnap.get('cityId') || 'shiggaon'),
           title: settings.notificationTemplates.skuMatchedTitle,
@@ -521,6 +541,7 @@ export async function POST(req: NextRequest) {
           status: 'APPROVED_NEW_MASTER',
           masterItemId: finalMasterId,
           systemSku,
+          storeId: String(sub.storeId || storeItemSnap.get('storeId') || ''),
           ownerUid: String(sub.ownerUid || ''),
           cityId: String(storeItemSnap.get('cityId') || 'shiggaon'),
           title: settings.notificationTemplates.skuApprovedTitle,
@@ -560,6 +581,7 @@ export async function POST(req: NextRequest) {
 
       return {
         status: failStatus,
+        storeId: String(sub.storeId || storeItemSnap.get('storeId') || ''),
         ownerUid: String(sub.ownerUid || ''),
         cityId: String(storeItemSnap.get('cityId') || 'shiggaon'),
         title: `SKU review update: ${sub.name?.en || submissionId}`,
@@ -578,8 +600,15 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    await Promise.all([
+      syncStoreProductStats(String(result.storeId || '')).catch(() => undefined),
+      markCityCatalogSummaryDirty(result.cityId),
+      recomputeGlobalCategoryCounts().catch(() => undefined),
+    ]);
+
     revalidateCacheTags([
       CACHE_TAGS.STORE_ITEMS,
+      CACHE_TAGS.STORES,
       CACHE_TAGS.MASTER_ITEMS,
       CACHE_TAGS.CITY_CATALOG,
       cityCatalogTag(result.cityId),

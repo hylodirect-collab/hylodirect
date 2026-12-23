@@ -17,6 +17,7 @@ export async function GET(req: NextRequest) {
       .collection('users')
       .doc(identity.uid)
       .collection('wishlist')
+      .limit(MAX_WISHLIST_ITEMS)
       .get();
     const items: WishlistEntry[] = snapshot.docs.map((item) => ({
       storeItemId: item.id,
@@ -50,14 +51,18 @@ export async function POST(req: NextRequest) {
     }
 
     const wishlist = adminDb.collection('users').doc(identity.uid).collection('wishlist');
-    const existing = await wishlist.get();
+    const existing = await wishlist.limit(MAX_WISHLIST_ITEMS).get();
     const existingIds = new Set(existing.docs.map((item) => item.id));
     const requestedIds = [...new Set(itemIds as string[])];
     const newIds = requestedIds.filter((itemId) => !existingIds.has(itemId));
     const allowedNewIds = newIds.slice(0, Math.max(0, MAX_WISHLIST_ITEMS - existingIds.size));
-    const itemSnapshots = await Promise.all(
-      allowedNewIds.map((itemId) => adminDb.collection('store_items').doc(itemId).get())
-    );
+    const itemSnapshots: FirebaseFirestore.DocumentSnapshot[] = [];
+    for (let i = 0; i < allowedNewIds.length; i += 30) {
+      const refs = allowedNewIds.slice(i, i + 30).map((id) => adminDb.collection('store_items').doc(id));
+      if (refs.length > 0) {
+        itemSnapshots.push(...(await adminDb.getAll(...refs)));
+      }
+    }
 
     const batch = adminDb.batch();
     const addedAt = new Date().toISOString();

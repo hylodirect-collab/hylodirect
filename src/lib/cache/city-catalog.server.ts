@@ -110,6 +110,26 @@ const getCachedCitySalesSignals = unstable_cache(
 );
 
 async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle> {
+  const [summarySnap, configMetaSnap] = await Promise.all([
+    adminDb.collection('city_catalog_summaries').doc(cityId).get().catch(() => null),
+    adminDb.collection('platform_settings').doc('public_config_meta').get(),
+  ]);
+  const liveConfigVersion = configMetaSnap.exists ? String(configMetaSnap.data()?.version || '1') : '1';
+  if (summarySnap?.exists && summarySnap.get('dirty') !== true) {
+    const cachedBundle = summarySnap.get('bundle') as CityCatalogBundle | undefined;
+    const generatedAtMs = cachedBundle?.generatedAt ? Date.parse(cachedBundle.generatedAt) : 0;
+    const isFresh = generatedAtMs > 0 && Date.now() - generatedAtMs < 30 * 60_000;
+    if (
+      isFresh &&
+      cachedBundle &&
+      Array.isArray(cachedBundle.items) &&
+      Array.isArray(cachedBundle.stores) &&
+      String(cachedBundle.configVersion || '') === liveConfigVersion
+    ) {
+      return cachedBundle;
+    }
+  }
+
   const [
     citiesList,
     categories,
@@ -118,7 +138,6 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
     salesSignals,
     engagementSignals,
     merchSnap,
-    configMetaSnap,
     approvedBundles,
   ] = await Promise.all([
     getCachedCities(),
@@ -151,12 +170,11 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
           'updatedAt',
           'createdAt'
         ),
-      { batchSize: 50, maxDocs: 600 }
+      { batchSize: 50, maxDocs: 450 }
     ),
     getCachedCitySalesSignals(cityId),
     getCachedEngagementSignals(),
     adminDb.collection('platform_settings').doc('storefront_merchandising').get(),
-    adminDb.collection('platform_settings').doc('public_config_meta').get(),
     getCachedApprovedStoreBundles(cityId),
   ]);
 
@@ -440,16 +458,39 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
     }
   }
 
-  return {
+  const bundle: CityCatalogBundle = {
     cityId,
     systemDeliveryFee,
-    configVersion: configMetaSnap.exists ? String(configMetaSnap.data()?.version || '1') : '1',
+    configVersion: liveConfigVersion,
     generatedAt: new Date().toISOString(),
     stores,
     categories: activeCategories,
     items,
     merchandising,
   };
+
+  try {
+    const serializedBytes = Buffer.byteLength(JSON.stringify(bundle), 'utf8');
+    await adminDb
+      .collection('city_catalog_summaries')
+      .doc(cityId)
+      .set(
+        {
+          cityId,
+          totalStores: stores.length,
+          totalItems: items.length,
+          configVersion: liveConfigVersion,
+          dirty: false,
+          updatedAt: bundle.generatedAt,
+          ...(serializedBytes < 750_000 ? { bundle } : { bundle: null }),
+        },
+        { merge: true }
+      );
+  } catch {
+    // Non-blocking summary cache write
+  }
+
+  return bundle;
 }
 
 export function getCachedCityCatalog(cityId: string): Promise<CityCatalogBundle> {

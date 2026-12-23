@@ -12,6 +12,10 @@ import {
   queryCollectionCursorPage,
   revalidateCacheTags,
 } from '@/lib/cache/firestore-cache.server';
+import {
+  markCityCatalogSummaryDirty,
+  syncStoreProductStats,
+} from '@/lib/cache/catalog-summaries.server';
 import { resolveServerProductImage } from '@/lib/media/product-images.server';
 import { resolveStorePlanLimits } from '@/lib/platform/plans.server';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
@@ -421,8 +425,13 @@ export async function POST(req: NextRequest) {
 
       if (importedCount > 0) {
         await batch.commit();
+        await Promise.all([
+          syncStoreProductStats(store.id),
+          markCityCatalogSummaryDirty(store.cityId || 'shiggaon'),
+        ]);
         revalidateCacheTags([
           CACHE_TAGS.STORE_ITEMS,
+          CACHE_TAGS.STORES,
           CACHE_TAGS.CITY_CATALOG,
           cityCatalogTag(store.cityId || 'shiggaon'),
           CACHE_TAGS.ADMIN_OVERVIEW,
@@ -541,39 +550,58 @@ export async function POST(req: NextRequest) {
         updatedAt: nowIso,
       };
 
-      const batch = adminDb.batch();
-      batch.set(storeItemRef, payload);
+      const txShelfError = await adminDb.runTransaction(async (tx) => {
+        const activeSnap = await tx.get(
+          adminDb
+            .collection('store_items')
+            .where('storeId', '==', store.id)
+            .select('isDeleted')
+            .limit(maxItems + 50)
+        );
+        const activeCount = activeSnap.docs.filter((d) => d.get('isDeleted') !== true).length;
+        if (activeCount >= maxItems) {
+          return `Shelf limit reached (${maxItems} items).`;
+        }
+        tx.set(storeItemRef, payload);
 
-      if (!asDraft && settings.requireNewSkuReview) {
-        const subRef = adminDb.collection('seller_sku_submissions').doc(storeItemRef.id);
-        batch.set(subRef, {
-          id: subRef.id,
-          storeId: store.id,
-          ownerUid: identity.uid,
-          ownerEmail: identity.email || '',
-          storeName: store.name?.en || store.id,
-          storeItemId: storeItemRef.id,
-          sellerSku: payload.sellerSku,
-          barcode,
-          name: { en: nameEn, kn: nameKn },
-          brand,
-          categoryId,
-          subcategory,
-          description,
-          unit,
-          attributes,
-          mrp,
-          sellingPrice,
-          images,
-          status: 'PENDING_REVIEW',
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        });
+        if (!asDraft && settings.requireNewSkuReview) {
+          const subRef = adminDb.collection('seller_sku_submissions').doc(storeItemRef.id);
+          tx.set(subRef, {
+            id: subRef.id,
+            storeId: store.id,
+            ownerUid: identity.uid,
+            ownerEmail: identity.email || '',
+            storeName: store.name?.en || store.id,
+            storeItemId: storeItemRef.id,
+            sellerSku: payload.sellerSku,
+            barcode,
+            name: { en: nameEn, kn: nameKn },
+            brand,
+            categoryId,
+            subcategory,
+            description,
+            unit,
+            attributes,
+            mrp,
+            sellingPrice,
+            images,
+            status: 'PENDING_REVIEW',
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          });
+        }
+        return null;
+      });
+      if (txShelfError) {
+        return NextResponse.json({ error: txShelfError }, { status: 409 });
       }
-
-      await batch.commit();
+      await Promise.all([
+        syncStoreProductStats(store.id),
+        markCityCatalogSummaryDirty(store.cityId || 'shiggaon'),
+      ]);
       revalidateCacheTags([
         CACHE_TAGS.STORE_ITEMS,
+        CACHE_TAGS.STORES,
         CACHE_TAGS.CITY_CATALOG,
         cityCatalogTag(store.cityId || 'shiggaon'),
         CACHE_TAGS.ADMIN_OVERVIEW,
@@ -646,9 +674,37 @@ export async function POST(req: NextRequest) {
       createdAt: nowIso,
       updatedAt: nowIso,
     };
-    await inventoryRef.set(payload, { merge: true });
+    const txAddError = await adminDb.runTransaction(async (tx) => {
+      const [freshItem, activeSnap] = await Promise.all([
+        tx.get(inventoryRef),
+        tx.get(
+          adminDb
+            .collection('store_items')
+            .where('storeId', '==', store.id)
+            .select('isDeleted')
+            .limit(maxItems + 50)
+        ),
+      ]);
+      if (freshItem.exists && freshItem.get('isDeleted') !== true) {
+        return { message: 'This product is already added to your store inventory.', status: 409 };
+      }
+      const activeCount = activeSnap.docs.filter((d) => d.get('isDeleted') !== true).length;
+      if (activeCount >= maxItems) {
+        return { message: `Shelf limit reached (${maxItems} items).`, status: 409 };
+      }
+      tx.set(inventoryRef, { ...payload, isDeleted: false }, { merge: true });
+      return null;
+    });
+    if (txAddError) {
+      return NextResponse.json({ error: txAddError.message }, { status: txAddError.status });
+    }
+    await Promise.all([
+      syncStoreProductStats(store.id),
+      markCityCatalogSummaryDirty(store.cityId || 'shiggaon'),
+    ]);
     revalidateCacheTags([
       CACHE_TAGS.STORE_ITEMS,
+      CACHE_TAGS.STORES,
       CACHE_TAGS.CITY_CATALOG,
       cityCatalogTag(store.cityId || 'shiggaon'),
       CACHE_TAGS.ADMIN_OVERVIEW,

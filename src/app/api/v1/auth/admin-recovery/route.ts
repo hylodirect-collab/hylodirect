@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createHash } from 'node:crypto';
 import {
   ApiAuthenticationError,
-  evictUserSessionsFromCache,
   requireSameOrigin,
+  revokeUserSessions,
 } from '@/lib/api/auth';
 import {
   ADMIN_RECOVERY_DOC_PATH,
@@ -130,7 +130,7 @@ export async function POST(req: NextRequest) {
         { merge: true }
       );
 
-    evictUserSessionsFromCache(decoded.uid);
+    await revokeUserSessions(decoded.uid);
 
     await adminDb.collection('admin_role_audit_logs').doc().set({
       action: 'ADMIN_RECOVERY_CLAIMED',

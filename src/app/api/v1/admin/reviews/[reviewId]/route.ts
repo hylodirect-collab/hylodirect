@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { CACHE_TAGS, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
+import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 
 interface RouteContext {
   params: Promise<{ reviewId: string }>;
@@ -11,6 +12,11 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    await requireAdminModulePermission(
+      identity,
+      'canModerateProducts',
+      'You do not have permission to moderate product reviews.'
+    );
     const { reviewId } = await context.params;
     if (!reviewId || reviewId.includes('/')) {
       return NextResponse.json({ error: 'A valid reviewId is required.' }, { status: 400 });

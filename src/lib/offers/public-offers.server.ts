@@ -131,7 +131,7 @@ export function getDefaultFallbackOfferCards(
 const getRawPublicOffersBundle = unstable_cache(
   async () => {
     const [offersRes, configRes] = await Promise.allSettled([
-      adminDb.collection('public_promotional_offers').get(),
+      adminDb.collection('public_promotional_offers').limit(50).get(),
       adminDb.collection('platform_settings').doc('promo_carousel_config').get(),
     ]);
 

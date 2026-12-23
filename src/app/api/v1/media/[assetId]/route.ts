@@ -19,6 +19,19 @@ export async function GET(
       return new NextResponse('Not found', { status: 404 });
     }
 
+    const migratedUrl =
+      variant === 'thumb'
+        ? String(snap.get('migratedThumbUrl') || snap.get('migratedUrl') || '')
+        : String(snap.get('migratedUrl') || '');
+    if (migratedUrl.startsWith('https://')) {
+      return NextResponse.redirect(migratedUrl, {
+        status: 301,
+        headers: {
+          'Cache-Control': 'public, max-age=86400',
+        },
+      });
+    }
+
     const base64 =
       variant === 'thumb'
         ? String(snap.get('thumbBase64') || snap.get('detailBase64') || '')

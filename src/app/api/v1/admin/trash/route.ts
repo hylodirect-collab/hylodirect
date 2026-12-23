@@ -2,7 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
 import { getCallerAdminPermissions, requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
-import { CACHE_TAGS, getCachedCategories, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
+import {
+  CACHE_TAGS,
+  clampPageSize,
+  getCachedCategories,
+  queryCollectionCursorPage,
+  revalidateCacheTags,
+} from '@/lib/cache/firestore-cache.server';
 import {
   getLinkedRecordsInfo,
   permanentlyDeleteFromTrash,
@@ -19,17 +25,32 @@ export async function GET(req: NextRequest) {
 
     const statusParam = req.nextUrl.searchParams.get('status') || 'IN_TRASH';
     const typeParam = req.nextUrl.searchParams.get('entityType') || 'all';
-    const [{ permissions }, trashSnap, cachedCategories] = await Promise.all([
+    const pageSize = clampPageSize(req.nextUrl.searchParams.get('limit'), 30, 10, 50);
+    const cursor = req.nextUrl.searchParams.get('cursor')?.trim() || null;
+
+    let trashQuery: FirebaseFirestore.Query = adminDb.collection('admin_trash');
+    if (statusParam !== 'ALL') {
+      trashQuery = trashQuery.where('status', '==', statusParam);
+    }
+    if (typeParam !== 'all') {
+      trashQuery = trashQuery.where('entityType', '==', typeParam);
+    }
+
+    const [{ permissions }, trashPage, cachedCategories] = await Promise.all([
       getCallerAdminPermissions(identity),
-      adminDb.collection('admin_trash').limit(100).get(),
+      queryCollectionCursorPage<TrashRecord>({
+        collectionName: 'admin_trash',
+        baseQuery: trashQuery,
+        pageSize,
+        cursor,
+        useDocumentIdOrder: statusParam === 'ALL' && typeParam === 'all',
+      }),
       getCachedCategories(false),
     ]);
 
-    const items = trashSnap.docs
-      .map((d) => ({ id: d.id, ...d.data() }) as TrashRecord)
-      .filter((item) => (statusParam === 'ALL' ? true : item.status === statusParam))
-      .filter((item) => (typeParam === 'all' ? true : item.entityType === typeParam))
-      .sort((a, b) => String(b.deletedAt || '').localeCompare(String(a.deletedAt || '')));
+    const items = [...trashPage.items].sort((a, b) =>
+      String(b.deletedAt || '').localeCompare(String(a.deletedAt || ''))
+    );
 
     const activeCategories = cachedCategories.map((c) => ({
       id: c.id,
@@ -38,6 +59,8 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       items,
+      nextCursor: trashPage.nextCursor,
+      hasMore: trashPage.hasMore,
       activeCategories,
       permissions: {
         canRestoreTrash: permissions.canRestoreTrash,
@@ -89,7 +112,11 @@ export async function POST(req: NextRequest) {
         'Only Super Admin can purge expired Trash items.'
       );
       const nowIso = new Date().toISOString();
-      const snap = await adminDb.collection('admin_trash').where('status', '==', 'IN_TRASH').get();
+      const snap = await adminDb
+        .collection('admin_trash')
+        .where('status', '==', 'IN_TRASH')
+        .limit(50)
+        .get();
       const expired = snap.docs.filter((d) => {
         const purgeAt = String(d.get('purgeAt') || '');
         return Boolean(purgeAt) && purgeAt <= nowIso;

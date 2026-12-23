@@ -11,6 +11,7 @@ import type { NextRequest } from 'next/server';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { ApiAuthenticationError, requireSameOrigin } from '@/lib/api/auth';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { logServerEvent } from '@/lib/observability/logger.server';
 import {
   PhoneOtpProviderError,
   getPhoneOtpProviderReadiness,
@@ -125,7 +126,9 @@ export function phoneOtpErrorResponse(error: unknown): {
     };
   }
 
-  console.error('[phone-otp] Request failed:', error);
+  logServerEvent('error', 'phone_otp.request_failed', {
+    code: error instanceof Error ? error.name : 'unknown',
+  });
   return {
     status: 500,
     body: { error: 'Unable to process phone verification.', code: 'PHONE_OTP_ERROR' },
@@ -307,10 +310,9 @@ export async function sendPhoneOtpChallenge(input: {
         }
       });
     } catch (cleanupError) {
-      console.error(
-        '[phone-otp] Could not invalidate failed delivery challenge:',
-        cleanupError instanceof Error ? cleanupError.name : 'unknown error'
-      );
+      logServerEvent('error', 'phone_otp.cleanup_failed', {
+        error: cleanupError instanceof Error ? cleanupError.name : 'unknown_error',
+      });
     }
     if (error instanceof PhoneOtpProviderError) {
       throw new PhoneOtpApiError(error.code, manualReviewAvailable);

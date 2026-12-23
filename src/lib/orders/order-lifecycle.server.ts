@@ -1,10 +1,14 @@
 import { adminDb } from '@/lib/firebase/admin';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
+import {
+  applyCouponRollbackWritesInTransaction,
+  findOfferByCouponCode,
+  prepareCouponRollbackReadsInTransaction,
+} from '@/lib/offers/coupon-engine';
 
 type OrderData = FirebaseFirestore.DocumentData;
 
-const DUES_AUTO_PAUSE_THRESHOLD = 500;
 const PLATFORM_COMMISSION_RATE = 0.03;
 
 function toMillis(value: unknown): number {
@@ -166,7 +170,10 @@ export async function postOrderDuesInTransaction(
   const totalAddedDues = commissionDue + platformDeliveryDue;
   const currentDues = Number(storeData.duesBalance || 0);
   const nextDues = currentDues + totalAddedDues;
-  const shouldPause = nextDues >= DUES_AUTO_PAUSE_THRESHOLD;
+  const maxPendingDuesInr = Number(
+    (await getPlatformSettings()).storeSuspensionRules?.maxPendingDuesInr ?? 2500
+  );
+  const shouldPause = maxPendingDuesInr > 0 && nextDues >= maxPendingDuesInr;
 
   let pendingReferral: FirebaseFirestore.DocumentSnapshot | null = null;
   let referrerSnap: FirebaseFirestore.DocumentSnapshot | null = null;
@@ -249,6 +256,16 @@ export async function evaluateAndAutoCancelStaleOrders(
 
     const orderRef = adminDb.collection('orders').doc(candidate.id);
     const nowIso = new Date(now).toISOString();
+    const preResolvedOfferId =
+      candidateAction.status === 'AUTO_CANCELLED' &&
+      candidate.data.couponCode &&
+      !candidate.data.couponOfferId &&
+      candidate.data.couponRestored !== true
+        ? await findOfferByCouponCode(String(candidate.data.couponCode))
+            .then((o) => o?.id || null)
+            .catch(() => null)
+        : null;
+
     const transactionResult = await adminDb.runTransaction(async (tx) => {
       const fresh = await tx.get(orderRef);
       if (!fresh.exists) return null;
@@ -257,7 +274,17 @@ export async function evaluateAndAutoCancelStaleOrders(
       if (!action) return null;
 
       if (action.status === 'AUTO_CANCELLED') {
+        const preparedCouponRollback = await prepareCouponRollbackReadsInTransaction(
+          tx,
+          order,
+          preResolvedOfferId
+        );
         const restoredCount = await restoreOrderStockInTransaction(tx, order, nowIso);
+        const couponRolledBack = applyCouponRollbackWritesInTransaction(
+          tx,
+          preparedCouponRollback,
+          nowIso
+        );
         tx.update(orderRef, {
           status: 'AUTO_CANCELLED',
           paymentStatus: order.paymentStatus === 'PAID_CONFIRMED' ? 'PAID_CONFIRMED' : 'AUTO_CANCELLED',
@@ -267,6 +294,7 @@ export async function evaluateAndAutoCancelStaleOrders(
           isLockedForEdit: true,
           isLockedForCancel: true,
           ...(restoredCount > 0 ? { stockRestored: true } : {}),
+          ...(couponRolledBack ? { couponRestored: true } : {}),
           updatedAt: nowIso,
         });
         return { ...order, status: 'AUTO_CANCELLED', cancellationReason: action.reason, updatedAt: nowIso };

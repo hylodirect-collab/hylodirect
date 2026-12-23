@@ -80,13 +80,40 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
       const consentStatus = permission === 'granted' ? 'granted' : permission === 'denied' ? 'denied' : 'default';
 
       if (permission === 'granted' && 'serviceWorker' in navigator) {
-        await navigator.serviceWorker.register('/sw.js').catch(() => undefined);
-        const pseudoOrBrowserToken = `webpush-${prefs.uid}-${window.navigator.platform || 'browser'}`.slice(0, 64);
-        await apiFetch('/api/v1/notifications/tokens', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: pseudoOrBrowserToken, platform: 'web' }),
-        });
+        const reg = await navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+        const vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY?.trim();
+        let realFcmToken: string | null = null;
+        if (vapidKey && reg) {
+          try {
+            const [{ getMessaging, getToken, isSupported }, { firebaseApp }] = await Promise.all([
+              import('firebase/messaging'),
+              import('@/lib/firebase/client'),
+            ]);
+            if (await isSupported()) {
+              const messaging = getMessaging(firebaseApp);
+              realFcmToken = await getToken(messaging, {
+                vapidKey,
+                serviceWorkerRegistration: reg,
+              }).catch(() => null);
+            }
+          } catch {
+            realFcmToken = null;
+          }
+        }
+
+        if (realFcmToken && !realFcmToken.startsWith('webpush-')) {
+          await apiFetch('/api/v1/notifications/tokens', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: realFcmToken, platform: 'web' }),
+          });
+        } else {
+          setFeedback(
+            isKn
+              ? 'ಬ್ರೌಸರ್ ಅನುಮತಿ ಉಳಿಸಲಾಗಿದೆ. ವೆಬ್ ಪುಶ್ ಕೀ ಕಾನ್ಫಿಗರ್ ಆದ ನಂತರ ಟೋಕನ್ ಸಕ್ರಿಯವಾಗುತ್ತದೆ.'
+              : 'Notification permission saved. Real push token registration requires NEXT_PUBLIC_FIREBASE_VAPID_KEY.'
+          );
+        }
       }
 
       const updated: NotificationPreferencesRecord = {

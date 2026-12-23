@@ -1,4 +1,5 @@
 import { adminDb } from '@/lib/firebase/admin';
+import { hashIp, logServerEvent } from '@/lib/observability/logger.server';
 
 export type VerificationAuditEvent =
   | 'OTP_SENT'
@@ -31,11 +32,14 @@ export async function recordVerificationAudit(entry: {
       outcome: entry.outcome,
       maskedSubject: entry.maskedSubject || null,
       source: entry.source || 'server',
-      ipHash: entry.ip ? entry.ip.slice(0, 48) : null,
+      ipHash: entry.ip ? hashIp(entry.ip) : null,
       details: entry.details || {},
       createdAt: new Date().toISOString(),
     });
   } catch (err) {
-    console.error('[verification/audit] Failed to record audit log:', err);
+    logServerEvent('error', 'verification.audit.write_failed', {
+      auditEvent: entry.event,
+      error: err instanceof Error ? err.message : 'write_failed',
+    });
   }
 }

@@ -1,6 +1,7 @@
 import type { Auth } from 'firebase-admin/auth';
 import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { logServerEvent } from '@/lib/observability/logger.server';
 import { DEFAULT_PLATFORM_SETTINGS } from '@/lib/platform/settings.server';
 import { resolveServerCategoryImage, resolveServerProductImage } from '@/lib/media/product-images.server';
 import type { UserRole } from '@/types/domain';
@@ -20,6 +21,7 @@ export interface SeedRunOptions {
   minProductsBeforeSubmission?: number;
   updateGlobalMinProducts?: boolean;
   dryRun?: boolean;
+  preserveExisting?: boolean;
   actorUid?: string;
   actorEmail?: string;
 }
@@ -132,7 +134,8 @@ class ChunkedBatchWriter {
 
   constructor(
     private readonly db: Firestore,
-    private readonly dryRun: boolean
+    private readonly dryRun: boolean,
+    private readonly preserveExisting = true
   ) {}
 
   set(ref: DocumentReference, data: Record<string, unknown>, merge = true): void {
@@ -143,11 +146,22 @@ class ChunkedBatchWriter {
 
   async flushAll(): Promise<void> {
     if (this.dryRun || this.ops.length === 0) return;
-    const CHUNK_SIZE = 400;
+    const CHUNK_SIZE = 50;
     for (let i = 0; i < this.ops.length; i += CHUNK_SIZE) {
       const slice = this.ops.slice(i, i + CHUNK_SIZE);
+      let opsToCommit = slice;
+      if (this.preserveExisting && slice.length > 0) {
+        const snaps = await this.db.getAll(...slice.map((op) => op.ref));
+        const protectedPaths = new Set(
+          snaps
+            .filter((s) => s.exists && s.get('isTestData') !== true)
+            .map((s) => s.ref.path)
+        );
+        opsToCommit = slice.filter((op) => !protectedPaths.has(op.ref.path));
+      }
+      if (opsToCommit.length === 0) continue;
       const batch = this.db.batch();
-      for (const op of slice) {
+      for (const op of opsToCommit) {
         batch.set(op.ref, op.data, { merge: op.merge });
       }
       await batch.commit();
@@ -1225,7 +1239,10 @@ async function ensureAuthUser(
     await auth.setCustomUserClaims(record.uid, desiredClaims);
     return record.uid;
   } catch (err) {
-    console.warn(`[seeder] Auth ensure failed for ${spec.email}, using fallback UID:`, err);
+    logServerEvent('warn', 'seeder.auth_ensure_fallback', {
+      fallbackUid: spec.fallbackUid,
+      error: err instanceof Error ? err.name : 'auth_error',
+    });
     return spec.fallbackUid;
   }
 }
@@ -1235,7 +1252,7 @@ export async function runComprehensiveSeed(options: SeedRunOptions = {}): Promis
   const cfg = resolveSeedVolumes(options);
   const auth = adminAuth;
   const db = adminDb;
-  const writer = new ChunkedBatchWriter(db, cfg.dryRun);
+  const writer = new ChunkedBatchWriter(db, cfg.dryRun, options.preserveExisting !== false);
 
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
@@ -1251,7 +1268,7 @@ export async function runComprehensiveSeed(options: SeedRunOptions = {}): Promis
     isActive: true,
     isSeeded: true,
     systemDeliveryFee: 25,
-    autoCancelMinutes: 25,
+    autoCancelMinutes: 20,
     isTestData: true,
     seedBatch: SEED_BATCH_TAG,
     updatedAt: nowIso,
@@ -2222,8 +2239,8 @@ export async function runComprehensiveSeed(options: SeedRunOptions = {}): Promis
         grandTotal,
         status,
         paymentStatus: status === 'DELIVERED' ? 'PAID_CONFIRMED' : status === 'CANCELLED' ? 'AUTO_CANCELLED' : 'PENDING_STORE_ACCEPTANCE',
-        acceptDeadlineAt: new Date(nowMs + 25 * 60000).toISOString(),
-        autoCancelMinutes: 25,
+        acceptDeadlineAt: new Date(nowMs + 20 * 60000).toISOString(),
+        autoCancelMinutes: 20,
         pickupCode: oIdx % 3 === 0 ? `4${stIdx}${oIdx}9` : null,
         isLockedForEdit: status !== 'PENDING_ACCEPTANCE',
         isLockedForCancel: status === 'DELIVERED',

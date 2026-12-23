@@ -5,11 +5,13 @@ import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
 import { validateCouponEligibility } from '@/lib/offers/coupon-engine';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
+import { logServerEvent } from '@/lib/observability/logger.server';
 import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
 import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
 import { normalizeCustomerRiskState } from '@/lib/orders/customer-risk.server';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
+import { markCityCatalogSummaryDirty } from '@/lib/cache/catalog-summaries.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { FulfillmentMode, OrderLineItem, OrderRecord } from '@/types/order';
 import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
@@ -18,6 +20,16 @@ import type { BundleConstituent } from '@/types/phase4';
 class CustomerOrderRiskHoldError extends Error {
   constructor(readonly restrictedUntil: string) {
     super('RISK_HOLD');
+  }
+}
+
+class OrderTxError extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+    readonly statusCode = 400
+  ) {
+    super(message);
   }
 }
 
@@ -110,8 +122,12 @@ export async function POST(req: NextRequest) {
         JSON.stringify({
           storeId: body.storeId,
           fulfillmentMode: body.fulfillmentMode,
-          customerPhone: body.customerPhone,
-          deliveryAddress: body.deliveryAddress || '',
+          customerPhone: (body.customerPhone || '').trim(),
+          deliveryAddress: body.fulfillmentMode === 'SELF_PICKUP' ? '' : body.deliveryAddress || '',
+          deliveryLocation:
+            body.fulfillmentMode === 'SELF_PICKUP'
+              ? null
+              : sanitizeDeliveryLocation(body.deliveryLocation),
           pincode: body.pincode,
           couponCode: body.couponCode || null,
           items: body.items,
@@ -190,10 +206,19 @@ export async function POST(req: NextRequest) {
       getFulfillmentSettings(),
     ]);
     const cityData = citySnap.exists ? citySnap.data()! : {};
-    const autoCancelMinutes = Math.min(
+    const defaultPendingMinutes = Math.min(
       60,
-      Math.max(5, Number(cityData.autoCancelMinutes ?? 25))
+      Math.max(5, Number(platformSettings.orderInactivityTimeouts?.pendingAcceptanceMinutes ?? 20))
     );
+    const rawCityCancel = cityData.autoCancelMinutes;
+    const parsedCityCancel =
+      rawCityCancel !== undefined && rawCityCancel !== null && rawCityCancel !== ''
+        ? Number(rawCityCancel)
+        : NaN;
+    const autoCancelMinutes =
+      Number.isFinite(parsedCityCancel) && parsedCityCancel > 0
+        ? Math.min(60, Math.max(5, Math.floor(parsedCityCancel)))
+        : defaultPendingMinutes;
     const systemDeliveryFee = Math.max(0, Number(cityData.systemDeliveryFee ?? 25));
     const platformFee = Math.max(0, Number(platformSettings.platformFeeInr ?? 0));
 
@@ -233,10 +258,16 @@ export async function POST(req: NextRequest) {
     const lineItems: OrderLineItem[] = [];
     const stockDeductionByStoreItemId = new Map<string, number>();
     let itemsSubtotal = 0;
+    let individualSubtotal = 0;
 
     for (const reqItem of body.items) {
       const qty = Math.floor(Number(reqItem.qty || 0));
-      if (qty <= 0 || !reqItem.storeItemId || reqItem.storeItemId.includes('/')) continue;
+      if (!Number.isFinite(qty) || qty <= 0 || !reqItem.storeItemId || reqItem.storeItemId.includes('/')) {
+        return NextResponse.json(
+          { error: 'Each cart line must include a valid item and quantity >= 1.', code: 'INVALID_CART_ITEM' },
+          { status: 400 }
+        );
+      }
 
       const tryBundleFirst = Boolean(reqItem.isCombo || reqItem.bundleId || reqItem.storeItemId.startsWith('bnd_'));
       const itemSnap = !tryBundleFirst
@@ -247,7 +278,7 @@ export async function POST(req: NextRequest) {
         const itemData = itemSnap.data()!;
         if (itemData.storeId !== body.storeId || !itemData.isAvailable || itemData.isDeleted === true) {
           return NextResponse.json(
-            { error: `Item "${itemData.name?.en || reqItem.storeItemId}" is out of stock.` },
+            { error: `Item "${itemData.name?.en || reqItem.storeItemId}" is out of stock.`, code: 'INSUFFICIENT_STOCK' },
             { status: 400 }
           );
         }
@@ -255,6 +286,7 @@ export async function POST(req: NextRequest) {
         const unitPrice = Number(itemData.sellingPrice || 0);
         const lineTotal = unitPrice * qty;
         itemsSubtotal += lineTotal;
+        individualSubtotal += lineTotal;
         stockDeductionByStoreItemId.set(
           itemSnap.id,
           (stockDeductionByStoreItemId.get(itemSnap.id) || 0) + qty
@@ -280,8 +312,19 @@ export async function POST(req: NextRequest) {
       }
 
       const bundleTargetId = (reqItem.bundleId || reqItem.storeItemId).trim();
+      if (!bundleTargetId || bundleTargetId.includes('/')) {
+        return NextResponse.json(
+          { error: 'Invalid item or combo identifier in cart.', code: 'INVALID_CART_ITEM' },
+          { status: 400 }
+        );
+      }
       const bundleSnap = await adminDb.collection('store_bundles').doc(bundleTargetId).get();
-      if (!bundleSnap.exists) continue;
+      if (!bundleSnap.exists) {
+        return NextResponse.json(
+          { error: `Item or combo "${bundleTargetId}" was not found.`, code: 'ITEM_NOT_FOUND' },
+          { status: 400 }
+        );
+      }
       const bundleData = bundleSnap.data()!;
       if (
         bundleData.storeId !== body.storeId ||
@@ -348,8 +391,10 @@ export async function POST(req: NextRequest) {
     let deliveryFeeOwner: 'STORE' | 'PLATFORM' | 'NONE' = 'NONE';
 
     if (mode === 'STORE_DELIVERY') {
-      const baseFee = Number(storeData.deliveryFee ?? 0);
-      const freeAbove = Number(storeData.freeDeliveryMinCart ?? 0);
+      const baseFee = Number(storeData.deliveryFee ?? fulfillmentSettings.defaultDeliveryFee ?? 0);
+      const freeAbove = Number(
+        storeData.freeDeliveryMinCart ?? fulfillmentSettings.defaultFreeDeliveryMinCart ?? 0
+      );
       deliveryFee = freeAbove > 0 && itemsSubtotal >= freeAbove ? 0 : baseFee;
       deliveryFeeOwner = deliveryFee > 0 ? 'STORE' : 'NONE';
     } else if (mode === 'SYSTEM_DELIVERY') {
@@ -374,12 +419,16 @@ export async function POST(req: NextRequest) {
           storeItemId: li.storeItemId,
           categoryId: li.categoryId,
           lineTotal: li.lineTotal,
+          isCombo: Boolean(li.isCombo),
         })),
       });
 
       if (!couponCheck.valid || !couponCheck.offerId) {
         return NextResponse.json(
-          { error: couponCheck.reason || 'Coupon is not eligible for this order.' },
+          {
+            error: couponCheck.reason || 'Coupon is not eligible for this order.',
+            ...(couponCheck.reasonCode ? { code: couponCheck.reasonCode } : {}),
+          },
           { status: 400 }
         );
       }
@@ -397,7 +446,7 @@ export async function POST(req: NextRequest) {
         discountAmount = 0;
       } else {
         discountAmount = Math.min(
-          itemsSubtotal,
+          individualSubtotal,
           Math.max(0, Number(couponCheck.itemDiscountAmount ?? couponCheck.discountAmount ?? 0))
         );
       }
@@ -454,6 +503,7 @@ export async function POST(req: NextRequest) {
       ...(normalizedCoupon
         ? {
             couponCode: normalizedCoupon,
+            ...(matchedOfferId ? { couponOfferId: matchedOfferId } : {}),
             discountAmount,
             ...(deliveryDiscountAmount > 0 ? { deliveryDiscountAmount } : {}),
           }
@@ -470,18 +520,37 @@ export async function POST(req: NextRequest) {
       updatedAt: nowDate.toISOString(),
     };
 
+    const storeRef = adminDb.collection('stores').doc(body.storeId);
+    const directLinePrices = new Map<string, number>();
+    const bundleLines = new Map<string, OrderLineItem>();
+    for (const li of lineItems) {
+      if (li.isCombo && li.bundleId) {
+        bundleLines.set(li.bundleId, li);
+      } else {
+        directLinePrices.set(li.storeItemId, li.unitPrice);
+      }
+    }
+
     try {
       const transactionResult = await adminDb.runTransaction(async (tx) => {
         const idempotencySnap = await tx.get(idempotencyRef);
         if (idempotencySnap.exists) {
           const priorFingerprint = idempotencySnap.get('requestFingerprint');
           if (priorFingerprint && priorFingerprint !== requestFingerprint) {
-            throw new Error('IDEMPOTENCY_KEY_REUSED');
+            throw new OrderTxError(
+              'This order request key was already used for a different order.',
+              'IDEMPOTENCY_KEY_REUSED',
+              409
+            );
           }
           const existingOrderId = String(idempotencySnap.get('orderId') || '');
           const existingOrderSnap = await tx.get(adminDb.collection('orders').doc(existingOrderId));
           if (!existingOrderSnap.exists || existingOrderSnap.get('customerUid') !== decoded.uid) {
-            throw new Error('ORDER_REQUEST_RECOVERY_FAILED');
+            throw new OrderTxError(
+              'The previous order request could not be recovered.',
+              'ORDER_REQUEST_RECOVERY_FAILED',
+              409
+            );
           }
           return {
             orderId: existingOrderSnap.id,
@@ -490,7 +559,34 @@ export async function POST(req: NextRequest) {
           };
         }
 
-        const customerRiskSnap = await tx.get(customerRiskRef);
+        const [txStoreSnap, customerRiskSnap] = await Promise.all([
+          tx.get(storeRef),
+          tx.get(customerRiskRef),
+        ]);
+
+        if (!txStoreSnap.exists) {
+          throw new OrderTxError('Store not found.', 'STORE_NOT_FOUND', 404);
+        }
+        const txStoreData = txStoreSnap.data()!;
+        if (!txStoreData.isApproved || txStoreData.isPausedForDues || txStoreData.isDeleted === true) {
+          throw new OrderTxError('Store is currently unavailable for orders.', 'STORE_UNAVAILABLE', 400);
+        }
+        const txAvailability = evaluateStoreAvailability({
+          isOpen: Boolean(txStoreData.isOpen),
+          closedNote: typeof txStoreData.closedNote === 'string' ? txStoreData.closedNote : '',
+          isPausedForDues: Boolean(txStoreData.isPausedForDues),
+          isApproved: Boolean(txStoreData.isApproved),
+          schedule: txStoreData.schedule ?? null,
+          manualOverride: txStoreData.manualOverride ?? null,
+        });
+        if (!txAvailability.isOpen) {
+          throw new OrderTxError(
+            'Store closed before your order could be submitted. Please try again when open.',
+            'STORE_CLOSED',
+            400
+          );
+        }
+
         const customerRisk = normalizeCustomerRiskState(
           customerRiskSnap.exists ? customerRiskSnap.data() : null
         );
@@ -501,7 +597,39 @@ export async function POST(req: NextRequest) {
           throw new CustomerOrderRiskHoldError(customerRisk.restrictedUntil);
         }
 
-        // Firestore transaction reads must execute BEFORE any writes: read all involved store_items
+        // Firestore transaction reads must execute BEFORE any writes: read store_bundles + store_items
+        const bundleIds = [...bundleLines.keys()];
+        const bundleSnaps =
+          bundleIds.length > 0
+            ? await tx.getAll(...bundleIds.map((id) => adminDb.collection('store_bundles').doc(id)))
+            : [];
+        for (const bSnap of bundleSnaps) {
+          const line = bundleLines.get(bSnap.id);
+          if (!bSnap.exists || !line) {
+            throw new OrderTxError('A combo bundle in your cart is no longer available.', 'BUNDLE_UNAVAILABLE', 400);
+          }
+          const bData = bSnap.data()!;
+          if (
+            bData.storeId !== body.storeId ||
+            bData.isAvailable === false ||
+            bData.isDeleted === true ||
+            bData.status !== 'APPROVED'
+          ) {
+            throw new OrderTxError(
+              `Combo "${bData.name?.en || bSnap.id}" is currently unavailable.`,
+              'BUNDLE_UNAVAILABLE',
+              400
+            );
+          }
+          if (Number(bData.bundlePrice || 0) !== line.unitPrice) {
+            throw new OrderTxError(
+              `Price changed for "${bData.name?.en || bSnap.id}". Please refresh checkout.`,
+              'PRICE_CHANGED',
+              409
+            );
+          }
+        }
+
         const deductedIds = [...stockDeductionByStoreItemId.keys()];
         const stockSnaps =
           deductedIds.length > 0
@@ -515,17 +643,31 @@ export async function POST(req: NextRequest) {
         }> = [];
         for (const sSnap of stockSnaps) {
           if (!sSnap.exists) {
-            throw new Error('An item in your order is no longer available.');
+            throw new OrderTxError('An item in your order is no longer available.', 'INSUFFICIENT_STOCK', 400);
           }
           const sData = sSnap.data()!;
           const needQty = stockDeductionByStoreItemId.get(sSnap.id) || 0;
           if (sData.storeId !== body.storeId || sData.isAvailable === false || sData.isDeleted === true) {
-            throw new Error(`"${sData.name?.en || sSnap.id}" is out of stock.`);
+            throw new OrderTxError(
+              `"${sData.name?.en || sSnap.id}" is out of stock.`,
+              'INSUFFICIENT_STOCK',
+              400
+            );
+          }
+          const expectedUnitPrice = directLinePrices.get(sSnap.id);
+          if (expectedUnitPrice !== undefined && Number(sData.sellingPrice || 0) !== expectedUnitPrice) {
+            throw new OrderTxError(
+              `Price changed for "${sData.name?.en || sSnap.id}". Please review your cart.`,
+              'PRICE_CHANGED',
+              409
+            );
           }
           if (typeof sData.stockQty === 'number') {
             if (sData.stockQty < needQty) {
-              throw new Error(
-                `Only ${Math.max(0, sData.stockQty)} left for "${sData.name?.en || sSnap.id}".`
+              throw new OrderTxError(
+                `Only ${Math.max(0, sData.stockQty)} left for "${sData.name?.en || sSnap.id}".`,
+                'INSUFFICIENT_STOCK',
+                400
               );
             }
             const nextStock = Math.max(0, sData.stockQty - needQty);
@@ -537,6 +679,14 @@ export async function POST(req: NextRequest) {
           }
         }
 
+        let couponTxRefs: {
+          offerRef: FirebaseFirestore.DocumentReference;
+          redRef: FirebaseFirestore.DocumentReference;
+          statRef: FirebaseFirestore.DocumentReference;
+          usedRed: number;
+          usedByUser: number;
+        } | null = null;
+
         if (matchedOfferId) {
           const offerRef = adminDb.collection('promotional_offers').doc(matchedOfferId);
           const redRef = adminDb
@@ -546,35 +696,50 @@ export async function POST(req: NextRequest) {
             .collection('promotional_offer_stats')
             .doc(`${matchedOfferId}_${getTodayIST()}`);
 
-          const offerSnap = await tx.get(offerRef);
+          const [offerSnap, redSnap] = await Promise.all([tx.get(offerRef), tx.get(redRef)]);
           if (!offerSnap.exists) {
-            throw new Error('Coupon offer no longer exists.');
+            throw new OrderTxError('Coupon offer no longer exists.', 'COUPON_INVALID', 400);
           }
           const latestOffer = offerSnap.data()!;
+          if (latestOffer.status !== 'live') {
+            throw new OrderTxError('This promotional offer is not currently active.', 'COUPON_INACTIVE', 400);
+          }
+          const txNowMs = Date.now();
+          const startMs = latestOffer.schedule?.startAt ? Date.parse(String(latestOffer.schedule.startAt)) : NaN;
+          const endMs = latestOffer.schedule?.endAt ? Date.parse(String(latestOffer.schedule.endAt)) : NaN;
+          if (!Number.isNaN(endMs) && txNowMs > endMs) {
+            throw new OrderTxError('This coupon has expired.', 'COUPON_EXPIRED', 400);
+          }
+          if (!Number.isNaN(startMs) && txNowMs < startMs) {
+            throw new OrderTxError('This coupon offer has not started yet.', 'COUPON_NOT_ACTIVE', 400);
+          }
           const maxRed = Number(latestOffer.coupon?.maxRedemptions || 0);
           const usedRed = Number(latestOffer.coupon?.redemptionCount || 0);
           if (maxRed > 0 && usedRed >= maxRed) {
-            throw new Error('Coupon redemption limit reached.');
+            throw new OrderTxError('Coupon redemption limit reached.', 'COUPON_LIMIT_REACHED', 400);
           }
 
           const perUserLimit = Number(latestOffer.coupon?.perUserLimit || 0);
-          const redSnap = await tx.get(redRef);
           const usedByUser = redSnap.exists ? Number(redSnap.data()?.count || 0) : 0;
           if (perUserLimit > 0 && usedByUser >= perUserLimit) {
-            throw new Error('You have reached the usage limit for this coupon.');
+            throw new OrderTxError('You have reached the usage limit for this coupon.', 'COUPON_USER_LIMIT', 400);
           }
 
-          tx.update(offerRef, {
-            'coupon.redemptionCount': usedRed + 1,
+          couponTxRefs = { offerRef, redRef, statRef, usedRed, usedByUser };
+        }
+
+        if (couponTxRefs && matchedOfferId) {
+          tx.update(couponTxRefs.offerRef, {
+            'coupon.redemptionCount': couponTxRefs.usedRed + 1,
             updatedAt: nowDate.toISOString(),
           });
 
           tx.set(
-            redRef,
+            couponTxRefs.redRef,
             {
               offerId: matchedOfferId,
               userId: decoded.uid,
-              count: usedByUser + 1,
+              count: couponTxRefs.usedByUser + 1,
               lastOrderId: orderRef.id,
               lastRedeemedAt: nowDate.toISOString(),
             },
@@ -582,7 +747,7 @@ export async function POST(req: NextRequest) {
           );
 
           tx.set(
-            statRef,
+            couponTxRefs.statRef,
             {
               offerId: matchedOfferId,
               date: getTodayIST(),
@@ -612,6 +777,7 @@ export async function POST(req: NextRequest) {
           orderId: orderRef.id,
           requestFingerprint,
           createdAt: nowDate.toISOString(),
+          expiresAt: new Date(nowDate.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString(),
         });
         return { orderId: orderRef.id, order: orderDoc, reused: false as const };
       });
@@ -632,6 +798,7 @@ export async function POST(req: NextRequest) {
         });
       }
 
+      await markCityCatalogSummaryDirty(String(storeData.cityId || 'shiggaon'));
       revalidateCacheTags([
         cityCatalogTag(String(storeData.cityId || 'shiggaon')),
         CACHE_TAGS.CITY_CATALOG,
@@ -652,15 +819,20 @@ export async function POST(req: NextRequest) {
           { status: 403 }
         );
       }
-      const msg = txErr instanceof Error ? txErr.message : 'Coupon could not be redeemed.';
+      if (txErr instanceof OrderTxError) {
+        return NextResponse.json(
+          { error: txErr.message, code: txErr.code },
+          { status: txErr.statusCode }
+        );
+      }
+      logServerEvent('error', 'orders.create.tx_failed', {
+        uid: decoded.uid,
+        storeId: body.storeId,
+        error: txErr instanceof Error ? txErr.name : 'tx_error',
+      });
       return NextResponse.json(
-        { error: msg },
-        {
-          status:
-            msg === 'ORDER_REQUEST_RECOVERY_FAILED' || msg === 'IDEMPOTENCY_KEY_REUSED'
-              ? 409
-              : 400,
-        }
+        { error: 'Unable to submit order right now. Please review your cart and try again.', code: 'ORDER_CREATE_FAILED' },
+        { status: 400 }
       );
     }
   } catch (error) {
@@ -670,7 +842,9 @@ export async function POST(req: NextRequest) {
         { status: error.status }
       );
     }
-    console.error('Order creation error:', error);
+    logServerEvent('error', 'orders.create.unhandled_error', {
+      error: error instanceof Error ? error.name : 'unknown',
+    });
     return NextResponse.json({ error: 'Failed to place order.' }, { status: 500 });
   }
 }

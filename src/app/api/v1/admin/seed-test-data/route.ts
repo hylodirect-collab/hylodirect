@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
 import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { CACHE_TAGS, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
+import { logServerEvent } from '@/lib/observability/logger.server';
 import {
   assertNonProductionEnvironment,
   runComprehensiveSeed,
@@ -173,7 +174,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       ...result,
-      summary: `Seeded (${result.preset}, minProducts=${result.minProductsBeforeSubmission}): ${result.counts.admins} Admins, ${result.counts.customers} Customers, ${result.counts.storeOwners} Store Owners (${result.counts.stores} stores), ${result.counts.masterItems} master SKUs, ${result.counts.storeItems} store listings, ${result.counts.skuSubmissions} SKU reviews, ${result.counts.orders} orders & ${result.counts.notifications} notifications. Password: Test@1234`,
+      summary: `Seeded (${result.preset}, minProducts=${result.minProductsBeforeSubmission}): ${result.counts.admins} Admins, ${result.counts.customers} Customers, ${result.counts.storeOwners} Store Owners (${result.counts.stores} stores), ${result.counts.masterItems} master SKUs, ${result.counts.storeItems} store listings, ${result.counts.skuSubmissions} SKU reviews, ${result.counts.orders} orders & ${result.counts.notifications} notifications.`,
     });
   } catch (err) {
     if (err instanceof SeedingEnvironmentError) {
@@ -182,11 +183,11 @@ export async function POST(req: NextRequest) {
     if (err instanceof ApiAuthenticationError) {
       return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });
     }
-    console.error('[seed-test-data] failed:', err);
+    logServerEvent('error', 'admin.seed_test_data.failed', {
+      error: err instanceof Error ? err.name : 'seed_error',
+    });
     return NextResponse.json(
-      {
-        error: err instanceof Error ? err.message : 'Test data seeding failed.',
-      },
+      { error: 'Test data seeding failed. Verify non-production configuration.' },
       { status: 500 }
     );
   }

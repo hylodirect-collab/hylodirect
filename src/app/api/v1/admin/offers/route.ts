@@ -187,9 +187,9 @@ export async function GET(req: NextRequest) {
     }
 
     const [offersSnapshot, statsSnapshot, auditSnapshot] = await Promise.all([
-      adminDb.collection('promotional_offers').limit(100).get(),
+      adminDb.collection('promotional_offers').limit(50).get(),
       permissions.canViewAnalytics
-        ? adminDb.collection('promotional_offer_stats').limit(100).get()
+        ? adminDb.collection('promotional_offer_stats').limit(50).get()
         : Promise.resolve(null),
       permissions.canViewAuditLog
         ? adminDb.collection('promotional_offer_audit_logs').limit(50).get()

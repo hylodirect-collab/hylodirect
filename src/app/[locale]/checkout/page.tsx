@@ -493,9 +493,12 @@ export default function CheckoutPage() {
     : 0;
   let couponDeliveryFee = 0;
   if (store && mode === 'STORE_DELIVERY') {
-    const freeAbove = Number(store.freeDeliveryMinCart ?? 0);
+    const baseDeliveryFee = Number(store.deliveryFee ?? fulfillmentSettings.defaultDeliveryFee ?? 0);
+    const freeAbove = Number(
+      store.freeDeliveryMinCart ?? fulfillmentSettings.defaultFreeDeliveryMinCart ?? 0
+    );
     couponDeliveryFee =
-      freeAbove > 0 && cartSubtotalForCoupon >= freeAbove ? 0 : Number(store.deliveryFee ?? 0);
+      freeAbove > 0 && cartSubtotalForCoupon >= freeAbove ? 0 : baseDeliveryFee;
   } else if (mode === 'SYSTEM_DELIVERY') {
     couponDeliveryFee = systemDeliveryFee;
   }
@@ -533,6 +536,7 @@ export default function CheckoutPage() {
               name: item.name.en,
               qty: item.qty,
               sellingPrice: item.sellingPrice,
+              isCombo: Boolean(item.isCombo),
             })),
           }),
         });
@@ -633,9 +637,12 @@ export default function CheckoutPage() {
 
   let computedDeliveryFee = 0;
   if (store && mode === 'STORE_DELIVERY') {
-    const freeAbove = Number(store.freeDeliveryMinCart ?? 0);
+    const baseDeliveryFee = Number(store.deliveryFee ?? fulfillmentSettings.defaultDeliveryFee ?? 0);
+    const freeAbove = Number(
+      store.freeDeliveryMinCart ?? fulfillmentSettings.defaultFreeDeliveryMinCart ?? 0
+    );
     computedDeliveryFee =
-      freeAbove > 0 && subtotal >= freeAbove ? 0 : Number(store.deliveryFee ?? 0);
+      freeAbove > 0 && subtotal >= freeAbove ? 0 : baseDeliveryFee;
   } else if (mode === 'SYSTEM_DELIVERY') {
     computedDeliveryFee = systemDeliveryFee;
   }
@@ -1065,6 +1072,7 @@ export default function CheckoutPage() {
             name: item.name.en,
             qty: item.qty,
             sellingPrice: item.sellingPrice,
+            isCombo: Boolean(item.isCombo),
           }))}
           appliedCoupon={appliedCoupon}
           onApply={(res) => {
@@ -1536,11 +1544,20 @@ export default function CheckoutPage() {
               </div>
             )}
             {discountAmount > 0 && (
-              <div className="flex justify-between text-xs text-[#10B981]">
-                <span>
-                  {isKn ? 'ಕೂಪನ್ ರಿಯಾಯಿತಿ' : 'Coupon Discount'} ({appliedCoupon?.code})
-                </span>
-                <span className="font-extrabold">- INR {discountAmount}</span>
+              <div className="space-y-0.5">
+                <div className="flex justify-between text-xs text-[#10B981]">
+                  <span>
+                    {isKn ? 'ಕೂಪನ್ ರಿಯಾಯಿತಿ' : 'Coupon Discount'} ({appliedCoupon?.code})
+                  </span>
+                  <span className="font-extrabold">- INR {discountAmount}</span>
+                </div>
+                {appliedCoupon?.excludedBundlesSubtotal && appliedCoupon.excludedBundlesSubtotal > 0 ? (
+                  <p className="text-[11px] text-slate-500">
+                    {isKn
+                      ? `₹${appliedCoupon.eligibleSubtotal || 0} ಪ್ರತ್ಯೇಕ ಸಾಮಾನುಗಳಿಗೆ ಅನ್ವಯ (₹${appliedCoupon.excludedBundlesSubtotal} ಕಾಂಬೊ ಹೊರತುಪಡಿಸಿ)`
+                      : `Applied on INR ${appliedCoupon.eligibleSubtotal || 0} items (INR ${appliedCoupon.excludedBundlesSubtotal} combos excluded)`}
+                  </p>
+                ) : null}
               </div>
             )}
             <div className="flex justify-between border-t border-slate-100 pt-2 text-sm font-extrabold text-[#1E3A8A]">
@@ -1595,9 +1612,18 @@ export default function CheckoutPage() {
                   </div>
                 )}
                 {discountAmount > 0 && (
-                  <div className="flex justify-between text-[#10B981]">
-                    <span>{appliedCoupon?.code || 'Discount'}</span>
-                    <span className="font-extrabold">- INR {discountAmount}</span>
+                  <div className="space-y-0.5">
+                    <div className="flex justify-between text-[#10B981]">
+                      <span>{appliedCoupon?.code || 'Discount'}</span>
+                      <span className="font-extrabold">- INR {discountAmount}</span>
+                    </div>
+                    {appliedCoupon?.excludedBundlesSubtotal && appliedCoupon.excludedBundlesSubtotal > 0 ? (
+                      <p className="text-[11px] text-slate-500">
+                        {isKn
+                          ? `₹${appliedCoupon.eligibleSubtotal || 0} ಸಾಮಾನುಗಳಿಗೆ ಮಾತ್ರ (ಕಾಂಬೊ ₹${appliedCoupon.excludedBundlesSubtotal} ಹೊರತುಪಡಿಸಿ)`
+                          : `On INR ${appliedCoupon.eligibleSubtotal || 0} items (INR ${appliedCoupon.excludedBundlesSubtotal} combos excluded)`}
+                      </p>
+                    ) : null}
                   </div>
                 )}
                 <div className="flex justify-between border-t border-slate-100 pt-2.5 text-base font-extrabold text-[#1E3A8A]">

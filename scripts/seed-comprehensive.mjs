@@ -83,6 +83,8 @@ const minProductsRaw = getFlagValue('--min-products=');
 const includeAuthUsers = hasFlag('--wipe-auth') || hasFlag('--include-auth');
 const dryRun = hasFlag('--dry-run');
 const jsonOutput = hasFlag('--json');
+const force = hasFlag('--force');
+const preserveExisting = !force || hasFlag('--preserve-existing');
 
 if (hasFlag('--help') || hasFlag('-h')) {
   console.log(`
@@ -102,6 +104,8 @@ Options:
   --orders-per-store=<N>            Orders per approved store
   --min-products=<N>                Configure global minProductsBeforeSubmission (default: 10)
   --wipe-auth                       Also delete synthetic *.test@hylodirect.in Firebase Auth users on wipe/reset
+  --preserve-existing               Default safety mode: avoid destructive reset/wipe unless --force is set
+  --force                           Explicitly allow destructive reset/wipe operations
   --dry-run                         Print summary without mutating Firestore or Firebase Auth
   --env-file=<path>                 Path to env file (default: .env.local)
   --json                            Print full JSON result including credentials
@@ -130,6 +134,9 @@ try {
   };
 
   if (command === 'wipe') {
+    if (!force && !dryRun) {
+      throw new Error('Wipe is destructive. Re-run with --force (or --dry-run to preview).');
+    }
     const res = await wipeComprehensiveTestData({ includeAuthUsers, dryRun });
     if (jsonOutput) {
       console.log(JSON.stringify(res, null, 2));
@@ -141,6 +148,9 @@ try {
   }
 
   if (command === 'reset') {
+    if (!force && !dryRun) {
+      throw new Error('Reset wipes test data before re-seeding. Pass --force (or use default "seed" which preserves custom docs, or --dry-run).');
+    }
     const wiped = await wipeComprehensiveTestData({ includeAuthUsers, dryRun });
     console.log(`[hylodirect-seed] Reset wiped ${wiped.totalDeletedDocs} docs (${wiped.deletedAuthUsers} auth users).`);
   } else if (command !== 'seed') {
@@ -148,16 +158,13 @@ try {
     process.exit(1);
   }
 
-  const res = await runComprehensiveSeed(seedOptions);
+  const res = await runComprehensiveSeed({ ...seedOptions, preserveExisting });
   if (jsonOutput) {
     console.log(JSON.stringify(res, null, 2));
   } else {
-    console.log(`[hylodirect-seed] Seed complete (preset=${res.preset}, minProducts=${res.minProductsBeforeSubmission}):`);
+    console.log(`[hylodirect-seed] Seed complete (preset=${res.preset}, minProducts=${res.minProductsBeforeSubmission}, preserveExisting=${preserveExisting}):`);
     console.table(res.counts);
-    console.log(`[hylodirect-seed] Synthetic Test Accounts (${res.credentials.length}, password=${'Test@1234'}):`);
-    for (const cred of res.credentials) {
-      console.log(`  - ${cred.roleLabel.padEnd(28)} ${cred.email.padEnd(38)} ${cred.approvalState || ''}`);
-    }
+    console.log(`[hylodirect-seed] Synthetic non-prod accounts provisioned (${res.credentials.length}). Pass --json in local dev to inspect full fixture payload.`);
   }
 } catch (err) {
   console.error('[hylodirect-seed] ERROR:', err instanceof Error ? err.message : err);

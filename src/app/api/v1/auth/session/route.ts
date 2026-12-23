@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import {
   ApiAuthenticationError,
+  clampSessionDurationDays,
   CSRF_COOKIE_NAME,
   getCsrfCookieOptions,
   getIdentityExperiences,
@@ -12,6 +13,7 @@ import {
   requireDoubleSubmitCsrf,
   requireSameOrigin,
   revokeApiSession,
+  revokeUserSessions,
   SESSION_COOKIE_NAME,
 } from '@/lib/api/auth';
 import { normalizeUserRoles, pickPrimaryRole, rolesEqual } from '@/lib/auth/rbac';
@@ -51,7 +53,21 @@ export async function GET(req: NextRequest) {
       hasStore: storeSnapshot.exists,
     });
 
-    if (profileSnapshot.exists && !rolesEqual(tokenRoles, dbRoles)) {
+    const tokenAdminRole =
+      typeof identity.adminRole === 'string' && identity.adminRole.trim()
+        ? identity.adminRole.trim()
+        : null;
+    const dbAdminRole =
+      dbRoles.includes('admin') &&
+      typeof profile.adminRole === 'string' &&
+      profile.adminRole.trim()
+        ? profile.adminRole.trim()
+        : null;
+    const adminRoleDrifted = dbRoles.includes('admin')
+      ? tokenAdminRole !== dbAdminRole
+      : tokenAdminRole !== null;
+
+    if (profileSnapshot.exists && (!rolesEqual(tokenRoles, dbRoles) || adminRoleDrifted)) {
       const fbUser = await adminAuth.getUser(identity.uid);
       const primaryRole = pickPrimaryRole(dbRoles);
       const nextApprovalStatus = dbRoles.includes('admin')
@@ -63,8 +79,10 @@ export async function GET(req: NextRequest) {
         ...fbUser.customClaims,
         role: primaryRole,
         roles: dbRoles,
+        adminRole: dbAdminRole,
         approvalStatus: nextApprovalStatus,
       });
+      await revokeUserSessions(identity.uid);
       const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
       if (sessionCookie) {
         await revokeApiSession(sessionCookie);
@@ -79,12 +97,7 @@ export async function GET(req: NextRequest) {
     const roles = tokenRoles;
     const experiences = getIdentityExperiences(identity);
     const settings = await getPlatformSettings().catch(() => null);
-    const sessionDurationDays =
-      typeof settings?.sessionDurationDays === 'number' &&
-      settings.sessionDurationDays >= 1 &&
-      settings.sessionDurationDays <= 30
-        ? Math.floor(settings.sessionDurationDays)
-        : 7;
+    const sessionDurationDays = clampSessionDurationDays(settings?.sessionDurationDays);
 
     return NextResponse.json(
       {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
+import { ApiAuthenticationError, requireAdminRole, requireApiIdentity, revokeUserSessions } from '@/lib/api/auth';
 import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import {
@@ -18,6 +18,10 @@ import {
   getPlatformSettings,
   pushUserNotification,
 } from '@/lib/platform/settings.server';
+import {
+  markCityCatalogSummaryDirty,
+  syncStoreProductStats,
+} from '@/lib/cache/catalog-summaries.server';
 import {
   applyReferralAttributionWritesInTransaction,
   finalizeReferralAttributionSideEffects,
@@ -423,7 +427,13 @@ export async function PATCH(req: NextRequest) {
 
         const itemDocs =
           (action === 'APPROVE' || action === 'REACTIVATE') && body.approvePendingProducts !== false
-            ? await tx.get(adminDb.collection('store_items').where('storeId', '==', storeId))
+            ? await tx.get(
+                adminDb
+                  .collection('store_items')
+                  .where('storeId', '==', storeId)
+                  .where('status', 'in', ['PENDING_APPROVAL', 'DRAFT'])
+                  .limit(50)
+              )
             : null;
 
         const preparedReferral =
@@ -690,6 +700,10 @@ export async function PATCH(req: NextRequest) {
         actionHref: '/en/vendor/dashboard',
       });
 
+      if (targetStatus === 'SUSPENDED' && !txResult.rejectedPendingChanges && txResult.ownerUid) {
+        await revokeUserSessions(txResult.ownerUid);
+      }
+
       if (txResult.preparedReferral) {
         await finalizeReferralAttributionSideEffects(txResult.preparedReferral);
       }
@@ -697,6 +711,10 @@ export async function PATCH(req: NextRequest) {
 
     if (updatedCount > 0) {
       await bumpPublicConfigVersion('admin_store_approval', identity.email || '');
+      await Promise.all([
+        ...targets.slice(0, 15).map((sid) => syncStoreProductStats(sid)),
+        ...Array.from(touchedCities).map((cid) => markCityCatalogSummaryDirty(cid)),
+      ]);
     }
 
     revalidateCacheTags([

@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { assertSeedScriptEnvironment, commitSeedOpsSafely, parseSeedCliFlags } from './_seed-guard.mjs';
+
+const seedFlags = parseSeedCliFlags();
 
 const envText = fs.readFileSync('.env.local', 'utf8');
 for (const line of envText.split(/\r?\n/)) {
@@ -161,15 +164,7 @@ function estimateMrpFromQuantity(qtyStr, fallbackMrp) {
 }
 
 async function commitInChunks(operations) {
-  const CHUNK_SIZE = 400;
-  for (let i = 0; i < operations.length; i += CHUNK_SIZE) {
-    const chunk = operations.slice(i, i + CHUNK_SIZE);
-    const batch = db.batch();
-    for (const op of chunk) {
-      batch.set(op.ref, op.data, { merge: true });
-    }
-    await batch.commit();
-  }
+  return commitSeedOpsSafely(db, operations, seedFlags);
 }
 
 async function runFullSeed() {
@@ -273,9 +268,10 @@ async function runFullSeed() {
   }
 
   console.log(`[2/2] Writing ${writeOps.length} total records to Firestore in safe chunks...`);
-  await commitInChunks(writeOps);
+  assertSeedScriptEnvironment(seedFlags);
+  const { written, skippedExisting } = await commitInChunks(writeOps);
   console.log(
-    `[SUCCESS] Master Library updated with ${CURATED_KA_ITEMS.length} Karnataka staples + ${webImported} web SKUs (${CURATED_KA_ITEMS.length + webImported} total items)!`
+    `[SUCCESS] Master Library seed complete (${written} written, ${skippedExisting} preserved existing, dryRun=${seedFlags.dryRun}, force=${seedFlags.force}).`
   );
 }
 

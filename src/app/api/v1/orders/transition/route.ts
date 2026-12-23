@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/lib/api/auth';
 import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
+import { markCityCatalogSummaryDirty } from '@/lib/cache/catalog-summaries.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
 import {
@@ -16,6 +17,11 @@ import {
   prepareReferralAttributionReadsInTransaction,
   type PreparedReferralAttribution,
 } from '@/lib/platform/referrals.server';
+import {
+  applyCouponRollbackWritesInTransaction,
+  findOfferByCouponCode,
+  prepareCouponRollbackReadsInTransaction,
+} from '@/lib/offers/coupon-engine';
 import { recordCustomerRiskIncident } from '@/lib/orders/customer-risk.server';
 import type { BundleConstituent } from '@/types/phase4';
 import type { CustomerOrderRestrictions } from '@/types/platform';
@@ -71,15 +77,9 @@ export async function POST(req: NextRequest) {
     const preOrder = preOrderSnap.data();
     if (preOrder) {
       const preActorRoles = getIdentityRoles(decoded);
-      const preStoreRoleClaims = [
-        String(decoded.role || ''),
-        ...(Array.isArray(decoded.roles) ? decoded.roles.map(String) : []),
-      ];
       const preIsVendorOwner =
         preActorRoles.includes('admin') ||
-        (preActorRoles.includes('vendor') && decoded.uid === preOrder.storeOwnerUid) ||
-        (String(decoded.storeId || '') === String(preOrder.storeId || '') &&
-          preStoreRoleClaims.some((role) => role === 'store_manager' || role === 'staff'));
+        (preActorRoles.includes('vendor') && decoded.uid === preOrder.storeOwnerUid);
       const preIsCustomerOwner =
         preActorRoles.includes('customer') && decoded.uid === preOrder.customerUid;
       if (!preIsVendorOwner && !preIsCustomerOwner) throw new Error('FORBIDDEN');
@@ -103,6 +103,18 @@ export async function POST(req: NextRequest) {
       }
     }
     const customerUid = preOrderSnap.exists ? String(preOrderSnap.data()?.customerUid || '') : '';
+    const mayRestoreCoupon =
+      preOrderSnap.exists &&
+      Boolean(preOrderSnap.data()?.couponCode) &&
+      !preOrderSnap.data()?.couponOfferId &&
+      preOrderSnap.data()?.couponRestored !== true &&
+      (['REJECT', 'CANCEL', 'ACCEPT_CANCELLATION'].includes(body.action) ||
+        preOrderSnap.data()?.status === 'PENDING_ACCEPTANCE');
+    const preResolvedOfferId = mayRestoreCoupon
+      ? await findOfferByCouponCode(String(preOrderSnap.data()?.couponCode || ''))
+          .then((o) => o?.id || null)
+          .catch(() => null)
+      : null;
     const mayCompleteReferral =
       body.action === 'CONFIRM_RECEIVED' || body.action === 'COMPLETE';
     const referralConfig = mayCompleteReferral ? await getCachedReferralConfig() : null;
@@ -117,17 +129,9 @@ export async function POST(req: NextRequest) {
 
       const order = orderSnap.data()!;
       const actorRoles = getIdentityRoles(decoded);
-      const storeRoleClaims = [
-        String(decoded.role || ''),
-        ...(Array.isArray(decoded.roles) ? decoded.roles.map(String) : []),
-      ];
       const isVendorOwner =
         actorRoles.includes('admin') ||
-        (actorRoles.includes('vendor') && decoded.uid === order.storeOwnerUid) ||
-        (
-          String(decoded.storeId || '') === String(order.storeId || '') &&
-          storeRoleClaims.some((role) => role === 'store_manager' || role === 'staff')
-        );
+        (actorRoles.includes('vendor') && decoded.uid === order.storeOwnerUid);
       const isCustomerOwner = actorRoles.includes('customer') && decoded.uid === order.customerUid;
 
       if (!isVendorOwner && !isCustomerOwner) {
@@ -182,7 +186,17 @@ export async function POST(req: NextRequest) {
         order.acceptDeadlineAt &&
         String(order.acceptDeadlineAt) <= nowIso
       ) {
+        const preparedCouponRollback = await prepareCouponRollbackReadsInTransaction(
+          tx,
+          order,
+          preResolvedOfferId
+        );
         const restoreUpdates = await buildStockRestorePlan();
+        const couponRolledBack = applyCouponRollbackWritesInTransaction(
+          tx,
+          preparedCouponRollback,
+          nowIso
+        );
         for (const u of restoreUpdates) {
           tx.update(u.ref, {
             stockQty: u.nextStock,
@@ -198,6 +212,7 @@ export async function POST(req: NextRequest) {
           isLockedForEdit: true,
           isLockedForCancel: true,
           ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
+          ...(couponRolledBack ? { couponRestored: true } : {}),
           updatedAt: nowIso,
         });
         return { status: 'AUTO_CANCELLED', expiredAutoCancelled: true };
@@ -225,7 +240,17 @@ export async function POST(req: NextRequest) {
           if (order.status !== 'PENDING_ACCEPTANCE') {
             throw new Error('CANNOT_REJECT_AFTER_ACCEPTANCE');
           }
+          const preparedCouponRollback = await prepareCouponRollbackReadsInTransaction(
+            tx,
+            order,
+            preResolvedOfferId
+          );
           const restoreUpdates = await buildStockRestorePlan();
+          const couponRolledBack = applyCouponRollbackWritesInTransaction(
+            tx,
+            preparedCouponRollback,
+            nowIso
+          );
           const rejectionReason =
             typeof body.rejectionReason === 'string'
               ? body.rejectionReason.trim().slice(0, 300)
@@ -248,6 +273,7 @@ export async function POST(req: NextRequest) {
             isLockedForEdit: true,
             isLockedForCancel: true,
             ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
+            ...(couponRolledBack ? { couponRestored: true } : {}),
             updatedAt: nowIso,
           });
           return { status: 'REJECTED' };
@@ -258,7 +284,17 @@ export async function POST(req: NextRequest) {
           if (order.status !== 'PENDING_ACCEPTANCE' || order.isLockedForCancel) {
             throw new Error('ORDER_LOCKED_FOR_CANCEL');
           }
+          const preparedCouponRollback = await prepareCouponRollbackReadsInTransaction(
+            tx,
+            order,
+            preResolvedOfferId
+          );
           const restoreUpdates = await buildStockRestorePlan();
+          const couponRolledBack = applyCouponRollbackWritesInTransaction(
+            tx,
+            preparedCouponRollback,
+            nowIso
+          );
           for (const u of restoreUpdates) {
             tx.update(u.ref, {
               stockQty: u.nextStock,
@@ -277,6 +313,7 @@ export async function POST(req: NextRequest) {
             isLockedForEdit: true,
             isLockedForCancel: true,
             ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
+            ...(couponRolledBack ? { couponRestored: true } : {}),
             updatedAt: nowIso,
           });
           return { status: 'CANCELLED' };
@@ -319,7 +356,17 @@ export async function POST(req: NextRequest) {
           ) {
             throw new Error('NO_CANCELLATION_REQUEST');
           }
+          const preparedCouponRollback = await prepareCouponRollbackReadsInTransaction(
+            tx,
+            order,
+            preResolvedOfferId
+          );
           const restoreUpdates = await buildStockRestorePlan();
+          const couponRolledBack = applyCouponRollbackWritesInTransaction(
+            tx,
+            preparedCouponRollback,
+            nowIso
+          );
           for (const u of restoreUpdates) {
             tx.update(u.ref, {
               stockQty: u.nextStock,
@@ -341,6 +388,7 @@ export async function POST(req: NextRequest) {
             isLockedForEdit: true,
             isLockedForCancel: true,
             ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
+            ...(couponRolledBack ? { couponRestored: true } : {}),
             updatedAt: nowIso,
           });
           return { status: 'CANCELLED', cancellationDecision: 'ACCEPTED' };
@@ -775,12 +823,16 @@ export async function POST(req: NextRequest) {
       await finalizeReferralAttributionSideEffects(finalizedReferral);
     }
 
-    if (['REJECTED', 'CANCELLED', 'AUTO_CANCELLED'].includes(result.status)) {
+    if (['COMPLETED', 'REJECTED', 'CANCELLED', 'AUTO_CANCELLED'].includes(result.status)) {
       const stId = String(preData?.storeId || '');
+      const cid = String(preData?.cityId || 'shiggaon');
+      await markCityCatalogSummaryDirty(cid);
       revalidateCacheTags([
-        cityCatalogTag(String(preData?.cityId || 'shiggaon')),
+        cityCatalogTag(cid),
         CACHE_TAGS.CITY_CATALOG,
         CACHE_TAGS.STORE_ITEMS,
+        CACHE_TAGS.RECOMMENDATIONS,
+        ...(result.status === 'COMPLETED' ? [CACHE_TAGS.STORES, CACHE_TAGS.ADMIN_OVERVIEW] : []),
         ...(stId ? [storeTag(stId)] : []),
         CACHE_TAGS_P4.STORE_BUNDLES,
       ]);

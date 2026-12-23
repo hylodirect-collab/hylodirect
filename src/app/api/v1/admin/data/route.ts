@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { UserRole } from '@/types/domain';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
 import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
+import type { AdminModulePermissions } from '@/lib/auth/promo-rbac';
 import { resolveAdminSubRole } from '@/lib/auth/promo-rbac';
 import { normalizeUserRoles, pickPrimaryRole, sanitizeRoleArray, sortRoles } from '@/lib/auth/rbac';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
@@ -17,6 +18,7 @@ import {
   queryCollectionCursorPage,
   revalidateCacheTags,
 } from '@/lib/cache/firestore-cache.server';
+import { markCityCatalogSummaryDirty } from '@/lib/cache/catalog-summaries.server';
 import { bumpPublicConfigVersion } from '@/lib/platform/settings.server';
 import { softDeleteEntity } from '@/lib/trash/soft-delete.server';
 
@@ -76,6 +78,19 @@ function getAllowedData(resource: string, value: unknown): Record<string, unknow
         : fieldValue;
   }
   return data;
+}
+
+function permissionForAdminDataResource(resource: string): keyof AdminModulePermissions {
+  if (resource === 'master_items' || resource === 'categories') {
+    return 'canManageMasterCatalog';
+  }
+  if (resource === 'cities' || resource === 'subscription_plans') {
+    return 'canManageSettings';
+  }
+  if (resource === 'stores') {
+    return 'canApproveStores';
+  }
+  return 'canManageUsers';
 }
 
 async function requireAdmin(req: NextRequest) {
@@ -215,7 +230,7 @@ export async function PUT(req: NextRequest) {
     const resource = typeof body.resource === 'string' ? body.resource : '';
     await requireAdminModulePermission(
       identity,
-      resource === 'master_items' || resource === 'categories' ? 'canManageMasterCatalog' : 'canManageUsers',
+      permissionForAdminDataResource(resource),
       `You do not have permission to edit ${resource || 'this resource'}.`
     );
     if (!isValidDocumentId(body.id)) {
@@ -223,6 +238,7 @@ export async function PUT(req: NextRequest) {
     }
     const data = getAllowedData(resource, body.data);
     await adminDb.collection(resource).doc(body.id).set({ ...data, isDeleted: false }, { merge: true });
+    await markCityCatalogSummaryDirty();
     revalidateCacheTags([
       resource,
       CACHE_TAGS.CITY_CATALOG,
@@ -249,7 +265,7 @@ export async function PATCH(req: NextRequest) {
     const resource = typeof body.resource === 'string' ? body.resource : '';
     await requireAdminModulePermission(
       admin,
-      resource === 'master_items' || resource === 'categories' ? 'canManageMasterCatalog' : 'canManageUsers',
+      permissionForAdminDataResource(resource),
       `You do not have permission to update ${resource || 'this resource'}.`
     );
     if (!isValidDocumentId(body.id)) {
@@ -326,6 +342,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     await ref.update(data);
+    await markCityCatalogSummaryDirty();
     revalidateCacheTags([
       resource,
       CACHE_TAGS.CITY_CATALOG,
@@ -385,6 +402,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     await ref.delete();
+    await markCityCatalogSummaryDirty();
     revalidateCacheTags([resource, CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW]);
     return NextResponse.json({ ok: true });
   } catch (error) {

@@ -22,6 +22,7 @@ import { useLocale } from 'next-intl';
 import type { StoreProfile } from '@/types/catalog';
 import type { OrderRecord } from '@/types/order';
 import { formatStoreTimestamp, hasActivePendingChanges } from '@/lib/store/pending-changes';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { GlowCard } from '@/components/common/GlowSystem';
 import { StatTile } from '@/components/common/BrandUI';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -76,6 +77,8 @@ export function VendorOperationalOverview({
   onPendingActionsCount,
 }: VendorOperationalOverviewProps) {
   const isKn = useLocale() === 'kn';
+  const { config: publicConfig } = usePublicConfig();
+  const maxDuesLimit = Math.max(100, Number(publicConfig.maxPendingDuesInr ?? 2500));
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [ordersError, setOrdersError] = useState<string | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -212,7 +215,8 @@ export function VendorOperationalOverview({
     .filter(Boolean)
     .join(' · ');
   const currentDues = Number(store.duesBalance || 0);
-  const duesWarning = Boolean(store.isPausedForDues) || currentDues >= 400;
+  const duesWarning =
+    Boolean(store.isPausedForDues) || currentDues >= Math.round(maxDuesLimit * 0.8);
   const resolvedApprovalStatus =
     progressStats?.approvalStatus ||
     store.approvalStatus ||
@@ -450,7 +454,9 @@ export function VendorOperationalOverview({
                   {isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬಾಕಿ ಎಚ್ಚರಿಕೆ' : 'Platform Dues Warning'}
                 </h2>
                 <p className="text-xs text-slate-600">
-                  {isKn ? 'INR 500 ಮಿತಿಯ ಹತ್ತಿರವಿದೆ' : 'Near auto-pause limit of INR 500'}
+                  {isKn
+                    ? `INR ${maxDuesLimit.toLocaleString('en-IN')} ಮಿತಿಯ ಹತ್ತಿರವಿದೆ`
+                    : `Near auto-pause limit of INR ${maxDuesLimit.toLocaleString('en-IN')}`}
                 </p>
               </div>
             </div>
@@ -460,7 +466,10 @@ export function VendorOperationalOverview({
           </div>
           <div className="flex items-center justify-between gap-2">
             <p className="text-lg font-extrabold tabular-nums text-slate-950">
-              INR {currentDues.toLocaleString('en-IN')} <span className="text-xs font-semibold text-slate-500">/ 500</span>
+              INR {currentDues.toLocaleString('en-IN')}{' '}
+              <span className="text-xs font-semibold text-slate-500">
+                / {maxDuesLimit.toLocaleString('en-IN')}
+              </span>
             </p>
             <button
               type="button"
@@ -482,8 +491,8 @@ export function VendorOperationalOverview({
             <Wallet className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
             <span className="truncate tabular-nums">
               {isKn
-                ? `ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬಾಕಿ: INR ${currentDues.toLocaleString('en-IN')} · ಮಿತಿ INR 500`
-                : `Platform Dues: INR ${currentDues.toLocaleString('en-IN')} · Limit INR 500`}
+                ? `ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬಾಕಿ: INR ${currentDues.toLocaleString('en-IN')} · ಮಿತಿ INR ${maxDuesLimit.toLocaleString('en-IN')}`
+                : `Platform Dues: INR ${currentDues.toLocaleString('en-IN')} · Limit INR ${maxDuesLimit.toLocaleString('en-IN')}`}
             </span>
           </span>
           <ArrowRight className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />

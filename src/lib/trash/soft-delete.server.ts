@@ -381,13 +381,19 @@ export async function restoreFromTrash(input: {
   } else if (input.collisionResolution === 'merge' && nameCollisionDoc && collectionName === 'categories') {
     // Re-link any products pointing to old deleted categoryId into the existing active category
     const destId = nameCollisionDoc.id;
-    const [mastersSnap, storeItemsSnap] = await Promise.all([
-      adminDb.collection('master_items').where('categoryId', '==', trash.entityId).get(),
-      adminDb.collection('store_items').where('categoryId', '==', trash.entityId).get(),
+    const [mastersDocs, storeItemsDocs] = await Promise.all([
+      collectCursorBatches(
+        adminDb.collection('master_items').where('categoryId', '==', trash.entityId),
+        { batchSize: 50, maxDocs: 500 }
+      ),
+      collectCursorBatches(
+        adminDb.collection('store_items').where('categoryId', '==', trash.entityId),
+        { batchSize: 50, maxDocs: 500 }
+      ),
     ]);
     const b = adminDb.batch();
-    mastersSnap.docs.forEach((d) => b.update(d.ref, { categoryId: destId, updatedAt: nowIso }));
-    storeItemsSnap.docs.forEach((d) => b.update(d.ref, { categoryId: destId, updatedAt: nowIso }));
+    mastersDocs.forEach((d) => b.update(d.ref, { categoryId: destId, updatedAt: nowIso }));
+    storeItemsDocs.forEach((d) => b.update(d.ref, { categoryId: destId, updatedAt: nowIso }));
     b.update(trashRef, {
       status: 'RESTORED',
       restoredAt: nowIso,
@@ -403,7 +409,7 @@ export async function restoreFromTrash(input: {
       targetId: destId,
       sourceId: trash.entityId,
       targetName: trash.name,
-      linkedCount: mastersSnap.size + storeItemsSnap.size,
+      linkedCount: mastersDocs.length + storeItemsDocs.length,
       createdAt: nowIso,
     });
     await b.commit();
@@ -412,7 +418,7 @@ export async function restoreFromTrash(input: {
       restoredId: destId,
       entityType: trash.entityType,
       name: trash.name,
-      linkedCount: mastersSnap.size + storeItemsSnap.size,
+      linkedCount: mastersDocs.length + storeItemsDocs.length,
     };
   }
 
@@ -449,12 +455,18 @@ export async function restoreFromTrash(input: {
   // If renamed category/master, re-link foreign keys from old entityId -> targetId
   if (input.collisionResolution === 'rename' && targetId !== trash.entityId) {
     if (collectionName === 'categories') {
-      const [mSnap, sSnap] = await Promise.all([
-        adminDb.collection('master_items').where('categoryId', '==', trash.entityId).get(),
-        adminDb.collection('store_items').where('categoryId', '==', trash.entityId).get(),
+      const [mDocs, sDocs] = await Promise.all([
+        collectCursorBatches(
+          adminDb.collection('master_items').where('categoryId', '==', trash.entityId),
+          { batchSize: 50, maxDocs: 500 }
+        ),
+        collectCursorBatches(
+          adminDb.collection('store_items').where('categoryId', '==', trash.entityId),
+          { batchSize: 50, maxDocs: 500 }
+        ),
       ]);
-      mSnap.docs.forEach((d) => batch.update(d.ref, { categoryId: targetId, updatedAt: nowIso }));
-      sSnap.docs.forEach((d) => batch.update(d.ref, { categoryId: targetId, updatedAt: nowIso }));
+      mDocs.forEach((d) => batch.update(d.ref, { categoryId: targetId, updatedAt: nowIso }));
+      sDocs.forEach((d) => batch.update(d.ref, { categoryId: targetId, updatedAt: nowIso }));
     }
   }
 
@@ -538,15 +550,21 @@ export async function permanentlyDeleteFromTrash(input: {
     if (!destCatSnap.exists || destCatSnap.get('isDeleted') === true) {
       throw new Error('INVALID_REASSIGN_CATEGORY');
     }
-    const [mSnap, sSnap] = await Promise.all([
-      adminDb.collection('master_items').where('categoryId', '==', trash.entityId).get(),
-      adminDb.collection('store_items').where('categoryId', '==', trash.entityId).get(),
+    const [mDocs, sDocs] = await Promise.all([
+      collectCursorBatches(
+        adminDb.collection('master_items').where('categoryId', '==', trash.entityId),
+        { batchSize: 50, maxDocs: 500 }
+      ),
+      collectCursorBatches(
+        adminDb.collection('store_items').where('categoryId', '==', trash.entityId),
+        { batchSize: 50, maxDocs: 500 }
+      ),
     ]);
-    mSnap.docs.forEach((d) => {
+    mDocs.forEach((d) => {
       batch.update(d.ref, { categoryId: input.reassignCategoryId, updatedAt: nowIso });
       reassignedCount++;
     });
-    sSnap.docs.forEach((d) => {
+    sDocs.forEach((d) => {
       batch.update(d.ref, { categoryId: input.reassignCategoryId, updatedAt: nowIso });
       reassignedCount++;
     });
