@@ -35,9 +35,14 @@ import {
   type HyloVerificationStage,
 } from '@/components/common/HyloLoaders';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
-import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
+import {
+  MobileOtpWidget,
+  type OtpStageMeta,
+  type OtpVerifiedPayload,
+} from '@/components/vendor/MobileOtpWidget';
 import { SellerOnboardingWizard } from '@/components/vendor/SellerOnboardingWizard';
 import { apiFetch } from '@/lib/api/client';
+import { mapAuthError } from '@/lib/auth/auth-errors';
 import { clientAuth } from '@/lib/firebase/client';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { captureReferralCodeFromQuery, registerPendingReferralIfPresent } from '@/lib/referrals/client';
@@ -94,57 +99,9 @@ function getSafeVendorNext(rawNext: string | null, locale: 'en' | 'kn'): string 
   return null;
 }
 
-function mapSellerAuthError(err: unknown, isKn: boolean): string {
-  const code =
-    typeof err === 'object' && err !== null && 'code' in err
-      ? String((err as { code?: unknown }).code || '')
-      : '';
-
-  switch (code) {
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
-    case 'auth/user-not-found':
-      return isKn
-        ? 'ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ.'
-        : 'Invalid email or password. Please check and try again.';
-    case 'auth/email-already-in-use':
-      return isKn
-        ? 'ಈ ಇಮೇಲ್ ಈಗಾಗಲೇ ನೋಂದಾಯಿಸಲ್ಪಟ್ಟಿದೆ. ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಟ್ಯಾಬ್ ಬಳಸಿ.'
-        : 'This email is already registered. Switch to Sign In above to continue with this account.';
-    case 'auth/weak-password':
-      return isKn
-        ? 'ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.'
-        : 'Password must be at least 6 characters long.';
-    case 'auth/popup-closed-by-user':
-      return isKn ? 'Google ಸೈನ್-ಇನ್ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.' : 'Google sign-in was cancelled.';
-    case 'auth/popup-blocked':
-      return isKn
-        ? 'ಬ್ರೌಸರ್ ಪಾಪ್-ಅಪ್ ತಡೆದಿದೆ. ದಯವಿಟ್ಟು ಪಾಪ್-ಅಪ್ ಅನುಮತಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
-        : 'Your browser blocked the Google sign-in popup. Please allow popups and try again.';
-    case 'auth/too-many-requests':
-      return isKn
-        ? 'ಹಲವು ಪ್ರಯತ್ನಗಳಾಗಿವೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.'
-        : 'Too many attempts. Please wait a moment and try again.';
-    case 'auth/firebase-app-check-token-is-invalid':
-    case 'appCheck/fetch-status-error':
-    case 'appCheck/fetch-network-error':
-    case 'appCheck/recaptcha-error':
-      return isKn
-        ? 'ಆ್ಯಪ್ ಭದ್ರತಾ ಪರಿಶೀಲನೆ (App Check) ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ.'
-        : 'App security verification (App Check) failed or timed out. Please retry in a moment or refresh the page.';
-    default:
-      if (err instanceof Error && /app[-_\s]?check/i.test(err.message)) {
-        return isKn
-          ? 'ಆ್ಯಪ್ ಭದ್ರತಾ ಪರಿಶೀಲನೆ (App Check) ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ.'
-          : 'App security verification (App Check) failed. Please retry or refresh the page.';
-      }
-      return err instanceof Error
-        ? err.message
-        : isKn
-          ? 'ಲಾಗಿನ್ ವಿಫಲವಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
-          : 'Authentication failed. Please try again.';
-  }
-}
+type SellerBannerState =
+  | { type: 'idle' }
+  | { type: 'error' | 'info'; message: string };
 
 export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnboardingView?: boolean }) {
   const locale = useLocale() as 'en' | 'kn';
@@ -190,8 +147,8 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   const [googleBusy, setGoogleBusy] = useState(false);
   const [authStage, setAuthStage] = useState<string | null>(null);
   const [verifyStage, setVerifyStage] = useState<HyloVerificationStage | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [verifyStageMeta, setVerifyStageMeta] = useState<OtpStageMeta | undefined>(undefined);
+  const [banner, setBanner] = useState<SellerBannerState>({ type: 'idle' });
 
   const [checkingStoreState, setCheckingStoreState] = useState(false);
   const [showOnboardingWizard, setShowOnboardingWizard] = useState(forceOnboardingView);
@@ -300,8 +257,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
 
   const handleGoogleOwnerAuth = async () => {
     if (googleBusy || busy) return;
-    setErrorMsg(null);
-    setInfoMsg(null);
+    setBanner({ type: 'idle' });
     setGoogleBusy(true);
     setAuthStage(getHyloMessage('google', 'loading', locale));
     try {
@@ -314,7 +270,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
         upgradeToVendor: true,
       });
     } catch (err) {
-      setErrorMsg(mapSellerAuthError(err, isKn));
+      setBanner({ type: 'error', message: mapAuthError(err, locale).message });
     } finally {
       setGoogleBusy(false);
       setAuthStage(null);
@@ -324,19 +280,26 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   const handleEmailOwnerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy || googleBusy) return;
-    setErrorMsg(null);
-    setInfoMsg(null);
+    setBanner({ type: 'idle' });
 
     const cleanEmail = email.trim();
     if (!cleanEmail || !password) {
-      setErrorMsg(
-        isKn ? 'ದಯವಿಟ್ಟು ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.' : 'Please enter your email and password.'
-      );
+      setBanner({
+        type: 'error',
+        message: isKn
+          ? 'ದಯವಿಟ್ಟು ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.'
+          : 'Please enter your email and password.',
+      });
       return;
     }
 
     if (ownerMode === 'signup' && !fullName.trim()) {
-      setErrorMsg(isKn ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.' : 'Please enter your full name.');
+      setBanner({
+        type: 'error',
+        message: isKn
+          ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.'
+          : 'Please enter your full name.',
+      });
       return;
     }
 
@@ -354,11 +317,12 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
           upgradeToVendor: true,
           profile: { fullName: fullName.trim() },
         });
-        setInfoMsg(
-          isKn
+        setBanner({
+          type: 'info',
+          message: isKn
             ? `HyloDirect ಶಿಗ್ಗಾಂವ್: ${cleanEmail} ಗೆ ಪರಿಶೀಲನೆ ಇಮೇಲ್ ಕಳುಹಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಇನ್‌ಬಾಕ್ಸ್ ಅಥವಾ ಸ್ಪ್ಯಾಮ್ ಪರಿಶೀಲಿಸಿ, ಈಗ ಅಂಗಡಿ ನೋಂದಣಿ ಪೂರ್ಣಗೊಳಿಸೋಣ!`
-            : `HyloDirect Shiggaon: Verification link sent to ${cleanEmail}. Check your inbox (or spam folder) and let's finish setting up your store!`
-        );
+            : `HyloDirect Shiggaon: Verification link sent to ${cleanEmail}. Check your inbox (or spam folder) and let's finish setting up your store!`,
+        });
       } else {
         const cred = await signInWithEmailAndPassword(clientAuth, cleanEmail, password);
         await completeFirebaseSignIn(cred.user, {
@@ -367,14 +331,11 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
         });
       }
     } catch (err) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: unknown }).code || '')
-          : '';
-      if (code === 'auth/email-already-in-use') {
+      const mapped = mapAuthError(err, locale);
+      if (mapped.code === 'auth/email-already-in-use') {
         setOwnerMode('signin');
       }
-      setErrorMsg(mapSellerAuthError(err, isKn));
+      setBanner({ type: 'error', message: mapped.message });
     } finally {
       setBusy(false);
       setAuthStage(null);
@@ -382,26 +343,27 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   };
 
   const handleForgotPassword = async () => {
-    setErrorMsg(null);
-    setInfoMsg(null);
+    setBanner({ type: 'idle' });
     const cleanEmail = email.trim();
     if (!cleanEmail) {
-      setErrorMsg(
-        isKn
+      setBanner({
+        type: 'error',
+        message: isKn
           ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಲು ಮೊದಲು ನಿಮ್ಮ ಇಮೇಲ್ ನಮೂದಿಸಿ.'
-          : 'Enter your email address above first to reset your password.'
-      );
+          : 'Enter your email address above first to reset your password.',
+      });
       return;
     }
     try {
       await sendPasswordResetEmail(clientAuth, cleanEmail);
-      setInfoMsg(
-        isKn
+      setBanner({
+        type: 'info',
+        message: isKn
           ? `${cleanEmail} ಗೆ ಪಾಸ್‌ವರ್ಡ್ ರೀಸೆಟ್ ಲಿಂಕ್ ಕಳುಹಿಸಲಾಗಿದೆ.`
-          : `Password reset link sent to ${cleanEmail}.`
-      );
+          : `Password reset link sent to ${cleanEmail}.`,
+      });
     } catch (err) {
-      setErrorMsg(mapSellerAuthError(err, isKn));
+      setBanner({ type: 'error', message: mapAuthError(err, locale).message });
     }
   };
 
@@ -413,6 +375,9 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
           locale={locale}
           stage={verifyStage}
           portal="seller"
+          maskedPhone={verifyStageMeta?.maskedPhone}
+          showSlowCancel={verifyStageMeta?.showSlowCancel}
+          onCancelSlow={verifyStageMeta?.onCancelSlow}
         />
       ) : authStage ? (
         <div className="fixed inset-0 z-[120]">
@@ -491,10 +456,10 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
               )}
             </div>
 
-            {infoMsg && (
+            {banner.type === 'info' && (
               <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
-                <span>{infoMsg}</span>
+                <span>{banner.message}</span>
               </div>
             )}
 
@@ -550,8 +515,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                   type="button"
                   onClick={() => {
                     setEntryTab('seller');
-                    setErrorMsg(null);
-                    setInfoMsg(null);
+                    setBanner({ type: 'idle' });
                   }}
                   className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-extrabold transition ${
                     entryTab === 'seller'
@@ -566,8 +530,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                   type="button"
                   onClick={() => {
                     setEntryTab('owner');
-                    setErrorMsg(null);
-                    setInfoMsg(null);
+                    setBanner({ type: 'idle' });
                   }}
                   className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-extrabold transition ${
                     entryTab === 'owner'
@@ -580,20 +543,20 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                 </button>
               </div>
 
-              {errorMsg && (
+              {banner.type === 'error' && (
                 <div
                   role="alert"
                   className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800"
                 >
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                  <span>{errorMsg}</span>
+                  <span>{banner.message}</span>
                 </div>
               )}
 
-              {infoMsg && (
+              {banner.type === 'info' && (
                 <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
-                  <span>{infoMsg}</span>
+                  <span>{banner.message}</span>
                 </div>
               )}
 
@@ -603,7 +566,11 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                     locale={locale}
                     mode="login"
                     portal="seller"
-                    onStageChange={setVerifyStage}
+                    resetKey={`${entryTab}:${ownerMode}`}
+                    onStageChange={(nextStage, meta) => {
+                      setVerifyStage(nextStage);
+                      setVerifyStageMeta(meta);
+                    }}
                     title={isKn ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಪ್ರವೇಶಿಸಿ' : 'Sign in or Register with Mobile'}
                     subtitle={
                       isKn
@@ -645,7 +612,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                       type="button"
                       onClick={() => {
                         setOwnerMode(ownerMode === 'signup' ? 'signin' : 'signup');
-                        setErrorMsg(null);
+                        setBanner({ type: 'idle' });
                       }}
                       className="text-xs font-bold text-[#1E3A8A] hover:underline"
                     >

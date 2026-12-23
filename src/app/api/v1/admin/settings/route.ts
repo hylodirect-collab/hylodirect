@@ -16,6 +16,7 @@ import {
   getPhoneOtpVerificationSettings,
   VERIFICATION_SETTINGS_CACHE_TAG,
 } from '@/lib/platform/verification-settings.server';
+import { inspectPhoneOtpProviderReadiness } from '@/lib/verification/phone-otp-adapter';
 import {
   FULFILLMENT_SETTINGS_CACHE_TAG,
   getFulfillmentSettings,
@@ -40,17 +41,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isPhoneOtpProvider(value: unknown): value is PhoneOtpProviderType {
-  return value === 'firebase' || value === 'none' || value === 'wa_assisted';
+  return (
+    value === 'firebase' ||
+    value === 'msg91' ||
+    value === 'fast2sms' ||
+    value === 'none' ||
+    value === 'wa_assisted'
+  );
 }
 
-function getFirebasePhoneReadiness() {
-  const hasWebApiKey = Boolean(process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim());
-  return {
-    firebase: {
-      configured: hasWebApiKey && isFirebaseAdminConfigured,
-      identityPlatformReady: hasWebApiKey,
-    },
-  };
+function getPhoneOtpProviderReadiness() {
+  return inspectPhoneOtpProviderReadiness(isFirebaseAdminConfigured);
 }
 
 function parsePhoneOtpSettings(
@@ -101,13 +102,27 @@ function parsePhoneOtpSettings(
     phoneOtpProvider: provider,
     enforceCustomerOtpOnCheckout,
   };
+  const isSmsProvider =
+    provider === 'firebase' || provider === 'msg91' || provider === 'fast2sms';
   if (
     settings.enforceCustomerOtpOnCheckout &&
-    (!settings.phoneOtpEnabled || settings.phoneOtpProvider !== 'firebase')
+    (!settings.phoneOtpEnabled || !isSmsProvider)
   ) {
     return {
-      error: 'Checkout OTP enforcement requires Firebase Phone Auth to be enabled.',
+      error: 'Checkout OTP enforcement requires an active SMS OTP provider.',
     };
+  }
+  if (
+    process.env.NODE_ENV === 'production' &&
+    settings.phoneOtpEnabled &&
+    (provider === 'msg91' || provider === 'fast2sms')
+  ) {
+    const readiness = getPhoneOtpProviderReadiness()[provider];
+    if (!readiness?.ready) {
+      return {
+        error: `Cannot enable ${provider.toUpperCase()} in production until DLT Entity ID, 6-alpha Sender ID (e.g. HYLODR), Template ID, and API key are configured.`,
+      };
+    }
   }
   return { settings };
 }
@@ -186,7 +201,7 @@ export async function GET(req: NextRequest) {
         settings,
         verificationSettings,
         fulfillmentSettings,
-        providerReadiness: getFirebasePhoneReadiness(),
+        providerReadiness: getPhoneOtpProviderReadiness(),
         auditLogs,
         callerSubRole: caller.subRole,
         canManageSettings: caller.permissions.canManageSettings,
@@ -621,7 +636,7 @@ export async function PUT(req: NextRequest) {
       settings: nextSettings,
       ...(nextVerificationSettings ? { verificationSettings: nextVerificationSettings } : {}),
       ...(nextFulfillmentSettings ? { fulfillmentSettings: nextFulfillmentSettings } : {}),
-      providerReadiness: getFirebasePhoneReadiness(),
+      providerReadiness: getPhoneOtpProviderReadiness(),
     });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {

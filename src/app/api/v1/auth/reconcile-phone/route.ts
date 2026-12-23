@@ -13,6 +13,13 @@ import { maskMobile, normalizeIndianMobile } from '@/lib/verification/indian-tax
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+function hasRealDisplayName(raw: unknown): boolean {
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (trimmed.length < 2) return false;
+  return !/^(user|hylodirect shopper(?:\s+\d+)?|seller(?:\s+\d+)?)$/i.test(trimmed);
+}
+
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   try {
@@ -103,6 +110,7 @@ export async function POST(req: NextRequest) {
           uid: currentUid,
           hasStore: currentStoreSnap.exists,
           isExistingSeller: currentIsSeller,
+          hasDisplayName: hasRealDisplayName(currentUserData.displayName || currentUserData.name),
           onboardingStatus: currentOnboardingStatus,
         },
         { headers: { 'Cache-Control': 'no-store' } }
@@ -117,6 +125,7 @@ export async function POST(req: NextRequest) {
           uid: currentUid,
           hasStore: false,
           isExistingSeller: false,
+          hasDisplayName: hasRealDisplayName(currentUserData.displayName || currentUserData.name),
           onboardingStatus: currentOnboardingStatus,
         },
         { headers: { 'Cache-Control': 'no-store' } }
@@ -311,6 +320,7 @@ export async function POST(req: NextRequest) {
         customToken,
         hasStore: candidate.hasStore,
         isExistingSeller: candidate.isSeller,
+        hasDisplayName: hasRealDisplayName(candidate.userData?.displayName || candidate.userData?.name),
         onboardingStatus: candidate.onboardingStatus,
       },
       { headers: { 'Cache-Control': 'no-store' } }

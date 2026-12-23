@@ -14,12 +14,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function normalizeProvider(value: unknown): PhoneOtpProviderType {
-  if (value === 'firebase' || value === 'none' || value === 'wa_assisted') {
+  if (
+    value === 'firebase' ||
+    value === 'msg91' ||
+    value === 'fast2sms' ||
+    value === 'none' ||
+    value === 'wa_assisted'
+  ) {
     return value;
-  }
-  // Migrate legacy MSG91/Fast2SMS values cleanly to Firebase Phone Auth
-  if (value === 'msg91' || value === 'fast2sms') {
-    return 'firebase';
   }
   return DEFAULT_PHONE_OTP_SETTINGS.phoneOtpProvider;
 }
@@ -37,10 +39,12 @@ export function normalizePhoneOtpSettings(rawValue: unknown): PhoneOtpVerificati
     typeof raw.phoneOtpEnabled === 'boolean'
       ? raw.phoneOtpEnabled
       : DEFAULT_PHONE_OTP_SETTINGS.phoneOtpEnabled;
+  const isSmsProvider =
+    provider === 'firebase' || provider === 'msg91' || provider === 'fast2sms';
   const enforceCustomerOtpOnCheckout =
     typeof raw.enforceCustomerOtpOnCheckout === 'boolean'
-      ? raw.enforceCustomerOtpOnCheckout && phoneOtpEnabled && provider === 'firebase'
-      : phoneOtpEnabled && provider === 'firebase';
+      ? raw.enforceCustomerOtpOnCheckout && phoneOtpEnabled && isSmsProvider
+      : phoneOtpEnabled && isSmsProvider;
 
   return {
     phoneOtpEnabled,

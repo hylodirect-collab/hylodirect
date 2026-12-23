@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
-import { adminDb } from '@/lib/firebase/admin';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
 
 function failure(error: unknown) {
   if (error instanceof ApiAuthenticationError) {
@@ -36,11 +36,31 @@ export async function PATCH(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     const body = (await req.json()) as {
+      displayName?: unknown;
       phone?: unknown;
       pincode?: unknown;
       defaultAddress?: unknown;
+      phoneVerification?: unknown;
     };
-    const patch: Record<string, unknown> = { updatedAt: new Date().toISOString() };
+    const nowIso = new Date().toISOString();
+    const patch: Record<string, unknown> = { updatedAt: nowIso };
+    let nextDisplayName: string | undefined;
+
+    if (body.displayName !== undefined) {
+      const cleanedName =
+        typeof body.displayName === 'string'
+          ? body.displayName.replace(/\s+/g, ' ').trim()
+          : '';
+      if (cleanedName.length < 2 || cleanedName.length > 80) {
+        return NextResponse.json(
+          { error: 'Please enter your full name (2 to 80 characters).' },
+          { status: 400 }
+        );
+      }
+      patch.displayName = cleanedName;
+      patch.name = cleanedName;
+      nextDisplayName = cleanedName;
+    }
 
     if (body.phone !== undefined) {
       const phone = typeof body.phone === 'string' ? body.phone.replace(/\D/g, '') : '';
@@ -62,9 +82,28 @@ export async function PATCH(req: NextRequest) {
       }
       patch.defaultAddress = body.defaultAddress.trim();
     }
+    if (
+      body.phoneVerification &&
+      typeof body.phoneVerification === 'object' &&
+      !Array.isArray(body.phoneVerification)
+    ) {
+      const pv = body.phoneVerification as { status?: unknown; verifiedAt?: unknown };
+      if (pv.status === 'verified_otp') {
+        patch.phoneVerification = {
+          status: 'verified_otp',
+          verifiedAt:
+            typeof pv.verifiedAt === 'string' && pv.verifiedAt.trim()
+              ? pv.verifiedAt.trim()
+              : nowIso,
+        };
+      }
+    }
 
     await adminDb.collection('users').doc(identity.uid).set(patch, { merge: true });
-    return NextResponse.json({ ok: true });
+    if (nextDisplayName) {
+      await adminAuth.updateUser(identity.uid, { displayName: nextDisplayName }).catch(() => undefined);
+    }
+    return NextResponse.json({ ok: true, ...(nextDisplayName ? { displayName: nextDisplayName } : {}) });
   } catch (error) {
     return failure(error);
   }

@@ -78,7 +78,12 @@ export interface LaunchAnimationConfig {
   maxDurationMs: number;
 }
 
-export type PhoneOtpProviderType = 'firebase' | 'none' | 'wa_assisted';
+export type PhoneOtpProviderType =
+  | 'firebase'
+  | 'msg91'
+  | 'fast2sms'
+  | 'none'
+  | 'wa_assisted';
 
 export interface PhoneOtpVerificationSettings {
   phoneOtpEnabled: boolean;
@@ -99,17 +104,28 @@ export const DEFAULT_PHONE_OTP_SETTINGS: PhoneOtpVerificationSettings = {
   enforceCustomerOtpOnCheckout: true,
   otpLength: 6,
   otpExpirySeconds: 300,
-  resendCooldownSeconds: 30,
+  resendCooldownSeconds: 60,
   maxVerificationAttempts: 5,
   dailySendLimit: 5,
   hourlySendLimit: 3,
 };
+
+export interface DltProviderReadiness {
+  apiKeyConfigured: boolean;
+  dltEntityIdConfigured: boolean;
+  senderIdConfigured: boolean;
+  senderId: string | null;
+  templateIdConfigured: boolean;
+  ready: boolean;
+}
 
 export interface PhoneOtpProviderReadiness {
   firebase: {
     configured: boolean;
     identityPlatformReady: boolean;
   };
+  msg91?: DltProviderReadiness;
+  fast2sms?: DltProviderReadiness;
 }
 
 export interface FulfillmentSettings {

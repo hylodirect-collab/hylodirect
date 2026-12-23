@@ -149,7 +149,6 @@ export function HomeStorefrontClient({
   const [publicOffers, setPublicOffers] = useState<PublicOfferCard[]>(initialOffers);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
   const [previewItem, setPreviewItem] = useState<CatalogSearchItem | null>(null);
-  const [logoutNotice, setLogoutNotice] = useState(false);
   const [sellerSpotlights, setSellerSpotlights] = useState<SellerOfferBanner[]>([]);
   const [selectedVertical, setSelectedVertical] = useState<StoreVerticalId>('all');
   const [quickFilters, setQuickFilters] = useState<{
@@ -188,17 +187,6 @@ export function HomeStorefrontClient({
       seedCityCatalogMemoryCache(initialBundle.cityId || 'shiggaon', initialBundle);
     }
   }, [initialBundle]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (window.sessionStorage.getItem('hylodirect_logout_notice') === '1') {
-      window.sessionStorage.removeItem('hylodirect_logout_notice');
-      queueMicrotask(() => {
-        setLogoutNotice(true);
-        window.setTimeout(() => setLogoutNotice(false), 4000);
-      });
-    }
-  }, []);
 
   useEffect(() => {
     if (!authReady) return;
@@ -679,15 +667,6 @@ export function HomeStorefrontClient({
 
   return (
     <div className="hd-smart-bg min-h-screen w-full max-w-full overflow-x-clip pb-32 text-slate-900 sm:pb-24">
-      {logoutNotice && (
-        <div
-          role="status"
-          className="fixed top-20 left-1/2 z-[100] -translate-x-1/2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-xl"
-        >
-          {isKn ? 'ನೀವು ಯಶಸ್ವಿಯಾಗಿ ಸೈನ್ ಔಟ್ ಆಗಿದ್ದೀರಿ.' : 'You have been signed out successfully.'}
-        </div>
-      )}
-
       {/* Compact Conversion-Focused Sticky Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6">
@@ -1220,7 +1199,13 @@ export function HomeStorefrontClient({
           setSigningOut(true);
           try {
             await logout();
-            window.sessionStorage.setItem('hylodirect_logout_notice', '1');
+            setRecommendedCategoryIds([]);
+            setIsPersonalized(false);
+            setRecentlyViewedIds([]);
+            if (typeof window !== 'undefined') {
+              window.sessionStorage.removeItem('hylodirect_logout_notice');
+              window.dispatchEvent(new Event('hylodirect:cart-changed'));
+            }
             setLogoutModalOpen(false);
             router.replace(`/${locale}`);
           } finally {

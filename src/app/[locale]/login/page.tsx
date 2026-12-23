@@ -25,12 +25,18 @@ import { clientAuth } from '@/lib/firebase/client';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { SessionUser, useAuthSession } from '@/components/auth/AuthSessionProvider';
-import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
+import {
+  MobileOtpWidget,
+  type OtpStageMeta,
+  type OtpVerifiedPayload,
+} from '@/components/vendor/MobileOtpWidget';
 import {
   HyloFullPageLoader,
   HyloVerificationStageLoader,
   type HyloVerificationStage,
 } from '@/components/common/HyloLoaders';
+import { apiFetch } from '@/lib/api/client';
+import { mapAuthError } from '@/lib/auth/auth-errors';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { getSafeReturnPath } from '@/lib/auth/return-to';
 import { captureReferralCodeFromQuery } from '@/lib/referrals/client';
@@ -61,53 +67,15 @@ function GoogleGIcon() {
   );
 }
 
-function mapFirebaseError(err: unknown, isKn: boolean): string {
-  const code =
-    typeof err === 'object' && err !== null && 'code' in err
-      ? String((err as { code?: unknown }).code || '')
-      : '';
+type AuthBannerState =
+  | { type: 'idle' }
+  | { type: 'error' | 'success'; message: string };
 
-  switch (code) {
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
-    case 'auth/user-not-found':
-      return isKn
-        ? 'ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.'
-        : 'Invalid email or password. Please try again.';
-    case 'auth/email-already-in-use':
-      return isKn
-        ? 'ಈ ಇಮೇಲ್ ಈಗಾಗಲೇ ನೋಂದಾಯಿಸಲ್ಪಟ್ಟಿದೆ. ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ.'
-        : 'This email is already registered. Please sign in instead.';
-    case 'auth/weak-password':
-      return isKn
-        ? 'ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.'
-        : 'Password must be at least 6 characters.';
-    case 'auth/popup-closed-by-user':
-      return isKn ? 'Google ಸೈನ್-ಇನ್ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.' : 'Google sign-in was cancelled.';
-    case 'auth/too-many-requests':
-      return isKn
-        ? 'ಹಲವು ಪ್ರಯತ್ನಗಳಾಗಿವೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.'
-        : 'Too many attempts. Please wait a moment and try again.';
-    case 'auth/firebase-app-check-token-is-invalid':
-    case 'appCheck/fetch-status-error':
-    case 'appCheck/fetch-network-error':
-    case 'appCheck/recaptcha-error':
-      return isKn
-        ? 'ಆ್ಯಪ್ ಭದ್ರತಾ ಪರಿಶೀಲನೆ (App Check) ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ.'
-        : 'App security verification (App Check) failed or timed out. Please retry in a moment or refresh the page.';
-    default:
-      if (err instanceof Error && /app[-_\s]?check/i.test(err.message)) {
-        return isKn
-          ? 'ಆ್ಯಪ್ ಭದ್ರತಾ ಪರಿಶೀಲನೆ (App Check) ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ.'
-          : 'App security verification (App Check) failed. Please retry or refresh the page.';
-      }
-      return err instanceof Error
-        ? err.message
-        : isKn
-        ? 'ಲಾಗಿನ್ ವಿಫಲವಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
-        : 'Authentication failed. Please try again.';
-  }
-
+function hasRealCustomerName(rawName?: string | null): boolean {
+  if (typeof rawName !== 'string') return false;
+  const trimmed = rawName.trim();
+  if (trimmed.length < 2) return false;
+  return !/^(user|hylodirect shopper(?:\s+\d+)?|seller(?:\s+\d+)?)$/i.test(trimmed);
 }
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
@@ -157,7 +125,12 @@ function CustomerAuthContent() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const router = useRouter();
-  const { user: sessionUser, completeFirebaseSignIn, completeCustomTokenSignIn } = useAuthSession();
+  const {
+    user: sessionUser,
+    completeFirebaseSignIn,
+    completeCustomTokenSignIn,
+    refreshSession,
+  } = useAuthSession();
 
   const [mode, setMode] = useState<AuthMode>('signin');
   const [authChannel, setAuthChannel] = useState<'otp' | 'email'>('otp');
@@ -200,10 +173,15 @@ function CustomerAuthContent() {
 
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [banner, setBanner] = useState<AuthBannerState>({ type: 'idle' });
   const [authStage, setAuthStage] = useState<string | null>(null);
   const [verifyStage, setVerifyStage] = useState<HyloVerificationStage | null>(null);
+  const [verifyStageMeta, setVerifyStageMeta] = useState<OtpStageMeta | undefined>(undefined);
+  const [postOtpPending, setPostOtpPending] = useState<{
+    session: SessionUser;
+    verifiedPhone: string;
+  } | null>(null);
+  const [savingName, setSavingName] = useState(false);
   const authFlowActiveRef = useRef(false);
 
   const isProtectedRedirect = Boolean(
@@ -253,12 +231,12 @@ function CustomerAuthContent() {
   };
 
   useEffect(() => {
-    if (sessionUser && !busy && !googleBusy && !authFlowActiveRef.current) {
+    if (sessionUser && !busy && !googleBusy && !postOtpPending && !authFlowActiveRef.current) {
       redirectAfterAuth(sessionUser);
     }
     // Redirect when a secure session is established.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionUser, busy, googleBusy, locale, safeNext]);
+  }, [sessionUser, busy, googleBusy, postOtpPending, locale, safeNext]);
 
   const attemptBreakGlassClaim = async (fbUser: { getIdToken: (forceRefresh?: boolean) => Promise<string> }) => {
     const token = await fbUser.getIdToken(true);
@@ -279,14 +257,15 @@ function CustomerAuthContent() {
   const handleCustomerOtpSuccess = async (payload: OtpVerifiedPayload) => {
     authFlowActiveRef.current = true;
     setVerifyStage('resolving_profile');
+    setVerifyStageMeta(undefined);
     let navigated = false;
+    let awaitingName = false;
     try {
       let session: SessionUser;
       if (payload.firebaseUser) {
         session = await completeFirebaseSignIn(payload.firebaseUser, {
           requestedRole: mode === 'signup' ? 'customer' : undefined,
           profile: {
-            fullName: mode === 'signup' ? fullName.trim() || undefined : undefined,
             phone: payload.verifiedPhone,
           },
         });
@@ -297,15 +276,90 @@ function CustomerAuthContent() {
       } else {
         return;
       }
+
+      const needsFullName =
+        (Boolean(payload.isNewUser) || !hasRealCustomerName(session.displayName)) &&
+        !payload.hasStore &&
+        !payload.isExistingSeller &&
+        !session.experiences?.storeOwner &&
+        !session.experiences?.admin;
+
+      if (needsFullName) {
+        awaitingName = true;
+        setFullName('');
+        setBanner({ type: 'idle' });
+        setVerifyStage(null);
+        setPostOtpPending({
+          session,
+          verifiedPhone: payload.verifiedPhone,
+        });
+        return;
+      }
+
       setVerifyStage('preparing_workspace');
       navigated = true;
       redirectAfterAuth(session);
     } catch (err) {
-      setErrorMsg(mapFirebaseError(err, isKn));
+      setBanner({ type: 'error', message: mapAuthError(err, locale).message });
       setVerifyStage(null);
     } finally {
-      authFlowActiveRef.current = false;
+      if (!awaitingName) {
+        authFlowActiveRef.current = false;
+      }
       setAuthStage(null);
+      if (!navigated) {
+        setVerifyStage(null);
+      }
+    }
+  };
+
+  const handleSavePostOtpName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!postOtpPending || savingName) return;
+    const cleanedName = fullName.replace(/\s+/g, ' ').trim();
+    if (cleanedName.length < 2) {
+      setBanner({
+        type: 'error',
+        message: isKn
+          ? 'ದಯವಿಟ್ಟು ಕನಿಷ್ಠ 2 ಅಕ್ಷರಗಳ ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.'
+          : 'Please enter your full name (at least 2 characters).',
+      });
+      return;
+    }
+
+    setSavingName(true);
+    setBanner({ type: 'idle' });
+    setVerifyStage('preparing_workspace');
+    let navigated = false;
+    try {
+      const res = await apiFetch('/api/v1/customer/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          displayName: cleanedName,
+          phoneVerification: {
+            status: 'verified_otp',
+            verifiedAt: new Date().toISOString(),
+          },
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        throw new Error(data?.error || 'Could not save your profile name.');
+      }
+      const updated = (await refreshSession().catch(() => null)) || {
+        ...postOtpPending.session,
+        displayName: cleanedName,
+      };
+      authFlowActiveRef.current = false;
+      setPostOtpPending(null);
+      navigated = true;
+      redirectAfterAuth(updated);
+    } catch (err) {
+      setBanner({ type: 'error', message: mapAuthError(err, locale).message });
+      setVerifyStage(null);
+    } finally {
+      setSavingName(false);
       if (!navigated) {
         setVerifyStage(null);
       }
@@ -314,8 +368,7 @@ function CustomerAuthContent() {
 
   const handleGoogleAuth = async () => {
     if (googleBusy || busy) return;
-    setErrorMsg(null);
-    setInfoMsg(null);
+    setBanner({ type: 'idle' });
     setGoogleBusy(true);
     setAuthStage(getHyloMessage('google', 'loading', locale));
     try {
@@ -343,7 +396,7 @@ function CustomerAuthContent() {
       setAuthStage(getHyloMessage('session', 'loading', locale));
       redirectAfterAuth(session);
     } catch (err) {
-      setErrorMsg(mapFirebaseError(err, isKn));
+      setBanner({ type: 'error', message: mapAuthError(err, locale).message });
     } finally {
       setGoogleBusy(false);
       setAuthStage(null);
@@ -353,27 +406,35 @@ function CustomerAuthContent() {
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy || googleBusy) return;
-    setErrorMsg(null);
-    setInfoMsg(null);
+    setBanner({ type: 'idle' });
 
     const cleanEmail = email.trim();
     if (!cleanEmail || !password) {
-      setErrorMsg(
-        isKn ? 'ದಯವಿಟ್ಟು ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.' : 'Please enter your email and password.'
-      );
+      setBanner({
+        type: 'error',
+        message: isKn
+          ? 'ದಯವಿಟ್ಟು ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.'
+          : 'Please enter your email and password.',
+      });
       return;
     }
 
     if (mode === 'signup') {
       const cleanName = fullName.trim();
       if (!cleanName) {
-        setErrorMsg(isKn ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.' : 'Please enter your full name.');
+        setBanner({
+          type: 'error',
+          message: isKn ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.' : 'Please enter your full name.',
+        });
         return;
       }
       if (password.length < 6) {
-        setErrorMsg(
-          isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.' : 'Password must be at least 6 characters.'
-        );
+        setBanner({
+          type: 'error',
+          message: isKn
+            ? 'ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.'
+            : 'Password must be at least 6 characters.',
+        });
         return;
       }
     }
@@ -400,33 +461,34 @@ function CustomerAuthContent() {
         redirectAfterAuth(session);
       }
     } catch (err) {
-      setErrorMsg(mapFirebaseError(err, isKn));
+      setBanner({ type: 'error', message: mapAuthError(err, locale).message });
     } finally {
       setBusy(false);
     }
   };
 
   const handleForgotPassword = async () => {
-    setErrorMsg(null);
-    setInfoMsg(null);
+    setBanner({ type: 'idle' });
     const cleanEmail = email.trim();
     if (!cleanEmail) {
-      setErrorMsg(
-        isKn
+      setBanner({
+        type: 'error',
+        message: isKn
           ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಲು ಮೊದಲು ನಿಮ್ಮ ಇಮೇಲ್ ನಮೂದಿಸಿ.'
-          : 'Enter your email address above first to reset your password.'
-      );
+          : 'Enter your email address above first to reset your password.',
+      });
       return;
     }
     try {
       await sendPasswordResetEmail(clientAuth, cleanEmail);
-      setInfoMsg(
-        isKn
+      setBanner({
+        type: 'success',
+        message: isKn
           ? `${cleanEmail} ಗೆ ಪಾಸ್‌ವರ್ಡ್ ರೀಸೆಟ್ ಲಿಂಕ್ ಕಳುಹಿಸಲಾಗಿದೆ.`
-          : `Password reset link sent to ${cleanEmail}.`
-      );
+          : `Password reset link sent to ${cleanEmail}.`,
+      });
     } catch (err) {
-      setErrorMsg(mapFirebaseError(err, isKn));
+      setBanner({ type: 'error', message: mapAuthError(err, locale).message });
     }
   };
 
@@ -441,6 +503,9 @@ function CustomerAuthContent() {
           locale={locale}
           stage={verifyStage}
           portal="customer"
+          maskedPhone={verifyStageMeta?.maskedPhone}
+          showSlowCancel={verifyStageMeta?.showSlowCancel}
+          onCancelSlow={verifyStageMeta?.onCancelSlow}
         />
       ) : authStage ? (
         <div className="fixed inset-0 z-[120]">
@@ -462,6 +527,70 @@ function CustomerAuthContent() {
 
       <main className="mx-auto flex max-w-md flex-col justify-center px-4 py-7">
         {/* Main Auth Card */}
+        {postOtpPending ? (
+          <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-800">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" />
+                +91 {postOtpPending.verifiedPhone}
+              </span>
+              <h1 className="pt-1 text-xl font-extrabold tracking-tight text-[#1E3A8A]">
+                {isKn ? 'HyloDirect ಶಿಗ್ಗಾಂವ್‌ಗೆ ಸ್ವಾಗತ!' : 'Welcome to HyloDirect Shiggaon!'}
+              </h1>
+              <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
+                {isKn
+                  ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು ನಿಮ್ಮನ್ನು ಹೇಗೆ ಸಂಬೋಧಿಸಬೇಕು?'
+                  : 'How should local stores address you?'}
+              </p>
+            </div>
+
+            {banner.type === 'error' && (
+              <div
+                role="alert"
+                className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <span>{banner.message}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSavePostOtpName} className="mt-4 space-y-4">
+              <div>
+                <label
+                  htmlFor="post-otp-full-name"
+                  className="mb-1.5 block text-xs font-bold text-slate-700"
+                >
+                  {isKn ? 'ಪೂರ್ಣ ಹೆಸರು *' : 'Full Name *'}
+                </label>
+                <input
+                  id="post-otp-full-name"
+                  type="text"
+                  autoFocus
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    if (banner.type === 'error') setBanner({ type: 'idle' });
+                  }}
+                  placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
+                  className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingName || fullName.trim().length < 2}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] disabled:opacity-50"
+              >
+                {savingName && <Loader2 className="h-4 w-4 animate-spin" />}
+                <span>{isKn ? 'ಉಳಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ' : 'Save & Continue'}</span>
+              </button>
+            </form>
+          </div>
+        ) : (
         <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6">
           {/* 2-Tab Segmented Switcher */}
           <div className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1">
@@ -469,8 +598,8 @@ function CustomerAuthContent() {
               type="button"
               onClick={() => {
                 setMode('signin');
-                setErrorMsg(null);
-                setInfoMsg(null);
+                setBanner({ type: 'idle' });
+                setVerifyStage(null);
               }}
               className={`rounded-xl py-2.5 text-xs font-extrabold transition ${
                 mode === 'signin'
@@ -484,8 +613,8 @@ function CustomerAuthContent() {
               type="button"
               onClick={() => {
                 setMode('signup');
-                setErrorMsg(null);
-                setInfoMsg(null);
+                setBanner({ type: 'idle' });
+                setVerifyStage(null);
               }}
               className={`rounded-xl py-2.5 text-xs font-extrabold transition ${
                 mode === 'signup'
@@ -536,62 +665,37 @@ function CustomerAuthContent() {
                 : 'Quick local shopping from verified Shiggaon stores'}
           </p>
 
-          {/* Alerts */}
-          {errorMsg && (
+          {/* Mutually Exclusive Status Banner */}
+          {banner.type === 'error' && (
             <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-              <span>{errorMsg}</span>
+              <span>{banner.message}</span>
             </div>
           )}
 
-          {infoMsg && (
+          {banner.type === 'success' && (
             <div role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
-              <span>{infoMsg}</span>
+              <span>{banner.message}</span>
             </div>
           )}
 
-          {/* Primary Mobile OTP Flow (Default) vs Secondary Email Flow */}
+          {/* Primary Mobile OTP Flow (OTP-First, No Upfront Full Name) vs Secondary Email Flow */}
           {authChannel === 'otp' && !isAdminRecoveryMode ? (
             <div className="mt-4 space-y-4">
-              {mode === 'signup' && (
-                <div>
-                  <label htmlFor="customer-signup-name" className="mb-1.5 block text-xs font-bold text-slate-700">
-                    {isKn ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full Name'}
-                  </label>
-                  <input
-                    id="customer-signup-name"
-                    type="text"
-                    autoComplete="name"
-                    value={fullName}
-                    onChange={(e) => {
-                      setFullName(e.target.value);
-                      setErrorMsg(null);
-                    }}
-                    placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
-                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
-                  />
-                </div>
-              )}
-
               <MobileOtpWidget
                 locale={locale}
                 mode="login"
                 portal="customer"
-                onStageChange={setVerifyStage}
-                onBeforeSend={() => {
-                  if (mode === 'signup' && !fullName.trim()) {
-                    setErrorMsg(
-                      isKn ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.' : 'Please enter your full name first.'
-                    );
-                    return false;
-                  }
-                  return true;
+                resetKey={`${mode}:${authChannel}`}
+                onStageChange={(nextStage, meta) => {
+                  setVerifyStage(nextStage);
+                  setVerifyStageMeta(meta);
                 }}
                 onVerified={handleCustomerOtpSuccess}
                 onSmsFallback={() => {
                   setAuthChannel('email');
-                  setErrorMsg(null);
+                  setBanner({ type: 'idle' });
                 }}
               />
 
@@ -624,8 +728,7 @@ function CustomerAuthContent() {
                   type="button"
                   onClick={() => {
                     setAuthChannel('email');
-                    setErrorMsg(null);
-                    setInfoMsg(null);
+                    setBanner({ type: 'idle' });
                   }}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 hover:underline"
                 >
@@ -645,8 +748,7 @@ function CustomerAuthContent() {
                     type="button"
                     onClick={() => {
                       setAuthChannel('otp');
-                      setErrorMsg(null);
-                      setInfoMsg(null);
+                      setBanner({ type: 'idle' });
                     }}
                     className="inline-flex min-h-9 items-center gap-1 font-extrabold text-[#1E3A8A] hover:underline"
                   >
@@ -794,6 +896,7 @@ function CustomerAuthContent() {
             </div>
           )}
         </div>
+        )}
 
         {/* Secondary Guest Option (Customer Portal Only) */}
         <section

@@ -214,6 +214,7 @@ export function HyloButtonLoader({ label }: { label: string }) {
 }
 
 export type HyloVerificationStage =
+  | 'sending_otp'
   | 'verifying_otp'
   | 'resolving_profile'
   | 'preparing_workspace';
@@ -226,8 +227,19 @@ const VERIFICATION_STAGE_COPY: Record<
     kn: { customer: string; seller: string };
   }
 > = {
+  sending_otp: {
+    progress: 24,
+    en: {
+      customer: 'Sending your secure verification code...',
+      seller: 'Sending your secure verification code...',
+    },
+    kn: {
+      customer: 'ನಿಮ್ಮ ಸುರಕ್ಷಿತ ಪರಿಶೀಲನಾ ಕೋಡ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...',
+      seller: 'ನಿಮ್ಮ ಸುರಕ್ಷಿತ ಪರಿಶೀಲನಾ ಕೋಡ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...',
+    },
+  },
   verifying_otp: {
-    progress: 35,
+    progress: 48,
     en: {
       customer: 'Verifying your OTP securely...',
       seller: 'Verifying your OTP securely...',
@@ -238,7 +250,7 @@ const VERIFICATION_STAGE_COPY: Record<
     },
   },
   resolving_profile: {
-    progress: 72,
+    progress: 76,
     en: {
       customer: 'Syncing your HyloDirect profile...',
       seller: 'Checking your store & seller access...',
@@ -265,18 +277,31 @@ export function HyloVerificationStageLoader({
   locale = 'en',
   stage,
   portal = 'customer',
+  maskedPhone,
   customMessage,
   variant = 'fullscreen',
+  showSlowCancel = false,
+  onCancelSlow,
 }: {
   locale?: 'en' | 'kn';
   stage: HyloVerificationStage;
   portal?: 'customer' | 'seller';
+  maskedPhone?: string;
   customMessage?: string;
   variant?: 'fullscreen' | 'inline';
+  showSlowCancel?: boolean;
+  onCancelSlow?: () => void;
 }) {
   const stageConfig = VERIFICATION_STAGE_COPY[stage];
-  const message = customMessage || stageConfig[locale][portal];
+  const dynamicSendMessage =
+    stage === 'sending_otp' && maskedPhone
+      ? locale === 'kn'
+        ? `+91 ${maskedPhone} ಗೆ ಸುರಕ್ಷಿತ ಪರಿಶೀಲನಾ ಕೋಡ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...`
+        : `Sending your secure verification code to +91 ${maskedPhone}...`
+      : null;
+  const message = customMessage || dynamicSendMessage || stageConfig[locale][portal];
   const progressLabel = locale === 'kn' ? 'ಪರಿಶೀಲನಾ ಪ್ರಗತಿ' : 'Verification progress';
+  const cancelLabel = locale === 'kn' ? 'ಸಂಖ್ಯೆ ಬದಲಿಸಿ / ರದ್ದುಮಾಡಿ' : 'Change number / Cancel';
 
   if (variant === 'inline') {
     return (
@@ -292,18 +317,38 @@ export function HyloVerificationStageLoader({
           label={progressLabel}
           className="mt-5 w-full max-w-xs"
         />
+        {showSlowCancel && onCancelSlow && (
+          <button
+            type="button"
+            onClick={onCancelSlow}
+            className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl px-3 text-xs font-bold text-[#1E3A8A] underline hover:bg-slate-50"
+          >
+            {cancelLabel}
+          </button>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-[120]">
+    <div className="fixed inset-0 z-[120]" aria-busy="true" aria-live="polite">
       <HyloFullPageLoader
         locale={locale}
         message={message}
         progress={stageConfig.progress}
         operation="auth"
       />
+      {showSlowCancel && onCancelSlow && (
+        <div className="fixed inset-x-0 bottom-10 z-[125] flex justify-center px-4">
+          <button
+            type="button"
+            onClick={onCancelSlow}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-[#1E3A8A] shadow-md hover:bg-slate-50"
+          >
+            {cancelLabel}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -373,11 +373,23 @@ export function PlatformSettingsManager({
   const activeSectionMeta = SETTINGS_SECTIONS_META.find((s) => s.id === section);
   const isEditableSection = section !== 'audit-log';
   const verificationProvider = verificationSettings?.phoneOtpProvider || 'firebase';
-  const isSelectedSmsProvider = verificationProvider === 'firebase';
+  const isSelectedSmsProvider =
+    verificationProvider === 'firebase' ||
+    verificationProvider === 'msg91' ||
+    verificationProvider === 'fast2sms';
+  const selectedDltReadiness =
+    verificationProvider === 'msg91'
+      ? providerReadiness?.msg91
+      : verificationProvider === 'fast2sms'
+        ? providerReadiness?.fast2sms
+        : null;
   const showDltWarning =
     Boolean(verificationSettings?.phoneOtpEnabled) &&
-    isSelectedSmsProvider &&
-    (!providerReadiness?.firebase?.configured || !providerReadiness?.firebase?.identityPlatformReady);
+    ((verificationProvider === 'firebase' &&
+      (!providerReadiness?.firebase?.configured ||
+        !providerReadiness?.firebase?.identityPlatformReady)) ||
+      ((verificationProvider === 'msg91' || verificationProvider === 'fast2sms') &&
+        !selectedDltReadiness?.ready));
   const showMissingProviderWarning =
     Boolean(verificationSettings?.phoneOtpEnabled) && verificationProvider === 'none';
 
@@ -800,10 +812,14 @@ export function PlatformSettingsManager({
                   value={verificationSettings.phoneOtpProvider}
                   onChange={(providerValue) => {
                     const provider = providerValue as PhoneOtpVerificationSettings['phoneOtpProvider'];
+                    const isSms =
+                      provider === 'firebase' ||
+                      provider === 'msg91' ||
+                      provider === 'fast2sms';
                     setVerificationSettings({
                       ...verificationSettings,
                       phoneOtpProvider: provider,
-                      ...(provider === 'firebase'
+                      ...(isSms
                         ? {}
                         : { enforceCustomerOtpOnCheckout: false }),
                     });
@@ -812,6 +828,8 @@ export function PlatformSettingsManager({
                   ariaLabel="Phone OTP provider"
                   options={[
                     { value: 'firebase', label: verificationT('providerFirebase') },
+                    { value: 'msg91', label: verificationT('providerMsg91') },
+                    { value: 'fast2sms', label: verificationT('providerFast2sms') },
                     { value: 'wa_assisted', label: verificationT('providerWaAssisted') },
                     { value: 'none', label: verificationT('providerNone') },
                   ]}
@@ -912,8 +930,56 @@ export function PlatformSettingsManager({
                     </span>
                   </div>
                 </div>
+
+                {(['msg91', 'fast2sms'] as const).map((dltProviderKey) => {
+                  const status = providerReadiness?.[dltProviderKey];
+                  return (
+                    <div
+                      key={dltProviderKey}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-extrabold text-slate-900">
+                          {verificationT(
+                            dltProviderKey === 'msg91' ? 'providerMsg91' : 'providerFast2sms'
+                          )}
+                        </p>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                            status?.ready
+                              ? 'bg-emerald-50 text-emerald-800'
+                              : 'bg-amber-50 text-amber-900'
+                          }`}
+                        >
+                          {verificationT(status?.ready ? 'ready' : 'notReady')}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+                        <span className={status?.dltEntityIdConfigured ? 'text-emerald-800' : 'text-slate-600'}>
+                          {status?.dltEntityIdConfigured ? '✓' : '○'} {verificationT('dltEntityChecklist')}
+                        </span>
+                        <span className={status?.senderIdConfigured ? 'text-emerald-800' : 'text-slate-600'}>
+                          {status?.senderIdConfigured ? '✓' : '○'} {verificationT('dltSenderChecklist')}{' '}
+                          ({status?.senderId || 'HYLODR'})
+                        </span>
+                        <span className={status?.templateIdConfigured ? 'text-emerald-800' : 'text-slate-600'}>
+                          {status?.templateIdConfigured ? '✓' : '○'} {verificationT('dltTemplateChecklist')}
+                        </span>
+                        <span className={status?.apiKeyConfigured ? 'text-emerald-800' : 'text-slate-600'}>
+                          {status?.apiKeyConfigured ? '✓' : '○'} {verificationT('dltApiChecklist')}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
+
+            {verificationProvider === 'firebase' && verificationSettings.phoneOtpEnabled && (
+              <p className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs leading-relaxed font-semibold text-amber-950">
+                {verificationT('firebaseShortcodeNote')}
+              </p>
+            )}
 
             {showDltWarning && (
               <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-950">

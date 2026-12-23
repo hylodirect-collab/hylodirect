@@ -105,15 +105,14 @@ export async function POST(req: NextRequest) {
     const displayName =
       body.profile?.fullName?.trim() ||
       decoded.name ||
-      existingData.displayName ||
+      (typeof existingData.displayName === 'string' ? existingData.displayName.trim() : '') ||
+      (typeof existingData.name === 'string' ? existingData.name.trim() : '') ||
       decoded.email?.split('@')[0] ||
-      (phone.length === 10
-        ? roles.includes('vendor')
-          ? `Seller ${phone.slice(-4)}`
-          : `HyloDirect Shopper ${phone.slice(-4)}`
-        : typeof existingData.phone === 'string'
+      (roles.includes('vendor') && phone.length === 10
+        ? `Seller ${phone.slice(-4)}`
+        : typeof existingData.phone === 'string' && roles.includes('vendor')
           ? `Seller ${existingData.phone.slice(-4)}`
-          : 'User');
+          : '');
     const nowIso = new Date().toISOString();
     const gainedVendor = isVendor && !preservedRoles.includes('vendor');
     const profilePatch: Record<string, unknown> = {
@@ -147,9 +146,13 @@ export async function POST(req: NextRequest) {
       profilePatch.phone = phone;
       profilePatch.phoneNormalized = phone;
       if (signInProvider === 'phone' || tokenPhone10 === phone) {
+        const verifiedAt =
+          typeof existingData.verifiedPhoneAt === 'string' ? existingData.verifiedPhoneAt : nowIso;
         Object.assign(profilePatch, buildPhoneProfileFields(phone));
         profilePatch.phoneVerified = true;
-        profilePatch.verifiedPhoneAt = existingData.verifiedPhoneAt || nowIso;
+        profilePatch.verifiedPhoneAt = verifiedAt;
+        profilePatch.phoneVerification =
+          existingData.phoneVerification || { status: 'verified_otp', verifiedAt };
       }
     }
     if (pincode && /^\d{6}$/.test(pincode)) profilePatch.pincode = pincode;
