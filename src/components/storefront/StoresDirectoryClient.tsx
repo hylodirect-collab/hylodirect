@@ -303,8 +303,8 @@ export function StoresDirectoryClient({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-3.5 px-3.5 pt-3 sm:space-y-4 sm:px-6 sm:pt-4">
-        <GlowSection variant="prominent" className="p-3 sm:p-4">
+      <main className="mx-auto max-w-6xl space-y-2.5 px-3 pt-2.5 sm:space-y-3.5 sm:px-6 sm:pt-4">
+        <GlowSection variant="subtle" className="p-3 sm:p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -559,9 +559,14 @@ export function StoresDirectoryClient({
                         </div>
                       </div>
 
-                      <div className="mt-2.5 flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-1.5 text-xs font-extrabold text-[#1E3A8A] transition group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-[#F59E0B]">
-                        <span>{isKn ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Shop Store'}</span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                        <span className="truncate text-xs font-semibold text-slate-500">
+                          {store.itemCount ? `${store.itemCount} ${isKn ? 'ಉತ್ಪನ್ನಗಳು' : store.itemCount === 1 ? 'item' : 'items'}` : isKn ? 'ಅಂಗಡಿ' : 'Verified'}
+                        </span>
+                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-extrabold text-[#1E3A8A] transition group-hover:translate-x-0.5">
+                          <span>{isKn ? 'ಅಂಗಡಿ ತೆರೆಯಿರಿ' : 'Shop Store'}</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
                       </div>
                     </GlowCard>
                   </Link>

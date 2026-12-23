@@ -18,6 +18,7 @@ import type { StoreItem } from '@/types/inventory';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
 import { HyloWishlistSkeleton } from '@/components/common/HyloSkeletons';
+import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 
 interface WishlistProduct {
@@ -180,7 +181,7 @@ function WishlistContent() {
                 ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ'
                 : 'Back to market'}
           </Link>
-          <LanguageSwitcher />
+          <LanguageSwitcher compact />
         </div>
       </header>
 
@@ -259,7 +260,9 @@ function WishlistContent() {
                     {item ? (
                       <>
                         <p className="mt-0.5 text-xs text-slate-500">{item.unit}</p>
-                        <p className="mt-1 font-extrabold text-[#1E3A8A]">INR {item.sellingPrice}</p>
+                        <p className="mt-1 font-extrabold tabular-nums text-[#1E3A8A]">
+                          {formatInr(item.sellingPrice)}
+                        </p>
                       </>
                     ) : (
                       <p className="mt-1 text-xs text-slate-500">
@@ -293,7 +296,7 @@ function WishlistContent() {
         >
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <StickySummary
-              primaryText={`${products.length} ${isKn ? 'ವಸ್ತುಗಳು' : products.length === 1 ? 'saved item' : 'saved items'}`}
+              primaryText={formatItemCount(products.length, locale)}
               secondaryText={
                 availableItems.length > 0
                   ? isKn ? `${availableItems.length} ಆರ್ಡರ್‌ಗೆ ಲಭ್ಯ` : `${availableItems.length} ready to add`

@@ -584,19 +584,24 @@ export default function StorefrontPage({
           </div>
         </div>
       )}
-      {/* Store Identity & Delivery Terms Header (Scrolls away cleanly to maximize catalogue space) */}
+      {/* Store Identity & Delivery Terms Header (Compact; scrolls away cleanly to maximize catalogue space) */}
       <header className="border-b border-slate-100 bg-white">
-        <div className="mx-auto max-w-4xl space-y-2 px-3 py-2 sm:px-6">
+        <div
+          className="h-1 w-full"
+          style={{ background: `linear-gradient(90deg, ${themeAccent}, ${themeAccent}55)` }}
+          aria-hidden="true"
+        />
+        <div className="mx-auto max-w-4xl space-y-1.5 px-3 py-1.5 sm:px-6 sm:py-2">
           <div className="flex items-center justify-between gap-2">
             <Link
               href={`/${locale}`}
-              className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-extrabold hover:underline"
+              className="hd-hit-expand inline-flex h-9 items-center gap-1 whitespace-nowrap text-xs font-extrabold hover:underline"
               style={{ color: themeAccent }}
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4 shrink-0" />
               {isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}
             </Link>
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1.5">
               <ThemeModeSwitch locale={locale} />
               <LanguageSwitcher compact />
             </div>
@@ -608,18 +613,18 @@ export default function StorefrontPage({
                 <img
                   src={themeLogo}
                   alt={storeDisplayName}
-                  className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 bg-white object-cover shadow-2xs"
+                  className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-white object-cover shadow-2xs"
                 />
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
-                    className={`rounded-md px-1.5 py-0.5 text-[11px] font-extrabold ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
+                    className={`whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-extrabold leading-tight ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
                   >
                     {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                    className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold leading-tight ${
                       storeAvailability.isOpen
                         ? 'bg-emerald-100 text-emerald-800'
                         : 'bg-rose-100 text-rose-800'
@@ -627,17 +632,17 @@ export default function StorefrontPage({
                   >
                     {storeAvailability.isOpen
                       ? isKn
-                        ? `ತೆರೆದಿದೆ · ${storeAvailability.nextEventLabel || ''}`
-                        : `Open · ${storeAvailability.nextEventLabel || 'Accepting orders'}`
+                        ? `ತೆರೆದಿದೆ`
+                        : `Open`
                       : isKn
                         ? `ಮುಚ್ಚಿದೆ · ${storeAvailability.nextEventLabel || ''}`
                         : `Closed · ${storeAvailability.nextEventLabel || 'Opens soon'}`}
                   </span>
                 </div>
-                <h1 className="mt-0.5 truncate text-base font-extrabold text-slate-950 sm:text-xl">
+                <h1 className="mt-0.5 truncate text-base font-extrabold leading-snug text-slate-950 sm:text-xl">
                   {storeDisplayName}
                 </h1>
-                <p className="truncate text-xs text-slate-600">
+                <p className="truncate text-[11px] font-medium text-slate-600">
                   {activeTheme.tagline || displayStore.place?.addressLine}
                 </p>
               </div>
@@ -845,8 +850,8 @@ export default function StorefrontPage({
         </div>
       </div>
 
-      <main className="mx-auto max-w-4xl space-y-3 p-3 sm:p-5">
-        {(themeCover || activeTheme.story || activeTheme.highlightBadges.length > 0) && (
+      <main className="mx-auto max-w-4xl space-y-2.5 px-3 pt-2.5 pb-4 sm:p-5">
+        {(activeTheme.story || activeTheme.highlightBadges.length > 0 || (themeCover && !/\/assets\/placeholders\//i.test(themeCover) && themeCover !== themeLogo)) && (
           <section
             className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs"
             style={
@@ -855,27 +860,22 @@ export default function StorefrontPage({
                 : undefined
             }
           >
-            {themeCover ? (
+            {themeCover && !/\/assets\/placeholders\//i.test(themeCover) && themeCover !== themeLogo && (
               <HyloShimmerImage
                 src={themeCover}
                 alt={`${storeDisplayName} cover`}
-                className="h-24 w-full sm:h-28"
+                className="h-20 w-full sm:h-24"
                 imgClassName="object-cover"
-              />
-            ) : (
-              <div
-                className="h-2 w-full"
-                style={{ background: `linear-gradient(90deg, ${themeAccent}, ${themeAccent}55)` }}
               />
             )}
             {(activeTheme.highlightBadges.length > 0 || activeTheme.story) && (
-              <div className="space-y-1.5 p-3">
+              <div className="space-y-1.5 p-2.5 sm:p-3">
                 {activeTheme.highlightBadges.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {activeTheme.highlightBadges.map((badge) => (
                       <span
                         key={badge}
-                        className="rounded-full px-2 py-0.5 text-[11px] font-extrabold"
+                        className="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold"
                         style={{ backgroundColor: themeAccent, color: themeAccentFg }}
                       >
                         {badge}

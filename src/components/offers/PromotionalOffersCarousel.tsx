@@ -406,9 +406,9 @@ export function PromotionalOffersCarousel({
                 }
               }}
               style={{ backgroundImage: gradient }}
-              className={`hd-banner-ambient group relative flex min-h-[140px] max-h-[160px] shrink-0 snap-start cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-3 shadow-md ring-1 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] motion-reduce:transition-none sm:p-3.5 ${
+              className={`hd-banner-ambient group relative flex min-h-[118px] shrink-0 snap-start cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-3 shadow-md ring-1 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] motion-reduce:transition-none sm:min-h-[132px] sm:p-3.5 ${
                 isLight ? 'ring-amber-300/60' : 'ring-white/15'
-              } ${activeOffers.length > 1 ? 'w-[86%] sm:w-[420px]' : 'w-full'}`}
+              } ${activeOffers.length > 1 ? 'w-[86%] sm:w-[400px]' : 'w-full'}`}
             >
               {/* Ambient Floating Orbs & Soft Radial Highlight */}
               <div
@@ -522,14 +522,14 @@ export function PromotionalOffersCarousel({
                     e.stopPropagation();
                     handleCardClick(card);
                   }}
-                  className={`relative z-20 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold shadow-sm transition active:scale-95 group-hover:translate-x-0.5 ${
+                  className={`hd-hit-expand relative z-20 inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl px-3 text-xs font-extrabold shadow-sm transition active:scale-95 group-hover:translate-x-0.5 ${
                     isLight
                       ? 'bg-[#1E3A8A] text-white'
-                      : 'bg-[#F59E0B] text-[#1E3A8A]'
+                      : 'bg-[#F59E0B] text-[#14295F]'
                   }`}
                 >
                   {card.ctaLabel}
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
                 </button>
               </div>
             </div>

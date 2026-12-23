@@ -1451,9 +1451,38 @@ body {
   }
 }
 
-.transition,
-.transition-colors {
-  transition-property: transform, opacity !important;
+/* Expanded invisible 44px+ touch target around compact visual controls (pills, icon buttons, chips) */
+.hd-hit-expand {
+  position: relative;
+}
+.hd-hit-expand::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  min-width: 44px;
+  min-height: 44px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Multi-stop eased dark scrim for legible white text over cover imagery */
+.hd-scrim-bottom {
+  background: linear-gradient(
+    to top,
+    rgb(15 23 42 / 90%) 0%,
+    rgb(15 23 42 / 64%) 38%,
+    rgb(15 23 42 / 22%) 68%,
+    rgb(15 23 42 / 0%) 100%
+  );
+}
+
+/* Tinted elevation helpers for brand surfaces */
+.hd-elevation-brand {
+  box-shadow: 0 10px 26px -14px rgb(30 58 138 / 45%), 0 2px 6px -2px rgb(15 23 42 / 12%);
+}
+.hd-elevation-card {
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 8px 20px -16px rgb(30 58 138 / 20%);
 }
 
 @media (prefers-reduced-motion: reduce) {

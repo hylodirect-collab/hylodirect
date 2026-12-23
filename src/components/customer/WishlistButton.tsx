@@ -34,9 +34,9 @@ export function WishlistButton({
         e.stopPropagation();
         void toggleItem(itemId);
       }}
-      className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-rose-200 hover:text-rose-600 disabled:cursor-wait disabled:opacity-60 ${className}`}
+      className={`hd-hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-slate-500 shadow-xs backdrop-blur-xs transition hover:border-rose-200 hover:text-rose-600 active:scale-95 disabled:cursor-wait disabled:opacity-60 ${className}`}
     >
-      <Heart className={`h-4.5 w-4.5 ${saved ? 'fill-rose-500 text-rose-500' : ''}`} />
+      <Heart className={`h-4 w-4 ${saved ? 'fill-rose-500 text-rose-500' : ''}`} aria-hidden="true" />
     </button>
   );
 }

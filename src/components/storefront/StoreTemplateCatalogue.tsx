@@ -150,8 +150,8 @@ export function StoreTemplateCatalogue({
                 role="radio"
                 aria-checked={active}
                 onClick={() => onSelectVariant(group.groupKey, v.id)}
-                className={`min-h-11 rounded-md border px-1.5 text-xs font-extrabold transition ${
-                  active ? 'shadow-2xs' : 'border-slate-200 bg-slate-50 text-slate-700'
+                className={`hd-hit-expand h-7 whitespace-nowrap rounded-md border px-2 text-[11px] font-extrabold transition ${
+                  active ? 'shadow-2xs' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
                 }`}
                 style={
                   active
@@ -181,7 +181,7 @@ export function StoreTemplateCatalogue({
             label: `${label} · ₹${variant.sellingPrice}`,
           };
         })}
-        className="min-h-11 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 text-xs font-extrabold text-[#1E3A8A]"
+        className="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 text-[11px] font-extrabold text-[#1E3A8A]"
       />
     );
   };
@@ -198,16 +198,17 @@ export function StoreTemplateCatalogue({
         : 0;
     const itemName = getDisplayItemName(activeItem, isKn);
     const stockBadge = getLowStockBadge(activeItem.stockQty, !stockOut, locale);
+    const qty = getItemQty(activeItem.id);
 
     return (
       <div
         key={group.groupKey}
-        className={`flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xs transition hover:border-[#1E3A8A]/40 ${
+        className={`hd-elevation-card flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-2 transition hover:border-slate-300 ${
           stockOut ? 'opacity-70' : ''
         }`}
       >
-        <div className="min-w-0 space-y-2">
-          <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
+        <div className="min-w-0 space-y-1.5">
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-100 bg-slate-50/90">
             <Link
               href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
               className="block h-full w-full"
@@ -217,25 +218,36 @@ export function StoreTemplateCatalogue({
                 fallbackSrc="/assets/placeholders/products/default-product.svg"
                 alt={itemName || 'Product'}
                 className="h-full w-full"
-                imageClassName="object-contain p-2"
+                imageClassName="object-contain p-1.5"
               />
             </Link>
             <WishlistButton
               itemId={activeItem.id}
               locale={locale}
-              className="absolute right-1.5 top-1.5 h-11 w-11 bg-white/95"
+              className="absolute right-1.5 top-1.5 h-7 w-7 bg-white/95"
             />
-            {discountPct > 0 && (
-              <span className="absolute left-1.5 top-1.5 rounded-md bg-emerald-600 px-1.5 py-0.5 text-xs font-extrabold text-white shadow-2xs">
-                {savingsInr >= 10 ? `Save ₹${savingsInr}` : `${discountPct}% OFF`}
+            {/* Single badge rule: discount pill OR low-stock (<10) */}
+            {discountPct > 0 ? (
+              <span className="pointer-events-none absolute left-1.5 top-1.5 whitespace-nowrap rounded-md bg-emerald-700 px-1.5 py-0.5 text-[10px] font-extrabold leading-tight text-white shadow-2xs">
+                {discountPct}% {isKn ? 'ರಿಯಾಯಿತಿ' : 'OFF'}
               </span>
-            )}
+            ) : stockBadge && stockBadge.tone !== 'out' ? (
+              <span
+                className={`pointer-events-none absolute left-1.5 top-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-extrabold leading-tight tabular-nums shadow-2xs ${
+                  stockBadge.tone === 'critical'
+                    ? 'bg-rose-600 text-white'
+                    : 'bg-amber-500 text-[#14295F]'
+                }`}
+              >
+                {stockBadge.text}
+              </span>
+            ) : null}
           </div>
 
           <div className="min-w-0 space-y-1">
             <Link
               href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
-              className="line-clamp-2 min-h-[2.25rem] text-xs font-extrabold leading-snug text-slate-950 hover:text-[#1E3A8A] hover:underline"
+              className="line-clamp-2 min-h-[2rem] text-xs font-extrabold leading-snug text-slate-950 hover:text-[#1E3A8A] hover:underline"
             >
               {itemName}
             </Link>
@@ -243,37 +255,29 @@ export function StoreTemplateCatalogue({
               {group.variants.length > 1
                 ? renderVariantPills(group, activeItem, itemName)
                 : (
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-700">
+                    <span className="whitespace-nowrap rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-600">
                       {formatStandardUnit(activeItem.unit)}
                     </span>
                   )}
-              {stockBadge && stockBadge.tone !== 'out' && (
-                <span
-                  className={`rounded px-1.5 py-0.5 text-xs font-bold tabular-nums ${
-                    stockBadge.tone === 'critical'
-                      ? 'bg-rose-50 text-rose-700'
-                      : 'bg-amber-50 text-amber-800'
-                  }`}
-                >
-                  {stockBadge.text}
-                </span>
-              )}
             </div>
           </div>
         </div>
 
-        <div className="mt-2.5 space-y-2 border-t border-slate-100 pt-2">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-sm font-extrabold tabular-nums" style={{ color: themeAccent }}>
+        {/* Single-row Price + Compact Add / Stepper (Blinkit/Zepto density) */}
+        <div className="mt-2 flex items-center justify-between gap-1.5 border-t border-slate-100 pt-1.5">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-1 gap-y-0">
+            <span className="whitespace-nowrap text-sm font-extrabold tabular-nums" style={{ color: themeAccent }}>
               ₹{activeItem.sellingPrice}
             </span>
-            {activeItem.mrp > activeItem.sellingPrice && (
-              <span className="text-xs text-slate-400 line-through tabular-nums">
+            {activeItem.mrp > activeItem.sellingPrice && qty === 0 && (
+              <span className="whitespace-nowrap text-[11px] text-slate-400 line-through tabular-nums">
                 ₹{activeItem.mrp}
               </span>
             )}
           </div>
-          {renderQtyAction(activeItem, true)}
+          <div className={qty > 0 ? 'w-[86px] shrink-0' : 'shrink-0'}>
+            {renderQtyAction(activeItem, qty > 0, isKn ? 'ಸೇರಿಸಿ' : 'Add')}
+          </div>
         </div>
       </div>
     );

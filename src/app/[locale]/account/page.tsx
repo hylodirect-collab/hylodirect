@@ -259,7 +259,7 @@ function CustomerAccountContent() {
   ];
 
   const renderTiles = (tiles: Tile[]) => (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {tiles.map((tile) => {
         const Icon = tile.icon;
         const toneClasses = {
@@ -273,28 +273,26 @@ function CustomerAccountContent() {
           <Link
             key={tile.label}
             href={tile.href}
-            className="group flex min-h-32 flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-[0_8px_24px_-18px_rgba(15,23,42,0.35)] transition hover:border-[#F59E0B] active:scale-[0.98] sm:p-4"
+            className="group hd-elevation-card flex min-h-[60px] items-center gap-3 rounded-2xl border border-slate-200/90 bg-white px-3 py-2.5 transition hover:border-[#1E3A8A]/35 active:scale-[0.99]"
           >
-            <div className="flex items-start justify-between gap-2">
-              <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${toneClasses}`}>
-                <Icon className="h-5 w-5" />
-              </span>
-              <div className="flex items-center gap-1.5">
-                {tile.badge && (
-                  <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-extrabold text-rose-700 tabular-nums">
-                    {tile.badge}
-                  </span>
-                )}
-                <ChevronRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A]" />
-              </div>
-            </div>
-            <div>
-              <h3 className="mt-3 text-sm font-extrabold leading-tight text-slate-900">
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${toneClasses}`}>
+              <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="truncate text-sm font-extrabold leading-tight text-slate-900">
                 {tile.label}
               </h3>
-              <p className="mt-1 text-xs leading-4 text-slate-500 sm:text-xs sm:leading-5">
+              <p className="mt-0.5 truncate text-xs text-slate-500">
                 {tile.description}
               </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {tile.badge && (
+                <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-extrabold text-rose-700 tabular-nums">
+                  {tile.badge}
+                </span>
+              )}
+              <ChevronRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A]" aria-hidden="true" />
             </div>
           </Link>
         );
@@ -305,23 +303,23 @@ function CustomerAccountContent() {
   return (
     <div className="hd-smart-bg min-h-screen pb-24">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4">
           <Link
             href={experiences.customer ? `/${locale}` : experiences.admin ? `/${locale}/admin` : `/${locale}/vendor/dashboard`}
-            className="inline-flex items-center gap-2 text-sm font-bold text-[#1E3A8A]"
+            className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap text-xs font-bold text-[#1E3A8A]"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4 shrink-0" />
             {experiences.customer
               ? isKn ? 'ಮುಖಪುಟ' : 'Back to market'
               : experiences.admin
                 ? isKn ? 'ಅಡ್ಮಿನ್ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್' : 'Back to Admin'
                 : isKn ? 'ಅಂಗಡಿ ಕನ್ಸೋಲ್' : 'Back to Store Console'}
           </Link>
-          <LanguageSwitcher />
+          <LanguageSwitcher compact />
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-7 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-5xl space-y-5 px-3.5 py-4 sm:space-y-6 sm:px-6 sm:py-5">
         {deniedWorkspace && (
           <div
             role="alert"

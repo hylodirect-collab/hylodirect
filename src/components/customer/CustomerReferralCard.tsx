@@ -113,7 +113,7 @@ export function CustomerReferralCard({ locale }: { locale: 'en' | 'kn' }) {
             type="button"
             onClick={() => copyValue(code, 'code')}
             aria-label="Copy referral code"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#1E3A8A] hover:bg-blue-100"
+            className="hd-hit-expand inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#1E3A8A] hover:bg-blue-100"
           >
             {copiedType === 'code' ? (
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />

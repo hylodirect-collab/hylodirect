@@ -8,6 +8,7 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { useCart } from '@/components/customer/CartProvider';
+import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { SmoothImage } from '@/components/common/SmoothImage';
 
@@ -150,21 +151,27 @@ export function CartPageClient() {
               <ShoppingBag className="m-auto h-7 w-7 text-slate-400" />
             );
             const metaContent = (
-              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-slate-600">
+              <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600">
                 <span className="font-semibold">
                   {item.isCombo
                     ? isKn
-                      ? `ಕಾಂಬೊ · ${item.bundleConstituents?.length || 0} ವಸ್ತುಗಳು`
-                      : `Combo · ${item.bundleConstituents?.length || 0} items`
+                      ? `ಕಾಂಬೊ · ${formatItemCount(item.bundleConstituents?.length || 0, locale)}`
+                      : `Combo · ${formatItemCount(item.bundleConstituents?.length || 0, locale)}`
                     : item.unit}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="font-extrabold text-[#1E3A8A] tabular-nums">₹{item.sellingPrice}</span>
+                <span className="whitespace-nowrap font-extrabold text-[#1E3A8A] tabular-nums">
+                  {formatInr(item.sellingPrice)}
+                </span>
                 {item.mrp > item.sellingPrice && (
                   <>
-                    <span className="text-slate-400 line-through tabular-nums">₹{item.mrp}</span>
-                    <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 font-bold text-emerald-800">
-                      Save ₹{item.mrp - item.sellingPrice}
+                    <span className="whitespace-nowrap text-slate-400 line-through tabular-nums">
+                      {formatInr(item.mrp)}
+                    </span>
+                    <span className="whitespace-nowrap rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                      {isKn
+                        ? `ಉಳಿತಾಯ ${formatInr(item.mrp - item.sellingPrice)}`
+                        : `Save ${formatInr(item.mrp - item.sellingPrice)}`}
                     </span>
                   </>
                 )}
@@ -172,89 +179,93 @@ export function CartPageClient() {
             );
 
             return (
-              <li key={item.storeItemId} className="p-3 sm:p-4">
-                <div className="grid grid-cols-[56px_minmax(0,1fr)_44px] items-start gap-2.5 sm:grid-cols-[64px_minmax(0,1fr)_44px]">
+              <li key={item.storeItemId} className="p-3 sm:p-3.5">
+                <div className="flex items-start gap-2.5">
                   {productHref ? (
                     <Link
                       href={productHref}
-                      className="h-14 w-14 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 sm:h-16 sm:w-16"
+                      className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
                     >
                       {thumbContent}
                     </Link>
                   ) : (
-                    <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 sm:h-16 sm:w-16">
-                      <ShoppingBag className="h-7 w-7 text-slate-400" />
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50">
+                      <ShoppingBag className="h-6 w-6 text-slate-400" />
                     </div>
                   )}
 
-                  <div className="min-w-0">
-                    {productHref ? (
-                      <Link
-                        href={productHref}
-                        className="block min-w-0 focus-visible:outline-none"
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        {productHref ? (
+                          <Link
+                            href={productHref}
+                            className="block min-w-0 focus-visible:outline-none"
+                          >
+                            <span className="line-clamp-2 text-sm font-extrabold leading-snug text-slate-950 hover:text-[#1E3A8A]">
+                              {name}
+                            </span>
+                            {metaContent}
+                          </Link>
+                        ) : (
+                          <>
+                            <p className="line-clamp-2 text-sm font-extrabold leading-snug text-slate-950">
+                              {name}
+                            </p>
+                            {metaContent}
+                          </>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          removeItem(item.storeItemId);
+                        }}
+                        aria-label={isKn ? `${name} ತೆಗೆದುಹಾಕಿ` : `Remove ${name}`}
+                        className="hd-hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-700"
                       >
-                        <span className="line-clamp-2 text-sm font-extrabold leading-snug text-slate-950 hover:text-[#1E3A8A]">
-                          {name}
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div
+                        className="inline-flex h-8 shrink-0 items-center rounded-lg border border-slate-200 bg-slate-50"
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            updateQty(item.storeItemId, -1);
+                          }}
+                          aria-label={isKn ? `${name} ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ` : `Decrease ${name} quantity`}
+                          className="hd-hit-expand inline-flex h-8 w-8 items-center justify-center rounded-l-lg text-slate-700 hover:bg-slate-100"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span aria-live="polite" className="min-w-6 text-center text-xs font-extrabold tabular-nums">
+                          {item.qty}
                         </span>
-                        {metaContent}
-                      </Link>
-                    ) : (
-                      <>
-                        <p className="line-clamp-2 text-sm font-extrabold leading-snug text-slate-950">
-                          {name}
-                        </p>
-                        {metaContent}
-                      </>
-                    )}
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            updateQty(item.storeItemId, 1);
+                          }}
+                          aria-label={isKn ? `${name} ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ` : `Increase ${name} quantity`}
+                          className="hd-hit-expand inline-flex h-8 w-8 items-center justify-center rounded-r-lg text-slate-700 hover:bg-slate-100"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <p className="whitespace-nowrap text-right text-sm font-extrabold text-slate-950 tabular-nums">
+                        {formatInr(item.sellingPrice * item.qty)}
+                      </p>
+                    </div>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      removeItem(item.storeItemId);
-                    }}
-                    aria-label={isKn ? `${name} ತೆಗೆದುಹಾಕಿ` : `Remove ${name}`}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700"
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-
-                <div className="mt-2.5 flex min-w-0 items-center justify-between gap-2 border-t border-slate-100 pt-2">
-                  <div
-                    className="flex h-11 shrink-0 items-center rounded-xl border border-slate-200 bg-slate-50/70"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        updateQty(item.storeItemId, -1);
-                      }}
-                      aria-label={isKn ? `${name} ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ` : `Decrease ${name} quantity`}
-                      className="inline-flex h-11 w-11 items-center justify-center text-slate-700"
-                    >
-                      <Minus className="h-4 w-4" />
-                    </button>
-                    <span aria-live="polite" className="min-w-7 text-center text-sm font-bold tabular-nums">
-                      {item.qty}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        updateQty(item.storeItemId, 1);
-                      }}
-                      aria-label={isKn ? `${name} ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ` : `Increase ${name} quantity`}
-                      className="inline-flex h-11 w-11 items-center justify-center text-slate-700"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
-                  <p className="min-w-0 truncate text-right text-sm font-extrabold whitespace-nowrap text-slate-950 tabular-nums">
-                    {isKn ? 'ಒಟ್ಟು' : 'Total'} ₹{item.sellingPrice * item.qty}
-                  </p>
                 </div>
               </li>
             );
@@ -264,13 +275,17 @@ export function CartPageClient() {
 
       <section className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3 text-sm text-slate-700">
-          <span>{isKn ? 'ಉಪಮೊತ್ತ' : 'Subtotal'} ({totalCount})</span>
-          <span className="font-bold tabular-nums text-slate-950">₹{subtotal}</span>
+          <span>
+            {isKn ? 'ಉಪಮೊತ್ತ' : 'Subtotal'} ({formatItemCount(totalCount, locale)})
+          </span>
+          <span className="whitespace-nowrap font-bold tabular-nums text-slate-950">
+            {formatInr(subtotal)}
+          </span>
         </div>
         {totalSavings > 0 && (
           <div className="mt-2 flex items-center justify-between gap-3 text-sm font-semibold text-emerald-800">
             <span>{isKn ? 'ನಿಮ್ಮ ಉಳಿತಾಯ' : 'Your savings'}</span>
-            <span className="tabular-nums">−₹{totalSavings}</span>
+            <span className="whitespace-nowrap tabular-nums">{formatInr(-totalSavings)}</span>
           </div>
         )}
         <p className="mt-3 text-xs leading-relaxed text-slate-600">
@@ -299,7 +314,7 @@ export function CartPageClient() {
           >
             Hylo<span className="text-[#F59E0B]">Direct</span>
           </Link>
-          <LanguageSwitcher />
+          <LanguageSwitcher compact />
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-5 px-4 py-6">

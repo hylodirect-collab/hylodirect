@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowRight, ShoppingBag } from 'lucide-react';
 import { useCart } from '@/components/customer/CartProvider';
+import { formatInr, formatItemCount } from '@/lib/format/currency';
 
 interface StickyCartBarProps {
   locale: 'en' | 'kn';
@@ -42,20 +43,19 @@ export function StickyCartBar({ locale, hasBottomDock, storeId }: StickyCartBarP
             <ShoppingBag className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-              <span>
-                {totalCount}{' '}
-                {isKn ? (totalCount === 1 ? 'ಸಾಮಾನು' : 'ಸಾಮಾನುಗಳು') : totalCount === 1 ? 'item' : 'items'}
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold">
+              <span className="whitespace-nowrap">{formatItemCount(totalCount, locale)}</span>
+              <span className="text-white/50">·</span>
+              <span className="whitespace-nowrap text-sm text-[#F59E0B] tabular-nums">
+                {formatInr(subtotal)}
               </span>
-              <span className="text-white/50">•</span>
-              <span className="text-sm text-[#F59E0B] tabular-nums">₹{subtotal}</span>
               {totalSavings > 0 && (
-                <span className="rounded-full bg-[#10B981] px-2 py-0.5 text-xs font-extrabold text-white">
-                  {isKn ? `₹${totalSavings} ಉಳಿತಾಯ` : `Saved ₹${totalSavings}`}
+                <span className="whitespace-nowrap rounded-full bg-[#10B981] px-2 py-0.5 text-[11px] font-extrabold text-white">
+                  {isKn ? `${formatInr(totalSavings)} ಉಳಿತಾಯ` : `Saved ${formatInr(totalSavings)}`}
                 </span>
               )}
             </div>
-            <p className="truncate text-xs text-blue-100">{storeLabel}</p>
+            <p className="truncate text-[11px] text-blue-100">{storeLabel}</p>
           </div>
         </div>
 

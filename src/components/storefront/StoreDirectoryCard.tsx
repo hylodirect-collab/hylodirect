@@ -4,14 +4,13 @@ import Link from 'next/link';
 import {
   ArrowRight,
   BadgePercent,
-  Clock,
   ShoppingBag,
   Star,
   Store,
   Truck,
 } from 'lucide-react';
 import { SmoothImage } from '@/components/common/SmoothImage';
-import { formatStandardUnit } from '@/lib/catalog/display-helpers';
+import { formatInr } from '@/lib/format/currency';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { getVerticalMeta, resolveStoreVertical } from '@/lib/store/verticals';
@@ -25,19 +24,19 @@ function getStoreCtaLabel(
   const countSuffix = itemCount ? ` (${itemCount})` : '';
   switch (verticalId) {
     case 'hotels_tiffins':
-      return isKn ? `ಮೆನು ನೋಡಿ${countSuffix}` : `View Menu${countSuffix}`;
+      return isKn ? `ಮೆನು${countSuffix}` : `Menu${countSuffix}`;
     case 'kirana_groceries':
     case 'dairy_bakery':
     case 'farm_fresh':
-      return isKn ? `ಕ್ಯಾಟಲಾಗ್ ನೋಡಿ${countSuffix}` : `View Catalogue${countSuffix}`;
+      return isKn ? `ಕ್ಯಾಟಲಾಗ್${countSuffix}` : `Catalogue${countSuffix}`;
     case 'pharmacy_health':
-      return isKn ? `ಔಷಧಿಗಳನ್ನು ನೋಡಿ${countSuffix}` : `View Medicines${countSuffix}`;
+      return isKn ? `ಔಷಧಿಗಳು${countSuffix}` : `Medicines${countSuffix}`;
     case 'hardware_electricals':
-      return isKn ? `ಸಾಮಗ್ರಿ ನೋಡಿ${countSuffix}` : `View Supplies${countSuffix}`;
+      return isKn ? `ಸಾಮಗ್ರಿ${countSuffix}` : `Supplies${countSuffix}`;
     case 'stationery_books':
-      return isKn ? `ಪುಸ್ತಕಗಳನ್ನು ನೋಡಿ${countSuffix}` : `View Books${countSuffix}`;
+      return isKn ? `ಪುಸ್ತಕಗಳು${countSuffix}` : `Books${countSuffix}`;
     default:
-      return isKn ? `ಅಂಗಡಿ ನೋಡಿ${countSuffix}` : `View Store${countSuffix}`;
+      return isKn ? `ಅಂಗಡಿ${countSuffix}` : `Shop${countSuffix}`;
   }
 }
 
@@ -68,40 +67,43 @@ export function StoreDirectoryCard({
     activeBannerBadge ||
     ((store.maxDiscountPercent || 0) > 0
       ? isKn
-        ? `${store.maxDiscountPercent}% ವರೆಗೆ ರಿಯಾಯಿತಿ`
+        ? `${store.maxDiscountPercent}% ರಿಯಾಯಿತಿ`
         : `Up to ${store.maxDiscountPercent}% OFF`
       : null);
 
   const accent = store.accentHex || '#1E3A8A';
-  const popularChips = (store.popularItems || []).slice(0, 2);
 
   return (
     <Link
       href={`/${locale}/store/${encodeURIComponent(store.id)}`}
       prefetch
-      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xs transition hover:-translate-y-0.5 hover:border-[#1E3A8A]/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] motion-reduce:transition-none"
+      className="group hd-elevation-card flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white transition hover:-translate-y-0.5 hover:border-[#1E3A8A]/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] motion-reduce:transition-none"
     >
-      <div className="relative h-[92px] w-full overflow-hidden sm:h-[104px]">
+      {/* Compact Zomato-style Cover Banner */}
+      <div className="relative h-[78px] w-full overflow-hidden bg-slate-100 sm:h-[90px]">
         {store.bannerUrl ? (
-          <SmoothImage
-            src={store.bannerUrl}
-            alt=""
-            fallbackSrc="/assets/placeholders/categories/default-category.svg"
-            className="h-full w-full"
-            imageClassName="object-cover object-center transition-opacity duration-200 group-hover:opacity-95 motion-reduce:transition-none"
-          />
+          <>
+            <SmoothImage
+              src={store.bannerUrl}
+              alt=""
+              fallbackSrc="/assets/placeholders/categories/default-category.svg"
+              className="h-full w-full"
+              imageClassName="object-cover object-center transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
+            />
+            <div aria-hidden="true" className="hd-scrim-bottom pointer-events-none absolute inset-0 opacity-65" />
+          </>
         ) : (
           <div
-            className="flex h-full w-full items-center gap-3 px-3"
+            className="flex h-full w-full items-center gap-2.5 px-3"
             style={{
-              background: `linear-gradient(135deg, ${accent} 0%, #0F2359 72%, #1E3A8A 100%)`,
+              background: `linear-gradient(135deg, ${accent} 0%, #0F2359 75%, #1E3A8A 100%)`,
             }}
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
-              <Store className="h-5 w-5" aria-hidden="true" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/20">
+              <Store className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
             <span className="min-w-0">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-white/80">
+              <span className="block truncate text-[10px] font-bold uppercase tracking-wider text-white/80">
                 {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
               </span>
               <span className="block truncate text-sm font-extrabold text-white">{storeName}</span>
@@ -109,9 +111,10 @@ export function StoreDirectoryCard({
           </div>
         )}
 
-        <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2">
+        {/* Single Top Pill Row (Zero wrapping) */}
+        <div className="pointer-events-none absolute inset-x-2 top-2 flex items-center justify-between gap-2">
           {offerPill ? (
-            <span className="inline-flex min-w-0 max-w-[65%] items-center gap-1 rounded-full bg-[#F59E0B] px-2 py-0.5 text-[11px] font-extrabold text-[#14295F] shadow-sm">
+            <span className="inline-flex min-w-0 max-w-[66%] items-center gap-1 whitespace-nowrap rounded-full bg-[#F59E0B] px-2 py-0.5 text-[11px] font-extrabold text-[#14295F] shadow-sm">
               <BadgePercent className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span className="truncate">{offerPill}</span>
             </span>
@@ -120,110 +123,91 @@ export function StoreDirectoryCard({
           )}
 
           <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold shadow-sm ${
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold shadow-sm ${
               avail.isOpen
-                ? 'bg-emerald-600 text-white'
-                : 'bg-slate-900/85 text-amber-200 ring-1 ring-white/20'
+                ? 'bg-emerald-700 text-white'
+                : 'bg-slate-900/90 text-amber-200 ring-1 ring-white/20'
             }`}
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full ${avail.isOpen ? 'bg-emerald-200' : 'bg-amber-300'}`}
+              className={`h-1.5 w-1.5 rounded-full ${avail.isOpen ? 'bg-emerald-300' : 'bg-amber-300'}`}
             />
             {avail.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
           </span>
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col justify-between gap-2 p-3">
-        <div className="space-y-1.5">
+      {/* Tight Store Identity + Metadata */}
+      <div className="flex flex-1 flex-col justify-between gap-2 p-2.5 sm:p-3">
+        <div className="space-y-1">
           <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <h3
-                title={storeName}
-                className="line-clamp-1 break-words text-base font-extrabold leading-snug text-slate-950 group-hover:text-[#1E3A8A]"
-              >
-                {storeName}
-              </h3>
-              <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                <span
-                  className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-extrabold ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
-                >
-                  {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
-                </span>
-                <span className="truncate text-[11px] font-medium text-slate-600">
-                  {!avail.isOpen && avail.nextEventLabel
-                    ? avail.nextEventLabel
-                    : store.addressLine || cityName}
-                </span>
-              </div>
-            </div>
+            <h3
+              title={storeName}
+              className="line-clamp-1 min-w-0 flex-1 text-sm font-extrabold leading-snug text-slate-950 group-hover:text-[#1E3A8A] sm:text-base"
+            >
+              {storeName}
+            </h3>
 
             {hyloRated ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-1.5 py-1 text-[11px] font-extrabold tabular-nums text-white">
+              <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md bg-emerald-700 px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-white">
                 {store.averageRating!.toFixed(1)}
-                <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+                <Star className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
               </span>
             ) : (
-              <span className="shrink-0 pt-0.5 text-[11px] font-semibold text-slate-500">
+              <span className="shrink-0 whitespace-nowrap rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-600">
                 {isKn ? 'ಹೊಸದು' : 'New'}
               </span>
             )}
           </div>
 
-          {/* Secondary Fulfillment Metadata Row */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-700">
-            <span className="inline-flex items-center gap-1">
-              <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
-              {isKn
-                ? `~${store.pickupPrepMinutes ?? 15} ನಿ. ಪಿಕಪ್`
-                : `~${store.pickupPrepMinutes ?? 15}m pickup`}
+          <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold">
+            <span
+              className={`shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 font-extrabold ${verticalMeta.accentBg} ${verticalMeta.accentText}`}
+            >
+              {isKn ? verticalMeta.labelKn : verticalMeta.labelEn}
             </span>
-            {store.minOrderValue > 0 && (
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
-                {isKn ? `₹${store.minOrderValue} ಕನಿಷ್ಠ` : `₹${store.minOrderValue} min`}
-              </span>
-            )}
+            <span className="min-w-0 truncate text-slate-600">
+              {!avail.isOpen && avail.nextEventLabel
+                ? avail.nextEventLabel
+                : store.addressLine || cityName}
+            </span>
+          </div>
+        </div>
+
+        {/* Clean Single Footer Row: Fulfillment ETA + CTA */}
+        <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-bold text-slate-700">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
+              <ShoppingBag className="h-3 w-3 shrink-0 text-[#059669]" aria-hidden="true" />
+              {isKn
+                ? `~${store.pickupPrepMinutes ?? 15} ನಿ.`
+                : `~${store.pickupPrepMinutes ?? 15}m`}
+            </span>
             {store.hasOwnDelivery && (
-              <span className="inline-flex items-center gap-1 text-[#1E3A8A]">
-                <Truck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[#1E3A8A]">
+                <Truck className="h-3 w-3 shrink-0" aria-hidden="true" />
                 {store.freeDeliveryMinCart > 0
                   ? isKn
-                    ? `₹${store.freeDeliveryMinCart}+ ಉಚಿತ ಡೆಲಿವರಿ`
-                    : `Free delivery ₹${store.freeDeliveryMinCart}+`
+                    ? `ಉಚಿತ ${formatInr(store.freeDeliveryMinCart)}+`
+                    : `Free ${formatInr(store.freeDeliveryMinCart)}+`
                   : store.deliveryFee === 0
                     ? isKn
-                      ? 'ಉಚಿತ ಡೆಲಿವರಿ'
-                      : 'Free delivery'
-                    : isKn
-                      ? `ಡೆಲಿವರಿ ₹${store.deliveryFee}`
-                      : `Delivery ₹${store.deliveryFee}`}
+                      ? 'ಉಚಿತ'
+                      : 'Free'
+                    : formatInr(store.deliveryFee)}
+              </span>
+            )}
+            {store.minOrderValue > 0 && (
+              <span className="shrink-0 whitespace-nowrap text-slate-500">
+                {isKn ? `ಕನಿಷ್ಠ ${formatInr(store.minOrderValue)}` : `Min ${formatInr(store.minOrderValue)}`}
               </span>
             )}
           </div>
 
-          {/* Optional Popular Items Preview Chips (bounded cleanly without clipping) */}
-          {popularChips.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pt-0.5">
-              {popularChips.map((chip) => (
-                <span
-                  key={chip.id}
-                  className="inline-block max-w-full truncate rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700"
-                >
-                  {sanitizeCustomerDisplayLabel(
-                    (isKn ? chip.nameKn : chip.nameEn) || chip.nameEn,
-                    isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
-                  )}
-                  {chip.unit && ` (${formatStandardUnit(chip.unit)})`} · ₹{chip.sellingPrice}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="flex min-h-11 items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-extrabold text-[#1E3A8A] transition group-hover:border-[#1E3A8A] group-hover:bg-[#1E3A8A] group-hover:text-[#F59E0B]">
-          <span>{getStoreCtaLabel(verticalId, store.itemCount, isKn)}</span>
-          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-extrabold text-[#1E3A8A] group-hover:translate-x-0.5 transition-transform">
+            <span>{getStoreCtaLabel(verticalId, store.itemCount, isKn)}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
         </div>
       </div>
     </Link>

@@ -302,9 +302,9 @@ export function CategoriesExplorerView({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-3 px-3 pt-2.5 sm:px-6">
+      <main className="mx-auto max-w-6xl space-y-2.5 px-3 pt-2 sm:px-6">
         {/* Compact Discovery Header Row (Title + Counts + Browse + Sort) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
           <div className="min-w-0">
             <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
               <Link href={`/${locale}`} className="hover:text-[#1E3A8A] hover:underline">
@@ -332,8 +332,8 @@ export function CategoriesExplorerView({
               </h1>
               <span className="text-xs font-semibold text-slate-600 tabular-nums">
                 {isKn
-                  ? `· ${storesCount} ಅಂಗಡಿಗಳು · ${totalCount} ಉತ್ಪನ್ನಗಳು`
-                  : `· ${storesCount} stores · ${totalCount} items`}
+                  ? `· ${storesCount} ಅಂಗಡಿಗಳು · ${totalCount} ವಸ್ತುಗಳು`
+                  : `· ${storesCount} ${storesCount === 1 ? 'store' : 'stores'} · ${totalCount} ${totalCount === 1 ? 'item' : 'items'}`}
               </span>
             </div>
           </div>
@@ -342,7 +342,7 @@ export function CategoriesExplorerView({
             <button
               type="button"
               onClick={() => setMobileDrawerOpen((o) => !o)}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] shadow-2xs lg:hidden"
+              className="hd-hit-expand inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] shadow-2xs lg:hidden"
             >
               <Filter className="h-3.5 w-3.5 text-[#F59E0B]" />
               <span>{isKn ? 'ವರ್ಗಗಳು' : 'Filter'}</span>
@@ -359,7 +359,7 @@ export function CategoriesExplorerView({
                   value: city.id,
                   label: (isKn ? city.name.kn : city.name.en) || city.name.en,
                 }))}
-                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
+                className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
               />
             )}
 
@@ -374,7 +374,7 @@ export function CategoriesExplorerView({
                 { value: 'price_asc', label: isKn ? 'ಕಡಿಮೆ ಬೆಲೆ' : 'Price: Low to High' },
                 { value: 'price_desc', label: isKn ? 'ಹೆಚ್ಚು ಬೆಲೆ' : 'Price: High to Low' },
               ]}
-              className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
+              className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
             />
           </div>
         </div>

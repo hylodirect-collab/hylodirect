@@ -939,9 +939,9 @@ export function HomeStorefrontClient({
             </section>
           </div>
         ) : (
-          <div className="space-y-3 sm:space-y-4">
+          <div className="space-y-2.5 sm:space-y-4">
             <section aria-label={isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ ವಿಭಾಗಗಳು' : 'Store types'}>
-              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {activeVerticals.map((vertical) => {
                   const isActive = selectedVertical === vertical.id;
                   return (
@@ -952,14 +952,14 @@ export function HomeStorefrontClient({
                         setSelectedVertical(vertical.id);
                         setVisibleStoreCount(12);
                       }}
-                      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-extrabold transition active:scale-95 motion-reduce:transition-none ${
+                      className={`hd-hit-expand inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-extrabold transition active:scale-95 motion-reduce:transition-none ${
                         isActive
-                          ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B] shadow-sm'
+                          ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
                           : 'border-slate-200 bg-white text-slate-800 hover:border-[#1E3A8A]/40'
                       }`}
                     >
                       <span
-                        className={`flex h-6 w-6 items-center justify-center rounded-full ${
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
                           isActive
                             ? 'bg-white/15 text-[#F59E0B]'
                             : `${vertical.accentBg} ${vertical.accentText}`
@@ -969,7 +969,7 @@ export function HomeStorefrontClient({
                       </span>
                       <span className="whitespace-nowrap">{isKn ? vertical.labelKn : vertical.labelEn}</span>
                       <span
-                        className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none tabular-nums ${
                           isActive ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'
                         }`}
                       >
@@ -1027,7 +1027,7 @@ export function HomeStorefrontClient({
               </div>
 
               {/* Quick Filter Pills */}
-              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {(
                   [
                     { key: 'openNow', en: 'Open Now', kn: 'ಈಗ ತೆರೆದಿದೆ' },
@@ -1044,7 +1044,7 @@ export function HomeStorefrontClient({
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleQuickFilter(chip.key)}
-                      className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-extrabold transition ${
+                      className={`hd-hit-expand inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-bold transition ${
                         active
                           ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white shadow-2xs'
                           : 'border-slate-200 bg-white text-slate-700 hover:border-[#1E3A8A]/40'

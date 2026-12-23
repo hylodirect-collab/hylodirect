@@ -614,48 +614,43 @@ export function DiscoveryProductCard({
           )}
         </div>
 
-        {/* Clean Single-Row Price + Quick-Add Footer */}
-        <div className="flex items-center justify-between gap-1.5 border-t border-slate-100 pt-1.5">
+        {/* Clean Single-Row Price + Quick-Add Footer (Never wraps MRP onto broken lines next to stepper) */}
+        <div className="flex items-center justify-between gap-1 border-t border-slate-100 pt-1.5">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-baseline gap-1">
-              {hasMultiStores && !manualStoreId && !activeOffer.mrp ? (
-                <span className="text-[11px] font-bold text-slate-500">
-                  {isKn ? 'ಪ್ರಾರಂಭ' : 'From'}
-                </span>
-              ) : null}
-              <span className="text-sm font-extrabold text-[#1E3A8A] tabular-nums sm:text-base">
+            <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0">
+              <span className="whitespace-nowrap text-sm font-extrabold text-[#1E3A8A] tabular-nums">
                 ₹{hasMultiStores && !manualStoreId && minOpenPrice < activeOffer.sellingPrice ? minOpenPrice : activeOffer.sellingPrice}
               </span>
-              {activeOffer.mrp > activeOffer.sellingPrice && (
-                <span className="text-[11px] font-medium text-slate-400 line-through tabular-nums">
+              {activeOffer.mrp > activeOffer.sellingPrice && qty === 0 && (
+                <span className="whitespace-nowrap text-[11px] font-medium text-slate-400 line-through tabular-nums">
                   ₹{activeOffer.mrp}
                 </span>
               )}
-              {stockBadge && stockBadge.tone !== 'out' && (
-                <span
-                  className={`rounded px-1 py-0.5 text-[11px] font-bold tabular-nums ${
-                    stockBadge.tone === 'critical'
-                      ? 'bg-rose-50 text-rose-700'
-                      : 'bg-amber-50 text-amber-800'
-                  }`}
-                >
-                  {stockBadge.text}
-                </span>
-              )}
             </div>
+            {stockBadge && stockBadge.tone !== 'out' && (
+              <span
+                className={`mt-0.5 inline-block whitespace-nowrap rounded px-1 py-0.5 text-[10px] font-bold leading-none tabular-nums ${
+                  stockBadge.tone === 'critical'
+                    ? 'bg-rose-50 text-rose-700'
+                    : 'bg-amber-50 text-amber-800'
+                }`}
+              >
+                {stockBadge.text}
+              </span>
+            )}
           </div>
 
           {!activeOffer.storeIsOpen ? (
-            <span className="inline-flex min-h-10 shrink-0 items-center rounded-xl bg-slate-100 px-2.5 text-xs font-bold text-slate-600">
+            <span className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg bg-slate-100 px-2 text-[11px] font-bold text-slate-600">
               {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
             </span>
           ) : !activeOffer.inStock || activeOffer.stockQty === 0 ? (
             <button
               type="button"
               disabled
-              className="inline-flex min-h-10 shrink-0 cursor-not-allowed items-center rounded-xl bg-rose-50 px-2.5 text-xs font-bold text-rose-700 opacity-85"
+              className="inline-flex h-8 shrink-0 cursor-not-allowed items-center whitespace-nowrap rounded-lg bg-rose-50 px-2 text-[11px] font-bold text-rose-700 opacity-85"
             >
-              {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock'}
+              {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Sold out'}
             </button>
           ) : qty > 0 ? (
             <div
@@ -665,26 +660,26 @@ export function DiscoveryProductCard({
               }}
               aria-live="polite"
               aria-label={isKn ? `${qty} ಬುಟ್ಟಿಯಲ್ಲಿದೆ` : `${qty} in cart`}
-              className="inline-flex min-h-10 shrink-0 items-center rounded-xl bg-[#1E3A8A] text-white shadow-xs sm:min-h-11"
+              className="inline-flex h-8 shrink-0 items-center rounded-lg bg-[#1E3A8A] text-white shadow-xs"
             >
               <button
                 type="button"
                 aria-label={isKn ? 'ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ' : 'Decrease quantity'}
                 onClick={(e) => handleQty(e, -1)}
-                className="flex h-10 w-9 items-center justify-center rounded-l-xl hover:bg-[#14295F] sm:h-11"
+                className="hd-hit-expand flex h-8 w-7 items-center justify-center rounded-l-lg hover:bg-[#14295F]"
               >
-                <Minus className="h-3.5 w-3.5" />
+                <Minus className="h-3 w-3" />
               </button>
-              <span className="min-w-[1.5rem] text-center text-xs font-extrabold tabular-nums">
+              <span className="min-w-[1.2rem] text-center text-xs font-extrabold tabular-nums">
                 {qty}
               </span>
               <button
                 type="button"
                 aria-label={isKn ? 'ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ' : 'Increase quantity'}
                 onClick={(e) => handleQty(e, 1)}
-                className="flex h-10 w-9 items-center justify-center rounded-r-xl hover:bg-[#14295F] sm:h-11"
+                className="hd-hit-expand flex h-8 w-7 items-center justify-center rounded-r-lg hover:bg-[#14295F]"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3 w-3" />
               </button>
             </div>
           ) : (
@@ -696,9 +691,9 @@ export function DiscoveryProductCard({
                   ? `${displayName} (${selectedUnitLabel}) ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ`
                   : `Add ${displayName} (${selectedUnitLabel}) to cart`
               }
-              className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-[#1E3A8A]/25 bg-[#1E3A8A]/6 px-3 text-xs font-extrabold text-[#1E3A8A] transition hover:border-[#1E3A8A] hover:bg-[#1E3A8A] hover:text-[#F59E0B] active:scale-95 sm:min-h-11"
+              className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg border border-[#1E3A8A]/25 bg-[#1E3A8A]/6 px-2.5 text-xs font-extrabold text-[#1E3A8A] transition hover:border-[#1E3A8A] hover:bg-[#1E3A8A] hover:text-[#F59E0B] active:scale-95"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3 w-3 shrink-0" />
               <span>{isKn ? 'ಸೇರಿಸಿ' : 'Add'}</span>
             </button>
           )}

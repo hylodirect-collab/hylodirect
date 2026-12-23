@@ -36,8 +36,8 @@ export function HyloTrustFooter({
   return (
     <footer
       aria-label={locale === 'kn' ? 'HyloDirect ವಿಶ್ವಾಸಾರ್ಹತೆ ಮಾಹಿತಿ' : 'HyloDirect trust & platform assurance'}
-      className={`rounded-3xl border border-slate-200/90 bg-white shadow-[0_8px_24px_-18px_rgba(15,23,42,0.18)] ${
-        compact ? 'border-0 bg-transparent p-1 shadow-none' : 'p-5 sm:p-6'
+      className={`rounded-2xl border border-slate-200/90 bg-white shadow-[0_6px_18px_-14px_rgba(15,23,42,0.16)] ${
+        compact ? 'border-0 bg-transparent px-1 py-2 shadow-none' : 'p-4 sm:p-5'
       } ${className}`}
     >
       {compact ? (

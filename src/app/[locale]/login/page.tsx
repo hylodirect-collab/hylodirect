@@ -514,18 +514,18 @@ function CustomerAuthContent() {
       ) : null}
       {/* Compact Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-md items-center justify-between px-4 py-2.5">
           <Link href={`/${locale}`} className="flex items-center gap-2">
-            <HyloDirectLogo className="h-9 w-9" />
-            <span className="text-lg font-extrabold tracking-tight text-[#1E3A8A]">
+            <HyloDirectLogo className="h-8 w-8" />
+            <span className="text-base font-extrabold tracking-tight text-[#1E3A8A]">
               Hylo<span className="text-[#F59E0B]">Direct</span>
             </span>
           </Link>
-          <LanguageSwitcher />
+          <LanguageSwitcher compact />
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-md flex-col justify-center px-4 py-7">
+      <main className="mx-auto flex max-w-md flex-col justify-center px-3.5 py-4 sm:py-6">
         {/* Main Auth Card */}
         {postOtpPending ? (
           <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6">

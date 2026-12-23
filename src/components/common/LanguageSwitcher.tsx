@@ -29,15 +29,15 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
     <div
       role="group"
       aria-label={locale === 'kn' ? 'ಭಾಷೆ ಆಯ್ಕೆ' : 'Language'}
-      className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5"
+      className="inline-flex h-9 shrink-0 items-center rounded-xl border border-slate-200 bg-slate-100/90 p-0.5"
     >
       <button
         type="button"
         onClick={() => switchLocale('en')}
         aria-pressed={locale === 'en'}
-        className={`flex min-h-[40px] min-w-[44px] items-center justify-center rounded-lg px-2.5 text-xs font-extrabold transition ${
+        className={`hd-hit-expand flex h-8 min-w-[36px] items-center justify-center whitespace-nowrap rounded-lg px-2 text-xs font-extrabold transition ${
           locale === 'en'
-            ? 'bg-white text-[#1E3A8A] shadow-sm'
+            ? 'bg-white text-[#1E3A8A] shadow-2xs'
             : 'text-slate-600 hover:text-slate-900'
         }`}
       >
@@ -47,9 +47,9 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
         type="button"
         onClick={() => switchLocale('kn')}
         aria-pressed={locale === 'kn'}
-        className={`flex min-h-[40px] min-w-[44px] items-center justify-center rounded-lg px-2.5 text-xs font-extrabold transition ${
+        className={`hd-hit-expand flex h-8 min-w-[40px] items-center justify-center whitespace-nowrap rounded-lg px-2 text-xs font-extrabold transition ${
           locale === 'kn'
-            ? 'bg-white text-[#10B981] shadow-sm'
+            ? 'bg-white text-[#047857] shadow-2xs'
             : 'text-slate-600 hover:text-slate-900'
         }`}
       >

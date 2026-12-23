@@ -118,21 +118,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       if (showAddedToast && next && next.items.length > 0) {
         const count = next.items.reduce((sum, i) => sum + Number(i.qty || 0), 0);
-        const sum = next.items.reduce(
-          (acc, i) => acc + Number(i.sellingPrice || 0) * Number(i.qty || 0),
-          0
-        );
-        const baseMsg = addedLabel
+        const shortLabel =
+          addedLabel && addedLabel.length > 26 ? `${addedLabel.slice(0, 24).trim()}…` : addedLabel;
+        const baseMsg = shortLabel
           ? isKn
-            ? `${addedLabel} ಬುಟ್ಟಿಗೆ ಸೇರಿಸಲಾಗಿದೆ`
-            : `Added ${addedLabel}`
+            ? `${shortLabel} ಸೇರಿಸಲಾಗಿದೆ`
+            : `Added ${shortLabel}`
           : getHyloMessage('cart', 'success', locale);
 
         setToasts([
           {
             id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             tone: 'success',
-            message: `${baseMsg} (${count} · ₹${sum})`,
+            message: isKn
+              ? `${baseMsg} · ಬುಟ್ಟಿಯಲ್ಲಿ ${count}`
+              : `${baseMsg} · ${count} in bag`,
           },
         ]);
       }

@@ -248,13 +248,13 @@ export function HyloToastStack({
   if (!activeToast) return null;
 
   const bottomPositionCls = isStoreDetail
-    ? 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))] sm:bottom-24'
-    : 'bottom-[calc(9.1rem+env(safe-area-inset-bottom))] sm:bottom-24';
+    ? 'top-16 sm:top-auto sm:bottom-24'
+    : 'bottom-[calc(9.25rem+env(safe-area-inset-bottom))] sm:bottom-24';
 
   return (
     <div
       aria-live="polite"
-      className={`pointer-events-none fixed inset-x-4 ${bottomPositionCls} z-[60] mx-auto flex max-w-sm flex-col sm:left-auto sm:right-6 sm:w-full sm:max-w-sm`}
+      className={`pointer-events-none fixed inset-x-3 ${bottomPositionCls} z-[60] mx-auto flex max-w-xs flex-col sm:left-auto sm:right-6 sm:w-full sm:max-w-sm`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
