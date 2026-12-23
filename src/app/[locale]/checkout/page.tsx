@@ -1697,9 +1697,15 @@ export default function CheckoutPage() {
         locale={locale}
         addressQuery={address}
         pincode={pincode}
+        cityId={cart?.cityId || 'shiggaon'}
         initialLocation={deliveryLocation}
         onClose={() => setMapModalOpen(false)}
-        onSave={(loc) => setDeliveryLocation(loc)}
+        onSave={(loc, details) => {
+          setDeliveryLocation(loc);
+          if (details?.combinedAddressLine) setAddress(details.combinedAddressLine);
+          if (details?.pincode && /^\d{6}$/.test(details.pincode)) setPincode(details.pincode);
+          if (details?.labelChip) setAddressLabel(details.labelChip);
+        }}
       />
     </StickyContainer>
   );

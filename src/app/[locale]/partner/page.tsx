@@ -1,20 +1,83 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { ArrowRight, ShieldCheck, Store, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, ShieldCheck, Store, TrendingUp } from 'lucide-react';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
 import { captureReferralCodeFromQuery, getPendingReferralCode } from '@/lib/referrals/client';
+import { getClaimedLeadPrefill, saveClaimedLeadPrefill } from '@/lib/leads/claim-client';
+import type { ClaimedLeadPrefill } from '@/types/seller-lead';
 
-function PartnerReferralCapture({ onCaptured }: { onCaptured: (code: string | null) => void }) {
+function PartnerQueryCapture({
+  onReferral,
+  onClaimResult,
+}: {
+  onReferral: (code: string | null) => void;
+  onClaimResult: (res: { prefill?: ClaimedLeadPrefill | null; error?: string | null }) => void;
+}) {
   const sp = useSearchParams();
   const refParam = sp.get('ref');
+  const leadId = sp.get('leadId');
+  const placeId = sp.get('placeId');
+  const exp = sp.get('exp');
+  const sig = sp.get('sig');
+
   useEffect(() => {
     const code = captureReferralCodeFromQuery(refParam) || getPendingReferralCode();
-    onCaptured(code);
-  }, [refParam, onCaptured]);
+    onReferral(code);
+  }, [refParam, onReferral]);
+
+  useEffect(() => {
+    if (!leadId || !exp || !sig) {
+      const existing = getClaimedLeadPrefill();
+      if (existing) onClaimResult({ prefill: existing, error: null });
+      return;
+    }
+
+    let active = true;
+    void fetch('/api/v1/partner/claim-lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        leadId,
+        placeId: placeId || '',
+        exp: Number(exp),
+        sig,
+      }),
+    })
+      .then(async (res) => {
+        const json = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          prefill?: ClaimedLeadPrefill;
+          error?: string;
+        } | null;
+        if (!active) return;
+        if (res.ok && json?.ok && json.prefill) {
+          saveClaimedLeadPrefill(json.prefill);
+          onClaimResult({ prefill: json.prefill, error: null });
+        } else {
+          onClaimResult({
+            prefill: null,
+            error: json?.error || 'Could not verify this store claim link.',
+          });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          onClaimResult({
+            prefill: null,
+            error: 'Could not verify this store claim link right now.',
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [leadId, placeId, exp, sig, onClaimResult]);
+
   return null;
 }
 
@@ -23,12 +86,33 @@ export default function PartnerOnboardingPage() {
   const locale: 'en' | 'kn' = params?.locale === 'kn' ? 'kn' : 'en';
   const isKn = locale === 'kn';
   const [refCode, setRefCode] = useState<string | null>(null);
-  const refQuery = refCode ? `&ref=${encodeURIComponent(refCode)}` : '';
+  const [claimedPrefill, setClaimedPrefill] = useState<ClaimedLeadPrefill | null>(null);
+  const [claimError, setClaimError] = useState<string | null>(null);
+
+  const handleClaimResult = useCallback(
+    (res: { prefill?: ClaimedLeadPrefill | null; error?: string | null }) => {
+      if (res.prefill) {
+        setClaimedPrefill(res.prefill);
+        setClaimError(null);
+      } else if (res.error) {
+        setClaimError(res.error);
+      }
+    },
+    []
+  );
+
+  const extraQuery = [
+    refCode ? `ref=${encodeURIComponent(refCode)}` : '',
+    claimedPrefill ? 'claim=1' : '',
+  ]
+    .filter(Boolean)
+    .join('&');
+  const querySuffix = extraQuery ? `&${extraQuery}` : '';
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
       <Suspense fallback={null}>
-        <PartnerReferralCapture onCaptured={setRefCode} />
+        <PartnerQueryCapture onReferral={setRefCode} onClaimResult={handleClaimResult} />
       </Suspense>
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
@@ -45,16 +129,65 @@ export default function PartnerOnboardingPage() {
           </Link>
 
           <Link
-            href={`/${locale}/vendor?entry=seller${refQuery}`}
-            className="inline-flex items-center gap-1 rounded-xl bg-[#1E3A8A] px-3.5 py-2 text-xs font-bold text-[#F59E0B]"
+            href={`/${locale}/vendor?entry=seller${querySuffix}`}
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-[#1E3A8A] px-3.5 py-2 text-xs font-bold text-[#F59E0B]"
           >
-            {locale === 'kn' ? 'ಲಾಗಿನ್ / ನೋಂದಣಿ' : 'Seller Login'}
+            {claimedPrefill
+              ? locale === 'kn'
+                ? 'ಅಂಗಡಿ ಕ್ಲೈಮ್ ಮಾಡಿ'
+                : 'Claim Store'
+              : locale === 'kn'
+                ? 'ಲಾಗಿನ್ / ನೋಂದಣಿ'
+                : 'Seller Login'}
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </header>
 
       <main className="mx-auto max-w-3xl space-y-5 px-4 py-5">
+        {claimedPrefill && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-950 shadow-2xs"
+          >
+            <div className="flex min-w-0 flex-1 items-start gap-2.5">
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#10B981]" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold">
+                  {isKn
+                    ? `ನಿಮ್ಮ ಅಂಗಡಿ ವಿವರಗಳನ್ನು ಮೊದಲೇ ಭರ್ತಿ ಮಾಡಲಾಗಿದೆ: ${claimedPrefill.name}`
+                    : `Store profile ready to claim: ${claimedPrefill.name}`}
+                </p>
+                <p className="mt-0.5 text-emerald-900">
+                  {claimedPrefill.address} {claimedPrefill.pincode ? `· ${claimedPrefill.pincode}` : ''}
+                </p>
+                <p className="mt-1 font-semibold text-emerald-800">
+                  {isKn
+                    ? 'OTP ಅಥವಾ Google ಮೂಲಕ ಮುಂದುವರಿಸಿ — UPI ಮತ್ತು ಡೆಲಿವರಿ ನಿಯಮಗಳನ್ನು ದೃಢೀಕರಿಸಿ.'
+                    : 'Sign in with OTP or Google to claim and confirm your UPI ID & delivery settings.'}
+                </p>
+              </div>
+            </div>
+            <Link
+              href={`/${locale}/vendor?entry=seller${querySuffix}`}
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold whitespace-nowrap text-[#F59E0B] hover:bg-[#14295F]"
+            >
+              <span>{isKn ? 'ಕ್ಲೈಮ್ ಮುಂದುವರಿಸಿ' : 'Continue Claim'}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        )}
+
+        {claimError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-amber-950"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+            <span>{claimError}</span>
+          </div>
+        )}
+
         {/* Dynamic Store Owner Promotional Offers Carousel */}
         <PromotionalOffersCarousel
           audience="store_owner"
@@ -102,14 +235,14 @@ export default function PartnerOnboardingPage() {
 
           <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
             <Link
-              href={`/${locale}/vendor?entry=seller${refQuery}`}
+              href={`/${locale}/vendor?entry=seller${querySuffix}`}
               className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#14295F]"
             >
               {locale === 'kn' ? 'ಮೊಬೈಲ್ OTP ಮೂಲಕ ಪ್ರಾರಂಭಿಸಿ' : 'Start with Mobile OTP'}
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href={`/${locale}/vendor?entry=owner&mode=signup${refQuery}`}
+              href={`/${locale}/vendor?entry=owner&mode=signup${querySuffix}`}
               className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/5 px-4 py-3 text-sm font-extrabold text-[#1E3A8A] transition hover:bg-[#1E3A8A]/10"
             >
               {locale === 'kn' ? 'Store Owner ಖಾತೆ ತೆರೆಯಿರಿ' : 'Store Owner Email / Google'}

@@ -45,3 +45,4 @@ next-env.d.ts
 serviceAccountKey.json
 node_modules/
 *.ps1
+tools/lead-scraper/data/

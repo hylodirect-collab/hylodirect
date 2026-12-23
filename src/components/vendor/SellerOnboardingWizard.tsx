@@ -37,6 +37,7 @@ import { GstinAssistanceDrawer } from '@/components/vendor/GstinAssistanceDrawer
 import { GoogleMapsPlaceImporter, type ImportedGooglePlace } from '@/components/vendor/GoogleMapsPlaceImporter';
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
 import { apiFetch } from '@/lib/api/client';
+import { clearClaimedLeadPrefill, getClaimedLeadPrefill } from '@/lib/leads/claim-client';
 import {
   evaluateNonGstEligibility,
   extractPincodeFromAddress,
@@ -342,7 +343,33 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         }
 
         const sSetup = remote?.storeSetup || localBackup?.storeSetup;
-        if (sSetup) {
+        const claimed = getClaimedLeadPrefill();
+        if (sSetup && sSetup.storeNameEn) {
+          setStoreSetup({ ...defaultStoreSetupRef.current, ...sSetup });
+        } else if (claimed && !sSetup?.storeNameEn) {
+          const digits10 = claimed.phoneE164.replace(/\D/g, '').slice(-10);
+          setStoreSetup({
+            ...defaultStoreSetupRef.current,
+            ...(sSetup || {}),
+            storeNameEn: claimed.name || '',
+            storeNameKn: claimed.nameKnSuggested || claimed.name || '',
+            cityId: claimed.city || data.cities?.[0]?.id || 'shiggaon',
+            pincode: claimed.pincode || data.cities?.[0]?.pincodes?.[0] || '581205',
+            addressLine: claimed.address || '',
+            googlePlaceId: claimed.placeId || undefined,
+            googleMapsUrl: claimed.googleMapsUrl || undefined,
+            placePhone: digits10 || claimed.phoneE164 || undefined,
+            vertical: claimed.vertical || undefined,
+            claimedLeadId: claimed.leadId,
+            claimedPlaceId: claimed.placeId || undefined,
+            ...(typeof claimed.lat === 'number' && typeof claimed.lng === 'number'
+              ? {
+                  location: { lat: claimed.lat, lng: claimed.lng },
+                  locationConfirmed: true,
+                }
+              : {}),
+          });
+        } else if (sSetup) {
           setStoreSetup({ ...defaultStoreSetupRef.current, ...sSetup });
         } else {
           setStoreSetup((prev) => ({
@@ -804,6 +831,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
       if (draftStorageKey && typeof window !== 'undefined') {
         window.localStorage.removeItem(draftStorageKey);
       }
+      clearClaimedLeadPrefill();
 
       setCompletedWelcome({
         storeName: data.store?.name?.en || storeSetup.storeNameEn,
@@ -2025,6 +2053,8 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
           storeSetup.googlePlaceId ? '' : storeSetup.addressLine || storeSetup.storeNameEn
         }
         pincode={storeSetup.pincode}
+        cityId={storeSetup.cityId}
+        defaultLabelChip="Shop"
         initialLocation={
           storeSetup.location && storeSetup.locationConfirmed
             ? {
@@ -2036,11 +2066,17 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             : null
         }
         onClose={() => setMapPickerOpen(false)}
-        onSave={(location: DeliveryLocation) => {
+        onSave={(location: DeliveryLocation, details) => {
           setStoreSetup((current) => ({
             ...current,
             location: { lat: location.lat, lng: location.lng },
             locationConfirmed: true,
+            ...(details?.combinedAddressLine && !current.googlePlaceId
+              ? { addressLine: details.combinedAddressLine }
+              : {}),
+            ...(details?.pincode && /^\d{6}$/.test(details.pincode)
+              ? { pincode: details.pincode }
+              : {}),
           }));
           setMapPickerOpen(false);
         }}

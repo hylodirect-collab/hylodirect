@@ -196,5 +196,9 @@ service cloud.firestore {
       allow read: if true;
       allow write: if false;
     }
+
+    match /seller_leads/{leadId} {
+      allow read, write: if false;
+    }
   }
 }

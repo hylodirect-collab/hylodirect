@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
+import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
 
 interface RouteContext {
   params: Promise<{ addressId: string }>;
@@ -93,12 +94,14 @@ export async function PUT(req: NextRequest, context: RouteContext) {
       }
     }
 
+    const deliveryLocation = sanitizeDeliveryLocation(input.deliveryLocation);
     const patch = {
       label,
       recipientName,
       phone,
       line1,
       landmark,
+      ...(deliveryLocation ? { deliveryLocation } : {}),
       pincode,
       cityId,
       isDefault: makeDefault || targetSnapshot.get('isDefault') === true,

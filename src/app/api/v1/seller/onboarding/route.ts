@@ -329,6 +329,21 @@ export async function PUT(req: NextRequest) {
         ...(location ? { location: { lat: location.lat, lng: location.lng } } : {}),
         locationConfirmed,
         placePhone: String(s.placePhone ?? previous.placePhone ?? '').trim().slice(0, 40),
+        ...(typeof s.vertical === 'string' && s.vertical.trim()
+          ? { vertical: s.vertical.trim().slice(0, 60) }
+          : typeof previous.vertical === 'string'
+            ? { vertical: previous.vertical }
+            : {}),
+        ...(typeof s.claimedLeadId === 'string' && s.claimedLeadId.trim()
+          ? { claimedLeadId: s.claimedLeadId.trim().slice(0, 80) }
+          : typeof previous.claimedLeadId === 'string'
+            ? { claimedLeadId: previous.claimedLeadId }
+            : {}),
+        ...(typeof s.claimedPlaceId === 'string' && s.claimedPlaceId.trim()
+          ? { claimedPlaceId: s.claimedPlaceId.trim().slice(0, 200) }
+          : typeof previous.claimedPlaceId === 'string'
+            ? { claimedPlaceId: previous.claimedPlaceId }
+            : {}),
       };
     }
 
@@ -551,26 +566,47 @@ export async function POST(req: NextRequest) {
           .limit(1)
       );
     }
+    const claimedLeadId =
+      typeof storeSetup.claimedLeadId === 'string' && !storeSetup.claimedLeadId.includes('/')
+        ? storeSetup.claimedLeadId.trim()
+        : '';
+    const claimedPlaceId =
+      typeof storeSetup.claimedPlaceId === 'string' ? storeSetup.claimedPlaceId.trim() : '';
+
     const duplicateSnapshots = await Promise.all(dedupQueries.map((query) => query.get()));
-    const duplicateStoreId = duplicateSnapshots
-      .flatMap((snapshot) =>
-        snapshot.docs.map((document) =>
-          typeof document.get('storeId') === 'string'
-            ? String(document.get('storeId'))
-            : document.id
-        )
+    const duplicateStoreIds = Array.from(
+      new Set(
+        duplicateSnapshots
+          .flatMap((snapshot) =>
+            snapshot.docs.map((document) =>
+              typeof document.get('storeId') === 'string'
+                ? String(document.get('storeId'))
+                : document.id
+            )
+          )
+          .filter((storeId) => storeId !== identity.uid)
       )
-      .find((storeId) => storeId !== identity.uid);
-    if (duplicateStoreId) {
-      const duplicateStore = await adminDb.collection('stores').doc(duplicateStoreId).get();
-      const duplicateData = duplicateStore.data() || {};
+    );
+    let claimableDraftStoreId: string | null = null;
+    for (const candidateId of duplicateStoreIds) {
+      const candidateSnap = await adminDb.collection('stores').doc(candidateId).get();
+      const candidateData = candidateSnap.data() || {};
+      const isClaimableDraft =
+        Boolean(claimedLeadId) &&
+        candidateData.isApproved === false &&
+        !candidateData.ownerUid &&
+        String(candidateData.sourceLeadId || '') === claimedLeadId;
+      if (isClaimableDraft) {
+        claimableDraftStoreId = candidateId;
+        continue;
+      }
       return NextResponse.json(
         {
           error: 'A store with matching details is already registered. Contact HyloDirect support before creating another listing.',
           code: 'DUPLICATE_STORE',
           duplicate: {
-            storeId: duplicateStoreId,
-            status: String(duplicateData.approvalStatus || (duplicateData.isApproved ? 'APPROVED' : 'PENDING_REVIEW')),
+            storeId: candidateId,
+            status: String(candidateData.approvalStatus || (candidateData.isApproved ? 'APPROVED' : 'PENDING_REVIEW')),
           },
         },
         { status: 409, headers: { 'Cache-Control': 'no-store' } }
@@ -740,14 +776,19 @@ export async function POST(req: NextRequest) {
       'vendor',
     ]);
     const finalRole: UserRole = pickPrimaryRole(combinedRoles);
-    const finalApprovalStatus = isExistingAdmin
-      ? 'APPROVED'
-      : 'PENDING_APPROVAL';
+    const finalApprovalStatus =
+      isExistingAdmin && !claimedLeadId ? 'APPROVED' : 'PENDING_APPROVAL';
 
     const onboardingRef = adminDb.collection('seller_onboarding').doc(identity.uid);
     const storeRef = adminDb.collection('stores').doc(identity.uid);
     const dedupRef = adminDb.collection('store_dedup_registry').doc(identity.uid);
     const userRef = adminDb.collection('users').doc(identity.uid);
+    const claimedLeadRef = claimedLeadId
+      ? adminDb.collection('seller_leads').doc(claimedLeadId)
+      : null;
+    const claimableDraftRef = claimableDraftStoreId
+      ? adminDb.collection('stores').doc(claimableDraftStoreId)
+      : null;
 
     await adminDb.runTransaction(async (tx) => {
       for (const item of taxRegistryKeysToClaim) {
@@ -764,8 +805,13 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      const existingStoreSnap = await tx.get(storeRef);
-      const currentDedupSnapshots = await Promise.all(dedupQueries.map((query) => tx.get(query)));
+      const [existingStoreSnap, claimedLeadSnap, claimableDraftSnap, ...currentDedupSnapshots] =
+        await Promise.all([
+          tx.get(storeRef),
+          claimedLeadRef ? tx.get(claimedLeadRef) : Promise.resolve(null),
+          claimableDraftRef ? tx.get(claimableDraftRef) : Promise.resolve(null),
+          ...dedupQueries.map((query) => tx.get(query)),
+        ]);
       const concurrentDuplicate = currentDedupSnapshots
         .flatMap((snapshot) =>
           snapshot.docs.map((document) =>
@@ -774,7 +820,7 @@ export async function POST(req: NextRequest) {
               : document.id
           )
         )
-        .find((storeId) => storeId !== identity.uid);
+        .find((storeId) => storeId !== identity.uid && storeId !== claimableDraftStoreId);
       if (concurrentDuplicate) {
         throw new ApiAuthenticationError(
           'A store with matching details is already registered. Contact HyloDirect support before creating another listing.',
@@ -816,12 +862,18 @@ export async function POST(req: NextRequest) {
 
       const storeNameEn = storeSetup.storeNameEn.trim().slice(0, 100);
       const storeNameKn = (storeSetup.storeNameKn?.trim() || storeNameEn).slice(0, 100);
+      const storeCategory =
+        typeof storeSetup.vertical === 'string' && storeSetup.vertical.trim()
+          ? storeSetup.vertical.trim().slice(0, 60)
+          : undefined;
       tx.set(
         storeRef,
         {
           ownerUid: identity.uid,
           ownerEmail: userData.email || identity.email || '',
           name: { en: storeNameEn, kn: storeNameKn },
+          ...(storeCategory ? { storeCategory } : {}),
+          ...(claimedLeadId ? { sourceLeadId: claimedLeadId } : {}),
           phone: verifiedPhone,
           phoneVerificationStatus: finalPhoneVerificationStatus,
           upiId: storeSetup.upiId.trim().slice(0, 100),
@@ -856,10 +908,39 @@ export async function POST(req: NextRequest) {
                 searchBoostWeight: 1,
                 createdAt: nowIso,
               }
-            : {}),
+            : claimedLeadId
+              ? {
+                  isApproved: false,
+                }
+              : {}),
         },
         { merge: true }
       );
+      if (claimableDraftRef && claimableDraftSnap?.exists && claimableDraftRef.id !== storeRef.id) {
+        tx.delete(claimableDraftRef);
+      }
+      if (claimedLeadRef && claimedLeadSnap?.exists) {
+        const leadData = claimedLeadSnap.data() || {};
+        const matchesPlace =
+          !claimedPlaceId || !leadData.placeId || String(leadData.placeId) === claimedPlaceId;
+        if (matchesPlace && !leadData.optedOut && leadData.leadStatus !== 'rejected') {
+          const prevHistory = Array.isArray(leadData.outreachHistory) ? leadData.outreachHistory : [];
+          tx.update(claimedLeadRef, {
+            leadStatus: 'converted',
+            convertedStoreId: identity.uid,
+            outreachHistory: [
+              ...prevHistory,
+              {
+                at: nowIso,
+                channel: 'system',
+                actorUid: identity.uid,
+                note: `Merchant claimed and completed onboarding (${identity.uid})`,
+              },
+            ].slice(-15),
+            updatedAt: nowIso,
+          });
+        }
+      }
       tx.set(
         dedupRef,
         {

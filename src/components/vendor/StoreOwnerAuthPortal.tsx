@@ -37,6 +37,7 @@ import { apiFetch } from '@/lib/api/client';
 import { clientAuth } from '@/lib/firebase/client';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { captureReferralCodeFromQuery, registerPendingReferralIfPresent } from '@/lib/referrals/client';
+import { getClaimedLeadPrefill } from '@/lib/leads/claim-client';
 
 type AuthEntryTab = 'seller' | 'owner';
 type OwnerAuthMode = 'signin' | 'signup';
@@ -143,6 +144,14 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   const safeNext = getSafeVendorNext(searchParams.get('next'), locale);
   const rawRefParam = searchParams.get('ref');
   const [capturedRefCode, setCapturedRefCode] = useState<string | null>(null);
+  const [claimedStoreName, setClaimedStoreName] = useState<string | null>(null);
+
+  useEffect(() => {
+    const prefill = getClaimedLeadPrefill();
+    if (prefill?.name) {
+      setClaimedStoreName(prefill.name);
+    }
+  }, []);
 
   useEffect(() => {
     const code = captureReferralCodeFromQuery(rawRefParam);
@@ -470,6 +479,19 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
             </div>
 
             {/* Two Distinct Authentication Experiences */}
+            {claimedStoreName && (
+              <div
+                role="status"
+                className="flex items-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-bold text-[#1E3A8A]"
+              >
+                <Store className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                <span>
+                  {isKn
+                    ? `ಅಂಗಡಿ ಕ್ಲೈಮ್ ಸಿದ್ಧವಾಗಿದೆ: ${claimedStoreName} — ವಿವರಗಳನ್ನು ಮೊದಲೇ ಭರ್ತಿ ಮಾಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ.`
+                    : `Claiming store: ${claimedStoreName} — sign in to prefill your store onboarding.`}
+                </span>
+              </div>
+            )}
             {capturedRefCode && (
               <div
                 role="status"

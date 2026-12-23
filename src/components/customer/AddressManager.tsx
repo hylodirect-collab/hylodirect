@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { CheckCircle2, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { BrandButton, Surface } from '@/components/common/BrandUI';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -9,8 +10,18 @@ import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
+import { formatCoordinates } from '@/lib/location/delivery-pin';
 import type { CityConfig } from '@/types/admin';
 import type { SavedAddress } from '@/types/customer';
+import type { DeliveryLocation } from '@/types/order';
+
+const DeliveryMapPickerModal = dynamic(
+  () =>
+    import('@/components/customer/DeliveryMapPickerModal').then(
+      (mod) => mod.DeliveryMapPickerModal
+    ),
+  { ssr: false }
+);
 
 export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
   const isKn = locale === 'kn';
@@ -35,6 +46,8 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
   const [line1, setLine1] = useState('');
   const [landmark, setLandmark] = useState('');
   const [pincode, setPincode] = useState('');
+  const [deliveryLocation, setDeliveryLocation] = useState<DeliveryLocation | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
   const [isDefault, setIsDefault] = useState(false);
 
   useEffect(() => {
@@ -88,6 +101,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
     const defaultCity = cities[0];
     setCityId(defaultCity?.id || 'shiggaon');
     setPincode(defaultCity?.pincodes?.[0] || '581205');
+    setDeliveryLocation(null);
     setIsDefault(addresses.length === 0);
     setError(null);
     setFormOpen(true);
@@ -102,6 +116,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
     setLine1(addr.line1);
     setLandmark(addr.landmark || '');
     setPincode(addr.pincode);
+    setDeliveryLocation(addr.deliveryLocation || null);
     setIsDefault(addr.isDefault);
     setError(null);
     setFormOpen(true);
@@ -129,6 +144,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
           phone,
           line1,
           landmark,
+          ...(deliveryLocation ? { deliveryLocation } : {}),
           pincode,
           cityId,
           isDefault,
@@ -332,15 +348,31 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-bold text-slate-600">
-                {isKn ? 'ಮನೆ ಮತ್ತು ರಸ್ತೆ ವಿಳಾಸ' : 'House / Street Address'}
-              </label>
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-xs font-bold text-slate-600">
+                  {isKn ? 'ಮನೆ ಮತ್ತು ರಸ್ತೆ ವಿಳಾಸ' : 'House / Street Address'}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setMapOpen(true)}
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#1E3A8A]/25 bg-blue-50/70 px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
+                >
+                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {deliveryLocation
+                      ? `${isKn ? 'ಪಿನ್ ಬದಲಿಸಿ' : 'Edit Map Pin'} (${formatCoordinates(deliveryLocation)})`
+                      : isKn
+                        ? 'ನಕ್ಷೆಯಲ್ಲಿ ಪಿನ್ ಮಾಡಿ'
+                        : 'Pin on Map'}
+                  </span>
+                </button>
+              </div>
               <input
                 required
                 maxLength={200}
                 value={line1}
                 onChange={(e) => setLine1(e.target.value)}
-                className="hd-field w-full px-3 text-sm"
+                className="hd-field w-full px-3 text-base sm:text-sm"
               />
             </div>
             <div>
@@ -504,6 +536,23 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
           if (!deleteTarget) return;
           await handleDelete(deleteTarget.id);
           setDeleteTarget(null);
+        }}
+      />
+
+      <DeliveryMapPickerModal
+        open={mapOpen}
+        locale={locale}
+        addressQuery={line1}
+        pincode={pincode}
+        cityId={cityId}
+        initialLocation={deliveryLocation}
+        onClose={() => setMapOpen(false)}
+        onSave={(loc, details) => {
+          setDeliveryLocation(loc);
+          if (details?.combinedAddressLine) setLine1(details.combinedAddressLine);
+          if (details?.landmark) setLandmark(details.landmark);
+          if (details?.pincode && /^\d{6}$/.test(details.pincode)) setPincode(details.pincode);
+          if (details?.labelChip) setLabel(details.labelChip);
         }}
       />
     </div>

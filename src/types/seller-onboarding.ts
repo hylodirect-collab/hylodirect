@@ -91,6 +91,9 @@ export interface SellerStoreSetupDraft {
   location?: { lat: number; lng: number };
   locationConfirmed?: boolean;
   placePhone?: string;
+  vertical?: string;
+  claimedLeadId?: string;
+  claimedPlaceId?: string;
 }
 
 export type OnboardingStep = 1 | 2 | 3 | 4 | 5;

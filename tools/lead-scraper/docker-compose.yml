@@ -1,0 +1,22 @@
+services:
+  google-maps-scraper:
+    image: gosom/google-maps-scraper:latest
+    container_name: hylodirect-lead-scraper
+    restart: "no"
+    volumes:
+      - ./data:/data
+      - ./towns:/towns:ro
+    entrypoint: ["google-maps-scraper"]
+    command:
+      - "-input"
+      - "/data/queries.txt"
+      - "-results"
+      - "/data/leads/raw-leads.csv"
+      - "-depth"
+      - "2"
+      - "-c"
+      - "2"
+      - "-lang"
+      - "en"
+      - "-exit-on-inactivity"
+      - "3m"

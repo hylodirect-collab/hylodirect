@@ -5,6 +5,15 @@ export const SHIGGAON_CENTER: Readonly<{ lat: number; lng: number }> = {
   lng: 75.2912,
 };
 
+export interface StructuredPinAddress {
+  houseOrShopNo: string;
+  streetArea: string;
+  landmark: string;
+  pincode: string;
+  labelChip: 'Home' | 'Work' | 'Shop';
+  combinedAddressLine: string;
+}
+
 export function sanitizeDeliveryLocation(raw: unknown): DeliveryLocation | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const candidate = raw as { lat?: unknown; lng?: unknown; label?: unknown };
@@ -39,4 +48,20 @@ export function buildGoogleMapsPinUrl(location: Pick<DeliveryLocation, 'lat' | '
 
 export function formatCoordinates(location: Pick<DeliveryLocation, 'lat' | 'lng'>): string {
   return `${Number(location.lat).toFixed(5)}, ${Number(location.lng).toFixed(5)}`;
+}
+
+export function haversineDistanceKm(
+  a: Pick<DeliveryLocation, 'lat' | 'lng'>,
+  b: Pick<DeliveryLocation, 'lat' | 'lng'>
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const sinLat = Math.sin(dLat / 2);
+  const sinLng = Math.sin(dLng / 2);
+  const h =
+    sinLat * sinLat +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinLng * sinLng;
+  return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }

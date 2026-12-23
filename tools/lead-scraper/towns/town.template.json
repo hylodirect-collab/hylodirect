@@ -1,0 +1,16 @@
+{
+  "city": "savadatti",
+  "displayName": "Town Template (Copy & Customize)",
+  "district": "District",
+  "state": "Karnataka",
+  "countryCode": "IN",
+  "pincodes": ["581000"],
+  "lat": 15.0,
+  "lng": 75.0,
+  "radiusKm": 12,
+  "queries": [
+    { "query": "kirana grocery store <Town>", "vertical": "kirana_groceries" },
+    { "query": "medical pharmacy <Town>", "vertical": "pharmacy_health" },
+    { "query": "bakery dairy <Town>", "vertical": "dairy_bakery" }
+  ]
+}

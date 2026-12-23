@@ -1,0 +1,26 @@
+{
+  "city": "shiggaon",
+  "displayName": "Shiggaon",
+  "district": "Haveri",
+  "state": "Karnataka",
+  "countryCode": "IN",
+  "pincodes": ["581205"],
+  "lat": 14.9916,
+  "lng": 75.2912,
+  "radiusKm": 12,
+  "queries": [
+    { "query": "kirana store Shiggaon 581205", "vertical": "kirana_groceries" },
+    { "query": "grocery store Shiggaon Karnataka", "vertical": "kirana_groceries" },
+    { "query": "ಕಿರಾಣಿ ಅಂಗಡಿ ಶಿಗ್ಗಾವಿ", "vertical": "kirana_groceries" },
+    { "query": "medical pharmacy Shiggaon 581205", "vertical": "pharmacy_health" },
+    { "query": "ಮೆಡಿಕಲ್ ಸ್ಟೋರ್ ಶಿಗ್ಗಾವಿ", "vertical": "pharmacy_health" },
+    { "query": "dairy bakery sweets Shiggaon", "vertical": "dairy_bakery" },
+    { "query": "ಬೇಕರಿ ಶಿಗ್ಗಾವಿ", "vertical": "dairy_bakery" },
+    { "query": "hotel tiffin restaurant Shiggaon", "vertical": "hotels_tiffins" },
+    { "query": "vegetables fruits shop Shiggaon", "vertical": "farm_fresh" },
+    { "query": "hardware electrical store Shiggaon", "vertical": "hardware_electricals" },
+    { "query": "book stationery shop Shiggaon", "vertical": "stationery_books" },
+    { "query": "general store supermarket Shiggaon", "vertical": "home_general" },
+    { "query": "gift store Shiggaon", "vertical": "home_general" }
+  ]
+}

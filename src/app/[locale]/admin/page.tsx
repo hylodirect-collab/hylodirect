@@ -36,6 +36,7 @@ import { CitiesManager } from '@/components/admin/CitiesManager';
 import { MasterItemManager } from '@/components/admin/MasterItemManager';
 import { PlansAndReferralsManager } from '@/components/admin/PlansAndReferralsManager';
 import { PlatformSettingsManager } from '@/components/admin/PlatformSettingsManager';
+import { SellerLeadsManager } from '@/components/admin/SellerLeadsManager';
 import { ProductModerationAndSyncManager } from '@/components/admin/ProductModerationAndSyncManager';
 import { ProductReviewsModeration } from '@/components/admin/ProductReviewsModeration';
 import { PromotionalOffersManager } from '@/components/admin/PromotionalOffersManager';
@@ -60,6 +61,7 @@ import type { AdminSubRole } from '@/types/promotional-offers';
 
 type MoreSubView =
   | 'hub'
+  | 'leads'
   | 'users'
   | 'master'
   | 'categories'
@@ -240,6 +242,14 @@ export default function AdminDashboardPage() {
     iconCls: string;
     allowed: boolean;
   }> = [
+    {
+      id: 'leads',
+      title: 'Seller Leads',
+      subtitle: 'Merchant discovery & claim links',
+      icon: Store,
+      iconCls: 'bg-emerald-50 text-[#10B981]',
+      allowed: permissions.canApproveStores || callerSubRole === 'analyst',
+    },
     {
       id: 'users',
       title: 'Users & Sub-Admins',
@@ -753,6 +763,7 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
+            {moreSubView === 'leads' && <SellerLeadsManager onDataChanged={handleDataUpdate} />}
             {moreSubView === 'users' && <UserManagementManager onDataChanged={handleDataUpdate} />}
             {moreSubView === 'master' && <MasterItemManager onDataChanged={handleDataUpdate} />}
             {moreSubView === 'categories' && <CategoriesManager />}
