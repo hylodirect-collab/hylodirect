@@ -698,7 +698,7 @@ export default function VendorDashboardPage() {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                      presetId: 'trust_navy',
+                      presetId: 'hylo_navy',
                       displayTemplate: 'bazaar_grid',
                       templateAccent: 'navy',
                       highlightBadges: [],

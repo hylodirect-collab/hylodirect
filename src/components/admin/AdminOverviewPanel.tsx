@@ -45,6 +45,8 @@ interface OverviewMetrics {
   approvedStores: number;
   rejectedStores: number;
   suspendedStores: number;
+  onboardingStores?: number;
+  vendorAccountsCount?: number;
   totalCustomers: number;
   totalSOs: number;
   flaggedUsers: number;
@@ -292,15 +294,15 @@ export function AdminOverviewPanel({
                     Stores Pending
                   </span>
                   <span
-                    className={`shrink-0 rounded-full px-1.5 py-0.5 text-xs font-extrabold ${
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold ${
                       metrics.pendingStores > 0 || (metrics.pendingStoreChangesCount ?? 0) > 0
                         ? 'bg-amber-100 text-amber-900'
-                        : 'bg-emerald-50 text-emerald-700'
+                        : 'bg-slate-100 text-slate-600'
                     }`}
                   >
                     {metrics.pendingStores > 0 || (metrics.pendingStoreChangesCount ?? 0) > 0
                       ? 'Action'
-                      : 'Clear'}
+                      : '0 Pending'}
                   </span>
                 </div>
                 <p className="mt-1.5 text-2xl font-extrabold text-amber-700 tabular-nums">
@@ -328,8 +330,13 @@ export function AdminOverviewPanel({
               <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
                 {metrics.totalSOs}
               </p>
-              <p className="mt-1 truncate text-xs text-slate-600">
-                {metrics.totalStores} total stores
+              <p className="mt-1 line-clamp-1 text-xs text-slate-600">
+                {metrics.totalStores} stores
+                {(metrics.onboardingStores ?? 0) > 0
+                  ? ` (${metrics.onboardingStores} onboarding)`
+                  : metrics.totalSOs > metrics.totalStores
+                    ? ` · ${metrics.totalSOs - metrics.totalStores} owner-only`
+                    : ''}
               </p>
             </button>
 
@@ -469,7 +476,7 @@ export function AdminOverviewPanel({
                 <Activity className="h-4 w-4 shrink-0 text-slate-400" />
               </div>
 
-              <div className="grid min-w-0 grid-cols-2 gap-2">
+              <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
                 <button
                   type="button"
                   onClick={() =>
@@ -496,7 +503,7 @@ export function AdminOverviewPanel({
                   className="flex h-full min-w-0 flex-col justify-between rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-left transition hover:bg-blue-50"
                 >
                   <p className="break-words text-xs font-bold leading-snug text-[#1E3A8A]">
-                    {metrics.pendingSkuSync + metrics.productsPendingApproval} SKU & Listing Tasks
+                    {metrics.pendingSkuSync + metrics.productsPendingApproval} SKU &amp; Listing Tasks
                   </p>
                   <p className="mt-1 line-clamp-2 break-words text-xs leading-snug text-blue-700">
                     Match Master SKUs or moderate
@@ -514,18 +521,6 @@ export function AdminOverviewPanel({
                     Customer rating moderation
                   </p>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectWorkspace('settings')}
-                  className="flex h-full min-w-0 flex-col justify-between rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-left transition hover:bg-emerald-50"
-                >
-                  <p className="break-words text-xs font-bold leading-snug text-emerald-900">
-                    Min Products Rule: {metrics.minProductsBeforeSubmission}
-                  </p>
-                  <p className="mt-1 line-clamp-2 break-words text-xs leading-snug text-emerald-700">
-                    Configure onboarding & rules
-                  </p>
-                </button>
               </div>
 
               <div className="space-y-2 border-t border-slate-100 pt-3">
@@ -535,17 +530,21 @@ export function AdminOverviewPanel({
                 {activities.length === 0 ? (
                   <p className="text-xs text-slate-500">No recent activity yet.</p>
                 ) : (
-                  <div className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
-                    {activities.slice(0, 8).map((act) => (
+                  <div className="space-y-1.5">
+                    {activities.slice(0, 5).map((act) => (
                       <div
                         key={act.id}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs"
+                        className="flex min-w-0 items-start justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs"
                       >
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-slate-800">{act.title}</p>
-                          <p className="truncate text-xs text-slate-500">{act.subtitle}</p>
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 break-words font-semibold text-slate-800">
+                            {act.title}
+                          </p>
+                          <p className="mt-0.5 line-clamp-1 break-all text-[11px] text-slate-500">
+                            {act.subtitle}
+                          </p>
                         </div>
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-slate-300" />
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-300" />
                       </div>
                     ))}
                   </div>

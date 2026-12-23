@@ -13,8 +13,6 @@ import {
   X,
   Search,
   Trash2,
-  ChevronLeft,
-  ChevronRight,
   Download,
   MoreVertical,
   UserPlus,
@@ -22,14 +20,13 @@ import {
 import { apiFetch } from '@/lib/api/client';
 import { deleteAdminData, updateAdminData } from '@/lib/api/admin-client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
-import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
+import { BrandedSelectField, BrandedSelectionSheet } from '@/components/common/BrandedSelectionSheet';
 import { AdminRecoveryPanel } from '@/components/admin/AdminRecoveryPanel';
 import { ADMIN_ROLE_LABELS } from '@/lib/auth/promo-rbac';
 import { normalizeUserRoles, pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
 import type { AdminSubRole } from '@/types/promotional-offers';
 
 type UserRole = 'customer' | 'vendor' | 'runner' | 'admin';
-type PageSize = 10 | 20 | 30;
 
 interface ManagedUser {
   id: string;
@@ -48,26 +45,18 @@ interface Props {
   onDataChanged?: () => void;
 }
 
-function getPageNumbers(current: number, total: number): Array<number | 'ellipsis'> {
-  if (total <= 5) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-  const pages: Array<number | 'ellipsis'> = [1];
-  if (current > 3) pages.push('ellipsis');
-  const start = Math.max(2, current - 1);
-  const end = Math.min(total - 1, current + 1);
-  for (let i = start; i <= end; i++) pages.push(i);
-  if (current < total - 2) pages.push('ellipsis');
-  pages.push(total);
-  return pages;
-}
-
 export function UserManagementManager({ onDataChanged }: Props) {
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [canManageUsers, setCanManageUsers] = useState(true);
-  const [storeOwnersCount, setStoreOwnersCount] = useState(0);
+  const [summaryCounts, setSummaryCounts] = useState<{
+    total: number;
+    customers: number;
+    vendors: number;
+    admins: number;
+    flagged: number;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -76,8 +65,6 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | 'customer' | 'vendor' | 'admin' | 'subadmin' | 'flagged'>('all');
-  const [pageSize, setPageSize] = useState<PageSize>(10);
-  const [currentPage, setCurrentPage] = useState(1);
 
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -88,7 +75,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const [flagReasonInput, setFlagReasonInput] = useState('');
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
-  const [openMenuUserId, setOpenMenuUserId] = useState<string | null>(null);
+  const [overflowUser, setOverflowUser] = useState<ManagedUser | null>(null);
 
   // Provisioning new Customer / Store Owner / Sub-Admin
   const [provisionOpen, setProvisionOpen] = useState(false);
@@ -116,32 +103,42 @@ export function UserManagementManager({ onDataChanged }: Props) {
       if (cursor) setLoadingMore(true);
       else setLoading(true);
       try {
-        const qs = new URLSearchParams({ limit: '15', role: roleFilter });
+        const qs = new URLSearchParams({ limit: '20', role: roleFilter });
         if (cursor) qs.set('cursor', cursor);
         const res = await apiFetch(`/api/v1/admin/users?${qs.toString()}`);
         const data = (await res.json()) as {
           items?: ManagedUser[];
           nextCursor?: string | null;
           hasMore?: boolean;
+          summaryCounts?: {
+            total: number;
+            customers: number;
+            vendors: number;
+            admins: number;
+            flagged: number;
+          };
           callerPermissions?: { canManageUsers?: boolean };
           error?: string;
         };
         if (!res.ok) throw new Error(data.error || 'Could not load user accounts.');
 
         const fetched = data.items || [];
-        setUsers((prev) => (cursor ? [...prev, ...fetched] : fetched));
+        setUsers((prev) => {
+          const map = new Map<string, ManagedUser>();
+          for (const item of cursor ? prev : []) {
+            map.set(item.id, item);
+          }
+          for (const item of fetched) {
+            map.set(item.id, item);
+          }
+          return Array.from(map.values());
+        });
         setNextCursor(data.nextCursor || null);
         setHasMore(Boolean(data.hasMore));
+        if (data.summaryCounts) setSummaryCounts(data.summaryCounts);
         if (data.callerPermissions) {
           setCanManageUsers(Boolean(data.callerPermissions.canManageUsers));
         }
-        setStoreOwnersCount((prevCount) => {
-          const base = cursor ? prevCount : 0;
-          const vendors = fetched.filter((u) =>
-            normalizeUserRoles({ role: u.role, roles: u.roles, adminRole: u.adminRole }).includes('vendor')
-          ).length;
-          return cursor ? base + vendors : vendors;
-        });
         setError(null);
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : 'Could not load user accounts.');
@@ -161,14 +158,21 @@ export function UserManagementManager({ onDataChanged }: Props) {
     normalizeUserRoles({ role: u.role, roles: u.roles, adminRole: u.adminRole });
 
   const liveCustomersCount = useMemo(
-    () => users.filter((u) => getUserRoles(u).includes('customer')).length,
-    [users]
+    () => summaryCounts?.customers ?? users.filter((u) => getUserRoles(u).includes('customer')).length,
+    [summaryCounts, users]
+  );
+  const storeOwnersCount = useMemo(
+    () => summaryCounts?.vendors ?? users.filter((u) => getUserRoles(u).includes('vendor')).length,
+    [summaryCounts, users]
   );
   const adminUsersCount = useMemo(
-    () => users.filter((u) => getUserRoles(u).includes('admin')).length,
-    [users]
+    () => summaryCounts?.admins ?? users.filter((u) => getUserRoles(u).includes('admin')).length,
+    [summaryCounts, users]
   );
-  const flaggedCount = useMemo(() => users.filter((u) => Boolean(u.isFlagged)).length, [users]);
+  const flaggedCount = useMemo(
+    () => summaryCounts?.flagged ?? users.filter((u) => Boolean(u.isFlagged)).length,
+    [summaryCounts, users]
+  );
 
   const filteredUsers = useMemo(() => {
     const q = debouncedQuery;
@@ -191,22 +195,11 @@ export function UserManagementManager({ onDataChanged }: Props) {
     });
   }, [users, roleFilter, debouncedQuery]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
-  const safePage = Math.min(currentPage, totalPages);
-  const startIndex = (safePage - 1) * pageSize;
-  const paginatedUsers = filteredUsers.slice(startIndex, startIndex + pageSize);
-
   const updateSearchQuery = (value: string) => {
     setSearchQuery(value);
-    setCurrentPage(1);
   };
   const updateRoleFilter = (value: typeof roleFilter) => {
     setRoleFilter(value);
-    setCurrentPage(1);
-  };
-  const updatePageSize = (value: PageSize) => {
-    setPageSize(value);
-    setCurrentPage(1);
   };
 
   const startEditingUser = (u: ManagedUser) => {
@@ -359,7 +352,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
   };
 
   return (
-    <div className="space-y-3.5" onClick={() => openMenuUserId && setOpenMenuUserId(null)}>
+    <div className="space-y-3.5">
       {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       {toast && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
@@ -369,14 +362,17 @@ export function UserManagementManager({ onDataChanged }: Props) {
       )}
 
       {/* Compact Header Toolbar + Summary */}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
-        <div className="flex items-center justify-between gap-2">
+      <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-extrabold text-slate-950 sm:text-base">
+            <h2 className="text-sm font-extrabold text-slate-950 sm:text-base">
               Users &amp; Sub-Admins
             </h2>
-            <p className="truncate text-xs text-slate-500">
-              {liveCustomersCount} Customers · {storeOwnersCount} SOs · {adminUsersCount} Admins · {flaggedCount} Flagged
+            <p className="mt-0.5 flex flex-wrap gap-x-1.5 text-xs text-slate-600 tabular-nums">
+              <span>{liveCustomersCount} Cust</span>
+              <span>· {storeOwnersCount} SO</span>
+              <span>· {adminUsersCount} Admin</span>
+              <span>· {flaggedCount} Flagged</span>
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -615,14 +611,14 @@ export function UserManagementManager({ onDataChanged }: Props) {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5 sm:flex sm:shrink-0 sm:items-center">
+          <div className="flex shrink-0 items-center">
             <BrandedSelectField
               value={roleFilter}
               aria-label="Filter accounts by role"
               onChange={(role) => updateRoleFilter(role as typeof roleFilter)}
               title="Filter accounts by role"
               options={[
-                { value: 'all', label: `All Roles (${users.length})` },
+                { value: 'all', label: `All Roles (${summaryCounts?.total ?? users.length})` },
                 { value: 'customer', label: `Customers (${liveCustomersCount})` },
                 { value: 'vendor', label: `Store Owners (${storeOwnersCount})` },
                 { value: 'admin', label: `Admins (${adminUsersCount})` },
@@ -632,20 +628,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                 },
                 { value: 'flagged', label: `Flagged (${flaggedCount})` },
               ]}
-              className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
-            />
-
-            <BrandedSelectField
-              value={String(pageSize)}
-              aria-label="Accounts per page"
-              onChange={(size) => updatePageSize(Number(size) as PageSize)}
-              title="Accounts per page"
-              options={[
-                { value: '10', label: 'Show: 10' },
-                { value: '20', label: 'Show: 20' },
-                { value: '30', label: 'Show: 30' },
-              ]}
-              className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
+              className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
             />
           </div>
         </div>
@@ -661,10 +644,9 @@ export function UserManagementManager({ onDataChanged }: Props) {
       ) : (
         <>
           <div className="space-y-2.5">
-            {paginatedUsers.map((u) => {
+            {filteredUsers.map((u) => {
               const isEditing = editingUserId === u.id;
               const isFlagging = flaggingUserId === u.id;
-              const isDeleting = deletingUserId === u.id;
               const isBusy = busyUserId === u.id;
               const userRoles = getUserRoles(u);
 
@@ -816,19 +798,16 @@ export function UserManagementManager({ onDataChanged }: Props) {
                         </div>
 
                         <div
-                          className="relative flex shrink-0 items-center gap-1.5 self-end sm:self-start"
+                          className="flex shrink-0 items-center gap-1.5 self-end sm:self-start"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <button
                             type="button"
                             disabled={isBusy}
-                            onClick={() => {
-                              setOpenMenuUserId(null);
-                              startEditingUser(u);
-                            }}
-                            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 disabled:opacity-50"
+                            onClick={() => startEditingUser(u)}
+                            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 disabled:opacity-50"
                           >
-                            <Pencil className="h-3.5 w-3.5" />
+                            <Pencil className="h-3.5 w-3.5 shrink-0" />
                             <span>Edit</span>
                           </button>
 
@@ -836,46 +815,11 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             type="button"
                             disabled={isBusy}
                             aria-label={`More actions for ${u.name || u.email || u.id}`}
-                            aria-expanded={openMenuUserId === u.id}
-                            onClick={() =>
-                              setOpenMenuUserId(openMenuUserId === u.id ? null : u.id)
-                            }
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                            onClick={() => setOverflowUser(u)}
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                           >
                             <MoreVertical className="h-4 w-4" />
                           </button>
-
-                          {openMenuUserId === u.id && (
-                            <div className="absolute top-11 right-0 z-30 w-44 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1 shadow-xl">
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => {
-                                  setOpenMenuUserId(null);
-                                  openFlagPrompt(u);
-                                }}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                              >
-                                <Flag className="h-3.5 w-3.5 text-amber-600" />
-                                <span>{u.isFlagged ? 'Unflag Account' : 'Flag Account'}</span>
-                              </button>
-                              {u.role !== 'admin' && (
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => {
-                                    setOpenMenuUserId(null);
-                                    setFlaggingUserId(null);
-                                    setDeletingUserId(isDeleting ? null : u.id);
-                                  }}
-                                  className="flex w-full items-center gap-2 border-t border-slate-100 px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                  <span>Delete Account</span>
-                                </button>
-                              )}
-                            </div>
-                          )}
                         </div>
                       </div>
 
@@ -885,38 +829,24 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             value={flagReasonInput}
                             onChange={(e) => setFlagReasonInput(e.target.value)}
                             placeholder="Reason for flagging user..."
-                            className="min-w-[180px] flex-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                            className="min-h-[44px] min-w-[180px] flex-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-base text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
                           />
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() => confirmFlagUser(u)}
-                            className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                            className="min-h-[44px] rounded-lg bg-amber-600 px-3 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
                           >
                             Confirm Flag
                           </button>
                           <button
                             type="button"
                             onClick={() => setFlaggingUserId(null)}
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600"
+                            className="min-h-[44px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600"
                           >
                             Cancel
                           </button>
-                          {editRoles.includes('admin') && (
-                          <BrandedSelectField
-                            value={editAdminRole}
-                            onChange={(role) => setEditAdminRole(role as AdminSubRole)}
-                            aria-label="Admin sub-role"
-                            title="Admin sub-role"
-                            searchable
-                            options={(Object.keys(ADMIN_ROLE_LABELS) as AdminSubRole[]).map((key) => ({
-                              value: key,
-                              label: ADMIN_ROLE_LABELS[key],
-                            }))}
-                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-[#1E3A8A]"
-                          />
-                        )}
-                      </div>
+                        </div>
                       )}
 
                     </div>
@@ -925,6 +855,50 @@ export function UserManagementManager({ onDataChanged }: Props) {
               );
             })}
           </div>
+
+          <BrandedSelectionSheet
+            open={Boolean(overflowUser)}
+            onClose={() => setOverflowUser(null)}
+            title={overflowUser?.name || overflowUser?.email || 'Account Actions'}
+            subtitle={overflowUser?.email || overflowUser?.phone || overflowUser?.id}
+            options={
+              overflowUser
+                ? [
+                    {
+                      value: 'FLAG',
+                      label: overflowUser.isFlagged ? 'Unflag Account' : 'Flag Account',
+                      metadata: overflowUser.isFlagged
+                        ? 'Restore normal standing'
+                        : 'Mark account for review',
+                      icon: <Flag className="h-4 w-4 text-amber-600" />,
+                      badgeTone: 'amber' as const,
+                    },
+                    ...(overflowUser.role !== 'admin'
+                      ? [
+                          {
+                            value: 'DELETE',
+                            label: 'Delete Account',
+                            metadata: 'Revoke sessions & remove profile',
+                            icon: <Trash2 className="h-4 w-4 text-rose-600" />,
+                            badgeTone: 'rose' as const,
+                          },
+                        ]
+                      : []),
+                  ]
+                : []
+            }
+            onChange={(actionKey) => {
+              const target = overflowUser;
+              setOverflowUser(null);
+              if (!target) return;
+              if (actionKey === 'FLAG') {
+                openFlagPrompt(target);
+              } else if (actionKey === 'DELETE' && target.role !== 'admin') {
+                setFlaggingUserId(null);
+                setDeletingUserId(target.id);
+              }
+            }}
+          />
 
           <ConfirmModal
             open={Boolean(deletingUserId)}
@@ -948,66 +922,23 @@ export function UserManagementManager({ onDataChanged }: Props) {
             confirmLabel="Delete User Account"
           />
 
-          {/* Numbered Pagination Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs">
-            <span className="font-medium text-slate-600 tabular-nums">
-              Showing {startIndex + 1}–{Math.min(startIndex + pageSize, filteredUsers.length)} of{' '}
-              {filteredUsers.length}
-            </span>
-
-            <div className="flex items-center gap-1">
+          {/* Cursor Pagination Summary & Load More */}
+          <div className="space-y-2 pt-1">
+            <p className="text-center text-xs font-medium text-slate-600 tabular-nums">
+              Showing {filteredUsers.length} loaded user{filteredUsers.length === 1 ? '' : 's'}
+              {summaryCounts?.total ? ` of ${summaryCounts.total} total` : ''}
+            </p>
+            {hasMore && nextCursor && (
               <button
                 type="button"
-                disabled={safePage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                disabled={loadingMore}
+                onClick={() => void loadData(nextCursor)}
+                className="min-h-[44px] w-full rounded-2xl border border-[#1E3A8A]/25 bg-white text-xs font-extrabold text-[#1E3A8A] shadow-2xs hover:bg-blue-50 disabled:opacity-50"
               >
-                <ChevronLeft className="h-3.5 w-3.5" />
-                Prev
+                {loadingMore ? 'Loading more users...' : 'Load More Users (20)'}
               </button>
-
-              {getPageNumbers(safePage, totalPages).map((item, i) =>
-                item === 'ellipsis' ? (
-                  <span key={`e-${i}`} className="px-1 text-slate-400">
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setCurrentPage(item)}
-                    className={`min-w-[26px] rounded-lg px-2 py-1 text-xs font-bold tabular-nums transition ${
-                      item === safePage
-                        ? 'border border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
-                        : 'text-slate-600 hover:bg-slate-100'
-                    }`}
-                  >
-                    {item}
-                  </button>
-                )
-              )}
-
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 font-semibold text-[#1E3A8A] hover:bg-blue-50 disabled:opacity-40"
-              >
-                Next
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
+            )}
           </div>
-          {hasMore && nextCursor && (
-            <button
-              type="button"
-              disabled={loadingMore}
-              onClick={() => void loadData(nextCursor)}
-              className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-white text-xs font-extrabold text-[#1E3A8A] shadow-2xs hover:bg-slate-50 disabled:opacity-50"
-            >
-              {loadingMore ? 'Loading more users...' : 'Load More Users'}
-            </button>
-          )}
         </>
       )}
 

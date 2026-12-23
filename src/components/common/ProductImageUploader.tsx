@@ -199,7 +199,7 @@ export function ProductImageUploader({
           <p className="text-xs font-bold text-slate-800">{label}</p>
           <p className="text-xs text-slate-500">{helperText}</p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             disabled={!compactSingle && images.length >= maxImages}
@@ -207,10 +207,10 @@ export function ProductImageUploader({
               setReplaceIndex(null);
               cameraInputRef.current?.click();
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-45 sm:hidden"
+            className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-45 sm:hidden"
           >
-            <Camera className="h-3.5 w-3.5 text-[#1E3A8A]" />
-            Camera
+            <Camera className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
+            <span>Camera</span>
           </button>
           <button
             type="button"
@@ -219,10 +219,10 @@ export function ProductImageUploader({
               setReplaceIndex(null);
               fileInputRef.current?.click();
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E3A8A]/25 bg-[#1E3A8A]/5 px-3 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/10 disabled:opacity-45"
+            className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#1E3A8A]/25 bg-[#1E3A8A]/5 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/10 disabled:opacity-45"
           >
-            <ImagePlus className="h-3.5 w-3.5" />
-            {compactSingle && images.length > 0 ? 'Replace Photo' : 'Add Photos'}
+            <ImagePlus className="h-3.5 w-3.5 shrink-0" />
+            <span>{compactSingle && images.length > 0 ? 'Replace Photo' : 'Add Photos'}</span>
           </button>
         </div>
       </div>
@@ -316,11 +316,19 @@ export function ProductImageUploader({
           <span className="text-xs text-slate-500">WebP, JPG, PNG or AVIF • Up to {maxSizeMb} MB</span>
         </button>
       ) : (
-        <div className={uploadPreset === 'banner' && compactSingle ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-2 gap-2.5 sm:grid-cols-4'}>
+        <div
+          className={
+            compactSingle
+              ? 'grid grid-cols-1 gap-2.5'
+              : 'grid grid-cols-2 gap-2.5 sm:grid-cols-4'
+          }
+        >
           {images.map((url, idx) => (
             <div
               key={`${url}-${idx}`}
-              className={`group relative overflow-hidden rounded-2xl border bg-white p-1.5 shadow-2xs ${
+              className={`group relative overflow-hidden rounded-2xl border bg-white p-2 shadow-2xs ${
+                compactSingle && uploadPreset !== 'banner' ? 'max-w-[168px]' : ''
+              } ${
                 idx === 0 ? 'border-[#1E3A8A] ring-2 ring-[#1E3A8A]/15' : 'border-slate-200'
               }`}
             >
@@ -347,12 +355,12 @@ export function ProductImageUploader({
                     Primary
                   </button>
                 ) : (
-                  <span className="inline-flex items-center gap-0.5 px-1 text-xs font-semibold text-emerald-700">
-                    <CheckCircle2 className="h-3 w-3" />
-                    WebP
+                  <span className="inline-flex shrink-0 items-center gap-1 px-1 text-[11px] font-semibold text-emerald-700">
+                    <CheckCircle2 className="h-3 w-3 shrink-0" />
+                    <span>WebP</span>
                   </span>
                 )}
-                <div className="flex items-center gap-0.5">
+                <div className="flex shrink-0 items-center gap-1">
                   {!compactSingle && idx > 0 && (
                     <button
                       type="button"

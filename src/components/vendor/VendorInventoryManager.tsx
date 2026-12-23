@@ -1169,7 +1169,7 @@ export function VendorInventoryManager({
                   setShelfSearch(e.target.value);
                   setShelfPage(1);
                 }}
-                placeholder="Search name, SKU, brand, barcode..."
+                placeholder="Search items, SKU..."
                 className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-base text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
               />
             </div>
@@ -1424,16 +1424,17 @@ export function VendorInventoryManager({
         </div>
       ) : subTab === 'master' ? (
         <div className="w-full min-w-0 max-w-full space-y-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-4">
+          <LowCatalogueWarningBanner
+            currentCount={eligibleShelfCount}
+            minRequired={minProductsRequired}
+            isKn={isKn}
+            isStoreApproved={Boolean(store.isApproved)}
+            ctaLabel={isKn ? 'ಹೊಸ SKU ರಚಿಸಿ' : 'Create New SKU'}
+            onAction={() => setSubTab('create_sku')}
+          />
           {/* Compact Section Header + Inline Create Link */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <h3 className="text-sm font-extrabold text-[#1E3A8A]">Master Catalogue</h3>
-              <p className="text-xs text-slate-500 tabular-nums">
-                {masterTotalCount !== null
-                  ? `Showing ${paginatedMasters.length} of ${masterTotalCount} items`
-                  : `Showing ${paginatedMasters.length} items`}
-              </p>
-            </div>
+            <h3 className="text-sm font-extrabold text-[#1E3A8A]">Master Catalogue</h3>
             <button
               type="button"
               onClick={() => setSubTab('create_sku')}
@@ -1452,7 +1453,7 @@ export function VendorInventoryManager({
                 type="search"
                 value={masterSearch}
                 onChange={(e) => setMasterSearch(e.target.value)}
-                placeholder="Search rice, oil, brand, SKU, barcode..."
+                placeholder="Search items, SKU..."
                 aria-label="Search master catalogue"
                 className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-11 pl-9 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
               />
@@ -1695,6 +1696,14 @@ export function VendorInventoryManager({
       ) : (
         /* Option B: Create a New SKU */
         <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-6">
+          <LowCatalogueWarningBanner
+            currentCount={eligibleShelfCount}
+            minRequired={minProductsRequired}
+            isKn={isKn}
+            isStoreApproved={Boolean(store.isApproved)}
+            ctaLabel={isKn ? 'ಮಾಸ್ಟರ್‌ನಿಂದ ಸೇರಿಸಿ' : 'Add from Master Catalogue'}
+            onAction={() => setSubTab('master')}
+          />
           <div>
             <p className="hd-eyebrow">Option B • Custom Product</p>
             <h3 className="mt-1 text-base font-extrabold text-slate-950">Create a New Store SKU</h3>

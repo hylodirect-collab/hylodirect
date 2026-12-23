@@ -85,8 +85,8 @@ export function SellerBannersCarousel({
               <HyloShimmerImage
                 src={b.imageUrl}
                 alt={b.title}
-                className="h-[140px] max-h-[156px] w-full"
-                imgClassName="object-cover transition-transform duration-300 motion-reduce:transition-none group-hover:scale-105"
+                className="h-[116px] w-full sm:h-[132px]"
+                imgClassName="object-cover object-center transition-opacity duration-200 motion-reduce:transition-none group-hover:opacity-95"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent p-3.5 flex flex-col justify-end">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -119,8 +119,8 @@ export function SellerBannersCarousel({
         <HyloShimmerImage
           src={active.imageUrl}
           alt={active.title}
-          className="aspect-[5/2] max-h-60 w-full"
-          imgClassName="object-cover transition-transform duration-500 motion-reduce:transition-none group-hover:scale-[1.02]"
+          className="h-[120px] w-full sm:h-[148px]"
+          imgClassName="object-cover object-center transition-opacity duration-200 motion-reduce:transition-none group-hover:opacity-95"
         />
         <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-slate-950/92 via-slate-950/48 to-transparent p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-2">

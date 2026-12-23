@@ -81,14 +81,14 @@ export function StoreDirectoryCard({
       prefetch
       className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xs transition hover:-translate-y-0.5 hover:border-[#1E3A8A]/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] motion-reduce:transition-none"
     >
-      <div className="relative h-24 w-full overflow-hidden sm:h-28">
+      <div className="relative h-[92px] w-full overflow-hidden sm:h-[104px]">
         {store.bannerUrl ? (
           <SmoothImage
             src={store.bannerUrl}
             alt=""
             fallbackSrc="/assets/placeholders/categories/default-category.svg"
             className="h-full w-full"
-            imageClassName="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+            imageClassName="object-cover object-center transition-opacity duration-200 group-hover:opacity-95 motion-reduce:transition-none"
           />
         ) : (
           <div
@@ -109,25 +109,29 @@ export function StoreDirectoryCard({
           </div>
         )}
 
-        {offerPill && (
-          <span className="absolute top-2 left-2 inline-flex max-w-[70%] items-center gap-1 rounded-full bg-[#F59E0B] px-2 py-0.5 text-[11px] font-extrabold text-[#14295F] shadow-sm">
-            <BadgePercent className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span className="truncate">{offerPill}</span>
-          </span>
-        )}
+        <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2">
+          {offerPill ? (
+            <span className="inline-flex min-w-0 max-w-[65%] items-center gap-1 rounded-full bg-[#F59E0B] px-2 py-0.5 text-[11px] font-extrabold text-[#14295F] shadow-sm">
+              <BadgePercent className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{offerPill}</span>
+            </span>
+          ) : (
+            <span aria-hidden="true" />
+          )}
 
-        <span
-          className={`absolute top-2 right-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold shadow-sm ${
-            avail.isOpen
-              ? 'bg-emerald-600 text-white'
-              : 'bg-slate-900/85 text-amber-200 ring-1 ring-white/20'
-          }`}
-        >
           <span
-            className={`h-1.5 w-1.5 rounded-full ${avail.isOpen ? 'bg-emerald-200' : 'bg-amber-300'}`}
-          />
-          {avail.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
-        </span>
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold shadow-sm ${
+              avail.isOpen
+                ? 'bg-emerald-600 text-white'
+                : 'bg-slate-900/85 text-amber-200 ring-1 ring-white/20'
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${avail.isOpen ? 'bg-emerald-200' : 'bg-amber-300'}`}
+            />
+            {avail.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
+          </span>
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col justify-between gap-2 p-3">
@@ -154,20 +158,16 @@ export function StoreDirectoryCard({
               </div>
             </div>
 
-            <span
-              className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-extrabold tabular-nums ${
-                hyloRated ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'
-              }`}
-            >
-              {hyloRated ? (
-                <>
-                  HyloDirect {store.averageRating!.toFixed(1)}
-                  <Star className="h-3 w-3 fill-current" aria-hidden="true" />
-                </>
-              ) : (
-                <span>{isKn ? 'ಹೊಸದು' : 'New on HyloDirect'}</span>
-              )}
-            </span>
+            {hyloRated ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-1.5 py-1 text-[11px] font-extrabold tabular-nums text-white">
+                {store.averageRating!.toFixed(1)}
+                <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+              </span>
+            ) : (
+              <span className="shrink-0 pt-0.5 text-[11px] font-semibold text-slate-500">
+                {isKn ? 'ಹೊಸದು' : 'New'}
+              </span>
+            )}
           </div>
 
           {/* Secondary Fulfillment Metadata Row */}
@@ -202,13 +202,13 @@ export function StoreDirectoryCard({
             )}
           </div>
 
-          {/* Optional Popular Items Preview Chips (max 3) */}
+          {/* Optional Popular Items Preview Chips (bounded cleanly without clipping) */}
           {popularChips.length > 0 && (
-            <div className="flex gap-1.5 overflow-x-auto pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
               {popularChips.map((chip) => (
                 <span
                   key={chip.id}
-                  className="shrink-0 rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-700"
+                  className="inline-block max-w-full truncate rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700"
                 >
                   {sanitizeCustomerDisplayLabel(
                     (isKn ? chip.nameKn : chip.nameEn) || chip.nameEn,

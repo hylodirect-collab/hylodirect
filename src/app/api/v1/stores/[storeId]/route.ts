@@ -254,6 +254,12 @@ export async function GET(
     if (!store) {
       return NextResponse.json({ store: null, items: [], bundles: [], banners: [] }, { status: 404 });
     }
+    if ((!store.isApproved || store.isPausedForDues) && !previewAuthorized) {
+      return NextResponse.json(
+        { store: null, items: [], bundles: [], banners: [], previewAuthorized: false },
+        { status: 404, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
 
     const cacheHeader = previewAuthorized
       ? 'no-store'

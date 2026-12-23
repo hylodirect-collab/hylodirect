@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
 
     const caller = await getCallerAdminPermissions(identity);
     const sp = req.nextUrl.searchParams;
-    const limit = clampPageSize(sp.get('limit'), 15, 5, 40);
+    const limit = clampPageSize(sp.get('limit'), 20, 5, 40);
     const cursor = sp.get('cursor')?.trim() || null;
     const roleFilter = (sp.get('role') || 'all').trim().toLowerCase();
 
@@ -58,27 +58,53 @@ export async function GET(req: NextRequest) {
       useDocOrder = false;
     }
 
-    const page = await queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
-      collectionName: 'users',
-      baseQuery,
-      pageSize: limit,
-      cursor,
-      useDocumentIdOrder: useDocOrder,
-    });
+    const [page, roleAggs] = await Promise.all([
+      queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
+        collectionName: 'users',
+        baseQuery,
+        pageSize: limit,
+        cursor,
+        useDocumentIdOrder: useDocOrder,
+      }),
+      !cursor
+        ? Promise.all([
+            adminDb.collection('users').count().get(),
+            adminDb.collection('users').where('role', '==', 'customer').count().get(),
+            adminDb.collection('users').where('role', '==', 'vendor').count().get(),
+            adminDb.collection('users').where('role', '==', 'admin').count().get(),
+            adminDb.collection('users').where('isFlagged', '==', true).count().get(),
+          ])
+        : Promise.resolve(null),
+    ]);
 
-    const items = page.items.filter((u) => {
-      if (u.isDeleted === true) return false;
+    const seenByUid = new Map<string, Record<string, unknown> & { id: string }>();
+    for (const u of page.items) {
+      if (u.isDeleted === true) continue;
       if (roleFilter === 'subadmin') {
         const sub = String(u.adminRole || '');
-        return u.role === 'admin' && Boolean(sub) && sub !== 'super_admin';
+        if (!(u.role === 'admin' && Boolean(sub) && sub !== 'super_admin')) continue;
       }
-      return true;
-    });
+      if (!seenByUid.has(u.id)) {
+        seenByUid.set(u.id, u);
+      }
+    }
+    const items = Array.from(seenByUid.values());
+
+    const summaryCounts = roleAggs
+      ? {
+          total: Number(roleAggs[0].data().count || 0),
+          customers: Number(roleAggs[1].data().count || 0),
+          vendors: Number(roleAggs[2].data().count || 0),
+          admins: Number(roleAggs[3].data().count || 0),
+          flagged: Number(roleAggs[4].data().count || 0),
+        }
+      : undefined;
 
     return NextResponse.json({
       items,
       nextCursor: page.nextCursor,
       hasMore: page.hasMore,
+      summaryCounts,
       callerSubRole: caller.subRole,
       callerPermissions: caller.permissions,
     });

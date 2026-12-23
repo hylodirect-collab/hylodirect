@@ -227,7 +227,7 @@ export function HyloToast({
 export function HyloToastStack({
   toasts,
   onDismiss,
-  durationMs = 1_800,
+  durationMs = 2_400,
 }: {
   toasts: HyloToastItem[];
   onDismiss: (id: string) => void;
@@ -237,12 +237,13 @@ export function HyloToastStack({
   const pathname = usePathname() || '';
   const isStoreDetail = /^\/(en|kn)\/store\/[^/]+(\/|$)/.test(pathname);
   const activeToast = toasts.length > 0 ? toasts[toasts.length - 1] : null;
+  const effectiveDuration = activeToast?.action ? Math.max(durationMs, 4_000) : durationMs;
 
   useEffect(() => {
     if (paused || !activeToast) return;
-    const timer = window.setTimeout(() => onDismiss(activeToast.id), durationMs);
+    const timer = window.setTimeout(() => onDismiss(activeToast.id), effectiveDuration);
     return () => window.clearTimeout(timer);
-  }, [paused, activeToast, onDismiss, durationMs]);
+  }, [paused, activeToast, onDismiss, effectiveDuration]);
 
   if (!activeToast) return null;
 

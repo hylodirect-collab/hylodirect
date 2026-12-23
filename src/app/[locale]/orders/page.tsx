@@ -40,6 +40,7 @@ import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { RichItemDetails } from '@/components/common/RichItemDetails';
 import { CodeText } from '@/components/common/CodeText';
 import { createSignInHref } from '@/lib/auth/return-to';
+import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 
 type OrderQuickFilter = 'all' | 'active' | 'pickup' | 'delivery' | 'cancelled' | 'completed';
 
@@ -466,7 +467,14 @@ export default function CustomerOrdersPage() {
   };
 
   return (
-    <StickyContainer className="hd-smart-bg min-h-screen pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-20">
+    <StickyContainer
+      hasBottomBar={Boolean(placedOrderId)}
+      className={`hd-smart-bg min-h-screen sm:pb-20 ${
+        placedOrderId
+          ? 'pb-[calc(9.5rem+env(safe-area-inset-bottom))]'
+          : 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
+      }`}
+    >
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
           <Link
@@ -658,11 +666,11 @@ export default function CustomerOrdersPage() {
                 const isPickup = ord.fulfillmentMode === 'SELF_PICKUP';
                 const progressSteps = isPickup
                   ? isKn
-                    ? ['ಇಟ್ಟ', 'ಒಪ್ಪಿ', 'ಸಿದ್ಧ', 'ರೆಡಿ', 'ತೆಗೆದು']
-                    : ['Placed', 'Accept', 'Prep', 'Ready', 'Picked']
+                    ? ['ಇಟ್ಟಿದೆ', 'ಒಪ್ಪಿದೆ', 'ಸಿದ್ಧತೆ', 'ತಯಾರಿದೆ', 'ಪಡೆಯಿರಿ']
+                    : ['Placed', 'Accepted', 'Preparing', 'Ready', 'Picked Up']
                   : isKn
-                    ? ['ಇಟ್ಟ', 'ಒಪ್ಪಿ', 'ಸಿದ್ಧ', 'ದಾರಿ', 'ತಲುಪಿ', 'ಸ್ವೀಕೃ']
-                    : ['Placed', 'Accept', 'Prep', 'Out', 'Done', 'Got'];
+                    ? ['ಇಟ್ಟಿದೆ', 'ಒಪ್ಪಿದೆ', 'ಸಿದ್ಧತೆ', 'ಹೊರಟಿದೆ', 'ತಲುಪಿದೆ', 'ಸ್ವೀಕರಿಸಿದೆ']
+                    : ['Placed', 'Accepted', 'Preparing', 'Out for Delivery', 'Delivered', 'Received'];
                 const progressStep =
                   ord.status === 'PENDING_ACCEPTANCE'
                     ? 1
@@ -751,7 +759,7 @@ export default function CustomerOrdersPage() {
                           <div key={`${ord.id}-step-${index}`} className="min-w-0">
                             <div className={`h-1.5 rounded-full ${index < progressStep ? 'bg-[#10B981]' : 'bg-slate-200'}`} />
                             <p
-                              className={`mt-1 text-center text-[10px] font-semibold leading-tight sm:text-xs ${
+                              className={`mt-1 text-center text-[9.5px] font-semibold leading-tight break-words sm:text-xs ${
                                 index < progressStep ? 'text-emerald-800' : 'text-slate-400'
                               }`}
                             >
@@ -863,16 +871,18 @@ export default function CustomerOrdersPage() {
                                 )}
                               </span>
                             </p>
-                            {!ord.isLockedForCancel && (
-                              <button
-                                type="button"
-                                onClick={() => setCancelOrderTarget(ord)}
-                                className="min-h-[44px] rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
-                              >
-                                {isKn ? 'ಆರ್ಡರ್ ರದ್ದುಮಾಡಿ' : 'Cancel Order'}
-                              </button>
-                            )}
-                            {renderNudgeButton(ord)}
+                            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                              {!ord.isLockedForCancel && (
+                                <button
+                                  type="button"
+                                  onClick={() => setCancelOrderTarget(ord)}
+                                  className="min-h-[44px] flex-1 whitespace-nowrap rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                                >
+                                  {isKn ? 'ಆರ್ಡರ್ ರದ್ದುಮಾಡಿ' : 'Cancel Order'}
+                                </button>
+                              )}
+                              <div className="flex-1 whitespace-nowrap">{renderNudgeButton(ord)}</div>
+                            </div>
                           </div>
                         )}
 
@@ -936,15 +946,16 @@ export default function CustomerOrdersPage() {
                                 ? 'ಒಪ್ಪಿಗೆಯ ನಂತರ ಐಟಂ ಬದಲಾವಣೆಗಳನ್ನು ಲಾಕ್ ಮಾಡಲಾಗಿದೆ. ಬದಲಾವಣೆ ಅಥವಾ ಸಮಯಕ್ಕಾಗಿ ಅಂಗಡಿಯನ್ನು ನೆನಪಿಸಿ ಅಥವಾ ಕರೆ ಮಾಡಿ.'
                                 : 'Item edits are locked after acceptance. Nudge or call the store about substitutions or timing.'}
                             </p>
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                               {(ord.cancellationRequested ||
-                                ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP'].includes(ord.status)) &&
-                                renderNudgeButton(ord)}
+                                ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP'].includes(ord.status)) && (
+                                <div className="shrink-0 whitespace-nowrap">{renderNudgeButton(ord)}</div>
+                              )}
                               {storePhone && (
                                 <>
                                   <a
                                     href={`tel:${storePhone}`}
-                                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-800"
+                                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-800"
                                   >
                                     <Phone className="h-4 w-4" aria-hidden="true" />
                                     {isKn ? 'ಕರೆ' : 'Call'}
@@ -954,7 +965,7 @@ export default function CustomerOrdersPage() {
                                       href={`https://wa.me/${normalizedWhatsappPhone}?text=${encodeURIComponent(`Order #${ord.id.slice(0, 8)}: `)}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex min-h-11 items-center rounded-xl border border-emerald-300 bg-white px-3.5 text-xs font-bold text-emerald-900"
+                                      className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border border-emerald-300 bg-white px-3.5 text-xs font-bold text-emerald-900"
                                     >
                                       WhatsApp
                                     </a>
@@ -1057,7 +1068,8 @@ export default function CustomerOrdersPage() {
                           </div>
                         )}
 
-                        {(ord.isLockedForEdit || ord.isLockedForCancel) && (
+                        {ACTIVE_STATUSES.has(ord.status) &&
+                          (ord.isLockedForEdit || ord.isLockedForCancel) && (
                           <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                             <Lock className="h-3.5 w-3.5" />
                             <span>
@@ -1095,39 +1107,31 @@ export default function CustomerOrdersPage() {
         <HyloTrustFooter locale={locale} variant="customer" compact className="mt-6" />
       </main>
 
-      {(placedOrderId || orders.length > 0) && (
+      {placedOrderId && (
         <StickyBottomBar
           visible
+          aboveDock
           ariaLabel={isKn ? 'ಆರ್ಡರ್ ಕ್ರಿಯೆಗಳು' : 'Order quick actions'}
         >
           <div className="flex flex-nowrap items-center justify-between gap-2">
-            {placedOrderId ? (
-              <StickySummary
-                primaryText={`Order #${placedOrderId.slice(0, 8)}`}
-                secondaryText={isKn ? 'ರೆಫರೆನ್ಸ್ ನಕಲಿಸಿ' : 'Copy your order ref'}
-              />
-            ) : (
-              <StickySummary
-                primaryText={`${orders.length} ${isKn ? 'ಆರ್ಡರ್‌ಗಳು' : orders.length === 1 ? 'order' : 'orders'}`}
-                secondaryText={pendingPayOrder ? `UPI due: INR ${pendingPayOrder.grandTotal}` : 'HyloDirect Shopper Protection'}
-              />
-            )}
+            <StickySummary
+              primaryText={`Order #${placedOrderId.slice(0, 8)}`}
+              secondaryText={isKn ? 'ರೆಫರೆನ್ಸ್ ನಕಲಿಸಿ' : 'Copy your order ref'}
+            />
 
             <div className="flex shrink-0 items-center gap-2">
-              {placedOrderId && (
-                <StickyButton
-                  variant="secondary"
-                  className="whitespace-nowrap"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(placedOrderId).catch(() => {});
-                    setCopiedRef(true);
-                    window.setTimeout(() => setCopiedRef(false), 1800);
-                  }}
-                >
-                  {copiedRef ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Copy className="h-3.5 w-3.5" />}
-                  <span>{copiedRef ? (isKn ? 'ನಕಲಿಸಲಾಗಿದೆ' : 'Copied') : (isKn ? 'ರೆಫ್ ನಕಲಿಸಿ' : 'Copy Ref')}</span>
-                </StickyButton>
-              )}
+              <StickyButton
+                variant="secondary"
+                className="whitespace-nowrap"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(placedOrderId).catch(() => {});
+                  setCopiedRef(true);
+                  window.setTimeout(() => setCopiedRef(false), 1800);
+                }}
+              >
+                {copiedRef ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{copiedRef ? (isKn ? 'ನಕಲಿಸಲಾಗಿದೆ' : 'Copied') : (isKn ? 'ರೆಫ್ ನಕಲಿಸಿ' : 'Copy Ref')}</span>
+              </StickyButton>
               <Link
                 href={`/${locale}`}
                 className="inline-flex min-h-11 whitespace-nowrap items-center rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B]"
@@ -1138,6 +1142,12 @@ export default function CustomerOrdersPage() {
           </div>
         </StickyBottomBar>
       )}
+      <CustomerBottomDock
+        locale={locale}
+        activeTab="orders"
+        user={user}
+        userRole={user?.role || 'customer'}
+      />
       <ConfirmModal
         open={Boolean(confirmCancellationRequestOrder)}
         onClose={() => setConfirmCancellationRequestOrder(null)}

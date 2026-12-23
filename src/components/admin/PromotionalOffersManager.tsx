@@ -37,6 +37,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { apiFetch } from '@/lib/api/client';
 import type {
   AdminSubRole,
@@ -575,60 +576,67 @@ export function PromotionalOffersManager({
             </div>
 
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-              <select
+              <BrandedSelectField
                 value={audienceFilter}
                 aria-label="Filter by audience"
-                onChange={(e) => setAudienceFilter(e.target.value as OfferAudience | 'all')}
-                className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
-              >
-                <option value="all">All Audiences</option>
-                <option value="customer">Customer</option>
-                <option value="store_owner">Store Owner</option>
-                <option value="both">Shared (Both)</option>
-              </select>
+                title="Filter by audience"
+                onChange={(val) => setAudienceFilter(val as OfferAudience | 'all')}
+                options={[
+                  { value: 'all', label: 'All Audiences' },
+                  { value: 'customer', label: 'Customer' },
+                  { value: 'store_owner', label: 'Store Owner' },
+                  { value: 'both', label: 'Shared (Both)' },
+                ]}
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
+              />
 
-              <select
+              <BrandedSelectField
                 value={placementFilter}
                 aria-label="Filter by placement"
-                onChange={(e) => setPlacementFilter(e.target.value as OfferPlacement | 'all')}
-                className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
-              >
-                <option value="all">All Placements</option>
-                <option value="customer_landing_carousel">Customer Carousel</option>
-                <option value="customer_search_banner">Customer Search</option>
-                <option value="store_owner_landing_carousel">SO Carousel</option>
-                <option value="store_owner_dashboard_banner">SO Dashboard</option>
-              </select>
+                title="Filter by placement"
+                onChange={(val) => setPlacementFilter(val as OfferPlacement | 'all')}
+                options={[
+                  { value: 'all', label: 'All Placements' },
+                  { value: 'customer_landing_carousel', label: 'Customer Carousel' },
+                  { value: 'customer_search_banner', label: 'Customer Search' },
+                  { value: 'store_owner_landing_carousel', label: 'SO Carousel' },
+                  { value: 'store_owner_dashboard_banner', label: 'SO Dashboard' },
+                ]}
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
+              />
 
-              <select
+              <BrandedSelectField
                 value={statusFilter}
                 aria-label="Filter by status"
-                onChange={(e) => setStatusFilter(e.target.value as OfferStatus | 'all')}
-                className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
-              >
-                <option value="all">All Statuses</option>
-                <option value="live">Live</option>
-                <option value="pending_approval">Pending Approval</option>
-                <option value="scheduled">Scheduled</option>
-                <option value="draft">Draft</option>
-                <option value="paused">Paused</option>
-                <option value="expired">Expired</option>
-                <option value="archived">Archived</option>
-              </select>
+                title="Filter by status"
+                onChange={(val) => setStatusFilter(val as OfferStatus | 'all')}
+                options={[
+                  { value: 'all', label: 'All Statuses' },
+                  { value: 'live', label: 'Live' },
+                  { value: 'pending_approval', label: 'Pending Approval' },
+                  { value: 'scheduled', label: 'Scheduled' },
+                  { value: 'draft', label: 'Draft' },
+                  { value: 'paused', label: 'Paused' },
+                  { value: 'expired', label: 'Expired' },
+                  { value: 'archived', label: 'Archived' },
+                ]}
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
+              />
 
-              <select
+              <BrandedSelectField
                 value={offerTypeFilter}
                 aria-label="Filter by offer type"
-                onChange={(e) => setOfferTypeFilter(e.target.value as OfferType | 'all')}
-                className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
-              >
-                <option value="all">All Offer Types</option>
-                {availableOfferTypes.map((ot) => (
-                  <option key={ot} value={ot}>
-                    {ot.replace(/_/g, ' ')}
-                  </option>
-                ))}
-              </select>
+                title="Filter by offer type"
+                onChange={(val) => setOfferTypeFilter(val as OfferType | 'all')}
+                options={[
+                  { value: 'all', label: 'All Offer Types' },
+                  ...availableOfferTypes.map((ot) => ({
+                    value: ot,
+                    label: ot.replace(/_/g, ' '),
+                  })),
+                ]}
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
+              />
             </div>
           </StickyBar>
 

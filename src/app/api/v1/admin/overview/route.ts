@@ -109,14 +109,17 @@ const getCachedOverviewBase = unstable_cache(
       includeOffers ? adminDb.collection('promotional_offers').limit(50).get() : Promise.resolve(null),
     ]);
 
-    const filteredStores = storesSummary.stores.filter(
-      (s) => cityFilter === 'all' || String((s as { cityId?: unknown }).cityId || '') === cityFilter
-    );
+    const filteredStores = storesSummary.stores.filter((s) => {
+      const rec = s as { cityId?: unknown; isDeleted?: unknown };
+      if (rec.isDeleted === true) return false;
+      return cityFilter === 'all' || String(rec.cityId || '') === cityFilter;
+    });
     let pendingStores = 0;
     let pendingStoreChangesCount = 0;
     let approvedStores = 0;
     let rejectedStores = 0;
     let suspendedStores = 0;
+    let onboardingStores = 0;
     const pendingNewStoresSummary: Array<{ id: string; nameEn: string; approvalStatus: string; at: string }> = [];
     const pendingChangeStoresSummary: Array<{ id: string; nameEn: string; changeCount: number; at: string }> = [];
     const recentActivities: Array<{ id: string; kind: string; title: string; subtitle: string; at: string }> = [];
@@ -130,6 +133,9 @@ const getCachedOverviewBase = unstable_cache(
       else if (st === 'APPROVED') approvedStores++;
       else if (st === 'REJECTED') rejectedStores++;
       else if (st === 'SUSPENDED') suspendedStores++;
+      else if (st === 'DRAFT' || st === 'ONBOARDING_IN_PROGRESS' || st === 'READY_FOR_SUBMISSION') {
+        onboardingStores++;
+      }
 
       if (st === 'SUBMITTED' || st === 'UNDER_REVIEW') {
         pendingNewStoresSummary.push({
@@ -263,8 +269,10 @@ const getCachedOverviewBase = unstable_cache(
         approvedStores,
         rejectedStores,
         suspendedStores,
+        onboardingStores,
+        vendorAccountsCount: liveVendors,
         totalCustomers,
-        totalSOs: Math.max(liveVendors, filteredStores.length),
+        totalSOs: cityFilter === 'all' ? liveVendors : filteredStores.length,
         flaggedUsers: Number(flaggedAgg.data().count || 0),
         masterItemsCount,
         activeStoreProducts: Number(activeStoreItemsAgg.data().count || 0),

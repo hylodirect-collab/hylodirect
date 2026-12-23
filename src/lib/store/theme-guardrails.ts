@@ -1,3 +1,4 @@
+import type { TemplateAccentToken } from '@/lib/store/display-templates';
 import type {
   StoreFontPreset,
   StoreLayoutTemplate,
@@ -8,55 +9,117 @@ import type {
 export interface StoreThemePreset {
   id: string;
   label: string;
+  labelKn: string;
   accentHex: string;
   accentForegroundHex: string;
   softSurfaceHex: string;
+  templateAccentToken: TemplateAccentToken;
 }
 
-export const STORE_THEME_PRESETS: StoreThemePreset[] = [
+const LEGACY_PRESET_ID_ALIASES: Record<string, string> = {
+  trust_navy: 'hylo_navy',
+  navy: 'hylo_navy',
+  amber_bazaar: 'marigold_gold',
+  hylo_gold: 'marigold_gold',
+  gold: 'marigold_gold',
+  fresh_emerald: 'emerald_fresh',
+  local_emerald: 'emerald_fresh',
+  emerald: 'emerald_fresh',
+  charcoal_slate: 'merchant_slate',
+  slate: 'merchant_slate',
+};
+
+export const THEME_PRESETS: StoreThemePreset[] = [
   {
     id: 'hylo_navy',
     label: 'Hylo Navy',
+    labelKn: 'ಹೈಲೋ ನೇವಿ',
     accentHex: '#1E3A8A',
     accentForegroundHex: '#FFFFFF',
     softSurfaceHex: '#EFF6FF',
+    templateAccentToken: 'navy',
+  },
+  {
+    id: 'marigold_gold',
+    label: 'Marigold Gold',
+    labelKn: 'ಚೆಂಡು ಹೂವು ಗೋಲ್ಡ್',
+    accentHex: '#B45309',
+    accentForegroundHex: '#FFFFFF',
+    softSurfaceHex: '#FFFBEB',
+    templateAccentToken: 'gold',
   },
   {
     id: 'emerald_fresh',
     label: 'Fresh Emerald',
+    labelKn: 'ಎಮರಾಲ್ಡ್ ಹಸಿರು',
     accentHex: '#065F46',
     accentForegroundHex: '#FFFFFF',
     softSurfaceHex: '#ECFDF5',
+    templateAccentToken: 'emerald',
+  },
+  {
+    id: 'merchant_slate',
+    label: 'Merchant Slate',
+    labelKn: 'ಮರ್ಚೆಂಟ್ ಸ್ಲೇಟ್',
+    accentHex: '#1E293B',
+    accentForegroundHex: '#FFFFFF',
+    softSurfaceHex: '#F1F5F9',
+    templateAccentToken: 'slate',
   },
   {
     id: 'teal_coastal',
     label: 'Coastal Teal',
+    labelKn: 'ಕರಾವಳಿ ಟೀಲ್',
     accentHex: '#0F766E',
     accentForegroundHex: '#FFFFFF',
     softSurfaceHex: '#F0FDFA',
+    templateAccentToken: 'emerald',
   },
   {
     id: 'berry_plum',
     label: 'Berry Artisan',
+    labelKn: 'ಬೆರ್ರಿ ಆರ್ಟಿಸನ್',
     accentHex: '#6B21A8',
     accentForegroundHex: '#FFFFFF',
     softSurfaceHex: '#FAF5FF',
+    templateAccentToken: 'navy',
   },
   {
     id: 'espresso_craft',
     label: 'Warm Espresso',
+    labelKn: 'ವಾರ್ಮ್ ಎಸ್ಪ್ರೆಸೊ',
     accentHex: '#431407',
     accentForegroundHex: '#FFFFFF',
     softSurfaceHex: '#FFFBEB',
+    templateAccentToken: 'gold',
   },
   {
     id: 'crimson_spice',
     label: 'Spice Crimson',
+    labelKn: 'ಸ್ಪೈಸ್ ಕ್ರಿಮ್ಸನ್',
     accentHex: '#991B1B',
     accentForegroundHex: '#FFFFFF',
     softSurfaceHex: '#FEF2F2',
+    templateAccentToken: 'navy',
   },
 ];
+
+export const STORE_THEME_PRESETS = THEME_PRESETS;
+
+export function resolveCanonicalThemePreset(
+  presetId?: string | null,
+  accentHex?: string | null
+): StoreThemePreset | undefined {
+  const cleanId = (presetId || '').trim().toLowerCase();
+  const canonicalId = LEGACY_PRESET_ID_ALIASES[cleanId] || cleanId;
+  const byId = THEME_PRESETS.find((p) => p.id === canonicalId);
+  if (byId) return byId;
+  const cleanHex = (accentHex || '').trim().toUpperCase();
+  if (cleanHex) {
+    return THEME_PRESETS.find((p) => p.accentHex.toUpperCase() === cleanHex);
+  }
+  return undefined;
+}
 
 export const DEFAULT_STORE_THEME: StoreThemeConfig = {
   presetId: 'hylo_navy',
@@ -122,13 +185,14 @@ export function getReadableForegroundHex(bgHex: string): '#FFFFFF' | '#0F172A' {
 
 export function normalizeStoreThemeConfig(raw: unknown): StoreThemeConfig {
   const input = raw && typeof raw === 'object' ? (raw as Partial<StoreThemeConfig>) : {};
-  const presetId =
+  const rawPresetId =
     typeof input.presetId === 'string' && input.presetId.trim()
       ? input.presetId.trim().slice(0, 40)
       : DEFAULT_STORE_THEME.presetId;
-  const matchedPreset = STORE_THEME_PRESETS.find((p) => p.id === presetId);
-
   const rawAccent = typeof input.accentHex === 'string' ? input.accentHex.trim().toUpperCase() : '';
+  const matchedPreset = resolveCanonicalThemePreset(rawPresetId, rawAccent);
+  const presetId = matchedPreset?.id || (rawPresetId === 'custom' ? 'custom' : DEFAULT_STORE_THEME.presetId);
+
   const accentHex = isValidHexColor(rawAccent)
     ? rawAccent
     : matchedPreset?.accentHex || DEFAULT_STORE_THEME.accentHex;

@@ -218,29 +218,38 @@ export function AdminRecoveryPanel() {
                 value={config.secondaryRecoveryPhone}
                 onChange={(e) => setConfig({ ...config, secondaryRecoveryPhone: e.target.value })}
                 placeholder="+91 9XXXXXXXXX"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base font-semibold sm:text-xs"
               />
             </div>
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800">
+            <label className="flex cursor-pointer items-start gap-2.5 text-xs font-bold leading-relaxed text-slate-800">
               <input
                 type="checkbox"
                 checked={config.allowBreakGlassRecovery}
                 onChange={(e) => setConfig({ ...config, allowBreakGlassRecovery: e.target.checked })}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#1E3A8A]"
               />
-              Allow verified break-glass recovery via <code className="rounded bg-white px-1">/login?recovery=admin</code>
+              <span className="min-w-0">
+                Allow verified break-glass recovery via{' '}
+                <code className="inline-block rounded bg-white px-1.5 py-0.5 font-mono text-[11px] break-all text-[#1E3A8A]">
+                  /login?recovery=admin
+                </code>
+              </span>
             </label>
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+            <label className="flex cursor-pointer items-start gap-2.5 text-xs font-semibold leading-relaxed text-slate-700">
               <input
                 type="checkbox"
                 checked={confirmOwned}
                 onChange={(e) => setConfirmOwned(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#1E3A8A]"
               />
-              Confirm I control this secondary email (required if it has not signed in yet)
+              <span className="min-w-0">
+                Confirm I control this secondary email (required if it has not signed in yet)
+              </span>
             </label>
             <button
               type="submit"
               disabled={saving}
-              className="min-h-[40px] rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+              className="min-h-[44px] rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Save Recovery Contact'}
             </button>

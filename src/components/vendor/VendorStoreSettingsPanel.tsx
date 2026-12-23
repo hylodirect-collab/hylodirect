@@ -45,7 +45,6 @@ import {
   DISPLAY_TEMPLATES_META,
   normalizeDisplayTemplate,
   normalizeTemplateAccent,
-  TEMPLATE_ACCENT_META,
   type StorefrontDisplayTemplate,
   type TemplateAccentToken,
 } from '@/lib/store/display-templates';
@@ -54,7 +53,8 @@ import {
   getReadableForegroundHex,
   isValidHexColor,
   normalizeStoreThemeConfig,
-  STORE_THEME_PRESETS,
+  resolveCanonicalThemePreset,
+  THEME_PRESETS,
 } from '@/lib/store/theme-guardrails';
 import type { CityConfig } from '@/types/admin';
 import type { StoreProfile } from '@/types/catalog';
@@ -224,6 +224,10 @@ export function VendorStoreSettingsPanel({
       const safeAccent = isValidHexColor(normalizedTheme.accentHex)
         ? normalizedTheme.accentHex
         : '#1E3A8A';
+      const matchedPreset = resolveCanonicalThemePreset(
+        normalizedTheme.presetId,
+        safeAccent
+      );
       return {
         nameEn: src?.name?.en || '',
         nameKn: src?.name?.kn || '',
@@ -249,14 +253,17 @@ export function VendorStoreSettingsPanel({
         ),
         logoUrl: src?.logoUrl || normalizedTheme.logoUrl || '',
         bannerUrl: src?.bannerUrl || normalizedTheme.coverBannerUrl || '',
-        themePresetId: normalizedTheme.presetId || 'hylo_navy',
+        themePresetId: matchedPreset?.id || normalizedTheme.presetId || 'hylo_navy',
         accentHex: safeAccent,
         accentForegroundHex: getReadableForegroundHex(safeAccent),
         softSurfaceHex: isValidHexColor(normalizedTheme.softSurfaceHex)
           ? normalizedTheme.softSurfaceHex
-          : '#EFF6FF',
+          : matchedPreset?.softSurfaceHex || '#EFF6FF',
         tagline: normalizedTheme.tagline || '',
-        templateAccent: normalizeTemplateAccent(src?.templateAccent, 'navy'),
+        templateAccent: normalizeTemplateAccent(
+          src?.templateAccent,
+          matchedPreset?.templateAccentToken || 'navy'
+        ),
         displayTemplate: normalizeDisplayTemplate(src?.displayTemplate, 'bazaar_grid'),
         bankHolderName: src?.bankDetails?.accountHolderName || '',
         bankAccountNumber: src?.bankDetails?.accountNumberMasked || '',
@@ -534,33 +541,13 @@ export function VendorStoreSettingsPanel({
   const contrastPass = contrastRatio >= 4.5;
 
   const applyThemePreset = (presetId: string) => {
-    const preset = STORE_THEME_PRESETS.find((p) => p.id === presetId);
+    const preset = resolveCanonicalThemePreset(presetId);
     if (!preset) return;
     setThemePresetId(preset.id);
     setAccentHex(preset.accentHex);
     setAccentForegroundHex(getReadableForegroundHex(preset.accentHex));
     setSoftSurfaceHex(preset.softSurfaceHex);
-    if (presetId.includes('emerald')) setTemplateAccent('emerald');
-    else if (presetId.includes('amber') || presetId.includes('gold')) setTemplateAccent('gold');
-    else if (presetId.includes('slate')) setTemplateAccent('slate');
-    else setTemplateAccent('navy');
-  };
-
-  const applyTemplateAccentToken = (token: TemplateAccentToken) => {
-    const meta = TEMPLATE_ACCENT_META.find((t) => t.id === token) || TEMPLATE_ACCENT_META[0];
-    setTemplateAccent(token);
-    setThemePresetId(
-      token === 'emerald'
-        ? 'fresh_emerald'
-        : token === 'gold'
-          ? 'amber_bazaar'
-          : token === 'slate'
-            ? 'charcoal_slate'
-            : 'hylo_navy'
-    );
-    setAccentHex(meta.hex);
-    setAccentForegroundHex(getReadableForegroundHex(meta.hex));
-    setSoftSurfaceHex(meta.softHex);
+    setTemplateAccent(preset.templateAccentToken);
   };
 
   const buildThemePayload = () => {
@@ -1016,16 +1003,14 @@ export function VendorStoreSettingsPanel({
   };
 
   const activeStepMeta = SETUP_STEPS[wizardStep - 1];
-  const selectedPreset =
-    STORE_THEME_PRESETS.find((p) => p.id === themePresetId) ||
-    STORE_THEME_PRESETS.find((p) => p.accentHex.toUpperCase() === safeAccentHex.toUpperCase());
+  const selectedPreset = resolveCanonicalThemePreset(themePresetId, safeAccentHex) || THEME_PRESETS[0];
   const selectedTemplateMeta =
     DISPLAY_TEMPLATES_META.find((t) => t.id === displayTemplate) || DISPLAY_TEMPLATES_META[1];
   const activeCityObj = cities.find((c) => c.id === cityId);
 
   // Live section summaries for collapsed accordion headers
   const brandingSummary = [
-    selectedPreset?.label || TEMPLATE_ACCENT_META.find((a) => a.id === templateAccent)?.labelEn || 'Custom Accent',
+    isKn ? selectedPreset.labelKn : selectedPreset.label,
     selectedTemplateMeta.labelEn,
     logoUrls[0] ? 'Logo set' : 'No logo',
     bannerUrls[0] ? 'Banner set' : 'No banner',
@@ -1103,13 +1088,14 @@ export function VendorStoreSettingsPanel({
               {isKn ? 'ಬ್ರ್ಯಾಂಡ್ ಥೀಮ್' : 'Theme Preset'}
             </label>
             <BrandedSelectField
-              value={selectedPreset?.id || 'hylo_navy'}
+              value={selectedPreset.id}
               onChange={(val) => applyThemePreset(val)}
               title={isKn ? 'ಥೀಮ್ ಆಯ್ಕೆಮಾಡಿ' : 'Choose theme preset'}
               swatchHex={safeAccentHex}
-              options={STORE_THEME_PRESETS.map((p) => ({
+              options={THEME_PRESETS.map((p) => ({
                 value: p.id,
-                label: p.label,
+                label: isKn ? p.labelKn : p.label,
+                swatchHex: p.accentHex,
               }))}
               className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"
             />
@@ -1131,31 +1117,6 @@ export function VendorStoreSettingsPanel({
               className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"
             />
           </div>
-        </div>
-
-        {/* Swatch Quick Strip */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          {TEMPLATE_ACCENT_META.map((item) => {
-            const active = templateAccent === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => applyTemplateAccentToken(item.id)}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 text-xs font-bold transition ${
-                  active
-                    ? 'border-[#1E3A8A] bg-white ring-1 ring-[#1E3A8A] text-slate-950'
-                    : 'border-slate-200 bg-white/80 text-slate-700 hover:bg-white'
-                }`}
-              >
-                <span
-                  className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/15"
-                  style={{ backgroundColor: item.hex }}
-                />
-                <span>{isKn ? item.labelKn : item.labelEn}</span>
-              </button>
-            );
-          })}
         </div>
 
         <div>

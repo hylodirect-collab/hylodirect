@@ -69,6 +69,8 @@ export function CustomerBottomDock({
           'PREPARING',
           'OUT_FOR_DELIVERY',
           'READY_FOR_PICKUP',
+          'DELIVERED',
+          'NO_SHOW_DISPUTED',
         ]);
         setActiveOrdersCount(
           (result.orders || []).filter(

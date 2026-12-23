@@ -28,6 +28,7 @@ import type {
   StoreOwnerStatusTarget,
 } from '@/types/promotional-offers';
 import { canCreateAudience, getPromoPermissions } from '@/lib/auth/promo-rbac';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import {
   adaptCtaByVertical,
   CAMPAIGN_GOAL_PRESETS,
@@ -879,34 +880,39 @@ export function OfferWizardModal({
                     <label className="mb-1 block text-xs font-bold text-[#1E3A8A]">
                       Campaign Goal Preset
                     </label>
-                    <select
+                    <BrandedSelectField
                       value={selectedGoal}
-                      onChange={(e) => applyGoalPreset(e.target.value as CampaignGoalPresetId | '')}
-                      className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-900"
-                    >
-                      <option value="">Custom Campaign (Manual)</option>
-                      {CAMPAIGN_GOAL_PRESETS.map((preset) => (
-                        <option key={preset.id} value={preset.id}>
-                          {preset.label}
-                        </option>
-                      ))}
-                    </select>
+                      title="Campaign Goal Preset"
+                      aria-label="Campaign Goal Preset"
+                      onChange={(val) => applyGoalPreset(val as CampaignGoalPresetId | '')}
+                      options={[
+                        { value: '', label: 'Custom Campaign (Manual)' },
+                        ...CAMPAIGN_GOAL_PRESETS.map((preset) => ({
+                          value: preset.id,
+                          label: preset.label,
+                        })),
+                      ]}
+                      className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-900"
+                    />
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-bold text-[#1E3A8A]">
                       Store Vertical CTA Adaptation
                     </label>
-                    <select
+                    <BrandedSelectField
                       value={verticalChoice}
+                      title="Store Vertical CTA Adaptation"
+                      aria-label="Store Vertical CTA Adaptation"
                       disabled={audience === 'store_owner'}
-                      onChange={(e) => handleVerticalChange(e.target.value as CampaignVerticalChoice)}
-                      className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-900 disabled:opacity-50"
-                    >
-                      <option value="general">All Verticals (Explore Offers)</option>
-                      <option value="hotels_tiffins">Hotels &amp; Tiffins (View Menu)</option>
-                      <option value="kirana_groceries">Kirana &amp; Dairy (View Catalogue)</option>
-                      <option value="pharmacy_health">Pharmacy &amp; Health (View Medicines)</option>
-                    </select>
+                      onChange={(val) => handleVerticalChange(val as CampaignVerticalChoice)}
+                      options={[
+                        { value: 'general', label: 'All Verticals (Explore Offers)' },
+                        { value: 'hotels_tiffins', label: 'Hotels & Tiffins (View Menu)' },
+                        { value: 'kirana_groceries', label: 'Kirana & Dairy (View Catalogue)' },
+                        { value: 'pharmacy_health', label: 'Pharmacy & Health (View Medicines)' },
+                      ]}
+                      className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-900 disabled:opacity-50"
+                    />
                   </div>
                 </div>
               )}
@@ -1108,19 +1114,16 @@ export function OfferWizardModal({
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Offer Type
                   </label>
-                  <select
+                  <BrandedSelectField
                     value={offerType}
-                    onChange={(e) => setOfferType(e.target.value as OfferType)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-                  >
-                    {(audience === 'store_owner' ? SO_OFFER_TYPES : CUSTOMER_OFFER_TYPES).map(
-                      (t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.label}
-                        </option>
-                      )
+                    title="Offer Type"
+                    aria-label="Offer Type"
+                    onChange={(val) => setOfferType(val as OfferType)}
+                    options={(audience === 'store_owner' ? SO_OFFER_TYPES : CUSTOMER_OFFER_TYPES).map(
+                      (t) => ({ value: t.id, label: t.label })
                     )}
-                  </select>
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -1130,24 +1133,27 @@ export function OfferWizardModal({
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                     placeholder="NEW50"
-                    className="font-code-id w-full rounded-xl border border-slate-300 px-3 py-2 text-xs uppercase"
+                    className="font-code-id min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base uppercase sm:text-xs"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Discount Type
                   </label>
-                  <select
+                  <BrandedSelectField
                     value={discountType}
-                    onChange={(e) =>
-                      setDiscountType(e.target.value as 'flat' | 'percent' | 'free_delivery')
+                    title="Discount Type"
+                    aria-label="Discount Type"
+                    onChange={(val) =>
+                      setDiscountType(val as 'flat' | 'percent' | 'free_delivery')
                     }
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-                  >
-                    <option value="flat">Flat ₹ Off</option>
-                    <option value="percent">Percentage % Off</option>
-                    <option value="free_delivery">Free Delivery</option>
-                  </select>
+                    options={[
+                      { value: 'flat', label: 'Flat ₹ Off' },
+                      { value: 'percent', label: 'Percentage % Off' },
+                      { value: 'free_delivery', label: 'Free Delivery' },
+                    ]}
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -1158,25 +1164,28 @@ export function OfferWizardModal({
                     min={0}
                     value={discountValue}
                     onChange={(e) => setDiscountValue(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-xs"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     CTA Destination Type
                   </label>
-                  <select
+                  <BrandedSelectField
                     value={ctaDestinationType}
-                    onChange={(e) => setCtaDestinationType(e.target.value as CtaDestinationType)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-                  >
-                    <option value="route">App Route</option>
-                    <option value="category">Category Filter</option>
-                    <option value="store">Store Page</option>
-                    <option value="search">Search Query</option>
-                    <option value="signup">Sign Up / Login</option>
-                    <option value="external">External URL</option>
-                  </select>
+                    title="CTA Destination Type"
+                    aria-label="CTA Destination Type"
+                    onChange={(val) => setCtaDestinationType(val as CtaDestinationType)}
+                    options={[
+                      { value: 'route', label: 'App Route' },
+                      { value: 'category', label: 'Category Filter' },
+                      { value: 'store', label: 'Store Page' },
+                      { value: 'search', label: 'Search Query' },
+                      { value: 'signup', label: 'Sign Up / Login' },
+                      { value: 'external', label: 'External URL' },
+                    ]}
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -1238,32 +1247,38 @@ export function OfferWizardModal({
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Media Type
                   </label>
-                  <select
+                  <BrandedSelectField
                     value={mediaType}
-                    onChange={(e) => setMediaType(e.target.value as 'image' | 'gif' | 'video_url')}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-                  >
-                    <option value="image">Cloudinary WebP / Image</option>
-                    <option value="gif">Lightweight GIF</option>
-                    <option value="video_url">External Video URL</option>
-                  </select>
+                    title="Media Type"
+                    aria-label="Media Type"
+                    onChange={(val) => setMediaType(val as 'image' | 'gif' | 'video_url')}
+                    options={[
+                      { value: 'image', label: 'Cloudinary WebP / Image' },
+                      { value: 'gif', label: 'Lightweight GIF' },
+                      { value: 'video_url', label: 'External Video URL' },
+                    ]}
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Aspect Ratio
                   </label>
-                  <select
+                  <BrandedSelectField
                     value={aspectRatio}
-                    onChange={(e) =>
-                      setAspectRatio(e.target.value as '16:9' | '21:9' | '4:3' | '16:7')
+                    title="Aspect Ratio"
+                    aria-label="Aspect Ratio"
+                    onChange={(val) =>
+                      setAspectRatio(val as '16:9' | '21:9' | '4:3' | '16:7')
                     }
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
-                  >
-                    <option value="16:9">16:9 (Standard Card)</option>
-                    <option value="16:7">16:7 (Wide Banner)</option>
-                    <option value="21:9">21:9 (Slim Strip)</option>
-                    <option value="4:3">4:3 (Square Accent)</option>
-                  </select>
+                    options={[
+                      { value: '16:9', label: '16:9 (Standard Card)' },
+                      { value: '16:7', label: '16:7 (Wide Banner)' },
+                      { value: '21:9', label: '21:9 (Slim Strip)' },
+                      { value: '4:3', label: '4:3 (Square Accent)' },
+                    ]}
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  />
                 </div>
                 <div className="sm:col-span-2">
                   <label
@@ -1329,16 +1344,19 @@ export function OfferWizardModal({
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     User Segment
                   </label>
-                  <select
+                  <BrandedSelectField
                     disabled={isContentOnly}
                     value={userSegment}
-                    onChange={(e) => setUserSegment(e.target.value as 'all' | 'new' | 'existing')}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs disabled:opacity-50"
-                  >
-                    <option value="all">All Users (incl. Guests)</option>
-                    <option value="new">New Users Only</option>
-                    <option value="existing">Existing Users</option>
-                  </select>
+                    title="User Segment"
+                    aria-label="User Segment"
+                    onChange={(val) => setUserSegment(val as 'all' | 'new' | 'existing')}
+                    options={[
+                      { value: 'all', label: 'All Users (incl. Guests)' },
+                      { value: 'new', label: 'New Users Only' },
+                      { value: 'existing', label: 'Existing Users' },
+                    ]}
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs disabled:opacity-50"
+                  />
                 </div>
                 <div>
                   <label

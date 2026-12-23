@@ -14,6 +14,7 @@ import {
   Plus,
   ShoppingBag,
   Sparkles,
+  Store as StoreIcon,
   Tag,
   Truck,
 } from 'lucide-react';
@@ -26,6 +27,7 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { HyloCategorySkeleton, HyloProductListingSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { useCart } from '@/components/customer/CartProvider';
+import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { VoiceSearchButton } from '@/components/storefront/VoiceSearchButton';
 import { SellerBannersCarousel } from '@/components/storefront/SellerBannersCarousel';
 import { StoreTemplateCatalogue } from '@/components/storefront/StoreTemplateCatalogue';
@@ -344,30 +346,65 @@ export default function StorefrontPage() {
     );
   }
 
-  if (!displayStore) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 p-6">
-        <p className="text-sm font-semibold text-slate-700">
-          {isKn ? 'ಅಂಗಡಿ ಕಂಡುಬಂದಿಲ್ಲ.' : 'Store not found.'}
-        </p>
-        <Link href={`/${locale}`} className="text-xs font-bold text-[#1E3A8A] underline">
-          {isKn ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Market'}
-        </Link>
-      </div>
-    );
-  }
+  if (!displayStore || ((!displayStore.isApproved || displayStore.isPausedForDues) && !isAuthorizedPreview)) {
+    const unavailableTitle = !displayStore
+      ? isKn
+        ? 'ಅಂಗಡಿ ಕಂಡುಬಂದಿಲ್ಲ'
+        : 'Store not found'
+      : isKn
+        ? 'ಈ ಅಂಗಡಿ ಈಗ ಗ್ರಾಹಕರಿಗೆ ಲಭ್ಯವಿಲ್ಲ'
+        : 'This store is not currently available';
+    const unavailableCopy = !displayStore
+      ? isKn
+        ? 'ನೀವು ಹುಡುಕುತ್ತಿರುವ ಅಂಗಡಿ ಲಭ್ಯವಿಲ್ಲ ಅಥವಾ ತಾತ್ಕಾಲಿಕವಾಗಿ ತೆಗೆದುಹಾಕಲಾಗಿದೆ.'
+        : 'The store link may be outdated or the merchant is still completing setup.'
+      : isKn
+        ? 'ಅಂಗಡಿ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ ಅಥವಾ ತಾತ್ಕಾಲಿಕವಾಗಿ ವಿರಾಮದಲ್ಲಿದೆ.'
+        : 'This store is pending approval or temporarily paused. Explore other nearby local stores.';
 
-  if ((!displayStore.isApproved || displayStore.isPausedForDues) && !isAuthorizedPreview) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 p-6 text-center">
-        <p className="text-sm font-semibold text-slate-700">
-          {isKn
-            ? 'ಈ ಅಂಗಡಿ ಈಗ ಗ್ರಾಹಕರಿಗೆ ಲಭ್ಯವಿಲ್ಲ.'
-            : 'This store is not currently available to shoppers.'}
-        </p>
-        <Link href={`/${locale}`} className="text-xs font-bold text-[#1E3A8A] underline">
-          {isKn ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to market'}
-        </Link>
+      <div className="min-h-screen bg-[var(--hd-canvas)] pb-24">
+        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+          <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-4">
+            <Link
+              href={`/${locale}/stores`}
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-extrabold text-[#1E3A8A]"
+            >
+              <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>HyloDirect</span>
+            </Link>
+            <LanguageSwitcher />
+          </div>
+        </header>
+
+        <main className="mx-auto flex max-w-md flex-col items-center justify-center px-4 py-12 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
+            <StoreIcon className="h-8 w-8" aria-hidden="true" />
+          </div>
+          <h1 className="mt-4 text-lg font-extrabold text-slate-950">{unavailableTitle}</h1>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{unavailableCopy}</p>
+          <div className="mt-5 flex w-full max-w-xs gap-2">
+            <Link
+              href={`/${locale}/stores`}
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B] shadow-2xs hover:bg-[#14295F]"
+            >
+              {isKn ? 'ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'Browse Stores'}
+            </Link>
+            <Link
+              href={`/${locale}`}
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 hover:bg-slate-50"
+            >
+              {isKn ? 'ಮುಖಪುಟ' : 'Go Home'}
+            </Link>
+          </div>
+        </main>
+
+        <CustomerBottomDock
+          locale={locale}
+          activeTab="home"
+          user={user}
+          userRole={user?.role || 'customer'}
+        />
       </div>
     );
   }
@@ -1038,9 +1075,14 @@ export default function StorefrontPage() {
                   type="button"
                   aria-pressed={viewModeOverride === 'list'}
                   onClick={() => handleChangeViewMode('list')}
+                  style={
+                    viewModeOverride === 'list'
+                      ? { backgroundColor: themeAccent, color: themeAccentFg }
+                      : undefined
+                  }
                   className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-extrabold transition ${
                     viewModeOverride === 'list'
-                      ? 'bg-[#1E3A8A] text-[#F59E0B]'
+                      ? 'shadow-2xs'
                       : 'text-slate-600 hover:text-slate-950'
                   }`}
                 >
@@ -1051,9 +1093,14 @@ export default function StorefrontPage() {
                   type="button"
                   aria-pressed={viewModeOverride === 'grid'}
                   onClick={() => handleChangeViewMode('grid')}
+                  style={
+                    viewModeOverride === 'grid'
+                      ? { backgroundColor: themeAccent, color: themeAccentFg }
+                      : undefined
+                  }
                   className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-extrabold transition ${
                     viewModeOverride === 'grid'
-                      ? 'bg-[#1E3A8A] text-[#F59E0B]'
+                      ? 'shadow-2xs'
                       : 'text-slate-600 hover:text-slate-950'
                   }`}
                 >

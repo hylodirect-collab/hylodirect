@@ -1,4 +1,5 @@
 import type { PublicStoreSummary } from '@/types/inventory';
+import { THEME_PRESETS } from '@/lib/store/theme-guardrails';
 import { resolveStoreVertical, type StoreVerticalId } from '@/lib/store/verticals';
 
 export type StorefrontDisplayTemplate =
@@ -75,6 +76,13 @@ export const DISPLAY_TEMPLATES_META: ReadonlyArray<DisplayTemplateMeta> = [
   },
 ];
 
+const CANONICAL_ACCENT_PRESET_IDS: Record<TemplateAccentToken, string> = {
+  navy: 'hylo_navy',
+  gold: 'marigold_gold',
+  emerald: 'emerald_fresh',
+  slate: 'merchant_slate',
+};
+
 export const TEMPLATE_ACCENT_META: ReadonlyArray<{
   id: TemplateAccentToken;
   labelEn: string;
@@ -82,40 +90,18 @@ export const TEMPLATE_ACCENT_META: ReadonlyArray<{
   hex: string;
   fgHex: string;
   softHex: string;
-}> = [
-  {
-    id: 'navy',
-    labelEn: 'Hylo Navy',
-    labelKn: 'ಹೈಲೋ ನೇವಿ',
-    hex: '#1E3A8A',
-    fgHex: '#FFFFFF',
-    softHex: '#EFF6FF',
-  },
-  {
-    id: 'gold',
-    labelEn: 'Marigold Gold',
-    labelKn: 'ಚೆಂಡು ಹೂವು ಗೋಲ್ಡ್',
-    hex: '#B45309',
-    fgHex: '#FFFFFF',
-    softHex: '#FFFBEB',
-  },
-  {
-    id: 'emerald',
-    labelEn: 'Local Emerald',
-    labelKn: 'ಎಮರಾಲ್ಡ್ ಹಸಿರು',
-    hex: '#065F46',
-    fgHex: '#FFFFFF',
-    softHex: '#ECFDF5',
-  },
-  {
-    id: 'slate',
-    labelEn: 'Merchant Slate',
-    labelKn: 'ಮರ್ಚೆಂಟ್ ಸ್ಲೇಟ್',
-    hex: '#1E293B',
-    fgHex: '#FFFFFF',
-    softHex: '#F1F5F9',
-  },
-];
+}> = (['navy', 'gold', 'emerald', 'slate'] as const).map((token) => {
+  const preset =
+    THEME_PRESETS.find((p) => p.id === CANONICAL_ACCENT_PRESET_IDS[token]) || THEME_PRESETS[0];
+  return {
+    id: token,
+    labelEn: preset.label,
+    labelKn: preset.labelKn,
+    hex: preset.accentHex,
+    fgHex: preset.accentForegroundHex,
+    softHex: preset.softSurfaceHex,
+  };
+});
 
 export const DEFAULT_VERTICAL_TEMPLATE_MAP: Record<
   Exclude<StoreVerticalId, 'all'>,

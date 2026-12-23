@@ -23,15 +23,14 @@ import {
   getReadableForegroundHex,
   getStoreFontClass,
   normalizeStoreThemeConfig,
+  resolveCanonicalThemePreset,
   STORE_HIGHLIGHT_BADGE_SUGGESTIONS,
-  STORE_THEME_PRESETS,
+  THEME_PRESETS,
 } from '@/lib/store/theme-guardrails';
 import {
   DISPLAY_TEMPLATES_META,
   normalizeDisplayTemplate,
   normalizeTemplateAccent,
-  resolveTemplateAccentPalette,
-  TEMPLATE_ACCENT_META,
   type StorefrontDisplayTemplate,
   type TemplateAccentToken,
 } from '@/lib/store/display-templates';
@@ -104,8 +103,9 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
   const contrastPass = contrastRatio >= 4.5;
 
   const selectPreset = (presetId: string) => {
-    const preset = STORE_THEME_PRESETS.find((p) => p.id === presetId);
+    const preset = resolveCanonicalThemePreset(presetId);
     if (!preset) return;
+    setTemplateAccent(preset.templateAccentToken);
     setTheme((prev) => ({
       ...prev,
       presetId: preset.id,
@@ -262,14 +262,17 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
           <div>
             <p className="mb-1.5 text-xs font-bold text-slate-700">Curated WCAG AA Color Presets</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {STORE_THEME_PRESETS.map((preset) => {
-                const active = theme.presetId === preset.id;
+              {THEME_PRESETS.map((preset) => {
+                const active =
+                  theme.presetId === preset.id ||
+                  (theme.presetId !== 'custom' &&
+                    theme.accentHex.toUpperCase() === preset.accentHex.toUpperCase());
                 return (
                   <button
                     key={preset.id}
                     type="button"
                     onClick={() => selectPreset(preset.id)}
-                    className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-bold transition ${
+                    className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-bold transition ${
                       active
                         ? 'border-[#1E3A8A] bg-blue-50/70 ring-1 ring-[#1E3A8A]'
                         : 'border-slate-200 bg-white hover:border-slate-300'
@@ -338,75 +341,37 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
               )}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">
-                  Display Template Variety
-                </label>
-                <BrandedSelectField
-                  value={displayTemplate}
-                  aria-label="Storefront display template"
-                  onChange={(template) => {
-                    const nextTpl = template as StorefrontDisplayTemplate;
-                    setDisplayTemplate(nextTpl);
-                    setTheme((p) => ({
-                      ...p,
-                      layoutTemplate:
-                        nextTpl === 'editorial_hero'
-                          ? 'featured_hero'
-                          : nextTpl === 'ledger_list'
-                            ? 'compact_list'
-                            : 'classic_grid',
-                    }));
-                  }}
-                  title="Storefront display template"
-                  options={DISPLAY_TEMPLATES_META.map((template) => ({
-                    value: template.id,
-                    label: `${template.labelEn}${template.id === recommendedTemplate ? ' (Recommended)' : ''}`,
-                  }))}
-                  searchable
-                  className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
-                />
-                <p className="mt-1 text-xs text-slate-500">
-                  {DISPLAY_TEMPLATES_META.find((t) => t.id === displayTemplate)?.descriptionEn}
-                </p>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">
-                  Template Accent Swatch (WCAG AA)
-                </label>
-                <div className="flex items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="h-9 w-9 shrink-0 rounded-xl border border-slate-200 shadow-2xs"
-                    style={{
-                      backgroundColor: resolveTemplateAccentPalette(templateAccent).hex,
-                    }}
-                  />
-                  <BrandedSelectField
-                    value={templateAccent}
-                    aria-label="Template Accent Swatch"
-                    onChange={(accent) => {
-                      const nextAcc = accent as TemplateAccentToken;
-                      setTemplateAccent(nextAcc);
-                      const pal = resolveTemplateAccentPalette(nextAcc);
-                      setTheme((p) => ({
-                        ...p,
-                        accentHex: pal.hex,
-                        accentForegroundHex: pal.fgHex,
-                        softSurfaceHex: pal.softHex,
-                      }));
-                    }}
-                    title="Template Accent Swatch"
-                    options={TEMPLATE_ACCENT_META.map((accent) => ({
-                      value: accent.id,
-                      label: `● ${accent.labelEn}`,
-                    }))}
-                    className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
-                  />
-                </div>
-              </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700">
+                Display Template Variety
+              </label>
+              <BrandedSelectField
+                value={displayTemplate}
+                aria-label="Storefront display template"
+                onChange={(template) => {
+                  const nextTpl = template as StorefrontDisplayTemplate;
+                  setDisplayTemplate(nextTpl);
+                  setTheme((p) => ({
+                    ...p,
+                    layoutTemplate:
+                      nextTpl === 'editorial_hero'
+                        ? 'featured_hero'
+                        : nextTpl === 'ledger_list'
+                          ? 'compact_list'
+                          : 'classic_grid',
+                  }));
+                }}
+                title="Storefront display template"
+                options={DISPLAY_TEMPLATES_META.map((template) => ({
+                  value: template.id,
+                  label: `${template.labelEn}${template.id === recommendedTemplate ? ' (Recommended)' : ''}`,
+                }))}
+                searchable
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                {DISPLAY_TEMPLATES_META.find((t) => t.id === displayTemplate)?.descriptionEn}
+              </p>
             </div>
           </div>
 
@@ -562,12 +527,11 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
               />
             )}
             {(() => {
-              const previewAccent = resolveTemplateAccentPalette(
-                templateAccent,
-                theme.accentHex,
-                theme.accentForegroundHex,
-                theme.softSurfaceHex
-              );
+              const previewAccent = {
+                hex: theme.accentHex,
+                fgHex: theme.accentForegroundHex,
+                softHex: theme.softSurfaceHex,
+              };
               const isKnPrev = previewLocale === 'kn';
               const shownStoreName = isKnPrev ? storeNameKn || storeNameEn : storeNameEn;
               const tplMeta = DISPLAY_TEMPLATES_META.find((t) => t.id === displayTemplate);
