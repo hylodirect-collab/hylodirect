@@ -3,25 +3,29 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Ban,
+  Check,
   CheckCircle2,
-  Copy,
   Download,
   ExternalLink,
   Link2,
   MessageCircle,
+  MoreVertical,
   Phone,
   PlusCircle,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   Star,
   Store,
   UserPlus,
+  X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
-import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
+import { BrandedSelectField, BrandedSelectionSheet } from '@/components/common/BrandedSelectionSheet';
 import { StatTile } from '@/components/common/BrandUI';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
+import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 import { STORE_VERTICALS } from '@/lib/store/verticals';
 import type { CityConfig } from '@/types/admin';
 import type { SellerLead, SellerLeadStatus } from '@/types/seller-lead';
@@ -67,9 +71,14 @@ export function SellerLeadsManager({
   const [statusFilter, setStatusFilter] = useState('all');
   const [noWebsiteOnly, setNoWebsiteOnly] = useState(false);
   const [highRatingOnly, setHighRatingOnly] = useState(false);
+  const [hasPhoneOnly, setHasPhoneOnly] = useState(false);
   const [pincodeFilter, setPincodeFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [overflowLead, setOverflowLead] = useState<SellerLead | null>(null);
+  const [expandedAddresses, setExpandedAddresses] = useState<Record<string, boolean>>({});
+  const { maxHeightPx: filterSheetMaxHeight } = useVisualViewportHeight(filtersOpen, 16);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [assignEmail, setAssignEmail] = useState('');
@@ -286,8 +295,31 @@ export function SellerLeadsManager({
     { value: 'rejected', label: 'Opted-Out / Rejected' },
   ];
 
+  const activeAdvancedFilterCount =
+    (cityFilter !== 'all' ? 1 : 0) +
+    (verticalFilter !== 'all' ? 1 : 0) +
+    (statusFilter !== 'all' ? 1 : 0) +
+    (pincodeFilter.trim() ? 1 : 0);
+
+  const visibleLeads = hasPhoneOnly
+    ? leads.filter((l) => Boolean(l.phoneE164 && l.phoneE164.trim()))
+    : leads;
+
+  const toggleKpiStatus = (target: SellerLeadStatus) => {
+    setStatusFilter((prev) => (prev === target ? 'all' : target));
+  };
+
+  const copyLeadText = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setToast(`Copied ${label} to clipboard.`);
+    } catch {
+      setErrorMsg(`Could not copy ${label}.`);
+    }
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {errorMsg && (
         <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
           {errorMsg}
@@ -300,117 +332,146 @@ export function SellerLeadsManager({
         </div>
       )}
 
-      {/* Pipeline KPIs */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <StatTile label="New Leads" value={kpis.newCount} onClick={() => setStatusFilter('new')} />
+      {/* Compact Pipeline KPIs with Active Highlight */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <StatTile
+          label="New Leads"
+          value={kpis.newCount}
+          onClick={() => toggleKpiStatus('new')}
+          className={`min-h-[76px] p-2.5 ${statusFilter === 'new' ? 'ring-2 ring-[#1E3A8A] bg-blue-50/50' : ''}`}
+        />
         <StatTile
           label="Contacted"
           value={kpis.contactedCount}
           tone="amber"
-          onClick={() => setStatusFilter('contacted')}
+          onClick={() => toggleKpiStatus('contacted')}
+          className={`min-h-[76px] p-2.5 ${statusFilter === 'contacted' ? 'ring-2 ring-[#1E3A8A] bg-amber-50/70' : ''}`}
         />
         <StatTile
           label="Onboarding"
           value={kpis.onboardingStartedCount}
-          onClick={() => setStatusFilter('onboarding_started')}
+          onClick={() => toggleKpiStatus('onboarding_started')}
+          className={`min-h-[76px] p-2.5 ${statusFilter === 'onboarding_started' ? 'ring-2 ring-[#1E3A8A] bg-blue-50/50' : ''}`}
         />
         <StatTile
-          label="Converted (Mo)"
+          label="Converted"
           value={kpis.convertedThisMonthCount}
           tone="emerald"
-          onClick={() => setStatusFilter('converted')}
+          onClick={() => toggleKpiStatus('converted')}
+          className={`min-h-[76px] p-2.5 ${statusFilter === 'converted' ? 'ring-2 ring-[#1E3A8A] bg-emerald-50/70' : ''}`}
         />
       </div>
 
-      {/* Filters & Export Toolbar */}
-      <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Compact 2-Row Filter & Export Toolbar */}
+      <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+        {/* Row 1: Search + Export CSV + Refresh */}
+        <div className="flex min-w-0 items-center gap-1.5">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search shop name, phone, address..."
-              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-9 text-base sm:text-xs"
+              placeholder="Search shop, phone, area..."
+              aria-label="Search seller leads"
+              className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-9 text-base focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
             />
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-extrabold whitespace-nowrap text-[#1E3A8A] hover:bg-slate-50"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Export CSV</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void loadLeads(null, false)}
-              aria-label="Refresh leads"
-              className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-            >
-              <RefreshCw className="h-4 w-4" />
-            </button>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            aria-label="Export CSV"
+            title="Export CSV"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#1E3A8A] hover:bg-slate-50 sm:w-auto sm:gap-1.5 sm:px-3"
+          >
+            <Download className="h-4 w-4 shrink-0" />
+            <span className="hidden text-xs font-extrabold sm:inline">CSV</span>
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void loadLeads(null, false)}
+            aria-label="Refresh leads"
+            title="Refresh"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+
+        {/* Row 2: Quick Chip Rail + Filters (N) Trigger */}
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pr-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  setNoWebsiteOnly(false);
+                  setHighRatingOnly(false);
+                  setHasPhoneOnly(false);
+                  setStatusFilter('all');
+                }}
+                className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-xl border px-3 text-xs font-extrabold transition ${
+                  !noWebsiteOnly && !highRatingOnly && !hasPhoneOnly && statusFilter === 'all'
+                    ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                onClick={() => setNoWebsiteOnly((v) => !v)}
+                className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-xl border px-3 text-xs font-bold transition ${
+                  noWebsiteOnly
+                    ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                No Website
+              </button>
+              <button
+                type="button"
+                onClick={() => setHighRatingOnly((v) => !v)}
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border px-3 text-xs font-bold transition ${
+                  highRatingOnly
+                    ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <Star className="h-3.5 w-3.5 shrink-0" />
+                <span>4.0+</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setHasPhoneOnly((v) => !v)}
+                className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-xl border px-3 text-xs font-bold transition ${
+                  hasPhoneOnly
+                    ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Has Phone
+              </button>
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 right-0 h-full w-5 bg-gradient-to-l from-white to-transparent"
+            />
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <BrandedSelectField
-            title="Filter by city"
-            value={cityFilter}
-            onChange={setCityFilter}
-            options={cityOptions}
-            searchable={cityOptions.length > 8}
-          />
-          <BrandedSelectField
-            title="Filter by vertical"
-            value={verticalFilter}
-            onChange={setVerticalFilter}
-            options={verticalOptions}
-            searchable
-          />
-          <BrandedSelectField
-            title="Filter by lead status"
-            value={statusFilter}
-            onChange={setStatusFilter}
-            options={statusOptions}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
           <button
             type="button"
-            onClick={() => setNoWebsiteOnly((v) => !v)}
-            className={`min-h-[40px] rounded-xl border px-3 font-bold transition ${
-              noWebsiteOnly
-                ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
-                : 'border-slate-200 bg-slate-50 text-slate-700'
+            onClick={() => setFiltersOpen(true)}
+            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-extrabold transition ${
+              activeAdvancedFilterCount > 0
+                ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
             }`}
           >
-            No Website
+            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+            <span>Filters{activeAdvancedFilterCount > 0 ? ` (${activeAdvancedFilterCount})` : ''}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setHighRatingOnly((v) => !v)}
-            className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl border px-3 font-bold transition ${
-              highRatingOnly
-                ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
-                : 'border-slate-200 bg-slate-50 text-slate-700'
-            }`}
-          >
-            <Star className="h-3.5 w-3.5" />
-            <span>4.0+ ★</span>
-          </button>
-          <input
-            type="text"
-            inputMode="numeric"
-            maxLength={6}
-            value={pincodeFilter}
-            onChange={(e) => setPincodeFilter(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            placeholder="Pincode (e.g. 581205)"
-            className="min-h-[40px] w-40 rounded-xl border border-slate-200 bg-slate-50 px-3 text-base sm:text-xs"
-          />
         </div>
 
         {/* Bulk Assign Bar */}
@@ -423,17 +484,17 @@ export function SellerLeadsManager({
               type="email"
               value={assignEmail}
               onChange={(e) => setAssignEmail(e.target.value)}
-              placeholder="Assignee email (e.g. ops@hylodirect.in)"
-              className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-base sm:text-xs"
+              placeholder="Assignee email..."
+              className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-base sm:text-xs"
             />
             <button
               type="button"
               disabled={bulkBusy || !assignEmail.trim()}
               onClick={() => void handleBulkAssign()}
-              className="inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-[#1E3A8A] px-3 font-extrabold text-[#F59E0B] disabled:opacity-50"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg bg-[#1E3A8A] px-3 font-extrabold text-[#F59E0B] disabled:opacity-50"
             >
               <UserPlus className="h-3.5 w-3.5" />
-              <span>{bulkBusy ? 'Assigning...' : 'Bulk Assign'}</span>
+              <span>{bulkBusy ? 'Assigning...' : 'Assign'}</span>
             </button>
           </div>
         )}
@@ -445,32 +506,34 @@ export function SellerLeadsManager({
           <div className="h-32 animate-pulse rounded-2xl bg-white" />
           <div className="h-32 animate-pulse rounded-2xl bg-white" />
         </div>
-      ) : leads.length === 0 ? (
+      ) : visibleLeads.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center">
           <Store className="mx-auto h-8 w-8 text-slate-300" />
           <p className="mt-2 text-sm font-extrabold text-slate-900">No seller leads found</p>
           <p className="mt-1 text-xs text-slate-500">
-            Run <code>tools/lead-scraper/normalize-and-import.mjs --town=shiggaon</code> to import discovered merchants.
+            Adjust active filters or import new leads with <code>tools/lead-scraper</code>.
           </p>
         </div>
       ) : (
         <div className="space-y-2.5">
-          {leads.map((lead) => {
+          {visibleLeads.map((lead) => {
             const st = LEAD_STATUS_BADGE[lead.leadStatus] || LEAD_STATUS_BADGE.new;
             const disabledOutreach = lead.optedOut || lead.leadStatus === 'rejected';
             const verticalMeta = STORE_VERTICALS.find((v) => v.id === lead.vertical);
             const checked = selectedIds.includes(lead.id);
+            const addressExpanded = Boolean(expandedAddresses[lead.id]);
+            const canCreateDraft = !lead.convertedStoreId;
 
             return (
               <div
                 key={lead.id}
                 className={`space-y-2.5 rounded-2xl border bg-white p-3.5 shadow-2xs ${
-                  disabledOutreach ? 'border-rose-200 bg-rose-50/20 opacity-80' : 'border-slate-200'
+                  disabledOutreach ? 'border-rose-200 bg-rose-50/20 opacity-85' : 'border-slate-200'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                    <label className="mt-0.5 flex h-8 w-6 shrink-0 cursor-pointer items-center justify-center">
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-1 items-start gap-2">
+                    <label className="flex h-11 w-7 shrink-0 cursor-pointer items-center justify-center">
                       <input
                         type="checkbox"
                         disabled={disabledOutreach}
@@ -488,27 +551,67 @@ export function SellerLeadsManager({
                     </label>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="text-sm font-extrabold text-slate-950">{lead.name}</h3>
+                        <h3 className="line-clamp-2 text-sm font-extrabold text-slate-950">
+                          {lead.name}
+                        </h3>
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${st.cls}`}>
                           {st.label}
                         </span>
                         {lead.isPriorityLead && (
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-900">
-                            Priority ({lead.leadPriorityScore})
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+                            Priority {lead.leadPriorityScore}
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs font-semibold text-slate-700">
+
+                      <p className="mt-1 text-xs font-semibold text-slate-700">
                         {verticalMeta?.labelEn || lead.vertical} · {lead.city} ({lead.pincode || '—'})
-                        {lead.rating > 0 && ` · ★ ${lead.rating.toFixed(1)} (${lead.reviewCount})`}
-                        {lead.noWebsite ? ' · No Website' : ''}
+                        {lead.rating > 0 ? ` · ★ ${lead.rating.toFixed(1)} (${lead.reviewCount})` : ''}
                       </p>
-                      <p className="mt-0.5 text-xs text-slate-600">{lead.address}</p>
-                      <p className="mt-0.5 font-mono text-xs text-slate-700">
-                        {lead.phoneE164}
-                        {lead.assignedToEmail ? ` · Assigned: ${lead.assignedToEmail}` : ''}
-                        {lead.convertedStoreId ? ` · Store: ${lead.convertedStoreId}` : ''}
-                      </p>
+
+                      {lead.address && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedAddresses((prev) => ({
+                              ...prev,
+                              [lead.id]: !prev[lead.id],
+                            }))
+                          }
+                          className="mt-0.5 block w-full text-left text-xs text-slate-500 hover:text-slate-700"
+                        >
+                          <span className={addressExpanded ? '' : 'line-clamp-2'}>
+                            {lead.address}
+                          </span>
+                        </button>
+                      )}
+
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                        {disabledOutreach ? (
+                          <span className="inline-flex items-center gap-1 font-mono text-slate-400 line-through">
+                            <Phone className="h-3 w-3 shrink-0" />
+                            {lead.phoneE164}
+                          </span>
+                        ) : (
+                          <a
+                            href={`tel:${lead.phoneE164}`}
+                            className="inline-flex min-h-[28px] items-center gap-1 font-mono font-bold text-[#1E3A8A] hover:underline"
+                          >
+                            <Phone className="h-3 w-3 shrink-0" />
+                            {lead.phoneE164}
+                          </a>
+                        )}
+                        {lead.assignedToEmail && (
+                          <span className="truncate text-[11px] text-slate-500">
+                            · Assigned: {lead.assignedToEmail}
+                          </span>
+                        )}
+                        {lead.convertedStoreId && (
+                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-bold text-emerald-800">
+                            Draft: {lead.convertedStoreId}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                   {lead.googleMapsUrl && (
@@ -517,93 +620,83 @@ export function SellerLeadsManager({
                       target="_blank"
                       rel="noreferrer"
                       aria-label={`Open ${lead.name} on Google Maps`}
-                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
                     >
                       <ExternalLink className="h-4 w-4" />
                     </a>
                   )}
                 </div>
 
-                {/* Actions Row */}
-                <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5 text-xs">
+                {/* Clean 1-Row Action Bar (1 Primary + Compact 44x44 Icons + Overflow) */}
+                <div className="flex min-w-0 items-center gap-1.5 border-t border-slate-100 pt-2.5 text-xs">
+                  {canCreateDraft ? (
+                    <button
+                      type="button"
+                      disabled={disabledOutreach || busyId === lead.id}
+                      onClick={() => void handleLeadMutation(lead, 'CREATE_STORE_DRAFT')}
+                      className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-3 font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-45"
+                    >
+                      <PlusCircle className="h-4 w-4 shrink-0" />
+                      <span className="truncate">Create Store Draft</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={disabledOutreach || busyId === lead.id}
+                      onClick={() => void handleGenerateClaim(lead, 'whatsapp', 'en')}
+                      className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#10B981] px-3 font-extrabold text-white hover:bg-emerald-600 disabled:opacity-45"
+                    >
+                      <MessageCircle className="h-4 w-4 shrink-0" />
+                      <span className="truncate">WhatsApp (EN)</span>
+                    </button>
+                  )}
+
                   <a
                     href={disabledOutreach ? undefined : `tel:${lead.phoneE164}`}
                     aria-disabled={disabledOutreach}
-                    className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl border px-3 font-bold ${
+                    aria-label={`Call ${lead.name}`}
+                    title="Call"
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
                       disabledOutreach
                         ? 'pointer-events-none border-slate-200 bg-slate-100 text-slate-400'
                         : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
                     }`}
                   >
-                    <Phone className="h-3.5 w-3.5" />
-                    <span>Call</span>
+                    <Phone className="h-4 w-4" />
                   </a>
 
                   <button
                     type="button"
-                    disabled={disabledOutreach || busyId === lead.id}
-                    onClick={() => void handleGenerateClaim(lead, 'whatsapp', 'en')}
-                    className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#10B981] px-3 font-extrabold text-white hover:bg-emerald-600 disabled:opacity-45"
+                    disabled={disabledOutreach || lead.leadStatus !== 'new' || busyId === lead.id}
+                    onClick={() => void handleLeadMutation(lead, 'MARK_CONTACTED')}
+                    aria-label={`Mark ${lead.name} contacted`}
+                    title={lead.leadStatus === 'new' ? 'Mark Contacted' : 'Already Contacted'}
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-40"
                   >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    <span>WhatsApp (EN)</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={disabledOutreach || busyId === lead.id}
-                    onClick={() => void handleGenerateClaim(lead, 'whatsapp', 'kn')}
-                    className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-3 font-extrabold text-emerald-900 hover:bg-emerald-100 disabled:opacity-45"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    <span>WA (KN)</span>
+                    <Check className="h-4 w-4" />
                   </button>
 
                   <button
                     type="button"
                     disabled={disabledOutreach || busyId === lead.id}
                     onClick={() => void handleGenerateClaim(lead, 'claim_link', 'en')}
-                    className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#1E3A8A]/25 bg-blue-50/70 px-3 font-extrabold text-[#1E3A8A] hover:bg-blue-100 disabled:opacity-45"
+                    aria-label={`Copy claim link for ${lead.name}`}
+                    title="Copy Claim Link"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#1E3A8A]/25 bg-blue-50/70 text-[#1E3A8A] hover:bg-blue-100 disabled:opacity-40"
                   >
-                    <Link2 className="h-3.5 w-3.5" />
-                    <span>Copy Claim Link</span>
+                    <Link2 className="h-4 w-4" />
                   </button>
 
-                  {lead.leadStatus === 'new' && !disabledOutreach && (
-                    <button
-                      type="button"
-                      disabled={busyId === lead.id}
-                      onClick={() => void handleLeadMutation(lead, 'MARK_CONTACTED')}
-                      className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 font-bold text-amber-950 hover:bg-amber-100 disabled:opacity-45"
-                    >
-                      <Copy className="h-3.5 w-3.5" />
-                      <span>Mark Contacted</span>
-                    </button>
-                  )}
-
-                  {!lead.convertedStoreId && !disabledOutreach && (
-                    <button
-                      type="button"
-                      disabled={busyId === lead.id}
-                      onClick={() => void handleLeadMutation(lead, 'CREATE_STORE_DRAFT')}
-                      className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#1E3A8A] px-3 font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-45"
-                    >
-                      <PlusCircle className="h-3.5 w-3.5" />
-                      <span>Create Store Draft</span>
-                    </button>
-                  )}
-
-                  {!disabledOutreach && (
-                    <button
-                      type="button"
-                      disabled={busyId === lead.id}
-                      onClick={() => setRejectTarget(lead)}
-                      className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 font-bold text-rose-800 hover:bg-rose-100 disabled:opacity-45"
-                    >
-                      <Ban className="h-3.5 w-3.5" />
-                      <span>Opt-Out / Reject</span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    disabled={busyId === lead.id}
+                    onClick={() => setOverflowLead(lead)}
+                    aria-label={`More actions for ${lead.name}`}
+                    title="More actions"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45"
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
             );
@@ -621,6 +714,198 @@ export function SellerLeadsManager({
           )}
         </div>
       )}
+
+      {/* Advanced Filters Sheet (City, Vertical, Status, Pincode) */}
+      {filtersOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="leads-filters-title"
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
+        >
+          <div
+            style={filterSheetMaxHeight ? { maxHeight: `${filterSheetMaxHeight}px` } : undefined}
+            className="flex max-h-[85svh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl sm:max-w-md sm:rounded-3xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+              <h3 id="leads-filters-title" className="text-sm font-extrabold text-slate-950">
+                Filter Seller Leads
+              </h3>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                aria-label="Close lead filters"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">City</label>
+                <BrandedSelectField
+                  title="Filter by city"
+                  value={cityFilter}
+                  onChange={setCityFilter}
+                  options={cityOptions}
+                  searchable={cityOptions.length > 8}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">Vertical</label>
+                <BrandedSelectField
+                  title="Filter by vertical"
+                  value={verticalFilter}
+                  onChange={setVerticalFilter}
+                  options={verticalOptions}
+                  searchable
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">Lead Status</label>
+                <BrandedSelectField
+                  title="Filter by lead status"
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  options={statusOptions}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">Pincode</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={pincodeFilter}
+                  onChange={(e) => setPincodeFilter(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="Pincode"
+                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base sm:text-xs"
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+              <button
+                type="button"
+                onClick={() => {
+                  setCityFilter('all');
+                  setVerticalFilter('all');
+                  setStatusFilter('all');
+                  setPincodeFilter('');
+                }}
+                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                className="min-h-[44px] flex-1 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-white hover:bg-[#14295F]"
+              >
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Lead Overflow Actions Sheet */}
+      <BrandedSelectionSheet
+        open={Boolean(overflowLead)}
+        onClose={() => setOverflowLead(null)}
+        title={overflowLead?.name || 'Lead Actions'}
+        subtitle={overflowLead ? `${overflowLead.city} · ${overflowLead.phoneE164}` : undefined}
+        options={
+          overflowLead
+            ? (() => {
+                const disabledOutreach =
+                  overflowLead.optedOut || overflowLead.leadStatus === 'rejected';
+                return [
+                  ...(!overflowLead.convertedStoreId
+                    ? [
+                        {
+                          value: 'WA_EN',
+                          label: 'WhatsApp (EN)',
+                          metadata: disabledOutreach
+                            ? 'Disabled (opted out)'
+                            : 'Send English onboarding claim link',
+                          disabled: disabledOutreach,
+                          badgeTone: 'emerald' as const,
+                        },
+                      ]
+                    : []),
+                  {
+                    value: 'WA_KN',
+                    label: 'WhatsApp (KN)',
+                    metadata: disabledOutreach
+                      ? 'Disabled (opted out)'
+                      : 'Send Kannada onboarding claim link',
+                    disabled: disabledOutreach,
+                    badgeTone: 'emerald' as const,
+                  },
+                  {
+                    value: 'COPY_LINK',
+                    label: 'Copy Claim Link',
+                    metadata: disabledOutreach ? 'Disabled (opted out)' : 'Signed /partner link',
+                    disabled: disabledOutreach,
+                  },
+                  {
+                    value: 'CALL',
+                    label: 'Call Merchant',
+                    metadata: overflowLead.phoneE164,
+                    disabled: disabledOutreach,
+                  },
+                  {
+                    value: 'COPY_PHONE',
+                    label: 'Copy Phone Number',
+                    metadata: overflowLead.phoneE164,
+                  },
+                  {
+                    value: 'COPY_ID',
+                    label: 'Copy Lead ID',
+                    metadata: overflowLead.id,
+                  },
+                  ...(overflowLead.googleMapsUrl
+                    ? [{ value: 'OPEN_MAPS', label: 'Open in Google Maps' }]
+                    : []),
+                  {
+                    value: 'OPT_OUT',
+                    label: 'Opt-Out / Reject Lead',
+                    metadata: disabledOutreach
+                      ? 'Already opted out / rejected'
+                      : 'Stop all outreach permanently',
+                    icon: <Ban className="h-4 w-4 shrink-0 text-rose-600" />,
+                    disabled: disabledOutreach,
+                    badge: disabledOutreach ? 'Opted Out' : undefined,
+                    badgeTone: 'rose' as const,
+                  },
+                ];
+              })()
+            : []
+        }
+        onChange={(actionKey) => {
+          const target = overflowLead;
+          setOverflowLead(null);
+          if (!target) return;
+          const disabledOutreach = target.optedOut || target.leadStatus === 'rejected';
+          if (actionKey === 'WA_EN' && !disabledOutreach) {
+            void handleGenerateClaim(target, 'whatsapp', 'en');
+          } else if (actionKey === 'WA_KN' && !disabledOutreach) {
+            void handleGenerateClaim(target, 'whatsapp', 'kn');
+          } else if (actionKey === 'COPY_LINK' && !disabledOutreach) {
+            void handleGenerateClaim(target, 'claim_link', 'en');
+          } else if (actionKey === 'CALL' && !disabledOutreach) {
+            window.location.href = `tel:${target.phoneE164}`;
+          } else if (actionKey === 'COPY_PHONE') {
+            void copyLeadText(target.phoneE164, 'phone number');
+          } else if (actionKey === 'COPY_ID') {
+            void copyLeadText(target.id, 'Lead ID');
+          } else if (actionKey === 'OPEN_MAPS' && target.googleMapsUrl) {
+            window.open(target.googleMapsUrl, '_blank', 'noopener,noreferrer');
+          } else if (actionKey === 'OPT_OUT' && !disabledOutreach) {
+            setRejectTarget(target);
+          }
+        }}
+      />
 
       <ConfirmModal
         open={Boolean(rejectTarget)}

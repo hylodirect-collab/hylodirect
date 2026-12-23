@@ -132,24 +132,128 @@ export function AdminPromotionsAndThemesPanel() {
   const pendingBundles = bundles.filter((b) => b.status === 'PENDING_APPROVAL').length;
   const pendingThemes = themes.filter((t) => normalizeStoreThemeConfig(t.theme).status === 'PENDING_REVIEW').length;
 
+  const switchQueueView = (view: 'pending' | 'processed') => {
+    if (queueView === view) return;
+    setQueueView(view);
+    setBanners([]);
+    setBundles([]);
+    setThemes([]);
+    setPageCursors({ banners: null, bundles: null, themes: null });
+    setPageHasMore({ banners: false, bundles: false, themes: false });
+    void loadQueue(view, {}, false);
+  };
+
+  const renderEmptyState = (
+    entity: 'banners' | 'bundles' | 'themes',
+    IconComp: typeof Megaphone
+  ) => (
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-7 text-center">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-slate-400 shadow-2xs">
+        <IconComp className="h-5 w-5" />
+      </div>
+      <p className="mt-2.5 text-sm font-extrabold text-slate-900">
+        {queueView === 'pending'
+          ? `No pending ${entity} to review`
+          : `No processed ${entity} yet`}
+      </p>
+      <p className="mt-0.5 text-xs text-slate-500">
+        {queueView === 'pending'
+          ? 'New merchant submissions appear here automatically.'
+          : 'Previously reviewed items appear in this archive.'}
+      </p>
+      <button
+        type="button"
+        onClick={() => switchQueueView(queueView === 'pending' ? 'processed' : 'pending')}
+        className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
+      >
+        {queueView === 'pending' ? 'View Approved / Processed' : 'Back to Pending Queue'}
+      </button>
+    </div>
+  );
+
   return (
-    <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-base font-extrabold text-slate-900">
-            Store Offer Banners, Combos & Theme Reviews
-          </h3>
-          <p className="text-xs text-slate-600">
-            Audit-logged moderation for merchant banners, bundled combos, and custom storefronts.
-          </p>
+    <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-3.5">
+      {/* Row 2: Single Compact Moderation Header (Tabs + Pending/Approved + Refresh) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+        <div className="relative min-w-0 flex-1">
+          <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pr-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <button
+              type="button"
+              onClick={() => setTab('banners')}
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-extrabold transition ${
+                tab === 'banners'
+                  ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+              }`}
+            >
+              <Megaphone className="h-3.5 w-3.5 shrink-0" />
+              <span>Banners ({queueView === 'pending' ? pendingBanners : banners.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('bundles')}
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-extrabold transition ${
+                tab === 'bundles'
+                  ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+              }`}
+            >
+              <Package className="h-3.5 w-3.5 shrink-0" />
+              <span>Bundles ({queueView === 'pending' ? pendingBundles : bundles.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('themes')}
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-extrabold transition ${
+                tab === 'themes'
+                  ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+              }`}
+            >
+              <Palette className="h-3.5 w-3.5 shrink-0" />
+              <span>Themes ({queueView === 'pending' ? pendingThemes : themes.length})</span>
+            </button>
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 right-0 h-full w-5 bg-gradient-to-l from-white to-transparent"
+          />
         </div>
-        <button
-          type="button"
-          onClick={() => void loadQueue(queueView, {}, false)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-        >
-          <RefreshCw className="h-3.5 w-3.5" /> Refresh
-        </button>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          <div
+            role="tablist"
+            aria-label="Moderation status"
+            className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5"
+          >
+            {(['pending', 'processed'] as const).map((view) => (
+              <button
+                key={view}
+                type="button"
+                role="tab"
+                aria-selected={queueView === view}
+                onClick={() => switchQueueView(view)}
+                className={`min-h-[36px] rounded-lg px-2.5 text-xs font-extrabold transition ${
+                  queueView === view
+                    ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                    : 'text-slate-700 hover:text-slate-950'
+                }`}
+              >
+                {view === 'pending' ? 'Pending' : 'Approved'}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void loadQueue(queueView, {}, false)}
+            aria-label="Refresh offers and themes"
+            title="Refresh"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {message && (
@@ -158,87 +262,11 @@ export function AdminPromotionsAndThemesPanel() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-3">
-        <button
-          type="button"
-          onClick={() => setTab('banners')}
-          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold ${
-            tab === 'banners' ? 'bg-[#1E3A8A] text-white' : 'bg-slate-100 text-slate-700'
-          }`}
-        >
-          <Megaphone className="h-3.5 w-3.5" />
-          Banners ({banners.length})
-          {queueView === 'pending' && pendingBanners > 0 && (
-            <span className="rounded-full bg-amber-400 px-1.5 text-xs text-slate-950">
-              {pendingBanners}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('bundles')}
-          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold ${
-            tab === 'bundles' ? 'bg-[#1E3A8A] text-white' : 'bg-slate-100 text-slate-700'
-          }`}
-        >
-          <Package className="h-3.5 w-3.5" />
-          Bundles ({bundles.length})
-          {queueView === 'pending' && pendingBundles > 0 && (
-            <span className="rounded-full bg-amber-400 px-1.5 text-xs text-slate-950">
-              {pendingBundles}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('themes')}
-          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold ${
-            tab === 'themes' ? 'bg-[#1E3A8A] text-white' : 'bg-slate-100 text-slate-700'
-          }`}
-        >
-          <Palette className="h-3.5 w-3.5" />
-          Themes ({themes.length})
-          {queueView === 'pending' && pendingThemes > 0 && (
-            <span className="rounded-full bg-amber-400 px-1.5 text-xs text-slate-950">
-              {pendingThemes}
-            </span>
-          )}
-        </button>
-      </div>
-
-      <div className="flex gap-2" role="tablist" aria-label="Moderation status">
-        {(['pending', 'processed'] as const).map((view) => (
-          <button
-            key={view}
-            type="button"
-            role="tab"
-            aria-selected={queueView === view}
-            onClick={() => {
-              if (queueView === view) return;
-              setQueueView(view);
-              setBanners([]);
-              setBundles([]);
-              setThemes([]);
-              setPageCursors({ banners: null, bundles: null, themes: null });
-              setPageHasMore({ banners: false, bundles: false, themes: false });
-              void loadQueue(view, {}, false);
-            }}
-            className={`min-h-[40px] rounded-xl px-3 text-xs font-extrabold ${
-              queueView === view ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-700'
-            }`}
-          >
-            {view === 'pending' ? 'Pending' : 'Approved / Processed'}
-          </button>
-        ))}
-      </div>
-
       {loading ? (
         <div className="h-28 animate-pulse rounded-xl bg-slate-100" />
       ) : tab === 'banners' ? (
         banners.length === 0 ? (
-          <p className="py-6 text-center text-xs text-slate-500">
-            {queueView === 'pending' ? 'No pending store banners.' : 'No processed store banners.'}
-          </p>
+          renderEmptyState('banners', Megaphone)
         ) : (
           <div className="space-y-3">
             {banners.map((b) => {
@@ -316,9 +344,7 @@ export function AdminPromotionsAndThemesPanel() {
         )
       ) : tab === 'bundles' ? (
         bundles.length === 0 ? (
-          <p className="py-6 text-center text-xs text-slate-500">
-            {queueView === 'pending' ? 'No pending store bundles.' : 'No processed store bundles.'}
-          </p>
+          renderEmptyState('bundles', Package)
         ) : (
           <div className="space-y-3">
             {bundles.map((bundle) => {
@@ -379,9 +405,7 @@ export function AdminPromotionsAndThemesPanel() {
           </div>
         )
       ) : themes.length === 0 ? (
-        <p className="py-6 text-center text-xs text-slate-500">
-          {queueView === 'pending' ? 'No pending store themes.' : 'No processed store themes.'}
-        </p>
+        renderEmptyState('themes', Palette)
       ) : (
         <div className="space-y-3">
           {themes.map((item) => {

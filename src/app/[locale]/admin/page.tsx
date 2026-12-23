@@ -651,29 +651,35 @@ export default function AdminDashboardPage() {
 
         {/* 2. APPROVALS TAB: Offer Banners, Store Bundles, Themes & SKU Moderation */}
         {activeTab === 'approvals' && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-100 p-1">
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
               <button
                 type="button"
                 onClick={() => setApprovalsSubTab('promos')}
-                className={`min-h-[42px] rounded-lg text-xs font-extrabold transition ${
+                className={`min-h-[44px] truncate rounded-lg px-2 text-xs font-extrabold transition ${
                   approvalsSubTab === 'promos'
-                    ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
-                    : 'text-slate-700'
+                    ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                    : 'text-slate-700 hover:bg-white/60'
                 }`}
               >
-                Banners, Bundles & Themes ({(metrics.pendingBannersCount ?? 0) + (metrics.pendingBundlesCount ?? 0)})
+                Offer Moderation
+                {(metrics.pendingBannersCount ?? 0) + (metrics.pendingBundlesCount ?? 0) > 0
+                  ? ` (${(metrics.pendingBannersCount ?? 0) + (metrics.pendingBundlesCount ?? 0)})`
+                  : ''}
               </button>
               <button
                 type="button"
                 onClick={() => setApprovalsSubTab('skus')}
-                className={`min-h-[42px] rounded-lg text-xs font-extrabold transition ${
+                className={`min-h-[44px] truncate rounded-lg px-2 text-xs font-extrabold transition ${
                   approvalsSubTab === 'skus'
-                    ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
-                    : 'text-slate-700'
+                    ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                    : 'text-slate-700 hover:bg-white/60'
                 }`}
               >
-                Products & SKU Sync ({(metrics.pendingSkuSync ?? 0) + (metrics.productsPendingApproval ?? 0)})
+                Products &amp; SKU Sync
+                {(metrics.pendingSkuSync ?? 0) + (metrics.productsPendingApproval ?? 0) > 0
+                  ? ` (${(metrics.pendingSkuSync ?? 0) + (metrics.productsPendingApproval ?? 0)})`
+                  : ''}
               </button>
             </div>
 

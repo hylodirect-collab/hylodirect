@@ -311,38 +311,103 @@ export function ProductModerationAndSyncManager({
   });
 
   const firstPendingSku = skuSubmissions.find((s) => s.status === 'PENDING_REVIEW');
+  const activeFilterState = subTab === 'sku_sync' ? skuFilter : productFilter;
+
+  const handleToggleQueueFilter = (nextFilter: 'PENDING' | 'PROCESSED') => {
+    if (subTab === 'sku_sync') {
+      if (skuFilter === nextFilter) return;
+      setSkuFilter(nextFilter);
+      setLoading(true);
+      void loadQueue(nextFilter, productFilter);
+    } else if (subTab === 'products') {
+      if (productFilter === nextFilter) return;
+      setProductFilter(nextFilter);
+      setSelectedProductIds([]);
+      setLoading(true);
+      void loadQueue(skuFilter, nextFilter);
+    }
+  };
 
   return (
-    <StickyContainer hasBottomBar={selectedProductIds.length > 0} className="space-y-4">
-      {/* Non-overlapping Contained Sync Header, Queue Selector & Search */}
+    <StickyContainer hasBottomBar={selectedProductIds.length > 0} className="space-y-3">
+      {/* Row 2: Compact Sub-Tabs, Pending/Approved Toggle, Refresh & Search */}
       <div
         role="region"
         aria-label="Product moderation and SKU sync controls"
-        className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs"
+        className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-3.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-extrabold text-[#1E3A8A] sm:text-base">
-              Product Moderation &amp; Master SKU Sync
-            </h2>
-            <p className="text-xs text-slate-500">
-              Review seller SKUs safely and moderate store listings.
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {firstPendingSku && (
-              <a
-                href={`#sku-${firstPendingSku.id}`}
-                onClick={() => {
-                  setSubTab('sku_sync');
-                  setSkuFilter('PENDING');
-                  setLoading(true);
-                  void loadQueue('PENDING', productFilter);
-                }}
-                className="inline-flex min-h-[38px] items-center rounded-xl bg-[#F59E0B] px-3 text-xs font-extrabold text-[#172033] shadow-2xs hover:bg-amber-400"
+          <div className="relative min-w-0 flex-1">
+            <div className="flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto pr-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <button
+                type="button"
+                onClick={() => setSubTab('sku_sync')}
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-extrabold transition ${
+                  subTab === 'sku_sync'
+                    ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                }`}
               >
-                Process Next ({pendingSkuCount})
-              </a>
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                <span>SKU Sync ({pendingSkuCount})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubTab('products')}
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-extrabold transition ${
+                  subTab === 'products'
+                    ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                }`}
+              >
+                <PackageCheck className="h-3.5 w-3.5 shrink-0" />
+                <span>Listings ({pendingProdCount})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubTab('audit')}
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-extrabold transition ${
+                  subTab === 'audit'
+                    ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                }`}
+              >
+                <History className="h-3.5 w-3.5 shrink-0" />
+                <span>Audit ({auditLogs.length})</span>
+              </button>
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 right-0 h-full w-5 bg-gradient-to-l from-white to-transparent"
+            />
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {subTab !== 'audit' && (
+              <div
+                role="tablist"
+                aria-label="Queue status"
+                className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5"
+              >
+                {(['PENDING', 'PROCESSED'] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeFilterState === st}
+                    onClick={() => handleToggleQueueFilter(st)}
+                    className={`min-h-[36px] rounded-lg px-2.5 text-xs font-extrabold transition ${
+                      activeFilterState === st
+                        ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                        : 'text-slate-700 hover:text-slate-950'
+                    }`}
+                  >
+                    {st === 'PENDING' ? 'Pending' : 'Approved'}
+                  </button>
+                ))}
+              </div>
             )}
             <button
               type="button"
@@ -352,65 +417,39 @@ export function ProductModerationAndSyncManager({
                 void loadQueue(skuFilter, productFilter);
               }}
               aria-label="Refresh moderation queue"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              title="Refresh"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
         </div>
 
-        {/* Horizontal Scrollable Queue Segmented Bar */}
-        <div className="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <button
-            type="button"
-            onClick={() => setSubTab('sku_sync')}
-            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition ${
-              subTab === 'sku_sync'
-                ? 'bg-[#1E3A8A] text-white'
-                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            New SKU Sync ({pendingSkuCount})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSubTab('products')}
-            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition ${
-              subTab === 'products'
-                ? 'bg-[#1E3A8A] text-white'
-                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            <PackageCheck className="h-3.5 w-3.5" />
-            Seller Listings ({pendingProdCount})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSubTab('audit')}
-            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition ${
-              subTab === 'audit'
-                ? 'bg-[#1E3A8A] text-white'
-                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            <History className="h-3.5 w-3.5" />
-            Sync Audit Log ({auditLogs.length})
-          </button>
-        </div>
-
-        {/* Pinned Search Bar Below Queue Selector */}
-        <div className="relative w-full">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search product, store, brand, barcode..."
-            className="min-h-[40px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-8 text-xs focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
-          />
+        {/* Search + Optional Quick Process Next */}
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search product, store, SKU..."
+              className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-base focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
+            />
+          </div>
+          {firstPendingSku && (
+            <a
+              href={`#sku-${firstPendingSku.id}`}
+              onClick={() => {
+                setSubTab('sku_sync');
+                setSkuFilter('PENDING');
+                setLoading(true);
+                void loadQueue('PENDING', productFilter);
+              }}
+              className="inline-flex min-h-[44px] shrink-0 items-center rounded-xl bg-[#F59E0B] px-3 text-xs font-extrabold whitespace-nowrap text-slate-950 shadow-2xs hover:bg-amber-400"
+            >
+              Next ({pendingSkuCount})
+            </a>
+          )}
         </div>
       </div>
 
@@ -439,42 +478,25 @@ export function ProductModerationAndSyncManager({
         <TableSkeleton rows={5} />
       ) : subTab === 'sku_sync' ? (
         <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setSkuFilter('PENDING');
-                setLoading(true);
-                void loadQueue('PENDING', productFilter);
-              }}
-              className={`min-h-[44px] rounded-lg px-3 py-1 text-xs font-bold ${
-                skuFilter === 'PENDING'
-                  ? 'bg-amber-100 text-amber-900'
-                  : 'bg-white text-slate-600'
-              }`}
-            >
-              Pending Review ({pendingSkuCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSkuFilter('PROCESSED');
-                setLoading(true);
-                void loadQueue('PROCESSED', productFilter);
-              }}
-              className={`min-h-[44px] rounded-lg px-3 py-1 text-xs font-bold ${
-                skuFilter === 'PROCESSED'
-                  ? 'bg-[#1E3A8A] text-white'
-                  : 'bg-white text-slate-600'
-              }`}
-            >
-              Processed ({skuSubmissions.length})
-            </button>
-          </div>
-
           {visibleSkus.length === 0 ? (
-            <div className="hd-surface p-8 text-center text-sm text-slate-500">
-              No new seller SKU submissions in this filter.
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+                <Sparkles className="h-5 w-5" />
+              </div>
+              <p className="mt-2.5 text-sm font-extrabold text-slate-900">
+                {skuFilter === 'PENDING'
+                  ? 'No pending SKU submissions to review'
+                  : 'No processed SKU submissions'}
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  handleToggleQueueFilter(skuFilter === 'PENDING' ? 'PROCESSED' : 'PENDING')
+                }
+                className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
+              >
+                {skuFilter === 'PENDING' ? 'View Approved / Processed' : 'Back to Pending Queue'}
+              </button>
             </div>
           ) : (
             visibleSkus.map((sub) => {
@@ -648,48 +670,42 @@ export function ProductModerationAndSyncManager({
         </div>
       ) : subTab === 'products' ? (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-1.5">
-              {(['PENDING', 'PROCESSED'] as const).map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => {
-                      setProductFilter(st);
-                      setSelectedProductIds([]);
-                      setLoading(true);
-                      void loadQueue(skuFilter, st);
-                    }}
-                    className={`min-h-[44px] rounded-lg px-3 py-1 text-xs font-bold ${
-                      productFilter === st
-                        ? 'bg-[#1E3A8A] text-white'
-                        : 'bg-white text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    {st === 'PENDING' ? 'Pending' : 'Approved / Processed'}
-                  </button>
-              ))}
+          {productFilter === 'PENDING' && selectedProductIds.length > 0 && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2">
+              <span className="text-xs font-extrabold text-[#1E3A8A]">
+                {selectedProductIds.length} selected
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleModerateProducts(selectedProductIds, 'APPROVE')}
+                className="min-h-[36px] rounded-xl bg-[#10B981] px-3 text-xs font-extrabold text-white"
+              >
+                Approve Selected
+              </button>
             </div>
-
-            {productFilter === 'PENDING' && selectedProductIds.length > 0 && (
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-[#1E3A8A]">
-                  {selectedProductIds.length} selected
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void handleModerateProducts(selectedProductIds, 'APPROVE')}
-                  className="rounded-xl bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white"
-                >
-                  Approve Selected
-                </button>
-              </div>
-            )}
-          </div>
+          )}
 
           {visibleProducts.length === 0 ? (
-            <div className="hd-surface p-8 text-center text-sm text-slate-500">
-              No seller products in this moderation status.
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+                <PackageCheck className="h-5 w-5" />
+              </div>
+              <p className="mt-2.5 text-sm font-extrabold text-slate-900">
+                {productFilter === 'PENDING'
+                  ? 'No pending seller listings to review'
+                  : 'No processed seller listings'}
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  handleToggleQueueFilter(productFilter === 'PENDING' ? 'PROCESSED' : 'PENDING')
+                }
+                className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
+              >
+                {productFilter === 'PENDING'
+                  ? 'View Approved / Processed'
+                  : 'Back to Pending Queue'}
+              </button>
             </div>
           ) : (
             <div className="space-y-2.5">

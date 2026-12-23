@@ -9,14 +9,14 @@ import {
   Copy,
   Download,
   Eye,
-  PauseCircle,
+  MoreVertical,
+  Package,
   Pencil,
   RefreshCw,
   Save,
   Search,
   ShieldAlert,
   Store as StoreIcon,
-  Trash2,
   X,
   XCircle,
 } from 'lucide-react';
@@ -24,6 +24,7 @@ import { apiFetch } from '@/lib/api/client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { BrandedPickerTrigger, BrandedSelectionSheet } from '@/components/common/BrandedSelectionSheet';
 import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
+import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 import { STORE_VERTICALS } from '@/lib/store/verticals';
 import {
   buildPendingDiffEntries,
@@ -154,6 +155,19 @@ export function StoreApprovalsManager({
   const [expandedStoreId, setExpandedStoreId] = useState<string | null>(null);
   const [detailStore, setDetailStore] = useState<StoreRow | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [inspectorTab, setInspectorTab] = useState<'overview' | 'kyc' | 'catalogue'>('overview');
+  const [showHistory, setShowHistory] = useState(false);
+  const [statusSheetOpen, setStatusSheetOpen] = useState(false);
+  const [cardOverflowStore, setCardOverflowStore] = useState<StoreRow | null>(null);
+  const [inspectorOverflowOpen, setInspectorOverflowOpen] = useState(false);
+  const [catalogueModalStore, setCatalogueModalStore] = useState<StoreRow | null>(null);
+  const [catalogueItems, setCatalogueItems] = useState<NonNullable<StoreRow['storeItems']>>([]);
+  const [catalogueNextCursor, setCatalogueNextCursor] = useState<string | null>(null);
+  const [catalogueHasMore, setCatalogueHasMore] = useState(false);
+  const [catalogueLoading, setCatalogueLoading] = useState(false);
+  const [catalogueLoadingMore, setCatalogueLoadingMore] = useState(false);
+  const [catalogueSearch, setCatalogueSearch] = useState('');
+  const { maxHeightPx: catalogueSheetMaxHeight } = useVisualViewportHeight(Boolean(catalogueModalStore), 16);
 
   const [sellerFeedbackInput, setSellerFeedbackInput] = useState('');
   const [internalNoteInput, setInternalNoteInput] = useState('');
@@ -167,6 +181,7 @@ export function StoreApprovalsManager({
     isPendingChangesReview: boolean;
   } | null>(null);
   const [editingStore, setEditingStore] = useState<StoreRow | null>(null);
+  const { maxHeightPx: editSheetMaxHeight } = useVisualViewportHeight(Boolean(editingStore), 16);
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [editVerticalPickerOpen, setEditVerticalPickerOpen] = useState(false);
@@ -231,12 +246,14 @@ export function StoreApprovalsManager({
       return;
     }
     setExpandedStoreId(store.id);
+    setInspectorTab('overview');
+    setShowHistory(false);
     setSellerFeedbackInput(store.adminFeedback || '');
     setInternalNoteInput(store.internalReviewNotes || '');
     setLoadingDetail(true);
     try {
       const res = await apiFetch(
-        `/api/v1/admin/stores?storeId=${encodeURIComponent(store.id)}`,
+        `/api/v1/admin/stores?storeId=${encodeURIComponent(store.id)}&limit=20`,
         { cache: 'no-store' }
       );
       const data = await res.json();
@@ -251,6 +268,54 @@ export function StoreApprovalsManager({
     } finally {
       setLoadingDetail(false);
     }
+  };
+
+  const loadCataloguePage = useCallback(
+    async (storeId: string, cursor: string | null = null, append = false) => {
+      if (append) setCatalogueLoadingMore(true);
+      else setCatalogueLoading(true);
+      try {
+        const sp = new URLSearchParams({ storeId, limit: '20' });
+        if (cursor) sp.set('itemCursor', cursor);
+        const res = await apiFetch(`/api/v1/admin/stores?${sp.toString()}`, { cache: 'no-store' });
+        const data = (await res.json()) as {
+          stores?: Array<
+            StoreRow & {
+              nextItemCursor?: string | null;
+              hasMoreItems?: boolean;
+            }
+          >;
+          error?: string;
+        };
+        if (!res.ok) throw new Error(data.error || 'Could not load store catalogue.');
+        const match = Array.isArray(data.stores)
+          ? data.stores.find((s) => s.id === storeId)
+          : undefined;
+        const pageItems = Array.isArray(match?.storeItems) ? match.storeItems : [];
+        setCatalogueItems((prev) => {
+          if (!append) return pageItems;
+          const seen = new Set(prev.map((x) => x.id));
+          return [...prev, ...pageItems.filter((x) => !seen.has(x.id))];
+        });
+        setCatalogueNextCursor(match?.nextItemCursor || null);
+        setCatalogueHasMore(Boolean(match?.hasMoreItems));
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Could not load store catalogue.');
+      } finally {
+        setCatalogueLoading(false);
+        setCatalogueLoadingMore(false);
+      }
+    },
+    []
+  );
+
+  const openCatalogueModal = (store: StoreRow) => {
+    setCatalogueModalStore(store);
+    setCatalogueSearch('');
+    setCatalogueItems([]);
+    setCatalogueNextCursor(null);
+    setCatalogueHasMore(false);
+    void loadCataloguePage(store.id, null, false);
   };
 
   const runStoreAction = async (
@@ -594,12 +659,36 @@ export function StoreApprovalsManager({
     }
   };
 
+  const STATUS_FILTER_OPTIONS: Array<{
+    key: StatusFilter;
+    label: string;
+    shortLabel: string;
+  }> = [
+    { key: 'ALL', label: 'All Stores', shortLabel: 'All' },
+    { key: 'NEEDS_REVIEW', label: 'Needs Review', shortLabel: 'Review' },
+    { key: 'CHANGES_REQUESTED', label: 'Changes Requested', shortLabel: 'Changes' },
+    { key: 'APPROVED', label: 'Approved', shortLabel: 'Approved' },
+    { key: 'SUSPENDED', label: 'Suspended', shortLabel: 'Suspended' },
+    { key: 'REJECTED', label: 'Rejected', shortLabel: 'Rejected' },
+    { key: 'ONBOARDING', label: 'Draft / Onboarding', shortLabel: 'Drafts' },
+  ];
+  const currentStatusMeta =
+    STATUS_FILTER_OPTIONS.find((opt) => opt.key === statusFilter) || STATUS_FILTER_OPTIONS[0];
+  const copyStoreId = async (storeId: string) => {
+    try {
+      await navigator.clipboard.writeText(storeId);
+      setFeedbackBanner(`Copied Store ID "${storeId}" to clipboard.`);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Could not copy the Store ID.');
+    }
+  };
+
   return (
     <StickyContainer
       hasBottomBar={selectedIds.length > 0}
-      className={`min-w-0 space-y-4 ${selectedIds.length > 0 ? 'pb-24 sm:pb-20' : ''}`}
+      className={`min-w-0 space-y-3 ${selectedIds.length > 0 ? 'pb-24 sm:pb-20' : ''}`}
     >
-      <StickyBar position="inline-top" ariaLabel="Store owners search and filters" className="min-w-0 space-y-3">
+      <StickyBar position="inline-top" ariaLabel="Store owners search and filters" className="min-w-0 space-y-2.5">
         {/* Title Row + Compact Utility Toolbar */}
         <div className="flex min-w-0 items-center justify-between gap-2">
           <div className="min-w-0">
@@ -607,7 +696,7 @@ export function StoreApprovalsManager({
               Store Owners ({stores.length})
             </h2>
             <p className="truncate text-xs text-slate-500">
-              Review KYC, UPI &amp; catalogues (min {minProductsRequired} items)
+              KYC, UPI &amp; catalogues · min {minProductsRequired} items
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -615,9 +704,9 @@ export function StoreApprovalsManager({
               <button
                 type="button"
                 onClick={() => void openInspector(pendingStoresQueue[0])}
-                className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#F59E0B] px-2.5 text-xs font-extrabold text-slate-950 shadow-2xs transition hover:bg-amber-400"
+                className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-xl bg-[#F59E0B] px-2.5 text-xs font-extrabold text-slate-950 shadow-2xs transition hover:bg-amber-400"
               >
-                <Eye className="h-3.5 w-3.5" />
+                <Eye className="h-3.5 w-3.5 shrink-0" />
                 <span>Next ({pendingStoresQueue.length})</span>
               </button>
             )}
@@ -627,10 +716,10 @@ export function StoreApprovalsManager({
               onClick={() => exportStoresCsv()}
               aria-label="Export CSV"
               title="Export CSV"
-              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:w-auto sm:gap-1.5 sm:px-3"
             >
               <Download className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">Export CSV</span>
+              <span className="hidden text-xs font-bold sm:inline">CSV</span>
             </button>
             <button
               type="button"
@@ -641,96 +730,56 @@ export function StoreApprovalsManager({
               }}
               aria-label="Refresh stores"
               title="Refresh"
-              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-xl bg-[#1E3A8A] px-2.5 text-xs font-bold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A] text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
             >
               <RefreshCw className={`h-4 w-4 shrink-0 ${loading ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Refresh</span>
             </button>
           </div>
         </div>
 
-        {/* Single Horizontal Scrollable Status Chip Rail */}
-        <div className="relative min-w-0">
-        <div
-          role="tablist"
-          aria-label="Filter stores by status"
-          className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto snap-x snap-mandatory pb-0.5 pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {(
-            [
-              ['ALL', 'All'],
-              ['NEEDS_REVIEW', 'Needs Review'],
-              ['CHANGES_REQUESTED', 'Changes Requested'],
-              ['APPROVED', 'Approved'],
-              ['SUSPENDED', 'Suspended'],
-              ['REJECTED', 'Rejected'],
-              ['ONBOARDING', 'Draft / Onboarding'],
-            ] as const
-          ).map(([key, label]) => {
-            const count = tabCounts[key];
-            const isSelected = statusFilter === key;
-            const highlightChanges = key === 'CHANGES_REQUESTED' && count > 0;
-            return (
+        {/* Search + Status Sheet Trigger (zero horizontal clipping at 320px) */}
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search shop..."
+              aria-label="Search stores"
+              className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 pr-10 pl-9 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
+            />
+            {searchTerm && (
               <button
-                key={key}
                 type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => setStatusFilter(key)}
-                className={`inline-flex min-h-[40px] shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-extrabold transition ${
-                  isSelected
-                    ? highlightChanges
-                      ? 'bg-orange-700 text-white shadow-2xs ring-2 ring-orange-300'
-                      : 'bg-[#1E3A8A] text-white shadow-2xs'
-                    : highlightChanges
-                      ? 'border border-orange-300 bg-orange-50 text-orange-900 ring-1 ring-orange-200 hover:bg-orange-100'
-                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
+                onClick={() => setSearchTerm('')}
+                aria-label="Clear store search"
+                className="absolute top-1/2 right-0 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:text-slate-900"
               >
-                <span>{label}</span>
-                {count > 0 && (
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums ${
-                      isSelected
-                        ? 'bg-white/20 text-white'
-                        : highlightChanges
-                          ? 'bg-orange-600 text-white'
-                          : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {count}
-                  </span>
-                )}
+                <X className="h-4 w-4" />
               </button>
-            );
-          })}
-        </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 right-0 h-full w-7 bg-gradient-to-l from-white to-transparent"
-        />
-        </div>
-
-        {/* Full-Width Search Bar Directly Below Chip Rail */}
-        <div className="relative w-full">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search store, owner, email, phone, ID..."
-            aria-label="Search stores"
-            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-11 pl-9 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
-          />
-          {searchTerm && (
-            <button
-              type="button"
-              onClick={() => setSearchTerm('')}
-              aria-label="Clear store search"
-              className="absolute top-1/2 right-0 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:text-slate-900"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setStatusSheetOpen(true)}
+            aria-label="Filter stores by status"
+            className={`inline-flex min-h-[44px] max-w-[46%] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-extrabold transition ${
+              statusFilter === 'CHANGES_REQUESTED' && tabCounts.CHANGES_REQUESTED > 0
+                ? 'border-orange-400 bg-orange-50 text-orange-950'
+                : statusFilter !== 'ALL'
+                  ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                  : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+            }`}
+          >
+            <span className="truncate">
+              {currentStatusMeta.shortLabel}
+              {tabCounts[statusFilter] > 0 ? ` (${tabCounts[statusFilter]})` : ''}
+            </span>
+            {tabCounts.CHANGES_REQUESTED > 0 && statusFilter === 'ALL' && (
+              <span className="h-2 w-2 shrink-0 rounded-full bg-orange-500" aria-hidden="true" />
+            )}
+            <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+          </button>
         </div>
       </StickyBar>
 
@@ -827,88 +876,111 @@ export function StoreApprovalsManager({
               customSkus: 0,
             };
 
+            const verticalLabel =
+              STORE_VERTICALS.find((v) => v.id === store.storeCategory)?.labelEn ||
+              store.storeCategory ||
+              '';
+            const localityLabel = store.cityId || store.place?.addressLine || '';
+
             return (
               <div
                 key={store.id}
-                className={`hd-surface p-4 sm:p-5 ${
+                className={`hd-surface p-3 sm:p-4 ${
                   storeHasPendingEdits ? 'ring-1 ring-orange-200' : ''
                 }`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={(e) =>
-                        setSelectedIds((prev) =>
-                          e.target.checked
-                            ? [...prev, store.id]
-                            : prev.filter((x) => x !== store.id)
-                        )
-                      }
-                      className="mt-1 h-4 w-4 rounded border-slate-300"
-                    />
+                <div className="space-y-2.5">
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <label className="flex h-11 w-7 shrink-0 cursor-pointer items-center justify-center">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setSelectedIds((prev) =>
+                            e.target.checked
+                              ? [...prev, store.id]
+                              : prev.filter((x) => x !== store.id)
+                          )
+                        }
+                        aria-label={`Select ${store.name?.en || store.id}`}
+                        className="h-4 w-4 rounded border-slate-300 accent-[#1E3A8A]"
+                      />
+                    </label>
                     {store.logoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={store.logoUrl}
                         alt={store.name?.en || store.id}
-                        className="h-11 w-11 rounded-xl border border-slate-200 object-cover"
+                        className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 object-cover"
                       />
                     ) : (
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-[#1E3A8A]">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#1E3A8A]">
                         <StoreIcon className="h-5 w-5" />
                       </div>
                     )}
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-extrabold text-slate-900">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h3 className="min-w-0 text-sm font-extrabold text-slate-950">
                           {store.name?.en || store.id}
-                          {store.name?.kn ? ` (${store.name.kn})` : ''}
+                          {store.name?.kn ? (
+                            <span className="ml-1 text-xs font-semibold text-slate-500">
+                              ({store.name.kn})
+                            </span>
+                          ) : null}
                         </h3>
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${badgeForStatus(
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeForStatus(
                             store.approvalStatus
                           )}`}
                         >
                           {store.approvalStatus.replace(/_/g, ' ')}
                         </span>
                         {storeHasPendingEdits && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-extrabold text-orange-900 ring-1 ring-orange-300">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-extrabold text-orange-900 ring-1 ring-orange-300">
                             <Clock className="h-3 w-3 shrink-0" />
                             {store.pendingChangesMeta?.status === 'changes_requested'
                               ? 'Changes Requested'
-                              : `Pending Changes (${storeDiffEntries.length || store.pendingChangesMeta?.changeCount || 1})`}
-                          </span>
-                        )}
-                        {store.submissionRef && (
-                          <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600">
-                            <CodeText>{store.submissionRef}</CodeText>
+                              : `Pending (${storeDiffEntries.length || store.pendingChangesMeta?.changeCount || 1})`}
                           </span>
                         )}
                       </div>
 
-                      <p className="mt-1 text-xs text-slate-600">
-                        {[
-                          store.ownerName ? `Owner: ${store.ownerName}` : null,
-                          store.ownerEmail || null,
-                          store.phone || null,
-                          store.cityId || null,
-                          store.storeCategory || null,
-                        ]
-                          .filter(Boolean)
-                          .join(' • ')}
+                      {/* Clean 2-line owner/location hierarchy */}
+                      <p className="mt-1 truncate text-xs font-semibold text-slate-800">
+                        {store.ownerName || 'Owner'}
+                        {store.phone ? ` · ${store.phone}` : ''}
                       </p>
+                      <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
+                        {store.ownerEmail && (
+                          <span className="min-w-0 truncate">{store.ownerEmail}</span>
+                        )}
+                        {localityLabel && (
+                          <span className="shrink-0">
+                            {store.ownerEmail ? '· ' : ''}
+                            {localityLabel}
+                          </span>
+                        )}
+                        {verticalLabel && (
+                          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700">
+                            {verticalLabel}
+                          </span>
+                        )}
+                      </div>
 
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
                         <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
-                          Products: {stats.total} / {store.requiredProductsSnapshot || minProductsRequired} (
-                          {stats.approved} live, {stats.pending} pending, {stats.customSkus} custom SKUs)
+                          {stats.total}/{store.requiredProductsSnapshot || minProductsRequired} items (
+                          {stats.approved} live{stats.pending > 0 ? `, ${stats.pending} pending` : ''})
                         </span>
+                        {store.submissionRef && (
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono font-semibold text-slate-600">
+                            {store.submissionRef}
+                          </span>
+                        )}
                         {store.kycSummary && (
                           <span className="rounded-md bg-blue-50 px-2 py-0.5 font-bold text-[#1E3A8A]">
                             {store.kycSummary.registrationType === 'gst_registered'
-                              ? `GSTIN: ${store.kycSummary.gstinMasked || 'Submitted'}`
+                              ? `GST: ${store.kycSummary.gstinMasked || 'Submitted'}`
                               : `PAN: ${store.kycSummary.panMasked || 'Submitted'}`}
                           </span>
                         )}
@@ -916,14 +988,15 @@ export function StoreApprovalsManager({
                     </div>
                   </div>
 
-                  <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto sm:flex-nowrap">
+                  {/* Card Action Row: Inspect + Edit Store + Overflow */}
+                  <div className="flex min-w-0 items-center gap-2">
                     <button
                       type="button"
                       onClick={() => void openInspector(store)}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-xl border border-[#1E3A8A] bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/5 sm:flex-initial sm:px-3"
+                      className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#1E3A8A] bg-white px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-[#1E3A8A]/5"
                     >
                       <Eye className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{isExpanded ? 'Hide' : 'Inspect'}</span>
+                      <span>{isExpanded ? 'Hide' : 'Inspect'}</span>
                       {isExpanded ? (
                         <ChevronUp className="h-3.5 w-3.5 shrink-0" />
                       ) : (
@@ -934,78 +1007,21 @@ export function StoreApprovalsManager({
                     <button
                       type="button"
                       onClick={() => openEditStore(store)}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100 sm:flex-initial sm:px-3"
+                      className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800 hover:bg-slate-100"
                     >
                       <Pencil className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
-                      <span className="whitespace-nowrap">Edit Store</span>
+                      <span>Edit Store</span>
                     </button>
 
-                    {storeHasPendingEdits ? (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() =>
-                          setPendingActionModal({
-                            store,
-                            action: 'APPROVE',
-                            isPendingChangesReview: true,
-                          })
-                        }
-                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-emerald-700 px-2.5 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:opacity-50 sm:flex-initial sm:px-3"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                        <span>Approve Changes</span>
-                      </button>
-                    ) : store.approvalStatus === 'SUSPENDED' ? (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() =>
-                          setPendingActionModal({
-                            store,
-                            action: 'REACTIVATE',
-                            isPendingChangesReview: false,
-                          })
-                        }
-                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-emerald-700 px-2.5 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:opacity-50 sm:flex-initial sm:px-3"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                        <span>Resume</span>
-                      </button>
-                    ) : store.approvalStatus !== 'APPROVED' ? (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() =>
-                          setPendingActionModal({
-                            store,
-                            action: 'APPROVE',
-                            isPendingChangesReview: false,
-                          })
-                        }
-                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#10B981] px-2.5 text-xs font-extrabold text-white hover:bg-emerald-600 disabled:opacity-50 sm:flex-initial sm:px-3"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                        <span>Approve</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() =>
-                          setPendingActionModal({
-                            store,
-                            action: 'SUSPEND',
-                            isPendingChangesReview: false,
-                          })
-                        }
-                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-amber-300 bg-amber-50 px-2.5 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50 sm:flex-initial sm:px-3"
-                      >
-                        <PauseCircle className="h-3.5 w-3.5 shrink-0" />
-                        <span>Suspend</span>
-                      </button>
-                    )}
-
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      aria-label={`More actions for ${store.name?.en || store.id}`}
+                      onClick={() => setCardOverflowStore(store)}
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      <MoreVertical className="h-4 w-4" />
+                    </button>
                   </div>
                 </div>
 
@@ -1192,249 +1208,348 @@ export function StoreApprovalsManager({
                                 )}
                               </div>
                             )}
-                            <div className="grid gap-4 sm:grid-cols-2">
-                              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1.5">
-                                <p className="font-bold text-[#1E3A8A]">Store & Settlement Info</p>
-                                <p>ID: <CodeText>{det.id}</CodeText></p>
-                                <p>
-                                  Address: {det.place?.addressLine || det.addressLine || '—'} (
-                                  {(det.pincodes || []).join(', ')})
-                                </p>
-                                <p>UPI: <strong className="font-code-id">{det.upiId || '—'}</strong></p>
-                                {det.bankDetails?.accountNumberMasked && (
-                                  <p>
-                                    Bank: {det.bankDetails.bankName || '—'} • {det.bankDetails.accountNumberMasked}{' '}
-                                    ({det.bankDetails.ifsc || det.bankDetails.ifscCode || '—'})
-                                  </p>
-                                )}
-                                <p>
-                                  Delivery:{' '}
-                                  {det.hasOwnDelivery
-                                    ? `Own Delivery (₹${det.deliveryFee ?? 0}, Free > ₹${det.freeDeliveryMinCart ?? 0})`
-                                    : 'Pickup / System Runner'}
-                                </p>
+                            {/* Compact Grouped Inspection Tabs */}
+                            <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+                              <div
+                                role="tablist"
+                                aria-label="Store inspection details"
+                                className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1"
+                              >
+                                {(
+                                  [
+                                    ['overview', 'Overview & Payout'],
+                                    ['kyc', 'KYC & Tax'],
+                                    [
+                                      'catalogue',
+                                      `Catalogue (${det.productStats?.total ?? det.storeItems?.length ?? stats.total})`,
+                                    ],
+                                  ] as const
+                                ).map(([tabKey, tabLabel]) => (
+                                  <button
+                                    key={tabKey}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={inspectorTab === tabKey}
+                                    onClick={() => setInspectorTab(tabKey)}
+                                    className={`min-h-[40px] truncate rounded-lg px-2 text-[11px] font-extrabold transition ${
+                                      inspectorTab === tabKey
+                                        ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                                        : 'text-slate-700 hover:bg-white/60'
+                                    }`}
+                                  >
+                                    {tabLabel}
+                                  </button>
+                                ))}
                               </div>
 
-                              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1.5">
-                                <p className="font-bold text-[#1E3A8A]">KYC & Verification Status</p>
-                                <p>
-                                  Pathway:{' '}
-                                  {det.kycSummary?.registrationType === 'gst_registered'
-                                    ? 'GST Registered Business'
-                                    : det.kycSummary?.registrationType === 'non_gst'
-                                      ? 'PAN-Based Non-GST'
-                                      : 'Legacy / Not specified'}
-                                </p>
-                                <p>
-                                  Legal / Registered Name: {det.kycSummary?.legalOrRegisteredName || det.ownerName || '—'}
-                                </p>
-                                <p>Tax Status: {det.kycSummary?.taxVerificationStatus || '—'}</p>
-                                <p>Eligibility Outcome: {det.kycSummary?.eligibilityOutcome || '—'}</p>
-                              </div>
-                            </div>
-
-                            {/* Store Product Preview */}
-                            <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-                              <p className="mb-2 text-xs font-bold text-[#1E3A8A]">
-                                Store Product Catalogue ({det.storeItems?.length ?? stats.total} items)
-                              </p>
-                              {det.storeItems && det.storeItems.length > 0 ? (
-                                <div className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2">
-                                  {det.storeItems.map((it) => (
-                                    <div
-                                      key={it.id}
-                                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 p-2 text-xs"
-                                    >
-                                      <div className="flex min-w-0 items-center gap-2">
-                                        {it.imageUrl ? (
-                                          // eslint-disable-next-line @next/next/no-img-element
-                                          <img
-                                            src={it.imageUrl}
-                                            alt={it.name?.en || it.id}
-                                            className="h-9 w-9 shrink-0 rounded-lg object-cover"
-                                          />
-                                        ) : (
-                                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-xs text-slate-500">
-                                            No img
-                                          </div>
-                                        )}
-                                        <div className="min-w-0">
-                                          <p className="truncate font-bold text-slate-900">
-                                            {it.name?.en || it.id}
-                                          </p>
-                                          <p className="text-xs text-slate-500">
-                                            ₹{it.sellingPrice ?? 0} • Stock: {it.stockQty ?? 0}
-                                          </p>
-                                        </div>
-                                      </div>
-                                      <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-xs font-bold text-slate-600">
-                                        {it.status || 'APPROVED'}
-                                      </span>
+                              {inspectorTab === 'overview' && (
+                                <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+                                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                                    <span className="text-[11px] font-bold text-slate-500">
+                                      Store UID
+                                    </span>
+                                    <div className="flex min-w-0 items-center gap-1.5">
+                                      <CodeText className="truncate">{det.id}</CodeText>
+                                      <button
+                                        type="button"
+                                        onClick={() => void copyStoreId(det.id)}
+                                        aria-label="Copy Store ID"
+                                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                                      >
+                                        <Copy className="h-3.5 w-3.5" />
+                                      </button>
                                     </div>
-                                  ))}
+                                  </div>
+                                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                    <div className="min-w-0">
+                                      <p className="text-[11px] font-bold text-slate-500">UPI ID</p>
+                                      <p className="truncate font-mono font-bold text-slate-900">
+                                        {det.upiId || '—'}
+                                      </p>
+                                    </div>
+                                    <div className="min-w-0">
+                                      <p className="text-[11px] font-bold text-slate-500">
+                                        Delivery Rule
+                                      </p>
+                                      <p className="font-semibold text-slate-800">
+                                        {det.hasOwnDelivery
+                                          ? `Own Delivery (₹${det.deliveryFee ?? 0}, Free > ₹${det.freeDeliveryMinCart ?? 0})`
+                                          : 'Pickup / System Runner'}
+                                      </p>
+                                    </div>
+                                    <div className="min-w-0">
+                                      <p className="text-[11px] font-bold text-slate-500">Bank</p>
+                                      <p className="truncate text-slate-800">
+                                        {det.bankDetails?.accountNumberMasked
+                                          ? `${det.bankDetails.bankName || '—'} • ${det.bankDetails.accountNumberMasked} (${det.bankDetails.ifsc || det.bankDetails.ifscCode || '—'})`
+                                          : 'Not added'}
+                                      </p>
+                                    </div>
+                                    <div className="min-w-0">
+                                      <p className="text-[11px] font-bold text-slate-500">
+                                        Address
+                                      </p>
+                                      <p className="line-clamp-2 text-slate-800">
+                                        {det.place?.addressLine || det.addressLine || '—'} (
+                                        {(det.pincodes || []).join(', ') || '—'})
+                                      </p>
+                                    </div>
+                                  </div>
                                 </div>
-                              ) : (
-                                <p className="text-xs text-slate-500">
-                                  No products added to this store yet.
-                                </p>
+                              )}
+
+                              {inspectorTab === 'kyc' && (
+                                <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+                                  <div className="min-w-0">
+                                    <p className="text-[11px] font-bold text-slate-500">Pathway</p>
+                                    <p className="font-semibold text-slate-900">
+                                      {det.kycSummary?.registrationType === 'gst_registered'
+                                        ? 'GST Registered'
+                                        : det.kycSummary?.registrationType === 'non_gst'
+                                          ? 'PAN Non-GST'
+                                          : 'Legacy / Unspecified'}
+                                    </p>
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-[11px] font-bold text-slate-500">
+                                      Legal Name
+                                    </p>
+                                    <p className="truncate font-semibold text-slate-900">
+                                      {det.kycSummary?.legalOrRegisteredName ||
+                                        det.ownerName ||
+                                        '—'}
+                                    </p>
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-[11px] font-bold text-slate-500">
+                                      {det.kycSummary?.registrationType === 'gst_registered'
+                                        ? 'GSTIN'
+                                        : 'PAN'}
+                                    </p>
+                                    <p className="truncate font-mono font-semibold text-slate-900">
+                                      {det.kycSummary?.gstinMasked ||
+                                        det.kycSummary?.panMasked ||
+                                        '—'}
+                                    </p>
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-[11px] font-bold text-slate-500">
+                                      Tax Status
+                                    </p>
+                                    <p className="truncate font-semibold text-slate-900">
+                                      {det.kycSummary?.taxVerificationStatus || '—'}
+                                    </p>
+                                  </div>
+                                  <div className="col-span-2 min-w-0">
+                                    <p className="text-[11px] font-bold text-slate-500">
+                                      Eligibility Outcome
+                                    </p>
+                                    <p className="truncate font-semibold text-slate-900">
+                                      {det.kycSummary?.eligibilityOutcome || '—'}
+                                    </p>
+                                  </div>
+                                </div>
+                              )}
+
+                              {inspectorTab === 'catalogue' && (
+                                <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
+                                  {det.storeItems && det.storeItems.length > 0 ? (
+                                    <>
+                                      <div className="space-y-1.5">
+                                        {det.storeItems.slice(0, 3).map((it) => (
+                                          <div
+                                            key={it.id}
+                                            className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-2 text-xs"
+                                          >
+                                            <div className="flex min-w-0 flex-1 items-center gap-2">
+                                              {it.imageUrl ? (
+                                                // eslint-disable-next-line @next/next/no-img-element
+                                                <img
+                                                  src={it.imageUrl}
+                                                  alt={it.name?.en || it.id}
+                                                  className="h-9 w-9 shrink-0 rounded-lg object-cover"
+                                                />
+                                              ) : (
+                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-[10px] font-bold text-slate-500">
+                                                  No img
+                                                </div>
+                                              )}
+                                              <div className="min-w-0 flex-1">
+                                                <p className="line-clamp-1 font-bold text-slate-900">
+                                                  {it.name?.en || it.id}
+                                                </p>
+                                                <p className="text-[11px] text-slate-500">
+                                                  ₹{it.sellingPrice ?? 0} · Stock:{' '}
+                                                  {it.stockQty ?? 0}
+                                                </p>
+                                              </div>
+                                            </div>
+                                            <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[11px] font-bold text-slate-600">
+                                              {it.status || 'APPROVED'}
+                                            </span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => openCatalogueModal(det)}
+                                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#1E3A8A]/25 bg-blue-50/70 px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
+                                      >
+                                        <Package className="h-3.5 w-3.5 shrink-0" />
+                                        <span>
+                                          View all{' '}
+                                          {det.productStats?.total ?? det.storeItems.length}{' '}
+                                          products →
+                                        </span>
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <p className="py-2 text-center text-xs text-slate-500">
+                                      No products added to this store yet.
+                                    </p>
+                                  )}
+                                </div>
                               )}
                             </div>
 
-                            {/* Review Controls */}
-                            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                              <div className="grid gap-3 sm:grid-cols-2">
+                            {/* Review Controls & Clean 2-Row Action Footer */}
+                            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                              <div className="grid gap-2.5 sm:grid-cols-2">
                                 <div>
                                   <label className="mb-1 block text-xs font-bold text-slate-600">
-                                    Feedback Shown to Seller (required for Request Changes / Reject)
+                                    Feedback Shown to Seller
                                   </label>
                                   <textarea
                                     rows={2}
                                     value={sellerFeedbackInput}
                                     onChange={(e) => setSellerFeedbackInput(e.target.value)}
                                     placeholder="Explain what needs correction..."
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs"
                                   />
                                 </div>
                                 <div>
                                   <label className="mb-1 block text-xs font-bold text-slate-600">
-                                    Internal Admin Note (Hidden from Seller)
+                                    Internal Admin Note
                                   </label>
                                   <textarea
                                     rows={2}
                                     value={internalNoteInput}
                                     onChange={(e) => setInternalNoteInput(e.target.value)}
                                     placeholder="KYC / ops audit note..."
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs"
                                   />
                                 </div>
                               </div>
 
-                              <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                              <label className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
                                 <input
                                   type="checkbox"
                                   checked={approvePendingProducts}
                                   onChange={(e) => setApprovePendingProducts(e.target.checked)}
+                                  className="h-4 w-4 accent-[#1E3A8A]"
                                 />
-                                Automatically approve pending/draft store products when approving this store
+                                Automatically approve pending/draft store products
                               </label>
 
-                              <StickyBar position="inline-top" ariaLabel="Store approval workflow actions" className="border-[#1E3A8A]/20 bg-white">
-                                <div className="space-y-2">
-                                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                    <StickyButton
-                                      variant="success"
-                                      loading={isBusy}
-                                      onClick={() =>
-                                        setPendingActionModal({
-                                          store: det,
-                                          action: 'APPROVE',
-                                          isPendingChangesReview: detHasPending,
-                                        })
-                                      }
-                                      className="min-h-[44px] w-full px-3.5 text-xs"
-                                    >
-                                      <CheckCircle2 className="h-4 w-4" />{' '}
+                              {/* Row 1: Primary Approve + Secondary Request Changes */}
+                              <div className="space-y-2 pt-1">
+                                <div className="flex min-w-0 gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      setPendingActionModal({
+                                        store: det,
+                                        action: 'APPROVE',
+                                        isPendingChangesReview: detHasPending,
+                                      })
+                                    }
+                                    className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#10B981] px-3 text-xs font-extrabold text-white shadow-2xs hover:bg-emerald-700 disabled:opacity-50"
+                                  >
+                                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                                    <span className="truncate">
                                       {detHasPending ? 'Approve Changes' : 'Approve Store'}
-                                    </StickyButton>
-                                    <StickyButton
-                                      variant="accent"
-                                      loading={isBusy}
-                                      onClick={() =>
-                                        setPendingActionModal({
-                                          store: det,
-                                          action: 'REQUEST_CHANGES',
-                                          isPendingChangesReview: detHasPending,
-                                        })
-                                      }
-                                      className="min-h-[44px] w-full px-3 text-xs"
-                                    >
-                                      <ShieldAlert className="h-4 w-4" /> Request Changes
-                                    </StickyButton>
-                                  </div>
-                                  <div className="grid grid-cols-2 gap-2">
-                                    <StickyButton
-                                      variant="secondary"
-                                      loading={isBusy}
-                                      onClick={() => void runStoreAction([store.id], 'UNDER_REVIEW')}
-                                      className="min-h-[44px] w-full px-3 text-xs"
-                                    >
-                                      <Clock className="h-4 w-4" /> Under Review
-                                    </StickyButton>
-                                    <StickyButton
-                                      variant="danger"
-                                      loading={isBusy}
-                                      onClick={() =>
-                                        setPendingActionModal({
-                                          store: det,
-                                          action: 'REJECT',
-                                          isPendingChangesReview: detHasPending,
-                                        })
-                                      }
-                                      className="min-h-[44px] w-full px-3 text-xs"
-                                    >
-                                      <XCircle className="h-4 w-4" /> Reject
-                                    </StickyButton>
-                                  </div>
-                                  {pendingStoresQueue.some((p) => p.id !== store.id) && (
-                                    <StickyButton
-                                      variant="ghost"
-                                      onClick={() => openNextPendingStore(store.id)}
-                                      className="min-h-[40px] w-full px-3 text-xs"
-                                    >
-                                      Inspect Next Pending Store →
-                                    </StickyButton>
-                                  )}
+                                    </span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      setPendingActionModal({
+                                        store: det,
+                                        action: 'REQUEST_CHANGES',
+                                        isPendingChangesReview: detHasPending,
+                                      })
+                                    }
+                                    className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-extrabold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                                  >
+                                    <ShieldAlert className="h-4 w-4 shrink-0" />
+                                    <span className="truncate">Request Changes</span>
+                                  </button>
                                 </div>
-                              </StickyBar>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  try {
-                                    await navigator.clipboard.writeText(store.id);
-                                    setFeedbackBanner(`Copied Store ID "${store.id}" to clipboard.`);
-                                  } catch (error) {
-                                    setErrorMsg(
-                                      error instanceof Error
-                                        ? error.message
-                                        : 'Could not copy the Store ID.'
-                                    );
-                                  }
-                                }}
-                                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                              >
-                                <Copy className="h-4 w-4" />
-                                Copy Store ID
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => setDeletingStoreId(store.id)}
-                                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-200 bg-white px-3.5 text-xs font-extrabold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                                Move to Trash
-                              </button>
+
+                                {/* Row 2: Reject + Overflow Sheet */}
+                                <div className="flex min-w-0 gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      setPendingActionModal({
+                                        store: det,
+                                        action: 'REJECT',
+                                        isPendingChangesReview: detHasPending,
+                                      })
+                                    }
+                                    className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-200 bg-white px-3 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                                  >
+                                    <XCircle className="h-4 w-4 shrink-0" />
+                                    <span>Reject</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => setInspectorOverflowOpen(true)}
+                                    aria-label="More review actions"
+                                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                                  >
+                                    <MoreVertical className="h-4 w-4 shrink-0" />
+                                    <span>More</span>
+                                  </button>
+                                </div>
+                              </div>
                             </div>
 
-                            {/* Approval History */}
+                            {/* Collapsible Approval History */}
                             {det.approvalHistory && det.approvalHistory.length > 0 && (
                               <div className="space-y-1.5 text-xs">
-                                <p className="font-bold text-slate-600">Approval History</p>
-                                {det.approvalHistory.map((h, i) => (
-                                  <div
-                                    key={`${h.at}_${i}`}
-                                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-xs"
-                                  >
-                                    <span>
-                                      <strong>{h.status}</strong> by {h.actorEmail || 'Admin'}
-                                      {h.note ? ` — "${h.note}"` : ''}
-                                      {h.internalNote ? ` (Internal: ${h.internalNote})` : ''}
-                                    </span>
-                                    <span className="text-slate-400">
-                                      {new Date(h.at).toLocaleString()}
-                                    </span>
-                                  </div>
-                                ))}
+                                <button
+                                  type="button"
+                                  onClick={() => setShowHistory((v) => !v)}
+                                  className="inline-flex min-h-[36px] items-center gap-1 font-bold text-slate-600 hover:text-slate-900"
+                                >
+                                  <span>Approval History ({det.approvalHistory.length})</span>
+                                  {showHistory ? (
+                                    <ChevronUp className="h-3.5 w-3.5" />
+                                  ) : (
+                                    <ChevronDown className="h-3.5 w-3.5" />
+                                  )}
+                                </button>
+                                {showHistory &&
+                                  det.approvalHistory.map((h, i) => (
+                                    <div
+                                      key={`${h.at}_${i}`}
+                                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-xs"
+                                    >
+                                      <span>
+                                        <strong>{h.status}</strong> by {h.actorEmail || 'Admin'}
+                                        {h.note ? ` — "${h.note}"` : ''}
+                                        {h.internalNote ? ` (Internal: ${h.internalNote})` : ''}
+                                      </span>
+                                      <span className="text-slate-400">
+                                        {new Date(h.at).toLocaleString()}
+                                      </span>
+                                    </div>
+                                  ))}
                               </div>
                             )}
                           </div>
@@ -1448,6 +1563,258 @@ export function StoreApprovalsManager({
           })}
         </div>
       )}
+      <BrandedSelectionSheet
+        open={statusSheetOpen}
+        onClose={() => setStatusSheetOpen(false)}
+        title="Filter Stores by Status"
+        value={statusFilter}
+        onChange={(val) => setStatusFilter(val as StatusFilter)}
+        options={STATUS_FILTER_OPTIONS.map((opt) => ({
+          value: opt.key,
+          label: opt.label,
+          badge: tabCounts[opt.key] > 0 ? String(tabCounts[opt.key]) : undefined,
+          badgeTone:
+            opt.key === 'CHANGES_REQUESTED' && tabCounts.CHANGES_REQUESTED > 0
+              ? 'amber'
+              : opt.key === 'NEEDS_REVIEW' && tabCounts.NEEDS_REVIEW > 0
+                ? 'amber'
+                : opt.key === 'APPROVED'
+                  ? 'emerald'
+                  : opt.key === 'SUSPENDED' || opt.key === 'REJECTED'
+                    ? 'rose'
+                    : 'slate',
+        }))}
+      />
+
+      <BrandedSelectionSheet
+        open={Boolean(cardOverflowStore)}
+        onClose={() => setCardOverflowStore(null)}
+        title={cardOverflowStore?.name?.en || 'Store Actions'}
+        subtitle="Store lifecycle & utilities"
+        options={
+          cardOverflowStore
+            ? [
+                ...(hasActivePendingChanges(cardOverflowStore)
+                  ? [
+                      {
+                        value: 'APPROVE_CHANGES',
+                        label: 'Approve Changes',
+                        metadata: 'Merge requested updates live immediately',
+                        badge: 'Pending',
+                        badgeTone: 'amber' as const,
+                      },
+                    ]
+                  : cardOverflowStore.approvalStatus === 'SUSPENDED'
+                    ? [
+                        {
+                          value: 'REACTIVATE',
+                          label: 'Resume Store',
+                          metadata: 'Restore live customer visibility',
+                          badgeTone: 'emerald' as const,
+                        },
+                      ]
+                    : cardOverflowStore.approvalStatus === 'APPROVED'
+                      ? [
+                          {
+                            value: 'SUSPEND',
+                            label: 'Suspend Store',
+                            metadata: 'Pause incoming orders temporarily',
+                            badgeTone: 'amber' as const,
+                          },
+                        ]
+                      : [
+                          {
+                            value: 'APPROVE',
+                            label: 'Approve Store',
+                            metadata: 'Publish live to customers',
+                            badgeTone: 'emerald' as const,
+                          },
+                        ]),
+                { value: 'COPY_ID', label: 'Copy Store ID', metadata: cardOverflowStore.id },
+                {
+                  value: 'TRASH',
+                  label: 'Move to Trash',
+                  metadata: 'Soft-delete store & listings',
+                  badgeTone: 'rose' as const,
+                },
+              ]
+            : []
+        }
+        onChange={(actionKey) => {
+          const target = cardOverflowStore;
+          setCardOverflowStore(null);
+          if (!target) return;
+          if (actionKey === 'APPROVE_CHANGES') {
+            setPendingActionModal({ store: target, action: 'APPROVE', isPendingChangesReview: true });
+          } else if (actionKey === 'APPROVE') {
+            setPendingActionModal({ store: target, action: 'APPROVE', isPendingChangesReview: false });
+          } else if (actionKey === 'REACTIVATE') {
+            setPendingActionModal({ store: target, action: 'REACTIVATE', isPendingChangesReview: false });
+          } else if (actionKey === 'SUSPEND') {
+            setPendingActionModal({ store: target, action: 'SUSPEND', isPendingChangesReview: false });
+          } else if (actionKey === 'COPY_ID') {
+            void copyStoreId(target.id);
+          } else if (actionKey === 'TRASH') {
+            setDeletingStoreId(target.id);
+          }
+        }}
+      />
+
+      <BrandedSelectionSheet
+        open={inspectorOverflowOpen && Boolean(expandedStoreId)}
+        onClose={() => setInspectorOverflowOpen(false)}
+        title="More Review Actions"
+        options={(() => {
+          const target = detailStore || stores.find((s) => s.id === expandedStoreId);
+          if (!target) return [];
+          const hasNext = pendingStoresQueue.some((p) => p.id !== target.id);
+          return [
+            { value: 'UNDER_REVIEW', label: 'Mark Under Review', metadata: 'Signal KYC review in progress' },
+            ...(hasNext
+              ? [{ value: 'NEXT_PENDING', label: 'Inspect Next Pending Store' }]
+              : []),
+            { value: 'COPY_ID', label: 'Copy Store ID', metadata: target.id },
+            {
+              value: 'TRASH',
+              label: 'Move to Trash',
+              metadata: 'Soft-delete store & listings',
+              badgeTone: 'rose' as const,
+            },
+          ];
+        })()}
+        onChange={(actionKey) => {
+          const target = detailStore || stores.find((s) => s.id === expandedStoreId);
+          setInspectorOverflowOpen(false);
+          if (!target) return;
+          if (actionKey === 'UNDER_REVIEW') {
+            void runStoreAction([target.id], 'UNDER_REVIEW');
+          } else if (actionKey === 'NEXT_PENDING') {
+            openNextPendingStore(target.id);
+          } else if (actionKey === 'COPY_ID') {
+            void copyStoreId(target.id);
+          } else if (actionKey === 'TRASH') {
+            setDeletingStoreId(target.id);
+          }
+        }}
+      />
+
+      {/* Dedicated Paginated Store Catalogue Modal (limit 20 + startAfter cursor) */}
+      {catalogueModalStore && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="store-catalogue-modal-title"
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
+        >
+          <div
+            style={catalogueSheetMaxHeight ? { maxHeight: `${catalogueSheetMaxHeight}px` } : undefined}
+            className="flex max-h-[88svh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-xl sm:rounded-3xl"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+              <div className="min-w-0">
+                <h3 id="store-catalogue-modal-title" className="truncate text-sm font-extrabold text-slate-950">
+                  {catalogueModalStore.name?.en || catalogueModalStore.id} · Catalogue
+                </h3>
+                <p className="truncate text-xs text-slate-500">
+                  Showing {catalogueItems.length} loaded item(s) (20 per page)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCatalogueModalStore(null)}
+                aria-label="Close catalogue viewer"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="border-b border-slate-200 bg-white px-4 py-2.5">
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={catalogueSearch}
+                  onChange={(e) => setCatalogueSearch(e.target.value)}
+                  placeholder="Search loaded items..."
+                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-9 text-base sm:text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3.5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+              {catalogueLoading ? (
+                <TableSkeleton rows={4} />
+              ) : (() => {
+                const cq = catalogueSearch.trim().toLowerCase();
+                const filtered = cq
+                  ? catalogueItems.filter(
+                      (it) =>
+                        String(it.name?.en || '').toLowerCase().includes(cq) ||
+                        String(it.id).toLowerCase().includes(cq)
+                    )
+                  : catalogueItems;
+                if (filtered.length === 0) {
+                  return (
+                    <p className="py-8 text-center text-xs font-medium text-slate-500">
+                      {cq && catalogueHasMore
+                        ? 'No match in loaded page — load more items below to search further.'
+                        : 'No matching items found.'}
+                    </p>
+                  );
+                }
+                return filtered.map((it) => (
+                  <div
+                    key={it.id}
+                    className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2.5 text-xs"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                      {it.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={it.imageUrl}
+                          alt={it.name?.en || it.id}
+                          className="h-10 w-10 shrink-0 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[10px] font-bold text-slate-400">
+                          No img
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-1 font-bold text-slate-900">
+                          {it.name?.en || it.id}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          ₹{it.sellingPrice ?? 0}
+                          {it.mrp ? ` (MRP ₹${it.mrp})` : ''} · Stock: {it.stockQty ?? 0}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700">
+                      {it.status || 'APPROVED'}
+                    </span>
+                  </div>
+                ));
+              })()}
+
+              {!catalogueLoading && catalogueHasMore && catalogueNextCursor && (
+                <button
+                  type="button"
+                  disabled={catalogueLoadingMore}
+                  onClick={() =>
+                    void loadCataloguePage(catalogueModalStore.id, catalogueNextCursor, true)
+                  }
+                  className="min-h-[44px] w-full rounded-xl border border-[#1E3A8A]/25 bg-white text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-50 disabled:opacity-50"
+                >
+                  {catalogueLoadingMore ? 'Loading more items...' : 'Load More Products (20)'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <StickyBulkActionBar
         selectedCount={selectedIds.length}
         itemLabel="selected"
@@ -1487,7 +1854,10 @@ export function StoreApprovalsManager({
           aria-labelledby="edit-store-title"
           className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
         >
-          <div className="flex max-h-[90svh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-xl sm:rounded-3xl">
+          <div
+            style={editSheetMaxHeight ? { maxHeight: `${editSheetMaxHeight}px` } : undefined}
+            className="flex max-h-[90svh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-xl sm:rounded-3xl"
+          >
             <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
               <div className="min-w-0">
                 <h3 id="edit-store-title" className="truncate text-sm font-extrabold text-slate-950">
