@@ -46,3 +46,7 @@ serviceAccountKey.json
 node_modules/
 *.ps1
 tools/lead-scraper/data/
+
+# python cache (agent skill scripts)
+__pycache__/
+*.py[cod]
