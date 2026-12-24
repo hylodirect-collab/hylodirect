@@ -20,7 +20,7 @@ import {
 import { apiFetch } from '@/lib/api/client';
 import { deleteAdminData, updateAdminData } from '@/lib/api/admin-client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
-import { BrandedSelectField, BrandedSelectionSheet } from '@/components/common/BrandedSelectionSheet';
+import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { AdminRecoveryPanel } from '@/components/admin/AdminRecoveryPanel';
 import { ADMIN_ROLE_LABELS } from '@/lib/auth/promo-rbac';
 import { normalizeUserRoles, pickPrimaryRole, sortRoles } from '@/lib/auth/rbac';
@@ -338,14 +338,17 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const confirmDeleteUser = async (u: ManagedUser) => {
     if (u.role === 'admin') return;
     setBusyUserId(u.id);
+    setError(null);
+    setToast(null);
     try {
       await deleteAdminData('users', u.id);
       setDeletingUserId(null);
-      setToast(`Removed user profile "${u.name || u.email || u.id}".`);
+      setUsers((prev) => prev.filter((item) => item.id !== u.id));
+      setToast(`Deleted account "${u.name || u.email || u.id}" from Auth & Firestore.`);
       await loadData();
       onDataChanged?.();
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : 'Could not remove user profile.');
+      setError(deleteError instanceof Error ? deleteError.message : 'Could not delete user account.');
     } finally {
       setBusyUserId(null);
     }
@@ -733,81 +736,94 @@ export function UserManagementManager({ onDataChanged }: Props) {
                     </div>
                   ) : (
                     <div>
-                      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <p className="break-words text-sm font-extrabold text-slate-950">
+                      <div className="flex items-start justify-between gap-2">
+                        {/* Left: Avatar Initials + Name + Contact + Role/Status Badges */}
+                        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A]/10 text-xs font-extrabold text-[#1E3A8A]"
+                          >
+                            {((u.name || u.email || 'U').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('') || 'U').toUpperCase()}
+                          </span>
+
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <p className="truncate text-sm font-extrabold leading-snug text-slate-950">
                               {u.name || u.email || u.phone || u.id}
                             </p>
-                            {userRoles.map((r) => (
-                              <span
-                                key={r}
-                                className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                                  r === 'admin'
-                                    ? 'bg-[#1E3A8A] text-[#F59E0B]'
-                                    : r === 'vendor'
-                                      ? 'bg-amber-100 text-amber-900'
+
+                            <div className="flex flex-wrap items-center gap-1">
+                              {userRoles.map((r) => (
+                                <span
+                                  key={r}
+                                  className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                    r === 'admin'
+                                      ? 'bg-[#1E3A8A] text-[#F59E0B]'
+                                      : r === 'vendor'
+                                        ? 'bg-amber-100 text-amber-900'
+                                        : r === 'runner'
+                                          ? 'bg-emerald-100 text-emerald-800'
+                                          : 'bg-blue-50 text-[#1E3A8A]'
+                                  }`}
+                                >
+                                  {r === 'vendor'
+                                    ? 'Store Owner'
+                                    : r === 'admin'
+                                      ? u.adminRole && ADMIN_ROLE_LABELS[u.adminRole as AdminSubRole]
+                                        ? ADMIN_ROLE_LABELS[u.adminRole as AdminSubRole]
+                                        : 'Admin'
                                       : r === 'runner'
-                                        ? 'bg-emerald-100 text-emerald-800'
-                                        : 'bg-blue-50 text-[#1E3A8A]'
-                                }`}
+                                        ? 'Runner'
+                                        : 'Customer'}
+                                </span>
+                              ))}
+                              {u.isFlagged ? (
+                                <span className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200">
+                                  <ShieldAlert className="h-2.5 w-2.5" />
+                                  Flagged
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                                  Active
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-600">
+                              {u.phone && <span className="font-semibold text-slate-800">{u.phone}</span>}
+                              {u.email && <span className="truncate max-w-full">{u.email}</span>}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  void navigator.clipboard?.writeText(u.id);
+                                  setToast(`Copied UID: ${u.id}`);
+                                }}
+                                title="Tap to copy full UID"
+                                className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 hover:bg-slate-200"
                               >
-                                {r === 'vendor'
-                                  ? 'Store Owner'
-                                  : r === 'admin'
-                                    ? u.adminRole && ADMIN_ROLE_LABELS[u.adminRole as AdminSubRole]
-                                      ? ADMIN_ROLE_LABELS[u.adminRole as AdminSubRole]
-                                      : 'Admin'
-                                    : r === 'runner'
-                                      ? 'Runner'
-                                      : 'Customer'}
-                              </span>
-                            ))}
-                            {u.isFlagged ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-bold text-rose-700 ring-1 ring-rose-200">
-                                <ShieldAlert className="h-3 w-3" />
-                                Flagged
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
-                                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                                Active
-                              </span>
+                                {u.id.slice(0, 8)}…
+                              </button>
+                            </div>
+                            {u.isFlagged && u.flagReason && (
+                              <p className="text-[11px] font-medium text-rose-700">
+                                {u.flagReason}
+                              </p>
                             )}
                           </div>
-                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600">
-                            {u.phone && <span className="font-semibold text-slate-800">{u.phone}</span>}
-                            {u.email && <span className="break-all">{u.email}</span>}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                void navigator.clipboard?.writeText(u.id);
-                                setToast(`Copied UID: ${u.id}`);
-                              }}
-                              title="Tap to copy full UID"
-                              className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-bold text-slate-600 hover:bg-slate-200"
-                            >
-                              UID: {u.id.slice(0, 8)}…
-                            </button>
-                          </div>
-                          {u.isFlagged && u.flagReason && (
-                            <p className="text-xs font-medium text-rose-700">
-                              {u.flagReason}
-                            </p>
-                          )}
                         </div>
 
+                        {/* Top-Right Compact Actions (No dead bottom row!) */}
                         <div
-                          className="flex shrink-0 items-center gap-1.5 self-end sm:self-start"
+                          className="flex shrink-0 items-center gap-1"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() => startEditingUser(u)}
-                            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 disabled:opacity-50"
+                            className="hd-hit-expand inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-[#1E3A8A] hover:bg-slate-50 disabled:opacity-50"
                           >
-                            <Pencil className="h-3.5 w-3.5 shrink-0" />
+                            <Pencil className="h-3 w-3 shrink-0" />
                             <span>Edit</span>
                           </button>
 
@@ -816,7 +832,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             disabled={isBusy}
                             aria-label={`More actions for ${u.name || u.email || u.id}`}
                             onClick={() => setOverflowUser(u)}
-                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                            className="hd-hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                           >
                             <MoreVertical className="h-4 w-4" />
                           </button>
@@ -856,49 +872,86 @@ export function UserManagementManager({ onDataChanged }: Props) {
             })}
           </div>
 
-          <BrandedSelectionSheet
-            open={Boolean(overflowUser)}
-            onClose={() => setOverflowUser(null)}
-            title={overflowUser?.name || overflowUser?.email || 'Account Actions'}
-            subtitle={overflowUser?.email || overflowUser?.phone || overflowUser?.id}
-            options={
-              overflowUser
-                ? [
-                    {
-                      value: 'FLAG',
-                      label: overflowUser.isFlagged ? 'Unflag Account' : 'Flag Account',
-                      metadata: overflowUser.isFlagged
-                        ? 'Restore normal standing'
-                        : 'Mark account for review',
-                      icon: <Flag className="h-4 w-4 text-amber-600" />,
-                      badgeTone: 'amber' as const,
-                    },
-                    ...(overflowUser.role !== 'admin'
-                      ? [
-                          {
-                            value: 'DELETE',
-                            label: 'Delete Account',
-                            metadata: 'Revoke sessions & remove profile',
-                            icon: <Trash2 className="h-4 w-4 text-rose-600" />,
-                            badgeTone: 'rose' as const,
-                          },
-                        ]
-                      : []),
-                  ]
-                : []
-            }
-            onChange={(actionKey) => {
-              const target = overflowUser;
-              setOverflowUser(null);
-              if (!target) return;
-              if (actionKey === 'FLAG') {
-                openFlagPrompt(target);
-              } else if (actionKey === 'DELETE' && target.role !== 'admin') {
-                setFlaggingUserId(null);
-                setDeletingUserId(target.id);
-              }
-            }}
-          />
+          {overflowUser && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={overflowUser.name || overflowUser.email || 'Account Actions'}
+              onClick={() => setOverflowUser(null)}
+              className="fixed inset-0 z-[75] flex items-end justify-center bg-slate-950/55 p-3 backdrop-blur-xs sm:items-center"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl"
+              >
+                <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-4 py-3">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-extrabold text-slate-950">
+                      {overflowUser.name || overflowUser.email || 'Account Actions'}
+                    </h3>
+                    <p className="truncate text-xs text-slate-500">
+                      {overflowUser.email || overflowUser.phone || overflowUser.id}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Close actions"
+                    onClick={() => setOverflowUser(null)}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-2 p-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = overflowUser;
+                      setOverflowUser(null);
+                      openFlagPrompt(target);
+                    }}
+                    className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-left transition hover:border-amber-300 hover:bg-amber-50/50"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                      <Flag className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-extrabold text-slate-950">
+                        {overflowUser.isFlagged ? 'Unflag Account' : 'Flag Account'}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {overflowUser.isFlagged ? 'Restore normal standing' : 'Mark account for review'}
+                      </p>
+                    </div>
+                  </button>
+
+                  {overflowUser.role !== 'admin' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = overflowUser;
+                        setOverflowUser(null);
+                        setFlaggingUserId(null);
+                        setDeletingUserId(target.id);
+                      }}
+                      className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/50 px-3.5 py-2.5 text-left transition hover:bg-rose-50"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600">
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-extrabold text-rose-800">Delete Account</p>
+                        <p className="text-xs text-rose-600/90">
+                          Revoke sessions &amp; remove from Auth &amp; Firestore
+                        </p>
+                      </div>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           <ConfirmModal
             open={Boolean(deletingUserId)}

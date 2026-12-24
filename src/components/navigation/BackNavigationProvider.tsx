@@ -61,7 +61,13 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         active = false;
         overlaysRef.current = overlaysRef.current.filter((entry) => entry.id !== id);
-        if (window.history.state?.__hyloOverlayId === id) window.history.back();
+        // Defer history.back() so a replacement overlay mounted in the same React commit
+        // (e.g. Action Sheet -> ConfirmModal) isn't popped immediately by the stale back event.
+        window.setTimeout(() => {
+          if (overlaysRef.current.length === 0 && window.history.state?.__hyloOverlayId === id) {
+            window.history.back();
+          }
+        }, 0);
       },
     };
   }, []);

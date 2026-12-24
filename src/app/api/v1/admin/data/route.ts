@@ -378,7 +378,10 @@ export async function DELETE(req: NextRequest) {
       if (id === admin.uid || existing.get('role') === 'admin') {
         return NextResponse.json({ error: 'Admin accounts cannot be deleted here.' }, { status: 409 });
       }
-      await adminAuth.revokeRefreshTokens(id);
+      await adminAuth.revokeRefreshTokens(id).catch(() => undefined);
+      await adminAuth.deleteUser(id).catch((authErr: { code?: string }) => {
+        if (authErr?.code !== 'auth/user-not-found') throw authErr;
+      });
       evictUserSessionsFromCache(id);
       const sessions = await adminDb.collection('auth_sessions').where('uid', '==', id).limit(50).get();
       const batch = adminDb.batch();

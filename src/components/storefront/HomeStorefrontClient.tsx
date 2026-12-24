@@ -170,7 +170,7 @@ export function HomeStorefrontClient({
   const [visibleStoreCount, setVisibleStoreCount] = useState(24);
   const [loadingMoreStores, setLoadingMoreStores] = useState(false);
   const [showClosedStores, setShowClosedStores] = useState(false);
-  const [offersExpanded, setOffersExpanded] = useState(false);
+  const [offersExpanded, setOffersExpanded] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -763,6 +763,7 @@ export function HomeStorefrontClient({
               onQueryChange={handleSearchInputChange}
               onClearImmediate={handleClearSearchImmediate}
               allItems={consolidatedItems}
+              stores={bundle?.stores || []}
               categories={bundle?.categories || []}
               selectedCategory={selectedCategory}
               onSelectCategory={(val) => updateDiscoveryParam('category', val)}
@@ -866,6 +867,7 @@ export function HomeStorefrontClient({
             onQueryChange={handleSearchInputChange}
             onClearImmediate={handleClearSearchImmediate}
             allItems={consolidatedItems}
+            stores={bundle?.stores || []}
             categories={bundle?.categories || []}
             selectedCategory={selectedCategory}
             onSelectCategory={(val) => updateDiscoveryParam('category', val)}

@@ -12,6 +12,7 @@ import {
   Flame,
   Search,
   Sparkles,
+  Store,
   Tag,
   X,
 } from 'lucide-react';
@@ -60,6 +61,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
   onQueryChange,
   onClearImmediate,
   allItems,
+  stores = [],
   categories,
   selectedCategory,
   onSelectCategory,
@@ -92,14 +94,28 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
   }, [uid]);
 
   useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
+    if (!focused) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setFocused(false);
+        resolvedInputRef.current?.blur();
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setFocused(false);
+        resolvedInputRef.current?.blur();
       }
     };
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
+    document.addEventListener('touchstart', handleOutside, { passive: true });
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [focused, resolvedInputRef]);
 
   const persistRecentSearch = (term: string) => {
     const next = recordRecentSearch(uid, term);
@@ -172,6 +188,19 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
     return terms;
   }, [allItems, isKn]);
 
+  // Instant store matches while typing (case-insensitive substring on name EN/KN, category, address)
+  const matchingStoreSuggestions = useMemo(() => {
+    const q = queryText.trim().toLowerCase();
+    if (!q || stores.length === 0) return [];
+    return stores
+      .filter((st) => {
+        const hay = `${st.name.en} ${st.name.kn || ''} ${st.storeCategory || ''} ${st.addressLine || ''} ${st.landmark || ''}`.toLowerCase();
+        return hay.includes(q);
+      })
+      .sort((a, b) => Number(b.isOpen) - Number(a.isOpen))
+      .slice(0, 5);
+  }, [stores, queryText]);
+
   // Autocomplete product name matches while typing
   const autocompleteSuggestions = useMemo(() => {
     const q = queryText.trim().toLowerCase();
@@ -187,14 +216,25 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
 
   const showSuggestions =
     focused &&
-    (recentSearches.length > 0 ||
+    (matchingStoreSuggestions.length > 0 ||
+      autocompleteSuggestions.length > 0 ||
+      recentSearches.length > 0 ||
       resolvedRecentlyViewed.length > 0 ||
-      popularTerms.length > 0 ||
-      autocompleteSuggestions.length > 0);
+      popularTerms.length > 0);
 
   return (
     <div ref={containerRef} className="relative w-full">
-      <div className="hd-search-glow">
+      {showSuggestions && (
+        <div
+          aria-hidden="true"
+          onClick={() => {
+            setFocused(false);
+            resolvedInputRef.current?.blur();
+          }}
+          className="fixed inset-0 z-30 bg-slate-950/15"
+        />
+      )}
+      <div className="hd-search-glow relative z-40">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -252,7 +292,57 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
       </div>
 
       {showSuggestions && (
-        <div className="absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl">
+        <div className="absolute inset-x-0 top-full z-40 mt-1.5 max-h-[72svh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl">
+          {matchingStoreSuggestions.length > 0 && (
+            <div className="mb-3">
+              <p className="mb-1.5 text-xs font-extrabold tracking-wider text-slate-400 uppercase">
+                {isKn ? 'ಹೊಂದಾಣಿಕೆಯಾಗುವ ಅಂಗಡಿಗಳು' : 'Matching Stores'}
+              </p>
+              <div className="space-y-1.5">
+                {matchingStoreSuggestions.map((st) => {
+                  const sName = sanitizeCustomerDisplayLabel(
+                    (isKn ? st.name.kn : st.name.en) || st.name.en,
+                    isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'
+                  );
+                  return (
+                    <Link
+                      key={st.id}
+                      href={`/${locale}/store/${encodeURIComponent(st.id)}`}
+                      onClick={() => {
+                        persistRecentSearch(queryText);
+                        setFocused(false);
+                      }}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/75 px-2.5 py-2 transition hover:border-[#1E3A8A]/40 hover:bg-blue-50/50"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1E3A8A]/10 text-[#1E3A8A]">
+                          <Store className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-xs font-extrabold text-slate-950">
+                            {sName}
+                          </span>
+                          <span className="block truncate text-[11px] font-medium text-slate-500">
+                            {st.storeCategory || st.addressLine || cityId}
+                          </span>
+                        </span>
+                      </span>
+                      <span
+                        className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                          st.isOpen
+                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80'
+                            : 'bg-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {st.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {autocompleteSuggestions.length > 0 && (
             <div className="mb-3">
               <p className="mb-1.5 text-xs font-extrabold tracking-wider text-slate-400 uppercase">

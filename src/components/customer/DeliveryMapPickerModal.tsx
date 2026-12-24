@@ -337,7 +337,7 @@ export function DeliveryMapPickerModal({
     }
   };
 
-  // Switch tile layer cleanly between Crisp Retina Street (CartoDB @2x -> OSM fallback) & Satellite
+  // Switch tile layer cleanly between OpenStreetMap (reliable rural India streets) & Satellite
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !open) return;
@@ -348,61 +348,25 @@ export function DeliveryMapPickerModal({
     }
     setTileError(false);
 
-    if (layerMode === 'satellite') {
-      const layer = L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        {
-          attribution: '&copy; Esri Imagery',
-          maxNativeZoom: 19,
-          maxZoom: 20,
-          detectRetina: true,
-        }
-      );
-      layer.on('tileerror', () => setTileError(true));
-      layer.addTo(map);
-      tileLayerRef.current = layer;
-      return;
-    }
+    const url =
+      layerMode === 'satellite'
+        ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+        : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    const attribution =
+      layerMode === 'satellite'
+        ? '&copy; Esri Imagery'
+        : '&copy; OpenStreetMap contributors';
 
-    // Crisp 512px @2x retina street tiles on high-DPI Android/iOS screens (zero blur/stretching)
-    let switchedToFallback = false;
-    let errorCount = 0;
-    const isRetina = L.Browser.retina;
-    const primaryLayer = L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-      {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-        subdomains: 'abcd',
-        maxNativeZoom: 19,
-        maxZoom: 20,
-        // Avoid combining detectRetina with {r} (@2x) so street labels stay properly scaled
-        detectRetina: false,
-        crossOrigin: true,
-        ...(isRetina ? { r: '@2x' } : { r: '' }),
-      } as L.TileLayerOptions & { r: string }
-    );
-
-    primaryLayer.on('tileerror', () => {
-      errorCount += 1;
-      if (!switchedToFallback && errorCount >= 3) {
-        switchedToFallback = true;
-        primaryLayer.remove();
-        const osmFallback = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; OpenStreetMap contributors',
-          maxNativeZoom: 19,
-          maxZoom: 20,
-          detectRetina: true,
-        });
-        osmFallback.on('tileerror', () => setTileError(true));
-        if (mapRef.current) {
-          osmFallback.addTo(mapRef.current);
-          tileLayerRef.current = osmFallback;
-        }
-      }
+    // No crossOrigin override so standard OSM tiles never get blocked by CORS on mobile networks
+    const layer = L.tileLayer(url, {
+      attribution,
+      maxNativeZoom: 19,
+      maxZoom: 19,
+      detectRetina: true,
     });
-
-    primaryLayer.addTo(map);
-    tileLayerRef.current = primaryLayer;
+    layer.on('tileerror', () => setTileError(true));
+    layer.addTo(map);
+    tileLayerRef.current = layer;
   }, [layerMode, open]);
 
   // Initialize pannable Leaflet map with center-pin listeners when dialog opens
@@ -453,12 +417,12 @@ export function DeliveryMapPickerModal({
     const containerEl = mapContainerRef.current;
     const safeInvalidate = () => {
       if (mapRef.current) {
-        mapRef.current.invalidateSize({ animate: false });
+        mapRef.current.invalidateSize(true);
       }
     };
-    const t1 = window.setTimeout(safeInvalidate, 80);
-    const t2 = window.setTimeout(safeInvalidate, 280);
-    const t3 = window.setTimeout(safeInvalidate, 550);
+    const t1 = window.setTimeout(safeInvalidate, 60);
+    const t2 = window.setTimeout(safeInvalidate, 220);
+    const t3 = window.setTimeout(safeInvalidate, 480);
     const resizeObserver =
       typeof ResizeObserver !== 'undefined' && containerEl
         ? new ResizeObserver(() => safeInvalidate())
@@ -530,12 +494,12 @@ export function DeliveryMapPickerModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="delivery-map-modal-title"
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/60 p-2 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-[80] flex flex-col bg-slate-900/60 backdrop-blur-xs sm:items-center sm:justify-center sm:p-4"
       onClick={onClose}
     >
       <div
-        style={maxHeightPx ? { maxHeight: `${maxHeightPx}px` } : undefined}
-        className="flex max-h-[94svh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+        style={maxHeightPx ? { height: `${maxHeightPx}px` } : undefined}
+        className="flex h-[100dvh] w-full max-w-lg flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[90svh] sm:rounded-3xl sm:border sm:border-slate-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -633,7 +597,7 @@ export function DeliveryMapPickerModal({
           )}
 
           {/* Map Viewport with Fixed Center Pin Overlay & 44px+ Controls */}
-          <div className="relative h-56 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 sm:h-64">
+          <div className="relative h-[240px] w-full shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 sm:h-[280px]">
             <div ref={mapContainerRef} className="hd-allow-pinch h-full w-full" />
 
             {/* Fixed Center Pin Overlay */}
@@ -713,7 +677,7 @@ export function DeliveryMapPickerModal({
               {reverseBusy && <Loader2 className="ml-1 h-3 w-3 animate-spin text-[#1E3A8A]" />}
             </span>
             <span className="text-[11px] text-slate-500">
-              {layerMode === 'satellite' ? '© Esri World Imagery' : '© OpenStreetMap · CARTO'}
+              {layerMode === 'satellite' ? '© Esri World Imagery' : '© OpenStreetMap contributors'}
             </span>
           </div>
 
