@@ -1,18 +1,21 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
+  ArrowUpDown,
+  Check,
   ChevronRight,
-  Filter,
   LayoutGrid,
   RefreshCw,
   Search,
   ShoppingBag,
+  SlidersHorizontal,
   Store,
+  Tag,
   X,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
@@ -20,7 +23,6 @@ import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { useCart } from '@/components/customer/CartProvider';
 import { GlowSection } from '@/components/common/GlowSystem';
-import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { HyloProductListingSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
@@ -64,7 +66,12 @@ export function CategoriesExplorerView({
   const [sort, setSort] = useState<SortMode>('relevance');
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [sortSheetOpen, setSortSheetOpen] = useState(false);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [onlyInStock, setOnlyInStock] = useState(false);
+  const [onlyOpenStores, setOnlyOpenStores] = useState(false);
+  const [onlyDiscounted, setOnlyDiscounted] = useState(false);
 
   const [categories, setCategories] = useState<CategoryWithCount[]>(
     () => initialData?.categories || []
@@ -194,7 +201,7 @@ export function CategoriesExplorerView({
   const citiesList = Object.values(config.cities || {}).filter((c) => c.isActive);
 
   const navigateToCategory = (nextSlug: string) => {
-    setMobileDrawerOpen(false);
+    setFilterSheetOpen(false);
     if (nextSlug === 'all') {
       router.push(`/${locale}/categories`);
     } else {
@@ -202,27 +209,46 @@ export function CategoriesExplorerView({
     }
   };
 
+  const displayedItems = useMemo(() => {
+    return items.filter((item) => {
+      if (onlyInStock && item.inStock === false) return false;
+      if (onlyOpenStores && !item.storeIsOpen) return false;
+      if (onlyDiscounted && !(item.discountPercent > 0)) return false;
+      return true;
+    });
+  }, [items, onlyInStock, onlyOpenStores, onlyDiscounted]);
+
+  const activeFilterCount =
+    Number(onlyInStock) + Number(onlyOpenStores) + Number(onlyDiscounted) + Number(slug !== 'all');
+
+  const sortLabels: Record<SortMode, { en: string; kn: string }> = {
+    relevance: { en: 'Popular', kn: 'ಜನಪ್ರಿಯ' },
+    discount: { en: 'Discount', kn: 'ರಿಯಾಯಿತಿ' },
+    price_asc: { en: 'Price ↑', kn: 'ಕಡಿಮೆ ಬೆಲೆ' },
+    price_desc: { en: 'Price ↓', kn: 'ಹೆಚ್ಚು ಬೆಲೆ' },
+  };
+
+  const resultDisplayCount =
+    onlyInStock || onlyOpenStores || onlyDiscounted ? displayedItems.length : totalCount;
+
   return (
-    <div className="hd-smart-bg min-h-screen w-full max-w-full overflow-x-clip pb-32 text-slate-900 sm:pb-14">
-      {/* Top Header with Search Access */}
+    <div className="hd-smart-bg min-h-screen w-full max-w-full overflow-x-clip pb-28 text-slate-900 sm:pb-14">
+      {/* Slim Sticky Header + Collapsible Category Pills + Single Sort/Filter Action Row */}
       <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
+        <div className="mx-auto flex h-12 max-w-6xl items-center justify-between gap-2 px-3 sm:h-14 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <Link
               href={`/${locale}`}
               prefetch
               aria-label={isKn ? 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Back to home'}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
+              className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-100"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">{isKn ? 'ಮುಖಪುಟ' : 'Home'}</span>
             </Link>
-            <Link href={`/${locale}`} prefetch className="flex min-w-0 items-center gap-2">
-              <HyloDirectLogo className="h-8 w-8 shrink-0" />
-              <span className="truncate text-sm font-extrabold tracking-tight text-[#1E3A8A] sm:text-base">
-                Hylo<span className="text-[#F59E0B]">Direct</span>
-              </span>
-            </Link>
+            <h1 className="truncate text-sm font-extrabold tracking-tight text-slate-950 sm:text-base">
+              {slug === 'all' ? (isKn ? 'ವರ್ಗಗಳು' : 'Categories') : activeTitle}
+            </h1>
           </div>
 
           <div className="relative hidden flex-1 md:block md:max-w-md">
@@ -236,7 +262,7 @@ export function CategoriesExplorerView({
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ...' : 'Search items across categories...'}
               aria-label={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search items across categories'}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A]"
             />
             {searchInput && (
               <button
@@ -251,10 +277,23 @@ export function CategoriesExplorerView({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileSearchOpen((prev) => !prev)}
+              aria-label={isKn ? 'ಹುಡುಕಿ' : 'Toggle search'}
+              aria-expanded={mobileSearchOpen}
+              className={`hd-hit-expand inline-flex h-8 w-8 items-center justify-center rounded-full border transition md:hidden ${
+                mobileSearchOpen || searchInput
+                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  : 'border-slate-200 bg-white text-slate-700'
+              }`}
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
             <Link
               href={`/${locale}/stores`}
               prefetch
-              className="hidden min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 md:inline-flex"
+              className="hidden min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 md:inline-flex"
             >
               <Store className="h-3.5 w-3.5 text-[#F59E0B]" />
               <span>{isKn ? 'ಅಂಗಡಿಗಳು' : 'All Stores'}</span>
@@ -262,137 +301,62 @@ export function CategoriesExplorerView({
             <Link
               href={`/${locale}/cart`}
               aria-label={isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
-              className="hidden min-h-10 items-center gap-1.5 rounded-xl bg-[#F59E0B] px-3 text-xs font-extrabold text-[#14295F] sm:inline-flex"
+              className="hidden min-h-9 items-center gap-1.5 rounded-xl bg-[#F59E0B] px-3 text-xs font-extrabold text-[#14295F] sm:inline-flex"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               <span className="tabular-nums">
                 {cartCount > 0 ? `${cartCount} · ₹${cartSubtotal}` : isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
               </span>
             </Link>
-            <LanguageSwitcher />
+            <LanguageSwitcher compact />
           </div>
         </div>
 
-        {/* Mobile Full-Width Search Row */}
-        <div className="mx-auto max-w-6xl px-3.5 pb-2.5 md:hidden">
-          <div className="relative w-full">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ...' : 'Search items across categories...'}
-              aria-label={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search items across categories'}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
-            />
-            {searchInput && (
-              <button
-                type="button"
-                aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
-                onClick={() => setSearchInput('')}
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-2.5 px-3 pt-2 sm:px-6">
-        {/* Compact Discovery Header Row (Title + Counts + Browse + Sort) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
-          <div className="min-w-0">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
-              <Link href={`/${locale}`} className="hover:text-[#1E3A8A] hover:underline">
-                {isKn ? 'ಮುಖಪುಟ' : 'Home'}
-              </Link>
-              <ChevronRight className="h-3 w-3" aria-hidden="true" />
-              <Link
-                href={`/${locale}/categories`}
-                className={slug === 'all' ? 'font-bold text-[#1E3A8A]' : 'hover:text-[#1E3A8A] hover:underline'}
-              >
-                {isKn ? 'ವರ್ಗಗಳು' : 'Categories'}
-              </Link>
-              {slug !== 'all' && (
-                <>
-                  <ChevronRight className="h-3 w-3" aria-hidden="true" />
-                  <span aria-current="page" className="truncate font-bold text-[#1E3A8A]">
-                    {activeTitle}
-                  </span>
-                </>
+        {/* Expandable Mobile Search Bar */}
+        {(mobileSearchOpen || searchInput) && (
+          <div className="mx-auto max-w-6xl px-3 pb-2 md:hidden">
+            <div className="relative w-full">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                autoFocus={mobileSearchOpen}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ...' : 'Search items across categories...'}
+                aria-label={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search items across categories'}
+                className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-8 text-base font-medium text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
+                  onClick={() => setSearchInput('')}
+                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-slate-500 hover:bg-slate-200"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
               )}
-            </nav>
-            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <h1 className="text-base font-extrabold tracking-tight text-slate-950 sm:text-xl">
-                {activeTitle}
-              </h1>
-              <span className="text-xs font-semibold text-slate-600 tabular-nums">
-                {isKn
-                  ? `· ${storesCount} ಅಂಗಡಿಗಳು · ${totalCount} ವಸ್ತುಗಳು`
-                  : `· ${storesCount} ${storesCount === 1 ? 'store' : 'stores'} · ${totalCount} ${totalCount === 1 ? 'item' : 'items'}`}
-              </span>
             </div>
           </div>
+        )}
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setMobileDrawerOpen((o) => !o)}
-              className="hd-hit-expand inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] shadow-2xs lg:hidden"
-            >
-              <Filter className="h-3.5 w-3.5 text-[#F59E0B]" />
-              <span>{isKn ? 'ವರ್ಗಗಳು' : 'Filter'}</span>
-            </button>
-
-            {citiesList.length > 1 && (
-              <BrandedSelectField
-                aria-label={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
-                value={cityId}
-                onChange={setCityId}
-                title={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
-                searchable
-                options={citiesList.map((city) => ({
-                  value: city.id,
-                  label: (isKn ? city.name.kn : city.name.en) || city.name.en,
-                }))}
-                className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
-              />
-            )}
-
-            <BrandedSelectField
-              aria-label={isKn ? 'ವಿಂಗಡಿಸಿ' : 'Sort items'}
-              value={sort}
-              onChange={(value) => setSort(value as SortMode)}
-              title={isKn ? 'ವಿಂಗಡಿಸಿ' : 'Sort items'}
-              options={[
-                { value: 'relevance', label: isKn ? 'ಪ್ರಸ್ತುತತೆ' : 'Sort: Popular' },
-                { value: 'discount', label: isKn ? 'ಹೆಚ್ಚು ರಿಯಾಯಿತಿ' : 'Best Discount' },
-                { value: 'price_asc', label: isKn ? 'ಕಡಿಮೆ ಬೆಲೆ' : 'Price: Low to High' },
-                { value: 'price_desc', label: isKn ? 'ಹೆಚ್ಚು ಬೆಲೆ' : 'Price: High to Low' },
-              ]}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
-            />
-          </div>
-        </div>
-
-        {/* Mobile Horizontal Category Pill Rail + Collapsible Panel */}
-        <div className="space-y-1.5 lg:hidden">
-          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {/* Slim Horizontal Category Icon Pills (Mobile/Tablet) */}
+        <div className="border-t border-slate-100 bg-white lg:hidden">
+          <div className="mx-auto flex max-w-6xl gap-1.5 overflow-x-auto px-3 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => navigateToCategory('all')}
               aria-current={slug === 'all' ? 'page' : undefined}
-              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition ${
+              className={`hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-extrabold transition ${
                 slug === 'all'
                   ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
-                  : 'border-slate-200 bg-white text-slate-700'
+                  : 'border-slate-200 bg-slate-50 text-slate-700'
               }`}
             >
-              <LayoutGrid className="h-3.5 w-3.5" />
+              <LayoutGrid className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>{isKn ? 'ಎಲ್ಲಾ' : 'All'}</span>
             </button>
             {categories.map((cat) => {
@@ -403,7 +367,7 @@ export function CategoriesExplorerView({
                   type="button"
                   onClick={() => navigateToCategory(cat.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition ${
+                  className={`hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-extrabold transition ${
                     active
                       ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
                       : 'border-slate-200 bg-white text-slate-700'
@@ -411,47 +375,124 @@ export function CategoriesExplorerView({
                 >
                   <span>{(isKn ? cat.name?.kn : cat.name?.en) || cat.name?.en}</span>
                   {typeof cat.itemCount === 'number' && (
-                    <span className="opacity-75 tabular-nums">({cat.itemCount})</span>
+                    <span className={`text-[10px] tabular-nums ${active ? 'text-white/80' : 'text-slate-400'}`}>
+                      {cat.itemCount}
+                    </span>
                   )}
                 </button>
               );
             })}
           </div>
-
-          {mobileDrawerOpen && (
-            <GlowSection variant="prominent" className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3">
-              {categories.map((cat) => {
-                const active = cat.id.toLowerCase() === slug;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => navigateToCategory(cat.id)}
-                    className={`flex items-center gap-2 rounded-xl border p-2 text-left text-xs font-bold ${
-                      active
-                        ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
-                        : 'border-slate-200 bg-white text-slate-700'
-                    }`}
-                  >
-                    <HyloShimmerImage
-                      src={cat.imageUrl || DEFAULT_CATEGORY_PLACEHOLDER}
-                      fallbackSrc={DEFAULT_CATEGORY_PLACEHOLDER}
-                      alt={(isKn ? cat.name?.kn : cat.name?.en) || cat.name?.en || ''}
-                      className="h-8 w-8 shrink-0 rounded-lg bg-slate-50"
-                      imgClassName="object-contain p-1"
-                    />
-                    <span className="line-clamp-2 flex-1">
-                      {(isKn ? cat.name?.kn : cat.name?.en) || cat.name?.en}
-                    </span>
-                  </button>
-                );
-              })}
-            </GlowSection>
-          )}
         </div>
 
-        {/* Main Split Layout: Sticky Left Category Dock + Right Item Grid */}
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+        {/* Single Clean Action Row: Sort Pill + Filters Pill (w/ count badge) + Compact Result Count */}
+        <div className="border-t border-slate-100 bg-[#F8FAFC]/95">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:px-6">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSortSheetOpen(true)}
+                className={`hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-extrabold transition ${
+                  sort !== 'relevance'
+                    ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                    : 'border-slate-200 bg-white text-slate-800'
+                }`}
+              >
+                <ArrowUpDown className="h-3 w-3 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                <span>{isKn ? sortLabels[sort].kn : sortLabels[sort].en}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFilterSheetOpen(true)}
+                className={`hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-extrabold transition ${
+                  activeFilterCount > 0
+                    ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                    : 'border-slate-200 bg-white text-slate-800'
+                }`}
+              >
+                <SlidersHorizontal
+                  className={`h-3 w-3 shrink-0 ${activeFilterCount > 0 ? 'text-[#F59E0B]' : 'text-[#1E3A8A]'}`}
+                  aria-hidden="true"
+                />
+                <span>{isKn ? 'ಫಿಲ್ಟರ್' : 'Filters'}</span>
+                {activeFilterCount > 0 && (
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F59E0B] px-1 text-[10px] font-extrabold text-[#14295F] tabular-nums">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+
+              {(onlyInStock || onlyOpenStores || onlyDiscounted) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOnlyInStock(false);
+                    setOnlyOpenStores(false);
+                    setOnlyDiscounted(false);
+                  }}
+                  className="whitespace-nowrap px-1.5 text-[11px] font-bold text-[#1E3A8A] hover:underline"
+                >
+                  {isKn ? 'ತೆರವು' : 'Clear'}
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              {citiesList.length > 1 && (
+                <div className="hidden sm:block">
+                  <BrandedSelectField
+                    aria-label={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
+                    value={cityId}
+                    onChange={setCityId}
+                    title={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
+                    searchable
+                    options={citiesList.map((city) => ({
+                      value: city.id,
+                      label: (isKn ? city.name.kn : city.name.en) || city.name.en,
+                    }))}
+                    className="h-8 rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-800"
+                  />
+                </div>
+              )}
+              <span className="shrink-0 whitespace-nowrap text-[11px] font-bold text-slate-500 tabular-nums">
+                {isKn
+                  ? `${resultDisplayCount} ವಸ್ತುಗಳು`
+                  : `${resultDisplayCount} ${resultDisplayCount === 1 ? 'item' : 'items'}`}
+              </span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl space-y-2.5 px-2.5 pt-2 sm:px-6 sm:pt-3">
+        {/* Desktop Breadcrumb Row */}
+        <nav aria-label="Breadcrumb" className="hidden items-center gap-1 text-[11px] font-semibold text-slate-500 lg:flex">
+          <Link href={`/${locale}`} className="hover:text-[#1E3A8A] hover:underline">
+            {isKn ? 'ಮುಖಪುಟ' : 'Home'}
+          </Link>
+          <ChevronRight className="h-3 w-3" aria-hidden="true" />
+          <Link
+            href={`/${locale}/categories`}
+            className={slug === 'all' ? 'font-bold text-[#1E3A8A]' : 'hover:text-[#1E3A8A] hover:underline'}
+          >
+            {isKn ? 'ವರ್ಗಗಳು' : 'Categories'}
+          </Link>
+          {slug !== 'all' && (
+            <>
+              <ChevronRight className="h-3 w-3" aria-hidden="true" />
+              <span aria-current="page" className="truncate font-bold text-[#1E3A8A]">
+                {activeTitle}
+              </span>
+            </>
+          )}
+          <span className="ml-2 text-slate-400 tabular-nums">
+            · {storesCount} {storesCount === 1 ? 'store' : 'stores'}
+          </span>
+        </nav>
+
+        {/* Main Split Layout: Sticky Left Category Dock + Right 3-Col Dense Item Grid */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
           {/* Desktop / Tablet Persistent Left Category Dock */}
           <aside
             aria-label={isKn ? 'ವರ್ಗ ಪಟ್ಟಿ' : 'Categories sidebar'}
@@ -545,7 +586,7 @@ export function CategoriesExplorerView({
                   <span>{isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry'}</span>
                 </button>
               </div>
-            ) : items.length === 0 ? (
+            ) : displayedItems.length === 0 ? (
               <GlowSection variant="subtle" className="p-8 text-center">
                 <p className="text-sm font-extrabold text-slate-800">
                   {isKn ? 'ಯಾವುದೇ ಉತ್ಪನ್ನಗಳು ಕಂಡುಬಂದಿಲ್ಲ' : 'No matching items found'}
@@ -553,9 +594,22 @@ export function CategoriesExplorerView({
                 <p className="mt-1 text-xs text-slate-500">
                   {isKn
                     ? 'ಬೇರೆ ವರ್ಗ ಅಥವಾ ಹುಡುಕಾಟ ಪದವನ್ನು ಪ್ರಯತ್ನಿಸಿ.'
-                    : 'Try clearing your search or choosing another category.'}
+                    : 'Try clearing your filters, search, or choosing another category.'}
                 </p>
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  {(onlyInStock || onlyOpenStores || onlyDiscounted) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOnlyInStock(false);
+                        setOnlyOpenStores(false);
+                        setOnlyDiscounted(false);
+                      }}
+                      className="min-h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-[#1E3A8A]"
+                    >
+                      {isKn ? 'ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ' : 'Clear filters'}
+                    </button>
+                  )}
                   {debouncedSearch && (
                     <button
                       type="button"
@@ -578,8 +632,8 @@ export function CategoriesExplorerView({
               </GlowSection>
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-                  {items.map((item) => (
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-3 lg:grid-cols-4">
+                  {displayedItems.map((item) => (
                     <DiscoveryProductCard
                       key={item.id}
                       item={item}
@@ -587,6 +641,8 @@ export function CategoriesExplorerView({
                       cityId={cityId}
                       returnTo={returnTo}
                       onQuickPreview={(selected) => setPreviewItem(selected)}
+                      hideStoreSelector
+                      compactGrid
                     />
                   ))}
                 </div>
@@ -624,6 +680,224 @@ export function CategoriesExplorerView({
         returnTo={returnTo}
         onClose={() => setPreviewItem(null)}
       />
+
+      {/* Sort Bottom Sheet */}
+      {sortSheetOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={isKn ? 'ವಿಂಗಡಿಸಿ' : 'Sort items'}
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/50 p-3 backdrop-blur-xs sm:items-center"
+          onClick={() => setSortSheetOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-sm font-extrabold text-slate-950">
+                {isKn ? 'ವಿಂಗಡಿಸಿ' : 'Sort By'}
+              </h2>
+              <button
+                type="button"
+                aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
+                onClick={() => setSortSheetOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="divide-y divide-slate-100">
+              {(
+                [
+                  { id: 'relevance', en: 'Popular & Relevant', kn: 'ಜನಪ್ರಿಯ ಮತ್ತು ಪ್ರಸ್ತುತ' },
+                  { id: 'discount', en: 'Highest Discount', kn: 'ಹೆಚ್ಚಿನ ರಿಯಾಯಿತಿ' },
+                  { id: 'price_asc', en: 'Price: Low to High', kn: 'ಬೆಲೆ: ಕಡಿಮೆಯಿಂದ ಹೆಚ್ಚು' },
+                  { id: 'price_desc', en: 'Price: High to Low', kn: 'ಬೆಲೆ: ಹೆಚ್ಚಿನಿಂದ ಕಡಿಮೆ' },
+                ] as const
+              ).map((opt) => {
+                const selected = sort === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setSort(opt.id);
+                      setSortSheetOpen(false);
+                    }}
+                    className={`flex min-h-[46px] w-full items-center justify-between px-2 text-left text-sm font-bold transition hover:bg-slate-50 ${
+                      selected ? 'text-[#1E3A8A]' : 'text-slate-700'
+                    }`}
+                  >
+                    <span>{isKn ? opt.kn : opt.en}</span>
+                    {selected && <Check className="h-4 w-4 text-[#10B981]" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Filters Bottom Sheet / Drawer */}
+      {filterSheetOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={isKn ? 'ಫಿಲ್ಟರ್‌ಗಳು' : 'Filters'}
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/50 p-3 backdrop-blur-xs sm:items-center"
+          onClick={() => setFilterSheetOpen(false)}
+        >
+          <div
+            className="flex max-h-[82svh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+              <h2 className="text-sm font-extrabold text-slate-950">
+                {isKn ? 'ಫಿಲ್ಟರ್‌ಗಳು' : 'Filters'}
+              </h2>
+              <button
+                type="button"
+                aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
+                onClick={() => setFilterSheetOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+              {/* Quick toggles */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                  {isKn ? 'ತ್ವರಿತ ಫಿಲ್ಟರ್‌ಗಳು' : 'Quick Filters'}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={onlyOpenStores}
+                    onClick={() => setOnlyOpenStores((v) => !v)}
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold transition ${
+                      onlyOpenStores
+                        ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                        : 'border-slate-200 bg-white text-slate-700'
+                    }`}
+                  >
+                    <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+                    <span>{isKn ? 'ತೆರೆದ ಅಂಗಡಿಗಳು' : 'Open Stores Only'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={onlyInStock}
+                    onClick={() => setOnlyInStock((v) => !v)}
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold transition ${
+                      onlyInStock
+                        ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                        : 'border-slate-200 bg-white text-slate-700'
+                    }`}
+                  >
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{isKn ? 'ಸ್ಟಾಕ್ ಇರುವವು' : 'In Stock Only'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={onlyDiscounted}
+                    onClick={() => setOnlyDiscounted((v) => !v)}
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold transition ${
+                      onlyDiscounted
+                        ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                        : 'border-slate-200 bg-white text-slate-700'
+                    }`}
+                  >
+                    <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{isKn ? 'ರಿಯಾಯಿತಿ ಆಫರ್‌ಗಳು' : 'Offers & Discounts'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Town selector if multiple */}
+              {citiesList.length > 1 && (
+                <div className="space-y-2">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    {isKn ? 'ಪಟ್ಟಣ' : 'Town'}
+                  </p>
+                  <BrandedSelectField
+                    aria-label={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
+                    value={cityId}
+                    onChange={setCityId}
+                    title={isKn ? 'ಪಟ್ಟಣ ಆಯ್ಕೆಮಾಡಿ' : 'Select town'}
+                    searchable
+                    options={citiesList.map((city) => ({
+                      value: city.id,
+                      label: (isKn ? city.name.kn : city.name.en) || city.name.en,
+                    }))}
+                    className="hd-field w-full px-3 text-sm font-bold"
+                  />
+                </div>
+              )}
+
+              {/* Categories Grid */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                  {isKn ? 'ವರ್ಗಗಳು' : 'Browse by Category'}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {categories.map((cat) => {
+                    const active = cat.id.toLowerCase() === slug;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => navigateToCategory(cat.id)}
+                        className={`flex min-h-[44px] items-center gap-2 rounded-xl border p-2 text-left text-xs font-bold ${
+                          active
+                            ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                            : 'border-slate-200 bg-white text-slate-700'
+                        }`}
+                      >
+                        <HyloShimmerImage
+                          src={cat.imageUrl || DEFAULT_CATEGORY_PLACEHOLDER}
+                          fallbackSrc={DEFAULT_CATEGORY_PLACEHOLDER}
+                          alt={(isKn ? cat.name?.kn : cat.name?.en) || cat.name?.en || ''}
+                          className="h-7 w-7 shrink-0 rounded-lg bg-slate-50"
+                          imgClassName="object-contain p-0.5"
+                        />
+                        <span className="line-clamp-2 flex-1">
+                          {(isKn ? cat.name?.kn : cat.name?.en) || cat.name?.en}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+              <button
+                type="button"
+                onClick={() => {
+                  setOnlyInStock(false);
+                  setOnlyOpenStores(false);
+                  setOnlyDiscounted(false);
+                  if (slug !== 'all') navigateToCategory('all');
+                }}
+                className="min-h-[44px] flex-1 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700"
+              >
+                {isKn ? 'ಎಲ್ಲವನ್ನೂ ತೆರವು' : 'Reset All'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterSheetOpen(false)}
+                className="min-h-[44px] flex-1 rounded-xl bg-[#1E3A8A] text-xs font-extrabold text-[#F59E0B]"
+              >
+                {isKn
+                  ? `${resultDisplayCount} ಫಲಿತಾಂಶ ನೋಡಿ`
+                  : `Show ${resultDisplayCount} Items`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <CustomerBottomDock
         locale={locale}

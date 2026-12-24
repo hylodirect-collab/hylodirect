@@ -166,7 +166,7 @@ export function HomeStorefrontClient({
     topRated: false,
     offers: false,
   });
-  const [visibleStoreCount, setVisibleStoreCount] = useState(12);
+  const [visibleStoreCount, setVisibleStoreCount] = useState(24);
   const [loadingMoreStores, setLoadingMoreStores] = useState(false);
   const [showClosedStores, setShowClosedStores] = useState(false);
 
@@ -524,7 +524,7 @@ export function HomeStorefrontClient({
     for (const item of items) {
       if (!item.storeId || !item.imageUrl) continue;
       const list = map.get(item.storeId) || [];
-      if (list.length >= 4) continue;
+      if (list.length >= 8) continue;
       if (list.some((x) => x.id === item.id)) continue;
       list.push({
         id: item.id,
@@ -535,6 +535,12 @@ export function HomeStorefrontClient({
     }
     return map;
   }, [bundle?.items, isKn]);
+
+  const openStoreRows = useMemo(() => {
+    if (openStores.length <= 2) return [openStores].filter((r) => r.length > 0);
+    const half = Math.ceil(openStores.length / 2);
+    return [openStores.slice(0, half), openStores.slice(half)];
+  }, [openStores]);
 
   const toggleQuickFilter = (key: keyof typeof quickFilters) => {
     setQuickFilters((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -701,7 +707,7 @@ export function HomeStorefrontClient({
     <div className="hd-smart-bg min-h-screen w-full max-w-full overflow-x-clip pb-32 text-slate-900 sm:pb-24">
       {/* Compact Conversion-Focused Sticky Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-6 sm:py-2">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               href={`/${locale}`}
@@ -854,7 +860,7 @@ export function HomeStorefrontClient({
         </div>
 
         {/* Mobile/Tablet Search Row */}
-        <div className="mx-auto max-w-6xl px-3 pb-2 md:hidden">
+        <div className="mx-auto max-w-6xl px-3 pb-1.5 md:hidden">
           <StorefrontSearchBar
             locale={locale}
             cityId={selectedCityId}
@@ -870,7 +876,7 @@ export function HomeStorefrontClient({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-3 px-3 pt-3 sm:space-y-5 sm:px-6 sm:pt-5">
+      <main className="mx-auto max-w-6xl space-y-2.5 px-3 pt-2 sm:space-y-5 sm:px-6 sm:pt-5">
         {catalogError && (
           <div
             role="alert"
@@ -974,9 +980,9 @@ export function HomeStorefrontClient({
             </section>
           </div>
         ) : (
-          <div className="space-y-2.5 sm:space-y-4">
+          <div className="space-y-2 sm:space-y-4">
             <section aria-label={isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ ವಿಭಾಗಗಳು' : 'Store types'}>
-              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {activeVerticals.map((vertical) => {
                   const isActive = selectedVertical === vertical.id;
                   return (
@@ -1017,7 +1023,7 @@ export function HomeStorefrontClient({
             </section>
 
             {publicOffers.length > 0 && (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200/80 bg-[#EFF6FF] px-3 py-2 text-xs text-[#1E3A8A]">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200/80 bg-[#EFF6FF] px-3 py-1.5 text-xs text-[#1E3A8A]">
                 <div className="flex min-w-0 items-center gap-2">
                   <BadgePercent className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
                   <p className="truncate font-semibold">
@@ -1033,7 +1039,7 @@ export function HomeStorefrontClient({
               </div>
             )}
 
-            <section id="trusted-stores" aria-labelledby="shop-by-stores-heading" className="scroll-mt-28 space-y-2.5">
+            <section id="trusted-stores" aria-labelledby="shop-by-stores-heading" className="scroll-mt-28 space-y-1.5 sm:space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <h2
@@ -1124,22 +1130,38 @@ export function HomeStorefrontClient({
                 </div>
               ) : (
                 <>
-                  {/* Open Stores — 2-col Mobile Grid */}
-                  {openStores.length > 0 && (
-                    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
-                      {openStores.map((store) => {
-                        const badge = store.activeBannerBadge || bannerBadgeByStoreId.get(store.id);
-                        return (
-                          <StoreDirectoryCard
-                            key={store.id}
-                            store={store}
-                            locale={locale}
-                            cityName={activeCityName}
-                            activeBannerBadge={badge}
-                            popularPreviews={popularPreviewsByStoreId.get(store.id)}
-                          />
-                        );
-                      })}
+                  {/* Open Stores — 2×2 Visible, Independently Scrollable Horizontal Rows */}
+                  {openStoreRows.length > 0 && (
+                    <div className="space-y-2.5 sm:space-y-3">
+                      {openStoreRows.map((row, rowIdx) => (
+                        <div
+                          key={`store-row-${rowIdx}`}
+                          aria-label={
+                            isKn
+                              ? `ತೆರೆದ ಅಂಗಡಿಗಳು ಸಾಲು ${rowIdx + 1}`
+                              : `Open stores row ${rowIdx + 1}`
+                          }
+                          className="-mx-3 flex touch-pan-x snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:gap-3 sm:px-0 [&::-webkit-scrollbar]:hidden"
+                        >
+                          {row.map((store) => {
+                            const badge = store.activeBannerBadge || bannerBadgeByStoreId.get(store.id);
+                            return (
+                              <div
+                                key={store.id}
+                                className="w-[46.5%] shrink-0 snap-start sm:w-[44%] md:w-[32%] lg:w-[24%]"
+                              >
+                                <StoreDirectoryCard
+                                  store={store}
+                                  locale={locale}
+                                  cityName={activeCityName}
+                                  activeBannerBadge={badge}
+                                  popularPreviews={popularPreviewsByStoreId.get(store.id)}
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ))}
                     </div>
                   )}
 
@@ -1213,7 +1235,7 @@ export function HomeStorefrontClient({
               )}
             </section>
 
-            {/* Popular Picks & Deals (Responsive 2-col <390px / 3-col >=390px) */}
+            {/* Popular Picks & Deals (3-Column Grid, No Store Dropdown) */}
             {collections.bestValue.length > 0 && (
               <ProductCarouselSection
                 locale={locale}
@@ -1230,6 +1252,8 @@ export function HomeStorefrontClient({
                 priorityBadge="best_value"
                 onQuickPreview={handleQuickPreview}
                 displayMode="grid"
+                hideStoreSelector
+                compactGrid
                 action={
                   <Link
                     href={`/${locale}/categories`}

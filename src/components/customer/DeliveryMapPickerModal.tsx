@@ -337,7 +337,7 @@ export function DeliveryMapPickerModal({
     }
   };
 
-  // Switch tile layer cleanly between Street & Satellite
+  // Switch tile layer cleanly between Crisp Retina Street (CartoDB @2x -> OSM fallback) & Satellite
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !open) return;
@@ -346,18 +346,63 @@ export function DeliveryMapPickerModal({
       tileLayerRef.current.remove();
       tileLayerRef.current = null;
     }
+    setTileError(false);
 
-    const url =
-      layerMode === 'satellite'
-        ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-    const attribution =
-      layerMode === 'satellite' ? '&copy; Esri Imagery' : '&copy; OpenStreetMap contributors';
+    if (layerMode === 'satellite') {
+      const layer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: '&copy; Esri Imagery',
+          maxNativeZoom: 19,
+          maxZoom: 20,
+          detectRetina: true,
+        }
+      );
+      layer.on('tileerror', () => setTileError(true));
+      layer.addTo(map);
+      tileLayerRef.current = layer;
+      return;
+    }
 
-    const layer = L.tileLayer(url, { attribution, maxZoom: 19 });
-    layer.on('tileerror', () => setTileError(true));
-    layer.addTo(map);
-    tileLayerRef.current = layer;
+    // Crisp 512px @2x retina street tiles on high-DPI Android/iOS screens (zero blur/stretching)
+    let switchedToFallback = false;
+    let errorCount = 0;
+    const isRetina = L.Browser.retina;
+    const primaryLayer = L.tileLayer(
+      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+      {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        subdomains: 'abcd',
+        maxNativeZoom: 19,
+        maxZoom: 20,
+        // Avoid combining detectRetina with {r} (@2x) so street labels stay properly scaled
+        detectRetina: false,
+        crossOrigin: true,
+        ...(isRetina ? { r: '@2x' } : { r: '' }),
+      } as L.TileLayerOptions & { r: string }
+    );
+
+    primaryLayer.on('tileerror', () => {
+      errorCount += 1;
+      if (!switchedToFallback && errorCount >= 3) {
+        switchedToFallback = true;
+        primaryLayer.remove();
+        const osmFallback = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors',
+          maxNativeZoom: 19,
+          maxZoom: 20,
+          detectRetina: true,
+        });
+        osmFallback.on('tileerror', () => setTileError(true));
+        if (mapRef.current) {
+          osmFallback.addTo(mapRef.current);
+          tileLayerRef.current = osmFallback;
+        }
+      }
+    });
+
+    primaryLayer.addTo(map);
+    tileLayerRef.current = primaryLayer;
   }, [layerMode, open]);
 
   // Initialize pannable Leaflet map with center-pin listeners when dialog opens
@@ -405,7 +450,22 @@ export function DeliveryMapPickerModal({
     });
 
     mapRef.current = map;
-    window.setTimeout(() => map.invalidateSize(), 120);
+    const containerEl = mapContainerRef.current;
+    const safeInvalidate = () => {
+      if (mapRef.current) {
+        mapRef.current.invalidateSize({ animate: false });
+      }
+    };
+    const t1 = window.setTimeout(safeInvalidate, 80);
+    const t2 = window.setTimeout(safeInvalidate, 280);
+    const t3 = window.setTimeout(safeInvalidate, 550);
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' && containerEl
+        ? new ResizeObserver(() => safeInvalidate())
+        : null;
+    if (resizeObserver && containerEl) {
+      resizeObserver.observe(containerEl);
+    }
 
     if (!initialLocation) {
       if (addressQuery.trim()) {
@@ -424,6 +484,10 @@ export function DeliveryMapPickerModal({
     }
 
     return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+      resizeObserver?.disconnect();
       if (reverseTimerRef.current) window.clearTimeout(reverseTimerRef.current);
       if (tileLayerRef.current) {
         tileLayerRef.current.remove();
@@ -482,12 +546,12 @@ export function DeliveryMapPickerModal({
             </span>
             <div className="min-w-0">
               <h3 id="delivery-map-modal-title" className="truncate text-sm font-extrabold text-slate-950">
-                {isKn ? 'ನಕ್ಷೆಯಲ್ಲಿ ನಿಖರ ಸ್ಥಳ ಪಿನ್ ಮಾಡಿ' : 'Pin Exact Map Location'}
+                {isKn ? 'ಡೆಲಿವರಿ ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ' : 'Select Delivery Location'}
               </h3>
               <p className="truncate text-xs text-slate-500">
                 {isKn
-                  ? 'ನಕ್ಷೆಯನ್ನು ಸರಿಸಿ ಕೇಂದ್ರ ಪಿನ್ ಅನ್ನು ನಿಮ್ಮ ಸ್ಥಳದಲ್ಲಿ ಇರಿಸಿ'
-                  : 'Pan map to position the fixed pin over your doorstep or shop'}
+                  ? 'ನಕ್ಷೆಯನ್ನು ಸರಿಸಿ ಮಾರ್ಕರ್ ಅನ್ನು ನಿಮ್ಮ ಮನೆ ಬಾಗಿಲಿಗೆ ಇರಿಸಿ'
+                  : 'Move the map to place the marker at your doorstep'}
               </p>
             </div>
           </div>
@@ -649,7 +713,7 @@ export function DeliveryMapPickerModal({
               {reverseBusy && <Loader2 className="ml-1 h-3 w-3 animate-spin text-[#1E3A8A]" />}
             </span>
             <span className="text-[11px] text-slate-500">
-              {layerMode === 'satellite' ? '© Esri World Imagery' : '© OpenStreetMap'}
+              {layerMode === 'satellite' ? '© Esri World Imagery' : '© OpenStreetMap · CARTO'}
             </span>
           </div>
 
@@ -810,7 +874,7 @@ export function DeliveryMapPickerModal({
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-5 text-xs font-extrabold whitespace-nowrap text-[#F59E0B] shadow-xs hover:bg-[#14295F]"
           >
             <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{isKn ? 'ಸ್ಥಳವನ್ನು ದೃಢೀಕರಿಸಿ' : 'Confirm Location'}</span>
+            <span>{isKn ? 'ಈ ಸ್ಥಳವನ್ನು ಬಳಸಿ' : 'Use This Location'}</span>
           </button>
         </div>
       </div>

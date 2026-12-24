@@ -158,6 +158,24 @@ export interface PublicOfferCard {
   dailyImpressionCap?: number;
 }
 
+/**
+ * Strictly whitelisted public coupon card metadata for Cart/Checkout.
+ * Excludes internal targeting UIDs, redemption counts, and audit fields.
+ */
+export interface PublicCouponCard {
+  campaignId: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  discountType: 'flat' | 'percent' | 'free_delivery';
+  discountValue: number;
+  minOrderValue: number;
+  newUserOnly: boolean;
+  terms: string;
+  endAt: string;
+}
+
 export type AuditAction =
   | 'create'
   | 'update'

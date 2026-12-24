@@ -88,7 +88,7 @@ function getCancellationReasonText(ord: OrderRecord, isKn: boolean): string {
     case 'ADMIN_CANCELLED':
       return isKn ? 'ನಿರ್ವಾಹಕರಿಂದ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.' : 'Cancelled by HyloDirect support.';
     default:
-      return isKn ? 'ಕಾರಣ ಲಭ್ಯವಿಲ್ಲ' : 'Reason unavailable';
+      return '';
   }
 }
 
@@ -860,14 +860,17 @@ export default function CustomerOrdersPage() {
                       <p className="flex items-center gap-1.5 truncate text-xs font-medium text-slate-600">
                         <User className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
                         <span className="truncate">
-                          {isKn ? 'ಪಿಕಪ್' : 'Pickup'} · {ord.customerName} · {ord.customerPhone}
+                          {[isKn ? 'ಪಿಕಪ್' : 'Pickup', ord.customerName, ord.deliveryContactPhone || ord.customerPhone]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </span>
                       </p>
                     ) : ord.deliveryAddress ? (
                       <p className="flex items-center gap-1.5 truncate text-xs font-medium text-slate-600">
                         <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
                         <span className="truncate">
-                          {ord.deliveryAddress} · {ord.pincode}
+                          {ord.deliveryAddress}
+                          {ord.pincode ? ` · ${ord.pincode}` : ''}
                         </span>
                       </p>
                     ) : null}
@@ -911,24 +914,29 @@ export default function CustomerOrdersPage() {
                       </div>
                     )}
 
-                    {cancelled ? (
-                      <div
-                        className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
-                          ord.status === 'AUTO_CANCELLED'
-                            ? 'border-amber-200 bg-amber-50/85 text-amber-950'
-                            : 'border-rose-200 bg-rose-50/75 text-rose-900'
-                        }`}
-                      >
-                        <Ban className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${ord.status === 'AUTO_CANCELLED' ? 'text-amber-700' : 'text-rose-600'}`} />
-                        <span>
-                          {ord.status === 'AUTO_CANCELLED'
-                            ? isKn
-                              ? `${getCancellationReasonText(ord, isKn)} · ಯಾವುದೇ ಪಾವತಿ ಕಡಿತವಾಗಿಲ್ಲ`
-                              : `${getCancellationReasonText(ord, isKn)} · No payment charged`
-                            : getCancellationReasonText(ord, isKn)}
-                        </span>
-                      </div>
-                    ) : (
+                    {cancelled ? (() => {
+                      const reasonText = getCancellationReasonText(ord, isKn);
+                      return (
+                        <div
+                          className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                            ord.status === 'AUTO_CANCELLED'
+                              ? 'border-amber-200 bg-amber-50/85 text-amber-950'
+                              : 'border-rose-200 bg-rose-50/75 text-rose-900'
+                          }`}
+                        >
+                          <Ban className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${ord.status === 'AUTO_CANCELLED' ? 'text-amber-700' : 'text-rose-600'}`} />
+                          <span>
+                            {reasonText
+                              ? isKn
+                                ? `${reasonText} · ಯಾವುದೇ ಪಾವತಿ ಕಡಿತವಾಗಿಲ್ಲ`
+                                : `${reasonText} · No payment charged`
+                              : isKn
+                                ? 'ಆರ್ಡರ್ ರದ್ದುಗೊಂಡಿದೆ · ಯಾವುದೇ ಪಾವತಿ ಕಡಿತವಾಗಿಲ್ಲ'
+                                : 'Order cancelled · No payment charged'}
+                          </span>
+                        </div>
+                      );
+                    })() : (
                       <>
                         {ord.status === 'PENDING_ACCEPTANCE' && (
                           <div className="space-y-2">

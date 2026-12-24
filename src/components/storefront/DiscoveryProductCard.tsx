@@ -45,6 +45,8 @@ interface Props {
   priorityBadge?: ProductDiscoveryBadge;
   onQuickPreview?: (item: CatalogSearchItem) => void;
   layout?: 'grid' | 'carousel';
+  hideStoreSelector?: boolean;
+  compactGrid?: boolean;
 }
 
 const BADGE_CONFIG: Record<
@@ -97,6 +99,8 @@ export function DiscoveryProductCard({
   priorityBadge,
   onQuickPreview,
   layout = 'grid',
+  hideStoreSelector = false,
+  compactGrid = false,
 }: Props) {
   const isKn = locale === 'kn';
   const { cart, getItemQty, addItem, updateQty } = useCart();
@@ -372,137 +376,150 @@ export function DiscoveryProductCard({
       </div>
 
       {/* Info + Consolidated Store Chip + Inline Variant Picker + Anchored Footer */}
-      <div className="flex flex-1 flex-col gap-1.5 p-2">
-        <div className="space-y-1">
+      <div className={`flex flex-1 flex-col ${compactGrid ? 'gap-1 p-1.5 sm:gap-1.5 sm:p-2' : 'gap-1.5 p-2'}`}>
+        <div className={compactGrid ? 'space-y-0.5 sm:space-y-1' : 'space-y-1'}>
           {/* Primary Title + Hidden Screen-Reader Category */}
           <Link href={productHref} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]">
             <span className="sr-only">{categoryName}</span>
             <h3
               title={displayName}
-              className="line-clamp-2 min-h-[2rem] text-xs font-extrabold leading-snug text-slate-950 group-hover:text-[#1E3A8A] sm:text-sm"
+              className={`line-clamp-2 font-extrabold leading-snug text-slate-950 group-hover:text-[#1E3A8A] ${
+                compactGrid ? 'min-h-[1.85rem] text-[11px] sm:min-h-[2rem] sm:text-xs' : 'min-h-[2rem] text-xs sm:text-sm'
+              }`}
             >
               {displayName}
             </h3>
           </Link>
 
-          {/* Lighter Secondary Store Metadata Row (+ Consolidated Store Selector) */}
-          <div ref={popoverRef} className="relative">
-            {hasMultiStores ? (
-              <button
-                type="button"
-                aria-expanded={storeSheetOpen}
-                aria-label={
-                  isKn
-                    ? `ಲಭ್ಯವಿರುವ ${offers.length} ಅಂಗಡಿಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ`
-                    : `Select store (${offers.length} stores carry this item)`
-                }
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setStoreSheetOpen((o) => !o);
-                }}
-                className="flex w-full items-center justify-between gap-1 rounded-lg bg-slate-50 px-2 py-1 text-left text-xs font-semibold text-slate-700 ring-1 ring-slate-200/80 transition hover:bg-blue-50/70 hover:text-[#1E3A8A] hover:ring-[#1E3A8A]/30"
+          {/* Lighter Secondary Store Metadata Row (Non-interactive label when hideStoreSelector is set) */}
+          {hideStoreSelector ? (
+            <div className="min-w-0">
+              <span
+                title={storeName}
+                className="inline-block max-w-full truncate rounded border border-slate-200/90 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-slate-600"
               >
-                <span className="inline-flex min-w-0 items-center gap-1 truncate">
-                  <Store className="h-3 w-3 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
-                  <span className="truncate">{storeName}</span>
-                </span>
-                <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-[#1E3A8A]">
-                  +{offers.length - 1}
-                  <ChevronDown className="h-3 w-3" aria-hidden="true" />
-                </span>
-              </button>
-            ) : (
-              <div className="flex items-center justify-between gap-1.5 text-xs font-medium text-slate-600">
-                <span className="inline-flex min-w-0 items-center gap-1 truncate">
-                  <Store className="h-3 w-3 shrink-0 text-slate-500" aria-hidden="true" />
-                  <span className="truncate">{storeName}</span>
-                </span>
-                {activeOffer.storeIsOpen ? (
-                  <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-emerald-700">
-                    <Clock3 className="h-2.5 w-2.5" aria-hidden="true" />
-                    {activeOffer.pickupPrepMinutes
-                      ? `${activeOffer.pickupPrepMinutes}m`
-                      : isKn
-                        ? 'ತೆರೆದಿದೆ'
-                        : 'Open'}
+                {storeName}
+              </span>
+            </div>
+          ) : (
+            <div ref={popoverRef} className="relative">
+              {hasMultiStores ? (
+                <button
+                  type="button"
+                  aria-expanded={storeSheetOpen}
+                  aria-label={
+                    isKn
+                      ? `ಲಭ್ಯವಿರುವ ${offers.length} ಅಂಗಡಿಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ`
+                      : `Select store (${offers.length} stores carry this item)`
+                  }
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setStoreSheetOpen((o) => !o);
+                  }}
+                  className="flex w-full items-center justify-between gap-1 rounded-lg bg-slate-50 px-2 py-1 text-left text-xs font-semibold text-slate-700 ring-1 ring-slate-200/80 transition hover:bg-blue-50/70 hover:text-[#1E3A8A] hover:ring-[#1E3A8A]/30"
+                >
+                  <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                    <Store className="h-3 w-3 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                    <span className="truncate">{storeName}</span>
                   </span>
-                ) : null}
-              </div>
-            )}
+                  <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-[#1E3A8A]">
+                    +{offers.length - 1}
+                    <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                </button>
+              ) : (
+                <div className="flex items-center justify-between gap-1.5 text-xs font-medium text-slate-600">
+                  <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                    <Store className="h-3 w-3 shrink-0 text-slate-500" aria-hidden="true" />
+                    <span className="truncate">{storeName}</span>
+                  </span>
+                  {activeOffer.storeIsOpen ? (
+                    <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-emerald-700">
+                      <Clock3 className="h-2.5 w-2.5" aria-hidden="true" />
+                      {activeOffer.pickupPrepMinutes
+                        ? `${activeOffer.pickupPrepMinutes}m`
+                        : isKn
+                          ? 'ತೆರೆದಿದೆ'
+                          : 'Open'}
+                    </span>
+                  ) : null}
+                </div>
+              )}
 
-            {/* Compact Multi-Store Picker Popover */}
-            {storeSheetOpen && hasMultiStores && (
-              <div
-                role="dialog"
-                aria-label={isKn ? 'ಅಂಗಡಿ ಆಯ್ಕೆ' : 'Choose store'}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                }}
-                className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
-              >
-                <div className="flex items-center justify-between px-2 py-1">
-                  <span className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
-                    {isKn
-                      ? `${offers.length} ಅಂಗಡಿಗಳಲ್ಲಿ ಲಭ್ಯ`
-                      : `Available at ${offers.length} stores`}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close store list'}
-                    onClick={() => setStoreSheetOpen(false)}
-                    className="rounded p-0.5 text-slate-500 hover:bg-slate-100"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-                <div className="space-y-1">
-                  {offers.map((offer) => {
-                    const selected = offer.storeId === activeOffer.storeId;
-                    const oName =
-                      (isKn ? offer.storeNameKn : offer.storeNameEn) || offer.storeNameEn;
-                    return (
-                      <button
-                        key={offer.storeItemId}
-                        type="button"
-                        onClick={() => {
-                          setManualStoreId(offer.storeId);
-                          setStoreSheetOpen(false);
-                        }}
-                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition ${
-                          selected
-                            ? 'bg-blue-50 font-bold text-[#1E3A8A] ring-1 ring-[#1E3A8A]/30'
-                            : 'hover:bg-slate-50 text-slate-800'
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-bold">{oName}</p>
-                          <p className="text-xs text-slate-500">
-                            {!offer.storeIsOpen
-                              ? isKn
-                                ? 'ಮುಚ್ಚಿದೆ'
-                                : 'Closed'
-                              : !offer.inStock
+              {/* Compact Multi-Store Picker Popover */}
+              {storeSheetOpen && hasMultiStores && (
+                <div
+                  role="dialog"
+                  aria-label={isKn ? 'ಅಂಗಡಿ ಆಯ್ಕೆ' : 'Choose store'}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
+                >
+                  <div className="flex items-center justify-between px-2 py-1">
+                    <span className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                      {isKn
+                        ? `${offers.length} ಅಂಗಡಿಗಳಲ್ಲಿ ಲಭ್ಯ`
+                        : `Available at ${offers.length} stores`}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close store list'}
+                      onClick={() => setStoreSheetOpen(false)}
+                      className="rounded p-0.5 text-slate-500 hover:bg-slate-100"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                  <div className="space-y-1">
+                    {offers.map((offer) => {
+                      const selected = offer.storeId === activeOffer.storeId;
+                      const oName =
+                        (isKn ? offer.storeNameKn : offer.storeNameEn) || offer.storeNameEn;
+                      return (
+                        <button
+                          key={offer.storeItemId}
+                          type="button"
+                          onClick={() => {
+                            setManualStoreId(offer.storeId);
+                            setStoreSheetOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition ${
+                            selected
+                              ? 'bg-blue-50 font-bold text-[#1E3A8A] ring-1 ring-[#1E3A8A]/30'
+                              : 'hover:bg-slate-50 text-slate-800'
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-bold">{oName}</p>
+                            <p className="text-xs text-slate-500">
+                              {!offer.storeIsOpen
                                 ? isKn
-                                  ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ'
-                                  : 'Out of stock'
-                                : `${offer.pickupPrepMinutes ?? 15}m pickup`}
-                          </p>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <span className="font-extrabold text-[#1E3A8A] tabular-nums">
-                            ₹{offer.sellingPrice}
-                          </span>
-                          {selected && <Check className="h-3 w-3 text-[#10B981]" />}
-                        </div>
-                      </button>
-                    );
-                  })}
+                                  ? 'ಮುಚ್ಚಿದೆ'
+                                  : 'Closed'
+                                : !offer.inStock
+                                  ? isKn
+                                    ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ'
+                                    : 'Out of stock'
+                                  : `${offer.pickupPrepMinutes ?? 15}m pickup`}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <span className="font-extrabold text-[#1E3A8A] tabular-nums">
+                              ₹{offer.sellingPrice}
+                            </span>
+                            {selected && <Check className="h-3 w-3 text-[#10B981]" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           {/* Inline Pack/Size Variant Picker + Real Rating (>= 3 reviews only) */}
           <div className="flex flex-wrap items-center gap-1.5">
@@ -567,7 +584,7 @@ export function DiscoveryProductCard({
                 />
               )
             ) : showUnitPill ? (
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
+              <span className={compactGrid ? 'text-[10px] font-semibold text-slate-500' : 'rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700'}>
                 {selectedUnitLabel}
               </span>
             ) : null}
@@ -615,10 +632,10 @@ export function DiscoveryProductCard({
         </div>
 
         {/* Anchored Single-Row Price + Compact Solid Navy Add / Stepper Footer */}
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-1 border-t border-slate-100 pt-1.5">
+        <div className={`mt-auto flex items-center justify-between gap-1 border-t border-slate-100 pt-1.5 ${compactGrid ? 'flex-wrap' : 'flex-wrap'}`}>
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0">
-              <span className="whitespace-nowrap text-xs font-extrabold text-slate-950 tabular-nums sm:text-sm">
+              <span className={`whitespace-nowrap font-extrabold text-slate-950 tabular-nums ${compactGrid ? 'text-[11px] sm:text-xs' : 'text-xs sm:text-sm'}`}>
                 ₹{hasMultiStores && !manualStoreId && minOpenPrice < activeOffer.sellingPrice ? minOpenPrice : activeOffer.sellingPrice}
               </span>
               {activeOffer.mrp > activeOffer.sellingPrice && qty === 0 && (
@@ -670,7 +687,7 @@ export function DiscoveryProductCard({
               >
                 <Minus className="h-3 w-3" />
               </button>
-              <span className="min-w-[1rem] text-center text-[11px] font-extrabold tabular-nums">
+              <span className="min-w-[0.9rem] text-center text-[11px] font-extrabold tabular-nums">
                 {qty}
               </span>
               <button
@@ -691,7 +708,9 @@ export function DiscoveryProductCard({
                   ? `${displayName} (${selectedUnitLabel}) ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ`
                   : `Add ${displayName} (${selectedUnitLabel}) to cart`
               }
-              className="hd-hit-expand inline-flex h-7 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-[#1E3A8A] px-2.5 text-[11px] font-extrabold text-white shadow-xs transition hover:bg-[#14295F] active:scale-95"
+              className={`hd-hit-expand inline-flex h-7 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-[#1E3A8A] font-extrabold text-white shadow-xs transition hover:bg-[#14295F] active:scale-95 ${
+                compactGrid ? 'px-2 text-[10px] sm:px-2.5 sm:text-[11px]' : 'px-2.5 text-[11px]'
+              }`}
             >
               <Plus className="h-3 w-3 shrink-0" />
               <span>{isKn ? 'ಸೇರಿಸಿ' : 'Add'}</span>

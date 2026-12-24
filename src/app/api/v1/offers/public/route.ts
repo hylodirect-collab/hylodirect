@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCachedPublicOfferCards } from '@/lib/offers/public-offers.server';
+import {
+  getCachedPublicCoupons,
+  getCachedPublicOfferCards,
+} from '@/lib/offers/public-offers.server';
 import type { OfferPlacement } from '@/types/promotional-offers';
 
 export async function GET(req: NextRequest) {
@@ -13,14 +16,20 @@ export async function GET(req: NextRequest) {
     const pincode = (searchParams.get('pincode') || '').trim();
     const storeStatus = (searchParams.get('storeStatus') || '').trim().toLowerCase();
     const locale: 'en' | 'kn' = searchParams.get('locale') === 'kn' ? 'kn' : 'en';
+    const includeCoupons = searchParams.get('includeCoupons') === '1';
 
-    const cards = await getCachedPublicOfferCards({
-      audience: audienceParam,
-      placement: placementParam,
-      pincode,
-      storeStatus,
-      locale,
-    });
+    const [cards, coupons] = await Promise.all([
+      getCachedPublicOfferCards({
+        audience: audienceParam,
+        placement: placementParam,
+        pincode,
+        storeStatus,
+        locale,
+      }),
+      includeCoupons
+        ? getCachedPublicCoupons({ pincode, locale }).catch(() => [])
+        : Promise.resolve(undefined),
+    ]);
 
     return NextResponse.json(
       {
@@ -28,6 +37,7 @@ export async function GET(req: NextRequest) {
         placement: placementParam,
         count: cards.length,
         offers: cards,
+        ...(includeCoupons ? { coupons: coupons || [] } : {}),
       },
       {
         status: 200,

@@ -21,6 +21,8 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { useCart } from '@/components/customer/CartProvider';
+import { CouponApplyBox } from '@/components/offers/CouponApplyBox';
+import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
@@ -44,10 +46,12 @@ export function CartPageClient() {
   } = useCart();
 
   const [storeMeta, setStoreMeta] = useState<StoreProfile | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
 
   useEffect(() => {
     if (!cart?.storeId) {
       setStoreMeta(null);
+      setAppliedCoupon(null);
       return;
     }
     let active = true;
@@ -69,6 +73,43 @@ export function CartPageClient() {
       (storeMeta.deliveryFee === 0 || (freeMin > 0 && subtotal >= freeMin))
   );
   const freeGap = storeMeta?.hasOwnDelivery && freeMin > subtotal ? freeMin - subtotal : 0;
+  const estDeliveryFee =
+    storeMeta?.hasOwnDelivery && !freeUnlocked ? Number(storeMeta.deliveryFee || 0) : 0;
+  const couponDeliveryWaiver =
+    appliedCoupon?.valid &&
+    (appliedCoupon.waivesDelivery || appliedCoupon.discountType === 'free_delivery')
+      ? Math.min(
+          estDeliveryFee,
+          Math.max(0, Number(appliedCoupon.deliveryDiscountAmount ?? estDeliveryFee))
+        )
+      : 0;
+  const couponItemDiscount =
+    appliedCoupon?.valid &&
+    !appliedCoupon.waivesDelivery &&
+    appliedCoupon.discountType !== 'free_delivery'
+      ? Math.min(
+          subtotal,
+          Math.max(0, Number(appliedCoupon.itemDiscountAmount ?? appliedCoupon.discountAmount ?? 0))
+        )
+      : 0;
+  const estimatedPayable = Math.max(
+    0,
+    subtotal - couponItemDiscount + Math.max(0, estDeliveryFee - couponDeliveryWaiver)
+  );
+
+  const persistCouponForCheckout = (res: CouponValidationResult | null) => {
+    if (!cart?.storeId || typeof window === 'undefined') return;
+    const key = `hylodirect:checkout-coupon:${cart.storeId}`;
+    try {
+      if (res?.valid && res.code) {
+        window.sessionStorage.setItem(key, JSON.stringify(res));
+      } else {
+        window.sessionStorage.removeItem(key);
+      }
+    } catch {
+      // sessionStorage optional
+    }
+  };
 
   const writeIssueNotice =
     cartIssue === 'write' ? (
@@ -342,6 +383,29 @@ export function CartPageClient() {
         </ul>
       </section>
 
+      {/* Collapsible Coupons Section (Eligible + Ineligible + T&C) */}
+      <CouponApplyBox
+        locale={locale}
+        subtotal={subtotal}
+        deliveryFee={estDeliveryFee}
+        pincode={storeMeta?.pincodes?.[0] || '581205'}
+        items={cart.items.map((item) => ({
+          storeItemId: item.storeItemId,
+          qty: item.qty,
+          sellingPrice: item.sellingPrice,
+          isCombo: Boolean(item.isCombo),
+        }))}
+        appliedCoupon={appliedCoupon}
+        onApply={(res) => {
+          setAppliedCoupon(res);
+          persistCouponForCheckout(res);
+        }}
+        onClear={() => {
+          setAppliedCoupon(null);
+          persistCouponForCheckout(null);
+        }}
+      />
+
       {/* Order Summary Card */}
       <section className="space-y-2.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_2px_12px_-8px_rgba(15,23,42,0.14)]">
         <div className="flex items-center gap-2 text-sm font-extrabold text-slate-950">
@@ -366,17 +430,39 @@ export function CartPageClient() {
               </span>
             </div>
           )}
+          {couponItemDiscount > 0 && (
+            <div className="flex items-center justify-between gap-2 font-semibold text-emerald-700">
+              <span>
+                {isKn ? 'ಕೂಪನ್ ರಿಯಾಯಿತಿ' : 'Coupon discount'}{' '}
+                <span className="font-code-id">({appliedCoupon?.code})</span>
+              </span>
+              <span className="whitespace-nowrap font-extrabold tabular-nums">
+                {formatInr(-couponItemDiscount)}
+              </span>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-2 text-slate-600">
             <span>{isKn ? 'ಡೆಲಿವರಿ / ಪಿಕಪ್' : 'Delivery / Pickup'}</span>
             <span className="font-extrabold text-emerald-700">
-              {freeUnlocked || !storeMeta?.hasOwnDelivery ? (isKn ? 'ಉಚಿತ' : 'FREE') : formatInr(storeMeta.deliveryFee)}
+              {couponDeliveryWaiver > 0 ? (
+                <>
+                  <span className="mr-1.5 font-medium text-slate-400 line-through">
+                    {formatInr(estDeliveryFee)}
+                  </span>
+                  {isKn ? 'ಉಚಿತ' : 'FREE'}
+                </>
+              ) : freeUnlocked || !storeMeta?.hasOwnDelivery ? (
+                isKn ? 'ಉಚಿತ' : 'FREE'
+              ) : (
+                formatInr(storeMeta.deliveryFee)
+              )}
             </span>
           </div>
         </div>
 
         <div className="flex items-center justify-between border-t border-dashed border-slate-200 pt-2.5 text-sm font-extrabold text-slate-950">
           <span>{isKn ? 'ಅಂದಾಜು ಒಟ್ಟು ಮೊತ್ತ' : 'Estimated total'}</span>
-          <span className="whitespace-nowrap text-base tabular-nums">{formatInr(subtotal)}</span>
+          <span className="whitespace-nowrap text-base tabular-nums">{formatInr(estimatedPayable)}</span>
         </div>
 
         <div className="flex items-center gap-2 rounded-xl border border-blue-200/80 bg-[#EFF6FF] px-3 py-2 text-[11px] font-semibold text-[#1E3A8A]">
@@ -394,7 +480,7 @@ export function CartPageClient() {
         className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1E3A8A] px-4 text-sm font-extrabold text-white shadow-[0_10px_24px_-14px_rgba(30,58,138,0.65)] transition hover:bg-[#14295F] active:scale-[0.99]"
       >
         <Lock className="h-4 w-4 shrink-0 text-[#F59E0B]" aria-hidden="true" />
-        <span>{isKn ? 'ಚೆಕ್‌ಔಟ್‌ಗೆ ಮುಂದುವರಿಯಿರಿ' : 'Continue to Checkout'}</span>
+        <span>{isKn ? 'ಡೆಲಿವರಿ ಮತ್ತು ವಿಳಾಸಕ್ಕೆ ಮುಂದುವರಿಯಿರಿ' : 'Continue to Delivery'}</span>
         <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
       </Link>
     </div>
@@ -413,6 +499,42 @@ export function CartPageClient() {
           <LanguageSwitcher compact />
         </div>
       </header>
+
+      {/* Persistent 3-Step Horizontal Stepper (Step 1 Active) */}
+      {totalCount > 0 && (
+        <div className="border-b border-slate-200/80 bg-white px-3.5 py-2.5">
+          <div className="mx-auto max-w-md">
+            <div className="grid grid-cols-[auto_1fr_auto_1fr_auto] items-center gap-1.5">
+              <div className="flex flex-col items-center gap-0.5">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#F59E0B] bg-amber-50 text-[11px] font-extrabold text-[#1E3A8A]">
+                  1
+                </span>
+                <span className="whitespace-nowrap text-[10px] font-extrabold text-[#1E3A8A]">
+                  {isKn ? '1. ಬುಟ್ಟಿ & ಕೂಪನ್' : '1. Cart & Coupons'}
+                </span>
+              </div>
+              <div className="h-0.5 rounded-full bg-slate-200" />
+              <Link href={`/${locale}/checkout`} className="flex flex-col items-center gap-0.5">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[11px] font-bold text-slate-400">
+                  2
+                </span>
+                <span className="whitespace-nowrap text-[10px] font-semibold text-slate-400">
+                  {isKn ? '2. ಡೆಲಿವರಿ' : '2. Delivery'}
+                </span>
+              </Link>
+              <div className="h-0.5 rounded-full bg-slate-200" />
+              <div className="flex flex-col items-center gap-0.5">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[11px] font-bold text-slate-400">
+                  3
+                </span>
+                <span className="whitespace-nowrap text-[10px] font-semibold text-slate-400">
+                  {isKn ? '3. ದೃಢೀಕರಣ' : '3. Review'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       <main className="mx-auto max-w-2xl space-y-3 px-3.5 py-4 sm:py-5">
         <div>
           <h1 className="text-xl font-extrabold tracking-tight text-slate-950">

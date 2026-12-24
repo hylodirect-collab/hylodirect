@@ -28,7 +28,6 @@ import { apiFetch } from '@/lib/api/client';
 import { StoreProfile } from '@/types/catalog';
 import { LocalCartItem, LocalCartState } from '@/types/inventory';
 import { FulfillmentMode, type DeliveryLocation } from '@/types/order';
-import { useCart } from '@/components/customer/CartProvider';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 
@@ -47,11 +46,9 @@ import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import type { FulfillmentSettings } from '@/types/platform';
 import {
-  StickyBar,
   StickyBottomBar,
   StickyButton,
   StickyContainer,
-  StickyProgress,
   StickySidebar,
   StickySummary,
 } from '@/components/common/StickyActionSystem';
@@ -201,7 +198,11 @@ export default function CheckoutPage() {
   const prevFeeSnapshotRef = useRef<string | null>(null);
 
   const [mode, setMode] = useState<FulfillmentMode>('SELF_PICKUP');
+  const [activeStep, setActiveStep] = useState<2 | 3>(2);
+  // Verified account phone (used strictly for auth/account check — never overwritten by delivery contact)
   const [phone, setPhone] = useState('');
+  // Separate editable delivery contact phone (persisted solely on address/order doc)
+  const [deliveryContactPhone, setDeliveryContactPhone] = useState('');
   const [editingVerifiedPhone, setEditingVerifiedPhone] = useState(false);
   const verifiedUserPhone = normalizeIndianMobile(user?.phone || '');
   const isPhoneVerified = Boolean(user?.phoneVerified && isValidIndianMobile(verifiedUserPhone));
@@ -209,6 +210,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (isPhoneVerified && !editingVerifiedPhone) {
       setPhone(verifiedUserPhone);
+      setDeliveryContactPhone((prev) => prev || verifiedUserPhone);
     }
   }, [isPhoneVerified, verifiedUserPhone, editingVerifiedPhone]);
   const [address, setAddress] = useState('');
@@ -217,7 +219,6 @@ export default function CheckoutPage() {
   const [mapModalOpen, setMapModalOpen] = useState(false);
   const [locationPromptVisible, setLocationPromptVisible] = useState(false);
   const [locationBusy, setLocationBusy] = useState(false);
-  const [lastAddressNotice, setLastAddressNotice] = useState<string | null>(null);
   const [recipientNameOverride, setRecipientNameOverride] = useState<string | null>(null);
   const [addressLabel, setAddressLabel] = useState('Home');
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
@@ -406,7 +407,10 @@ export default function CheckoutPage() {
         if (!addressResponse.ok) throw new Error(addressResult.error || 'Could not load saved addresses.');
 
         if (!active) return;
-        if (profileResult.profile?.phone) setPhone((previous) => previous || profileResult.profile!.phone!);
+        if (profileResult.profile?.phone) {
+          setPhone((previous) => previous || profileResult.profile!.phone!);
+          setDeliveryContactPhone((previous) => previous || profileResult.profile!.phone!);
+        }
         if (profileResult.profile?.pincode) setPincode(profileResult.profile.pincode);
         if (profileResult.profile?.defaultAddress) setAddress((previous) => previous || profileResult.profile!.defaultAddress!);
         const addresses = addressResult.addresses || [];
@@ -415,8 +419,11 @@ export default function CheckoutPage() {
         if (defaultAddress) {
           setSelectedAddressId(defaultAddress.id);
           setRecipientNameOverride(defaultAddress.recipientName);
-          setPhone(defaultAddress.phone);
-          setAddress([defaultAddress.line1, defaultAddress.landmark].filter(Boolean).join(', '));
+          if (defaultAddress.phone) {
+            setDeliveryContactPhone(defaultAddress.phone);
+          }
+          setAddress(defaultAddress.line1);
+          setLandmark(defaultAddress.landmark || '');
           setDeliveryLocation(defaultAddress.deliveryLocation || null);
           setPincode(defaultAddress.pincode);
           setAddressLabel(defaultAddress.label);
@@ -449,7 +456,22 @@ export default function CheckoutPage() {
           if (active) setCheckoutLoading(false);
           return;
         }
-        if (active) setCart(parsed);
+        if (active) {
+          setCart(parsed);
+          try {
+            const carried = window.sessionStorage.getItem(
+              `hylodirect:checkout-coupon:${parsed.storeId}`
+            );
+            if (carried) {
+              const parsedCoupon = JSON.parse(carried) as CouponValidationResult;
+              if (parsedCoupon?.valid && parsedCoupon.code) {
+                setAppliedCoupon(parsedCoupon);
+              }
+            }
+          } catch {
+            // ignore sessionStorage errors
+          }
+        }
 
         const res = await fetch(
           `/api/v1/stores/${encodeURIComponent(parsed.storeId)}?metaOnly=1`
@@ -660,8 +682,10 @@ export default function CheckoutPage() {
     phone.trim() === verifiedUserPhone &&
     (mode === 'SELF_PICKUP' ||
       (address.trim().length >= 3 && /^\d{6}$/.test(pincode.trim())));
-  const checkoutStep = step2Ready ? 3 : 2;
-  const checkoutPercent = step2Ready ? 90 : 55;
+  const effectiveDeliveryContact = normalizeIndianMobile(
+    deliveryContactPhone.trim() || phone.trim() || verifiedUserPhone
+  );
+  const fullDeliveryAddress = [address.trim(), landmark.trim()].filter(Boolean).join(', ');
 
   let computedDeliveryFee = 0;
   if (store && mode === 'STORE_DELIVERY') {
@@ -754,7 +778,8 @@ export default function CheckoutPage() {
         items: cart.items.map((item) => [item.storeItemId, item.qty]),
         fulfillmentMode: mode,
         customerPhone: phone,
-        deliveryAddress: address,
+        deliveryContactPhone: effectiveDeliveryContact || null,
+        deliveryAddress: fullDeliveryAddress,
         pincode,
         couponCode: appliedCoupon?.valid ? appliedCoupon.code : null,
       });
@@ -772,7 +797,10 @@ export default function CheckoutPage() {
           storeId: cart.storeId,
           fulfillmentMode: mode,
           customerPhone: phone,
-          ...(mode !== 'SELF_PICKUP' ? { deliveryAddress: address } : {}),
+          ...(effectiveDeliveryContact && isValidIndianMobile(effectiveDeliveryContact)
+            ? { deliveryContactPhone: effectiveDeliveryContact }
+            : {}),
+          ...(mode !== 'SELF_PICKUP' ? { deliveryAddress: fullDeliveryAddress } : {}),
           ...(mode !== 'SELF_PICKUP' && deliveryLocation ? { deliveryLocation } : {}),
           ...(mode !== 'SELF_PICKUP' ? { pincode } : {}),
           couponCode: appliedCoupon?.valid ? appliedCoupon.code : undefined,
@@ -816,7 +844,7 @@ export default function CheckoutPage() {
         !selectedAddressId &&
         mode !== 'SELF_PICKUP' &&
         store &&
-        /^\d{10}$/.test(phone.trim()) &&
+        isValidIndianMobile(effectiveDeliveryContact) &&
         address.trim().length >= 3 &&
         /^\d{6}$/.test(pincode.trim())
       ) {
@@ -827,8 +855,9 @@ export default function CheckoutPage() {
             body: JSON.stringify({
               label: addressLabel.trim() || 'Home',
               recipientName: recipientName.trim() || 'Customer',
-              phone: phone.trim(),
+              phone: effectiveDeliveryContact,
               line1: address.trim(),
+              landmark: landmark.trim(),
               ...(deliveryLocation ? { deliveryLocation } : {}),
               pincode: pincode.trim(),
               cityId: store.cityId,
@@ -840,6 +869,11 @@ export default function CheckoutPage() {
         }
       }
 
+      try {
+        window.sessionStorage.removeItem(`hylodirect:checkout-coupon:${cart.storeId}`);
+      } catch {
+        // ignore
+      }
       writeCart(user?.uid, null);
       idempotencyKeyRef.current = null;
       router.push(`/${locale}/orders?placed=1&orderId=${encodeURIComponent(data.orderId)}`);
@@ -858,14 +892,57 @@ export default function CheckoutPage() {
     const saved = savedAddresses.find((item) => item.id === addressId);
     if (!saved) return;
     setRecipientNameOverride(saved.recipientName);
-    if (!isPhoneVerified) {
-      setPhone(saved.phone);
+    if (saved.phone) {
+      setDeliveryContactPhone(saved.phone);
     }
-    setAddress([saved.line1, saved.landmark].filter(Boolean).join(', '));
+    setAddress(saved.line1);
+    setLandmark(saved.landmark || '');
     setPincode(saved.pincode);
     setAddressLabel(saved.label);
     setDeliveryLocation(saved.deliveryLocation || null);
     setAddressMessage(null);
+  };
+
+  const handleContinueToReview = () => {
+    setError(null);
+    if (!user || !isPhoneVerified || editingVerifiedPhone) {
+      setError(
+        isKn
+          ? 'ಮುಂದುವರಿಯುವ ಮೊದಲು ದಯವಿಟ್ಟು ನಿಮ್ಮ ಮೊಬೈಲ್ ನಂಬರ್ ಅನ್ನು OTP ಮೂಲಕ ಪರಿಶೀಲಿಸಿ.'
+          : 'Please verify your account mobile number via OTP to continue.'
+      );
+      document
+        .getElementById('checkout-phone-verify')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (mode !== 'SELF_PICKUP') {
+      if (!recipientName.trim()) {
+        setError(isKn ? 'ಸ್ವೀಕರಿಸುವವರ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.' : 'Please enter the recipient name.');
+        return;
+      }
+      if (!/^\d{6}$/.test(pincode.trim())) {
+        setError(isKn ? 'ಮಾನ್ಯ 6-ಅಂಕಿಯ ಪಿನ್‌ಕೋಡ್ ನಮೂದಿಸಿ.' : 'Please enter a valid 6-digit pincode.');
+        return;
+      }
+      if (address.trim().length < 3) {
+        setError(isKn ? 'ಮನೆ / ಬೀದಿ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.' : 'Please enter your house or street address.');
+        return;
+      }
+    }
+    if (
+      deliveryContactPhone.trim() &&
+      !isValidIndianMobile(normalizeIndianMobile(deliveryContactPhone))
+    ) {
+      setError(
+        isKn
+          ? 'ಮಾನ್ಯ 10-ಅಂಕಿಯ ಡೆಲಿವರಿ ಸಂಪರ್ಕ ನಂಬರ್ ನಮೂದಿಸಿ.'
+          : 'Please enter a valid 10-digit delivery contact number.'
+      );
+      return;
+    }
+    setActiveStep(3);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const updateCartQuantity = (storeItemId: string, delta: number) => {
@@ -924,51 +1001,59 @@ export default function CheckoutPage() {
         </div>
       </header>
 
-      {/* 3-Step Horizontal Stepper (1. Items → 2. Address → 3. Confirm) */}
+      {/* 3-Step Horizontal Stepper (1. Cart & Coupons → 2. Delivery & Address → 3. Review & Confirm) */}
       <div className="border-b border-slate-200/80 bg-white px-3.5 py-2.5 sm:px-6">
         <div className="mx-auto max-w-md">
-          <p className="mb-1.5 text-center text-[11px] font-bold text-slate-500">
-            {isKn ? `ಹಂತ ${checkoutStep} / 3` : `Step ${checkoutStep} of 3`}
-          </p>
           <div className="grid grid-cols-[auto_1fr_auto_1fr_auto] items-center gap-1.5">
-            <div className="flex flex-col items-center gap-0.5">
+            <Link href={`/${locale}/cart`} className="flex flex-col items-center gap-0.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1E3A8A] text-white">
                 <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
               </span>
               <span className="whitespace-nowrap text-[10px] font-bold text-[#1E3A8A]">
-                {isKn ? '1. ವಸ್ತುಗಳು' : '1. Items'}
+                {isKn ? '1. ಬುಟ್ಟಿ & ಕೂಪನ್' : '1. Cart & Coupons'}
               </span>
-            </div>
+            </Link>
             <div className="h-0.5 rounded-full bg-gradient-to-r from-[#1E3A8A] to-[#F59E0B]" />
-            <div className="flex flex-col items-center gap-0.5">
+            <button
+              type="button"
+              onClick={() => setActiveStep(2)}
+              className="flex flex-col items-center gap-0.5"
+            >
               <span
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${
-                  checkoutStep >= 3
+                  activeStep >= 3
                     ? 'bg-[#1E3A8A] text-white'
                     : 'border-2 border-[#F59E0B] bg-amber-50 text-[#1E3A8A]'
                 }`}
               >
-                {checkoutStep >= 3 ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : '2'}
+                {activeStep >= 3 ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : '2'}
               </span>
-              <span className="whitespace-nowrap text-[10px] font-extrabold text-slate-900">
-                {isKn ? '2. ವಿಳಾಸ' : '2. Address'}
+              <span className={`whitespace-nowrap text-[10px] ${activeStep === 2 ? 'font-extrabold text-[#1E3A8A]' : 'font-bold text-[#1E3A8A]'}`}>
+                {isKn ? '2. ಡೆಲಿವರಿ' : '2. Delivery'}
               </span>
-            </div>
-            <div className={`h-0.5 rounded-full ${checkoutStep >= 3 ? 'bg-[#F59E0B]' : 'bg-slate-200'}`} />
-            <div className="flex flex-col items-center gap-0.5">
+            </button>
+            <div className={`h-0.5 rounded-full ${activeStep >= 3 ? 'bg-[#F59E0B]' : 'bg-slate-200'}`} />
+            <button
+              type="button"
+              onClick={() => {
+                if (step2Ready) setActiveStep(3);
+                else handleContinueToReview();
+              }}
+              className="flex flex-col items-center gap-0.5"
+            >
               <span
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${
-                  checkoutStep >= 3
+                  activeStep >= 3
                     ? 'border-2 border-[#F59E0B] bg-amber-50 text-[#1E3A8A]'
                     : 'border border-slate-300 bg-slate-50 text-slate-400'
                 }`}
               >
                 3
               </span>
-              <span className={`whitespace-nowrap text-[10px] font-bold ${checkoutStep >= 3 ? 'text-slate-900' : 'text-slate-400'}`}>
-                {isKn ? '3. ದೃಢೀಕರಣ' : '3. Confirm'}
+              <span className={`whitespace-nowrap text-[10px] ${activeStep >= 3 ? 'font-extrabold text-[#1E3A8A]' : 'font-semibold text-slate-400'}`}>
+                {isKn ? '3. ದೃಢೀಕರಣ' : '3. Review'}
               </span>
-            </div>
+            </button>
           </div>
         </div>
       </div>
@@ -999,12 +1084,22 @@ export default function CheckoutPage() {
 
         <div className="mb-4">
           <h1 className="text-xl font-extrabold text-[#1E3A8A]">
-            {isKn ? 'ಆರ್ಡರ್ ದೃಢೀಕರಿಸಿ' : 'Confirm Your Order'}
+            {activeStep === 3
+              ? isKn
+                ? 'ಆರ್ಡರ್ ಪರಿಶೀಲಿಸಿ & ದೃಢೀಕರಿಸಿ'
+                : 'Review & Confirm Order'
+              : isKn
+                ? 'ಡೆಲಿವರಿ ಮತ್ತು ವಿಳಾಸ'
+                : 'Delivery & Address'}
           </h1>
           <p className="text-xs text-slate-600">
-            {isKn
-              ? 'ಕೆಳಗಿನ 3 ಸುಲಭ ಹಂತಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ ಆರ್ಡರ್ ಕಳುಹಿಸಿ.'
-              : 'Complete the 3 simple steps below to send your order to the store.'}
+            {activeStep === 3
+              ? isKn
+                ? 'ಕಳುಹಿಸುವ ಮೊದಲು ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಒಮ್ಮೆ ಪರಿಶೀಲಿಸಿ.'
+                : 'Verify your summary below before sending the order to the store.'
+              : isKn
+                ? 'ಹಂತ 2 / 3 · ಡೆಲಿವರಿ ಅಥವಾ ಪಿಕಪ್ ವಿಧಾನ ಮತ್ತು ಸಂಪರ್ಕ ವಿವರಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.'
+                : 'Step 2 of 3 · Choose delivery or pickup and confirm where to deliver.'}
           </p>
         </div>
 
@@ -1148,8 +1243,6 @@ export default function CheckoutPage() {
           pincode={pincode}
           items={cart.items.map((item) => ({
             storeItemId: item.storeItemId,
-            masterItemId: item.masterItemId,
-            name: item.name.en,
             qty: item.qty,
             sellingPrice: item.sellingPrice,
             isCombo: Boolean(item.isCombo),
@@ -1158,16 +1251,32 @@ export default function CheckoutPage() {
           onApply={(res) => {
             setCouponStatusNotice(null);
             setAppliedCoupon(res);
+            try {
+              window.sessionStorage.setItem(
+                `hylodirect:checkout-coupon:${cart.storeId}`,
+                JSON.stringify(res)
+              );
+            } catch {
+              // ignore
+            }
           }}
           onClear={() => {
             setCouponStatusNotice(null);
             setAppliedCoupon(null);
+            try {
+              window.sessionStorage.removeItem(
+                `hylodirect:checkout-coupon:${cart.storeId}`
+              );
+            } catch {
+              // ignore
+            }
           }}
         />
 
-        <form id="checkout-order-form" onSubmit={handlePlaceOrder} className="space-y-5">
-          {/* Step 1: 3-Way Fulfillment Selector */}
-          <div id="step-fulfillment" className="scroll-mt-24 space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+        <form id="checkout-order-form" noValidate onSubmit={handlePlaceOrder} className="space-y-4">
+          {/* Step 2: Fulfillment Selector + Contact & Address */}
+          <div className={activeStep === 2 ? 'space-y-4' : 'hidden'}>
+          <div id="step-fulfillment" className="scroll-mt-24 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
             <div>
               <h2 className="text-sm font-bold text-[#1E3A8A]">
                 {isKn ? 'ಹಂತ 1: ಸಾಮಾನು ಹೇಗೆ ತಲುಪಬೇಕು?' : 'Step 1: Choose Delivery or Pickup'}
@@ -1432,94 +1541,85 @@ export default function CheckoutPage() {
                   />
                 </div>
               )}
-              <div>
-                {user && isPhoneVerified && !editingVerifiedPhone ? (
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
-                    {isKn ? '10-ಅಂಕಿಯ ಮೊಬೈಲ್ ನಂಬರ್ *' : '10-Digit Mobile Number *'}
-                  </label>
-                ) : null}
-                {user && isPhoneVerified && !editingVerifiedPhone ? (
-                  <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                      <span className="text-sm font-bold text-slate-900">
-                        +91 {verifiedUserPhone}
-                      </span>
-                      <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
-                        {isKn ? 'ಪರಿಶೀಲಿಸಲಾಗಿದೆ' : 'Verified'}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingVerifiedPhone(true);
-                        setPhone('');
-                        setSelectedAddressId('');
-                      }}
-                      className="min-h-[36px] whitespace-nowrap rounded-lg px-2.5 text-xs font-bold text-[#14436C] hover:bg-emerald-100/70"
-                    >
-                      {isKn ? 'ಬದಲಿಸಿ' : 'Change'}
-                    </button>
-                  </div>
-                ) : (
-                  <div id="checkout-phone-verify" className="space-y-2">
-                    <MobileOtpWidget
-                      locale={locale}
-                      mode={user ? 'link' : 'login'}
-                      portal="customer"
-                      otpEnabled={true}
-                      otpProvider="firebase"
-                      initialPhone={phone}
-                      title={
-                        isKn
-                          ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲು ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ'
-                          : 'Verify Mobile Number to Place Order'
-                      }
-                      subtitle={
-                        user
-                          ? isKn
-                            ? 'ನಿಮ್ಮ ಖಾತೆಗೆ ಪರಿಶೀಲಿಸಿದ ಮೊಬೈಲ್ ನಂಬರ್ ಸೇರಿಸಲು OTP ನಮೂದಿಸಿ.'
-                            : 'Verify via SMS OTP to link your mobile number without losing your cart.'
-                          : isKn
-                            ? 'ಕಾರ್ಟ್ ಉಳಿಸಿಕೊಂಡು ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಲು OTP ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ.'
-                            : 'Verify via SMS OTP to sign in and place your order without losing your cart.'
-                      }
-                      submitLabel={isKn ? 'OTP ಕಳುಹಿಸಿ' : 'Send OTP'}
-                      onVerified={async (payload: OtpVerifiedPayload) => {
-                        setSelectedAddressId('');
-                        setError(null);
-                        if (payload.mode === 'authenticated' && payload.firebaseUser) {
-                          await completeFirebaseSignIn(payload.firebaseUser, {
-                            requestedRole: 'customer',
-                            profile: {
-                              phone: payload.verifiedPhone,
-                              fullName: recipientName.trim() || undefined,
-                            },
-                          });
-                        } else {
-                          await refreshSession();
-                        }
-                        setPhone(payload.verifiedPhone);
-                        setEditingVerifiedPhone(false);
-                      }}
-                    />
-                    {editingVerifiedPhone && isPhoneVerified && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingVerifiedPhone(false);
-                          setPhone(verifiedUserPhone);
-                        }}
-                        className="min-h-[44px] text-xs font-bold text-slate-600 underline hover:text-slate-900"
-                      >
-                        {isKn
-                          ? `+91 ${verifiedUserPhone} ನಂಬರ್‌ಗೆ ಹಿಂತಿರುಗಿ`
-                          : `Keep verified +91 ${verifiedUserPhone}`}
-                      </button>
-                    )}
-                  </div>
-                )}
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  {mode === 'SELF_PICKUP'
+                    ? isKn
+                      ? 'ಪಿಕಪ್ ಸಂಪರ್ಕ ನಂಬರ್'
+                      : 'Pickup Contact Number'
+                    : isKn
+                      ? 'ಡೆಲಿವರಿ ಸಂಪರ್ಕ ನಂಬರ್'
+                      : 'Delivery Contact Number'}
+                </label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs font-bold text-slate-500">
+                    +91
+                  </span>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={deliveryContactPhone}
+                    onChange={(e) => {
+                      setDeliveryContactPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+                      setSelectedAddressId('');
+                    }}
+                    placeholder={verifiedUserPhone || '9845012345'}
+                    className="hd-field w-full pl-11 pr-3 text-sm font-semibold tabular-nums"
+                  />
+                </div>
+                <p className="mt-1 text-[11px] font-medium text-slate-500">
+                  {isKn
+                    ? 'ಈ ನಂಬರ್ ಅನ್ನು ಈ ವಿಳಾಸ / ಆರ್ಡರ್‌ಗೆ ಮಾತ್ರ ಉಳಿಸಲಾಗುತ್ತದೆ — ನಿಮ್ಮ ಖಾತೆಯ ಪ್ರಾಥಮಿಕ ಫೋನ್ ನಂಬರ್ ಬದಲಾಗುವುದಿಲ್ಲ.'
+                    : 'Used only for this address & order — never changes your primary account phone.'}
+                </p>
               </div>
+
+              {/* Conditional OTP Verification ONLY When Account Phone Is Unverified */}
+              {(!user || !isPhoneVerified || editingVerifiedPhone) && (
+                <div id="checkout-phone-verify" className="space-y-2 sm:col-span-2">
+                  <MobileOtpWidget
+                    locale={locale}
+                    mode={user ? 'link' : 'login'}
+                    portal="customer"
+                    otpEnabled={true}
+                    otpProvider="firebase"
+                    initialPhone={phone}
+                    title={
+                      isKn
+                        ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲು ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ'
+                        : 'Verify Mobile Number'
+                    }
+                    subtitle={
+                      user
+                        ? isKn
+                          ? 'ಒಮ್ಮೆ SMS OTP ಮೂಲಕ ನಿಮ್ಮ ಖಾತೆ ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ.'
+                          : "We'll send a 6-digit SMS OTP once to verify your account."
+                        : isKn
+                          ? 'ಕಾರ್ಟ್ ಉಳಿಸಿಕೊಂಡು ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಲು OTP ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ.'
+                          : 'Verify via SMS OTP to sign in and place your order without losing your cart.'
+                    }
+                    submitLabel={isKn ? 'OTP ಕಳುಹಿಸಿ' : 'Send OTP'}
+                    onVerified={async (payload: OtpVerifiedPayload) => {
+                      setError(null);
+                      if (payload.mode === 'authenticated' && payload.firebaseUser) {
+                        await completeFirebaseSignIn(payload.firebaseUser, {
+                          requestedRole: 'customer',
+                          profile: {
+                            phone: payload.verifiedPhone,
+                            fullName: recipientName.trim() || undefined,
+                          },
+                        });
+                      } else {
+                        await refreshSession();
+                      }
+                      setPhone(payload.verifiedPhone);
+                      setDeliveryContactPhone((prev) => prev || payload.verifiedPhone);
+                      setEditingVerifiedPhone(false);
+                    }}
+                  />
+                </div>
+              )}
               {mode !== 'SELF_PICKUP' && (
                 <div className="grid grid-cols-2 gap-2.5 sm:col-span-2">
                   <div>
@@ -1578,18 +1678,18 @@ export default function CheckoutPage() {
                         <p className="truncate text-xs font-extrabold text-emerald-950">
                           {deliveryLocation
                             ? isKn
-                              ? 'ಡೆಲಿವರಿ ಸ್ಥಳ ಪಿನ್ ಮಾಡಲಾಗಿದೆ'
-                              : 'Delivery Location Pinned'
+                              ? 'ಡೆಲಿವರಿ ಸ್ಥಳ ಆಯ್ಕೆಯಾಗಿದೆ'
+                              : 'Delivery Location Selected'
                             : isKn
-                              ? 'ನಕ್ಷೆಯಲ್ಲಿ ನಿಖರ ಸ್ಥಳ ಪಿನ್ ಮಾಡಿ (ಐಚ್ಛಿಕ)'
-                              : 'Pin Exact Location on Map (Optional)'}
+                              ? 'ಡೆಲಿವರಿ ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ'
+                              : 'Select Delivery Location'}
                         </p>
                         <p className="truncate text-[11px] font-medium text-emerald-800/85">
                           {deliveryLocation
-                            ? `${deliveryLocation.label || activeCityLabel} · ${pincode}`
+                            ? `${activeCityLabel} ${pincode}`
                             : isKn
-                              ? 'ವೇಗದ ಡೆಲಿವರಿಗೆ ಸಹಾಯ ಮಾಡುತ್ತದೆ'
-                              : 'Helps your store deliver faster'}
+                              ? 'ವೇಗದ ಡೆಲಿವರಿಗಾಗಿ ನಕ್ಷೆಯಲ್ಲಿ ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ (ಐಚ್ಛಿಕ)'
+                              : 'Helps your store deliver faster (optional)'}
                         </p>
                       </div>
                     </div>
@@ -1611,11 +1711,11 @@ export default function CheckoutPage() {
                         <span>
                           {deliveryLocation
                             ? isKn
-                              ? 'ಪಿನ್ ಬದಲಿಸಿ'
-                              : 'Update Pin'
+                              ? 'ಬದಲಿಸಿ'
+                              : 'Change'
                             : isKn
-                              ? 'ಪಿನ್ ಮಾಡಿ'
-                              : 'Pin Map'}
+                              ? 'ಸ್ಥಳ ಆಯ್ಕೆ'
+                              : 'Select'}
                         </span>
                         <ArrowRight className="h-3 w-3" aria-hidden="true" />
                       </button>
@@ -1661,38 +1761,140 @@ export default function CheckoutPage() {
             </div>
           </div>
 
+          {error && activeStep === 2 && (
+            <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+              {error}
+            </p>
+          )}
+          </div>
+
           {configSyncNotice && (
             <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-950">
               {configSyncNotice}
             </div>
           )}
 
-          {/* Step 3: Emerald Shopper Protection Card */}
-          <div className="space-y-1.5 rounded-2xl border border-emerald-200 bg-emerald-50/75 p-4 text-xs text-emerald-950">
-            <div className="flex items-center gap-2 font-extrabold">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
-              <span>
-                {isKn
-                  ? 'ಗ್ರಾಹಕರ ಸುರಕ್ಷತೆ: ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ ಪಾವತಿಸಿ'
-                  : 'Shopper Protection: Pay After Store Accepts'}
-              </span>
+          {/* Step 3: Read-Only Review Summary + Emerald Shopper Protection Card */}
+          <div className={activeStep === 3 ? 'space-y-4' : 'hidden'}>
+            <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)] sm:p-5">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                <h2 className="text-sm font-extrabold text-[#1E3A8A]">
+                  {isKn ? 'ಹಂತ 3: ನಿಮ್ಮ ಆರ್ಡರ್ ಸಾರಾಂಶ' : 'Step 3: Review Your Order'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setActiveStep(2)}
+                  className="text-xs font-extrabold text-[#1E3A8A] hover:underline"
+                >
+                  {isKn ? 'ಬದಲಿಸಿ' : 'Edit details'}
+                </button>
+              </div>
+
+              <dl className="grid gap-2.5 text-xs sm:grid-cols-2">
+                <div>
+                  <dt className="font-semibold text-slate-500">{isKn ? 'ಅಂಗಡಿ' : 'Store'}</dt>
+                  <dd className="mt-0.5 flex items-center gap-1 font-extrabold text-slate-950">
+                    <span>{activeStoreName}</span>
+                    <BadgeCheck className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-slate-500">{isKn ? 'ವಿತರಣಾ ವಿಧಾನ' : 'Fulfillment Mode'}</dt>
+                  <dd className="mt-0.5 font-extrabold text-slate-950">
+                    {mode === 'SELF_PICKUP'
+                      ? isKn
+                        ? 'ಅಂಗಡಿಯಿಂದ ಪಿಕಪ್'
+                        : 'Self-Pickup at Store'
+                      : mode === 'SYSTEM_DELIVERY'
+                        ? isKn
+                          ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ಡೆಲಿವರಿ'
+                          : 'HyloDirect Delivery'
+                        : isKn
+                          ? 'ಅಂಗಡಿ ಮನೆ ಡೆಲಿವರಿ'
+                          : 'Store Home Delivery'}
+                  </dd>
+                </div>
+                {mode !== 'SELF_PICKUP' && (
+                  <div className="sm:col-span-2">
+                    <dt className="font-semibold text-slate-500">{isKn ? 'ಡೆಲಿವರಿ ವಿಳಾಸ' : 'Delivery Address'}</dt>
+                    <dd className="mt-0.5 font-bold text-slate-900">
+                      {recipientName} · {fullDeliveryAddress} · {pincode}
+                    </dd>
+                    {deliveryLocation && (
+                      <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                        <MapPin className="h-3 w-3" aria-hidden="true" />
+                        <span>
+                          {isKn
+                            ? `ಡೆಲಿವರಿ ಸ್ಥಳ ಆಯ್ಕೆಯಾಗಿದೆ · ${activeCityLabel} ${pincode}`
+                            : `Delivery Location Selected · ${activeCityLabel} ${pincode}`}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                )}
+                <div>
+                  <dt className="font-semibold text-slate-500">
+                    {mode === 'SELF_PICKUP'
+                      ? isKn ? 'ಪಿಕಪ್ ಸಂಪರ್ಕ' : 'Pickup Contact'
+                      : isKn ? 'ಡೆಲಿವರಿ ಸಂಪರ್ಕ ನಂಬರ್' : 'Delivery Contact Number'}
+                  </dt>
+                  <dd className="mt-0.5 font-extrabold text-slate-950 tabular-nums">
+                    +91 {effectiveDeliveryContact || verifiedUserPhone}
+                  </dd>
+                </div>
+                {appliedCoupon?.valid && (
+                  <div>
+                    <dt className="font-semibold text-slate-500">{isKn ? 'ಕೂಪನ್' : 'Applied Coupon'}</dt>
+                    <dd className="mt-0.5 font-extrabold text-emerald-700">
+                      <span className="font-code-id">{appliedCoupon.code}</span> ·{' '}
+                      {isKn ? `${formatInr(totalCouponSavings)} ಉಳಿತಾಯ` : `Saved ${formatInr(totalCouponSavings)}`}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+
+              <div className="divide-y divide-slate-100 rounded-xl border border-slate-100 bg-slate-50/70 px-3">
+                {cart.items.map((item) => (
+                  <div key={item.storeItemId} className="flex items-center justify-between gap-2 py-2 text-xs">
+                    <span className="min-w-0 truncate font-semibold text-slate-800">
+                      {item.qty}× {sanitizeCustomerDisplayLabel((isKn ? item.name.kn : item.name.en) || item.name.en, 'Product')}{' '}
+                      <span className="text-slate-500">({item.unit})</span>
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap font-bold tabular-nums text-slate-950">
+                      {formatInr(item.sellingPrice * item.qty)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Step 3: Emerald Shopper Protection Card */}
+            <div className="space-y-1.5 rounded-2xl border border-emerald-200 bg-emerald-50/75 p-4 text-xs text-emerald-950">
+              <div className="flex items-center gap-2 font-extrabold">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+                <span>
+                  {isKn
+                    ? 'ಗ್ರಾಹಕರ ಸುರಕ್ಷತೆ: ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ ಪಾವತಿಸಿ'
+                    : 'Shopper Protection: Pay After Store Accepts'}
+                </span>
+              </div>
+              <p className="flex items-center gap-2 pl-6 font-medium text-emerald-900">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+                <span>
+                  {isKn
+                    ? 'ಅಂಗಡಿ ದೃಢೀಕರಿಸುವವರೆಗೆ ಯಾವುದೇ ಪಾವತಿ ಇಲ್ಲ'
+                    : 'Zero payment until the store confirms'}
+                </span>
+              </p>
+              <p className="flex items-center gap-2 pl-6 font-medium text-emerald-900">
+                <Clock className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+                <span>
+                  {isKn
+                    ? `${autoCancelMinutes} ನಿಮಿಷಗಳಲ್ಲಿ ಪ್ರತಿಕ್ರಿಯೆ ಇಲ್ಲದಿದ್ದರೆ ಸ್ವಯಂ ರದ್ದು`
+                    : `Auto-cancels in ${autoCancelMinutes} mins if no response`}
+                </span>
+              </p>
             </div>
-            <p className="flex items-center gap-2 pl-6 font-medium text-emerald-900">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
-              <span>
-                {isKn
-                  ? 'ಅಂಗಡಿ ದೃಢೀಕರಿಸುವವರೆಗೆ ಯಾವುದೇ ಪಾವತಿ ಇಲ್ಲ'
-                  : 'Zero payment until the store confirms'}
-              </span>
-            </p>
-            <p className="flex items-center gap-2 pl-6 font-medium text-emerald-900">
-              <Clock className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
-              <span>
-                {isKn
-                  ? `${autoCancelMinutes} ನಿಮಿಷಗಳಲ್ಲಿ ಪ್ರತಿಕ್ರಿಯೆ ಇಲ್ಲದಿದ್ದರೆ ಸ್ವಯಂ ರದ್ದು`
-                  : `Auto-cancels in ${autoCancelMinutes} mins if no response`}
-              </span>
-            </p>
           </div>
 
           {/* Mobile Inline Total Breakdown (desktop uses StickySidebar) */}
@@ -1838,15 +2040,33 @@ export default function CheckoutPage() {
               )}
 
               <StickyButton
-                type={!user || !isPhoneVerified || editingVerifiedPhone ? 'button' : 'submit'}
-                form={!user || !isPhoneVerified || editingVerifiedPhone ? undefined : 'checkout-order-form'}
+                type={
+                  !user || !isPhoneVerified || editingVerifiedPhone
+                    ? 'button'
+                    : activeStep === 2
+                      ? 'button'
+                      : 'submit'
+                }
+                form={
+                  !user || !isPhoneVerified || editingVerifiedPhone || activeStep === 2
+                    ? undefined
+                    : 'checkout-order-form'
+                }
                 onClick={
                   !user || !isPhoneVerified || editingVerifiedPhone
-                    ? () =>
-                        document
-                          .getElementById('checkout-phone-verify')
-                          ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-                    : undefined
+                    ? () => {
+                        setActiveStep(2);
+                        window.setTimeout(
+                          () =>
+                            document
+                              .getElementById('checkout-phone-verify')
+                              ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+                          60
+                        );
+                      }
+                    : activeStep === 2
+                      ? handleContinueToReview
+                      : undefined
                 }
                 variant="primary"
                 disabled={isStoreClosed}
@@ -1856,11 +2076,15 @@ export default function CheckoutPage() {
               >
                 {!user || !isPhoneVerified || editingVerifiedPhone
                   ? isKn
-                    ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ ಆರ್ಡರ್ ಮಾಡಿ'
-                    : 'Verify Mobile to Order'
-                  : isKn
-                    ? `ಆರ್ಡರ್ ಕಳುಹಿಸಿ · ${formatInr(grandTotal)}`
-                    : `Place Order · ${formatInr(grandTotal)}`}
+                    ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ →'
+                    : 'Verify Mobile →'
+                  : activeStep === 2
+                    ? isKn
+                      ? 'ಪರಿಶೀಲನೆಗೆ ಮುಂದುವರಿಯಿರಿ →'
+                      : 'Continue to Review →'
+                    : isKn
+                      ? `ದೃಢೀಕರಿಸಿ & ಕಳುಹಿಸಿ · ${formatInr(grandTotal)}`
+                      : `Confirm & Send Order · ${formatInr(grandTotal)}`}
               </StickyButton>
 
               <Link
@@ -1887,29 +2111,51 @@ export default function CheckoutPage() {
             badge={totalCouponSavings > 0 ? `Saved ${formatInr(totalCouponSavings)}` : undefined}
           />
           <StickyButton
-            type={!user || !isPhoneVerified || editingVerifiedPhone ? 'button' : 'submit'}
-            form={!user || !isPhoneVerified || editingVerifiedPhone ? undefined : 'checkout-order-form'}
+            type={
+              !user || !isPhoneVerified || editingVerifiedPhone
+                ? 'button'
+                : activeStep === 2
+                  ? 'button'
+                  : 'submit'
+            }
+            form={
+              !user || !isPhoneVerified || editingVerifiedPhone || activeStep === 2
+                ? undefined
+                : 'checkout-order-form'
+            }
             onClick={
               !user || !isPhoneVerified || editingVerifiedPhone
-                ? () =>
-                    document
-                      .getElementById('checkout-phone-verify')
-                      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-                : undefined
+                ? () => {
+                    setActiveStep(2);
+                    window.setTimeout(
+                      () =>
+                        document
+                          .getElementById('checkout-phone-verify')
+                          ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+                      60
+                    );
+                  }
+                : activeStep === 2
+                  ? handleContinueToReview
+                  : undefined
             }
             variant="accent"
             disabled={isStoreClosed}
             loading={submitting}
             loadingLabel={isKn ? 'ಕಳುಹಿಸುತ್ತಿದೆ...' : 'Placing...'}
-            className="min-w-[9.5rem] shrink-0 whitespace-nowrap"
+            className="min-w-[10.5rem] shrink-0 whitespace-nowrap"
           >
             {!user || !isPhoneVerified || editingVerifiedPhone
               ? isKn
-                ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ'
-                : 'Verify Mobile'
-              : isKn
-                ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಿ'
-                : 'Place Order'}
+                ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ →'
+                : 'Verify Mobile →'
+              : activeStep === 2
+                ? isKn
+                  ? 'ಪರಿಶೀಲಿಸಿ →'
+                  : 'Continue to Review →'
+                : isKn
+                  ? 'ದೃಢೀಕರಿಸಿ & ಕಳುಹಿಸಿ →'
+                  : 'Confirm & Send →'}
           </StickyButton>
         </div>
       </StickyBottomBar>

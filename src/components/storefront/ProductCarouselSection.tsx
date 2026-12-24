@@ -18,6 +18,8 @@ interface Props {
   onQuickPreview?: (item: CatalogSearchItem) => void;
   action?: ReactNode;
   displayMode?: 'carousel' | 'grid';
+  hideStoreSelector?: boolean;
+  compactGrid?: boolean;
 }
 
 export function ProductCarouselSection({
@@ -33,6 +35,8 @@ export function ProductCarouselSection({
   onQuickPreview,
   action,
   displayMode = 'carousel',
+  hideStoreSelector = false,
+  compactGrid = false,
 }: Props) {
   if (items.length === 0) return null;
 
@@ -55,7 +59,9 @@ export function ProductCarouselSection({
       <div
         className={
           displayMode === 'grid'
-            ? 'grid grid-cols-2 gap-2 min-[390px]:grid-cols-3 sm:gap-3 lg:grid-cols-4'
+            ? compactGrid
+              ? 'grid grid-cols-3 gap-1.5 sm:gap-3 lg:grid-cols-4'
+              : 'grid grid-cols-2 gap-2 min-[390px]:grid-cols-3 sm:gap-3 lg:grid-cols-4'
             : 'flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1.5 [scrollbar-width:none] sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-4 [&::-webkit-scrollbar]:hidden'
         }
       >
@@ -69,6 +75,8 @@ export function ProductCarouselSection({
             priorityBadge={priorityBadge}
             onQuickPreview={onQuickPreview}
             layout={displayMode === 'grid' ? 'grid' : 'carousel'}
+            hideStoreSelector={hideStoreSelector}
+            compactGrid={compactGrid}
           />
         ))}
       </div>

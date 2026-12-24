@@ -51,6 +51,8 @@ export interface OrderRecord {
   customerEmail: string;
   customerName: string;
   customerPhone: string;
+  /** Optional delivery contact number stored only on this order (never overwrites account phone). */
+  deliveryContactPhone?: string;
   deliveryAddress: string;
   deliveryLocation?: DeliveryLocation;
   pincode: string;

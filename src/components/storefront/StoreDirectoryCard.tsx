@@ -52,7 +52,7 @@ export function StoreDirectoryCard({
       : null);
 
   const accent = store.accentHex || '#1E3A8A';
-  const showThumbs = popularPreviews.slice(0, 4);
+  const showThumbs = popularPreviews.slice(0, 8);
   const popularSummary = showThumbs
     .map((p) => p.name.split(/\s+/)[0])
     .filter(Boolean)
@@ -111,8 +111,8 @@ export function StoreDirectoryCard({
       </div>
 
       {/* Store Info Body */}
-      <div className="flex flex-1 flex-col gap-1.5 p-2.5">
-        <div className="min-w-0 space-y-1">
+      <div className="flex flex-1 flex-col gap-1 p-2 sm:p-2.5">
+        <div className="min-w-0 space-y-0.5 sm:space-y-1">
           <h3
             title={storeName}
             className="line-clamp-1 text-xs font-extrabold leading-snug text-slate-950 group-hover:text-[#1E3A8A] sm:text-sm"
@@ -173,17 +173,25 @@ export function StoreDirectoryCard({
           )}
         </div>
 
-        {/* Popular Items 4-Thumbnail Footer */}
+        {/* Popular Items Horizontally Scrollable Strip (Gesture-Isolated from Outer Row & Card Link) */}
         {showThumbs.length > 0 && (
-          <div className="mt-auto border-t border-slate-100 pt-1.5">
+          <div
+            className="mt-auto border-t border-slate-100 pt-1.5"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            onTouchStart={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
             <p className="text-[10px] font-extrabold text-slate-500">
               {isKn ? 'ಜನಪ್ರಿಯ ಉತ್ಪನ್ನಗಳು' : 'Popular Items'}
             </p>
-            <div className="mt-1 grid grid-cols-4 gap-1">
+            <div className="mt-1 flex touch-pan-x snap-x snap-mandatory gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {showThumbs.map((thumb) => (
                 <div
                   key={thumb.id}
-                  className="aspect-square overflow-hidden rounded-lg border border-slate-100 bg-slate-50 p-0.5"
+                  className="h-9 w-9 shrink-0 snap-start overflow-hidden rounded-lg border border-slate-100 bg-slate-50 p-0.5 sm:h-10 sm:w-10"
                 >
                   <SmoothImage
                     src={resolveProductImage(thumb.imageUrl, 'thumbnail')}
@@ -196,7 +204,7 @@ export function StoreDirectoryCard({
               ))}
             </div>
             {popularSummary && (
-              <p className="mt-1 truncate text-[10px] font-medium text-slate-500">
+              <p className="mt-0.5 truncate text-[10px] font-medium text-slate-500">
                 {popularSummary}
               </p>
             )}

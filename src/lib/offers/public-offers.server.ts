@@ -5,6 +5,7 @@ import type {
   BilingualText,
   OfferAudience,
   OfferPlacement,
+  PublicCouponCard,
   PublicOfferCard,
 } from '@/types/promotional-offers';
 
@@ -239,4 +240,97 @@ export async function getCachedPublicOfferCards({
     endDate: o.endAt,
     dailyImpressionCap: o.dailyImpressionCap || undefined,
   }));
+}
+
+interface RawLiveCouponDoc {
+  campaignId: string;
+  audience?: OfferAudience;
+  status?: string;
+  priority?: number;
+  displayOrder?: number;
+  copy?: {
+    title?: BilingualText;
+    subtitle?: BilingualText;
+    badge?: BilingualText;
+    terms?: BilingualText;
+  };
+  coupon?: {
+    code?: string;
+    discountType?: 'flat' | 'percent' | 'free_delivery';
+    discountValue?: number;
+    minOrderValue?: number;
+    newUserOnly?: boolean;
+  };
+  targeting?: {
+    pincodes?: string[];
+    restrictedToUid?: string;
+  };
+  schedule?: {
+    startAt?: string;
+    endAt?: string;
+  };
+}
+
+const getCachedRawLiveCoupons = unstable_cache(
+  async () => {
+    const snap = await adminDb
+      .collection('promotional_offers')
+      .where('status', '==', 'live')
+      .limit(30)
+      .get();
+    return snap.docs.map((d) => ({
+      ...(d.data() as Omit<RawLiveCouponDoc, 'campaignId'>),
+      campaignId: d.id,
+    }));
+  },
+  ['hylo-cached-raw-live-coupons-v1'],
+  { tags: [CACHE_TAGS.CITY_CATALOG, 'public_offers'], revalidate: 300 }
+);
+
+export async function getCachedPublicCoupons({
+  pincode = '',
+  locale = 'en',
+}: {
+  pincode?: string;
+  locale?: 'en' | 'kn';
+}): Promise<PublicCouponCard[]> {
+  const rawDocs = await getCachedRawLiveCoupons();
+  const nowMs = Date.now();
+  const cleanPincode = pincode.trim();
+
+  return rawDocs
+    .filter((doc) => {
+      if (doc.status !== 'live') return false;
+      if (doc.audience && doc.audience !== 'customer' && doc.audience !== 'both') return false;
+      // Never expose personal/UID-restricted referral coupons publicly
+      if (doc.targeting?.restrictedToUid) return false;
+      const code = (doc.coupon?.code || '').trim().toUpperCase();
+      if (!code) return false;
+      const startMs = doc.schedule?.startAt ? Date.parse(doc.schedule.startAt) : NaN;
+      const endMs = doc.schedule?.endAt ? Date.parse(doc.schedule.endAt) : NaN;
+      if (!Number.isNaN(startMs) && nowMs < startMs) return false;
+      if (!Number.isNaN(endMs) && nowMs > endMs) return false;
+      const allowedPins = (doc.targeting?.pincodes || []).map((p) => p.trim()).filter(Boolean);
+      if (cleanPincode && allowedPins.length > 0 && !allowedPins.includes(cleanPincode)) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if ((b.priority ?? 0) !== (a.priority ?? 0)) return (b.priority ?? 0) - (a.priority ?? 0);
+      return (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
+    })
+    .map((doc) => ({
+      campaignId: doc.campaignId,
+      code: (doc.coupon?.code || '').trim().toUpperCase(),
+      title: pickLocale(doc.copy?.title, locale) || (doc.coupon?.code || '').trim().toUpperCase(),
+      subtitle: pickLocale(doc.copy?.subtitle, locale),
+      badge: pickLocale(doc.copy?.badge, locale),
+      discountType: doc.coupon?.discountType || 'flat',
+      discountValue: Math.max(0, Number(doc.coupon?.discountValue || 0)),
+      minOrderValue: Math.max(0, Number(doc.coupon?.minOrderValue || 0)),
+      newUserOnly: Boolean(doc.coupon?.newUserOnly),
+      terms: pickLocale(doc.copy?.terms, locale),
+      endAt: doc.schedule?.endAt || '',
+    }));
 }

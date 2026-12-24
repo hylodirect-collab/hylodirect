@@ -38,6 +38,7 @@ interface CreateOrderBody {
   storeId: string;
   fulfillmentMode: FulfillmentMode;
   customerPhone: string;
+  deliveryContactPhone?: string;
   deliveryAddress?: string;
   deliveryLocation?: unknown;
   pincode?: string;
@@ -118,12 +119,28 @@ export async function POST(req: NextRequest) {
     ) {
       return NextResponse.json({ error: 'Invalid order request.' }, { status: 400 });
     }
+    const cleanDeliveryContactPhone =
+      typeof body.deliveryContactPhone === 'string' && body.deliveryContactPhone.trim()
+        ? normalizeIndianMobile(body.deliveryContactPhone)
+        : '';
+    if (
+      body.deliveryContactPhone !== undefined &&
+      body.deliveryContactPhone.trim() !== '' &&
+      !isValidIndianMobile(cleanDeliveryContactPhone)
+    ) {
+      return NextResponse.json(
+        { error: 'Enter a valid 10-digit delivery contact mobile number.' },
+        { status: 400 }
+      );
+    }
+
     const requestFingerprint = createHash('sha256')
       .update(
         JSON.stringify({
           storeId: body.storeId,
           fulfillmentMode: body.fulfillmentMode,
           customerPhone: (body.customerPhone || '').trim(),
+          deliveryContactPhone: cleanDeliveryContactPhone || null,
           deliveryAddress: body.fulfillmentMode === 'SELF_PICKUP' ? '' : body.deliveryAddress || '',
           deliveryLocation:
             body.fulfillmentMode === 'SELF_PICKUP'
@@ -509,6 +526,7 @@ export async function POST(req: NextRequest) {
       customerEmail: decoded.email || '',
       customerName: decoded.name || decoded.email?.split('@')[0] || 'Shopper',
       customerPhone: cleanPhone,
+      ...(cleanDeliveryContactPhone ? { deliveryContactPhone: cleanDeliveryContactPhone } : {}),
       deliveryAddress: mode === 'SELF_PICKUP' ? '' : (body.deliveryAddress || '').trim(),
       ...(mode !== 'SELF_PICKUP' && sanitizeDeliveryLocation(body.deliveryLocation)
         ? { deliveryLocation: sanitizeDeliveryLocation(body.deliveryLocation) }
