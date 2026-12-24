@@ -28,6 +28,8 @@ export interface ConfirmModalProps {
   recoveryHint?: string;
   affectedItems?: string[];
   severity?: ConfirmSeverity;
+  icon?: ReactNode;
+  iconClassName?: string;
   confirmLabel?: string;
   cancelLabel?: string;
   busy?: boolean;
@@ -57,6 +59,8 @@ export function ConfirmModal({
   recoveryHint,
   affectedItems,
   severity = 'warning',
+  icon,
+  iconClassName,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   busy = false,
@@ -181,7 +185,7 @@ export function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs motion-reduce:transition-none"
+      className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-slate-900/50 p-3 pt-6 backdrop-blur-xs motion-reduce:transition-none sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -193,12 +197,12 @@ export function ConfirmModal({
       <div
         ref={dialogRef}
         style={maxHeightPx ? { maxHeight: `${maxHeightPx}px` } : undefined}
-        className="flex max-h-[88svh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl motion-reduce:animate-none"
+        className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl motion-reduce:animate-none"
       >
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-5 pt-4 pb-3.5">
           <div className="flex items-start gap-3">
-            <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${badgeStyles[severity]}`}>
-              <Icon className="h-5 w-5" />
+            <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${iconClassName || badgeStyles[severity]}`}>
+              {icon || <Icon className="h-5 w-5" />}
             </div>
             <div className="min-w-0">
               <h2 id={titleId} className="text-base font-extrabold leading-snug text-slate-950">

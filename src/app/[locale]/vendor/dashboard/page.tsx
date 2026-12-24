@@ -820,7 +820,13 @@ export default function VendorDashboardPage() {
         open={availabilityConfirmOpen}
         onClose={() => setAvailabilityConfirmOpen(false)}
         busy={togglingOpen}
-        severity={availability.isOpen ? 'danger' : 'warning'}
+        severity={availability.isOpen ? 'warning' : 'info'}
+        icon={availability.isOpen ? <CalendarClock className="h-5 w-5" /> : <Store className="h-5 w-5" />}
+        iconClassName={
+          availability.isOpen
+            ? 'bg-emerald-50 text-emerald-700'
+            : 'bg-blue-50 text-[#1E3A8A]'
+        }
         title={
           availability.isOpen
             ? (isKn ? 'ಅಂಗಡಿಯನ್ನು ಮುಚ್ಚುವಿರಾ?' : 'Store Availability & Hours')

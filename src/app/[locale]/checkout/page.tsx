@@ -739,9 +739,20 @@ export default function CheckoutPage() {
 
   const storeAvailability = store ? evaluateStoreAvailability(store, locale as 'en' | 'kn') : null;
   const isStoreClosed = Boolean(storeAvailability && !storeAvailability.isOpen);
+  const isPreviewCheckout =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('preview') === '1';
 
   const handlePlaceOrder = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (isPreviewCheckout || (store && !store.isApproved)) {
+      setError(
+        isKn
+          ? 'ಪೂರ್ವವೀಕ್ಷಣೆ ಮೋಡ್ — ಅನುಮೋದನೆಯ ಮೊದಲು ಆರ್ಡರ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.'
+          : 'Preview mode — ordering is disabled for unapproved draft stores.'
+      );
+      return;
+    }
     if (activeStep !== 3) {
       // Never place an order from Step 2 (prevents accidental Enter submit or button transition race)
       handleContinueToReview();
@@ -994,7 +1005,7 @@ export default function CheckoutPage() {
   };
 
   return (
-    <StickyContainer hasBottomBar className="min-h-screen bg-[#F8FAFC] pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-12">
+    <StickyContainer hasBottomBar className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#F8FAFC] pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-12">
       {/* Subpage Header: ← Back | Checkout | EN | ಕನ್ನಡ */}
       <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3.5 sm:px-6">
@@ -1069,7 +1080,7 @@ export default function CheckoutPage() {
         </div>
       </div>
 
-      <main className="mx-auto max-w-5xl p-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:p-6 lg:pb-10">
+      <main className="mx-auto box-border w-full max-w-5xl overflow-x-hidden px-4 py-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:p-6 lg:pb-10">
         {isStoreClosed && storeAvailability && (
           <div
             role="alert"
@@ -1109,8 +1120,8 @@ export default function CheckoutPage() {
           </span>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
-          <div className="space-y-5">
+        <div className="grid w-full min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <div className="min-w-0 w-full max-w-full space-y-5">
 
         {freeDeliveryGap > 0 && (
           <div className="rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3 text-xs font-semibold text-[#10B981]">
@@ -1510,8 +1521,8 @@ export default function CheckoutPage() {
           )}
 
           {/* Step 3: Sleek Unified Review & Confirm Summary */}
-          <div className={activeStep === 3 ? 'space-y-3' : 'hidden'}>
-            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_4px_18px_-12px_rgba(15,23,42,0.16)]">
+          <div className={activeStep === 3 ? 'min-w-0 w-full max-w-full space-y-3' : 'hidden'}>
+            <section className="box-border w-full max-w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_4px_18px_-12px_rgba(15,23,42,0.16)]">
               {/* Unified Store + Fulfillment Header Row */}
               <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3.5 py-3 sm:px-4">
                 <div className="flex min-w-0 items-center gap-2">

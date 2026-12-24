@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
+  compareOrdersNewestFirst,
+  getOrderTimestampMs,
   isActionableCancellationRequest,
   isActionablePendingOrder,
   isActiveActionableOrder,
@@ -33,6 +35,7 @@ import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { GlowCard } from '@/components/common/GlowSystem';
 import { StatTile } from '@/components/common/BrandUI';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { HyloActionLoader } from '@/components/common/HyloLoaders';
 import { DashboardCardSkeleton } from '@/components/common/HyloSkeletons';
 import { LowCatalogueWarningBanner } from '@/components/vendor/LowCatalogueWarningBanner';
 
@@ -98,6 +101,10 @@ export function VendorOperationalOverview({
   const [duesError, setDuesError] = useState<string | null>(null);
   const [duesEntries, setDuesEntries] = useState<DuesLedgerEntry[]>([]);
   const [duesHasMore, setDuesHasMore] = useState(false);
+  const [clockNow, setClockNow] = useState(() => Date.now());
+  const [quickBusyId, setQuickBusyId] = useState<string | null>(null);
+  const [quickRejectOrder, setQuickRejectOrder] = useState<OrderRecord | null>(null);
+  const [quickNotice, setQuickNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [activeKpiModal, setActiveKpiModal] = useState<
     null | 'catalogue' | 'attention' | 'active_orders' | 'delivered_sales'
   >(null);
@@ -189,19 +196,73 @@ export function VendorOperationalOverview({
       void loadOrders();
       void loadProgress();
     }, 0);
-    return () => window.clearTimeout(id);
+
+    // Real-time sync via server-verified API (orders collection stays locked in firestore.rules)
+    const pollOrders = () => {
+      if (document.visibilityState === 'visible') {
+        void loadOrders();
+      }
+    };
+    const pollId = window.setInterval(pollOrders, 10_000);
+    const tickId = window.setInterval(() => setClockNow(Date.now()), 30_000);
+    window.addEventListener('focus', pollOrders);
+    document.addEventListener('visibilitychange', pollOrders);
+    window.addEventListener('hylo:refresh-notifications', pollOrders);
+
+    return () => {
+      window.clearTimeout(id);
+      window.clearInterval(pollId);
+      window.clearInterval(tickId);
+      window.removeEventListener('focus', pollOrders);
+      document.removeEventListener('visibilitychange', pollOrders);
+      window.removeEventListener('hylo:refresh-notifications', pollOrders);
+    };
   }, [loadOrders, loadProgress, refreshSignal]);
 
-  const nowMs = Date.now();
+  const handleQuickOrderAction = async (
+    orderId: string,
+    action: 'ACCEPT' | 'REJECT',
+    reason?: string
+  ) => {
+    setQuickBusyId(orderId);
+    setQuickNotice(null);
+    try {
+      const res = await apiFetch('/api/v1/orders/transition', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, action, ...(reason ? { reason } : {}) }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(json.error || `Could not ${action.toLowerCase()} order.`);
+      setQuickNotice({
+        tone: 'ok',
+        text:
+          action === 'ACCEPT'
+            ? isKn ? 'ಆರ್ಡರ್ ಒಪ್ಪಿಕೊಳ್ಳಲಾಗಿದೆ!' : 'Order accepted! Customer can now pay via UPI.'
+            : isKn ? 'ಆರ್ಡರ್ ನಿರಾಕರಿಸಲಾಗಿದೆ.' : 'Order rejected and stock restored.',
+      });
+      setQuickRejectOrder(null);
+      window.dispatchEvent(new CustomEvent('hylo:refresh-notifications'));
+      await loadOrders();
+    } catch (err) {
+      setQuickNotice({
+        tone: 'err',
+        text: err instanceof Error ? err.message : 'Order update failed.',
+      });
+    } finally {
+      setQuickBusyId(null);
+    }
+  };
+
+  const nowMs = clockNow;
   const activeOrders = orders.filter((o) => isActiveActionableOrder(o, nowMs));
-  const pendingAcceptCount =
-    orders.length > 0
-      ? orders.filter((o) => isActionablePendingOrder(o, nowMs)).length
-      : Math.max(0, pendingAcceptanceCount);
-  const pendingCancellationCount =
-    orders.length > 0
-      ? orders.filter((o) => isActionableCancellationRequest(o, nowMs)).length
-      : Math.max(0, cancellationRequestCount);
+  const incomingPendingOrders = orders
+    .filter((o) => isActionablePendingOrder(o, nowMs))
+    .sort(compareOrdersNewestFirst);
+  const pendingAcceptCount = incomingPendingOrders.length;
+  const pendingCancellationCount = orders.filter((o) =>
+    isActionableCancellationRequest(o, nowMs)
+  ).length;
   const pendingActionCount = pendingAcceptCount + pendingCancellationCount;
   const deliveredOrders = orders.filter((o) => o.status === 'COMPLETED');
   const totalSalesInr = deliveredOrders.reduce((acc, o) => acc + Number(o.grandTotal || 0), 0);
@@ -344,44 +405,46 @@ export function VendorOperationalOverview({
           </button>
         </div>
       ) : resolvedApprovalStatus === 'APPROVED' || store.isApproved ? (
-        <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#1E3A8A] via-[#1B3780] to-[#0D5C54] p-4 text-white shadow-[0_14px_30px_-18px_rgba(30,58,138,0.65)]">
-          <div className="flex items-start justify-between gap-2.5">
-            <div className="min-w-0">
-              <p className="truncate text-base font-extrabold leading-tight text-white">
-                {store.name?.en || store.name?.kn || 'Your Store'}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" aria-hidden="true" />
-                  {store.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open for Orders') : (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed')}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white/95">
-                  <CheckCircle2 className="h-3 w-3 text-[#F59E0B]" aria-hidden="true" />
-                  {isKn ? 'ಅನುಮೋದಿತ ಮತ್ತು ಲೈವ್' : 'Approved & Live'}
-                </span>
-                {hasPendingEdits && (
-                  <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#14295F]">
-                    {isKn ? 'ಬಾಕಿ ಪರಿಶೀಲನೆ' : 'Edits Pending'}
-                  </span>
-                )}
-              </div>
-            </div>
+        <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#1E3A8A] via-[#1B3780] to-[#0D5C54] p-3.5 text-white shadow-[0_14px_30px_-18px_rgba(30,58,138,0.65)] sm:p-4">
+          {/* Row 1: Store Name + Compact Profile & Theme pill */}
+          <div className="flex items-center justify-between gap-2">
+            <p className="min-w-0 truncate text-base font-extrabold leading-tight text-white">
+              {store.name?.en || store.name?.kn || 'Your Store'}
+            </p>
             <button
               type="button"
               onClick={() =>
                 onOpenStoreSubView ? onOpenStoreSubView('profile') : onNavigateTab('settings')
               }
-              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border border-white/25 bg-white/10 px-2.5 text-[11px] font-extrabold text-white backdrop-blur-xs transition hover:bg-white/20"
+              className="inline-flex min-h-[34px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-white/25 bg-white/10 px-2.5 text-[11px] font-extrabold text-white backdrop-blur-xs transition hover:bg-white/20"
             >
               <span>{hasPendingEdits ? (isKn ? 'ಬಾಕಿ ನೋಡಿ' : 'Pending') : (isKn ? 'ಪ್ರೊಫೈಲ್' : 'Profile & Theme')}</span>
               <ArrowRight className="h-3 w-3 text-[#F59E0B]" aria-hidden="true" />
             </button>
           </div>
 
+          {/* Row 2: Side-by-side Inline Status Badges */}
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" aria-hidden="true" />
+              {store.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open for Orders') : (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed')}
+            </span>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white/95">
+              <CheckCircle2 className="h-3 w-3 text-[#F59E0B]" aria-hidden="true" />
+              {isKn ? 'ಅನುಮೋದಿತ ಮತ್ತು ಲೈವ್' : 'Approved & Live'}
+            </span>
+            {hasPendingEdits && (
+              <span className="whitespace-nowrap rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#14295F]">
+                {isKn ? 'ಬಾಕಿ ಪರಿಶೀಲನೆ' : 'Edits Pending'}
+              </span>
+            )}
+          </div>
+
+          {/* Row 3: Slim Platform Dues Progress Bar */}
           <button
             type="button"
             onClick={openDuesBreakdown}
-            className="mt-3.5 block w-full rounded-xl bg-white/10 p-2.5 text-left transition hover:bg-white/15"
+            className="mt-3 block w-full rounded-xl bg-white/10 px-2.5 py-2 text-left transition hover:bg-white/15"
           >
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <span className="inline-flex items-center gap-1.5 font-bold text-blue-100">
@@ -463,7 +526,122 @@ export function VendorOperationalOverview({
         />
       )}
 
-      {pendingActionCount > 0 && (
+      {quickNotice && (
+        <div
+          role={quickNotice.tone === 'err' ? 'alert' : 'status'}
+          className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${
+            quickNotice.tone === 'ok'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-rose-200 bg-rose-50 text-rose-800'
+          }`}
+        >
+          <span>{quickNotice.text}</span>
+          <button type="button" onClick={() => setQuickNotice(null)} aria-label="Dismiss notice">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {incomingPendingOrders.length > 0 && (
+        <section className="space-y-2 rounded-2xl border border-amber-300 bg-amber-50/90 p-3 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-amber-950">
+              <span className="h-2 w-2 rounded-full bg-rose-600 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+              {isKn
+                ? `ಹೊಸ ಆರ್ಡರ್‌ಗಳು (${incomingPendingOrders.length})`
+                : `Incoming Orders (${incomingPendingOrders.length})`}
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('orders')}
+              className="text-xs font-extrabold text-[#1E3A8A] hover:underline"
+            >
+              {isKn ? 'ಎಲ್ಲಾ ನೋಡಿ →' : 'View All →'}
+            </button>
+          </div>
+          <div className="space-y-2">
+            {incomingPendingOrders.slice(0, 3).map((ord) => {
+              const deadlineMs = getOrderTimestampMs(ord.acceptDeadlineAt);
+              const minsLeft =
+                deadlineMs > nowMs ? Math.max(1, Math.ceil((deadlineMs - nowMs) / 60_000)) : null;
+              const isPickup = ord.fulfillmentMode === 'SELF_PICKUP';
+              const itemsPreview = (ord.items || [])
+                .slice(0, 2)
+                .map((i) => `${i.qty}× ${i.name?.en || 'Item'}`)
+                .join(', ');
+              const extraCount = Math.max(0, (ord.items?.length || 0) - 2);
+              return (
+                <div
+                  key={ord.id}
+                  className="space-y-2 rounded-xl border border-amber-200 bg-white p-3 shadow-2xs"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-xs font-extrabold text-[#1E3A8A]">
+                          #{ord.id.slice(0, 8)}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                            isPickup
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-blue-100 text-[#1E3A8A]'
+                          }`}
+                        >
+                          {isPickup ? 'Pickup' : 'Delivery'}
+                        </span>
+                        {minsLeft !== null && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-extrabold text-rose-700 tabular-nums">
+                            <Clock className="h-2.5 w-2.5" aria-hidden="true" />
+                            {minsLeft}m left
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 truncate text-xs font-extrabold text-slate-950">
+                        {ord.customerName || 'Customer'}
+                      </p>
+                      <p className="truncate text-[11px] text-slate-600">
+                        {itemsPreview}
+                        {extraCount > 0 ? ` +${extraCount} more` : ''}
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-sm font-extrabold text-[#1E3A8A] tabular-nums">
+                      {formatInr(ord.grandTotal)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 pt-0.5">
+                    <button
+                      type="button"
+                      disabled={quickBusyId === ord.id}
+                      onClick={() => void handleQuickOrderAction(ord.id, 'ACCEPT')}
+                      className="inline-flex min-h-[38px] flex-1 items-center justify-center rounded-lg bg-[#10B981] px-2.5 text-xs font-extrabold text-white hover:bg-emerald-600 disabled:opacity-50"
+                    >
+                      {isKn ? 'ಒಪ್ಪಿ' : 'Accept'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={quickBusyId === ord.id}
+                      onClick={() => setQuickRejectOrder(ord)}
+                      className="inline-flex min-h-[38px] flex-1 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                    >
+                      {isKn ? 'ತಿರಸ್ಕರಿಸಿ' : 'Reject'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigateTab('orders')}
+                      className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-50"
+                    >
+                      {isKn ? 'ನೋಡಿ →' : 'View →'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {pendingActionCount > 0 && incomingPendingOrders.length === 0 && (
         <button
           type="button"
           onClick={() => onNavigateTab('orders')}
@@ -889,6 +1067,32 @@ export function VendorOperationalOverview({
           </section>
         </div>
       )}
+      <ConfirmModal
+        open={Boolean(quickRejectOrder)}
+        onClose={() => setQuickRejectOrder(null)}
+        busy={Boolean(quickBusyId)}
+        severity="danger"
+        title={isKn ? 'ಆರ್ಡರ್ ತಿರಸ್ಕರಿಸುವಿರಾ?' : 'Reject incoming order?'}
+        entityName={quickRejectOrder ? `#${quickRejectOrder.id.slice(0, 8)} · ${formatInr(quickRejectOrder.grandTotal)}` : undefined}
+        description={
+          isKn
+            ? 'ತಿರಸ್ಕರಿಸಿದರೆ ಗ್ರಾಹಕರಿಗೆ ಸೂಚನೆ ಹೋಗುತ್ತದೆ ಮತ್ತು ಸ್ಟಾಕ್ ಮರಳಿಸಲಾಗುತ್ತದೆ.'
+            : 'The customer will be notified and deducted stock will be restored.'
+        }
+        showReasonInput
+        reasonPlaceholder="Optional reason (e.g. Item out of stock)"
+        confirmLabel={isKn ? 'ತಿರಸ್ಕರಿಸಿ' : 'Reject Order'}
+        onConfirm={async (extra) => {
+          if (quickRejectOrder) {
+            await handleQuickOrderAction(quickRejectOrder.id, 'REJECT', extra?.reason);
+          }
+        }}
+      />
+      <HyloActionLoader
+        open={Boolean(quickBusyId)}
+        message={isKn ? 'ಆರ್ಡರ್ ಸ್ಥಿತಿಯನ್ನು ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ...' : 'Updating order status...'}
+        submessage={isKn ? 'ಗ್ರಾಹಕರಿಗೆ ತಕ್ಷಣ ಸೂಚನೆ ಹೋಗುತ್ತದೆ.' : 'Notifying customer right away.'}
+      />
     </div>
   );
 }

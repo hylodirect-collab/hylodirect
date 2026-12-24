@@ -29,6 +29,7 @@ interface StoreTemplateCatalogueProps {
   storePausedForDues: boolean;
   storeIsOpen: boolean;
   storeClosedLabel?: string;
+  previewMode?: boolean;
   freeDeliveryMinCart: number;
   cartSubtotal: number;
   hasOwnDelivery: boolean;
@@ -61,6 +62,7 @@ export function StoreTemplateCatalogue({
   storePausedForDues,
   storeIsOpen,
   storeClosedLabel,
+  previewMode = false,
   freeDeliveryMinCart,
   cartSubtotal,
   hasOwnDelivery,
@@ -85,20 +87,22 @@ export function StoreTemplateCatalogue({
   };
 
   const renderQtyAction = (item: StoreItem, fullWidth = true, labelOverride?: string) => {
-    const qty = getItemQty(item.id);
+    const qty = previewMode ? 0 : getItemQty(item.id);
     const stockOut =
       !item.isAvailable || (typeof item.stockQty === 'number' && item.stockQty <= 0);
-    const canOrder = storeIsApproved && !storePausedForDues && storeIsOpen && !stockOut;
+    const canOrder = !previewMode && storeIsApproved && !storePausedForDues && storeIsOpen && !stockOut;
     const openingTime = storeClosedLabel?.match(/\d{1,2}:\d{2}/)?.[0];
-    const closedLabel = !storeIsOpen
-      ? `${isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}${
-          openingTime ? ` · ${isKn ? 'ತೆರೆಯುವುದು' : 'Opens'} ${openingTime}` : ''
-        }`
-      : stockOut
-        ? isKn
-          ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ'
-          : 'Out of stock'
-        : undefined;
+    const closedLabel = previewMode
+      ? isKn ? 'ಪೂರ್ವವೀಕ್ಷಣೆ' : 'Preview'
+      : !storeIsOpen
+        ? `${isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}${
+            openingTime ? ` · ${isKn ? 'ತೆರೆಯುವುದು' : 'Opens'} ${openingTime}` : ''
+          }`
+        : stockOut
+          ? isKn
+            ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ'
+            : 'Out of stock'
+          : undefined;
 
     return (
       <CartStepper

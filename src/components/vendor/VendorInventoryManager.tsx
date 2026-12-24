@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { getSwrCache, setSwrCache } from '@/lib/cache/client-swr-cache';
-import { HyloButtonLoader } from '@/components/common/HyloLoaders';
+import { HyloActionLoader, HyloButtonLoader } from '@/components/common/HyloLoaders';
 import {
   HyloShimmerImage,
   ProductListSkeleton,
@@ -125,6 +125,10 @@ export function VendorInventoryManager({
   const masterAbortRef = useRef<AbortController | null>(null);
   const masterSearchRef = useRef<HTMLInputElement | null>(null);
   const [addingId, setAddingId] = useState<string | null>(null);
+  const [selectedMasterIds, setSelectedMasterIds] = useState<string[]>([]);
+  const [bulkAddingMasters, setBulkAddingMasters] = useState(false);
+  const [masterPageIndex, setMasterPageIndex] = useState(1);
+  const [masterCursorStack, setMasterCursorStack] = useState<Array<string | null>>([null]);
   const [draftMrp, setDraftMrp] = useState<Record<string, string>>({});
   const [draftPrice, setDraftPrice] = useState<Record<string, string>>({});
   const [draftQty, setDraftQty] = useState<Record<string, string>>({});
@@ -403,6 +407,9 @@ export function VendorInventoryManager({
 
   useEffect(() => {
     if (subTab !== 'master') return;
+    setMasterPageIndex(1);
+    setMasterCursorStack([null]);
+    setSelectedMasterIds([]);
     void loadMasterPage(null, false);
     return () => {
       masterAbortRef.current?.abort();
@@ -495,7 +502,64 @@ export function VendorInventoryManager({
     shelfPage * shelfPageSize
   );
 
-  const paginatedMasters = masterItems;
+  // Hide items already added to the seller's shelf so Master Catalogue stays actionable
+  const paginatedMasters = useMemo(
+    () => masterItems.filter((m) => !addedMasterIds.has(m.id)),
+    [masterItems, addedMasterIds]
+  );
+
+  const handleBulkAddMasters = async () => {
+    const targets = paginatedMasters.filter((m) => selectedMasterIds.includes(m.id));
+    if (targets.length === 0) return;
+    setBulkAddingMasters(true);
+    setErrorMsg(null);
+    setToast(null);
+    let addedCount = 0;
+    const failed: string[] = [];
+    try {
+      for (const m of targets) {
+        const mrp = Math.max(0, Number(draftMrp[m.id] || m.suggestedMrp || m.suggestedSellingPrice || 0));
+        const selling = Math.max(1, Number(draftPrice[m.id] || m.suggestedSellingPrice || m.suggestedMrp || 0));
+        const qty = Math.max(0, Math.floor(Number(draftQty[m.id] || '25')));
+        try {
+          const response = await apiFetch('/api/v1/vendor/inventory', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              masterItemId: m.id,
+              mrp: Math.max(mrp, selling),
+              sellingPrice: selling,
+              stockQty: qty,
+            }),
+          });
+          if (!response.ok) {
+            const errJson = (await response.json().catch(() => ({}))) as { error?: string };
+            failed.push(errJson.error || m.name?.en || m.id);
+          } else {
+            addedCount++;
+          }
+        } catch {
+          failed.push(m.name?.en || m.id);
+        }
+      }
+      setSelectedMasterIds([]);
+      await revalidateStoreCatalog();
+      await loadAll();
+      onInventoryChanged?.();
+      if (addedCount > 0) {
+        setToast(
+          `Added ${addedCount} ${addedCount === 1 ? 'item' : 'items'} to your shelf${
+            failed.length > 0 ? ` (${failed.length} skipped)` : '.'
+          }`
+        );
+      }
+      if (failed.length > 0 && addedCount === 0) {
+        setErrorMsg(`Could not add selected items: ${failed[0]}`);
+      }
+    } finally {
+      setBulkAddingMasters(false);
+    }
+  };
 
   const handleAddMasterProduct = async (masterId: string, labelEn: string, fallbackMrp = 0, fallbackPrice = 0) => {
     const selling = Number(draftPrice[masterId] ?? fallbackPrice ?? fallbackMrp);
@@ -1433,220 +1497,208 @@ export function VendorInventoryManager({
             ctaLabel={isKn ? 'ಹೊಸ SKU ರಚಿಸಿ' : 'Create New SKU'}
             onAction={() => setSubTab('create_sku')}
           />
-          {/* Compact Section Header + Inline Create Link */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-extrabold text-[#1E3A8A]">Master Catalogue</h3>
-            <button
-              type="button"
-              onClick={() => setSubTab('create_sku')}
-              className="inline-flex min-h-9 max-w-full shrink-0 items-center text-xs font-extrabold whitespace-nowrap text-[#1E3A8A] underline-offset-2 hover:underline"
-            >
-              Product missing? Create SKU →
-            </button>
-          </div>
-
-          {/* Search Input Row + Compact Filter Row */}
-          <div className="space-y-2">
-            <div className="relative w-full">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                ref={masterSearchRef}
-                type="search"
-                value={masterSearch}
-                onChange={(e) => setMasterSearch(e.target.value)}
-                placeholder="Search items, SKU..."
-                aria-label="Search master catalogue"
-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-11 pl-9 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
-              />
-              {masterSearch && (
+          {/* Compact Bounded Scrollable Master Catalogue Card (5+ rows visible, persistent footer) */}
+          <div className="flex max-h-[70dvh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+            {/* Ultra-Compact Header: Title + Search + Category/Brand */}
+            <div className="shrink-0 space-y-2 border-b border-slate-100 p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-[#1E3A8A]">
+                  Master Catalogue
+                  {masterTotalCount !== null && (
+                    <span className="ml-1.5 text-xs font-bold text-slate-400 tabular-nums">
+                      ({Math.max(0, masterTotalCount - addedMasterIds.size)} left)
+                    </span>
+                  )}
+                </h3>
                 <button
                   type="button"
-                  onClick={() => {
-                    masterAbortRef.current?.abort();
-                    setMasterSearch('');
-                    setDebouncedMasterSearch('');
-                    masterSearchRef.current?.focus();
-                  }}
-                  aria-label="Clear master catalogue search"
-                  className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-800"
+                  onClick={() => setSubTab('create_sku')}
+                  className="inline-flex min-h-8 shrink-0 items-center text-[11px] font-extrabold whitespace-nowrap text-[#1E3A8A] underline-offset-2 hover:underline"
                 >
-                  <X className="h-4 w-4" />
+                  + Create SKU
                 </button>
-              )}
-            </div>
+              </div>
 
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-              <BrandedSelectField
-                title="Filter master catalogue by category"
-                ariaLabel="Filter master catalogue by category"
-                value={masterCategory}
-                onChange={setMasterCategory}
-                options={[
-                  { value: 'all', label: 'All Categories' },
-                  ...categories.map((category) => ({
-                    value: category.id,
-                    label: category.name?.en || category.id,
-                    searchText: category.id,
-                  })),
-                ]}
-                searchable
-                className="w-full"
-              />
-              {masterBrands.length > 0 && (
+              <div className="relative w-full">
+                <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  ref={masterSearchRef}
+                  type="search"
+                  value={masterSearch}
+                  onChange={(e) => setMasterSearch(e.target.value)}
+                  placeholder="Search items, SKU..."
+                  aria-label="Search master catalogue"
+                  className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pr-9 pl-8 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
+                />
+                {masterSearch && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      masterAbortRef.current?.abort();
+                      setMasterSearch('');
+                      setDebouncedMasterSearch('');
+                      masterSearchRef.current?.focus();
+                    }}
+                    aria-label="Clear master catalogue search"
+                    className="absolute top-1/2 right-0.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className={`grid gap-1.5 ${masterBrands.length > 0 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 <BrandedSelectField
-                  title="Filter master catalogue by brand"
-                  ariaLabel="Filter master catalogue by brand"
-                  value={masterBrand}
-                  onChange={setMasterBrand}
+                  title="Filter master catalogue by category"
+                  ariaLabel="Filter master catalogue by category"
+                  value={masterCategory}
+                  onChange={setMasterCategory}
                   options={[
-                    { value: 'all', label: 'All Brands' },
-                    ...masterBrands.map((brand) => ({ value: brand, label: brand })),
+                    { value: 'all', label: 'All Categories' },
+                    ...categories.map((category) => ({
+                      value: category.id,
+                      label: category.name?.en || category.id,
+                      searchText: category.id,
+                    })),
                   ]}
                   searchable
                   className="w-full"
                 />
-              )}
-              <div className={masterBrands.length > 0 ? 'col-span-2 min-w-0 sm:col-span-1' : 'col-span-1 min-w-0'}>
-                <BrandedSelectField
-                  title="Items per page"
-                  ariaLabel="Items per page"
-                  value={String(masterPageSize)}
-                  onChange={(size) => {
-                    const parsed = Number(size);
-                    setMasterPageSize(parsed === 50 ? 50 : parsed === 20 ? 20 : 10);
-                  }}
-                  options={[
-                    { value: '10', label: '10 per page' },
-                    { value: '20', label: '20 per page' },
-                    { value: '50', label: '50 per page' },
-                  ]}
-                  className="w-full min-w-0"
-                />
+                {masterBrands.length > 0 && (
+                  <BrandedSelectField
+                    title="Filter master catalogue by brand"
+                    ariaLabel="Filter master catalogue by brand"
+                    value={masterBrand}
+                    onChange={setMasterBrand}
+                    options={[
+                      { value: 'all', label: 'All Brands' },
+                      ...masterBrands.map((brand) => ({ value: brand, label: brand })),
+                    ]}
+                    searchable
+                    className="w-full"
+                  />
+                )}
               </div>
-            </div>
-          </div>
 
-          {masterError ? (
-            <div
-              role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800"
-            >
-              <span>{masterError}</span>
-              <button
-                type="button"
-                onClick={() => void loadMasterPage(null, false)}
-                className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-rose-700 px-3 text-white"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Retry
-              </button>
-            </div>
-          ) : masterLoading ? (
-            <ProductListSkeleton count={4} />
-          ) : paginatedMasters.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 p-6 text-center">
-              <p className="text-sm font-bold text-slate-800">No matching Master products found</p>
-              <p className="mt-1 text-xs text-slate-500">
-                Create this product as a new SKU and Admin will review &amp; add it.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSkuNameEn(masterSearch);
-                  setSubTab('create_sku');
-                }}
-                className="mt-3 min-h-11 rounded-xl bg-[#1E3A8A] px-4 text-xs font-bold text-white"
-              >
-                Create &ldquo;{masterSearch || 'New Product'}&rdquo; as SKU
-              </button>
-            </div>
-          ) : (
-            <div className="grid w-full min-w-0 grid-cols-1 gap-2.5 md:grid-cols-2">
-              {paginatedMasters.map((m) => {
-                const isAdded = addedMasterIds.has(m.id);
-                return (
-                  <div
-                    key={m.id}
-                    className={`box-border flex w-full min-w-0 max-w-full flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border p-2.5 ${
-                      isAdded ? 'border-emerald-200 bg-emerald-50/25' : 'border-slate-200 bg-slate-50/40'
-                    }`}
+              {selectedMasterIds.length > 0 && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMasterIds([])}
+                    className="text-[11px] font-bold text-slate-700 hover:underline"
                   >
-                    <div className="flex w-full min-w-0 items-start gap-2.5">
-                      <HyloShimmerImage
-                        src={m.imageUrl}
-                        alt={m.name?.en || 'Master product'}
-                        className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 bg-white"
-                        imgClassName="object-contain p-1"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="line-clamp-2 text-xs font-extrabold leading-snug text-slate-900 sm:text-sm">
-                          {m.name?.en}
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-slate-500">
-                          {m.unit || '1 Unit'} · {m.categoryId}
-                        </p>
-                        <p className="truncate font-mono text-[11px] text-slate-400">
-                          SKU: {m.systemSku || m.id}
-                        </p>
-                      </div>
-                    </div>
+                    Clear ({selectedMasterIds.length})
+                  </button>
+                  <button
+                    type="button"
+                    disabled={bulkAddingMasters}
+                    onClick={() => void handleBulkAddMasters()}
+                    className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#10B981] px-3 text-xs font-extrabold text-white shadow-2xs hover:bg-emerald-600 disabled:opacity-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Add Selected ({selectedMasterIds.length})</span>
+                  </button>
+                </div>
+              )}
+            </div>
 
-                    {isAdded ? (
-                      <div className="flex w-full min-w-0 items-center justify-between gap-2 border-t border-emerald-200/70 pt-2 text-xs">
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-extrabold whitespace-nowrap text-emerald-800">
-                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          <span>Added</span>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShelfSearch(m.name?.en || '');
-                            setShelfPage(1);
-                            setSubTab('shelf');
-                          }}
-                          className="inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-[#1E3A8A]/20 bg-white px-3 text-xs font-extrabold whitespace-nowrap text-[#1E3A8A] hover:bg-blue-50"
-                        >
-                          View
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex w-full min-w-0 flex-col gap-2 border-t border-slate-200/70 pt-2">
-                        <div className="grid w-full min-w-0 grid-cols-3 gap-2">
-                          <label className="min-w-0 text-[11px] font-bold text-slate-600">
-                            <span className="block truncate">MRP</span>
-                            <input
-                              type="number"
-                              inputMode="decimal"
-                              value={draftMrp[m.id] ?? ''}
-                              onChange={(e) => setDraftMrp((p) => ({ ...p, [m.id]: e.target.value }))}
-                              className="mt-0.5 min-h-[44px] w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-base font-semibold text-slate-900 sm:text-xs"
-                            />
-                          </label>
-                          <label className="min-w-0 text-[11px] font-bold text-slate-600">
-                            <span className="block truncate">Selling Price *</span>
-                            <input
-                              type="number"
-                              inputMode="decimal"
-                              value={draftPrice[m.id] ?? ''}
-                              onChange={(e) => setDraftPrice((p) => ({ ...p, [m.id]: e.target.value }))}
-                              className="mt-0.5 min-h-[44px] w-full min-w-0 rounded-lg border border-[#1E3A8A]/35 bg-white px-2 py-1 text-base font-extrabold text-slate-900 sm:text-xs"
-                            />
-                          </label>
-                          <label className="min-w-0 text-[11px] font-bold text-slate-600">
-                            <span className="block truncate">Qty</span>
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              min={0}
-                              value={draftQty[m.id] ?? '25'}
-                              onChange={(e) => setDraftQty((p) => ({ ...p, [m.id]: e.target.value }))}
-                              className="mt-0.5 min-h-[44px] w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-base font-semibold text-slate-900 sm:text-xs"
-                            />
-                          </label>
+            {/* Bounded Scrollable List Container (Min 5 compact rows visible) */}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {masterError ? (
+                <div
+                  role="alert"
+                  className="m-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800"
+                >
+                  <span>{masterError}</span>
+                  <button
+                    type="button"
+                    onClick={() => void loadMasterPage(null, false)}
+                    className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-rose-700 px-3 text-white"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Retry
+                  </button>
+                </div>
+              ) : masterLoading ? (
+                <div className="p-3">
+                  <ProductListSkeleton count={5} />
+                </div>
+              ) : paginatedMasters.length === 0 ? (
+                <div className="m-3 rounded-2xl border border-dashed border-slate-200 p-6 text-center">
+                  <p className="text-sm font-bold text-slate-800">
+                    {masterItems.length > 0
+                      ? 'All items on this page are already on your shelf'
+                      : 'No matching Master products found'}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {masterItems.length > 0 && masterHasMore
+                      ? 'Tap Next below to browse more items not yet added.'
+                      : 'Create this product as a new SKU and Admin will review & add it.'}
+                  </p>
+                  {!(masterItems.length > 0 && masterHasMore) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSkuNameEn(masterSearch);
+                        setSubTab('create_sku');
+                      }}
+                      className="mt-3 min-h-10 rounded-xl bg-[#1E3A8A] px-4 text-xs font-bold text-white"
+                    >
+                      Create &ldquo;{masterSearch || 'New Product'}&rdquo; as SKU
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {paginatedMasters.map((m) => {
+                    const checked = selectedMasterIds.includes(m.id);
+                    return (
+                      <div
+                        key={m.id}
+                        className={`flex items-center gap-2 px-2.5 py-2 transition ${
+                          checked ? 'bg-blue-50/55' : 'bg-white hover:bg-slate-50/70'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${m.name?.en || m.id}`}
+                          checked={checked}
+                          onChange={(e) =>
+                            setSelectedMasterIds((prev) =>
+                              e.target.checked
+                                ? [...prev, m.id]
+                                : prev.filter((id) => id !== m.id)
+                            )
+                          }
+                          className="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#1E3A8A]"
+                        />
+                        <HyloShimmerImage
+                          src={m.imageUrl}
+                          alt={m.name?.en || 'Master product'}
+                          className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 bg-slate-50"
+                          imgClassName="object-contain p-0.5"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-1 text-xs font-extrabold leading-snug text-slate-900">
+                            {m.name?.en}
+                          </p>
+                          <p className="truncate text-[10px] font-medium text-slate-500">
+                            {m.unit || '1 Unit'} · MRP ₹{draftMrp[m.id] || m.suggestedMrp || '—'} ·{' '}
+                            <span className="font-mono text-slate-400">{m.systemSku || m.id}</span>
+                          </p>
                         </div>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          aria-label={`Selling price for ${m.name?.en}`}
+                          value={draftPrice[m.id] ?? ''}
+                          onChange={(e) => setDraftPrice((p) => ({ ...p, [m.id]: e.target.value }))}
+                          placeholder="₹"
+                          className="h-8 w-14 shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-1.5 text-center text-xs font-extrabold text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
+                        />
                         <button
                           type="button"
-                          disabled={addingId === m.id}
+                          disabled={addingId === m.id || bulkAddingMasters}
                           onClick={() =>
                             void handleAddMasterProduct(
                               m.id,
@@ -1655,44 +1707,96 @@ export function VendorInventoryManager({
                               m.suggestedSellingPrice
                             )
                           }
-                          className="inline-flex min-h-[44px] w-full max-w-full items-center justify-center gap-1.5 rounded-xl bg-[#10B981] px-3 text-xs font-extrabold whitespace-nowrap text-white hover:bg-emerald-600 disabled:opacity-50"
+                          className="inline-flex h-8 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg bg-[#10B981] px-2.5 text-[11px] font-extrabold text-white hover:bg-emerald-600 disabled:opacity-50"
                         >
-                          <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          <span>{addingId === m.id ? 'Adding...' : 'Add to Shelf'}</span>
+                          <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>{addingId === m.id ? '…' : 'Add'}</span>
                         </button>
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {(masterHasMore || paginatedMasters.length > 0) && !masterLoading && (
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 pb-2 text-xs text-slate-600">
-              <span className="tabular-nums">
-                {masterTotalCount !== null
-                  ? `Showing ${paginatedMasters.length} of ${masterTotalCount} items`
-                  : `Showing ${paginatedMasters.length} items`}
-              </span>
-              {masterHasMore && masterNextCursor ? (
-                <button
-                  type="button"
-                  disabled={masterLoadingMore}
-                  onClick={() => void loadMasterPage(masterNextCursor, true)}
-                  className="inline-flex min-h-[44px] max-w-full shrink-0 items-center gap-2 rounded-xl border border-[#1E3A8A]/25 bg-white px-4 py-2 text-xs font-extrabold whitespace-nowrap text-[#1E3A8A] shadow-2xs transition hover:bg-blue-50 disabled:opacity-50"
-                >
-                  {masterLoadingMore ? (
-                    <HyloButtonLoader label={`Loading ${masterPageSize} more...`} />
-                  ) : (
-                    `Load more (${masterPageSize} per page)`
-                  )}
-                </button>
-              ) : (
-                <span className="text-xs font-bold text-slate-500">End of catalogue</span>
+                    );
+                  })}
+                </div>
               )}
             </div>
-          )}
+
+            {/* Persistent Bottom Pagination Footer with Round 10 / 20 / 50 Chips */}
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/90 px-2.5 py-2">
+              <div className="flex items-center gap-1" role="group" aria-label="Items per page">
+                {([10, 20, 50] as const).map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    aria-pressed={masterPageSize === sz}
+                    onClick={() => {
+                      if (masterPageSize === sz) return;
+                      setMasterPageSize(sz);
+                      setMasterPageIndex(1);
+                      setMasterCursorStack([null]);
+                    }}
+                    className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-extrabold tabular-nums transition ${
+                      masterPageSize === sz
+                        ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:border-[#1E3A8A]/40'
+                    }`}
+                  >
+                    {sz}
+                  </button>
+                ))}
+              </div>
+
+              <span className="text-[11px] font-bold text-slate-600 tabular-nums">
+                {masterPageIndex} /{' '}
+                {masterTotalCount !== null
+                  ? Math.max(1, Math.ceil(masterTotalCount / masterPageSize))
+                  : masterHasMore
+                    ? `${masterPageIndex}+`
+                    : masterPageIndex}
+              </span>
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={masterPageIndex <= 1 || masterLoading}
+                  onClick={() => {
+                    const prevIdx = Math.max(1, masterPageIndex - 1);
+                    const prevCursor = masterCursorStack[prevIdx - 1] ?? null;
+                    setMasterPageIndex(prevIdx);
+                    setSelectedMasterIds([]);
+                    void loadMasterPage(prevCursor, false);
+                  }}
+                  className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <span>Prev</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!masterHasMore || !masterNextCursor || masterLoading}
+                  onClick={() => {
+                    const nextCursor = masterNextCursor;
+                    if (!nextCursor) return;
+                    setMasterCursorStack((prev) => {
+                      const next = prev.slice(0, masterPageIndex);
+                      next.push(nextCursor);
+                      return next;
+                    });
+                    setMasterPageIndex((p) => p + 1);
+                    setSelectedMasterIds([]);
+                    void loadMasterPage(nextCursor, false);
+                  }}
+                  className="inline-flex h-8 items-center gap-0.5 rounded-lg bg-[#1E3A8A] px-2 text-[11px] font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-40"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+          <HyloActionLoader
+            open={bulkAddingMasters}
+            message={`Adding ${selectedMasterIds.length || ''} selected items to your shelf...`}
+            submessage="Please wait while we sync your catalogue."
+          />
         </div>
       ) : (
         /* Option B: Create a New SKU */

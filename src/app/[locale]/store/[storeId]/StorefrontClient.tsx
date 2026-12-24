@@ -252,8 +252,19 @@ export default function StorefrontPage({
     return getGlobalItemQty(storeItemId);
   };
 
+  const [previewNotice, setPreviewNotice] = useState<string | null>(null);
+
   const updateItemQty = (item: StoreItem, delta: number) => {
     if (!displayStore) return;
+    if (isAuthorizedPreview) {
+      setPreviewNotice(
+        isKn
+          ? 'ಪೂರ್ವವೀಕ್ಷಣೆ ಮೋಡ್ — ಇಲ್ಲಿ ಆರ್ಡರ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.'
+          : 'Preview mode — ordering is disabled.'
+      );
+      window.setTimeout(() => setPreviewNotice(null), 3000);
+      return;
+    }
     if (delta > 0 && getItemQty(item.id) === 0) {
       addItem({
         storeItemId: item.id,
@@ -541,7 +552,8 @@ export default function StorefrontPage({
     : viewModeOverride === 'list'
       ? 'ledger_list'
       : 'bazaar_grid';
-  const storeCartActive = Boolean(cart && cart.storeId === displayStore.id && cart.items.length > 0);
+  const storeCartActive =
+    !isAuthorizedPreview && Boolean(cart && cart.storeId === displayStore.id && cart.items.length > 0);
   const storeCartSubtotal = storeCartActive
     ? cart!.items.reduce((sum, ci) => sum + ci.sellingPrice * ci.qty, 0)
     : 0;
@@ -1177,6 +1189,7 @@ export default function StorefrontPage({
               storePausedForDues={displayStore.isPausedForDues}
               storeIsOpen={storeAvailability.isOpen}
               storeClosedLabel={storeAvailability.nextEventLabel}
+              previewMode={isAuthorizedPreview}
               freeDeliveryMinCart={displayStore.freeDeliveryMinCart}
               cartSubtotal={storeCartSubtotal}
               hasOwnDelivery={displayStore.hasOwnDelivery}
@@ -1215,7 +1228,18 @@ export default function StorefrontPage({
         <HyloTrustFooter locale={locale} variant="customer" className="mt-8" />
       </main>
 
-      <StickyCartBar locale={locale} hasBottomDock={false} storeId={displayStore.id} />
+      {previewNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-center text-xs font-extrabold text-amber-950 shadow-lg"
+        >
+          {previewNotice}
+        </div>
+      )}
+      {!isAuthorizedPreview && (
+        <StickyCartBar locale={locale} hasBottomDock={false} storeId={displayStore.id} />
+      )}
     </div>
   );
 }
