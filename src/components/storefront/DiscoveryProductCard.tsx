@@ -28,6 +28,7 @@ import {
 } from '@/lib/catalog/display-helpers';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { WishlistButton } from '@/components/customer/WishlistButton';
+import { ShareProductButton } from '@/components/customer/ShareProductButton';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import type {
   CatalogSearchItem,
@@ -371,9 +372,17 @@ export function DiscoveryProductCard({
           </button>
         )}
 
-        <div className="absolute top-1.5 right-1.5 z-10">
+        <div className="absolute top-1.5 right-1.5 z-10 flex flex-col gap-1">
           <WishlistButton
             itemId={activeOffer.storeItemId}
+            locale={locale}
+            className="h-7 w-7 border-slate-200/80 bg-white/95 shadow-sm"
+          />
+          <ShareProductButton
+            productPath={`/${locale}/store/${encodeURIComponent(activeOffer.storeId)}/product/${encodeURIComponent(activeOffer.storeItemId)}`}
+            productName={displayName}
+            unit={activeOffer.unit}
+            price={activeOffer.sellingPrice}
             locale={locale}
             className="h-7 w-7 border-slate-200/80 bg-white/95 shadow-sm"
           />

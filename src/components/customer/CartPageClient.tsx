@@ -561,28 +561,30 @@ export function CartPageClient() {
         )}
       </section>
 
-      {/* Collapsible Coupons Section (Eligible + Ineligible + T&C) */}
-      <CouponApplyBox
-        locale={locale}
-        subtotal={subtotal}
-        deliveryFee={estDeliveryFee}
-        pincode={storeMeta?.pincodes?.[0] || '581205'}
-        items={cart.items.map((item) => ({
-          storeItemId: item.storeItemId,
-          qty: item.qty,
-          sellingPrice: item.sellingPrice,
-          isCombo: Boolean(item.isCombo),
-        }))}
-        appliedCoupon={appliedCoupon}
-        onApply={(res) => {
-          setAppliedCoupon(res);
-          persistCouponForCheckout(res);
-        }}
-        onClear={() => {
-          setAppliedCoupon(null);
-          persistCouponForCheckout(null);
-        }}
-      />
+      {/* Collapsible Coupons Section inside Soft Warm Gold/Cream Container */}
+      <div className="rounded-2xl border border-amber-200/70 bg-[#FEF9EC] p-2 sm:p-2.5">
+        <CouponApplyBox
+          locale={locale}
+          subtotal={subtotal}
+          deliveryFee={estDeliveryFee}
+          pincode={storeMeta?.pincodes?.[0] || '581205'}
+          items={cart.items.map((item) => ({
+            storeItemId: item.storeItemId,
+            qty: item.qty,
+            sellingPrice: item.sellingPrice,
+            isCombo: Boolean(item.isCombo),
+          }))}
+          appliedCoupon={appliedCoupon}
+          onApply={(res) => {
+            setAppliedCoupon(res);
+            persistCouponForCheckout(res);
+          }}
+          onClear={() => {
+            setAppliedCoupon(null);
+            persistCouponForCheckout(null);
+          }}
+        />
+      </div>
 
       {/* Compact Order Summary Card */}
       <section className="space-y-2 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)]">

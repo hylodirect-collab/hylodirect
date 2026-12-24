@@ -305,7 +305,7 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search deleted items, actor, ID..."
-                className="w-56 rounded-xl border border-slate-200 bg-slate-50 py-1.5 pr-3 pl-8 text-xs font-medium text-slate-900"
+                className="w-56 rounded-xl border border-slate-200/90 bg-slate-100/90 py-1.5 pr-3 pl-8 text-xs font-medium text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#1E3A8A]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10"
               />
             </div>
 

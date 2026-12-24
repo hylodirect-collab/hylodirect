@@ -786,7 +786,7 @@ export default function StorefrontPage({
 
           {/* Sticky In-Store Search & Category Jump Bar */}
           <div className="space-y-2">
-            <div className="hd-search-glow">
+            <div>
               <LiveSearchPill
                 value={filterText}
                 matchCount={
@@ -937,7 +937,7 @@ export default function StorefrontPage({
         )}
 
         {visibleBundles.length > 0 && (
-          <section className="space-y-2.5">
+          <section className="space-y-2.5 rounded-2xl border border-amber-200/70 bg-[#FEF9EC] p-3 sm:rounded-3xl sm:p-4">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-1.5 text-base font-extrabold text-slate-950">
                 <Sparkles className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />

@@ -374,7 +374,7 @@ export function SellerLeadsManager({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search shop, phone, area..."
               aria-label="Search seller leads"
-              className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-9 text-base focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
+              className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200/90 bg-slate-100/90 pr-3 pl-9 text-base text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#1E3A8A]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10 sm:text-xs"
             />
           </div>
           <button

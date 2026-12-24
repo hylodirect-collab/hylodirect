@@ -21,6 +21,7 @@ interface Props {
   hideStoreSelector?: boolean;
   hideStoreLabel?: boolean;
   compactGrid?: boolean;
+  className?: string;
 }
 
 export function ProductCarouselSection({
@@ -39,11 +40,12 @@ export function ProductCarouselSection({
   hideStoreSelector = false,
   hideStoreLabel = false,
   compactGrid = false,
+  className = '',
 }: Props) {
   if (items.length === 0) return null;
 
   return (
-    <section aria-label={title} className="space-y-2.5">
+    <section aria-label={title} className={`space-y-2.5 ${className}`}>
       <div className="flex items-end justify-between gap-2">
         <div className="min-w-0">
           {eyebrow && <p className="hd-eyebrow">{eyebrow}</p>}

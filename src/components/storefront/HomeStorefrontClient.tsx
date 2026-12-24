@@ -1021,28 +1021,28 @@ export function HomeStorefrontClient({
               </div>
             </section>
 
-            {/* Collapsible Customer Offer Bar + Expandable Carousel */}
+            {/* Collapsible Customer Offer Bar + Expandable Carousel (Soft Warm Cream Container) */}
             {publicOffers.length > 0 && (
-              <div className="space-y-2">
+              <div className="space-y-2 rounded-2xl border border-amber-200/70 bg-[#FEF9EC] p-2 sm:p-2.5">
                 <button
                   type="button"
                   aria-expanded={offersExpanded}
                   onClick={() => setOffersExpanded((prev) => !prev)}
-                  className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-blue-200/80 bg-[#EFF6FF] px-3 py-1.5 text-left text-xs text-[#1E3A8A] transition hover:bg-blue-100/70"
+                  className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-white px-3 py-1.5 text-left text-xs text-[#1E3A8A] shadow-2xs transition hover:bg-amber-50/40"
                 >
                   <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <BadgePercent className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
-                    <span className="truncate font-semibold">
-                      <span className="font-extrabold">{publicOffers[0].title}</span>
+                    <BadgePercent className="h-4 w-4 shrink-0 text-[#D97706]" aria-hidden="true" />
+                    <span className="truncate font-semibold text-slate-800">
+                      <span className="font-extrabold text-[#1E3A8A]">{publicOffers[0].title}</span>
                       {publicOffers[0].subtitle ? ` ${publicOffers[0].subtitle}` : ''}
                     </span>
                     {publicOffers[0].couponCode && (
-                      <span className="font-code-id shrink-0 whitespace-nowrap rounded-md bg-white px-1.5 py-0.5 text-[10px] font-extrabold text-[#1E3A8A] ring-1 ring-blue-200">
+                      <span className="font-code-id shrink-0 whitespace-nowrap rounded-md bg-[#FEF9EC] px-1.5 py-0.5 text-[10px] font-extrabold text-[#1E3A8A] ring-1 ring-amber-300/80">
                         {publicOffers[0].couponCode}
                       </span>
                     )}
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[11px] font-extrabold text-[#1E3A8A]">
+                  <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[11px] font-extrabold text-[#B45309]">
                     <span>{isKn ? 'ಆಫರ್‌ಗಳು' : 'Offers'}</span>
                     <ChevronDown
                       className={`h-3.5 w-3.5 transition-transform ${offersExpanded ? 'rotate-180' : ''}`}
@@ -1065,7 +1065,11 @@ export function HomeStorefrontClient({
               </div>
             )}
 
-            <section id="trusted-stores" aria-labelledby="shop-by-stores-heading" className="scroll-mt-28 space-y-1.5 sm:space-y-2.5">
+            <section
+              id="trusted-stores"
+              aria-labelledby="shop-by-stores-heading"
+              className="scroll-mt-28 space-y-2 rounded-2xl border border-blue-200/70 bg-[#EEF4FF] p-3 sm:space-y-3 sm:rounded-3xl sm:p-4"
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <h2
@@ -1265,6 +1269,7 @@ export function HomeStorefrontClient({
                 hideStoreSelector
                 hideStoreLabel
                 compactGrid
+                className="rounded-2xl border border-amber-200/70 bg-[#FEF9EC] p-3 sm:rounded-3xl sm:p-4"
                 action={
                   <Link
                     href={`/${locale}/categories`}

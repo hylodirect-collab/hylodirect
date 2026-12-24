@@ -32,23 +32,23 @@ export function LiveSearchPill({
 
   return (
     <div
-      className={`flex min-h-11 min-w-0 items-center gap-1.5 rounded-2xl border border-white/80 bg-white/85 px-2 shadow-sm transition-[box-shadow,border-color] focus-within:border-[#1E3A8A] focus-within:ring-2 focus-within:ring-[#1E3A8A]/30 dark:border-slate-700 dark:bg-slate-900/85 dark:focus-within:border-[#F59E0B] dark:focus-within:ring-[#F59E0B]/35 ${className}`}
+      className={`flex h-11 min-w-0 items-center gap-1.5 rounded-xl border border-slate-200/90 bg-slate-100/90 px-2.5 shadow-sm transition-colors focus-within:border-[#1E3A8A]/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1E3A8A]/10 dark:border-slate-700 dark:bg-slate-900/85 dark:focus-within:border-[#F59E0B] dark:focus-within:ring-[#F59E0B]/20 ${className}`}
     >
-      <Search className="ml-1 h-4 w-4 shrink-0 text-slate-500 dark:text-slate-300" aria-hidden="true" />
+      <Search className="ml-0.5 h-4 w-4 shrink-0 text-slate-400 dark:text-slate-300" aria-hidden="true" />
       <input
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="min-h-11 min-w-0 flex-1 bg-transparent px-1 text-base text-slate-950 outline-none placeholder:text-slate-500 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 sm:text-sm dark:text-slate-50 dark:placeholder:text-slate-300"
+        className="h-full min-w-0 flex-1 border-0 bg-transparent px-1 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 sm:text-sm dark:text-slate-50 dark:placeholder:text-slate-400"
       />
       {value && (
         <button
           type="button"
           onClick={() => onChange('')}
           aria-label={clearLabel}
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A8A] dark:focus-visible:outline-[#F59E0B] dark:text-slate-200 dark:hover:bg-white/10"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-[#1E3A8A] dark:text-slate-200 dark:hover:bg-white/10"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

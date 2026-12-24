@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ShieldCheck, Sparkles, Tag, Truck } from 'lucide-react';
 import { SmoothImage } from '@/components/common/SmoothImage';
 import { WishlistButton } from '@/components/customer/WishlistButton';
+import { ShareProductButton } from '@/components/customer/ShareProductButton';
 import { CartStepper } from '@/components/ui/glass-controls';
 import {
   formatStandardUnit,
@@ -206,11 +207,21 @@ export function StoreTemplateCatalogue({
                 imageClassName="object-contain p-1.5"
               />
             </Link>
-            <WishlistButton
-              itemId={activeItem.id}
-              locale={locale}
-              className="absolute right-1.5 top-1.5 h-7 w-7 bg-white/95"
-            />
+            <div className="absolute top-1.5 right-1.5 z-10 flex flex-col gap-1">
+              <WishlistButton
+                itemId={activeItem.id}
+                locale={locale}
+                className="h-7 w-7 border-slate-200/80 bg-white/95 shadow-sm"
+              />
+              <ShareProductButton
+                productPath={`/${locale}/store/${encodeURIComponent(storeId)}/product/${encodeURIComponent(activeItem.id)}`}
+                productName={itemName}
+                unit={activeItem.unit}
+                price={activeItem.sellingPrice}
+                locale={locale}
+                className="h-7 w-7 border-slate-200/80 bg-white/95 shadow-sm"
+              />
+            </div>
             {/* Single badge rule: discount pill OR low-stock (<10) */}
             {discountPct > 0 ? (
               <span className="pointer-events-none absolute left-1.5 top-1.5 whitespace-nowrap rounded-md bg-emerald-700 px-1.5 py-0.5 text-[10px] font-extrabold leading-tight text-white shadow-2xs">
@@ -748,11 +759,21 @@ export function StoreTemplateCatalogue({
                   className="h-24 w-24 rounded-2xl border border-slate-100 bg-slate-50"
                   imageClassName="object-contain p-1.5"
                 />
-                <WishlistButton
-                  itemId={activeItem.id}
-                  locale={locale}
-                  className="absolute -top-2 -right-2 h-8 w-8 bg-white/95"
-                />
+                <div className="absolute -top-2 -right-2 z-10 flex flex-col gap-1">
+                  <WishlistButton
+                    itemId={activeItem.id}
+                    locale={locale}
+                    className="h-7 w-7 border-slate-200/80 bg-white/95 shadow-sm"
+                  />
+                  <ShareProductButton
+                    productPath={`/${locale}/store/${encodeURIComponent(storeId)}/product/${encodeURIComponent(activeItem.id)}`}
+                    productName={itemName}
+                    unit={activeItem.unit}
+                    price={activeItem.sellingPrice}
+                    locale={locale}
+                    className="h-7 w-7 border-slate-200/80 bg-white/95 shadow-sm"
+                  />
+                </div>
               </div>
               {renderQtyAction(activeItem, true)}
             </div>

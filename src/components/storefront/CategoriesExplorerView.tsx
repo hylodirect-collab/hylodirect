@@ -251,9 +251,9 @@ export function CategoriesExplorerView({
             </h1>
           </div>
 
-          <div className="relative hidden flex-1 md:block md:max-w-md">
+          <div className="relative hidden h-10 flex-1 items-center rounded-xl border border-slate-200/90 bg-slate-100/90 shadow-2xs transition-colors focus-within:border-[#1E3A8A]/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1E3A8A]/10 md:flex md:max-w-md">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500"
+              className="pointer-events-none ml-3 h-4 w-4 shrink-0 text-slate-400"
               aria-hidden="true"
             />
             <input
@@ -262,14 +262,14 @@ export function CategoriesExplorerView({
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ...' : 'Search items across categories...'}
               aria-label={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search items across categories'}
-              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-xs font-semibold text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A]"
+              className="h-full min-w-0 flex-1 border-0 bg-transparent pr-2 pl-2 text-xs font-medium text-slate-900 outline-none placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
             />
             {searchInput && (
               <button
                 type="button"
                 aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
                 onClick={() => setSearchInput('')}
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                className="mr-1.5 shrink-0 rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -315,9 +315,9 @@ export function CategoriesExplorerView({
         {/* Expandable Mobile Search Bar */}
         {(mobileSearchOpen || searchInput) && (
           <div className="mx-auto max-w-6xl px-3 pb-2 md:hidden">
-            <div className="relative w-full">
+            <div className="flex h-11 w-full items-center rounded-xl border border-slate-200/90 bg-slate-100/90 shadow-sm transition-colors focus-within:border-[#1E3A8A]/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1E3A8A]/10">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
+                className="pointer-events-none ml-3 h-4 w-4 shrink-0 text-slate-400"
                 aria-hidden="true"
               />
               <input
@@ -327,14 +327,14 @@ export function CategoriesExplorerView({
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ...' : 'Search items across categories...'}
                 aria-label={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search items across categories'}
-                className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-8 text-base font-medium text-slate-900 placeholder:text-slate-500 focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
+                className="h-full min-w-0 flex-1 border-0 bg-transparent pr-2 pl-2 text-base font-medium text-slate-900 outline-none placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 sm:text-xs"
               />
               {searchInput && (
                 <button
                   type="button"
                   aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
                   onClick={() => setSearchInput('')}
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-slate-500 hover:bg-slate-200"
+                  className="mr-1.5 shrink-0 rounded-full p-1.5 text-slate-500 hover:bg-slate-200"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

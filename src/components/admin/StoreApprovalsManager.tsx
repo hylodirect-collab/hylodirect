@@ -1707,7 +1707,7 @@ export function StoreApprovalsManager({
                   value={catalogueSearch}
                   onChange={(e) => setCatalogueSearch(e.target.value)}
                   placeholder="Search loaded items..."
-                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-9 text-base sm:text-xs"
+                  className="min-h-[44px] w-full rounded-xl border border-slate-200/90 bg-slate-100/90 pr-3 pl-9 text-base text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#1E3A8A]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10 sm:text-xs"
                 />
               </div>
             </div>

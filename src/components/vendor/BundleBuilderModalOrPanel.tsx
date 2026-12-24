@@ -455,7 +455,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                 value={pickerQuery}
                 onChange={(e) => setPickerQuery(e.target.value)}
                 placeholder="Search shelf items..."
-                className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
+                className="h-9 w-full rounded-xl border border-slate-200/90 bg-slate-100/90 pr-3 pl-8 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#1E3A8A]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10 sm:text-xs"
               />
             </div>
 

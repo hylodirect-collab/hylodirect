@@ -1121,32 +1121,18 @@ html[data-glow-animated="false"] .hd-glow-focal-pulse::before {
   animation: none !important;
 }
 
-/* Search Bar Perimeter Glow (WCAG AA contrast-safe, zero layout shift) */
+/* Clean Standard Search Bar Perimeter (single subtle border, no double-outline glitch) */
 .hd-search-glow {
   position: relative;
-  border-radius: 1.05rem;
-  padding: 1.5px;
-  background: linear-gradient(
-    130deg,
-    rgb(30 58 138 / 22%) 0%,
-    rgb(245 158 11 / 34%) 52%,
-    rgb(16 185 129 / 22%) 100%
-  );
-  box-shadow:
-    0 4px 16px -10px rgb(30 58 138 / 22%),
-    0 0 12px -4px rgb(245 158 11 / 20%);
+  border-radius: 0.75rem;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .hd-search-glow:focus-within {
-  background: linear-gradient(
-    130deg,
-    rgb(30 58 138 / 52%) 0%,
-    rgb(245 158 11 / 62%) 52%,
-    rgb(16 185 129 / 44%) 100%
-  );
-  box-shadow:
-    0 0 0 3px rgb(245 158 11 / 22%),
-    0 10px 26px -12px rgb(30 58 138 / 28%);
+  background: transparent;
+  box-shadow: none;
 }
 
 html[data-glow-intensity="off"] .hd-search-glow {
@@ -1156,9 +1142,7 @@ html[data-glow-intensity="off"] .hd-search-glow {
 }
 
 html[data-glow-intensity="medium"] .hd-search-glow {
-  box-shadow:
-    0 6px 20px -10px rgb(30 58 138 / 28%),
-    0 0 18px -4px rgb(245 158 11 / 28%);
+  box-shadow: none;
 }
 
 /* Smart Admin-Customizable & Local-Override Customer & Seller Portal Backgrounds (WCAG AA light + dark) */

@@ -37,6 +37,7 @@ import {
 import { useStickyBehavior } from '@/hooks/useStickyBehavior';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import { WishlistButton } from '@/components/customer/WishlistButton';
+import { ShareProductButton } from '@/components/customer/ShareProductButton';
 import type { StoreProfile } from '@/types/catalog';
 import type { ProductReview, VariantOption } from '@/types/customer';
 import type { LocalCartState, StoreItem } from '@/types/inventory';
@@ -537,7 +538,17 @@ export default function ProductPage({
                 imgClassName="object-contain p-4"
               />
             </div>
-            <WishlistButton itemId={item.id} locale={locale} className="absolute right-4 top-4 h-11 w-11" />
+            <div className="absolute right-4 top-4 z-10 flex flex-col gap-2">
+              <WishlistButton itemId={item.id} locale={locale} className="h-10 w-10 border-slate-200/80 bg-white/95 shadow-sm" />
+              <ShareProductButton
+                productPath={`/${locale}/store/${encodeURIComponent(store.id)}/product/${encodeURIComponent(item.id)}`}
+                productName={productName}
+                unit={item.unit}
+                price={item.sellingPrice}
+                locale={locale}
+                className="h-10 w-10 border-slate-200/80 bg-white/95 shadow-sm"
+              />
+            </div>
           </div>
 
           <div className="space-y-5">

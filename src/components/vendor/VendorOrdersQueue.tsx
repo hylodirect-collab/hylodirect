@@ -466,7 +466,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder={isKn ? 'ಗ್ರಾಹಕ, ಫೋನ್, ಆರ್ಡರ್ ID...' : 'Search customer, phone, ID...'}
                 aria-label={isKn ? 'ಆರ್ಡರ್ ಹುಡುಕಿ' : 'Search orders'}
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-base text-slate-900 placeholder:text-slate-400 sm:text-xs"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200/90 bg-slate-100/90 py-2 pl-9 pr-3 text-base text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#1E3A8A]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10 sm:text-xs"
               />
             </div>
             <div className="shrink-0">

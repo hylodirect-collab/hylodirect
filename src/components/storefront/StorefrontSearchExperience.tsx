@@ -234,14 +234,14 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
           className="fixed inset-0 z-30 bg-slate-950/15"
         />
       )}
-      <div className="hd-search-glow relative z-40">
+      <div className="relative z-40">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             persistRecentSearch(queryText);
             setFocused(false);
           }}
-          className="relative flex min-h-11 items-center rounded-[0.95rem] bg-white"
+          className="relative flex h-11 items-center rounded-xl border border-slate-200/90 bg-slate-100/90 shadow-sm transition-colors focus-within:border-[#1E3A8A]/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1E3A8A]/10"
         >
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -260,7 +260,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
                 : 'Search stores or products...'
             }
             aria-label={isKn ? 'ಅಂಗಡಿಗಳು, ಹೋಟೆಲ್ ಅಥವಾ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search stores, hotels, items, or categories'}
-            className="h-10 min-h-10 w-full min-w-0 rounded-[0.95rem] border border-transparent bg-slate-50/85 py-1.5 pr-22 pl-10 text-sm text-slate-900 placeholder:text-ellipsis placeholder:text-slate-500 outline-none focus:border-transparent focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus:ring-0"
+            className="h-full w-full min-w-0 border-0 bg-transparent py-1.5 pr-22 pl-10 text-sm text-slate-900 outline-none placeholder:text-ellipsis placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
           />
           {queryText && (
             <button

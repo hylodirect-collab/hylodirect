@@ -1286,8 +1286,8 @@ export default function CheckoutPage() {
         ) : null}
 
         <form id="checkout-order-form" noValidate onSubmit={handlePlaceOrder} className="space-y-2.5">
-          {/* Step 2: Compact Fulfillment Toggle + Single Location Card + Contact & Address */}
-          <div className={activeStep === 2 ? 'space-y-2.5' : 'hidden'}>
+          {/* Step 2: Compact Fulfillment Toggle + Single Location Card + Contact & Address (Soft Ice-Blue Container) */}
+          <div className={activeStep === 2 ? 'space-y-2.5 rounded-2xl border border-blue-200/70 bg-[#EEF4FF] p-2.5 sm:rounded-3xl sm:p-3.5' : 'hidden'}>
           <div id="step-fulfillment" className="scroll-mt-24 space-y-2 rounded-2xl border border-slate-200 bg-white p-3">
             <div className="grid grid-cols-2 gap-2">
               {store?.hasOwnDelivery && fulfillmentSettings.storeDeliveryEnabled && (
@@ -1767,9 +1767,15 @@ export default function CheckoutPage() {
               </div>
             </section>
 
-            {/* Mobile Bill Summary + Prominent Total Savings */}
+            {/* Mobile Bill Summary + Prominent Total Savings (Soft Warm Cream tint when saving) */}
             {activeStep === 3 && (
-              <GlowCard id="step-summary" variant="prominent" className="scroll-mt-24 space-y-2 p-3.5 sm:p-4 lg:hidden">
+              <GlowCard
+                id="step-summary"
+                variant="prominent"
+                className={`scroll-mt-24 space-y-2 p-3.5 sm:p-4 lg:hidden ${
+                  totalOrderSavings > 0 ? '!border-amber-200/80 !bg-[#FEF9EC]' : ''
+                }`}
+              >
                 {totalOrderSavings > 0 && (
                   <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800">
                     <span aria-hidden="true">🎉</span>

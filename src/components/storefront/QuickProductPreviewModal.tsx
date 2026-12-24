@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle2, Clock3, Minus, Plus, Star, Store, Truck, X } 
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { useCart } from '@/components/customer/CartProvider';
 import { WishlistButton } from '@/components/customer/WishlistButton';
+import { ShareProductButton } from '@/components/customer/ShareProductButton';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import { formatInr } from '@/lib/format/currency';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
@@ -74,7 +75,17 @@ export function QuickProductPreviewModal({ item, locale, cityId, returnTo, onClo
           >
             <X className="h-4 w-4" />
           </button>
-          <WishlistButton itemId={item.id} locale={locale} className="absolute top-3 left-3 h-8 w-8" />
+          <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5">
+            <WishlistButton itemId={item.id} locale={locale} className="h-8 w-8 border-slate-200/80 bg-white/95 shadow-sm" />
+            <ShareProductButton
+              productPath={`/${locale}/store/${encodeURIComponent(item.storeId)}/product/${encodeURIComponent(item.id)}`}
+              productName={name}
+              unit={item.unit}
+              price={item.sellingPrice}
+              locale={locale}
+              className="h-8 w-8 border-slate-200/80 bg-white/95 shadow-sm"
+            />
+          </div>
           <div className="mx-auto flex h-44 w-44 items-center justify-center">
             <HyloShimmerImage
               src={resolveProductImage(item.imageUrl, 'detail')}
