@@ -26,6 +26,11 @@ import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
+import { CheckoutBlockerBanner } from '@/components/customer/CheckoutBlockerBanner';
+import {
+  validateCheckoutState,
+  type LiveItemStockEntry,
+} from '@/lib/orders/checkout-validation';
 import { SmoothImage } from '@/components/common/SmoothImage';
 import type { StoreProfile } from '@/types/catalog';
 
@@ -45,8 +50,53 @@ export function CartPageClient() {
   } = useCart();
 
   const [storeMeta, setStoreMeta] = useState<StoreProfile | null>(null);
+  const [liveStockMap, setLiveStockMap] = useState<Record<string, LiveItemStockEntry>>({});
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
   const [itemsExpanded, setItemsExpanded] = useState(false);
+
+  const nonComboItemIdsKey = cart
+    ? cart.items
+        .filter((i) => !i.isCombo && i.storeItemId)
+        .map((i) => i.storeItemId)
+        .join(',')
+    : '';
+
+  useEffect(() => {
+    if (!nonComboItemIdsKey) {
+      setLiveStockMap({});
+      return;
+    }
+    let active = true;
+    const itemIds = nonComboItemIdsKey.split(',').filter(Boolean).slice(0, 25);
+    fetch('/api/v1/catalog/items/batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itemIds }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { items?: Array<{ id: string; isAvailable?: boolean; stockQty?: number }> } | null) => {
+        if (!active || !data?.items) return;
+        const foundIds = new Set<string>();
+        const next: Record<string, LiveItemStockEntry> = {};
+        for (const row of data.items) {
+          foundIds.add(row.id);
+          next[row.id] = {
+            isAvailable: row.isAvailable !== false,
+            ...(typeof row.stockQty === 'number' ? { stockQty: row.stockQty } : {}),
+          };
+        }
+        for (const id of itemIds) {
+          if (!foundIds.has(id)) {
+            next[id] = { isAvailable: false, stockQty: 0 };
+          }
+        }
+        setLiveStockMap(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [nonComboItemIdsKey]);
 
   useEffect(() => {
     if (!cart?.storeId) {
@@ -122,7 +172,23 @@ export function CartPageClient() {
     }
   };
 
-  const showItemsOpen = itemsExpanded || (cart ? cart.items.length <= 2 : false);
+  const checkoutValidation = validateCheckoutState({
+    locale,
+    store: storeMeta,
+    items: cart?.items || [],
+    subtotal,
+    liveStockByItemId: liveStockMap,
+    appliedCoupon,
+    couponError: appliedCoupon && !appliedCoupon.valid ? appliedCoupon.reason || 'Invalid coupon' : null,
+    checkStep2: false,
+  });
+  const canProceedToCheckout = checkoutValidation.canAdvanceFromStep1;
+  const affectedOutOfStockIds = new Set(
+    checkoutValidation.step1Blockers.flatMap((b) => b.affectedItemIds || [])
+  );
+
+  const showItemsOpen =
+    itemsExpanded || affectedOutOfStockIds.size > 0 || (cart ? cart.items.length <= 2 : false);
 
   const writeIssueNotice =
     cartIssue === 'write' ? (
@@ -203,6 +269,23 @@ export function CartPageClient() {
   ) : (
     <div className="space-y-2.5">
       {writeIssueNotice}
+
+      {checkoutValidation.step1Blockers.map((blocker) => (
+        <CheckoutBlockerBanner
+          key={blocker.code}
+          blocker={blocker}
+          locale={locale}
+          storeId={cart.storeId}
+          onAction={(action) => {
+            if (action === 'ADJUST_CART') {
+              setItemsExpanded(true);
+            } else if (action === 'CLEAR_COUPON') {
+              setAppliedCoupon(null);
+              persistCouponForCheckout(null);
+            }
+          }}
+        />
+      ))}
 
       {/* Compact Store Header Card + Emerald Threshold Strip */}
       <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)]">
@@ -332,7 +415,10 @@ export function CartPageClient() {
               const itemSavings = Math.max(0, (item.mrp - item.sellingPrice) * item.qty);
 
               return (
-                <li key={item.storeItemId} className="px-3 py-2.5">
+                <li
+                  key={item.storeItemId}
+                  className={`px-3 py-2.5 ${affectedOutOfStockIds.has(item.storeItemId) ? 'bg-rose-50/60' : ''}`}
+                >
                   <div className="flex items-start gap-2.5">
                     {productHref ? (
                       <Link
@@ -554,14 +640,25 @@ export function CartPageClient() {
                 </span>
               </div>
               <div className="h-0.5 rounded-full bg-slate-200" />
-              <Link href={`/${locale}/checkout`} className="flex flex-col items-center gap-0.5">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[11px] font-bold text-slate-400">
-                  2
-                </span>
-                <span className="whitespace-nowrap text-[10px] font-semibold text-slate-400">
-                  {isKn ? '2. ಡೆಲಿವರಿ' : '2. Delivery'}
-                </span>
-              </Link>
+              {canProceedToCheckout ? (
+                <Link href={`/${locale}/checkout`} className="flex flex-col items-center gap-0.5">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[11px] font-bold text-slate-400">
+                    2
+                  </span>
+                  <span className="whitespace-nowrap text-[10px] font-semibold text-slate-400">
+                    {isKn ? '2. ಡೆಲಿವರಿ' : '2. Delivery'}
+                  </span>
+                </Link>
+              ) : (
+                <div aria-disabled="true" className="flex flex-col items-center gap-0.5 opacity-60">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-slate-100 text-[11px] font-bold text-slate-400">
+                    2
+                  </span>
+                  <span className="whitespace-nowrap text-[10px] font-semibold text-slate-400">
+                    {isKn ? '2. ಡೆಲಿವರಿ' : '2. Delivery'}
+                  </span>
+                </div>
+              )}
               <div className="h-0.5 rounded-full bg-slate-200" />
               <div className="flex flex-col items-center gap-0.5">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[11px] font-bold text-slate-400">
@@ -617,13 +714,25 @@ export function CartPageClient() {
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{isKn ? 'ಅಂಗಡಿ' : 'Shop'}</span>
               </Link>
-              <Link
-                href={`/${locale}/checkout`}
-                className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F]"
-              >
-                <span>{isKn ? 'ಮುಂದುವರಿಯಿರಿ' : 'Continue'}</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
+              {canProceedToCheckout ? (
+                <Link
+                  href={`/${locale}/checkout`}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F]"
+                >
+                  <span>{isKn ? 'ಮುಂದುವರಿಯಿರಿ' : 'Continue'}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="inline-flex min-h-[44px] cursor-not-allowed items-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-200 px-4 text-xs font-extrabold text-slate-500"
+                >
+                  <span>{isKn ? 'ಮುಂದುವರಿಯಿರಿ' : 'Continue'}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
         </div>

@@ -168,7 +168,8 @@ export function isActionableCancellationRequest(
 
 /**
  * Cleans awkward nested unit descriptions on review cards:
- * e.g. "Combo (3 items)" -> "3 items" (so parenthetical renders "(3 items)" instead of "(Combo (3 items))").
+ * - "Combo (3 items)" -> "3 items" (so parenthetical renders "(3 items)" instead of "(Combo (3 items))").
+ * - "45 ml (Single)" -> "45 ml · Single" (prevents double parentheses like "(45 ml (Single))").
  */
 export function formatReviewUnitLabel(unit?: string | null): string {
   const clean = String(unit || '').trim();
@@ -177,5 +178,10 @@ export function formatReviewUnitLabel(unit?: string | null): string {
   if (nestedMatch && nestedMatch[1]) {
     return nestedMatch[1].trim();
   }
-  return clean;
+  return clean
+    .replace(/\s*\(([^()]+)\)\s*/g, ' · $1 ')
+    .replace(/\s*·\s*·\s*/g, ' · ')
+    .replace(/^\s*·\s*|\s*·\s*$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }

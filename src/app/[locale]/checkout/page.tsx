@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
@@ -32,6 +33,12 @@ import { LocalCartItem, LocalCartState } from '@/types/inventory';
 import { FulfillmentMode, type DeliveryLocation } from '@/types/order';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { formatReviewUnitLabel } from '@/lib/orders/order-queue';
+import {
+  validateCheckoutState,
+  type CheckoutBlocker,
+  type LiveItemStockEntry,
+} from '@/lib/orders/checkout-validation';
+import { CheckoutBlockerBanner } from '@/components/customer/CheckoutBlockerBanner';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 
 const DeliveryMapPickerModal = dynamic(
@@ -231,6 +238,7 @@ export default function CheckoutPage() {
   const [addressMessage, setAddressMessage] = useState<string | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
   const [couponStatusNotice, setCouponStatusNotice] = useState<string | null>(null);
+  const [liveStockMap, setLiveStockMap] = useState<Record<string, LiveItemStockEntry>>({});
   const [removedNotice, setRemovedNotice] = useState<{
     item: LocalCartItem;
     snapshotCart: LocalCartState;
@@ -533,6 +541,50 @@ export default function CheckoutPage() {
     prevFeeSnapshotRef.current = key;
   }, [configReady, checkoutLoading, systemDeliveryFee, autoCancelMinutes, platformFeeInr, isKn]);
 
+  const nonComboItemIdsKey = cart
+    ? cart.items
+        .filter((i) => !i.isCombo && i.storeItemId)
+        .map((i) => i.storeItemId)
+        .join(',')
+    : '';
+
+  useEffect(() => {
+    if (!nonComboItemIdsKey) {
+      setLiveStockMap({});
+      return;
+    }
+    let active = true;
+    const itemIds = nonComboItemIdsKey.split(',').filter(Boolean).slice(0, 25);
+    fetch('/api/v1/catalog/items/batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itemIds }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { items?: Array<{ id: string; isAvailable?: boolean; stockQty?: number }> } | null) => {
+        if (!active || !data?.items) return;
+        const foundIds = new Set<string>();
+        const next: Record<string, LiveItemStockEntry> = {};
+        for (const row of data.items) {
+          foundIds.add(row.id);
+          next[row.id] = {
+            isAvailable: row.isAvailable !== false,
+            ...(typeof row.stockQty === 'number' ? { stockQty: row.stockQty } : {}),
+          };
+        }
+        for (const id of itemIds) {
+          if (!foundIds.has(id)) {
+            next[id] = { isAvailable: false, stockQty: 0 };
+          }
+        }
+        setLiveStockMap(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [nonComboItemIdsKey]);
+
   const activeCouponCode = appliedCoupon?.valid ? appliedCoupon.code : undefined;
   const cartSubtotalForCoupon = cart
     ? cart.items.reduce((sum, item) => sum + item.sellingPrice * item.qty, 0)
@@ -743,6 +795,62 @@ export default function CheckoutPage() {
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('preview') === '1';
 
+  const checkoutValidation = validateCheckoutState({
+    locale,
+    store,
+    items: cart.items,
+    subtotal,
+    liveStockByItemId: liveStockMap,
+    appliedCoupon,
+    couponError: appliedCoupon && !appliedCoupon.valid ? appliedCoupon.reason || couponStatusNotice : null,
+    checkStep2: true,
+    fulfillmentSettings,
+    mode,
+    recipientName,
+    address,
+    pincode,
+    deliveryContactPhone,
+    isPhoneVerified: Boolean(user && isPhoneVerified && !editingVerifiedPhone && phone.trim() === verifiedUserPhone),
+    isPreviewMode: isPreviewCheckout,
+  });
+  const canAdvanceToReview = checkoutValidation.canAdvanceFromStep2;
+  const canSubmitOrder = checkoutValidation.canSubmitOrder;
+
+  const handleBlockerRecovery = (action: NonNullable<CheckoutBlocker['recovery']>) => {
+    setError(null);
+    if (action === 'SWITCH_PICKUP') {
+      setMode('SELF_PICKUP');
+    } else if (action === 'ADJUST_CART') {
+      router.push(`/${locale}/cart`);
+    } else if (action === 'CLEAR_COUPON') {
+      setAppliedCoupon(null);
+      setCouponStatusNotice(null);
+      try {
+        window.sessionStorage.removeItem(`hylodirect:checkout-coupon:${cart.storeId}`);
+      } catch {
+        // ignore
+      }
+    } else if (action === 'EDIT_ADDRESS') {
+      setActiveStep(2);
+      window.setTimeout(
+        () =>
+          document
+            .getElementById('step-address')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+        60
+      );
+    } else if (action === 'VERIFY_PHONE') {
+      setActiveStep(2);
+      window.setTimeout(
+        () =>
+          document
+            .getElementById('checkout-phone-verify')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+        60
+      );
+    }
+  };
+
   const handlePlaceOrder = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (isPreviewCheckout || (store && !store.isApproved)) {
@@ -759,6 +867,18 @@ export default function CheckoutPage() {
       return;
     }
     setError(null);
+
+    // Hard-stop check across all Step 1 & Step 2 blockers before hitting the API
+    if (!checkoutValidation.canSubmitOrder && checkoutValidation.firstBlocker) {
+      const blocker = checkoutValidation.firstBlocker;
+      setError(blocker.message);
+      if (blocker.step === 2 && blocker.recovery === 'VERIFY_PHONE') {
+        handleBlockerRecovery('VERIFY_PHONE');
+      } else if (blocker.step === 2 && (blocker.recovery === 'EDIT_ADDRESS' || blocker.recovery === 'SWITCH_PICKUP')) {
+        setActiveStep(2);
+      }
+      return;
+    }
 
     if (isStoreClosed && storeAvailability) {
       setError(
@@ -927,6 +1047,11 @@ export default function CheckoutPage() {
 
   const handleContinueToReview = () => {
     setError(null);
+    if (checkoutValidation.step1Blockers.length > 0) {
+      setError(checkoutValidation.step1Blockers[0].message);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     if (!user || !isPhoneVerified || editingVerifiedPhone) {
       setError(
         isKn
@@ -936,6 +1061,11 @@ export default function CheckoutPage() {
       document
         .getElementById('checkout-phone-verify')
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const step2Blocker = checkoutValidation.step2Blockers[0];
+    if (step2Blocker) {
+      setError(step2Blocker.message);
       return;
     }
     if (mode !== 'SELF_PICKUP') {
@@ -1057,11 +1187,12 @@ export default function CheckoutPage() {
             <div className={`h-0.5 rounded-full ${activeStep >= 3 ? 'bg-[#F59E0B]' : 'bg-slate-200'}`} />
             <button
               type="button"
+              disabled={!canAdvanceToReview}
               onClick={() => {
-                if (step2Ready) setActiveStep(3);
+                if (canAdvanceToReview) setActiveStep(3);
                 else handleContinueToReview();
               }}
-              className="flex flex-col items-center gap-0.5"
+              className={`flex flex-col items-center gap-0.5 ${!canAdvanceToReview ? 'cursor-not-allowed opacity-70' : ''}`}
             >
               <span
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${
@@ -1081,28 +1212,34 @@ export default function CheckoutPage() {
       </div>
 
       <main className="mx-auto box-border w-full max-w-5xl overflow-x-hidden px-4 py-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:p-6 lg:pb-10">
-        {isStoreClosed && storeAvailability && (
-          <div
-            role="alert"
-            className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-900"
-          >
-            <div>
-              <p className="text-sm font-extrabold text-rose-900">
-                {isKn ? 'ಈ ಅಂಗಡಿ ಪ್ರಸ್ತುತ ಮುಚ್ಚಿದೆ' : 'This store is currently closed'}
-              </p>
-              <p className="mt-0.5">
-                {storeAvailability.nextEventLabel ||
-                  (isKn ? 'ಶೀಘ್ರದಲ್ಲೇ ತೆರೆಯುತ್ತದೆ.' : 'Ordering is paused until the store reopens.')}
-              </p>
-            </div>
-            <Link
-              href={`/${locale}`}
-              className="inline-flex min-h-10 items-center rounded-xl bg-rose-700 px-3.5 text-xs font-extrabold text-white hover:bg-rose-800"
-            >
-              {isKn ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Market'}
-            </Link>
+        {/* Shared Graceful Hard-Stop Blockers (shown at top on Step 2; inside Bill Summary on Step 3 to avoid duplication) */}
+        {activeStep === 2 && checkoutValidation.step1Blockers.length > 0 && (
+          <div className="mb-3 space-y-2">
+            {checkoutValidation.step1Blockers.map((blocker) => (
+              <CheckoutBlockerBanner
+                key={blocker.code}
+                blocker={blocker}
+                locale={locale}
+                storeId={cart.storeId}
+                onAction={handleBlockerRecovery}
+              />
+            ))}
           </div>
         )}
+        {activeStep === 2 &&
+          checkoutValidation.step1Blockers.length === 0 &&
+          checkoutValidation.step2Blockers
+            .filter((b) => b.code === 'DELIVERY_AREA_NOT_SERVED' || b.code === 'DELIVERY_CONTACT_INVALID')
+            .map((blocker) => (
+              <CheckoutBlockerBanner
+                key={blocker.code}
+                blocker={blocker}
+                locale={locale}
+                storeId={cart.storeId}
+                onAction={handleBlockerRecovery}
+                className="mb-3"
+              />
+            ))}
 
         {/* Compact Checkout Header (Step 2 & Step 3) */}
         <div className="mb-2.5 flex items-baseline justify-between gap-2">
@@ -1689,7 +1826,23 @@ export default function CheckoutPage() {
                   <span className="whitespace-nowrap tabular-nums">{formatInr(grandTotal)}</span>
                 </div>
 
-                {error && <p role="alert" className="pt-1 text-xs font-semibold text-rose-600">{error}</p>}
+                {checkoutValidation.firstBlocker ? (
+                  <CheckoutBlockerBanner
+                    blocker={checkoutValidation.firstBlocker}
+                    locale={locale}
+                    storeId={cart.storeId}
+                    onAction={handleBlockerRecovery}
+                    className="mt-1"
+                  />
+                ) : error ? (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs font-semibold text-rose-800"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+                    <span>{error}</span>
+                  </div>
+                ) : null}
               </GlowCard>
             )}
 
@@ -1781,11 +1934,22 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              {error && (
-                <p role="alert" className="rounded-xl bg-rose-50 p-2.5 text-xs font-semibold text-rose-600">
-                  {error}
-                </p>
-              )}
+              {checkoutValidation.firstBlocker ? (
+                <CheckoutBlockerBanner
+                  blocker={checkoutValidation.firstBlocker}
+                  locale={locale}
+                  storeId={cart.storeId}
+                  onAction={handleBlockerRecovery}
+                />
+              ) : error ? (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs font-semibold text-rose-800"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+                  <span>{error}</span>
+                </div>
+              ) : null}
 
               {!user || !isPhoneVerified || editingVerifiedPhone ? (
                 <StickyButton
@@ -1802,8 +1966,8 @@ export default function CheckoutPage() {
                     );
                   }}
                   variant="primary"
-                  disabled={isStoreClosed}
-                  className="w-full whitespace-nowrap text-sm text-[#F59E0B]"
+                  disabled={checkoutValidation.step1Blockers.length > 0}
+                  className="w-full whitespace-nowrap text-sm text-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isKn ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ →' : 'Verify Mobile →'}
                 </StickyButton>
@@ -1813,8 +1977,8 @@ export default function CheckoutPage() {
                   type="button"
                   onClick={handleContinueToReview}
                   variant="primary"
-                  disabled={isStoreClosed}
-                  className="w-full whitespace-nowrap text-sm text-[#F59E0B]"
+                  disabled={!canAdvanceToReview}
+                  className="w-full whitespace-nowrap text-sm text-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isKn ? 'ಪರಿಶೀಲನೆಗೆ ಮುಂದುವರಿಯಿರಿ →' : 'Review Order →'}
                 </StickyButton>
@@ -1824,10 +1988,10 @@ export default function CheckoutPage() {
                   type="button"
                   onClick={() => void handlePlaceOrder()}
                   variant="primary"
-                  disabled={isStoreClosed || submitting}
+                  disabled={!canSubmitOrder || submitting}
                   loading={submitting}
                   loadingLabel={isKn ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Placing Order...'}
-                  className="w-full whitespace-nowrap text-sm text-[#F59E0B]"
+                  className="w-full whitespace-nowrap text-sm text-[#F59E0B] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isKn
                     ? `ದೃಢೀಕರಿಸಿ & ಕಳುಹಿಸಿ · ${formatInr(grandTotal)}`
@@ -1895,8 +2059,8 @@ export default function CheckoutPage() {
                   );
                 }}
                 variant="accent"
-                disabled={isStoreClosed}
-                className="shrink-0 whitespace-nowrap px-3.5 text-xs"
+                disabled={checkoutValidation.step1Blockers.length > 0}
+                className="shrink-0 whitespace-nowrap px-3.5 text-xs disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isKn ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ →' : 'Verify Mobile →'}
               </StickyButton>
@@ -1906,8 +2070,8 @@ export default function CheckoutPage() {
                 type="button"
                 onClick={handleContinueToReview}
                 variant="accent"
-                disabled={isStoreClosed}
-                className="shrink-0 whitespace-nowrap px-3.5 text-xs"
+                disabled={!canAdvanceToReview}
+                className="shrink-0 whitespace-nowrap px-3.5 text-xs disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isKn ? 'ಪರಿಶೀಲಿಸಿ →' : 'Review Order →'}
               </StickyButton>
@@ -1917,10 +2081,10 @@ export default function CheckoutPage() {
                 type="button"
                 onClick={() => void handlePlaceOrder()}
                 variant="accent"
-                disabled={isStoreClosed || submitting}
+                disabled={!canSubmitOrder || submitting}
                 loading={submitting}
                 loadingLabel={isKn ? 'ಕಳುಹಿಸುತ್ತಿದೆ...' : 'Placing...'}
-                className="shrink-0 whitespace-nowrap px-3.5 text-xs"
+                className="shrink-0 whitespace-nowrap px-3.5 text-xs disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isKn ? 'ದೃಢೀಕರಿಸಿ & ಕಳುಹಿಸಿ →' : 'Confirm & Send Order →'}
               </StickyButton>

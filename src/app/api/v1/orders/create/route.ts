@@ -302,7 +302,26 @@ export async function POST(req: NextRequest) {
       (!(body.deliveryAddress || '').trim() || !/^\d{6}$/.test(cleanPincode))
     ) {
       return NextResponse.json(
-        { error: 'Delivery address is required for home delivery.' },
+        { error: 'Delivery address is required for home delivery.', code: 'ADDRESS_INCOMPLETE' },
+        { status: 400 }
+      );
+    }
+
+    const servedPincodes = Array.isArray(storeData.pincodes)
+      ? storeData.pincodes
+          .map((p: unknown) => String(p).trim())
+          .filter((p: string) => /^\d{6}$/.test(p))
+      : [];
+    if (
+      mode !== 'SELF_PICKUP' &&
+      servedPincodes.length > 0 &&
+      !servedPincodes.includes(cleanPincode)
+    ) {
+      return NextResponse.json(
+        {
+          error: `This store doesn't deliver to pincode ${cleanPincode}.`,
+          code: 'DELIVERY_AREA_NOT_SERVED',
+        },
         { status: 400 }
       );
     }
@@ -434,8 +453,12 @@ export async function POST(req: NextRequest) {
 
     const minOrderValue = Number(storeData.minOrderValue ?? 0);
     if (minOrderValue > 0 && itemsSubtotal < minOrderValue) {
+      const shortfall = Math.max(1, Math.ceil(minOrderValue - itemsSubtotal));
       return NextResponse.json(
-        { error: `Minimum order value for this store is INR ${minOrderValue}.` },
+        {
+          error: `Add ₹${shortfall} more to reach this store's ₹${minOrderValue} minimum order.`,
+          code: 'MIN_ORDER_NOT_MET',
+        },
         { status: 400 }
       );
     }
@@ -637,6 +660,16 @@ export async function POST(req: NextRequest) {
           throw new OrderTxError(
             'Store closed before your order could be submitted. Please try again when open.',
             'STORE_CLOSED',
+            400
+          );
+        }
+
+        const txMinOrderValue = Number(txStoreData.minOrderValue ?? 0);
+        if (txMinOrderValue > 0 && itemsSubtotal < txMinOrderValue) {
+          const shortfall = Math.max(1, Math.ceil(txMinOrderValue - itemsSubtotal));
+          throw new OrderTxError(
+            `Add ₹${shortfall} more to reach this store's ₹${txMinOrderValue} minimum order.`,
+            'MIN_ORDER_NOT_MET',
             400
           );
         }
