@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { HyloActionLoader } from '@/components/common/HyloLoaders';
 import { BrandedPickerTrigger, BrandedSelectionSheet } from '@/components/common/BrandedSelectionSheet';
 import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
@@ -1056,55 +1057,24 @@ export function StoreApprovalsManager({
                           <div className="space-y-4">
                             {detHasPending && det.pendingChanges && (
                               <div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50/85 p-3.5 sm:p-4">
-                                <div className="flex flex-wrap items-start justify-between gap-2">
-                                  <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <p className="text-xs font-extrabold uppercase tracking-wide text-amber-950">
-                                        Requested Store Changes ({diffEntries.length})
-                                      </p>
-                                      {det.pendingChangesMeta?.status === 'changes_requested' && (
-                                        <span className="rounded-full bg-orange-200 px-2 py-0.5 text-[11px] font-extrabold text-orange-950">
-                                          Changes Requested
-                                        </span>
-                                      )}
-                                    </div>
-                                    <p className="mt-0.5 text-xs text-amber-900">
-                                      Submitted {submittedLabel || 'recently'} · By{' '}
-                                      <span className="font-semibold">{submitterLabel}</span>
-                                    </p>
-                                  </div>
+                                <div className="min-w-0">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() =>
-                                        setPendingActionModal({
-                                          store: det,
-                                          action: 'APPROVE',
-                                          isPendingChangesReview: true,
-                                        })
-                                      }
-                                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-extrabold text-white shadow-2xs hover:bg-emerald-800 disabled:opacity-50"
-                                    >
-                                      <CheckCircle2 className="h-4 w-4 shrink-0" />
-                                      <span>Approve Changes</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() =>
-                                        setPendingActionModal({
-                                          store: det,
-                                          action: 'REQUEST_CHANGES',
-                                          isPendingChangesReview: true,
-                                        })
-                                      }
-                                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3.5 text-xs font-extrabold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-                                    >
-                                      <ShieldAlert className="h-4 w-4 shrink-0" />
-                                      <span>Request Changes / Reject</span>
-                                    </button>
+                                    <p className="text-xs font-extrabold uppercase tracking-wide text-amber-950">
+                                      Requested Store Changes ({diffEntries.length})
+                                    </p>
+                                    {det.pendingChangesMeta?.status === 'changes_requested' && (
+                                      <span className="rounded-full bg-orange-200 px-2 py-0.5 text-[11px] font-extrabold text-orange-950">
+                                        Changes Requested
+                                      </span>
+                                    )}
                                   </div>
+                                  <p className="mt-0.5 text-xs text-amber-900">
+                                    Submitted {submittedLabel || 'recently'} · By{' '}
+                                    <span className="font-semibold">{submitterLabel}</span>
+                                    <span className="ml-1.5 font-semibold text-amber-800">
+                                      · Review &amp; approve below ↓
+                                    </span>
+                                  </p>
                                 </div>
 
                                 {det.pendingChangesMeta?.adminNote && (
@@ -1115,24 +1085,24 @@ export function StoreApprovalsManager({
                                 )}
 
                                 {imageDiffs.length > 0 && (
-                                  <div className="grid gap-3 sm:grid-cols-2">
+                                  <div className="grid gap-2 sm:grid-cols-2">
                                     {imageDiffs.map((imgDiff) => {
                                       const isBanner = imgDiff.imageKind === 'banner';
                                       const boxClass = isBanner
-                                        ? 'h-20 w-36 rounded-xl'
-                                        : 'h-16 w-16 rounded-xl';
+                                        ? 'aspect-[16/7] w-full rounded-lg'
+                                        : 'h-14 w-14 rounded-lg';
                                       return (
                                         <div
                                           key={imgDiff.key}
-                                          className="rounded-xl border border-amber-200 bg-white p-3"
+                                          className="rounded-xl border border-amber-200 bg-white p-2.5"
                                         >
-                                          <p className="text-xs font-extrabold text-slate-900">
+                                          <p className="text-[11px] font-extrabold uppercase tracking-wide text-slate-700">
                                             {imgDiff.label}
                                           </p>
-                                          <div className="mt-2 flex flex-wrap items-start gap-3">
-                                            <div className="space-y-1">
-                                              <span className="block text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                                                Current Live
+                                          <div className="mt-1.5 grid grid-cols-2 gap-2">
+                                            <div className="min-w-0 space-y-1">
+                                              <span className="block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                                                Current
                                               </span>
                                               {imgDiff.currentUrl ? (
                                                 // eslint-disable-next-line @next/next/no-img-element
@@ -1143,15 +1113,15 @@ export function StoreApprovalsManager({
                                                 />
                                               ) : (
                                                 <div
-                                                  className={`${boxClass} flex items-center justify-center border border-dashed border-slate-300 bg-slate-50 px-2 text-center text-[11px] font-semibold text-slate-500`}
+                                                  className={`${boxClass} flex items-center justify-center border border-dashed border-slate-300 bg-slate-50 px-2 text-center text-[10px] font-semibold text-slate-500`}
                                                 >
-                                                  {isBanner ? 'No banner' : 'No logo'}
+                                                  {isBanner ? 'None' : 'None'}
                                                 </div>
                                               )}
                                             </div>
-                                            <div className="space-y-1">
-                                              <span className="block text-[11px] font-extrabold uppercase tracking-wide text-emerald-700">
-                                                Requested New
+                                            <div className="min-w-0 space-y-1">
+                                              <span className="block text-[10px] font-extrabold uppercase tracking-wide text-emerald-700">
+                                                Requested
                                               </span>
                                               {imgDiff.requestedUrl ? (
                                                 // eslint-disable-next-line @next/next/no-img-element
@@ -1162,7 +1132,7 @@ export function StoreApprovalsManager({
                                                 />
                                               ) : (
                                                 <div
-                                                  className={`${boxClass} flex items-center justify-center border border-dashed border-rose-300 bg-rose-50 px-2 text-center text-[11px] font-bold text-rose-700`}
+                                                  className={`${boxClass} flex items-center justify-center border border-dashed border-rose-300 bg-rose-50 px-2 text-center text-[10px] font-bold text-rose-700`}
                                                 >
                                                   Removed
                                                 </div>
@@ -1176,16 +1146,16 @@ export function StoreApprovalsManager({
                                 )}
 
                                 {textDiffs.length > 0 && (
-                                  <div className="grid gap-2 text-xs sm:grid-cols-2">
+                                  <div className="grid gap-1.5 text-xs sm:grid-cols-2">
                                     {textDiffs.map((entry) => (
                                       <div
                                         key={entry.key}
-                                        className="min-w-0 rounded-xl border border-amber-200/80 bg-white px-3 py-2.5"
+                                        className="min-w-0 rounded-xl border border-amber-200/80 bg-white px-2.5 py-2"
                                       >
-                                        <p className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">
+                                        <p className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
                                           {entry.label}
                                         </p>
-                                        <div className="mt-1.5 space-y-1">
+                                        <div className="mt-1 space-y-0.5">
                                           <p className="break-words text-slate-500">
                                             <span className="font-bold text-slate-600">Current:</span>{' '}
                                             <span className="line-through">{entry.currentValue}</span>
@@ -1217,7 +1187,7 @@ export function StoreApprovalsManager({
                               >
                                 {(
                                   [
-                                    ['overview', 'Overview & Payout'],
+                                    ['overview', 'Overview'],
                                     ['kyc', 'KYC & Tax'],
                                     [
                                       'catalogue',
@@ -2305,6 +2275,21 @@ export function StoreApprovalsManager({
           await runStoreAction([modal.store.id], modal.action, finalFeedback, internalNoteInput);
           setPendingActionModal(null);
         }}
+      />
+      <HyloActionLoader
+        open={Boolean(busyId)}
+        message={
+          pendingActionModal?.action === 'REJECT'
+            ? 'Rejecting request...'
+            : pendingActionModal?.action === 'REQUEST_CHANGES'
+              ? 'Sending feedback to store owner...'
+              : pendingActionModal?.action === 'SUSPEND'
+                ? 'Updating store status...'
+                : pendingActionModal?.action === 'APPROVE'
+                  ? 'Approving store changes...'
+                  : 'Saving store review...'
+        }
+        submessage="Updating store status and notifying the owner."
       />
     </StickyContainer>
   );

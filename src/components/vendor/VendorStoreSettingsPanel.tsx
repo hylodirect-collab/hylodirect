@@ -28,6 +28,7 @@ import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { HyloActionLoader } from '@/components/common/HyloLoaders';
 import {
   StickyBottomBar,
   StickyButton,
@@ -903,8 +904,8 @@ export function VendorStoreSettingsPanel({
         deliveryFee: hasOwnDelivery ? Number(deliveryFee || 0) : 0,
         freeDeliveryMinCart: hasOwnDelivery ? Number(freeDeliveryMinCart || 0) : 0,
         pickupPrepMinutes: Number(pickupPrepMinutes || 15),
-        logoUrl: logoUrls[0] || '',
-        bannerUrl: bannerUrls[0] || '',
+        ...(logoUrls[0] || initialSnap.logoUrl ? { logoUrl: logoUrls[0] || '' } : {}),
+        ...(bannerUrls[0] || initialSnap.bannerUrl ? { bannerUrl: bannerUrls[0] || '' } : {}),
         displayTemplate,
         templateAccent,
         theme: themePayload,
@@ -1046,24 +1047,28 @@ export function VendorStoreSettingsPanel({
   // Reusable Section Content Blocks (rendered in Accordions when store exists, or Steps in Wizard)
   const renderBrandingContent = () => (
     <div className="space-y-3.5">
-      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
-        <ProductImageUploader
-          images={logoUrls}
-          onChange={setLogoUrls}
-          maxImages={1}
-          compactSingle
-          label={isKn ? 'ಅಂಗಡಿ ಲೋಗೋ (ಐಚ್ಛಿಕ)' : 'Store Logo'}
-          helperText="Square logo (WebP)"
-        />
-        <ProductImageUploader
-          images={bannerUrls}
-          onChange={setBannerUrls}
-          maxImages={1}
-          compactSingle
-          uploadPreset="banner"
-          label={isKn ? 'ಅಂಗಡಿ ಬ್ಯಾನರ್ (ಐಚ್ಛಿಕ)' : 'Store Banner'}
-          helperText="Wide cover image"
-        />
+      <div className="grid grid-cols-1 gap-3">
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/50 p-3">
+          <ProductImageUploader
+            images={logoUrls}
+            onChange={setLogoUrls}
+            maxImages={1}
+            compactSingle
+            label={isKn ? 'ಅಂಗಡಿ ಲೋಗೋ (ಐಚ್ಛಿಕ)' : 'Store Logo'}
+            helperText="Square logo (WebP)"
+          />
+        </div>
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/50 p-3">
+          <ProductImageUploader
+            images={bannerUrls}
+            onChange={setBannerUrls}
+            maxImages={1}
+            compactSingle
+            uploadPreset="banner"
+            label={isKn ? 'ಅಂಗಡಿ ಬ್ಯಾನರ್ (ಐಚ್ಛಿಕ)' : 'Store Banner'}
+            helperText="Wide cover image"
+          />
+        </div>
       </div>
 
       {/* Theme Accent Swatches & Dropdown */}
@@ -1525,7 +1530,7 @@ export function VendorStoreSettingsPanel({
         id="vendor-store-settings-form"
         noValidate
         onSubmit={handleSubmit}
-        className="space-y-3 pb-[calc(11.5rem+env(safe-area-inset-bottom))] sm:pb-36"
+        className="space-y-3 pb-[calc(13.5rem+env(safe-area-inset-bottom))] sm:pb-44"
       >
         <div
           ref={statusBannerRef}
@@ -1543,13 +1548,15 @@ export function VendorStoreSettingsPanel({
               }`}
             >
               <p>
-                {activeStore?.pendingChangesMeta?.status === 'changes_requested'
-                  ? isKn
-                    ? 'Admin ನಿಮ್ಮ ಬಾಕಿ ಬದಲಾವಣೆಗಳಿಗೆ ತಿದ್ದುಪಡಿ ಕೋರಿದ್ದಾರೆ. ಕೆಳಗೆ ನವೀಕರಿಸಿ ಮತ್ತೆ ಸಲ್ಲಿಸಿ.'
-                    : 'Admin requested updates to your pending changes. Your live store remains online—edit below and resubmit.'
-                  : isKn
-                    ? 'ನಿಮ್ಮ ಇತ್ತೀಚಿನ ಬದಲಾವಣೆಗಳು Admin ಅನುಮೋದನೆಗಾಗಿ ಬಾಕಿ ಉಳಿದಿವೆ. ನೀವು ಸಂಪಾದನೆ ಮುಂದುವರಿಸಿ ಮತ್ತೆ ಸಲ್ಲಿಸಬಹುದು.'
-                    : 'Your latest changes are pending Admin approval. You can keep editing—new changes merge into your pending request.'}
+                {successMsg
+                  ? successMsg
+                  : activeStore?.pendingChangesMeta?.status === 'changes_requested'
+                    ? isKn
+                      ? 'Admin ನಿಮ್ಮ ಬಾಕಿ ಬದಲಾವಣೆಗಳಿಗೆ ತಿದ್ದುಪಡಿ ಕೋರಿದ್ದಾರೆ. ಕೆಳಗೆ ನವೀಕರಿಸಿ ಮತ್ತೆ ಸಲ್ಲಿಸಿ.'
+                      : 'Admin requested updates to your pending changes. Your live store remains online—edit below and resubmit.'
+                    : isKn
+                      ? 'ನಿಮ್ಮ ಇತ್ತೀಚಿನ ಬದಲಾವಣೆಗಳು Admin ಅನುಮೋದನೆಗಾಗಿ ಬಾಕಿ ಉಳಿದಿವೆ. ನೀವು ಸಂಪಾದನೆ ಮುಂದುವರಿಸಿ ಮತ್ತೆ ಸಲ್ಲಿಸಬಹುದು.'
+                      : 'Your latest changes are pending Admin approval. You can keep editing—new changes merge into your pending request.'}
               </p>
               {activeStore?.pendingChangesMeta?.adminNote && (
                 <p className="mt-1.5 rounded-lg bg-white/80 px-2.5 py-1.5 text-xs font-bold text-orange-900">
@@ -1576,7 +1583,7 @@ export function VendorStoreSettingsPanel({
               {errorMsg}
             </div>
           )}
-          {successMsg && (
+          {!hasPendingApproval && successMsg && (
             <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
               {successMsg}
             </div>
@@ -1791,6 +1798,19 @@ export function VendorStoreSettingsPanel({
         )}
       </StickyBottomBar>
 
+      <HyloActionLoader
+        open={saving}
+        message={
+          isKn
+            ? 'ನಿಮ್ಮ ಅಂಗಡಿ ಬದಲಾವಣೆಗಳನ್ನು ಅನುಮೋದನೆಗಾಗಿ ಸಲ್ಲಿಸಲಾಗುತ್ತಿದೆ...'
+            : 'Submitting store updates for approval...'
+        }
+        submessage={
+          isKn
+            ? 'ದಯವಿಟ್ಟು ಒಂದು ಕ್ಷಣ ಕಾಯಿರಿ...'
+            : 'Your live store remains online while we sync.'
+        }
+      />
       <ConfirmModal
         open={leaveConfirmOpen}
         onClose={() => {

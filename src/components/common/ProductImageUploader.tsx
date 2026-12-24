@@ -193,13 +193,13 @@ export function ProductImageUploader({
   };
 
   return (
-    <div className="space-y-2.5">
+    <div className="min-w-0 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-bold text-slate-800">{label}</p>
           <p className="text-xs text-slate-500">{helperText}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <button
             type="button"
             disabled={!compactSingle && images.length >= maxImages}
@@ -207,7 +207,7 @@ export function ProductImageUploader({
               setReplaceIndex(null);
               cameraInputRef.current?.click();
             }}
-            className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-45 sm:hidden"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-45 sm:hidden"
           >
             <Camera className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
             <span>Camera</span>
@@ -219,10 +219,16 @@ export function ProductImageUploader({
               setReplaceIndex(null);
               fileInputRef.current?.click();
             }}
-            className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#1E3A8A]/25 bg-[#1E3A8A]/5 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/10 disabled:opacity-45"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#1E3A8A]/25 bg-[#1E3A8A]/5 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/10 disabled:opacity-45"
           >
             <ImagePlus className="h-3.5 w-3.5 shrink-0" />
-            <span>{compactSingle && images.length > 0 ? 'Replace Photo' : 'Add Photos'}</span>
+            <span>
+              {compactSingle
+                ? images.length > 0
+                  ? 'Replace'
+                  : 'Gallery'
+                : 'Add Photos'}
+            </span>
           </button>
         </div>
       </div>

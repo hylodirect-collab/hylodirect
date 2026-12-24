@@ -352,3 +352,54 @@ export function HyloVerificationStageLoader({
     </div>
   );
 }
+
+/**
+ * Reusable branded overlay loader for critical mutating actions
+ * (placing/cancelling orders, submitting store edits, admin approvals, OTP, etc.).
+ */
+export function HyloActionLoader({
+  open,
+  message,
+  submessage,
+}: {
+  open: boolean;
+  message: string;
+  submessage?: string;
+}) {
+  if (!open) return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      aria-label={message}
+      className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/45 px-5 backdrop-blur-[3px]"
+    >
+      <div className="flex w-full max-w-[300px] flex-col items-center rounded-3xl border border-[#1E3A8A]/15 bg-white px-6 py-6 text-center shadow-[0_24px_60px_-20px_rgba(30,58,138,0.45)]">
+        <div className="relative flex h-16 w-16 items-center justify-center">
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full border-[3px] border-[#1E3A8A]/15 border-t-[#F59E0B] border-r-[#1E3A8A] animate-spin motion-reduce:animate-none"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute inset-1.5 rounded-full bg-[#1E3A8A]/6 animate-pulse motion-reduce:animate-none"
+          />
+          <HyloDirectLogo className="relative h-9 w-9" />
+        </div>
+        <p className="mt-4 text-xs font-extrabold tracking-tight text-[#1E3A8A]">
+          Hylo<span className="text-[#F59E0B]">Direct</span>
+        </p>
+        <p className="mt-1.5 text-sm font-bold leading-snug text-slate-900">
+          {message}
+        </p>
+        {submessage && (
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">
+            {submessage}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

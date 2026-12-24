@@ -390,7 +390,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
     const labels: Record<string, { en: string; kn: string }> = {
       PENDING_ACCEPTANCE: { en: 'Needs your response', kn: 'ನಿಮ್ಮ ಉತ್ತರ ಬೇಕು' },
       ACCEPTED: { en: 'Accepted · UPI due', kn: 'ಒಪ್ಪಲಾಗಿದೆ · UPI ಬಾಕಿ' },
-      PREPARING: { en: 'Preparing', kn: 'ಸಿದ್ಧವಾಗುತ್ತಿದೆ' },
+      PREPARING: { en: 'Accepted · UPI due', kn: 'ಒಪ್ಪಲಾಗಿದೆ · UPI ಬಾಕಿ' },
       READY_FOR_PICKUP: { en: 'Ready for pickup', kn: 'ಪಿಕಪ್‌ಗೆ ಸಿದ್ಧ' },
       OUT_FOR_DELIVERY: { en: 'Out for delivery', kn: 'ಡೆಲಿವರಿಗೆ ಹೊರಟಿದೆ' },
       DELIVERED: { en: 'Delivered', kn: 'ತಲುಪಿಸಲಾಗಿದೆ' },
@@ -793,7 +793,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                     </>
                   )}
 
-                  {ord.status === 'ACCEPTED' && (
+                  {ord.status === 'ACCEPTED' && ord.fulfillmentMode === 'SELF_PICKUP' && (
                     <button
                       type="button"
                       disabled={busy}
@@ -801,11 +801,11 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                       className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-[#1E3A8A] px-4 text-xs font-bold text-white hover:bg-[#1E3A8A]/90 disabled:opacity-50"
                     >
                       <PackageCheck className="h-3.5 w-3.5" />
-                      {ord.fulfillmentMode === 'SELF_PICKUP' ? 'Mark Ready for Pickup' : 'Start Packing'}
+                      Mark Ready for Pickup
                     </button>
                   )}
 
-                  {ord.status === 'PREPARING' &&
+                  {(ord.status === 'ACCEPTED' || ord.status === 'PREPARING') &&
                     ord.fulfillmentMode !== 'SELF_PICKUP' && (
                       <button
                         type="button"

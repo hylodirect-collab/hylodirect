@@ -15,10 +15,11 @@ import {
   X,
 } from 'lucide-react';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { HyloActionLoader } from '@/components/common/HyloLoaders';
 import { BrandedSelectField, type BrandedSelectOption } from '@/components/common/BrandedSelectionSheet';
 import { apiFetch } from '@/lib/api/client';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
-import { buildGoogleMapsPinUrl, formatCoordinates } from '@/lib/location/delivery-pin';
+import { buildGoogleMapsPinUrl } from '@/lib/location/delivery-pin';
 import type { OrderRecord } from '@/types/order';
 
 interface Props {
@@ -221,7 +222,7 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
           <input
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search order ID, store, customer phone..."
+            placeholder="Search ID, store, or phone..."
             className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-10 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
           />
           {searchInput && (
@@ -292,32 +293,19 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                 key={ord.id}
                 className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
               >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-mono text-xs font-extrabold text-[#1E3A8A]">
                         #HD-{ord.id.slice(0, 8).toUpperCase()}
                       </span>
-                      <span
-                        className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
-                          ord.status === 'DELIVERED' || ord.status === 'COMPLETED'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : ord.status === 'PENDING_ACCEPTANCE' || ord.status === 'ACCEPTED'
-                              ? 'bg-amber-100 text-amber-900'
-                              : ord.status === 'AUTO_CANCELLED' || ord.status === 'REJECTED' || ord.status === 'CANCELLED'
-                                ? 'bg-rose-100 text-rose-800'
-                                : 'bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        {cancelInfo ? cancelInfo.label : ord.status.replace(/_/g, ' ')}
-                      </span>
                       {isStuck && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-extrabold text-rose-800">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-extrabold text-rose-800">
                           <AlertTriangle className="h-3 w-3" /> Past Deadline
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 flex items-center gap-1.5 text-sm font-extrabold text-slate-950">
+                    <p className="flex items-center gap-1.5 text-sm font-extrabold text-slate-950">
                       <Store className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
                       <span className="truncate">{ord.storeName?.en || ord.storeId}</span>
                     </p>
@@ -325,24 +313,25 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                       {ord.customerName} ({ord.customerPhone}) · {ord.fulfillmentMode.replace(/_/g, ' ')}
                     </p>
                     {ord.deliveryAddress && ord.fulfillmentMode !== 'SELF_PICKUP' && (
-                      <p className="mt-0.5 text-xs text-slate-500">
+                      <p className="text-xs text-slate-500">
                         {ord.deliveryAddress} ({ord.pincode})
                       </p>
                     )}
                     {ord.deliveryLocation && ord.fulfillmentMode !== 'SELF_PICKUP' && (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-2.5 py-1.5 text-xs">
-                        <span className="inline-flex items-center gap-1 font-mono font-bold text-[#1E3A8A]">
-                          <MapPin className="h-3.5 w-3.5 text-[#F59E0B]" />
-                          {formatCoordinates(ord.deliveryLocation)}
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-2.5 py-1.5 text-xs">
+                        <span className="inline-flex min-w-0 items-center gap-1 font-semibold text-slate-700">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
+                          <span className="truncate">
+                            {ord.deliveryLocation.label ||
+                              ord.deliveryAddress ||
+                              `Delivery pin (${ord.pincode || '581205'})`}
+                          </span>
                         </span>
-                        {ord.deliveryLocation.label && (
-                          <span className="text-slate-700">· {ord.deliveryLocation.label}</span>
-                        )}
                         <a
                           href={buildGoogleMapsPinUrl(ord.deliveryLocation)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#1E3A8A] px-2.5 py-1 font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+                          className="inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-[#1E3A8A] px-2.5 py-1 text-[11px] font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
                         >
                           <span>Open in Google Maps</span>
                           <ExternalLink className="h-3 w-3" />
@@ -351,13 +340,27 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                     )}
                   </div>
 
-                  <div className="shrink-0 text-right">
+                  <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
                     <p className="whitespace-nowrap text-base font-extrabold text-[#1E3A8A] tabular-nums">
                       {formatInr(ord.grandTotal)}
                     </p>
-                    <p className="whitespace-nowrap text-[11px] font-semibold text-slate-500">
-                      {String(ord.paymentStatus || '').replace(/_/g, ' ')}
-                    </p>
+                    <span
+                      className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                        ord.status === 'DELIVERED' || ord.status === 'COMPLETED'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : ord.status === 'PENDING_ACCEPTANCE' || ord.status === 'ACCEPTED' || ord.status === 'PREPARING'
+                            ? 'bg-amber-100 text-amber-900'
+                            : ord.status === 'AUTO_CANCELLED' || ord.status === 'REJECTED' || ord.status === 'CANCELLED'
+                              ? 'bg-rose-100 text-rose-800'
+                              : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {cancelInfo
+                        ? cancelInfo.label
+                        : ord.status === 'PREPARING'
+                          ? 'ACCEPTED'
+                          : ord.status.replace(/_/g, ' ')}
+                    </span>
                   </div>
                 </div>
 
@@ -453,6 +456,11 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
         </div>
       )}
 
+      <HyloActionLoader
+        open={busy}
+        message="Cancelling order & restoring stock..."
+        submessage="Please wait while inventory is updated."
+      />
       <ConfirmModal
         open={Boolean(cancelTarget)}
         onClose={() => setCancelTarget(null)}

@@ -44,6 +44,7 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { HyloActionLoader } from '@/components/common/HyloLoaders';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import type { FulfillmentSettings } from '@/types/platform';
 import {
@@ -736,8 +737,13 @@ export default function CheckoutPage() {
   const storeAvailability = store ? evaluateStoreAvailability(store, locale as 'en' | 'kn') : null;
   const isStoreClosed = Boolean(storeAvailability && !storeAvailability.isOpen);
 
-  const handlePlaceOrder = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handlePlaceOrder = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (activeStep !== 3) {
+      // Never place an order from Step 2 (prevents accidental Enter submit or button transition race)
+      handleContinueToReview();
+      return;
+    }
     setError(null);
 
     if (isStoreClosed && storeAvailability) {
@@ -1767,53 +1773,53 @@ export default function CheckoutPage() {
                 </p>
               )}
 
-              <StickyButton
-                type={
-                  !user || !isPhoneVerified || editingVerifiedPhone
-                    ? 'button'
-                    : activeStep === 2
-                      ? 'button'
-                      : 'submit'
-                }
-                form={
-                  !user || !isPhoneVerified || editingVerifiedPhone || activeStep === 2
-                    ? undefined
-                    : 'checkout-order-form'
-                }
-                onClick={
-                  !user || !isPhoneVerified || editingVerifiedPhone
-                    ? () => {
-                        setActiveStep(2);
-                        window.setTimeout(
-                          () =>
-                            document
-                              .getElementById('checkout-phone-verify')
-                              ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-                          60
-                        );
-                      }
-                    : activeStep === 2
-                      ? handleContinueToReview
-                      : undefined
-                }
-                variant="primary"
-                disabled={isStoreClosed}
-                loading={submitting}
-                loadingLabel={isKn ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Placing Order...'}
-                className="w-full whitespace-nowrap text-sm text-[#F59E0B]"
-              >
-                {!user || !isPhoneVerified || editingVerifiedPhone
-                  ? isKn
-                    ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ →'
-                    : 'Verify Mobile →'
-                  : activeStep === 2
-                    ? isKn
-                      ? 'ಪರಿಶೀಲನೆಗೆ ಮುಂದುವರಿಯಿರಿ →'
-                      : 'Continue to Review →'
-                    : isKn
-                      ? `ದೃಢೀಕರಿಸಿ & ಕಳುಹಿಸಿ · ${formatInr(grandTotal)}`
-                      : `Confirm & Send Order · ${formatInr(grandTotal)}`}
-              </StickyButton>
+              {!user || !isPhoneVerified || editingVerifiedPhone ? (
+                <StickyButton
+                  key="desktop-verify-mobile"
+                  type="button"
+                  onClick={() => {
+                    setActiveStep(2);
+                    window.setTimeout(
+                      () =>
+                        document
+                          .getElementById('checkout-phone-verify')
+                          ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+                      60
+                    );
+                  }}
+                  variant="primary"
+                  disabled={isStoreClosed}
+                  className="w-full whitespace-nowrap text-sm text-[#F59E0B]"
+                >
+                  {isKn ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ →' : 'Verify Mobile →'}
+                </StickyButton>
+              ) : activeStep === 2 ? (
+                <StickyButton
+                  key="desktop-review-order"
+                  type="button"
+                  onClick={handleContinueToReview}
+                  variant="primary"
+                  disabled={isStoreClosed}
+                  className="w-full whitespace-nowrap text-sm text-[#F59E0B]"
+                >
+                  {isKn ? 'ಪರಿಶೀಲನೆಗೆ ಮುಂದುವರಿಯಿರಿ →' : 'Review Order →'}
+                </StickyButton>
+              ) : (
+                <StickyButton
+                  key="desktop-confirm-order"
+                  type="button"
+                  onClick={() => void handlePlaceOrder()}
+                  variant="primary"
+                  disabled={isStoreClosed || submitting}
+                  loading={submitting}
+                  loadingLabel={isKn ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Placing Order...'}
+                  className="w-full whitespace-nowrap text-sm text-[#F59E0B]"
+                >
+                  {isKn
+                    ? `ದೃಢೀಕರಿಸಿ & ಕಳುಹಿಸಿ · ${formatInr(grandTotal)}`
+                    : `Confirm & Send Order · ${formatInr(grandTotal)}`}
+                </StickyButton>
+              )}
 
               <Link
                 href={`/${locale}/store/${cart.storeId}`}
@@ -1860,57 +1866,60 @@ export default function CheckoutPage() {
                 <span>{isKn ? 'ಹಿಂದೆ' : 'Back'}</span>
               </button>
             )}
-            <StickyButton
-              type={
-                !user || !isPhoneVerified || editingVerifiedPhone
-                  ? 'button'
-                  : activeStep === 2
-                    ? 'button'
-                    : 'submit'
-              }
-              form={
-                !user || !isPhoneVerified || editingVerifiedPhone || activeStep === 2
-                  ? undefined
-                  : 'checkout-order-form'
-              }
-              onClick={
-                !user || !isPhoneVerified || editingVerifiedPhone
-                  ? () => {
-                      setActiveStep(2);
-                      window.setTimeout(
-                        () =>
-                          document
-                            .getElementById('checkout-phone-verify')
-                            ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-                        60
-                      );
-                    }
-                  : activeStep === 2
-                    ? handleContinueToReview
-                    : undefined
-              }
-              variant="accent"
-              disabled={isStoreClosed}
-              loading={submitting}
-              loadingLabel={isKn ? 'ಕಳುಹಿಸುತ್ತಿದೆ...' : 'Placing...'}
-              className="shrink-0 whitespace-nowrap px-3.5 text-xs"
-            >
-              {!user || !isPhoneVerified || editingVerifiedPhone
-                ? isKn
-                  ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ →'
-                  : 'Verify Mobile →'
-                : activeStep === 2
-                  ? isKn
-                    ? 'ಪರಿಶೀಲಿಸಿ →'
-                    : 'Review Order →'
-                  : isKn
-                    ? 'ದೃಢೀಕರಿಸಿ & ಕಳುಹಿಸಿ →'
-                    : 'Confirm & Send Order →'}
-            </StickyButton>
+            {!user || !isPhoneVerified || editingVerifiedPhone ? (
+              <StickyButton
+                key="mobile-verify-mobile"
+                type="button"
+                onClick={() => {
+                  setActiveStep(2);
+                  window.setTimeout(
+                    () =>
+                      document
+                        .getElementById('checkout-phone-verify')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+                    60
+                  );
+                }}
+                variant="accent"
+                disabled={isStoreClosed}
+                className="shrink-0 whitespace-nowrap px-3.5 text-xs"
+              >
+                {isKn ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ →' : 'Verify Mobile →'}
+              </StickyButton>
+            ) : activeStep === 2 ? (
+              <StickyButton
+                key="mobile-review-order"
+                type="button"
+                onClick={handleContinueToReview}
+                variant="accent"
+                disabled={isStoreClosed}
+                className="shrink-0 whitespace-nowrap px-3.5 text-xs"
+              >
+                {isKn ? 'ಪರಿಶೀಲಿಸಿ →' : 'Review Order →'}
+              </StickyButton>
+            ) : (
+              <StickyButton
+                key="mobile-confirm-order"
+                type="button"
+                onClick={() => void handlePlaceOrder()}
+                variant="accent"
+                disabled={isStoreClosed || submitting}
+                loading={submitting}
+                loadingLabel={isKn ? 'ಕಳುಹಿಸುತ್ತಿದೆ...' : 'Placing...'}
+                className="shrink-0 whitespace-nowrap px-3.5 text-xs"
+              >
+                {isKn ? 'ದೃಢೀಕರಿಸಿ & ಕಳುಹಿಸಿ →' : 'Confirm & Send Order →'}
+              </StickyButton>
+            )}
           </div>
         </div>
       </StickyBottomBar>
 
+      <HyloActionLoader
+        open={submitting}
+        message={isKn ? 'ನಿಮ್ಮ ಆರ್ಡರ್ ಅನ್ನು ಅಂಗಡಿಗೆ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...' : 'Sending your order to the store...'}
+        submessage={isKn ? 'ದಯವಿಟ್ಟು ಈ ಪುಟವನ್ನು ಮುಚ್ಚಬೇಡಿ' : 'Please wait a moment — no payment is charged now.'}
+      />
       <ConfirmModal
         open={confirmClearCart}
         onClose={() => setConfirmClearCart(false)}

@@ -393,10 +393,18 @@ export function buildPendingDiffEntries(
     );
   }
 
-  const liveLogo = typeof liveStore.logoUrl === 'string' ? liveStore.logoUrl.trim() : '';
+  const liveThemeForImg =
+    liveStore.theme && typeof liveStore.theme === 'object'
+      ? (liveStore.theme as Record<string, unknown>)
+      : {};
+
+  const liveLogo =
+    (typeof liveStore.logoUrl === 'string' && liveStore.logoUrl.trim()) ||
+    (typeof liveThemeForImg.logoUrl === 'string' && liveThemeForImg.logoUrl.trim()) ||
+    '';
   if ('logoUrl' in pendingChanges) {
     const reqLogo = typeof pendingChanges.logoUrl === 'string' ? pendingChanges.logoUrl.trim() : '';
-    if (liveLogo !== reqLogo) {
+    if (liveLogo !== reqLogo && (liveLogo || reqLogo)) {
       entries.push({
         key: 'logoUrl',
         label: 'Store Logo',
@@ -410,10 +418,13 @@ export function buildPendingDiffEntries(
     }
   }
 
-  const liveBanner = typeof liveStore.bannerUrl === 'string' ? liveStore.bannerUrl.trim() : '';
+  const liveBanner =
+    (typeof liveStore.bannerUrl === 'string' && liveStore.bannerUrl.trim()) ||
+    (typeof liveThemeForImg.coverBannerUrl === 'string' && liveThemeForImg.coverBannerUrl.trim()) ||
+    '';
   if ('bannerUrl' in pendingChanges) {
     const reqBanner = typeof pendingChanges.bannerUrl === 'string' ? pendingChanges.bannerUrl.trim() : '';
-    if (liveBanner !== reqBanner) {
+    if (liveBanner !== reqBanner && (liveBanner || reqBanner)) {
       entries.push({
         key: 'bannerUrl',
         label: 'Store Banner',
@@ -481,6 +492,12 @@ export function buildPendingDiffEntries(
     'name',
     'storeCategory',
     'phone',
+    'phoneNormalized',
+    'ownerPhone',
+    'ownerUid',
+    'ownerEmail',
+    'updatedAt',
+    'storeVersion',
     'cityId',
     'pincodes',
     'place',

@@ -299,7 +299,14 @@ export async function PUT(req: NextRequest) {
         JSON.stringify(normalizeForDiff(key, a)) === JSON.stringify(normalizeForDiff(key, b));
       const pending = Object.fromEntries(
         Object.entries(merged).filter(([key, value]) => {
+          // Never emit redundant derived phone fields or empty image fields when live store has none
+          if (key === 'phoneNormalized' || key === 'ownerPhone') {
+            return false;
+          }
           const liveValue = key === 'place' ? live.place : live[key];
+          if ((key === 'logoUrl' || key === 'bannerUrl') && !String(value || '').trim() && !String(liveValue || '').trim()) {
+            return false;
+          }
           return !deepEqual(key, value, liveValue);
         })
       );
