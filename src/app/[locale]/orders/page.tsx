@@ -1222,15 +1222,17 @@ export default function CustomerOrdersPage() {
                         <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                       </button>
 
-                      <button
-                        type="button"
-                        disabled={reorderingId === ord.id}
-                        onClick={() => void handleReorder(ord)}
-                        className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#1E3A8A]/35 bg-white px-2.5 text-xs font-extrabold text-[#1E3A8A] transition hover:bg-blue-50 disabled:opacity-50"
-                      >
-                        <RotateCcw className={`h-3.5 w-3.5 ${reorderingId === ord.id ? 'animate-spin' : ''}`} aria-hidden="true" />
-                        <span>{isKn ? 'ಮರು-ಆರ್ಡರ್' : 'Reorder'}</span>
-                      </button>
+                      {!ACTIVE_STATUSES.has(ord.status) && (
+                        <button
+                          type="button"
+                          disabled={reorderingId === ord.id}
+                          onClick={() => void handleReorder(ord)}
+                          className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#1E3A8A]/35 bg-white px-2.5 text-xs font-extrabold text-[#1E3A8A] transition hover:bg-blue-50 disabled:opacity-50"
+                        >
+                          <RotateCcw className={`h-3.5 w-3.5 ${reorderingId === ord.id ? 'animate-spin' : ''}`} aria-hidden="true" />
+                          <span>{isKn ? 'ಮರು-ಆರ್ಡರ್' : 'Reorder'}</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

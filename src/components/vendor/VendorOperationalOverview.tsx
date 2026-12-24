@@ -344,28 +344,67 @@ export function VendorOperationalOverview({
           </button>
         </div>
       ) : resolvedApprovalStatus === 'APPROVED' || store.isApproved ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/75 px-3.5 py-2 text-xs">
-          <div className="flex min-w-0 items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-            <span className="truncate font-extrabold text-emerald-950">
-              {isKn ? 'ಅನುಮೋದಿತ ಮತ್ತು ಲೈವ್' : 'Approved & Live'}
-            </span>
-            {hasPendingEdits && (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-900">
-                {isKn ? 'ಬದಲಾವಣೆ ಪರಿಶೀಲನೆ ಬಾಕಿ' : 'Edits Pending Review'}
-              </span>
-            )}
+        <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#1E3A8A] via-[#1B3780] to-[#0D5C54] p-4 text-white shadow-[0_14px_30px_-18px_rgba(30,58,138,0.65)]">
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="min-w-0">
+              <p className="truncate text-base font-extrabold leading-tight text-white">
+                {store.name?.en || store.name?.kn || 'Your Store'}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" aria-hidden="true" />
+                  {store.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open for Orders') : (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed')}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white/95">
+                  <CheckCircle2 className="h-3 w-3 text-[#F59E0B]" aria-hidden="true" />
+                  {isKn ? 'ಅನುಮೋದಿತ ಮತ್ತು ಲೈವ್' : 'Approved & Live'}
+                </span>
+                {hasPendingEdits && (
+                  <span className="rounded-full bg-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#14295F]">
+                    {isKn ? 'ಬಾಕಿ ಪರಿಶೀಲನೆ' : 'Edits Pending'}
+                  </span>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                onOpenStoreSubView ? onOpenStoreSubView('profile') : onNavigateTab('settings')
+              }
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border border-white/25 bg-white/10 px-2.5 text-[11px] font-extrabold text-white backdrop-blur-xs transition hover:bg-white/20"
+            >
+              <span>{hasPendingEdits ? (isKn ? 'ಬಾಕಿ ನೋಡಿ' : 'Pending') : (isKn ? 'ಪ್ರೊಫೈಲ್' : 'Profile & Theme')}</span>
+              <ArrowRight className="h-3 w-3 text-[#F59E0B]" aria-hidden="true" />
+            </button>
           </div>
+
           <button
             type="button"
-            onClick={() =>
-              onOpenStoreSubView ? onOpenStoreSubView('profile') : onNavigateTab('settings')
-            }
-            className="text-xs font-extrabold text-[#1E3A8A] hover:underline"
+            onClick={openDuesBreakdown}
+            className="mt-3.5 block w-full rounded-xl bg-white/10 p-2.5 text-left transition hover:bg-white/15"
           >
-            {hasPendingEdits ? (isKn ? 'ಬಾಕಿ ನೋಡಿ' : 'View Pending') : (isKn ? 'ಪ್ರೊಫೈಲ್ & ಥೀಮ್' : 'Profile & Theme')}
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="inline-flex items-center gap-1.5 font-bold text-blue-100">
+                <Wallet className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
+                {isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬಾಕಿ' : 'Platform Dues'}
+              </span>
+              <span className="font-extrabold text-white tabular-nums">
+                {formatInr(currentDues)}{' '}
+                <span className="font-medium text-blue-200">/ {formatInr(maxDuesLimit)}</span>
+              </span>
+            </div>
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+              <div
+                className={`h-full rounded-full transition-all ${
+                  duesWarning ? 'bg-[#F59E0B]' : 'bg-[#10B981]'
+                }`}
+                style={{
+                  width: `${Math.min(100, Math.max(currentDues > 0 ? 4 : 0, (currentDues / Math.max(1, maxDuesLimit)) * 100))}%`,
+                }}
+              />
+            </div>
           </button>
-        </div>
+        </section>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs">
           <div className="min-w-0 flex-1">
@@ -448,7 +487,7 @@ export function VendorOperationalOverview({
         </button>
       )}
 
-      {duesWarning ? (
+      {duesWarning && (
         <GlowCard
           variant="prominent"
           tone="amber"
@@ -491,7 +530,8 @@ export function VendorOperationalOverview({
             </button>
           </div>
         </GlowCard>
-      ) : (
+      )}
+      {!duesWarning && !(resolvedApprovalStatus === 'APPROVED' || store.isApproved) && (
         <button
           type="button"
           onClick={openDuesBreakdown}

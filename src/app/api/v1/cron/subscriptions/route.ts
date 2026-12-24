@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { CACHE_TAGS, collectCursorBatches, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
+import { getDefaultSubscriptionPlan } from '@/lib/platform/plans.server';
 
 export async function GET(req: NextRequest) {
   try {
@@ -13,6 +14,7 @@ export async function GET(req: NextRequest) {
     }
 
     const nowIso = new Date().toISOString();
+    const defaultPlan = await getDefaultSubscriptionPlan();
     const boostedDocs = await collectCursorBatches(
       adminDb.collection('stores').where('searchBoostWeight', '>', 1),
       { batchSize: 50, maxDocs: 200 }
@@ -27,11 +29,14 @@ export async function GET(req: NextRequest) {
       if (String(snap.graceUntil) <= nowIso && Number(data.searchBoostWeight || 1) > 1) {
         await docSnap.ref.set(
           {
-            searchBoostWeight: 1,
+            subscriptionPlanId: defaultPlan.id,
+            searchBoostWeight: defaultPlan.searchBoostWeight,
             snapshotLimits: {
               ...snap,
-              maxItems: 50,
-              searchBoostWeight: 1,
+              planId: defaultPlan.id,
+              planNameEn: defaultPlan.nameEn,
+              maxItems: defaultPlan.maxItems,
+              searchBoostWeight: defaultPlan.searchBoostWeight,
             },
             updatedAt: nowIso,
           },

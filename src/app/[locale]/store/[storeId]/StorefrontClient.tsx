@@ -303,10 +303,39 @@ export default function StorefrontPage({
       );
     }
 
-    // Group store items sharing a variantGroupId into single menu rows with inline size/pack pills
+    // Group store items sharing a variantGroupId OR same base product name into single cards with inline size pills
+    const normalizeBaseName = (item: StoreItem): string => {
+      const raw = String(item.name?.en || item.name?.kn || '')
+        .toLowerCase()
+        .replace(/\(.*?\)/g, ' ')
+        .replace(/\b(twin\s*pack|value\s*pack|family\s*pack|combo\s*pack|refill|mosquito\s*refill|single|pack\s*of\s*\d+)\b/g, ' ')
+        .replace(/\b\d+(?:\.\d+)?\s*(kg|g|gm|gms|ml|l|ltr|pcs|pc|pack|x\s*\d+)\b/g, ' ')
+        .replace(/[^a-z0-9\s]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return raw;
+    };
+    const parseSizeSortValue = (unit?: string): number => {
+      const m = String(unit || '')
+        .trim()
+        .toLowerCase()
+        .match(/(\d+(?:\.\d+)?)\s*(ml|l|ltr|g|gm|kg|pcs|pc|pack)/);
+      if (!m) return Number.MAX_SAFE_INTEGER;
+      const n = Number(m[1]);
+      if (m[2] === 'kg' || m[2] === 'l' || m[2] === 'ltr') return n * 1000;
+      if (m[2] === 'g' || m[2] === 'gm' || m[2] === 'ml') return n;
+      return n * 10000;
+    };
     const grouped = new Map<string, StoreItem[]>();
     for (const item of list) {
-      const groupKey = item.variantGroupId ? `vg:${item.variantGroupId}` : `item:${item.id}`;
+      let groupKey: string;
+      if (item.variantGroupId) {
+        groupKey = `vg:${item.variantGroupId}`;
+      } else {
+        const base = normalizeBaseName(item);
+        const cat = String(item.categoryId || '').toLowerCase();
+        groupKey = base.length >= 4 ? `base:${cat}:${base}` : `item:${item.id}`;
+      }
       const existing = grouped.get(groupKey);
       if (existing) existing.push(item);
       else grouped.set(groupKey, [item]);
@@ -314,7 +343,10 @@ export default function StorefrontPage({
     return Array.from(grouped.entries()).map(([groupKey, variants]) => ({
       groupKey,
       variants: [...variants].sort(
-        (a, b) => Number(b.isAvailable) - Number(a.isAvailable) || a.sellingPrice - b.sellingPrice
+        (a, b) =>
+          Number(b.isAvailable) - Number(a.isAvailable) ||
+          parseSizeSortValue(a.unit) - parseSizeSortValue(b.unit) ||
+          a.sellingPrice - b.sellingPrice
       ),
     }));
   }, [items, filterText, selectedCategoryId]);

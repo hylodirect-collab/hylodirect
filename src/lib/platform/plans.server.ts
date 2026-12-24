@@ -193,33 +193,80 @@ export async function resolveStorePlanLimits(store: {
   planNameEn: string;
   maxItems: number;
   searchBoostWeight: number;
+  durationDays: number;
+  startsAt?: string;
   expiresAt?: string;
+  graceUntil?: string;
+  isExpired: boolean;
+  inGracePeriod: boolean;
 }> {
   const plans = await getCachedSubscriptionPlans(true);
-  const defaultPlan = plans.find((p) => p.isActive && p.isDefault) || plans[0] || DEFAULT_SUBSCRIPTION_PLANS[0];
+  const defaultPlan =
+    plans.find((p) => p.isActive && p.isDefault) || plans[0] || DEFAULT_SUBSCRIPTION_PLANS[0];
 
   const snapshot = store.snapshotLimits;
   const snapPlanId = typeof snapshot?.planId === 'string' ? snapshot.planId.trim() : '';
   const storePlanId = typeof store.subscriptionPlanId === 'string' ? store.subscriptionPlanId.trim() : '';
-  const matchedPlan =
-    plans.find((p) => p.id === (snapPlanId || storePlanId)) || defaultPlan;
+  const matchedPlan = plans.find((p) => p.id === (snapPlanId || storePlanId)) || null;
+  const effectivePlan = matchedPlan || defaultPlan;
 
-  const snapMax = Number(snapshot?.maxItems);
-  const snapBoost = Number(snapshot?.searchBoostWeight);
-  const storeBoost = Number(store.searchBoostWeight);
+  const startsAt =
+    typeof snapshot?.startsAt === 'string' && snapshot.startsAt.trim()
+      ? snapshot.startsAt.trim()
+      : undefined;
+  const expiresAt =
+    typeof snapshot?.expiresAt === 'string' && snapshot.expiresAt.trim()
+      ? snapshot.expiresAt.trim()
+      : undefined;
+  const graceUntil =
+    typeof snapshot?.graceUntil === 'string' && snapshot.graceUntil.trim()
+      ? snapshot.graceUntil.trim()
+      : undefined;
+
+  const nowMs = Date.now();
+  const expiresMs = expiresAt ? Date.parse(expiresAt) : NaN;
+  const graceMs = graceUntil ? Date.parse(graceUntil) : NaN;
+  const isPaidPlan = Number(effectivePlan.priceInr || 0) > 0;
+  const pastExpiry = isPaidPlan && Number.isFinite(expiresMs) && expiresMs <= nowMs;
+  const pastGrace =
+    isPaidPlan &&
+    ((Number.isFinite(graceMs) && graceMs <= nowMs) ||
+      (!Number.isFinite(graceMs) && pastExpiry));
+  const inGracePeriod = Boolean(pastExpiry && !pastGrace);
+  const isExpired = Boolean(pastGrace);
+
+  // Single source of truth:
+  // If expired past grace period -> fall back to Admin default plan limits/boost.
+  // Otherwise, prefer the matched live plan config so Admin edits (e.g., 2x boost, shelf cap)
+  // never drift out of sync with stale store snapshots.
+  const sourcePlan = isExpired ? defaultPlan : effectivePlan;
+  const resolvedMax = matchedPlan
+    ? sourcePlan.maxItems
+    : Number.isFinite(Number(snapshot?.maxItems)) && Number(snapshot?.maxItems) > 0
+      ? Number(snapshot?.maxItems)
+      : sourcePlan.maxItems;
+  const resolvedBoost = matchedPlan
+    ? sourcePlan.searchBoostWeight
+    : Number.isFinite(Number(snapshot?.searchBoostWeight)) && Number(snapshot?.searchBoostWeight) >= 1
+      ? Number(snapshot?.searchBoostWeight)
+      : Number.isFinite(Number(store.searchBoostWeight)) && Number(store.searchBoostWeight) >= 1
+        ? Number(store.searchBoostWeight)
+        : sourcePlan.searchBoostWeight;
 
   return {
-    planId: snapPlanId || storePlanId || matchedPlan.id,
-    planNameEn:
-      (typeof snapshot?.planNameEn === 'string' && snapshot.planNameEn.trim()) ||
-      matchedPlan.nameEn,
-    maxItems: Number.isFinite(snapMax) && snapMax > 0 ? snapMax : matchedPlan.maxItems,
-    searchBoostWeight:
-      Number.isFinite(snapBoost) && snapBoost >= 1
-        ? snapBoost
-        : Number.isFinite(storeBoost) && storeBoost >= 1
-          ? storeBoost
-          : matchedPlan.searchBoostWeight,
-    expiresAt: typeof snapshot?.expiresAt === 'string' ? snapshot.expiresAt : undefined,
+    planId: isExpired ? defaultPlan.id : snapPlanId || storePlanId || effectivePlan.id,
+    planNameEn: isExpired
+      ? defaultPlan.nameEn
+      : effectivePlan.nameEn ||
+        (typeof snapshot?.planNameEn === 'string' && snapshot.planNameEn.trim()) ||
+        defaultPlan.nameEn,
+    maxItems: Math.max(1, resolvedMax),
+    searchBoostWeight: Math.max(1, resolvedBoost),
+    durationDays: Math.max(1, Number(sourcePlan.durationDays || 30)),
+    ...(startsAt ? { startsAt } : {}),
+    ...(expiresAt ? { expiresAt } : {}),
+    ...(graceUntil ? { graceUntil } : {}),
+    isExpired,
+    inGracePeriod,
   };
 }

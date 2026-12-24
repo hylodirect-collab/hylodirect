@@ -4,7 +4,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Sparkles, Tag, Truck } from 'lucide-react';
 import { SmoothImage } from '@/components/common/SmoothImage';
-import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { CartStepper } from '@/components/ui/glass-controls';
 import {
@@ -126,63 +125,45 @@ export function StoreTemplateCatalogue({
     const showUnit = group.variants.length <= 1 && shouldShowUnitLabel(itemName, formattedUnit);
     if (group.variants.length <= 1) {
       return showUnit ? (
-        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-700">
+        <span className="inline-block whitespace-nowrap rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-600">
           {formattedUnit}
         </span>
       ) : null;
     }
-    if (group.variants.length <= 3) {
-      return (
-        <div
-          role="radiogroup"
-          aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆ' : 'Choose variant'}
-          className="flex flex-wrap gap-1"
-        >
-          {group.variants.map((v) => {
-            const active = v.id === activeItem.id;
-            const label = formatStandardUnit(
-              (isKn ? v.variantLabel?.kn : v.variantLabel?.en) || v.unit
-            );
-            return (
-              <button
-                key={v.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => onSelectVariant(group.groupKey, v.id)}
-                className={`hd-hit-expand h-7 whitespace-nowrap rounded-md border px-2 text-[11px] font-extrabold transition ${
-                  active ? 'shadow-2xs' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
-                }`}
-                style={
-                  active
-                    ? { backgroundColor: themeAccent, borderColor: themeAccent, color: themeAccentFg }
-                    : undefined
-                }
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      );
-    }
     return (
-      <BrandedSelectField
-        aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆ' : 'Select pack size'}
-        value={activeItem.id}
-        onChange={(itemId) => onSelectVariant(group.groupKey, itemId)}
-        title={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆ' : 'Select pack size'}
-        options={group.variants.map((variant) => {
+      <div
+        role="radiogroup"
+        aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆ' : 'Choose variant'}
+        className="flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {group.variants.map((v) => {
+          const active = v.id === activeItem.id;
           const label = formatStandardUnit(
-            (isKn ? variant.variantLabel?.kn : variant.variantLabel?.en) || variant.unit
+            (isKn ? v.variantLabel?.kn : v.variantLabel?.en) || v.unit
           );
-          return {
-            value: variant.id,
-            label: `${label} · ₹${variant.sellingPrice}`,
-          };
+          return (
+            <button
+              key={v.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => onSelectVariant(group.groupKey, v.id)}
+              className={`h-6 shrink-0 whitespace-nowrap rounded-md border px-2 text-[10px] font-extrabold transition ${
+                active
+                  ? 'shadow-2xs'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
+              }`}
+              style={
+                active
+                  ? { backgroundColor: themeAccent, borderColor: themeAccent, color: themeAccentFg }
+                  : undefined
+              }
+            >
+              {label}
+            </button>
+          );
         })}
-        className="h-8 w-full rounded-md border border-slate-200 bg-slate-50 px-1.5 text-[11px] font-extrabold text-[#1E3A8A]"
-      />
+      </div>
     );
   };
 
@@ -638,45 +619,63 @@ export function StoreTemplateCatalogue({
         const stockBadge = getLowStockBadge(activeItem.stockQty, !stockOut, locale);
 
         if (isLedger) {
+          const listQty = getItemQty(activeItem.id);
           return (
             <div
               key={group.groupKey}
-              className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 transition hover:bg-slate-50/50 ${
+              className={`flex items-center gap-2.5 px-3 py-2.5 transition hover:bg-slate-50/60 ${
                 stockOut ? 'opacity-65' : ''
               }`}
             >
+              {/* Left: Square Studio Thumbnail */}
+              <Link
+                href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
+                className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50/90"
+              >
+                <SmoothImage
+                  src={activeItem.imageUrl || '/assets/placeholders/products/default-product.svg'}
+                  fallbackSrc="/assets/placeholders/products/default-product.svg"
+                  alt={itemName || 'Product'}
+                  className="h-full w-full"
+                  imageClassName="object-contain p-1"
+                />
+              </Link>
+
+              {/* Middle: Title + Variant Pills + Price/MRP/% OFF */}
               <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <Link
-                    href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
-                    className="line-clamp-1 text-sm font-extrabold text-slate-950 hover:text-[#1E3A8A] hover:underline"
-                  >
-                    {itemName}
-                  </Link>
-                  <span className="text-xs font-extrabold tabular-nums" style={{ color: themeAccent }}>
+                <Link
+                  href={`/${locale}/store/${storeId}/product/${activeItem.id}?returnTo=${encodeURIComponent(returnPath)}`}
+                  className="line-clamp-2 text-[13px] font-extrabold leading-snug text-slate-950 hover:text-[#1E3A8A] hover:underline"
+                >
+                  {itemName}
+                </Link>
+                {renderVariantPills(group, activeItem, itemName)}
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  <span className="whitespace-nowrap text-sm font-extrabold tabular-nums" style={{ color: themeAccent }}>
                     ₹{activeItem.sellingPrice}
                   </span>
                   {activeItem.mrp > activeItem.sellingPrice && (
-                    <span className="text-xs text-slate-400 line-through tabular-nums">
+                    <span className="whitespace-nowrap text-[11px] text-slate-400 line-through tabular-nums">
                       ₹{activeItem.mrp}
                     </span>
                   )}
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {renderVariantPills(group, activeItem, itemName)}
                   {discountPct > 0 && (
-                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-extrabold text-emerald-700">
+                    <span className="whitespace-nowrap rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
                       {discountPct}% OFF
                     </span>
                   )}
                   {stockBadge && stockBadge.tone !== 'out' && (
-                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-800">
+                    <span className="whitespace-nowrap rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
                       {stockBadge.text}
                     </span>
                   )}
                 </div>
               </div>
-              <div className="w-24 shrink-0">{renderQtyAction(activeItem, true)}</div>
+
+              {/* Right: Non-truncated + Add / − qty + stepper */}
+              <div className={listQty > 0 ? 'w-[86px] shrink-0' : 'shrink-0'}>
+                {renderQtyAction(activeItem, listQty > 0, isKn ? 'ಸೇರಿಸಿ' : 'Add')}
+              </div>
             </div>
           );
         }

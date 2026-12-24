@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bell, CheckCheck, RefreshCw, Settings, X, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -18,6 +18,7 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
   const isKn = locale === 'kn';
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<UserNotificationRecord[]>([]);
@@ -75,6 +76,29 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
     };
   }, [loadNotifications, refreshSignal]);
 
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (containerRef.current && target && !containerRef.current.contains(target)) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside, { passive: true });
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
   const markRead = async (notificationId?: string) => {
     setBusyId(notificationId || 'ALL');
     try {
@@ -103,7 +127,7 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
   };
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <button
         type="button"
         onClick={() => {
@@ -124,8 +148,10 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
       {open && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-slate-900/20 backdrop-blur-[1px]"
+            aria-hidden="true"
+            className="fixed inset-0 z-40 h-[100dvh] w-screen bg-slate-900/20 backdrop-blur-[1px]"
             onClick={() => setOpen(false)}
+            onTouchStart={() => setOpen(false)}
           />
           <div
             role="dialog"

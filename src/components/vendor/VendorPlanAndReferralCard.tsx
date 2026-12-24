@@ -1,13 +1,35 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Award, CheckCircle2, Copy, Share2, Sparkles, TrendingUp, Users, X } from 'lucide-react';
+import { Award, CalendarDays, CheckCircle2, Clock, Copy, Share2, Sparkles, TrendingUp, Users, X } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { apiFetch } from '@/lib/api/client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { HyloActionLoader } from '@/components/common/HyloLoaders';
 import { formatStoreTimestamp } from '@/lib/store/pending-changes';
 import { StoreProfile } from '@/types/catalog';
 import { ActiveSubscriptionSnapshot, SubscriptionPlan } from '@/types/growth';
+
+type ResolvedPlanLimits = Partial<ActiveSubscriptionSnapshot> & {
+  durationDays?: number;
+  isExpired?: boolean;
+  inGracePeriod?: boolean;
+};
+
+function formatShortPlanDate(iso: string | undefined, locale: 'en' | 'kn'): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  try {
+    return new Intl.DateTimeFormat(locale === 'kn' ? 'kn-IN' : 'en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(d);
+  } catch {
+    return d.toLocaleDateString();
+  }
+}
 
 interface Props {
   store: StoreProfile;
@@ -39,7 +61,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
   const isKn = locale === 'kn';
 
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
-  const [activeLimits, setActiveLimits] = useState<Partial<ActiveSubscriptionSnapshot> | null>(
+  const [activeLimits, setActiveLimits] = useState<ResolvedPlanLimits | null>(
     store.snapshotLimits || null
   );
   const [usedItemsCount, setUsedItemsCount] = useState<number | null>(null);
@@ -134,21 +156,52 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
     plans.find((p) => p.isDefault)?.id ||
     plans[0]?.id ||
     'starter-free';
+  const matchedActivePlan = plans.find((p) => p.id === activePlanId) || null;
   const activePlanName =
+    matchedActivePlan?.nameEn ||
     activeLimits?.planNameEn ||
     store.snapshotLimits?.planNameEn ||
-    plans.find((p) => p.id === activePlanId)?.nameEn ||
     'Starter Free';
-  const maxItems = Number(activeLimits?.maxItems || store.snapshotLimits?.maxItems || 50);
+  // Single source of truth: read boost & shelf limit from live matched plan config first
+  const maxItems = Number(
+    matchedActivePlan?.maxItems || activeLimits?.maxItems || store.snapshotLimits?.maxItems || 50
+  );
   const searchBoost = Number(
-    activeLimits?.searchBoostWeight || store.snapshotLimits?.searchBoostWeight || store.searchBoostWeight || 1
+    matchedActivePlan?.searchBoostWeight ||
+      activeLimits?.searchBoostWeight ||
+      store.snapshotLimits?.searchBoostWeight ||
+      store.searchBoostWeight ||
+      1
   );
   const usedCount = usedItemsCount ?? 0;
   const usagePct = maxItems > 0 ? Math.min(100, Math.round((usedCount / maxItems) * 100)) : 0;
-  const formattedExpiry = formatStoreTimestamp(
-    activeLimits?.expiresAt || store.snapshotLimits?.expiresAt,
-    locale
+
+  const startsAtIso = activeLimits?.startsAt || store.snapshotLimits?.startsAt;
+  const expiresAtIso = activeLimits?.expiresAt || store.snapshotLimits?.expiresAt;
+  const activatedLabel = formatShortPlanDate(startsAtIso, locale);
+  const expiryLabel = formatShortPlanDate(expiresAtIso, locale);
+  const totalPlanDays = Math.max(
+    1,
+    Number(matchedActivePlan?.durationDays || activeLimits?.durationDays || 30)
   );
+  const nowMs = Date.now();
+  const expiresMs = expiresAtIso ? Date.parse(expiresAtIso) : NaN;
+  const startsMs = startsAtIso ? Date.parse(startsAtIso) : NaN;
+  const daysLeft = Number.isFinite(expiresMs)
+    ? Math.max(0, Math.ceil((expiresMs - nowMs) / 86_400_000))
+    : null;
+  const inferredTotalDays =
+    Number.isFinite(expiresMs) && Number.isFinite(startsMs) && expiresMs > startsMs
+      ? Math.max(1, Math.round((expiresMs - startsMs) / 86_400_000))
+      : totalPlanDays;
+  const daysRemainingPct =
+    daysLeft !== null
+      ? Math.min(100, Math.max(0, Math.round((daysLeft / inferredTotalDays) * 100)))
+      : 100;
+  const inGrace = Boolean(activeLimits?.inGracePeriod);
+  const isExpired = Boolean(activeLimits?.isExpired);
+  const maxPaidPrice = plans.reduce((max, pl) => Math.max(max, Number(pl.priceInr || 0)), 0);
+  const formattedExpiry = formatStoreTimestamp(expiresAtIso, locale);
 
   const referralCode = referralData?.code || '';
   const shareUrl = referralCode
@@ -202,23 +255,35 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
         </div>
       )}
 
-      {/* Compact Active Plan Summary Bar */}
-      <div className="space-y-2.5 rounded-2xl border border-[#1E3A8A]/20 bg-white p-3.5 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A] text-[#F59E0B]">
-              <Award className="h-4.5 w-4.5" aria-hidden="true" />
+      {/* Active Plan Card with Subtle Shimmer Sweep & Full Lifecycle Dates */}
+      <div className="hd-plan-shimmer space-y-3 rounded-2xl border border-[#1E3A8A]/25 bg-gradient-to-br from-white via-blue-50/40 to-amber-50/35 p-4 shadow-[0_10px_28px_-16px_rgba(30,58,138,0.4)]">
+        <div className="relative z-10 flex flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A] text-[#F59E0B] shadow-sm">
+              <Award className="h-5 w-5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
                 <h2 className="truncate text-sm font-extrabold text-slate-950">{activePlanName}</h2>
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800">
-                  {isKn ? 'ಪ್ರಸ್ತುತ ಯೋಜನೆ' : 'Active'}
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                    isExpired
+                      ? 'bg-rose-100 text-rose-800'
+                      : inGrace
+                        ? 'bg-amber-100 text-amber-900'
+                        : 'bg-emerald-100 text-emerald-800'
+                  }`}
+                >
+                  {isExpired
+                    ? isKn ? 'ಅವಧಿ ಮುಗಿದಿದೆ' : 'Expired'
+                    : inGrace
+                      ? isKn ? 'ಗ್ರೇಸ್ ಅವಧಿ' : 'Grace Period'
+                      : isKn ? 'ಪ್ರಸ್ತುತ ಯೋಜನೆ' : 'Active'}
                 </span>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="mt-0.5 text-[11px] font-medium text-slate-500">
                 {formattedExpiry
-                  ? `${isKn ? 'ಮಾನ್ಯತೆ:' : 'Valid until'} ${formattedExpiry}`
+                  ? `${isKn ? 'ಮಾನ್ಯತೆ:' : 'Valid until'} ${expiryLabel}`
                   : isKn
                     ? 'ಪ್ರಮಾಣಿತ ಅಂಗಡಿ ಯೋಜನೆ'
                     : 'Standard store tier'}
@@ -226,41 +291,96 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
             </div>
           </div>
 
-          <span className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-2.5 py-1 text-xs font-extrabold text-[#1E3A8A]">
-            <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
-            {searchBoost}x Boost
-          </span>
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <span className="inline-flex items-center gap-1 rounded-xl bg-[#1E3A8A] px-2.5 py-1 text-[11px] font-extrabold text-[#F59E0B]">
+              <TrendingUp className="h-3 w-3" aria-hidden="true" />
+              {searchBoost}x Boost
+            </span>
+            {daysLeft !== null && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
+                  daysLeft <= 7
+                    ? 'bg-amber-100 text-amber-900'
+                    : 'bg-emerald-50 text-emerald-800'
+                }`}
+              >
+                <Clock className="h-2.5 w-2.5" aria-hidden="true" />
+                {daysLeft === 0
+                  ? isKn ? 'ಇಂದು ಮುಕ್ತಾಯ' : 'Expires today'
+                  : `${daysLeft} ${isKn ? 'ದಿನಗಳು ಬಾಕಿ' : daysLeft === 1 ? 'day left' : 'days left'}`}
+              </span>
+            )}
+          </div>
         </div>
 
+        {/* Activated On / Expires On Metadata Strip */}
+        {(startsAtIso || expiresAtIso) && (
+          <div className="relative z-10 space-y-1.5 rounded-xl border border-[#1E3A8A]/10 bg-white/85 p-2.5">
+            <div className="grid grid-cols-2 gap-2 text-[11px]">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1 font-semibold text-slate-500">
+                  <CalendarDays className="h-3 w-3 text-[#1E3A8A]" aria-hidden="true" />
+                  <span>{isKn ? 'ಸಕ್ರಿಯಗೊಂಡ ದಿನಾಂಕ' : 'Activated On'}</span>
+                </p>
+                <p className="mt-0.5 truncate font-extrabold text-slate-900 tabular-nums">
+                  {activatedLabel}
+                </p>
+              </div>
+              <div className="min-w-0 text-right">
+                <p className="font-semibold text-slate-500">
+                  {isKn ? 'ಮುಕ್ತಾಯ ದಿನಾಂಕ' : 'Expires On'}
+                </p>
+                <p className="mt-0.5 truncate font-extrabold text-slate-900 tabular-nums">
+                  {expiryLabel}
+                </p>
+              </div>
+            </div>
+            {daysLeft !== null && (
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    daysLeft <= 7 ? 'bg-[#F59E0B]' : 'bg-[#1E3A8A]'
+                  }`}
+                  style={{ width: `${Math.max(4, daysRemainingPct)}%` }}
+                />
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Shelf Capacity Progress Bar */}
-        <div className="space-y-1">
+        <div className="relative z-10 space-y-1">
           <div className="flex items-center justify-between text-xs font-bold text-slate-700">
             <span>{isKn ? 'ಶೆಲ್ಫ್ ಉತ್ಪನ್ನ ಬಳಕೆ' : 'Shelf capacity used'}</span>
             <span className="tabular-nums text-[#1E3A8A]">
               {usedItemsCount !== null ? `${usedCount} / ${maxItems} items` : `Max ${maxItems} items`}
             </span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-white/90 ring-1 ring-slate-200/70">
             <div
               className={`h-full rounded-full transition-all ${
                 usagePct >= 90 ? 'bg-amber-500' : 'bg-[#10B981]'
               }`}
-              style={{ width: `${usagePct}%` }}
+              style={{ width: `${Math.max(usagePct > 0 ? 4 : 0, usagePct)}%` }}
             />
           </div>
         </div>
       </div>
 
-      {/* Plan Comparison Cards */}
+      {/* Plan Comparison Cards with Progressive Budget-Scaled Glow */}
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="h-44 animate-pulse rounded-2xl bg-white" />
           <div className="h-44 animate-pulse rounded-2xl bg-white" />
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           {plans.map((p) => {
             const isCurrent = p.id === activePlanId;
+            const price = Number(p.priceInr || 0);
+            const isFreeTier = price <= 0;
+            const isPremiumTier = !isFreeTier && maxPaidPrice > 0 && price >= maxPaidPrice;
+            const isMidTier = !isFreeTier && !isPremiumTier;
             const features =
               Array.isArray(p.features) && p.features.length > 0
                 ? p.features
@@ -270,13 +390,17 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                     `${p.durationDays} days validity`,
                   ];
 
+            const tierGlowCls = isFreeTier
+              ? 'border-slate-200 shadow-2xs'
+              : isPremiumTier
+                ? 'hd-plan-glow-premium border-amber-400/80 bg-gradient-to-br from-white via-amber-50/35 to-indigo-50/40'
+                : 'hd-plan-glow-mid border-[#1E3A8A]/35 bg-gradient-to-br from-white to-blue-50/30';
+
             return (
               <div
                 key={p.id}
-                className={`flex flex-col justify-between gap-3 rounded-2xl border bg-white p-3.5 shadow-2xs ${
-                  isCurrent
-                    ? 'border-[#1E3A8A] ring-1 ring-[#1E3A8A]/25'
-                    : 'border-slate-200'
+                className={`relative flex flex-col justify-between gap-3 rounded-2xl border bg-white p-4 transition ${tierGlowCls} ${
+                  isCurrent ? 'ring-2 ring-[#1E3A8A]/30' : ''
                 }`}
               >
                 <div className="space-y-2">
@@ -285,25 +409,38 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                       <p className="text-sm font-extrabold text-slate-950">
                         {isKn ? p.nameKn || p.nameEn : p.nameEn}
                       </p>
-                      <p className="mt-0.5 text-base font-extrabold text-[#1E3A8A] tabular-nums">
-                        {p.priceInr === 0 ? 'FREE' : `₹${p.priceInr}`}{' '}
+                      <p className="mt-0.5 text-lg font-extrabold text-[#1E3A8A] tabular-nums">
+                        {isFreeTier ? 'FREE' : `₹${price}`}{' '}
                         <span className="text-xs font-semibold text-slate-500">
                           / {p.durationDays}d
                         </span>
                       </p>
                     </div>
-                    {isCurrent && (
-                      <span className="shrink-0 rounded-full bg-[#1E3A8A] px-2.5 py-0.5 text-[11px] font-extrabold text-[#F59E0B]">
-                        Current Plan
-                      </span>
-                    )}
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      {isCurrent && (
+                        <span className="rounded-full bg-[#1E3A8A] px-2.5 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
+                          Current Plan
+                        </span>
+                      )}
+                      {!isCurrent && isPremiumTier && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#1E3A8A] to-indigo-700 px-2.5 py-0.5 text-[10px] font-extrabold text-[#F59E0B] shadow-2xs">
+                          <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                          Best Value
+                        </span>
+                      )}
+                      {!isCurrent && isMidTier && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                          Popular
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {p.descriptionEn && (
                     <p className="text-xs text-slate-600">{p.descriptionEn}</p>
                   )}
 
-                  <ul className="space-y-1 border-t border-slate-100 pt-2 text-xs text-slate-700">
+                  <ul className="space-y-1.5 border-t border-slate-100 pt-2 text-xs text-slate-700">
                     {features.map((feat) => (
                       <li key={feat} className="flex items-start gap-1.5">
                         <CheckCircle2
@@ -323,7 +460,11 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                   className={`min-h-[44px] w-full rounded-xl px-4 text-xs font-extrabold transition disabled:opacity-50 ${
                     isCurrent
                       ? 'border border-[#1E3A8A] bg-blue-50 text-[#1E3A8A] hover:bg-blue-100'
-                      : 'bg-[#F59E0B] text-[#14295F] hover:bg-[#F59E0B]/90'
+                      : isPremiumTier
+                        ? 'bg-gradient-to-r from-[#1E3A8A] to-indigo-800 text-[#F59E0B] shadow-md hover:brightness-105'
+                        : isMidTier
+                          ? 'bg-[#F59E0B] text-[#14295F] shadow-sm hover:bg-[#F59E0B]/90'
+                          : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                   }`}
                 >
                   {activatingId === p.id
@@ -334,7 +475,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                         : 'Renew Plan'
                       : isKn
                         ? 'ಈ ಯೋಜನೆ ಆಯ್ಕೆಮಾಡಿ'
-                        : p.priceInr > 0
+                        : price > 0
                           ? `Upgrade to ${p.nameEn}`
                           : `Switch to ${p.nameEn}`}
                 </button>
@@ -488,6 +629,11 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
             await executeActivatePlan(confirmPlan);
           }
         }}
+      />
+      <HyloActionLoader
+        open={Boolean(activatingId)}
+        message={isKn ? 'ನಿಮ್ಮ ಯೋಜನೆಯನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Updating your store plan...'}
+        submessage={isKn ? 'ಶೆಲ್ಫ್ ಮಿತಿ ಮತ್ತು ಹುಡುಕಾಟ ಬೂಸ್ಟ್ ಸಿಂಕ್ ಆಗುತ್ತಿದೆ.' : 'Syncing shelf capacity & search boost.'}
       />
     </div>
   );

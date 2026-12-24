@@ -1488,7 +1488,68 @@ body {
   box-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 8px 20px -16px rgb(30 58 138 / 20%);
 }
 
+/* Seller Plans: Subtle Active Plan shimmer sweep & progressive budget-scaled glow */
+@keyframes hdPlanShimmerSweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.hd-plan-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.hd-plan-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgb(255 255 255 / 42%) 48%,
+    rgb(245 158 11 / 18%) 62%,
+    transparent 100%
+  );
+  animation: hdPlanShimmerSweep 3.8s ease-in-out infinite;
+}
+
+.hd-plan-glow-mid {
+  box-shadow:
+    0 0 0 1px rgb(30 58 138 / 18%),
+    0 12px 28px -12px rgb(30 58 138 / 34%),
+    0 0 18px -6px rgb(245 158 11 / 28%);
+}
+
+@keyframes hdPremiumGlowPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1.5px rgb(245 158 11 / 60%),
+      0 14px 36px -10px rgb(30 58 138 / 42%),
+      0 0 26px -4px rgb(245 158 11 / 42%);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1.5px rgb(245 158 11 / 85%),
+      0 16px 40px -8px rgb(79 70 229 / 45%),
+      0 0 34px -2px rgb(245 158 11 / 55%);
+  }
+}
+
+.hd-plan-glow-premium {
+  animation: hdPremiumGlowPulse 3.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .hd-plan-shimmer::after {
+    display: none !important;
+  }
   *,
   *::before,
   *::after {

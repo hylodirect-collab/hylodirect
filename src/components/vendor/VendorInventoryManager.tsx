@@ -1264,10 +1264,11 @@ export function VendorInventoryManager({
                 return (
                   <div
                     key={item.id}
-                    className="box-border w-full min-w-0 max-w-full space-y-2 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/40 p-2.5"
+                    className="box-border w-full min-w-0 max-w-full space-y-2 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xs"
                   >
-                    <div className="flex items-center gap-2">
-                      <label className="flex h-11 w-8 shrink-0 cursor-pointer items-center justify-center">
+                    {/* Row 1: Checkbox + Thumbnail + Title/Meta + Status + Edit/Delete */}
+                    <div className="flex items-start gap-2">
+                      <label className="mt-1 flex h-9 w-6 shrink-0 cursor-pointer items-center justify-center">
                         <input
                           type="checkbox"
                           aria-label={`Select ${item.name?.en || item.id}`}
@@ -1279,114 +1280,114 @@ export function VendorInventoryManager({
                                 : prev.filter((id) => id !== item.id)
                             )
                           }
-                          className="h-4.5 w-4.5 rounded border-slate-300 accent-[#1E3A8A]"
+                          className="h-4 w-4 rounded border-slate-300 accent-[#1E3A8A]"
                         />
                       </label>
                       <HyloShimmerImage
                         src={item.imageUrl}
                         alt={item.name?.en || 'Product'}
-                        className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 bg-white"
-                        imgClassName="object-contain p-1"
+                        className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 bg-slate-50"
+                        imgClassName="object-contain p-0.5"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-1.5">
-                          <p className="line-clamp-2 text-xs font-extrabold leading-snug text-slate-900 sm:text-sm">
-                            {item.name?.en}
-                          </p>
-                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${badge.cls}`}>
-                            {badge.label}
-                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="line-clamp-1 text-xs font-extrabold leading-snug text-slate-950 sm:text-sm">
+                              {item.name?.en}
+                            </p>
+                            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500">
+                              {item.unit} {item.categoryId ? `· ${item.categoryId}` : ''} · MRP ₹{item.mrp}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold ${badge.cls}`}>
+                              {badge.label}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(item)}
+                              aria-label="Edit product"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-[#1E3A8A]"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyItemId === item.id}
+                              onClick={() => setRemovingItemTarget(item)}
+                              aria-label={`Remove product ${item.name?.en || item.id}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-slate-500">
-                          {item.unit} {item.categoryId ? `· ${item.categoryId}` : ''} · MRP ₹{item.mrp}
-                        </p>
                         {(item.sellerSku || item.skuSyncStatus === 'NEW_SKU_PENDING_REVIEW') && (
-                          <p className="truncate font-mono text-[11px] text-slate-400">
+                          <p className="mt-0.5 truncate font-mono text-[10px] text-slate-400">
                             {item.sellerSku ? `SKU: ${item.sellerSku}` : ''}
                             {item.skuSyncStatus === 'NEW_SKU_PENDING_REVIEW' ? ' · Sync Pending' : ''}
                           </p>
                         )}
                         {item.moderationNote && (
-                          <p className="mt-0.5 text-xs font-semibold text-rose-700">
+                          <p className="mt-0.5 text-[11px] font-semibold text-rose-700">
                             Admin note: {item.moderationNote}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-slate-200/70 pt-2">
-                      <div className="flex items-center gap-1.5">
-                        <label className="flex items-center gap-1 text-[11px] font-bold text-slate-600">
-                          <span>₹</span>
-                          <input
-                            type="number"
-                            aria-label={`Selling price for ${item.name?.en}`}
-                            value={inlinePrice[item.id] ?? String(item.sellingPrice)}
-                            onChange={(e) =>
-                              setInlinePrice((prev) => ({ ...prev, [item.id]: e.target.value }))
-                            }
-                            className="min-h-10 w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-base font-bold text-slate-900 sm:text-xs"
-                          />
-                        </label>
-                        <label className="flex items-center gap-1 text-[11px] font-bold text-slate-600">
-                          <span>Qty</span>
-                          <input
-                            type="number"
-                            min={0}
-                            aria-label={`Stock quantity for ${item.name?.en}`}
-                            value={inlineStock[item.id] ?? String(item.stockQty ?? 25)}
-                            onChange={(e) =>
-                              setInlineStock((prev) => ({ ...prev, [item.id]: e.target.value }))
-                            }
-                            className="min-h-10 w-14 rounded-lg border border-slate-200 bg-white px-2 py-1 text-base font-bold text-slate-900 sm:text-xs"
-                          />
-                        </label>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={busyItemId === item.id}
-                          onClick={() => void handleQuickPatch(item)}
-                          className="min-h-10 max-w-full whitespace-nowrap rounded-lg bg-[#1E3A8A] px-2.5 text-xs font-extrabold text-white hover:bg-[#14295F] disabled:opacity-50"
-                        >
-                          Save
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyItemId === item.id}
-                          onClick={() => void toggleAvailability(item)}
-                          className={`inline-flex min-h-10 items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold ${
-                            item.isAvailable
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-slate-200 text-slate-600'
-                          }`}
-                        >
-                          {item.isAvailable ? (
-                            <ToggleRight className="h-3.5 w-3.5 text-emerald-600" />
-                          ) : (
-                            <ToggleLeft className="h-3.5 w-3.5" />
-                          )}
-                          <span>{item.isAvailable ? 'Active' : 'Paused'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(item)}
-                          aria-label="Edit product"
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-[#1E3A8A]"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyItemId === item.id}
-                          onClick={() => setRemovingItemTarget(item)}
-                          aria-label={`Remove product ${item.name?.en || item.id}`}
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                    {/* Row 2: Full-Width Price + Qty + Active Toggle + Right-Aligned Save */}
+                    <div className="flex w-full items-center gap-1.5 border-t border-slate-100 pt-2">
+                      <label className="flex min-w-0 flex-1 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 text-[11px] font-bold text-slate-500 focus-within:border-[#1E3A8A] focus-within:bg-white">
+                        <span>₹</span>
+                        <input
+                          type="number"
+                          aria-label={`Selling price for ${item.name?.en}`}
+                          value={inlinePrice[item.id] ?? String(item.sellingPrice)}
+                          onChange={(e) =>
+                            setInlinePrice((prev) => ({ ...prev, [item.id]: e.target.value }))
+                          }
+                          className="min-h-9 w-full min-w-0 border-0 bg-transparent py-1 text-sm font-extrabold text-slate-900 outline-none focus:ring-0 sm:text-xs"
+                        />
+                      </label>
+                      <label className="flex w-[76px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 text-[11px] font-bold text-slate-500 focus-within:border-[#1E3A8A] focus-within:bg-white">
+                        <span>Qty</span>
+                        <input
+                          type="number"
+                          min={0}
+                          aria-label={`Stock quantity for ${item.name?.en}`}
+                          value={inlineStock[item.id] ?? String(item.stockQty ?? 25)}
+                          onChange={(e) =>
+                            setInlineStock((prev) => ({ ...prev, [item.id]: e.target.value }))
+                          }
+                          className="min-h-9 w-full min-w-0 border-0 bg-transparent py-1 text-sm font-extrabold text-slate-900 outline-none focus:ring-0 sm:text-xs"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        disabled={busyItemId === item.id}
+                        onClick={() => void toggleAvailability(item)}
+                        className={`inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-extrabold transition ${
+                          item.isAvailable
+                            ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                            : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
+                        }`}
+                      >
+                        {item.isAvailable ? (
+                          <ToggleRight className="h-3.5 w-3.5 text-emerald-600" />
+                        ) : (
+                          <ToggleLeft className="h-3.5 w-3.5" />
+                        )}
+                        <span>{item.isAvailable ? 'Active' : 'Paused'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyItemId === item.id}
+                        onClick={() => void handleQuickPatch(item)}
+                        className="ml-auto inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-white shadow-2xs hover:bg-[#14295F] disabled:opacity-50"
+                      >
+                        Save
+                      </button>
                     </div>
                   </div>
                 );
