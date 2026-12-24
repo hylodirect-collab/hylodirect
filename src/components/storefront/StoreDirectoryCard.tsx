@@ -69,19 +69,19 @@ export function StoreDirectoryCard({
         className="flex items-start gap-3 p-3 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1E3A8A]"
       >
         <div
-          className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100"
+          className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-white"
           style={
-            !store.bannerUrl
+            !store.logoUrl
               ? {
                   background: `linear-gradient(135deg, ${accent} 0%, #0F2359 78%, #1E3A8A 100%)`,
                 }
               : undefined
           }
         >
-          {store.bannerUrl ? (
+          {store.logoUrl ? (
             <SmoothImage
-              src={store.bannerUrl}
-              alt=""
+              src={store.logoUrl}
+              alt={storeName}
               fallbackSrc="/assets/placeholders/categories/default-category.svg"
               className="h-full w-full"
               imageClassName="object-cover object-center"

@@ -491,9 +491,18 @@ export default function VendorDashboardPage() {
                 <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1E3A8A] via-[#172E6E] to-[#112457] p-4 text-white shadow-[0_14px_30px_-18px_rgba(30,58,138,0.65)]">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-extrabold text-white ring-2 ring-[#F59E0B] shadow-inner">
-                        {initials}
-                      </span>
+                      {store.logoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={store.logoUrl}
+                          alt={store.name?.en || 'Store logo'}
+                          className="h-12 w-12 shrink-0 rounded-full border-2 border-[#F59E0B] bg-white object-cover shadow-inner"
+                        />
+                      ) : (
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-extrabold text-white ring-2 ring-[#F59E0B] shadow-inner">
+                          {initials}
+                        </span>
+                      )}
                       <div className="min-w-0">
                         <p className="truncate text-base font-extrabold leading-tight text-white">
                           {isKn ? `ನಮಸ್ಕಾರ, ${ownerName}` : `Hello, ${ownerName}`}

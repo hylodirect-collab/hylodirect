@@ -895,7 +895,7 @@ export default function StorefrontPage({
       </div>
 
       <main className="mx-auto max-w-4xl space-y-2.5 px-3 pt-2.5 pb-4 sm:p-5">
-        {(activeTheme.story || activeTheme.highlightBadges.length > 0 || (themeCover && !/\/assets\/placeholders\//i.test(themeCover) && themeCover !== themeLogo)) && (
+        {(activeTheme.story || activeTheme.highlightBadges.length > 0) && (
           <section
             className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs"
             style={
@@ -904,14 +904,6 @@ export default function StorefrontPage({
                 : undefined
             }
           >
-            {themeCover && !/\/assets\/placeholders\//i.test(themeCover) && themeCover !== themeLogo && (
-              <HyloShimmerImage
-                src={themeCover}
-                alt={`${storeDisplayName} cover`}
-                className="h-20 w-full sm:h-24"
-                imgClassName="object-cover"
-              />
-            )}
             {(activeTheme.highlightBadges.length > 0 || activeTheme.story) && (
               <div className="space-y-1.5 p-2.5 sm:p-3">
                 {activeTheme.highlightBadges.length > 0 && (

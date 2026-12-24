@@ -357,6 +357,7 @@ export function VendorInventoryManager({
       try {
         const qs = new URLSearchParams({
           scope: 'master',
+          excludeShelf: '1',
           limit: String(masterPageSize),
           categoryId: masterCategory,
           brand: masterBrand,
@@ -1214,7 +1215,7 @@ export function VendorInventoryManager({
           }}
         />
       ) : subTab === 'shelf' ? (
-        <div className="w-full min-w-0 max-w-full space-y-2.5 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-4">
+        <div className="w-full min-w-0 max-w-full space-y-3 overflow-hidden">
           <LowCatalogueWarningBanner
             currentCount={eligibleShelfCount}
             minRequired={minProductsRequired}
@@ -1223,78 +1224,81 @@ export function VendorInventoryManager({
             ctaLabel={isKn ? 'ಮಾಸ್ಟರ್‌ನಿಂದ ಸೇರಿಸಿ' : 'Add from Master Catalogue'}
             onAction={() => setSubTab('master')}
           />
-          <div className="space-y-2">
-            <div className="relative w-full">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="search"
-                value={shelfSearch}
-                onChange={(e) => {
-                  setShelfSearch(e.target.value);
-                  setShelfPage(1);
-                }}
-                placeholder="Search items, SKU..."
-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-base text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-              <BrandedSelectField
-                title="Filter by product category"
-                ariaLabel="Filter by product category"
-                value={shelfCategory}
-                onChange={(category) => {
-                  setShelfCategory(category);
-                  setShelfPage(1);
-                }}
-                options={[
-                  { value: 'all', label: 'All Categories' },
-                  ...categories.map((category) => ({
-                    value: category.id,
-                    label: category.name?.en || category.id,
-                    searchText: category.id,
-                  })),
-                ]}
-                searchable
-                className="w-full"
-              />
-              <BrandedSelectField
-                title="Filter by product status"
-                ariaLabel="Filter by product status"
-                value={shelfStatus}
-                onChange={(status) => {
-                  setShelfStatus(status as ShelfStatusFilter);
-                  setShelfPage(1);
-                }}
-                options={[
-                  { value: 'all', label: 'All Status' },
-                  { value: 'approved', label: 'Approved' },
-                  { value: 'pending', label: 'Pending Review' },
-                  { value: 'draft', label: 'Drafts' },
-                  { value: 'changes', label: 'Changes Needed / Rejected' },
-                  { value: 'out_of_stock', label: 'Out of Stock' },
-                ]}
-                className="w-full"
-              />
-              <div className="col-span-2 min-w-0 sm:col-span-1">
+          {/* Unified Bounded Scrollable My Shelf Card (matches Master Catalogue) */}
+          <div className="flex max-h-[70dvh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+            {/* Compact Header: Title + Search + Category & Status (no standalone per-page select) */}
+            <div className="shrink-0 space-y-2 border-b border-slate-100 p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-[#1E3A8A]">
+                  My Shelf
+                  <span className="ml-1.5 text-xs font-bold text-slate-400 tabular-nums">
+                    ({filteredShelf.length})
+                  </span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setSubTab('master')}
+                  className="inline-flex min-h-8 shrink-0 items-center text-[11px] font-extrabold whitespace-nowrap text-[#1E3A8A] underline-offset-2 hover:underline"
+                >
+                  + Add from Master
+                </button>
+              </div>
+              <div className="relative w-full">
+                <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={shelfSearch}
+                  onChange={(e) => {
+                    setShelfSearch(e.target.value);
+                    setShelfPage(1);
+                  }}
+                  placeholder="Search items, SKU..."
+                  className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pr-3 pl-8 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
                 <BrandedSelectField
-                  title="Products per page"
-                  ariaLabel="Products per page"
-                  value={String(shelfPageSize)}
-                  onChange={(size) => {
-                    const parsed = Number(size);
-                    setShelfPageSize(parsed === 50 ? 50 : parsed === 20 ? 20 : 10);
+                  title="Filter by product category"
+                  ariaLabel="Filter by product category"
+                  value={shelfCategory}
+                  onChange={(category) => {
+                    setShelfCategory(category);
                     setShelfPage(1);
                   }}
                   options={[
-                    { value: '10', label: '10 per page' },
-                    { value: '20', label: '20 per page' },
-                    { value: '50', label: '50 per page' },
+                    { value: 'all', label: 'All Categories' },
+                    ...categories.map((category) => ({
+                      value: category.id,
+                      label: category.name?.en || category.id,
+                      searchText: category.id,
+                    })),
                   ]}
-                  className="w-full min-w-0"
+                  searchable
+                  className="w-full"
+                />
+                <BrandedSelectField
+                  title="Filter by product status"
+                  ariaLabel="Filter by product status"
+                  value={shelfStatus}
+                  onChange={(status) => {
+                    setShelfStatus(status as ShelfStatusFilter);
+                    setShelfPage(1);
+                  }}
+                  options={[
+                    { value: 'all', label: 'All Status' },
+                    { value: 'approved', label: 'Approved' },
+                    { value: 'pending', label: 'Pending Review' },
+                    { value: 'draft', label: 'Drafts' },
+                    { value: 'changes', label: 'Changes Needed / Rejected' },
+                    { value: 'out_of_stock', label: 'Out of Stock' },
+                  ]}
+                  className="w-full"
                 />
               </div>
             </div>
-          </div>
+
+            {/* Bounded Scrollable List Container */}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5">
 
           {paginatedShelf.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center">
@@ -1459,36 +1463,61 @@ export function VendorInventoryManager({
             </div>
           )}
 
-          {totalShelfPages > 1 && (
-            <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
-              <span>
-                Page {shelfPage} of {totalShelfPages} ({filteredShelf.length})
+            </div>
+
+            {/* Persistent Bottom Pagination Footer with Round 10 / 20 / 50 Chips */}
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/90 px-2.5 py-2">
+              <div className="flex items-center gap-1" role="group" aria-label="Items per page">
+                {([10, 20, 50] as const).map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    aria-pressed={shelfPageSize === sz}
+                    onClick={() => {
+                      if (shelfPageSize === sz) return;
+                      setShelfPageSize(sz);
+                      setShelfPage(1);
+                    }}
+                    className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-extrabold tabular-nums transition ${
+                      shelfPageSize === sz
+                        ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:border-[#1E3A8A]/40'
+                    }`}
+                  >
+                    {sz}
+                  </button>
+                ))}
+              </div>
+
+              <span className="text-[11px] font-bold text-slate-600 tabular-nums">
+                {shelfPage} / {Math.max(1, totalShelfPages)}
               </span>
-              <div className="flex gap-1.5">
+
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
                   disabled={shelfPage <= 1}
                   onClick={() => setShelfPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
-                  Prev
+                  <span>Prev</span>
                 </button>
                 <button
                   type="button"
                   disabled={shelfPage >= totalShelfPages}
                   onClick={() => setShelfPage((p) => Math.min(totalShelfPages, p + 1))}
-                  className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-0.5 rounded-lg bg-[#1E3A8A] px-2 text-[11px] font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-40"
                 >
-                  Next
+                  <span>Next</span>
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
-          )}
+          </div>
         </div>
       ) : subTab === 'master' ? (
-        <div className="w-full min-w-0 max-w-full space-y-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-4">
+        <div className="w-full min-w-0 max-w-full space-y-3 overflow-hidden">
           <LowCatalogueWarningBanner
             currentCount={eligibleShelfCount}
             minRequired={minProductsRequired}
@@ -1506,7 +1535,7 @@ export function VendorInventoryManager({
                   Master Catalogue
                   {masterTotalCount !== null && (
                     <span className="ml-1.5 text-xs font-bold text-slate-400 tabular-nums">
-                      ({Math.max(0, masterTotalCount - addedMasterIds.size)} left)
+                      ({masterTotalCount} left)
                     </span>
                   )}
                 </h3>

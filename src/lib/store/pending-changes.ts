@@ -418,26 +418,6 @@ export function buildPendingDiffEntries(
     }
   }
 
-  const liveBanner =
-    (typeof liveStore.bannerUrl === 'string' && liveStore.bannerUrl.trim()) ||
-    (typeof liveThemeForImg.coverBannerUrl === 'string' && liveThemeForImg.coverBannerUrl.trim()) ||
-    '';
-  if ('bannerUrl' in pendingChanges) {
-    const reqBanner = typeof pendingChanges.bannerUrl === 'string' ? pendingChanges.bannerUrl.trim() : '';
-    if (liveBanner !== reqBanner && (liveBanner || reqBanner)) {
-      entries.push({
-        key: 'bannerUrl',
-        label: 'Store Banner',
-        currentValue: liveBanner ? 'Current banner' : 'No banner',
-        requestedValue: reqBanner ? 'New banner uploaded' : 'Removed',
-        isImage: true,
-        imageKind: 'banner',
-        currentUrl: liveBanner,
-        requestedUrl: reqBanner,
-      });
-    }
-  }
-
   if ('displayTemplate' in pendingChanges) {
     pushIfChanged(
       'displayTemplate',

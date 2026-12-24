@@ -71,8 +71,8 @@ export function BrandedSelectionSheet({
   const [query, setQuery] = useState('');
   const [draftValues, setDraftValues] = useState<string[]>(values);
   const searchRef = useRef<HTMLInputElement | null>(null);
-  // Never auto-focus search on short lists (<= 8 options) so the soft keyboard doesn't cover options on open.
-  const shouldAutoFocusSearch = options.length > 8 && (autoFocusSearch ?? searchable);
+  // Never auto-focus search on sheet open so the soft keyboard doesn't cover options across mobile portals.
+  const shouldAutoFocusSearch = Boolean(autoFocusSearch);
   const { maxHeightPx, viewportHeight, keyboardOpen } = useVisualViewportHeight(open, 12);
 
   useBackDismiss(open, onClose);

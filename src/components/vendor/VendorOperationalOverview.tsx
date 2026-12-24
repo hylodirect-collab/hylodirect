@@ -406,11 +406,25 @@ export function VendorOperationalOverview({
         </div>
       ) : resolvedApprovalStatus === 'APPROVED' || store.isApproved ? (
         <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#1E3A8A] via-[#1B3780] to-[#0D5C54] p-3.5 text-white shadow-[0_14px_30px_-18px_rgba(30,58,138,0.65)] sm:p-4">
-          {/* Row 1: Store Name + Compact Profile & Theme pill */}
+          {/* Row 1: Store Logo + Store Name + Compact Profile & Theme pill */}
           <div className="flex items-center justify-between gap-2">
-            <p className="min-w-0 truncate text-base font-extrabold leading-tight text-white">
-              {store.name?.en || store.name?.kn || 'Your Store'}
-            </p>
+            <div className="flex min-w-0 items-center gap-2.5">
+              {store.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={store.logoUrl}
+                  alt={store.name?.en || 'Store logo'}
+                  className="h-10 w-10 shrink-0 rounded-xl border border-white/25 bg-white object-cover shadow-2xs"
+                />
+              ) : (
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-sm font-extrabold text-[#F59E0B]">
+                  {(store.name?.en || 'S').slice(0, 2).toUpperCase()}
+                </span>
+              )}
+              <p className="min-w-0 truncate text-base font-extrabold leading-tight text-white">
+                {store.name?.en || store.name?.kn || 'Your Store'}
+              </p>
+            </div>
             <button
               type="button"
               onClick={() =>

@@ -100,73 +100,31 @@ export async function GET(req: NextRequest) {
     // Dedicated paginated Master Catalogue fetch (default 10, up to 50 items per page)
     if (scope === 'master') {
       const masterLimit = clampPageSize(searchParams.get('limit'), 10, 1, 50);
-      const isFiltered =
-        Boolean(searchQuery) ||
-        (Boolean(categoryId) && categoryId !== 'all') ||
-        (Boolean(brandFilter) && brandFilter !== 'all');
+      const excludeShelf = searchParams.get('excludeShelf') === '1';
 
-      if (!isFiltered) {
-        const [rawPage, totalCount, cachedMasters] = await Promise.all([
-          queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
-            collectionName: 'master_items',
-            pageSize: masterLimit,
-            cursor: masterCursor,
-            useDocumentIdOrder: true,
-          }),
-          getCachedMasterItemCount(),
-          getCachedMasterCatalogList(),
-        ]);
+      // When excludeShelf=1, filter out items ALREADY on the seller's shelf BEFORE paginating
+      // so Page 1 is always full and counts are exact.
+      const [cachedMasters, shelfSnap] = await Promise.all([
+        getCachedMasterCatalogList(),
+        excludeShelf
+          ? adminDb
+              .collection('store_items')
+              .where('storeId', '==', store.id)
+              .select('masterItemId', 'isDeleted')
+              .limit(500)
+              .get()
+          : Promise.resolve(null),
+      ]);
 
-        const activeSlice = rawPage.items
-          .filter((m) => m.isActive !== false && m.isDeleted !== true)
-          .map((m) => ({
-            id: m.id,
-            systemSku: typeof m.systemSku === 'string' ? m.systemSku : undefined,
-            brand: typeof m.brand === 'string' ? m.brand : undefined,
-            subcategory: typeof m.subcategory === 'string' ? m.subcategory : undefined,
-            description: typeof m.description === 'string' ? m.description : undefined,
-            barcode: typeof m.barcode === 'string' ? m.barcode : undefined,
-            name: (m.name as { en: string; kn: string }) || {
-              en: String(m.nameEn || m.id),
-              kn: String(m.nameKn || ''),
-            },
-            unit: typeof m.unit === 'string' ? m.unit : undefined,
-            packSize: typeof m.packSize === 'string' ? m.packSize : undefined,
-            categoryId: String(m.categoryId || ''),
-            imageUrl: resolveServerProductImage(
-              m.id,
-              typeof m.imageUrl === 'string' ? m.imageUrl : '',
-              'thumbnail'
-            ),
-            searchTokens: Array.isArray(m.searchTokens)
-              ? m.searchTokens.filter((t): t is string => typeof t === 'string')
-              : undefined,
-            suggestedMrp: typeof m.suggestedMrp === 'number' ? m.suggestedMrp : undefined,
-            suggestedSellingPrice:
-              typeof m.suggestedSellingPrice === 'number' ? m.suggestedSellingPrice : undefined,
-            mrp: typeof m.mrp === 'number' ? m.mrp : undefined,
-            price: typeof m.price === 'number' ? m.price : undefined,
-            isActive: m.isActive !== false,
-          }));
-
-        const brands = Array.from(
-          new Set(
-            cachedMasters
-              .filter((m) => m.isActive && m.isDeleted !== true && m.brand)
-              .map((m) => String(m.brand).trim())
-          )
-        ).sort((a, b) => a.localeCompare(b));
-
-        return NextResponse.json({
-          masterItems: activeSlice,
-          masterTotalCount: Math.max(totalCount, activeSlice.length),
-          nextMasterCursor: rawPage.nextCursor,
-          hasMoreMasters: rawPage.hasMore,
-          brands,
-        });
+      const addedIds = new Set<string>();
+      if (shelfSnap) {
+        for (const doc of shelfSnap.docs) {
+          if (doc.get('isDeleted') === true) continue;
+          const mid = doc.get('masterItemId');
+          if (typeof mid === 'string' && mid.trim()) addedIds.add(mid.trim());
+        }
       }
 
-      const cachedMasters = await getCachedMasterCatalogList();
       const activeMasters = cachedMasters.filter((m) => m.isActive && m.isDeleted !== true);
       const brands = Array.from(
         new Set(activeMasters.filter((m) => m.brand).map((m) => String(m.brand).trim()))
@@ -174,6 +132,7 @@ export async function GET(req: NextRequest) {
 
       const filtered = activeMasters
         .filter((m) => {
+          if (excludeShelf && addedIds.has(m.id)) return false;
           if (categoryId && categoryId !== 'all' && m.categoryId !== categoryId) return false;
           if (
             brandFilter &&

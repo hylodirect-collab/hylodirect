@@ -905,7 +905,6 @@ export function VendorStoreSettingsPanel({
         freeDeliveryMinCart: hasOwnDelivery ? Number(freeDeliveryMinCart || 0) : 0,
         pickupPrepMinutes: Number(pickupPrepMinutes || 15),
         ...(logoUrls[0] || initialSnap.logoUrl ? { logoUrl: logoUrls[0] || '' } : {}),
-        ...(bannerUrls[0] || initialSnap.bannerUrl ? { bannerUrl: bannerUrls[0] || '' } : {}),
         displayTemplate,
         templateAccent,
         theme: themePayload,
@@ -1014,7 +1013,6 @@ export function VendorStoreSettingsPanel({
     isKn ? selectedPreset.labelKn : selectedPreset.label,
     selectedTemplateMeta.labelEn,
     logoUrls[0] ? 'Logo set' : 'No logo',
-    bannerUrls[0] ? 'Banner set' : 'No banner',
   ].join(' · ');
 
   const identitySummary = [
@@ -1047,28 +1045,15 @@ export function VendorStoreSettingsPanel({
   // Reusable Section Content Blocks (rendered in Accordions when store exists, or Steps in Wizard)
   const renderBrandingContent = () => (
     <div className="space-y-3.5">
-      <div className="grid grid-cols-1 gap-3">
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/50 p-3">
-          <ProductImageUploader
-            images={logoUrls}
-            onChange={setLogoUrls}
-            maxImages={1}
-            compactSingle
-            label={isKn ? 'ಅಂಗಡಿ ಲೋಗೋ (ಐಚ್ಛಿಕ)' : 'Store Logo'}
-            helperText="Square logo (WebP)"
-          />
-        </div>
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/50 p-3">
-          <ProductImageUploader
-            images={bannerUrls}
-            onChange={setBannerUrls}
-            maxImages={1}
-            compactSingle
-            uploadPreset="banner"
-            label={isKn ? 'ಅಂಗಡಿ ಬ್ಯಾನರ್ (ಐಚ್ಛಿಕ)' : 'Store Banner'}
-            helperText="Wide cover image"
-          />
-        </div>
+      <div className="rounded-xl border border-slate-200/90 bg-slate-50/50 p-3">
+        <ProductImageUploader
+          images={logoUrls}
+          onChange={setLogoUrls}
+          maxImages={1}
+          compactSingle
+          label={isKn ? 'ಅಂಗಡಿ ಲೋಗೋ (ಐಚ್ಛಿಕ)' : 'Store Logo'}
+          helperText={isKn ? 'ಚೌಕಾಕಾರದ ಲೋಗೋ (WebP)' : 'Square logo (WebP) · shown across Customer, Seller & Admin'}
+        />
       </div>
 
       {/* Theme Accent Swatches & Dropdown */}
@@ -1138,17 +1123,13 @@ export function VendorStoreSettingsPanel({
         </div>
       </div>
 
-      {/* Compact Live Theme & Header Preview */}
+      {/* Compact Live Theme & Logo Preview */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
         <div
-          className="h-10 w-full bg-cover bg-center"
-          style={
-            bannerUrls[0]
-              ? { backgroundImage: `url(${bannerUrls[0]})` }
-              : {
-                  background: `linear-gradient(120deg, ${safeAccentHex}, ${safeAccentHex}99)`,
-                }
-          }
+          className="h-3 w-full"
+          style={{
+            background: `linear-gradient(120deg, ${safeAccentHex}, ${safeAccentHex}AA)`,
+          }}
         />
         <div className="flex items-center justify-between gap-2 px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">

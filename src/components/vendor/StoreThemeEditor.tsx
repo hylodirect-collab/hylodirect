@@ -518,14 +518,6 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
               theme.fontPreset
             )}`}
           >
-            {theme.coverBannerUrl && (
-              <HyloShimmerImage
-                src={theme.coverBannerUrl}
-                alt="Store cover preview"
-                className="aspect-[5/2] w-full"
-                imgClassName="object-cover"
-              />
-            )}
             {(() => {
               const previewAccent = {
                 hex: theme.accentHex,
