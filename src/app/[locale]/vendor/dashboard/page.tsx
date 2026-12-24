@@ -331,7 +331,13 @@ export default function VendorDashboardPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-4 overflow-x-clip px-3.5 py-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:pb-12">
+      <main
+        className={`mx-auto max-w-5xl overflow-x-clip px-3.5 sm:px-6 sm:py-6 lg:pb-12 ${
+          activeTab === 'inventory'
+            ? 'space-y-3 pt-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))]'
+            : 'space-y-4 py-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))]'
+        }`}
+      >
         {toast && (
           <div
             role="status"
@@ -808,7 +814,12 @@ export default function VendorDashboardPage() {
           </div>
         )}
 
-        <HyloTrustFooter locale={locale} variant="vendor" compact className="mt-8" />
+        <HyloTrustFooter
+          locale={locale}
+          variant="vendor"
+          compact
+          className={activeTab === 'inventory' ? 'mt-3' : 'mt-8'}
+        />
       </main>
 
       {/* Mobile Fixed 5-Option Bottom Dock Mounted at Root Shell Outside Scrollable Main */}

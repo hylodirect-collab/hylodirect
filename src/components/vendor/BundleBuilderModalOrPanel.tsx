@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
   Layers,
   Minus,
   Package,
@@ -11,8 +15,9 @@ import {
   Plus,
   Search,
   Sparkles,
-  Trash2,
+  X,
 } from 'lucide-react';
+import { HyloActionLoader } from '@/components/common/HyloLoaders';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
@@ -47,6 +52,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
   const [pickerPage, setPickerPage] = useState(1);
 
   const [saving, setSaving] = useState(false);
+  const [optionalOpen, setOptionalOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
@@ -138,6 +144,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
     setImageUrl([]);
     setSelected([]);
     setPickerQuery('');
+    setOptionalOpen(false);
   };
 
   const openEditBundle = (b: StoreBundle) => {
@@ -254,38 +261,55 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
   };
 
   return (
-    <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-[#1E3A8A]" />
-            <h3 className="text-base font-extrabold text-slate-900">Combos & Bundled Kits</h3>
+    <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-5">
+      <div className="flex items-center justify-between gap-2.5">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <Layers className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+            <h3 className="truncate text-sm font-extrabold text-slate-900 sm:text-base">
+              {showBuilder
+                ? editingId
+                  ? 'Edit Bundle'
+                  : 'Create Bundle'
+                : 'Combos & Bundled Kits'}
+            </h3>
           </div>
-          <p className="mt-0.5 text-xs text-slate-600">
-            Package 2+ shelf items together. Stock auto-calculates & deducts atomically from constituents.
-          </p>
+          {!showBuilder && (
+            <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
+              Bundle 2+ shelf items together. Stock auto-syncs &amp; deducts atomically.
+            </p>
+          )}
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (showBuilder) {
+        {showBuilder ? (
+          <button
+            type="button"
+            onClick={() => {
               setShowBuilder(false);
               resetBuilder();
-            } else {
+            }}
+            aria-label="Close bundle builder"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
               resetBuilder();
               setShowBuilder(true);
-            }
-          }}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-extrabold text-[#F59E0B] shadow-2xs hover:bg-[#172D6E]"
-        >
-          <Plus className="h-4 w-4" />
-          {showBuilder ? 'Close Builder' : 'Create Bundle / Combo'}
-        </button>
+            }}
+            className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B] shadow-2xs hover:bg-[#172D6E]"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Create Bundle</span>
+          </button>
+        )}
       </div>
 
       {feedback && (
         <div
-          className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold ${
+          className={`rounded-xl border px-3 py-2 text-xs font-bold ${
             feedback.kind === 'ok'
               ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
               : 'border-rose-200 bg-rose-50 text-rose-800'
@@ -296,234 +320,279 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
       )}
 
       {showBuilder && (
-        <div className="space-y-4 rounded-2xl border border-[#1E3A8A]/20 bg-slate-50/70 p-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">Bundle Title (English) *</label>
+        <div className="space-y-2.5">
+          {/* 1. Bundle Basics Card (Open by Default) */}
+          <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/50 p-2.5">
+            <label className="block text-[11px] font-bold text-slate-700">
+              Bundle Title (English) *
               <input
                 value={nameEn}
                 onChange={(e) => setNameEn(e.target.value)}
                 maxLength={80}
                 placeholder="e.g., Monthly Breakfast Value Combo"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
+                className="hd-field mt-1 min-h-9 w-full px-3 text-sm text-slate-900 sm:text-xs"
               />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">Bundle Title (Kannada, optional)</label>
-              <input
-                value={nameKn}
-                onChange={(e) => setNameKn(e.target.value)}
-                maxLength={80}
-                placeholder="e.g., ಮಾಸಿಕ ಉಪಹಾರ ಕಾಂಬೋ"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">Category</label>
-              <BrandedSelectField
-                value={categoryId}
-                onChange={setCategoryId}
-                title="Bundle category"
-                searchable
-                options={[
-                  ...categories.map((category) => ({
-                    value: category.id,
-                    label: category.name.en,
-                  })),
-                  { value: 'bundles', label: 'Combos & Value Kits' },
-                ]}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
-                Bundle Selling Price (₹) *
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                Category
+                <BrandedSelectField
+                  value={categoryId}
+                  onChange={setCategoryId}
+                  title="Bundle category"
+                  searchable
+                  options={[
+                    ...categories.map((category) => ({
+                      value: category.id,
+                      label: category.name.en,
+                    })),
+                    { value: 'bundles', label: 'Combos & Value Kits' },
+                  ]}
+                  className="mt-1 min-h-9 w-full py-1 text-xs font-bold text-slate-800"
+                />
               </label>
-              <input
-                type="number"
-                min={1}
-                value={bundlePrice}
-                onChange={(e) => setBundlePrice(e.target.value)}
-                placeholder={totalConstituentSelling > 0 ? `Suggest ₹${Math.round(totalConstituentSelling * 0.9)}` : 'e.g., 249'}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-[#1E3A8A]"
-              />
+              <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                Bundle Price (₹) *
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={1}
+                  value={bundlePrice}
+                  onChange={(e) => setBundlePrice(e.target.value)}
+                  placeholder={
+                    totalConstituentSelling > 0
+                      ? `~₹${Math.round(totalConstituentSelling * 0.9)}`
+                      : 'e.g., 249'
+                  }
+                  className="hd-field mt-1 min-h-9 w-full px-2.5 text-sm font-bold text-[#1E3A8A] sm:text-xs"
+                />
+              </label>
             </div>
-            <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-bold text-slate-700">Description (optional)</label>
-              <input
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                maxLength={280}
-                placeholder="Short summary of what makes this kit great value..."
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
-              />
+            {/* Compact inline summary strip */}
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] font-bold tabular-nums">
+              <span className="rounded-lg bg-slate-200/70 px-2 py-0.5 text-slate-700">
+                MRP: ₹{totalConstituentMrp}
+              </span>
+              <span className="rounded-lg bg-emerald-50 px-2 py-0.5 text-emerald-800 ring-1 ring-emerald-200/70">
+                Saves: ₹{estimatedSavings}
+              </span>
+              <span
+                className={`rounded-lg px-2 py-0.5 ${
+                  derivedStock > 0
+                    ? 'bg-blue-50 text-[#1E3A8A] ring-1 ring-blue-200/70'
+                    : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/70'
+                }`}
+              >
+                Stock: {derivedStock}
+              </span>
             </div>
           </div>
 
-          <ProductImageUploader
-            images={imageUrl}
-            onChange={setImageUrl}
-            maxImages={1}
-            compactSingle
-            label="Custom Bundle Image (optional)"
-            helperText="Leave empty to automatically use the primary item's image."
-          />
-
-          {/* Selected Constituents Summary + Derived Stock */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* 2. Included Items Card (Bounded Scrollable Shelf Picker) */}
+          <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-2.5">
+            <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-extrabold text-slate-900">
-                Included Items ({selected.length}/12 · min 2 required)
+                Included Items{' '}
+                <span className="font-bold text-slate-500">
+                  ({selected.length}/12 · min 2)
+                </span>
               </p>
-              <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-slate-700">
-                  Combined MRP: ₹{totalConstituentMrp}
-                </span>
-                <span className="rounded-lg bg-emerald-50 px-2 py-0.5 text-emerald-800">
-                  Buyer Saves: ₹{estimatedSavings}
-                </span>
-                <span
-                  className={`rounded-lg px-2 py-0.5 ${
-                    derivedStock > 0 ? 'bg-blue-50 text-[#1E3A8A]' : 'bg-rose-50 text-rose-700'
-                  }`}
+              {selected.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelected([])}
+                  className="text-[11px] font-bold text-rose-600 hover:underline"
                 >
-                  Auto Stock: {derivedStock} bundles
-                </span>
-              </div>
+                  Clear all
+                </button>
+              )}
             </div>
 
-            {selected.length === 0 ? (
-              <p className="mt-2 text-xs text-slate-500">Pick at least 2 items from your shelf below.</p>
-            ) : (
-              <div className="mt-2.5 space-y-2">
+            {/* Selected items compact chip row */}
+            {selected.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
                 {selected.map(({ item, qtyPerBundle }) => (
-                  <div
+                  <span
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-2.5 py-2"
+                    className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#1E3A8A]/25 bg-blue-50/70 py-0.5 pr-1 pl-2 text-[11px] font-bold text-[#1E3A8A]"
                   >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-slate-900">
-                        {item.name.en} ({item.unit})
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        ₹{item.sellingPrice} each · Shelf stock:{' '}
-                        {typeof item.stockQty === 'number' ? item.stockQty : '50+'}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => changeItemQty(item.id, -1)}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700"
-                      >
-                        <Minus className="h-3 w-3" />
-                      </button>
-                      <span className="min-w-6 text-center text-xs font-extrabold text-slate-900">
-                        {qtyPerBundle}×
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => changeItemQty(item.id, 1)}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700"
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleItem(item)}
-                        className="ml-1 rounded-lg p-1 text-rose-600 hover:bg-rose-50"
-                        aria-label="Remove item from bundle"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
+                    <span className="max-w-[120px] truncate">{item.name.en}</span>
+                    <button
+                      type="button"
+                      onClick={() => changeItemQty(item.id, -1)}
+                      aria-label={`Decrease ${item.name.en} quantity`}
+                      className="flex h-4 w-4 items-center justify-center rounded-full bg-white text-[#1E3A8A] ring-1 ring-slate-200"
+                    >
+                      <Minus className="h-2.5 w-2.5" />
+                    </button>
+                    <span className="min-w-4 text-center tabular-nums">{qtyPerBundle}×</span>
+                    <button
+                      type="button"
+                      onClick={() => changeItemQty(item.id, 1)}
+                      aria-label={`Increase ${item.name.en} quantity`}
+                      className="flex h-4 w-4 items-center justify-center rounded-full bg-white text-[#1E3A8A] ring-1 ring-slate-200"
+                    >
+                      <Plus className="h-2.5 w-2.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleItem(item)}
+                      aria-label={`Remove ${item.name.en}`}
+                      className="flex h-4 w-4 items-center justify-center rounded-full text-rose-600 hover:bg-rose-100"
+                    >
+                      <X className="h-2.5 w-2.5" />
+                    </button>
+                  </span>
                 ))}
               </div>
             )}
-          </div>
 
-          {/* Paginated Shelf Picker */}
-          <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5">
+            {/* Slim search input */}
             <div className="relative">
-              <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
+                type="search"
                 value={pickerQuery}
                 onChange={(e) => setPickerQuery(e.target.value)}
-                placeholder="Search your shelf items to add to bundle..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-xs text-slate-900"
+                placeholder="Search shelf items..."
+                className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
               />
             </div>
 
-            <div className="grid gap-2 sm:grid-cols-2">
-              {pagedPickerItems.map((item) => {
-                const isPicked = selected.some((s) => s.item.id === item.id);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => toggleItem(item)}
-                    className={`flex items-center gap-2.5 rounded-xl border p-2 text-left transition ${
-                      isPicked
-                        ? 'border-[#1E3A8A] bg-blue-50/70'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
-                    }`}
-                  >
-                    <HyloShimmerImage
-                      src={item.imageUrl}
-                      alt={item.name.en}
-                      className="h-10 w-10 shrink-0 rounded-lg bg-slate-50"
-                      imgClassName="object-contain"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-slate-900">{item.name.en}</p>
-                      <p className="text-xs text-slate-500">
-                        {item.unit} · ₹{item.sellingPrice}
-                      </p>
-                    </div>
-                    {isPicked ? (
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
-                    ) : (
-                      <Plus className="h-4 w-4 shrink-0 text-slate-400" />
-                    )}
-                  </button>
-                );
-              })}
+            {/* Compact bounded scrollable shelf picker */}
+            <div className="max-h-[220px] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-100">
+              {pagedPickerItems.length === 0 ? (
+                <p className="p-4 text-center text-xs text-slate-500">
+                  No matching shelf items found.
+                </p>
+              ) : (
+                pagedPickerItems.map((item) => {
+                  const isPicked = selected.some((s) => s.item.id === item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => toggleItem(item)}
+                      className={`flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition ${
+                        isPicked
+                          ? 'bg-blue-50/75'
+                          : 'bg-white hover:bg-slate-50'
+                      }`}
+                    >
+                      <HyloShimmerImage
+                        src={item.imageUrl}
+                        alt={item.name.en}
+                        className="h-8 w-8 shrink-0 rounded-lg border border-slate-200 bg-slate-50"
+                        imgClassName="object-contain p-0.5"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold leading-tight text-slate-900">
+                          {item.name.en}
+                        </p>
+                        <p className="truncate text-[10px] font-medium text-slate-500">
+                          {item.unit} · ₹{item.sellingPrice}
+                        </p>
+                      </div>
+                      {isPicked ? (
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                      ) : (
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#1E3A8A]">
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })
+              )}
             </div>
 
             {totalPickerPages > 1 && (
-              <div className="flex items-center justify-between pt-1 text-xs font-bold text-slate-600">
+              <div className="flex items-center justify-between pt-0.5 text-[11px] font-bold text-slate-600 tabular-nums">
                 <span>
-                  Page {pickerPage} of {totalPickerPages}
+                  Page {pickerPage} / {totalPickerPages}
                 </span>
-                <div className="flex gap-1.5">
+                <div className="flex items-center gap-1">
                   <button
                     type="button"
                     disabled={pickerPage <= 1}
                     onClick={() => setPickerPage((p) => Math.max(1, p - 1))}
-                    className="rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40"
+                    className="inline-flex h-7 items-center gap-0.5 rounded-lg border border-slate-200 bg-white px-2 disabled:opacity-40"
                   >
-                    Prev
+                    <ChevronLeft className="h-3 w-3" />
+                    <span>Prev</span>
                   </button>
                   <button
                     type="button"
                     disabled={pickerPage >= totalPickerPages}
                     onClick={() => setPickerPage((p) => Math.min(totalPickerPages, p + 1))}
-                    className="rounded-lg border border-slate-200 px-2.5 py-1 disabled:opacity-40"
+                    className="inline-flex h-7 items-center gap-0.5 rounded-lg bg-[#1E3A8A] px-2 text-[#F59E0B] disabled:opacity-40"
                   >
-                    Next
+                    <span>Next</span>
+                    <ChevronRight className="h-3 w-3" />
                   </button>
                 </div>
               </div>
             )}
           </div>
 
-          <div className="flex flex-wrap justify-end gap-2">
+          {/* 3. Collapsed Optional Details Accordion */}
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <button
+              type="button"
+              aria-expanded={optionalOpen}
+              onClick={() => setOptionalOpen((v) => !v)}
+              className="flex min-h-[40px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
+            >
+              <span className="truncate">
+                Optional Details (Kannada Title, Description, Custom Image)
+              </span>
+              {optionalOpen ? (
+                <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+              )}
+            </button>
+            {optionalOpen && (
+              <div className="space-y-2.5 border-t border-slate-100 bg-slate-50/50 p-2.5">
+                <label className="block text-[11px] font-bold text-slate-700">
+                  Bundle Title (Kannada)
+                  <input
+                    value={nameKn}
+                    onChange={(e) => setNameKn(e.target.value)}
+                    maxLength={80}
+                    placeholder="e.g., ಮಾಸಿಕ ಉಪಹಾರ ಕಾಂಬೋ"
+                    className="hd-field mt-1 min-h-9 w-full px-3 text-xs text-slate-900"
+                  />
+                </label>
+                <label className="block text-[11px] font-bold text-slate-700">
+                  Description
+                  <textarea
+                    rows={2}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    maxLength={280}
+                    placeholder="Short summary of what makes this kit great value..."
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                  />
+                </label>
+                <ProductImageUploader
+                  images={imageUrl}
+                  onChange={setImageUrl}
+                  maxImages={1}
+                  compactStrip
+                  label="Custom Bundle Image"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* 4. Side-by-Side Action Footer */}
+          <div className="flex items-center gap-2 pt-0.5">
             <button
               type="button"
               disabled={saving}
               onClick={() => void handleSave('draft')}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700"
+              className="inline-flex min-h-[42px] flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
             >
               Save Draft
             </button>
@@ -531,14 +600,20 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
               type="button"
               disabled={saving}
               onClick={() => void handleSave('publish')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-extrabold text-white"
+              className="inline-flex min-h-[42px] flex-[1.4] items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B] shadow-sm hover:bg-[#14295F] disabled:opacity-50"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
-              {saving ? 'Saving...' : 'Publish Bundle'}
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Publish Bundle</span>
             </button>
           </div>
         </div>
       )}
+
+      <HyloActionLoader
+        open={saving}
+        message={editingId ? 'Updating your bundle...' : 'Saving your bundle...'}
+        submessage="Syncing combo items and auto-calculated stock."
+      />
 
       {loading ? (
         <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />

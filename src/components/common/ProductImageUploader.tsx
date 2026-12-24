@@ -318,16 +318,16 @@ export function ProductImageUploader({
       {compactStrip ? (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-700">
+            <span className="text-[11px] font-bold text-slate-700">
               {label} <span className="font-normal text-slate-400">({images.length}/{maxImages})</span>
             </span>
             <span className="text-[10px] font-medium text-slate-400">WebP • Max {maxSizeMb}MB</span>
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {images.map((url, idx) => (
               <div
                 key={`${url}-${idx}`}
-                className={`relative h-[4.5rem] w-[4.5rem] shrink-0 overflow-hidden rounded-xl border bg-slate-50 ${
+                className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border bg-slate-50 ${
                   idx === 0 ? 'border-[#1E3A8A] ring-2 ring-[#1E3A8A]/15' : 'border-slate-200'
                 }`}
               >
@@ -338,7 +338,7 @@ export function ProductImageUploader({
                   imgClassName="object-contain p-1"
                 />
                 {idx === 0 && (
-                  <span className="absolute top-0.5 left-0.5 rounded bg-[#1E3A8A] px-1 py-0.2 text-[9px] font-extrabold text-[#F59E0B]">
+                  <span className="absolute top-0.5 left-0.5 rounded bg-[#1E3A8A] px-1 py-0.5 text-[8px] font-extrabold leading-none text-[#F59E0B]">
                     1st
                   </span>
                 )}
@@ -366,16 +366,16 @@ export function ProductImageUploader({
               </div>
             ))}
             {images.length < maxImages && (
-              <>
+              <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => {
                     setReplaceIndex(null);
                     cameraInputRef.current?.click();
                   }}
-                  className="flex h-[4.5rem] w-[4.5rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-[10px] font-bold text-[#1E3A8A] hover:border-[#1E3A8A] hover:bg-blue-50/40 sm:hidden"
+                  className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 text-[11px] font-bold text-[#1E3A8A] transition hover:border-[#1E3A8A] hover:bg-blue-50/40 sm:hidden"
                 >
-                  <Camera className="h-4 w-4" aria-hidden="true" />
+                  <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>+ Camera</span>
                 </button>
                 <button
@@ -384,12 +384,12 @@ export function ProductImageUploader({
                     setReplaceIndex(null);
                     fileInputRef.current?.click();
                   }}
-                  className="flex h-[4.5rem] w-[4.5rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-[#1E3A8A]/40 bg-blue-50/40 text-[10px] font-bold text-[#1E3A8A] hover:bg-blue-50"
+                  className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-dashed border-[#1E3A8A]/40 bg-blue-50/40 px-3 text-[11px] font-bold text-[#1E3A8A] transition hover:bg-blue-50"
                 >
-                  <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                  <ImagePlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>+ Photo</span>
                 </button>
-              </>
+              </div>
             )}
           </div>
         </div>

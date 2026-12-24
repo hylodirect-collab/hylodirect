@@ -955,7 +955,7 @@ export function VendorInventoryManager({
   return (
     <StickyContainer
       hasBottomBar={selectedShelfIds.length > 0}
-      className="w-full min-w-0 max-w-full space-y-2.5 overflow-x-clip pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-8"
+      className="w-full min-w-0 max-w-full space-y-2.5 overflow-x-clip pb-2 lg:pb-6"
     >
       {errorMsg && (
         <div role="alert" className="flex items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
@@ -1226,8 +1226,8 @@ export function VendorInventoryManager({
             ctaLabel={isKn ? 'ಮಾಸ್ಟರ್‌ನಿಂದ ಸೇರಿಸಿ' : 'Add from Master Catalogue'}
             onAction={() => setSubTab('master')}
           />
-          {/* Unified Bounded Scrollable My Shelf Card (natural scroll chaining + visible pagination bar) */}
-          <div className="flex max-h-[60dvh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs sm:max-h-[68dvh]">
+          {/* Unified Bounded Scrollable My Shelf Card (fills viewport cleanly above bottom dock) */}
+          <div className="flex h-[calc(100dvh-15rem-env(safe-area-inset-bottom))] min-h-[380px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs sm:h-[calc(100dvh-14.25rem)]">
             {/* Compact Filter Header (no redundant duplicate title line) */}
             <div className="shrink-0 space-y-1.5 border-b border-slate-100 p-2">
               <div className="relative w-full">
@@ -1513,8 +1513,8 @@ export function VendorInventoryManager({
             ctaLabel={isKn ? 'ಹೊಸ SKU ರಚಿಸಿ' : 'Create New SKU'}
             onAction={() => setSubTab('create_sku')}
           />
-          {/* Compact Bounded Scrollable Master Catalogue Card (natural scroll chaining + visible pagination bar) */}
-          <div className="flex max-h-[60dvh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs sm:max-h-[68dvh]">
+          {/* Compact Bounded Scrollable Master Catalogue Card (fills viewport cleanly above bottom dock) */}
+          <div className="flex h-[calc(100dvh-15rem-env(safe-area-inset-bottom))] min-h-[380px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs sm:h-[calc(100dvh-14.25rem)]">
             {/* Compact Filter Header (no redundant duplicate title line) */}
             <div className="shrink-0 space-y-1.5 border-b border-slate-100 p-2">
               <div className="relative w-full">
@@ -1798,7 +1798,7 @@ export function VendorInventoryManager({
         </div>
       ) : (
         /* Option B: Create a New SKU */
-        <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-6">
+        <div className="space-y-2.5 rounded-3xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-5">
           <LowCatalogueWarningBanner
             currentCount={eligibleShelfCount}
             minRequired={minProductsRequired}
@@ -1809,9 +1809,11 @@ export function VendorInventoryManager({
           />
           <div>
             <p className="hd-eyebrow">Option B • Custom Product</p>
-            <h3 className="mt-1 text-base font-extrabold text-slate-950">Create a New Store SKU</h3>
-            <p className="text-xs text-slate-500">
-              Can&apos;t find an item in Master Catalogue? Add it here. Our Admin team will review and sync it cleanly without altering your price or stock.
+            <h3 className="mt-0.5 text-sm font-extrabold text-slate-950 sm:text-base">
+              Create a New Store SKU
+            </h3>
+            <p className="text-[11px] leading-snug text-slate-500">
+              Admin reviews &amp; syncs without altering your price or stock.
             </p>
           </div>
 
@@ -1868,20 +1870,20 @@ export function VendorInventoryManager({
                 ? Math.round(((skuMrpNum - skuSellNum) / skuMrpNum) * 100)
                 : 0;
             return (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {/* 1. Essentials Card (Open by Default) */}
-                <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 p-3">
-                  <label className="block text-xs font-bold text-slate-700">
+                <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/50 p-2.5">
+                  <label className="block text-[11px] font-bold text-slate-700">
                     Product Name (English) *
                     <input
                       value={skuNameEn}
                       onChange={(e) => setSkuNameEn(e.target.value)}
                       placeholder="e.g. Organic Jaggery Powder"
-                      className="hd-field mt-1 min-h-10 w-full px-3 text-sm sm:text-xs"
+                      className="hd-field mt-1 min-h-9 w-full px-3 text-sm sm:text-xs"
                     />
                   </label>
                   <div className="grid grid-cols-2 gap-2">
-                    <label className="block min-w-0 text-xs font-bold text-slate-700">
+                    <label className="block min-w-0 text-[11px] font-bold text-slate-700">
                       Category *
                       <BrandedSelectField
                         title="Product category"
@@ -1894,16 +1896,16 @@ export function VendorInventoryManager({
                           searchText: category.id,
                         }))}
                         searchable
-                        className="mt-1 min-h-10 w-full py-1.5 text-xs"
+                        className="mt-1 min-h-9 w-full py-1 text-xs"
                       />
                     </label>
-                    <label className="block min-w-0 text-xs font-bold text-slate-700">
+                    <label className="block min-w-0 text-[11px] font-bold text-slate-700">
                       Unit / Pack Size *
                       <input
                         value={skuUnit}
                         onChange={(e) => setSkuUnit(e.target.value)}
                         placeholder="e.g. 500 g, 1 L"
-                        className="hd-field mt-1 min-h-10 w-full px-2.5 text-sm sm:text-xs"
+                        className="hd-field mt-1 min-h-9 w-full px-2.5 text-sm sm:text-xs"
                       />
                     </label>
                   </div>
@@ -1916,7 +1918,7 @@ export function VendorInventoryManager({
                         value={skuMrp}
                         onChange={(e) => setSkuMrp(e.target.value)}
                         placeholder="120"
-                        className="hd-field mt-1 min-h-10 w-full px-2 text-sm font-bold sm:text-xs"
+                        className="hd-field mt-1 min-h-9 w-full px-2 text-sm font-bold sm:text-xs"
                       />
                     </label>
                     <label className="block min-w-0 text-[11px] font-bold text-slate-700">
@@ -1927,7 +1929,7 @@ export function VendorInventoryManager({
                         value={skuSellingPrice}
                         onChange={(e) => setSkuSellingPrice(e.target.value)}
                         placeholder="105"
-                        className="hd-field mt-1 min-h-10 w-full px-2 text-sm font-bold sm:text-xs"
+                        className="hd-field mt-1 min-h-9 w-full px-2 text-sm font-bold sm:text-xs"
                       />
                     </label>
                     <label className="block min-w-0 text-[11px] font-bold text-slate-700">
@@ -1938,7 +1940,7 @@ export function VendorInventoryManager({
                         min={0}
                         value={skuStockQty}
                         onChange={(e) => setSkuStockQty(e.target.value)}
-                        className="hd-field mt-1 min-h-10 w-full px-2 text-sm font-bold sm:text-xs"
+                        className="hd-field mt-1 min-h-9 w-full px-2 text-sm font-bold sm:text-xs"
                       />
                     </label>
                   </div>
@@ -1950,7 +1952,7 @@ export function VendorInventoryManager({
                 </div>
 
                 {/* 2. Compact Horizontal Photos Strip */}
-                <div className="rounded-2xl border border-slate-200 bg-white p-3">
+                <div className="rounded-2xl border border-slate-200 bg-white p-2.5">
                   <ProductImageUploader
                     images={skuImages}
                     onChange={setSkuImages}
@@ -1966,7 +1968,7 @@ export function VendorInventoryManager({
                     type="button"
                     aria-expanded={skuMoreDetailsOpen}
                     onClick={() => setSkuMoreDetailsOpen((v) => !v)}
-                    className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
+                    className="flex min-h-[40px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
                   >
                     <span className="truncate">
                       Optional Details (Brand, Kannada, Barcode, Description)
@@ -2080,13 +2082,19 @@ export function VendorInventoryManager({
                   )}
                 </div>
 
-                {/* 4. Side-by-Side Footer Actions */}
-                <div className="flex items-center gap-2 pt-1 pb-2">
+                {/* 4. Side-by-Side Footer Actions (visible above dock; sticky when Optional Details expanded) */}
+                <div
+                  className={`flex items-center gap-2 pt-0.5 ${
+                    skuMoreDetailsOpen
+                      ? 'sticky bottom-[calc(3.6rem+env(safe-area-inset-bottom))] z-20 -mx-3 border-t border-slate-100 bg-white/95 px-3 py-2 backdrop-blur-xs sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0'
+                      : ''
+                  }`}
+                >
                   <button
                     type="button"
                     disabled={creatingSku}
                     onClick={() => void handleCreateCustomSku(true)}
-                    className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                    className="inline-flex min-h-[42px] flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
                   >
                     Save Draft
                   </button>
@@ -2094,7 +2102,7 @@ export function VendorInventoryManager({
                     type="button"
                     disabled={creatingSku}
                     onClick={() => void handleCreateCustomSku(false)}
-                    className="inline-flex min-h-[44px] flex-[1.4] items-center justify-center rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B] shadow-sm hover:bg-[#14295F] disabled:opacity-50"
+                    className="inline-flex min-h-[42px] flex-[1.4] items-center justify-center rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B] shadow-sm hover:bg-[#14295F] disabled:opacity-50"
                   >
                     Submit for Review
                   </button>
