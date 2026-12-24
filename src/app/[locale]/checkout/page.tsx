@@ -19,10 +19,10 @@ import {
   Plus,
   Clock,
   MapPin,
+  Pencil,
   ShieldCheck,
   Trash2,
   RotateCcw,
-  X,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
@@ -234,7 +234,7 @@ export default function CheckoutPage() {
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmClearCart, setConfirmClearCart] = useState(false);
-  const [addressDetailsOpen, setAddressDetailsOpen] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [landmark, setLandmark] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1236,219 +1236,71 @@ export default function CheckoutPage() {
             </section>
           )}
 
-          {/* Step 2: ONE Unified Address Block + Single Consolidated Delivery Location Card + Contact */}
+          {/* Step 2: ONLY TWO Clear Address Options (Select Existing w/ Edit icon OR + Add New Address modal) */}
           <div id="step-address" className="scroll-mt-24 space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
             {mode !== 'SELF_PICKUP' && (
               <div className="space-y-2">
                 {user && savedAddresses.length > 0 && (
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
                     <div className="min-w-0 flex-1">
                       <BrandedSelectField
                         value={selectedAddressId}
                         onChange={(id) => {
+                          if (!id) {
+                            setEditingAddressId(null);
+                            setMapModalOpen(true);
+                            return;
+                          }
                           handleSelectAddress(id);
-                          setAddressDetailsOpen(!id);
                         }}
-                        title={isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Use a saved address'}
-                        aria-label={isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Use a saved address'}
-                        options={[
-                          {
-                            value: '',
-                            label: isKn ? 'ಹೊಸ ವಿಳಾಸ ನಮೂದಿಸಿ' : 'Enter a new address',
-                          },
-                          ...savedAddresses.map((saved) => ({
-                            value: saved.id,
-                            label: `${saved.label}: ${saved.line1} • ${saved.pincode}`,
-                            searchText: `${saved.line1} ${saved.pincode}`,
-                          })),
-                        ]}
-                        searchable
-                        className="hd-field h-10 w-full px-3 text-xs font-bold"
+                        title={isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Select Existing Address'}
+                        aria-label={isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Select Existing Address'}
+                        options={savedAddresses.map((saved) => ({
+                          value: saved.id,
+                          label: `${saved.label}: ${saved.line1} • ${saved.pincode}`,
+                          searchText: `${saved.line1} ${saved.pincode}`,
+                        }))}
+                        searchable={savedAddresses.length > 4}
+                        className="hd-field h-11 w-full px-3 text-xs font-bold"
                       />
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedAddressId('');
-                        setAddress('');
-                        setLandmark('');
-                        setSaveNewAddress(true);
-                        setAddressDetailsOpen(true);
-                      }}
-                      className="hd-hit-expand inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-50"
-                    >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{isKn ? 'ಹೊಸದು' : 'Add New'}</span>
-                    </button>
+                    {selectedAddressId && (
+                      <button
+                        type="button"
+                        aria-label={isKn ? 'ವಿಳಾಸ ಸಂಪಾದಿಸಿ' : 'Edit selected address'}
+                        onClick={() => {
+                          setEditingAddressId(selectedAddressId);
+                          setMapModalOpen(true);
+                        }}
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#1E3A8A] transition hover:border-[#1E3A8A]/40 hover:bg-blue-50"
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 )}
 
-                {/* Inline New / Edit Address Form Directly Below Saved Address Dropdown (Single Address Block!) */}
-                {(() => {
-                  const addressFilled = address.trim().length >= 3 && /^\d{6}$/.test(pincode.trim());
-                  const isEnteringNew = !selectedAddressId;
-                  const showFields = isEnteringNew || addressDetailsOpen || !addressFilled;
-                  if (!showFields) {
-                    return (
-                      <div className="flex items-center justify-end px-0.5">
-                        <button
-                          type="button"
-                          onClick={() => setAddressDetailsOpen(true)}
-                          className="text-[11px] font-extrabold text-[#1E3A8A] hover:underline"
-                        >
-                          {isKn ? 'ವಿಳಾಸ ವಿವರಗಳನ್ನು ಬದಲಿಸಿ' : 'Edit address details'}
-                        </button>
-                      </div>
-                    );
-                  }
-                  return (
-                    <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="mb-1 block text-[11px] font-bold text-slate-600">
-                            {isKn ? 'ಪಿನ್‌ಕೋಡ್ *' : 'Pincode *'}
-                          </label>
-                          <input
-                            required
-                            value={pincode}
-                            onChange={(e) => {
-                              setPincode(e.target.value.replace(/\D/g, '').slice(0, 6));
-                              setSelectedAddressId('');
-                            }}
-                            placeholder="581205"
-                            className="hd-field h-10 w-full bg-white px-3 text-xs font-semibold tabular-nums"
-                          />
-                        </div>
-                        <div>
-                          <label className="mb-1 block text-[11px] font-bold text-slate-600">
-                            {isKn ? 'ಹತ್ತಿರದ ಗುರುತು' : 'Landmark'}
-                          </label>
-                          <input
-                            value={landmark}
-                            onChange={(e) => setLandmark(e.target.value.slice(0, 120))}
-                            placeholder={isKn ? 'ಬಸ್ ಸ್ಟ್ಯಾಂಡ್ ಹತ್ತಿರ' : 'Near Bus Stand'}
-                            className="hd-field h-10 w-full bg-white px-3 text-xs"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="mb-1 block text-[11px] font-bold text-slate-600">
-                          {isKn ? 'ಮನೆ / ಬೀದಿ ವಿಳಾಸ *' : 'House / Street Address *'}
-                        </label>
-                        <input
-                          required
-                          value={address}
-                          onChange={(e) => {
-                            setAddress(e.target.value);
-                            setSelectedAddressId('');
-                          }}
-                          maxLength={320}
-                          placeholder={
-                            isKn
-                              ? 'ಉದಾ: ಬಸವೇಶ್ವರ ನಗರ, 2ನೇ ಕ್ರಾಸ್'
-                              : 'House / Street in Shiggaon'
-                          }
-                          className="hd-field h-10 w-full bg-white px-3 text-xs"
-                        />
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                        {user && !selectedAddressId ? (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-slate-700">
-                              <input
-                                type="checkbox"
-                                checked={saveNewAddress}
-                                onChange={(e) => setSaveNewAddress(e.target.checked)}
-                                className="h-3.5 w-3.5 rounded border-slate-300 accent-[#1E3A8A]"
-                              />
-                              <span>{isKn ? 'ಉಳಿಸಿ' : 'Save for next time'}</span>
-                            </label>
-                            {saveNewAddress && (
-                              <input
-                                value={addressLabel}
-                                onChange={(e) => setAddressLabel(e.target.value.slice(0, 40))}
-                                maxLength={40}
-                                placeholder="Home"
-                                className="hd-field h-8 w-20 bg-white px-2 text-xs"
-                                aria-label={isKn ? 'ವಿಳಾಸದ ಹೆಸರು' : 'Address label'}
-                              />
-                            )}
-                          </div>
-                        ) : <span />}
-                        {selectedAddressId && (
-                          <button
-                            type="button"
-                            onClick={() => setAddressDetailsOpen(false)}
-                            className="text-[11px] font-bold text-slate-600 hover:text-[#1E3A8A]"
-                          >
-                            {isKn ? 'ಮುಚ್ಚಿ' : 'Done'}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-            )}
-
-            {/* SINGLE CONSOLIDATED DELIVERY LOCATION CARD */}
-            {mode !== 'SELF_PICKUP' && (
-              deliveryLocation ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/75 px-3 py-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <MapPin className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
-                    <span className="truncate text-xs font-extrabold text-emerald-950">
-                      {isKn
-                        ? `ಡೆಲಿವರಿ ಸ್ಥಳ · ${activeCityLabel} ${pincode}`
-                        : `Delivery Location · ${activeCityLabel} ${pincode}`}
-                    </span>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={locationBusy}
-                      onClick={() => void fillAddressFromPin()}
-                      className="inline-flex h-7 items-center whitespace-nowrap rounded-lg border border-emerald-300 bg-white px-2 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100/60 disabled:opacity-50"
-                    >
-                      {locationBusy ? (isKn ? 'ತುಂಬುತ್ತಿದೆ…' : 'Filling…') : isKn ? 'ವಿಳಾಸಕ್ಕೆ ಬಳಸಿ' : 'Use for address'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMapModalOpen(true)}
-                      className="inline-flex h-7 items-center whitespace-nowrap rounded-lg bg-[#1E3A8A] px-2 text-[11px] font-extrabold text-[#F59E0B]"
-                    >
-                      {isKn ? 'ಸ್ಥಳ ಬದಲಿಸಿ' : 'Change Location'}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={isKn ? 'ಸ್ಥಳ ತೆರವುಗೊಳಿಸಿ' : 'Clear delivery location'}
-                      onClick={() => setDeliveryLocation(null)}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              ) : (
                 <button
                   type="button"
-                  onClick={() => setMapModalOpen(true)}
-                  className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-dashed border-[#1E3A8A]/40 bg-blue-50/50 px-3 py-2 text-left transition hover:bg-blue-50"
+                  onClick={() => {
+                    setEditingAddressId(null);
+                    setMapModalOpen(true);
+                  }}
+                  className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#1E3A8A]/40 bg-blue-50/60 px-3 text-xs font-extrabold text-[#1E3A8A] transition hover:bg-blue-50"
                 >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <MapPin className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
-                    <span className="truncate text-xs font-extrabold text-[#1E3A8A]">
-                      {isKn ? 'ಡೆಲಿವರಿ ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ' : 'Select Delivery Location'}
-                    </span>
-                  </span>
-                  <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-bold text-[#1E3A8A]">
-                    <span>{isKn ? 'ನಕ್ಷೆ ತೆರೆಯಿರಿ' : 'Open Map'}</span>
-                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                  </span>
+                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{isKn ? 'ಹೊಸ ವಿಳಾಸ ಸೇರಿಸಿ' : 'Add New Address'}</span>
                 </button>
-              )
+
+                {address.trim().length >= 3 && (
+                  <p className="flex items-center gap-1.5 px-0.5 text-[11px] font-medium text-slate-600">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+                    <span className="truncate">
+                      {fullDeliveryAddress} · {pincode}
+                    </span>
+                  </p>
+                )}
+              </div>
             )}
 
             {/* Recipient + Editable Delivery Contact Number */}
@@ -2001,16 +1853,87 @@ export default function CheckoutPage() {
       <DeliveryMapPickerModal
         open={mapModalOpen}
         locale={locale}
-        addressQuery={address}
-        pincode={pincode}
+        addressQuery={editingAddressId ? address : ''}
+        pincode={editingAddressId ? pincode : store?.pincodes?.[0] || '581205'}
         cityId={cart?.cityId || 'shiggaon'}
-        initialLocation={deliveryLocation}
-        onClose={() => setMapModalOpen(false)}
-        onSave={(loc, details) => {
+        defaultLabelChip={
+          editingAddressId && (addressLabel === 'Work' || addressLabel === 'Shop')
+            ? addressLabel
+            : 'Home'
+        }
+        initialLocation={editingAddressId ? deliveryLocation : null}
+        confirmLabel={isKn ? 'ಉಳಿಸಿ ಮತ್ತು ಬಳಸಿ' : 'Save & Use Location'}
+        onClose={() => {
+          setMapModalOpen(false);
+          setEditingAddressId(null);
+        }}
+        onSave={async (loc, details) => {
+          const nextLine1 =
+            details?.combinedAddressLine?.trim() ||
+            details?.streetArea?.trim() ||
+            address.trim() ||
+            'Shiggaon';
+          const nextPincode =
+            details?.pincode && /^\d{6}$/.test(details.pincode)
+              ? details.pincode
+              : pincode || '581205';
+          const nextLandmark = details?.landmark?.trim() || '';
+          const nextLabel = details?.labelChip || 'Home';
+
           setDeliveryLocation(loc);
-          if (details?.combinedAddressLine) setAddress(details.combinedAddressLine);
-          if (details?.pincode && /^\d{6}$/.test(details.pincode)) setPincode(details.pincode);
-          if (details?.labelChip) setAddressLabel(details.labelChip);
+          setAddress(nextLine1);
+          setPincode(nextPincode);
+          setLandmark(nextLandmark);
+          setAddressLabel(nextLabel);
+
+          const contactPhone = isValidIndianMobile(effectiveDeliveryContact)
+            ? effectiveDeliveryContact
+            : isValidIndianMobile(verifiedUserPhone)
+              ? verifiedUserPhone
+              : '';
+
+          if (user && contactPhone && store) {
+            try {
+              const targetId = editingAddressId;
+              const res = await apiFetch(
+                targetId
+                  ? `/api/v1/customer/addresses/${encodeURIComponent(targetId)}`
+                  : '/api/v1/customer/addresses',
+                {
+                  method: targetId ? 'PUT' : 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    label: nextLabel,
+                    recipientName: recipientName.trim() || 'Customer',
+                    phone: contactPhone,
+                    line1: nextLine1,
+                    landmark: nextLandmark,
+                    deliveryLocation: loc,
+                    pincode: nextPincode,
+                    cityId: store.cityId || cart?.cityId || 'shiggaon',
+                    isDefault: targetId ? undefined : savedAddresses.length === 0,
+                  }),
+                }
+              );
+              if (res.ok) {
+                const json = (await res.json().catch(() => null)) as {
+                  address?: SavedAddress;
+                } | null;
+                if (json?.address) {
+                  setSavedAddresses((prev) =>
+                    targetId
+                      ? prev.map((a) => (a.id === targetId ? json.address! : a))
+                      : [json.address!, ...prev]
+                  );
+                  setSelectedAddressId(json.address.id);
+                  setSaveNewAddress(false);
+                }
+              }
+            } catch {
+              // Address still applied locally to this order even if background save fails
+            }
+          }
+          setEditingAddressId(null);
         }}
       />
     </StickyContainer>

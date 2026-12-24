@@ -34,6 +34,7 @@ interface DeliveryMapPickerModalProps {
   cityId?: string;
   defaultLabelChip?: 'Home' | 'Work' | 'Shop';
   initialLocation: DeliveryLocation | null;
+  confirmLabel?: string;
   onClose: () => void;
   onSave: (location: DeliveryLocation, details?: StructuredPinAddress) => void;
 }
@@ -141,6 +142,7 @@ export function DeliveryMapPickerModal({
   cityId = 'shiggaon',
   defaultLabelChip = 'Home',
   initialLocation,
+  confirmLabel,
   onClose,
   onSave,
 }: DeliveryMapPickerModalProps) {
@@ -348,21 +350,21 @@ export function DeliveryMapPickerModal({
     }
     setTileError(false);
 
-    const url =
-      layerMode === 'satellite'
-        ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-        : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-    const attribution =
-      layerMode === 'satellite'
-        ? '&copy; Esri Imagery'
-        : '&copy; OpenStreetMap contributors';
+    // Always default to OpenStreetMap street tiles on open, with safe rural India zoom caps
+    // (Esri World Imagery serves "Map data not yet available" above z=16 around Shiggaon).
+    const isSatellite = layerMode === 'satellite';
+    const url = isSatellite
+      ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+      : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    const attribution = isSatellite
+      ? '&copy; Esri Imagery'
+      : '&copy; OpenStreetMap contributors';
 
-    // No crossOrigin override so standard OSM tiles never get blocked by CORS on mobile networks
     const layer = L.tileLayer(url, {
       attribution,
-      maxNativeZoom: 19,
+      maxNativeZoom: isSatellite ? 16 : 18,
       maxZoom: 19,
-      detectRetina: true,
+      detectRetina: !isSatellite,
     });
     layer.on('tileerror', () => setTileError(true));
     layer.addTo(map);
@@ -380,13 +382,14 @@ export function DeliveryMapPickerModal({
     setLandmark(initialLocation?.label || '');
     setPinCodeInput(pincode || activePincodes[0] || '581205');
     setLabelChip(defaultLabelChip);
+    setLayerMode('street');
     setSearchMatches([]);
     setLocalityQuery('');
     setTileError(false);
 
     const map = L.map(mapContainerRef.current, {
       center: [startLat, startLng],
-      zoom: initialLocation ? 17 : 15,
+      zoom: initialLocation ? 16 : 15,
       zoomControl: false,
       touchZoom: true,
       dragging: true,
@@ -838,7 +841,7 @@ export function DeliveryMapPickerModal({
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-5 text-xs font-extrabold whitespace-nowrap text-[#F59E0B] shadow-xs hover:bg-[#14295F]"
           >
             <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{isKn ? 'ಈ ಸ್ಥಳವನ್ನು ಬಳಸಿ' : 'Use This Location'}</span>
+            <span>{confirmLabel || (isKn ? 'ಈ ಸ್ಥಳವನ್ನು ಬಳಸಿ' : 'Save & Use Location')}</span>
           </button>
         </div>
       </div>

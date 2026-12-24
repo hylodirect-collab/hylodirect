@@ -67,6 +67,7 @@ type OtpBannerState =
       message: string;
       suggestFallback?: boolean;
       suggestVisibleCaptcha?: boolean;
+      phoneConflict?: boolean;
     };
 
 const OTP_COOLDOWN_SECONDS = 60;
@@ -437,6 +438,39 @@ export function MobileOtpWidget({
     }, OTP_SLOW_THRESHOLD_MS);
 
     try {
+      // Pre-OTP duplicate phone check when linking to an existing account:
+      // NEVER send an SMS OTP, start resend cooldown, or open the 6-digit box for a taken number.
+      if (mode === 'link') {
+        const checkRes = await apiFetch('/api/v1/auth/phone/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: cleanPhone, portal }),
+        }).catch(() => null);
+
+        if (checkRes?.ok) {
+          const checkData = (await checkRes.json().catch(() => null)) as {
+            conflict?: boolean;
+            message?: string;
+          } | null;
+          if (checkData?.conflict) {
+            if (sendAttemptIdRef.current !== attemptId) return;
+            clearSlowTimer();
+            updateStage(null);
+            setStage('enter_phone');
+            setBanner({
+              type: 'error',
+              phoneConflict: true,
+              message:
+                isKn
+                  ? 'ಈ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಈಗಾಗಲೇ ಬೇರೆ ಖಾತೆಗೆ ಲಿಂಕ್ ಆಗಿದೆ. OTP ಕಳುಹಿಸಲಾಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಬೇರೆ ಸಂಖ್ಯೆಯನ್ನು ಬಳಸಿ ಅಥವಾ ಆ ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.'
+                  : checkData.message ||
+                    'This mobile number is already linked to another account. Use another number or sign in with this number.',
+            });
+            return;
+          }
+        }
+      }
+
       initFirebaseAppCheck();
       const verifier = createFreshVerifier(activeSize);
       const formattedPhone = `+91${cleanPhone}`;
@@ -694,6 +728,26 @@ export function MobileOtpWidget({
             <span>{banner.message}</span>
           </div>
           <div className="flex flex-wrap gap-2">
+            {banner.phoneConflict && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPhone('');
+                    setBanner({ type: 'idle' });
+                  }}
+                  className="inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-800 hover:bg-slate-50"
+                >
+                  {isKn ? 'ಬೇರೆ ಸಂಖ್ಯೆ ಬಳಸಿ' : 'Use another number'}
+                </button>
+                <a
+                  href={`/${locale}/login`}
+                  className="inline-flex min-h-9 items-center rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F]"
+                >
+                  {isKn ? 'ಈ ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಸೈನ್ ಇನ್' : 'Sign in with this number'}
+                </a>
+              </>
+            )}
             {banner.suggestVisibleCaptcha && stage === 'enter_phone' && (
               <button
                 type="button"

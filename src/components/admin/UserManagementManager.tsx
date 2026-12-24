@@ -735,84 +735,34 @@ export function UserManagementManager({ onDataChanged }: Props) {
                       </div>
                     </div>
                   ) : (
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        {/* Left: Avatar Initials + Name + Contact + Role/Status Badges */}
-                        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                    <div className="space-y-2">
+                      {/* Row 1: Avatar + Name + Status on left | Compact Edit + Overflow on right */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
                           <span
                             aria-hidden="true"
-                            className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A]/10 text-xs font-extrabold text-[#1E3A8A]"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A]/10 text-[11px] font-extrabold text-[#1E3A8A]"
                           >
                             {((u.name || u.email || 'U').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('') || 'U').toUpperCase()}
                           </span>
-
-                          <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex min-w-0 flex-1 items-center gap-1.5">
                             <p className="truncate text-sm font-extrabold leading-snug text-slate-950">
                               {u.name || u.email || u.phone || u.id}
                             </p>
-
-                            <div className="flex flex-wrap items-center gap-1">
-                              {userRoles.map((r) => (
-                                <span
-                                  key={r}
-                                  className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                    r === 'admin'
-                                      ? 'bg-[#1E3A8A] text-[#F59E0B]'
-                                      : r === 'vendor'
-                                        ? 'bg-amber-100 text-amber-900'
-                                        : r === 'runner'
-                                          ? 'bg-emerald-100 text-emerald-800'
-                                          : 'bg-blue-50 text-[#1E3A8A]'
-                                  }`}
-                                >
-                                  {r === 'vendor'
-                                    ? 'Store Owner'
-                                    : r === 'admin'
-                                      ? u.adminRole && ADMIN_ROLE_LABELS[u.adminRole as AdminSubRole]
-                                        ? ADMIN_ROLE_LABELS[u.adminRole as AdminSubRole]
-                                        : 'Admin'
-                                      : r === 'runner'
-                                        ? 'Runner'
-                                        : 'Customer'}
-                                </span>
-                              ))}
-                              {u.isFlagged ? (
-                                <span className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200">
-                                  <ShieldAlert className="h-2.5 w-2.5" />
-                                  Flagged
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                                  Active
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-600">
-                              {u.phone && <span className="font-semibold text-slate-800">{u.phone}</span>}
-                              {u.email && <span className="truncate max-w-full">{u.email}</span>}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  void navigator.clipboard?.writeText(u.id);
-                                  setToast(`Copied UID: ${u.id}`);
-                                }}
-                                title="Tap to copy full UID"
-                                className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 hover:bg-slate-200"
-                              >
-                                {u.id.slice(0, 8)}…
-                              </button>
-                            </div>
-                            {u.isFlagged && u.flagReason && (
-                              <p className="text-[11px] font-medium text-rose-700">
-                                {u.flagReason}
-                              </p>
+                            {u.isFlagged ? (
+                              <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200">
+                                <ShieldAlert className="h-2.5 w-2.5" />
+                                Flagged
+                              </span>
+                            ) : (
+                              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                                Active
+                              </span>
                             )}
                           </div>
                         </div>
 
-                        {/* Top-Right Compact Actions (No dead bottom row!) */}
                         <div
                           className="flex shrink-0 items-center gap-1"
                           onClick={(e) => e.stopPropagation()}
@@ -838,6 +788,53 @@ export function UserManagementManager({ onDataChanged }: Props) {
                           </button>
                         </div>
                       </div>
+
+                      {/* Row 2: Full-Width Details (Role pills + Phone + Email + UID pill — zero dead space) */}
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-600">
+                        {userRoles.map((r) => (
+                          <span
+                            key={r}
+                            className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              r === 'admin'
+                                ? 'bg-[#1E3A8A] text-[#F59E0B]'
+                                : r === 'vendor'
+                                  ? 'bg-amber-100 text-amber-900'
+                                  : r === 'runner'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-blue-50 text-[#1E3A8A]'
+                            }`}
+                          >
+                            {r === 'vendor'
+                              ? 'Store Owner'
+                              : r === 'admin'
+                                ? u.adminRole && ADMIN_ROLE_LABELS[u.adminRole as AdminSubRole]
+                                  ? ADMIN_ROLE_LABELS[u.adminRole as AdminSubRole]
+                                  : 'Admin'
+                                : r === 'runner'
+                                  ? 'Runner'
+                                  : 'Customer'}
+                          </span>
+                        ))}
+                        {u.phone && <span className="font-semibold text-slate-800 tabular-nums">{u.phone}</span>}
+                        {u.email && <span className="min-w-0 truncate max-w-full">{u.email}</span>}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(u.id);
+                            setToast(`Copied UID: ${u.id}`);
+                          }}
+                          title="Tap to copy full UID"
+                          className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 hover:bg-slate-200"
+                        >
+                          {u.id.slice(0, 8)}…
+                        </button>
+                      </div>
+
+                      {u.isFlagged && u.flagReason && (
+                        <p className="text-[11px] font-medium text-rose-700">
+                          {u.flagReason}
+                        </p>
+                      )}
 
                       {isFlagging && (
                         <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5">
