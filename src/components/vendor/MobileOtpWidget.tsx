@@ -895,7 +895,7 @@ export function MobileOtpWidget({
                   }
                 }}
                 placeholder="9845012345"
-                className="min-h-11 w-full bg-transparent px-3.5 py-2.5 text-base font-bold tracking-wide text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                className="min-h-11 w-full border-0 bg-transparent px-3.5 py-2.5 text-base font-bold tracking-wide text-slate-900 placeholder:font-normal placeholder:text-slate-400 outline-none focus:border-0 focus:outline-none focus:ring-0 focus-visible:border-0 focus-visible:outline-none focus-visible:ring-0"
               />
               {phoneLooksValid && (
                 <span className="pr-3 text-[#10B981]" aria-label={isKn ? 'ಮಾನ್ಯ ಸಂಖ್ಯೆ' : 'Valid mobile number'}>

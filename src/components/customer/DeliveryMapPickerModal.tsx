@@ -1,8 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 import {
   AlertTriangle,
   Crosshair,
@@ -24,6 +22,13 @@ import {
   haversineDistanceKm,
   type StructuredPinAddress,
 } from '@/lib/location/delivery-pin';
+import {
+  getGoogleMapsBrowserKey,
+  loadGoogleMapsScript,
+  type GoogleGeocoderResult,
+  type GoogleMapInstance,
+  type GoogleMapsNamespace,
+} from '@/lib/location/google-maps-loader';
 import type { DeliveryLocation } from '@/types/order';
 
 interface DeliveryMapPickerModalProps {
@@ -41,22 +46,50 @@ interface DeliveryMapPickerModalProps {
 
 interface ReverseGeocodeHit {
   streetArea: string;
+  landmark: string;
   pincode: string;
   displayName: string;
 }
 
 interface PlaceSearchMatch {
   id: string;
+  placeId?: string;
   name: string;
   subtitle: string;
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
   pincode?: string;
+  source: 'google_autocomplete' | 'server_places' | 'nominatim';
 }
 
 const REVERSE_GEOCODE_CACHE = new Map<string, ReverseGeocodeHit>();
 
-async function reverseGeocodeCached(lat: number, lng: number): Promise<ReverseGeocodeHit | null> {
+function parseGoogleGeocodeResult(result: GoogleGeocoderResult): ReverseGeocodeHit {
+  const comps = result.address_components || [];
+  const findComp = (...types: string[]) =>
+    comps.find((c) => types.some((t) => c.types.includes(t)))?.long_name || '';
+
+  const route = findComp('route', 'street_address');
+  const sublocality = findComp('sublocality_level_2', 'sublocality_level_1', 'sublocality', 'neighborhood');
+  const locality = findComp('locality', 'administrative_area_level_3');
+  const landmark = findComp('point_of_interest', 'establishment', 'premise');
+  const postal = findComp('postal_code').match(/\b\d{6}\b/)?.[0] ||
+    String(result.formatted_address || '').match(/\b\d{6}\b/)?.[0] ||
+    '';
+
+  const streetParts = [route, sublocality, locality].filter((p, idx, arr) => p && arr.indexOf(p) === idx);
+  return {
+    streetArea: (
+      streetParts.join(', ') ||
+      String(result.formatted_address || '').split(',').slice(0, 3).join(', ').trim()
+    ).slice(0, 140),
+    landmark: landmark.slice(0, 120),
+    pincode: postal,
+    displayName: String(result.formatted_address || '').slice(0, 180),
+  };
+}
+
+async function reverseGeocodeNominatimFallback(lat: number, lng: number): Promise<ReverseGeocodeHit | null> {
   const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
   const cached = REVERSE_GEOCODE_CACHE.get(key);
   if (cached) return cached;
@@ -86,6 +119,7 @@ async function reverseGeocodeCached(lat: number, lng: number): Promise<ReverseGe
     const pincodeMatch = String(addr.postcode || data.display_name || '').match(/\b\d{6}\b/)?.[0] || '';
     const hit: ReverseGeocodeHit = {
       streetArea: streetArea.slice(0, 140),
+      landmark: '',
       pincode: pincodeMatch,
       displayName: String(data.display_name || '').slice(0, 180),
     };
@@ -126,6 +160,7 @@ async function searchNominatimFallback(query: string): Promise<PlaceSearchMatch[
           lat,
           lng,
           pincode: pin,
+          source: 'nominatim' as const,
         } as PlaceSearchMatch;
       })
       .filter((item): item is PlaceSearchMatch => Boolean(item));
@@ -148,12 +183,28 @@ export function DeliveryMapPickerModal({
 }: DeliveryMapPickerModalProps) {
   const isKn = locale === 'kn';
   const { config: publicConfig } = usePublicConfig();
-  const { maxHeightPx } = useVisualViewportHeight(open, 12);
+  const { maxHeightPx } = useVisualViewportHeight(open, 8);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const googleRef = useRef<GoogleMapsNamespace | null>(null);
+  const mapRef = useRef<GoogleMapInstance | null>(null);
+  const geocoderRef = useRef<InstanceType<GoogleMapsNamespace['maps']['Geocoder']> | null>(null);
+  const autocompleteServiceRef = useRef<{
+    getPlacePredictions: (
+      request: Record<string, unknown>,
+      callback: (
+        predictions: Array<{
+          place_id: string;
+          description: string;
+          structured_formatting?: { main_text?: string; secondary_text?: string };
+        }> | null,
+        status: string
+      ) => void
+    ) => void;
+  } | null>(null);
   const reverseTimerRef = useRef<number | null>(null);
+  const autocompleteTimerRef = useRef<number | null>(null);
+  const listenersRef = useRef<Array<{ remove: () => void }>>([]);
 
   const [coords, setCoords] = useState<{ lat: number; lng: number }>(() =>
     initialLocation
@@ -161,13 +212,13 @@ export function DeliveryMapPickerModal({
       : { lat: SHIGGAON_CENTER.lat, lng: SHIGGAON_CENTER.lng }
   );
   const [dragging, setDragging] = useState(false);
-  const [layerMode, setLayerMode] = useState<'street' | 'satellite'>('street');
+  const [layerMode, setLayerMode] = useState<'roadmap' | 'hybrid'>('roadmap');
   const [locating, setLocating] = useState(false);
   const [reverseBusy, setReverseBusy] = useState(false);
   const [statusHint, setStatusHint] = useState<string | null>(null);
-  const [tileError, setTileError] = useState(false);
+  const [mapState, setMapState] = useState<'loading' | 'ready' | 'missing_key' | 'error'>('loading');
 
-  // Locality search-to-jump
+  // Locality / Google Places Autocomplete search
   const [localityQuery, setLocalityQuery] = useState('');
   const [searchingPlaces, setSearchingPlaces] = useState(false);
   const [searchMatches, setSearchMatches] = useState<PlaceSearchMatch[]>([]);
@@ -196,21 +247,57 @@ export function DeliveryMapPickerModal({
     return tooFar || wrongPincode;
   }, [townDistanceKm, pinCodeInput, activePincodes]);
 
-  const scheduleReverseGeocode = useCallback((lat: number, lng: number) => {
-    if (reverseTimerRef.current) window.clearTimeout(reverseTimerRef.current);
-    reverseTimerRef.current = window.setTimeout(async () => {
-      setReverseBusy(true);
-      const hit = await reverseGeocodeCached(lat, lng);
+  const performReverseGeocode = useCallback(async (lat: number, lng: number) => {
+    const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+    const cached = REVERSE_GEOCODE_CACHE.get(key);
+    if (cached) {
+      if (cached.streetArea) setStreetArea(cached.streetArea);
+      if (cached.pincode) setPinCodeInput(cached.pincode);
+      if (cached.landmark) setLandmark((prev) => prev || cached.landmark);
+      return;
+    }
+
+    setReverseBusy(true);
+    try {
+      const geocoder = geocoderRef.current;
+      if (geocoder) {
+        const googleHit = await new Promise<ReverseGeocodeHit | null>((resolve) => {
+          geocoder.geocode({ location: { lat, lng } }, (results, status) => {
+            if (status === 'OK' && results && results[0]) {
+              resolve(parseGoogleGeocodeResult(results[0]));
+            } else {
+              resolve(null);
+            }
+          });
+        });
+        if (googleHit) {
+          REVERSE_GEOCODE_CACHE.set(key, googleHit);
+          if (googleHit.streetArea) setStreetArea(googleHit.streetArea);
+          if (googleHit.pincode) setPinCodeInput(googleHit.pincode);
+          if (googleHit.landmark) setLandmark((prev) => prev || googleHit.landmark);
+          return;
+        }
+      }
+
+      const nomHit = await reverseGeocodeNominatimFallback(lat, lng);
+      if (nomHit) {
+        if (nomHit.streetArea) setStreetArea(nomHit.streetArea);
+        if (nomHit.pincode) setPinCodeInput(nomHit.pincode);
+      }
+    } finally {
       setReverseBusy(false);
-      if (!hit) return;
-      if (hit.streetArea) {
-        setStreetArea(hit.streetArea);
-      }
-      if (hit.pincode) {
-        setPinCodeInput(hit.pincode);
-      }
-    }, 500);
+    }
   }, []);
+
+  const scheduleReverseGeocode = useCallback(
+    (lat: number, lng: number) => {
+      if (reverseTimerRef.current) window.clearTimeout(reverseTimerRef.current);
+      reverseTimerRef.current = window.setTimeout(() => {
+        void performReverseGeocode(lat, lng);
+      }, 450);
+    },
+    [performReverseGeocode]
+  );
 
   const panMapTo = useCallback(
     (lat: number, lng: number, zoom?: number, triggerReverse = true) => {
@@ -218,11 +305,10 @@ export function DeliveryMapPickerModal({
       const clampedLng = Number(Math.max(-180, Math.min(180, lng)).toFixed(6));
       setCoords({ lat: clampedLat, lng: clampedLng });
       if (mapRef.current) {
-        mapRef.current.setView(
-          [clampedLat, clampedLng],
-          zoom ?? Math.max(16, mapRef.current.getZoom()),
-          { animate: true }
-        );
+        mapRef.current.panTo({ lat: clampedLat, lng: clampedLng });
+        if (typeof zoom === 'number') {
+          mapRef.current.setZoom(zoom);
+        }
       }
       if (triggerReverse) {
         scheduleReverseGeocode(clampedLat, clampedLng);
@@ -237,8 +323,8 @@ export function DeliveryMapPickerModal({
         if (!quietFallback) {
           setStatusHint(
             isKn
-              ? 'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ GPS ಲಭ್ಯವಿಲ್ಲ. ನಕ್ಷೆಯನ್ನು ಸರಿಸಿ ಪಿನ್ ಇರಿಸಿ.'
-              : 'GPS unavailable in this browser. Pan the map to place the pin.'
+              ? 'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ GPS ಲಭ್ಯವಿಲ್ಲ. ನಕ್ಷೆಯನ್ನು ಸರಿಸಿ ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ.'
+              : 'GPS unavailable in this browser. Pan the map to choose your location.'
           );
         }
         return;
@@ -251,7 +337,7 @@ export function DeliveryMapPickerModal({
           setStatusHint(
             isKn
               ? 'ನಿಮ್ಮ GPS ಸ್ಥಳಕ್ಕೆ ಕೇಂದ್ರಿಕರಿಸಲಾಗಿದೆ — ನಿಖರ ಸ್ಥಳಕ್ಕಾಗಿ ನಕ್ಷೆ ಸರಿಸಿ.'
-              : 'Centered on your GPS location — pan map to fine-tune the center pin.'
+              : 'Centered on your GPS location — move the map to fine-tune the pin.'
           );
         },
         () => {
@@ -270,6 +356,109 @@ export function DeliveryMapPickerModal({
     [isKn, panMapTo]
   );
 
+  // Instant Google Places Autocomplete as user types (debounced)
+  useEffect(() => {
+    if (!open) return;
+    const q = localityQuery.trim();
+    if (q.length < 2) {
+      setSearchMatches([]);
+      return;
+    }
+
+    if (autocompleteTimerRef.current) window.clearTimeout(autocompleteTimerRef.current);
+    autocompleteTimerRef.current = window.setTimeout(() => {
+      const svc = autocompleteServiceRef.current;
+      if (svc) {
+        svc.getPlacePredictions(
+          {
+            input: q,
+            componentRestrictions: { country: 'in' },
+            locationBias: {
+              center: { lat: coords.lat, lng: coords.lng },
+              radius: 25000,
+            },
+          },
+          (predictions, status) => {
+            if (status === 'OK' && predictions && predictions.length > 0) {
+              setSearchMatches(
+                predictions.slice(0, 5).map((p) => ({
+                  id: p.place_id,
+                  placeId: p.place_id,
+                  name: p.structured_formatting?.main_text || p.description.split(',')[0] || q,
+                  subtitle: p.structured_formatting?.secondary_text || p.description,
+                  source: 'google_autocomplete' as const,
+                }))
+              );
+            }
+          }
+        );
+      }
+    }, 260);
+
+    return () => {
+      if (autocompleteTimerRef.current) window.clearTimeout(autocompleteTimerRef.current);
+    };
+  }, [localityQuery, open, coords.lat, coords.lng]);
+
+  const handleSelectMatch = async (match: PlaceSearchMatch) => {
+    setSearchMatches([]);
+    setLocalityQuery(match.name);
+    setStatusHint(null);
+
+    if (typeof match.lat === 'number' && typeof match.lng === 'number') {
+      panMapTo(match.lat, match.lng, 17, true);
+      setStreetArea(match.subtitle.slice(0, 140) || match.name);
+      if (match.pincode) setPinCodeInput(match.pincode);
+      return;
+    }
+
+    if (match.placeId && geocoderRef.current) {
+      setSearchingPlaces(true);
+      try {
+        const result = await new Promise<GoogleGeocoderResult | null>((resolve) => {
+          geocoderRef.current!.geocode({ placeId: match.placeId }, (results, status) => {
+            if (status === 'OK' && results && results[0]) resolve(results[0]);
+            else resolve(null);
+          });
+        });
+        const loc = result?.geometry?.location;
+        if (result && loc) {
+          const hit = parseGoogleGeocodeResult(result);
+          panMapTo(loc.lat(), loc.lng(), 17, false);
+          if (hit.streetArea) setStreetArea(hit.streetArea);
+          if (hit.pincode) setPinCodeInput(hit.pincode);
+          if (hit.landmark) setLandmark(hit.landmark);
+          return;
+        }
+      } finally {
+        setSearchingPlaces(false);
+      }
+    }
+
+    if (match.placeId) {
+      setSearchingPlaces(true);
+      try {
+        const res = await apiFetch('/api/v1/partner/import-maps-place', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ placeId: match.placeId }),
+        }).catch(() => null);
+        if (res?.ok) {
+          const json = (await res.json().catch(() => null)) as {
+            place?: { lat?: number; lng?: number; formattedAddress?: string; pincode?: string; nameEn?: string };
+          } | null;
+          if (typeof json?.place?.lat === 'number' && typeof json?.place?.lng === 'number') {
+            panMapTo(json.place.lat, json.place.lng, 17, false);
+            setStreetArea((json.place.formattedAddress || json.place.nameEn || match.name).slice(0, 140));
+            if (json.place.pincode) setPinCodeInput(json.place.pincode);
+          }
+        }
+      } finally {
+        setSearchingPlaces(false);
+      }
+    }
+  };
+
   const handleSearchLocality = async () => {
     const q = localityQuery.trim();
     if (!q) return;
@@ -277,7 +466,7 @@ export function DeliveryMapPickerModal({
     setStatusHint(null);
     setSearchMatches([]);
     try {
-      // Try official Google Places helper first (returns matches cleanly when authenticated & configured)
+      // 1. Try Google Places Text Search via existing server route (uses GOOGLE_MAPS_SERVER_API_KEY)
       const placesRes = await apiFetch('/api/v1/partner/import-maps-place', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -299,17 +488,16 @@ export function DeliveryMapPickerModal({
           .filter((m) => typeof m.lat === 'number' && typeof m.lng === 'number')
           .map((m) => ({
             id: m.placeId,
+            placeId: m.placeId,
             name: m.nameEn,
             subtitle: m.formattedAddress,
             lat: m.lat as number,
             lng: m.lng as number,
             pincode: m.pincode,
+            source: 'server_places' as const,
           }));
         if (hits.length === 1) {
-          panMapTo(hits[0].lat, hits[0].lng, 17, true);
-          setStreetArea(hits[0].subtitle.slice(0, 140) || hits[0].name);
-          if (hits[0].pincode) setPinCodeInput(hits[0].pincode);
-          setSearchMatches([]);
+          await handleSelectMatch(hits[0]);
           return;
         }
         if (hits.length > 1) {
@@ -318,13 +506,49 @@ export function DeliveryMapPickerModal({
         }
       }
 
-      // Fallback to Nominatim locality search if unauthenticated / rate-limited / Places unconfigured
+      // 2. Fallback to browser Google Geocoder when Maps JS is loaded
+      if (geocoderRef.current) {
+        const geoResults = await new Promise<GoogleGeocoderResult[]>((resolve) => {
+          geocoderRef.current!.geocode(
+            { address: `${q}, Shiggaon, Karnataka, India`, region: 'IN' },
+            (results, status) => {
+              if (status === 'OK' && results) resolve(results.slice(0, 4));
+              else resolve([]);
+            }
+          );
+        });
+        if (geoResults.length > 0) {
+          const hits = geoResults
+            .map((r, idx) => {
+              const loc = r.geometry?.location;
+              if (!loc) return null;
+              const parsed = parseGoogleGeocodeResult(r);
+              return {
+                id: `geo_${idx}`,
+                name: parsed.streetArea || q,
+                subtitle: parsed.displayName,
+                lat: loc.lat(),
+                lng: loc.lng(),
+                pincode: parsed.pincode,
+                source: 'google_autocomplete' as const,
+              } as PlaceSearchMatch;
+            })
+            .filter((item): item is PlaceSearchMatch => Boolean(item));
+          if (hits.length === 1) {
+            await handleSelectMatch(hits[0]);
+            return;
+          }
+          if (hits.length > 1) {
+            setSearchMatches(hits);
+            return;
+          }
+        }
+      }
+
+      // 3. Fallback to Nominatim locality search if Google key isn't configured / unavailable
       const fallbackHits = await searchNominatimFallback(q);
       if (fallbackHits.length === 1) {
-        panMapTo(fallbackHits[0].lat, fallbackHits[0].lng, 17, true);
-        setStreetArea(fallbackHits[0].subtitle.slice(0, 140) || fallbackHits[0].name);
-        if (fallbackHits[0].pincode) setPinCodeInput(fallbackHits[0].pincode);
-        setSearchMatches([]);
+        await handleSelectMatch(fallbackHits[0]);
       } else if (fallbackHits.length > 1) {
         setSearchMatches(fallbackHits);
       } else {
@@ -339,42 +563,18 @@ export function DeliveryMapPickerModal({
     }
   };
 
-  // Switch tile layer cleanly between OpenStreetMap (reliable rural India streets) & Satellite
+  // Switch Roadmap / Satellite (Hybrid with street labels) cleanly
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !open) return;
-
-    if (tileLayerRef.current) {
-      tileLayerRef.current.remove();
-      tileLayerRef.current = null;
+    if (mapRef.current) {
+      mapRef.current.setMapTypeId(layerMode);
     }
-    setTileError(false);
+  }, [layerMode]);
 
-    // Always default to OpenStreetMap street tiles on open, with safe rural India zoom caps
-    // (Esri World Imagery serves "Map data not yet available" above z=16 around Shiggaon).
-    const isSatellite = layerMode === 'satellite';
-    const url = isSatellite
-      ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-      : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-    const attribution = isSatellite
-      ? '&copy; Esri Imagery'
-      : '&copy; OpenStreetMap contributors';
-
-    const layer = L.tileLayer(url, {
-      attribution,
-      maxNativeZoom: isSatellite ? 16 : 18,
-      maxZoom: 19,
-      detectRetina: !isSatellite,
-    });
-    layer.on('tileerror', () => setTileError(true));
-    layer.addTo(map);
-    tileLayerRef.current = layer;
-  }, [layerMode, open]);
-
-  // Initialize pannable Leaflet map with center-pin listeners when dialog opens
+  // Initialize Google Maps JS API & Places Autocomplete/Geocoder when dialog opens
   useEffect(() => {
-    if (!open || !mapContainerRef.current) return;
+    if (!open) return;
 
+    let cancelled = false;
     const startLat = initialLocation?.lat ?? SHIGGAON_CENTER.lat;
     const startLng = initialLocation?.lng ?? SHIGGAON_CENTER.lng;
     setCoords({ lat: startLat, lng: startLng });
@@ -382,86 +582,97 @@ export function DeliveryMapPickerModal({
     setLandmark(initialLocation?.label || '');
     setPinCodeInput(pincode || activePincodes[0] || '581205');
     setLabelChip(defaultLabelChip);
-    setLayerMode('street');
+    setLayerMode('roadmap');
     setSearchMatches([]);
     setLocalityQuery('');
-    setTileError(false);
+    setStatusHint(null);
 
-    const map = L.map(mapContainerRef.current, {
-      center: [startLat, startLng],
-      zoom: initialLocation ? 16 : 15,
-      zoomControl: false,
-      touchZoom: true,
-      dragging: true,
-    });
-
-    map.on('movestart', () => {
-      setDragging(true);
-    });
-
-    map.on('move', () => {
-      const center = map.getCenter();
-      setCoords({
-        lat: Number(center.lat.toFixed(6)),
-        lng: Number(center.lng.toFixed(6)),
-      });
-    });
-
-    map.on('moveend', () => {
-      setDragging(false);
-      const center = map.getCenter();
-      const nextLat = Number(center.lat.toFixed(6));
-      const nextLng = Number(center.lng.toFixed(6));
-      setCoords({ lat: nextLat, lng: nextLng });
-      scheduleReverseGeocode(nextLat, nextLng);
-    });
-
-    mapRef.current = map;
-    const containerEl = mapContainerRef.current;
-    const safeInvalidate = () => {
-      if (mapRef.current) {
-        mapRef.current.invalidateSize(true);
+    const browserKey = getGoogleMapsBrowserKey();
+    if (!browserKey) {
+      setMapState('missing_key');
+      if (!initialLocation) {
+        requestCurrentGps(true);
       }
-    };
-    const t1 = window.setTimeout(safeInvalidate, 60);
-    const t2 = window.setTimeout(safeInvalidate, 220);
-    const t3 = window.setTimeout(safeInvalidate, 480);
-    const resizeObserver =
-      typeof ResizeObserver !== 'undefined' && containerEl
-        ? new ResizeObserver(() => safeInvalidate())
-        : null;
-    if (resizeObserver && containerEl) {
-      resizeObserver.observe(containerEl);
+      return;
     }
 
-    if (!initialLocation) {
-      if (addressQuery.trim()) {
-        void searchNominatimFallback(addressQuery).then((hits) => {
-          if (hits[0]) {
-            panMapTo(hits[0].lat, hits[0].lng, 16, true);
+    setMapState('loading');
+
+    loadGoogleMapsScript(browserKey)
+      .then((g) => {
+        if (cancelled || !mapContainerRef.current) return;
+        googleRef.current = g;
+        geocoderRef.current = new g.maps.Geocoder();
+        autocompleteServiceRef.current = g.maps.places?.AutocompleteService
+          ? new g.maps.places.AutocompleteService()
+          : null;
+
+        const map = new g.maps.Map(mapContainerRef.current, {
+          center: { lat: startLat, lng: startLng },
+          zoom: initialLocation ? 17 : 15,
+          mapTypeId: 'roadmap',
+          disableDefaultUI: true,
+          gestureHandling: 'greedy',
+          clickableIcons: false,
+          streetViewControl: false,
+          fullscreenControl: false,
+          mapTypeControl: false,
+        });
+
+        listenersRef.current.forEach((l) => l.remove());
+        listenersRef.current = [
+          map.addListener('dragstart', () => setDragging(true)),
+          map.addListener('idle', () => {
+            setDragging(false);
+            const c = map.getCenter();
+            if (!c) return;
+            const nextLat = Number(c.lat().toFixed(6));
+            const nextLng = Number(c.lng().toFixed(6));
+            setCoords({ lat: nextLat, lng: nextLng });
+            scheduleReverseGeocode(nextLat, nextLng);
+          }),
+        ];
+
+        mapRef.current = map;
+        setMapState('ready');
+
+        const resizeTimers = [80, 260, 520].map((delay) =>
+          window.setTimeout(() => {
+            if (mapRef.current && googleRef.current?.maps?.event) {
+              googleRef.current.maps.event.trigger(mapRef.current, 'resize');
+            }
+          }, delay)
+        );
+
+        const cleanupResize = () => resizeTimers.forEach((t) => window.clearTimeout(t));
+
+        if (!initialLocation) {
+          if (addressQuery.trim()) {
+            void handleSearchLocality();
           } else {
             requestCurrentGps(true);
           }
-        });
-      } else {
-        requestCurrentGps(true);
-      }
-    } else {
-      scheduleReverseGeocode(startLat, startLng);
-    }
+        } else {
+          void performReverseGeocode(startLat, startLng);
+        }
+
+        return cleanupResize;
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMapState('error');
+        }
+      });
 
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
-      resizeObserver?.disconnect();
+      cancelled = true;
       if (reverseTimerRef.current) window.clearTimeout(reverseTimerRef.current);
-      if (tileLayerRef.current) {
-        tileLayerRef.current.remove();
-        tileLayerRef.current = null;
-      }
-      map.remove();
+      if (autocompleteTimerRef.current) window.clearTimeout(autocompleteTimerRef.current);
+      listenersRef.current.forEach((l) => l.remove());
+      listenersRef.current = [];
       mapRef.current = null;
+      geocoderRef.current = null;
+      autocompleteServiceRef.current = null;
     };
     // Initialize cleanly per open cycle
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -505,7 +716,7 @@ export function DeliveryMapPickerModal({
         className="flex h-[100dvh] w-full max-w-lg flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[90svh] sm:rounded-3xl sm:border sm:border-slate-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header */}
+        {/* Top-Anchored Modal Header */}
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
@@ -532,143 +743,188 @@ export function DeliveryMapPickerModal({
           </button>
         </div>
 
-        {/* Scrollable Body (Search -> Pannable Center-Pin Map -> Structured Address Sheet) */}
+        {/* Scrollable Body (Top-Anchored Search + Suggestions -> Google Map -> Structured Address Sheet) */}
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3.5 sm:p-4">
-          {/* Search Locality / Landmark */}
-          <div className="flex w-full min-w-0 items-center gap-1.5">
-            <div className="relative min-w-0 flex-1">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={localityQuery}
-                onChange={(e) => setLocalityQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    void handleSearchLocality();
+          {/* Google Places Autocomplete Search Bar */}
+          <div className="relative space-y-1.5">
+            <div className="flex w-full min-w-0 items-center gap-1.5">
+              <div className="relative min-w-0 flex-1">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={localityQuery}
+                  onChange={(e) => setLocalityQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleSearchLocality();
+                    }
+                  }}
+                  placeholder={
+                    isKn
+                      ? 'ಬಡಾವಣೆ, ರಸ್ತೆ ಅಥವಾ ಗುರುತು ಹುಡುಕಿ...'
+                      : 'Search locality, street or landmark...'
                   }
-                }}
-                onFocus={(e) => {
-                  window.setTimeout(() => {
-                    e.currentTarget?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                  }, 80);
-                }}
-                placeholder={
-                  isKn
-                    ? 'ಬಡಾವಣೆ, ರಸ್ತೆ ಅಥವಾ ಗುರುತು ಹುಡುಕಿ...'
-                    : 'Search locality, street or landmark...'
-                }
-                aria-label="Search locality or landmark"
-                className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-9 text-base text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
-              />
+                  aria-label="Search locality or landmark"
+                  className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-9 text-base text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={searchingPlaces || !localityQuery.trim()}
+                onClick={() => void handleSearchLocality()}
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold whitespace-nowrap text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+              >
+                {searchingPlaces ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <span>{isKn ? 'ಹುಡುಕಿ' : 'Find'}</span>
+                )}
+              </button>
             </div>
-            <button
-              type="button"
-              disabled={searchingPlaces || !localityQuery.trim()}
-              onClick={() => void handleSearchLocality()}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold whitespace-nowrap text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
-            >
-              {searchingPlaces ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <span>{isKn ? 'ಹುಡುಕಿ' : 'Find'}</span>}
-            </button>
+
+            {searchMatches.length > 0 && (
+              <div className="space-y-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">
+                {searchMatches.map((match) => (
+                  <button
+                    key={match.id}
+                    type="button"
+                    onClick={() => void handleSelectMatch(match)}
+                    className="flex min-h-[44px] w-full items-start gap-2 rounded-xl bg-slate-50/70 px-2.5 py-2 text-left text-xs hover:bg-blue-50"
+                  >
+                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-extrabold text-slate-900">{match.name}</span>
+                      <span className="block truncate text-[11px] text-slate-500">{match.subtitle}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          {searchMatches.length > 0 && (
-            <div className="space-y-1 rounded-2xl border border-slate-200 bg-slate-50 p-2">
-              {searchMatches.map((match) => (
-                <button
-                  key={match.id}
-                  type="button"
-                  onClick={() => {
-                    panMapTo(match.lat, match.lng, 17, true);
-                    setStreetArea(match.subtitle.slice(0, 140) || match.name);
-                    if (match.pincode) setPinCodeInput(match.pincode);
-                    setSearchMatches([]);
-                  }}
-                  className="flex min-h-[44px] w-full items-start gap-2 rounded-xl bg-white px-2.5 py-2 text-left text-xs hover:bg-blue-50"
-                >
-                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-extrabold text-slate-900">{match.name}</span>
-                    <span className="block truncate text-[11px] text-slate-500">{match.subtitle}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Map Viewport with Fixed Center Pin Overlay & 44px+ Controls */}
+          {/* Interactive Google Maps Viewport with Fixed Center Pin Overlay */}
           <div className="relative h-[240px] w-full shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 sm:h-[280px]">
             <div ref={mapContainerRef} className="hd-allow-pinch h-full w-full" />
 
-            {/* Fixed Center Pin Overlay */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-[450] flex items-center justify-center"
-            >
-              <div className="relative flex flex-col items-center">
-                <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-[#F59E0B] bg-[#1E3A8A] text-white shadow-lg transition-transform duration-150 motion-reduce:transform-none ${
-                    dragging ? '-translate-y-2.5 scale-110' : 'translate-y-0 scale-100'
-                  }`}
-                >
-                  <MapPin className="h-5 w-5 text-[#F59E0B]" />
-                </div>
-                <div className="h-2.5 w-0.5 bg-[#1E3A8A]" />
-                <div
-                  className={`rounded-full bg-slate-950/35 blur-[1px] transition-all duration-150 motion-reduce:transition-none ${
-                    dragging ? 'h-1.5 w-4 opacity-50' : 'h-1.5 w-2.5 opacity-80'
-                  }`}
-                />
+            {mapState === 'loading' && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-50/90 text-xs font-bold text-[#1E3A8A]">
+                <Loader2 className="h-5 w-5 animate-spin" />
+                <span>{isKn ? 'ಗೂಗಲ್ ನಕ್ಷೆ ಲೋಡ್ ಆಗುತ್ತಿದೆ…' : 'Loading Google Maps…'}</span>
               </div>
-            </div>
+            )}
 
-            {/* Map/Satellite Toggle (top-left) */}
-            <button
-              type="button"
-              onClick={() => setLayerMode((m) => (m === 'street' ? 'satellite' : 'street'))}
-              aria-label="Toggle map or satellite layer"
-              className="absolute top-2.5 left-2.5 z-[460] inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white/95 px-3 text-xs font-extrabold text-[#1E3A8A] shadow-md backdrop-blur-xs hover:bg-white"
-            >
-              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{layerMode === 'street' ? (isKn ? 'ಉಪಗ್ರಹ' : 'Satellite') : (isKn ? 'ನಕ್ಷೆ' : 'Map')}</span>
-            </button>
+            {(mapState === 'missing_key' || mapState === 'error') && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-50 px-5 text-center">
+                <MapPin className="h-7 w-7 text-[#1E3A8A]" aria-hidden="true" />
+                <p className="text-xs font-extrabold text-slate-900">
+                  {mapState === 'missing_key'
+                    ? isKn
+                      ? 'Google Maps JS ಕೀ ಇನ್ನೂ ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾಗಿಲ್ಲ'
+                      : 'Interactive Google Map key not configured'
+                    : isKn
+                      ? 'Google Maps ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ'
+                      : 'Could not load Google Maps right now'}
+                </p>
+                <p className="max-w-xs text-[11px] leading-relaxed text-slate-600">
+                  {mapState === 'missing_key'
+                    ? 'Add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY (HTTP-referrer restricted) to render live streets. Search, GPS, and address entry still work below.'
+                    : isKn
+                      ? 'ಮೇಲಿನ ಹುಡುಕಾಟ, GPS ಅಥವಾ ಕೆಳಗಿನ ವಿಳಾಸ ಕ್ಷೇತ್ರಗಳನ್ನು ಬಳಸಿ ಮುಂದುವರಿಯಿರಿ.'
+                      : 'You can still use search above, GPS button, and the address fields below.'}
+                </p>
+              </div>
+            )}
 
-            {/* + / - Zoom Controls (top-right, 44px+) */}
-            <div className="absolute top-2.5 right-2.5 z-[460] flex flex-col gap-1.5">
+            {/* Fixed Navy & Gold Center Pin Overlay (only when live map is active) */}
+            {mapState === 'ready' && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+              >
+                <div className="relative -translate-y-4 flex flex-col items-center">
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-[#F59E0B] bg-[#1E3A8A] text-white shadow-lg transition-transform duration-150 motion-reduce:transform-none ${
+                      dragging ? '-translate-y-2 scale-110' : 'translate-y-0 scale-100'
+                    }`}
+                  >
+                    <MapPin className="h-5 w-5 text-[#F59E0B]" />
+                  </div>
+                  <div className="h-2.5 w-0.5 bg-[#1E3A8A]" />
+                  <div
+                    className={`rounded-full bg-slate-950/35 blur-[1px] transition-all duration-150 motion-reduce:transition-none ${
+                      dragging ? 'h-1.5 w-4 opacity-50' : 'h-1.5 w-2.5 opacity-80'
+                    }`}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Roadmap / Satellite Toggle (top-left) */}
+            {mapState === 'ready' && (
               <button
                 type="button"
-                aria-label="Zoom in"
-                onClick={() => mapRef.current?.zoomIn()}
-                className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white/95 text-slate-800 shadow-md backdrop-blur-xs hover:bg-white"
+                onClick={() => setLayerMode((m) => (m === 'roadmap' ? 'hybrid' : 'roadmap'))}
+                aria-label="Toggle Roadmap or Satellite layer"
+                className="absolute top-2.5 left-2.5 z-30 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white/95 px-3 text-xs font-extrabold text-[#1E3A8A] shadow-md backdrop-blur-xs hover:bg-white"
               >
-                <Plus className="h-4 w-4" />
+                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {layerMode === 'roadmap'
+                    ? isKn ? 'ಉಪಗ್ರಹ' : 'Satellite'
+                    : isKn ? 'ನಕ್ಷೆ' : 'Map'}
+                </span>
               </button>
-              <button
-                type="button"
-                aria-label="Zoom out"
-                onClick={() => mapRef.current?.zoomOut()}
-                className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white/95 text-slate-800 shadow-md backdrop-blur-xs hover:bg-white"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-            </div>
+            )}
 
-            {/* Use Current Location GPS button (bottom-right, 44px+) */}
+            {/* + / - Zoom Controls (top-right) */}
+            {mapState === 'ready' && (
+              <div className="absolute top-2.5 right-2.5 z-30 flex flex-col gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  onClick={() => {
+                    const cur = mapRef.current?.getZoom() ?? 15;
+                    mapRef.current?.setZoom(Math.min(20, cur + 1));
+                  }}
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white/95 text-slate-800 shadow-md backdrop-blur-xs hover:bg-white"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Zoom out"
+                  onClick={() => {
+                    const cur = mapRef.current?.getZoom() ?? 15;
+                    mapRef.current?.setZoom(Math.max(4, cur - 1));
+                  }}
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white/95 text-slate-800 shadow-md backdrop-blur-xs hover:bg-white"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+
+            {/* Use Current GPS button (bottom-right) */}
             <button
               type="button"
               disabled={locating}
               onClick={() => requestCurrentGps(false)}
-              className="absolute right-2.5 bottom-2.5 z-[460] inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1E3A8A]/20 bg-white/95 px-3 text-xs font-extrabold text-[#1E3A8A] shadow-md backdrop-blur-xs hover:bg-white disabled:opacity-60"
+              className="absolute right-2.5 bottom-2.5 z-30 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1E3A8A]/20 bg-white/95 px-3 text-xs font-extrabold text-[#1E3A8A] shadow-md backdrop-blur-xs hover:bg-white disabled:opacity-60"
             >
               {locating ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
                 <Crosshair className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
               )}
-              <span>{locating ? (isKn ? 'ಹುಡುಕುತ್ತಿದೆ...' : 'Locating...') : (isKn ? 'ಪ್ರಸ್ತುತ GPS' : 'Use Current GPS')}</span>
+              <span>
+                {locating
+                  ? isKn ? 'ಹುಡುಕುತ್ತಿದೆ...' : 'Locating...'
+                  : isKn ? 'ಪ್ರಸ್ತುತ GPS' : 'Use Current GPS'}
+              </span>
             </button>
           </div>
 
@@ -680,21 +936,13 @@ export function DeliveryMapPickerModal({
               {reverseBusy && <Loader2 className="ml-1 h-3 w-3 animate-spin text-[#1E3A8A]" />}
             </span>
             <span className="text-[11px] text-slate-500">
-              {layerMode === 'satellite' ? '© Esri World Imagery' : '© OpenStreetMap contributors'}
+              {mapState === 'ready' ? 'Google Maps & Places' : 'GPS / Places Lookup'}
             </span>
           </div>
 
           {statusHint && (
             <p className="rounded-xl bg-blue-50/80 px-3 py-2 text-xs font-semibold text-[#1E3A8A]">
               {statusHint}
-            </p>
-          )}
-
-          {tileError && (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
-              {isKn
-                ? 'ನಕ್ಷೆ ಟೈಲ್ಸ್ ಲೋಡ್ ಆಗಲಿಲ್ಲ — ಕೆಳಗಿನ ವಿಳಾಸ ವಿವರಗಳು ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ.'
-                : 'Map tiles could not load cleanly on this network. Your structured address details below will still work.'}
             </p>
           )}
 
@@ -722,11 +970,6 @@ export function DeliveryMapPickerModal({
                   maxLength={80}
                   value={houseOrShopNo}
                   onChange={(e) => setHouseOrShopNo(e.target.value)}
-                  onFocus={(e) => {
-                    window.setTimeout(() => {
-                      e.currentTarget?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                    }, 80);
-                  }}
                   placeholder={isKn ? 'ಉದಾ: #14, ನೆಲ ಮಹಡಿ' : 'e.g. #14, Ground Floor'}
                   className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 sm:text-xs"
                 />
@@ -740,11 +983,6 @@ export function DeliveryMapPickerModal({
                   maxLength={6}
                   value={pinCodeInput}
                   onChange={(e) => setPinCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  onFocus={(e) => {
-                    window.setTimeout(() => {
-                      e.currentTarget?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                    }, 80);
-                  }}
                   placeholder="581205"
                   className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-base font-bold text-slate-900 sm:text-xs"
                 />
@@ -758,11 +996,6 @@ export function DeliveryMapPickerModal({
                 maxLength={180}
                 value={streetArea}
                 onChange={(e) => setStreetArea(e.target.value)}
-                onFocus={(e) => {
-                  window.setTimeout(() => {
-                    e.currentTarget?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                  }, 80);
-                }}
                 placeholder={
                   isKn
                     ? 'ಪಿನ್ ಚಲಿಸಿದಾಗ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತುಂಬುತ್ತದೆ'
@@ -779,11 +1012,6 @@ export function DeliveryMapPickerModal({
                 maxLength={160}
                 value={landmark}
                 onChange={(e) => setLandmark(e.target.value)}
-                onFocus={(e) => {
-                  window.setTimeout(() => {
-                    e.currentTarget?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                  }, 80);
-                }}
                 placeholder={
                   isKn
                     ? 'ಉದಾ: ದೇವಸ್ಥಾನದ ಎದುರು, ನೀಲಿ ಗೇಟ್'
@@ -810,16 +1038,10 @@ export function DeliveryMapPickerModal({
                   }`}
                 >
                   {chip === 'Home'
-                    ? isKn
-                      ? 'ಮನೆ (Home)'
-                      : 'Home'
+                    ? isKn ? 'ಮನೆ (Home)' : 'Home'
                     : chip === 'Work'
-                      ? isKn
-                        ? 'ಕೆಲಸ (Work)'
-                        : 'Work'
-                      : isKn
-                        ? 'ಅಂಗಡಿ (Shop)'
-                        : 'Shop'}
+                      ? isKn ? 'ಕೆಲಸ (Work)' : 'Work'
+                      : isKn ? 'ಅಂಗಡಿ (Shop)' : 'Shop'}
                 </button>
               ))}
             </div>
@@ -841,7 +1063,7 @@ export function DeliveryMapPickerModal({
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-5 text-xs font-extrabold whitespace-nowrap text-[#F59E0B] shadow-xs hover:bg-[#14295F]"
           >
             <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{confirmLabel || (isKn ? 'ಈ ಸ್ಥಳವನ್ನು ಬಳಸಿ' : 'Save & Use Location')}</span>
+            <span>{confirmLabel || (isKn ? 'ಉಳಿಸಿ ಮತ್ತು ಬಳಸಿ' : 'Save & Use Location')}</span>
           </button>
         </div>
       </div>

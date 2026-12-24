@@ -235,6 +235,7 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [confirmClearCart, setConfirmClearCart] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+  const [addressSummaryExpanded, setAddressSummaryExpanded] = useState(true);
   const [landmark, setLandmark] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1293,12 +1294,91 @@ export default function CheckoutPage() {
                 </button>
 
                 {address.trim().length >= 3 && (
-                  <p className="flex items-center gap-1.5 px-0.5 text-[11px] font-medium text-slate-600">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
-                    <span className="truncate">
-                      {fullDeliveryAddress} · {pincode}
-                    </span>
-                  </p>
+                  <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-slate-50/60">
+                    <div className="flex items-center justify-between gap-2 px-3 py-2">
+                      <button
+                        type="button"
+                        aria-expanded={addressSummaryExpanded}
+                        onClick={() => setAddressSummaryExpanded((prev) => !prev)}
+                        className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs font-extrabold text-slate-900"
+                      >
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+                        <span className="truncate">
+                          {isKn ? 'ಡೆಲಿವರಿ ವಿಳಾಸ ವಿವರಗಳು' : 'Delivery Address Details'}
+                        </span>
+                      </button>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-label={isKn ? 'ವಿಳಾಸ ಸಂಪಾದಿಸಿ' : 'Edit delivery address'}
+                          onClick={() => {
+                            setEditingAddressId(selectedAddressId || null);
+                            setMapModalOpen(true);
+                          }}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#1E3A8A] hover:bg-blue-50"
+                        >
+                          <Pencil className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-expanded={addressSummaryExpanded}
+                          onClick={() => setAddressSummaryExpanded((prev) => !prev)}
+                          className="inline-flex h-7 items-center gap-0.5 rounded-lg px-1.5 text-[11px] font-extrabold text-[#1E3A8A] hover:bg-slate-200/60"
+                        >
+                          <span>{addressSummaryExpanded ? (isKn ? 'ಮುಚ್ಚಿ' : 'Hide') : isKn ? 'ನೋಡಿ' : 'View'}</span>
+                          {addressSummaryExpanded ? (
+                            <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                          ) : (
+                            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {addressSummaryExpanded && (
+                      <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-slate-200/75 bg-white px-3 py-2.5 text-[11px]">
+                        <div className="col-span-2">
+                          <dt className="font-semibold text-slate-500">
+                            {isKn ? 'ಮನೆ / ಬೀದಿ' : 'House / Street'}
+                          </dt>
+                          <dd className="font-bold text-slate-900">{address}</dd>
+                        </div>
+                        {landmark.trim() && (
+                          <div>
+                            <dt className="font-semibold text-slate-500">
+                              {isKn ? 'ಹತ್ತಿರದ ಗುರುತು' : 'Landmark'}
+                            </dt>
+                            <dd className="font-bold text-slate-900">{landmark}</dd>
+                          </div>
+                        )}
+                        <div>
+                          <dt className="font-semibold text-slate-500">
+                            {isKn ? 'ಪ್ರದೇಶ & ಪಿನ್‌ಕೋಡ್' : 'Area & Pincode'}
+                          </dt>
+                          <dd className="font-bold text-slate-900 tabular-nums">
+                            {activeCityLabel} · {pincode}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="font-semibold text-slate-500">
+                            {isKn ? 'ಸ್ವೀಕರಿಸುವವರು' : 'Recipient'}
+                          </dt>
+                          <dd className="truncate font-bold text-slate-900">
+                            {recipientName || (isKn ? 'ಗ್ರಾಹಕ' : 'Customer')}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="font-semibold text-slate-500">
+                            {isKn ? 'ಸಂಪರ್ಕ ನಂಬರ್' : 'Contact Number'}
+                          </dt>
+                          <dd className="font-bold text-slate-900 tabular-nums">
+                            {effectiveDeliveryContact ? `+91 ${effectiveDeliveryContact}` : '—'}
+                          </dd>
+                        </div>
+                      </dl>
+                    )}
+                  </div>
                 )}
               </div>
             )}
