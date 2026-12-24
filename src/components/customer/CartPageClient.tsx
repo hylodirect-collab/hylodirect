@@ -52,7 +52,7 @@ export function CartPageClient() {
   const [storeMeta, setStoreMeta] = useState<StoreProfile | null>(null);
   const [liveStockMap, setLiveStockMap] = useState<Record<string, LiveItemStockEntry>>({});
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
-  const [itemsExpanded, setItemsExpanded] = useState(false);
+  const [itemsExpanded, setItemsExpanded] = useState<boolean | null>(null);
 
   const nonComboItemIdsKey = cart
     ? cart.items
@@ -187,8 +187,9 @@ export function CartPageClient() {
     checkoutValidation.step1Blockers.flatMap((b) => b.affectedItemIds || [])
   );
 
-  const showItemsOpen =
-    itemsExpanded || affectedOutOfStockIds.size > 0 || (cart ? cart.items.length <= 2 : false);
+  const defaultItemsOpen =
+    affectedOutOfStockIds.size > 0 || (cart ? cart.items.length <= 2 : false);
+  const showItemsOpen = itemsExpanded ?? defaultItemsOpen;
 
   const writeIssueNotice =
     cartIssue === 'write' ? (
@@ -347,7 +348,7 @@ export function CartPageClient() {
         <button
           type="button"
           aria-expanded={showItemsOpen}
-          onClick={() => setItemsExpanded((prev) => !prev)}
+          onClick={() => setItemsExpanded((prev) => !(prev ?? defaultItemsOpen))}
           className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition hover:bg-slate-50"
         >
           <div className="flex min-w-0 items-center gap-2">
