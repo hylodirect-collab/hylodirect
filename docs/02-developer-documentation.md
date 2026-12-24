@@ -1,0 +1,484 @@
+# 02 — Developer & Architecture Guide
+
+> **Scope:** Complete technical guide verified against `/home/antigravity/hylodirect-collab/hylodirect`. Zero secret values, API keys, or test passwords are included.
+
+---
+
+## 1. Tech Stack & Runtime Versions
+
+Verified from `package.json`:
+
+| Layer | Package / Tool | Version | Notes |
+| --- | --- | --- | --- |
+| Framework | `next` | `16.5.1` | App Router + Turbopack. Uses `src/proxy.ts` (Next.js 16 replacement for `middleware.ts`). |
+| UI Runtime | `react` / `react-dom` | `19.3.1` | Server + Client Components. |
+| Styling | `tailwindcss` / `@tailwindcss/postcss` | `^4.3.5` / `^4.3.3` | CSS custom properties (`--hd-*`), `@theme`, luminous glow borders. |
+| Language | `typescript` | `^5` | Strict TS config (`tsconfig.json`). |
+| i18n | `next-intl` | `^4.17.2` | `en` / `kn`, `localePrefix: 'always'`. |
+| Icons | `lucide-react` | `^1.91.0` | UI icon set. |
+| Client Auth & DB | `firebase` | `^13.5.0` | Auth (Google + Phone OTP), App Check (`reCAPTCHA Enterprise`), FCM. |
+| Server SDK | `firebase-admin` | `^14.6.0` | All Firestore writes & privileged reads run server-side only. |
+| Search | `minisearch` | `^7.2.0` | Client-side full-text index on cached city catalog bundle. |
+| Client Cache | `idb` | `^8.0.4` | IndexedDB city catalog cache (`hylodirect-catalog-cache`). |
+| Maps (unused pkg) | `leaflet` / `@types/leaflet` | `^1.9.4` / `^1.9.23` | **Unused at runtime** (zero imports in `src/`); Google Maps JS API + OSM Nominatim fallback used instead. |
+| Image Processing | `sharp` *(missing from `package.json`!)* | Transitive | Imported in `src/app/api/v1/media/upload/route.ts` and `scripts/manage-product-images.mjs` — **add explicitly to `dependencies`**. |
+| Node Engine | `node` | `>=22.12.0` | Required by `package.json`. |
+| Linting | `eslint` / `eslint-config-next` | `^10` / `16.5.1` | Run via `npm run lint`. |
+
+> [!NOTE]
+> Per `AGENTS.md`: Next.js `16.5.1` includes breaking changes from older Next.js versions (e.g., `src/proxy.ts` instead of `middleware.ts`, async `requestLocale`, two-argument `revalidateTag(tag, { expire: 0 })`). Read `node_modules/next/dist/docs/` before making framework-level changes.
+
+---
+
+## 2. Repository Structure
+
+```text
+hylodirect/
+├── AGENTS.md                       # Next.js 16 agent rules
+├── next.config.ts                  # next-intl plugin, unoptimized images, manifest headers
+├── firebase.json                   # Points to firestore.rules & firestore.indexes.json
+├── firestore.rules                 # Locked-down rules (v2)
+├── firestore.indexes.json          # 23 composite indexes
+├── vercel.json                     # Daily cron: /api/v1/cron/subscriptions (0 2 * * *)
+├── messages/
+│   ├── en.json                     # 8 namespaces, 156 leaf keys
+│   └── kn.json                     # 8 namespaces, 156 leaf keys (0 missing)
+├── public/
+│   ├── manifest.json               # PWA manifest (start_url: "/")
+│   ├── sw.js                       # Service worker (FCM push + network-only fetch)
+│   ├── icon-192.png / icon-512.png
+│   └── assets/                     # Branding SVGs, placeholders, product WebPs/thumbnails
+├── scripts/                        # Admin bootstrap, seeding, media migration, city fees
+│   ├── _seed-guard.mjs
+│   ├── make-admin.mjs
+│   ├── manage-product-images.mjs
+│   ├── migrate-media-assets.mjs
+│   ├── archive/
+│   │   └── repair-mojibake.mjs
+│   ├── seed-comprehensive.mjs
+│   ├── seed-daily-kirana.mjs
+│   ├── seed-master-library.mjs
+│   ├── seed-multi-pack.mjs
+│   └── update-cities-fees.mjs
+├── tools/lead-scraper/             # Offline Docker scraper (gosom/google-maps-scraper)
+│   ├── docker-compose.yml
+│   ├── run-scrape.mjs
+│   ├── normalize-and-import.mjs
+│   └── towns/{shiggaon.json,town.template.json}
+├── docs/                           # This documentation suite + historical reports
+└── src/
+    ├── proxy.ts                    # Locale redirects, aliases, auth cookie gate
+    ├── i18n/{routing,request,navigation}.ts
+    ├── services/placesService.ts   # Manual Google Maps URL lat/lng parser
+    ├── hooks/{useStickyBehavior,useVisualViewportHeight}.ts
+    ├── types/                      # 14 domain TypeScript definition modules
+    ├── app/
+    │   ├── globals.css             # Tailwind v4 + --hd-* tokens + glow + dark mode
+    │   ├── manifest.ts             # Dynamic /manifest.webmanifest (start_url: "/en/")
+    │   ├── robots.ts / sitemap.ts
+    │   ├── [locale]/               # Localized App Router pages (en / kn)
+    │   └── api/v1/                 # 60+ REST API route handlers
+    ├── components/
+    │   ├── admin/                  # 25 admin console components
+    │   ├── auth/                   # AuthCard, AuthSessionProvider
+    │   ├── common/                 # Loaders, skeletons, BrandUI, footer, language, notifications
+    │   ├── customer/               # Cart, Checkout blockers, map picker, addresses, referral, wishlist
+    │   ├── navigation/             # BackNavigationProvider, SmartBackButton, ViewportZoomGuard
+    │   ├── offers/                 # CouponApplyBox, PromotionalOffersCarousel
+    │   ├── storefront/             # Home, search, voice search, directories, templates, quick preview
+    │   ├── ui/glass-controls/      # CartStepper, CopyChip, HoldToConfirmButton, LiveSearchPill, ShareBloom, SlideConfirmBar, ThemeModeSwitch
+    │   └── vendor/                 # 17 seller portal components
+    └── lib/                        # api, auth, cache, cart, catalog, cloudinary, constants, customer,
+                                    # firebase, format, launch, leads, location, media, merchandising,
+                                    # messages, navigation, notifications, observability, offers, orders,
+                                    # platform, referrals, search, seeding, seo, store, theme, trash, verification
+```
+
+---
+
+## 3. Environment Variables Registry (Names & Purposes Only)
+
+Configure locally in `.env.local` and in **Vercel → Project Settings → Environment Variables**. **Never commit `.env.local` or service-account JSON files.**
+
+### 3.1 Firebase Client (`NEXT_PUBLIC_*`)
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | Firebase Web App API key. |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Auth domain (`<project>.firebaseapp.com`). |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Firebase project ID (also used as fallback in `admin.ts` & scripts). |
+| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | Firebase storage bucket name. |
+| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | FCM sender ID. |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | Firebase Web App ID (also referenced by `logger.server.ts`). |
+| `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | Web Push certificate public key for browser FCM tokens. |
+| `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` | Site key for client-side Firebase App Check (`ReCaptchaEnterpriseProvider`). |
+| `NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN` | Non-production local dev App Check debug token. |
+| `NEXT_PUBLIC_SITE_URL` | Canonical origin for SEO metadata, OG images, and sitemap (falls back to `https://hylodirect.vercel.app`). |
+
+### 3.2 Firebase Admin SDK (Server-Only)
+| Variable | Purpose |
+| --- | --- |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Preferred on Vercel: raw or base64 service-account JSON. |
+| `FIREBASE_SERVICE_ACCOUNT_KEY` | Alternate single-var JSON secret. |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Triplet format used in `.env.local` and `scripts/*.mjs`. (`FIREBASE_ADMIN_*` also checked by `manage-product-images.mjs`.) |
+| `GOOGLE_APPLICATION_CREDENTIALS` | ADC path fallback (`admin.ts` & `normalize-and-import.mjs`). |
+| `FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST` | Optional server-side emulator hosts. |
+
+### 3.3 Cloudinary, Google Maps & Media
+| Variable | Purpose |
+| --- | --- |
+| `CLOUDINARY_URL` | Preferred single-string Cloudinary credential (server-only). |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Individual Cloudinary keys for SHA-1 signed uploads (returns `503 MEDIA_STORAGE_NOT_CONFIGURED` if absent). |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Browser Google Maps JS API + Places Autocomplete key (HTTP-referrer restricted). |
+| `GOOGLE_MAPS_SERVER_API_KEY` | Server-only Places API v1 key for `/api/v1/partner/import-maps-place`. |
+
+### 3.4 Security, Cron, Recovery & Observability
+| Variable | Purpose |
+| --- | --- |
+| `CRON_SECRET` | Protects `GET /api/v1/cron/subscriptions` (`Authorization: Bearer <secret>`). **Warning:** currently fail-open if unset! |
+| `LEAD_CLAIM_SECRET` | HMAC-SHA256 secret for seller lead claim links (falls back to `SESSION_SECRET`, `FIREBASE_PRIVATE_KEY`, then hardcoded dev string — **always set in prod**). |
+| `SESSION_SECRET` | Optional fallback secret for `LEAD_CLAIM_SECRET`. |
+| `OBSERVABILITY_SALT` | Salts hashed IPs in structured logs and verification audits. |
+| `TAX_HASH_PEPPER` | Peppers SHA-256 hashes in `seller_tax_registry` (falls back to `FIREBASE_PROJECT_ID` / `'hylodirect'`). |
+| `ADMIN_RECOVERY_EMAIL` | Verified owner email allowed to trigger break-glass `/api/v1/auth/admin-recovery`. |
+| `BOOTSTRAP_ADMIN_UID` | Firebase Auth UID allowed to trigger break-glass recovery. |
+
+### 3.5 Optional External KYC & SMS Readiness Variables
+| Variable | Purpose |
+| --- | --- |
+| `GST_VERIFICATION_API_URL`, `GST_VERIFICATION_API_KEY`, `GST_PAN_SEARCH_API_URL` | Optional external GSTIN / PAN lookup API (`providers.ts` falls back to `PENDING_PROVIDER` checksum review if unset). |
+| `PAN_VERIFICATION_API_URL`, `PAN_VERIFICATION_API_KEY` | Optional external PAN verification API. |
+| `MSG91_AUTH_KEY`, `MSG91_DLT_ENTITY_ID`, `MSG91_SENDER_ID`, `MSG91_TEMPLATE_ID` | **Metadata/readiness check only** — no server SMS sender exists yet. |
+| `FAST2SMS_API_KEY`, `FAST2SMS_DLT_ENTITY_ID`, `FAST2SMS_SENDER_ID`, `FAST2SMS_TEMPLATE_ID` | **Metadata/readiness check only**. |
+| `DLT_ENTITY_ID`, `SMS_SENDER_ID` | Generic DLT readiness fallbacks. |
+
+### 3.6 Environment & Seeding Guards
+| Variable | Purpose |
+| --- | --- |
+| `NODE_ENV`, `VERCEL_ENV`, `APP_ENV`, `HYLO_ENV`, `NEXT_PUBLIC_APP_ENV` | Checked by `_seed-guard.mjs` and `comprehensive-seeder.ts` to block production seeding. |
+| `SEED_EXTRA_MASTER_ITEMS`, `SEED_EXTRA_STORES`, `SEED_MIN_PRODUCTS`, `SEED_ORDERS_PER_STORE` | Override seed preset counts. |
+
+---
+
+## 4. Local Setup (Linux/macOS, Windows & Termux Notes)
+
+### Standard Setup
+```bash
+npm install
+# Create .env.local with required variables from Section 3
+npm run dev
+```
+
+Open `http://localhost:3000` (auto-redirects to `/en` or `/kn` per `NEXT_LOCALE`).
+
+### Seeding Non-Production Data
+```bash
+npm run seed:test:minimal   # Basic baseline
+npm run seed:test           # Standard preset
+npm run seed:test:large     # Larger catalog/orders
+npm run seed:test:reset     # Wipe test data + reseed standard
+npm run seed:test:wipe      # Delete docs where isTestData == true
+```
+- All scripts enforce `assertNonProductionEnvironment()` and default to `--preserve-existing` (skipping non-test records).
+- For synthetic QA account emails & passwords, inspect `src/lib/seeding/comprehensive-seeder.ts` (`TEST_ACCOUNT_PASSWORD`) or [TEST_DATA_AND_REALTIME_SCENARIOS.md](./TEST_DATA_AND_REALTIME_SCENARIOS.md) locally — **do not** copy test credentials into public docs or production.
+
+### Promoting the First Super Admin
+```bash
+node scripts/make-admin.mjs <owner-email>
+# Use --admin-only to strip existing non-admin roles
+```
+
+### Windows Notes
+- `scripts/seed-comprehensive.mjs` explicitly strips leading slashes on Windows drive-letter paths (`/^\/([A-Za-z]:)/`).
+- All `.env.local` parsers handle CRLF (`\r?\n`).
+- Use PowerShell or Git Bash with Node `>= 22.12.0`.
+
+### Termux (Android) Notes
+- No repo-specific Termux scripts exist. If running on Termux, note two constraints:
+  1. `sharp` (native libvips) may fail to build cleanly on Android/Termux unless prebuilt binaries are available — skip running `scripts/manage-product-images.mjs` and `/api/v1/media/upload` locally on Termux or use a cloud devbox/Vercel preview.
+  2. Next.js 16 Turbopack + `node >= 22.12.0` uses significant RAM; keep Node memory headroom in mind and prefer `npm run lint` / `npx tsc --noEmit` locally while delegating full builds to Vercel CI.
+
+---
+
+## 5. Complete Routing Map
+
+### 5.1 Localized Page Routes (`src/app/[locale]/`)
+All pages are prefixed with `/en/` or `/kn/`. `src/proxy.ts` enforces locale prefixes, redirects `/signup` → `/login?mode=signup` (unless vendor/seller role param), redirects `/seller`, `/vendor/login`, `/vendor/register`, `/vendor/signup` → `/vendor`, and redirects unauthenticated requests to `/account`, `/orders`, `/admin`, `/vendor/dashboard` when neither `hylo_session` nor `hylo_csrf` cookie is present.
+
+| Portal | Route | Notes |
+| --- | --- | --- |
+| Customer | `/[locale]` | Homepage storefront (`HomeStorefrontClient`) |
+| Customer | `/[locale]/stores` | Store directory (`StoresDirectoryClient`) |
+| Customer | `/[locale]/categories`, `/[locale]/categories/[slug]` | Category explorer (`CategoriesExplorerView`) |
+| Customer | `/[locale]/store/[storeId]` | Storefront (supports `?preview=1` for owner/admin) |
+| Customer | `/[locale]/store/[storeId]/product/[itemId]` | Product detail + variants + customer reviews |
+| Customer | `/[locale]/cart`, `/[locale]/checkout` | 3-step Cart & Checkout flow |
+| Customer | `/[locale]/orders` | Active/past orders, nudge, cancel, pickup OTP, reorder |
+| Customer | `/[locale]/wishlist` | Saved wishlist items |
+| Customer | `/[locale]/account`, `/[locale]/account/addresses`, `/[locale]/account/[section]` | Account hub, addresses, notifications (*Note:* `/account/settings` currently renders `NotificationPreferencesPanel`, not a profile editor) |
+| Auth | `/[locale]/login`, `/[locale]/signin`, `/[locale]/signup` | Sign in/up; `/login?recovery=admin` for break-glass |
+| Public/Legal | `/[locale]/about`, `/help`, `/how-it-works`, `/privacy`, `/refunds`, `/terms`, `/partner` | Policy pages (`PolicySupportView`), guides, merchant landing |
+| Seller | `/[locale]/vendor`, `/[locale]/vendor/onboarding`, `/[locale]/vendor/dashboard` | Auth portal, 4-phase wizard, Seller console (`?tab=...`) |
+| Seller Aliases | `/[locale]/seller`, `/vendor/login`, `/vendor/register`, `/vendor/signup` | Redirected by `src/proxy.ts` |
+| Admin | `/[locale]/admin`, `/[locale]/admin/settings`, `/[locale]/admin/settings/[section]` | Admin console + 7 settings sections |
+
+### 5.2 API Routes (`src/app/api/v1/`)
+
+#### Auth & Session
+| Methods | Endpoint | Auth | Collections |
+| --- | --- | --- | --- |
+| `GET`, `POST`, `DELETE` | `/api/v1/auth/session` | Session / Bearer ID Token / CSRF | `auth_sessions`, `users`, `stores`, `platform_settings` |
+| `POST` | `/api/v1/auth/set-role` | SameOrigin + Bearer ID Token | `users`, `stores` |
+| `POST` | `/api/v1/auth/admin-recovery` | SameOrigin + Bearer (`auth_time <= 15m`, `email_verified`) + 5/15m limit | `rate_limits`, `platform_settings`, `users`, `stores`, `auth_sessions`, `admin_role_audit_logs` |
+| `POST` | `/api/v1/auth/phone/check` | Session + CSRF | `users`, `seller_onboarding` (+ Firebase Auth lookup) |
+| `POST` | `/api/v1/auth/phone/link` | Session + CSRF + `firebasePhoneIdToken` | `users`, `seller_onboarding`, `verification_audit_logs` |
+| `POST` | `/api/v1/auth/reconcile-phone` | SameOrigin + Bearer ID Token | `users`, `stores`, `seller_onboarding`, `orders`, `users/*/addresses`, `auth_sessions`, `verification_audit_logs` |
+
+#### Orders, Cron, Subscriptions, Referrals & Offers
+| Methods | Endpoint | Auth | Collections |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/orders/create` | Customer (verified phone + idempotency key) | `order_idempotency`, `stores`, `users`, `cities`, `platform_settings`, `platform_config/fulfillment`, `customer_risk`, `store_items`, `store_bundles`, `promotional_offers`, `promotional_offer_redemptions`, `promotional_offer_stats`, `orders` |
+| `POST` | `/api/v1/orders/transition` | Customer / Vendor / Admin | `orders`, `platform_settings`, `store_items`, `customer_risk`, `ledger_entries`, `stores`, `referrals`, `users`, `promotional_offers`, `promotional_offer_redemptions` |
+| `POST` | `/api/v1/orders/nudge` | Customer owner (5-min cooldown) | `orders`, `orders/{id}/nudge_cooldowns` |
+| `POST` | `/api/v1/orders/sweep-expired` | Vendor / Admin | `orders`, `platform_settings`, `store_items`, `promotional_offers`, `promotional_offer_redemptions` |
+| `GET` | `/api/v1/cron/subscriptions` | `Bearer CRON_SECRET` *(if set)* | `platform_config/plans`, `stores` |
+| `GET`, `POST` | `/api/v1/subscriptions/activate` | Store owner (verified paid) / Admin | `platform_config/plans`, `stores`, `store_items`, `subscription_payment_verifications`, `admin_audit_logs` |
+| `GET` | `/api/v1/referrals/me` | Authenticated | `users`, `stores`, `referral_codes`, `referrals`, `promotional_offers`, `platform_config/referrals` |
+| `POST` | `/api/v1/referrals/register` | Authenticated (non-admin/runner) | `platform_config/referrals`, `referral_codes`, `orders`, `referrals`, `users`, `stores` |
+| `GET` | `/api/v1/offers/public` | Public (`s-maxage=120`) | `public_promotional_offers`, `platform_settings/promo_carousel_config`, `promotional_offers` |
+| `POST` | `/api/v1/offers/track` | Public (same-origin) | `promotional_offer_stats` |
+| `POST` | `/api/v1/offers/validate-coupon` | Optional auth (same-origin) | `store_items`, `store_bundles`, `promotional_offers`, `orders`, `promotional_offer_redemptions` |
+
+#### Catalog, Storefront, Stores, Media, Cache & Notifications
+| Methods | Endpoint | Auth | Notes |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/catalog/[cityId]` | Public (`s-maxage=180`) | Cached `CityCatalogBundle`. |
+| `GET` | `/api/v1/catalog/categories` | Public (`s-maxage=180`) | Consolidated, cursor-paginated category items (`12..50`). |
+| `POST` | `/api/v1/catalog/items/batch` | Public (`s-maxage=60`) | Hydrates up to 25 approved items (cart live check). |
+| `GET` | `/api/v1/config/public` | Public (`s-maxage=60`) | Public config + cities + flags; `?versionOnly=1` (`globalThis` 30s/60s cache). |
+| `POST` | `/api/v1/cache/revalidate` | Vendor / Admin | Tag + layout invalidation; `action: 'recomputeCounters'` is admin-only. |
+| `POST` | `/api/v1/media/upload` | Vendor / Admin | `sharp` WebP resize + SHA-1 Cloudinary upload (`503` if unconfigured). |
+| `GET` | `/api/v1/media/[assetId]` | Public | `301` redirect to Cloudinary `migratedUrl` or serves legacy base64 WebP. |
+| `GET`, `POST` | `/api/v1/storefront/banners` | Public *(no rate limit on POST)* | List banners / increment impressions & clicks. |
+| `POST` | `/api/v1/storefront/events` | SameOrigin + 120/min/IP | `product_metrics` / `platform_metrics`. |
+| `GET` | `/api/v1/stores/public` | Public (`s-maxage=180`) | Filterable cursor-paginated store directory. |
+| `GET` | `/api/v1/stores/[storeId]` | Public (auth for `?preview=1`) | Storefront meta, item detail, or paginated items + bundles + banners. |
+| `GET`, `PATCH` | `/api/v1/notifications` | Authenticated | Last 50 `user_notifications`, mark read. |
+| `GET`, `PUT` | `/api/v1/notifications/preferences` | Authenticated | `notification_preferences/{uid}`. |
+| `POST`, `DELETE` | `/api/v1/notifications/tokens` | Authenticated | SHA-256 doc ID in `push_tokens`. |
+| `POST` | `/api/v1/notifications/track` | Authenticated | Opened/clicked/converted analytics. |
+
+#### Customer, Seller/Partner & Vendor
+| Methods | Endpoint | Auth | Notes |
+| --- | --- | --- | --- |
+| `GET`, `POST` | `/api/v1/customer/addresses` | Customer | Max 10 create / 15 list. |
+| `PATCH`, `PUT`, `DELETE` | `/api/v1/customer/addresses/[addressId]` | Customer | Default/update/delete address. |
+| `GET` | `/api/v1/customer/orders` | Customer | Cursor-paginated (`5..40`), runs lazy stale sweep. |
+| `GET`, `PATCH` | `/api/v1/customer/profile` | Authenticated | Read/update profile fields. |
+| `GET` | `/api/v1/customer/recommendations` | Optional auth | Guest city-popular cached 900s; personalized if logged in. |
+| `GET`, `POST` | `/api/v1/customer/reviews` | Public GET / Customer POST | Cached 600s; checks delivered order for `canReview`. |
+| `GET`, `POST`, `DELETE` | `/api/v1/customer/wishlist` | Customer | Max 200 items. |
+| `GET`, `PUT`, `POST` | `/api/v1/seller/onboarding` | Authenticated (+ CSRF) | 5-step draft & transactional finalization. |
+| `POST` | `/api/v1/seller/verification/{gstin,pan,gstin-assist}` | Authenticated + rate limit | 12/15m (GSTIN/PAN), 15/15m (assist). |
+| `POST` | `/api/v1/partner/claim-lead` | Public + SameOrigin + HMAC | Validates lead claim link, returns prefill. |
+| `POST` | `/api/v1/partner/import-maps-place` | SameOrigin + (Bearer or Session) | SSRF-guarded Places API v1, 10/IST day/UID. |
+| `GET`, `PUT`, `PATCH` | `/api/v1/vendor/dashboard` | Store owner | Stages live edits into `pendingChanges`; manual open/close override. |
+| `GET`, `POST`, `PATCH` | `/api/v1/vendor/banners` | Store owner | CRUD `seller_banners`. |
+| `GET`, `POST`, `PATCH` | `/api/v1/vendor/bundles` | Store owner | Combo bundles (`2–12` items, soft-delete). |
+| `GET` | `/api/v1/vendor/dues` | Store owner / Admin | `duesBalance`, `isPausedForDues`, last 10 `ledger_entries`. |
+| `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | `/api/v1/vendor/inventory` | Store owner | Shelf, master, bulk import (`<=200`), custom SKU, **hard delete**. |
+| `GET`, `POST` | `/api/v1/vendor/onboarding/progress` | Store owner | `.count()` checklist + submit for review. |
+| `GET` | `/api/v1/vendor/orders` | Store owner / Admin | Paginated (20), lazy stale sweep, badge counts. |
+| `GET`, `PUT` | `/api/v1/vendor/theme` | Store owner | Theme, `displayTemplate`, `templateAccent` (WCAG AA checked). |
+
+#### Admin (`/api/v1/admin/*` — all require `admin` role + listed sub-admin guard)
+| Methods | Endpoint | Write Permission Guard |
+| --- | --- | --- |
+| `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | `/api/v1/admin/data` | `master_items`/`categories`: `canManageMasterCatalog`; `cities`/`subscription_plans`: `canManageSettings`; `stores`: `canApproveStores`; `users`/`referral_rules`: `canManageUsers` |
+| `GET`, `POST` | `/api/v1/admin/leads` | `canApproveStores` (GET open to any admin!) |
+| `GET`, `PUT`, `PATCH` | `/api/v1/admin/merchandising` | Settings / Catalog / `marketing_admin` / Stores / Moderation |
+| `GET`, `POST`, `PATCH` | `/api/v1/admin/moderation` | `canModerateProducts` |
+| `GET`, `POST` | `/api/v1/admin/notifications` | Any admin except `analyst` |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/api/v1/admin/offers` | `getPromoPermissions(subRole)` |
+| `GET`, `PATCH` | `/api/v1/admin/orders` | `canApproveStores` |
+| `GET` | `/api/v1/admin/overview` | Any admin (`canViewOffers` gates offers count) |
+| `GET`, `PATCH` | `/api/v1/admin/phase4` | `canModerateProducts` |
+| `GET`, `PUT` | `/api/v1/admin/plans` | `canManageSettings` |
+| `GET`, `PUT`, `POST` | `/api/v1/admin/recovery` | `canManageUsers` (`super_admin`) |
+| `GET`, `PUT` | `/api/v1/admin/referrals` | `canManageSettings` |
+| `GET`, `PATCH` | `/api/v1/admin/reviews`, `/api/v1/admin/reviews/[reviewId]` | `canModerateProducts` |
+| `POST` | `/api/v1/admin/seed-test-data` | Non-prod env + `canSeedTestData` (`super_admin`) |
+| `GET`, `PUT` | `/api/v1/admin/settings` | `canManageSettings` |
+| `GET`, `PATCH` | `/api/v1/admin/stores` | `canApproveStores` |
+| `GET`, `POST`, `DELETE` | `/api/v1/admin/trash` | Restore: `canRestoreTrash`; Permanent/Purge: `canPermanentDeleteTrash` |
+| `GET`, `POST` | `/api/v1/admin/users` | `canManageUsers` (`super_admin`) |
+
+---
+
+## 6. Shared Helpers, Predicates & Core Components
+
+| Helper / Component | File | Purpose |
+| --- | --- | --- |
+| `isActionablePendingOrder`, `isActiveActionableOrder`, `isActionableCancellationRequest` | `src/lib/orders/order-queue.ts` | Canonical queue predicates excluding terminal/expired orders. |
+| `compareOrdersNewestFirst`, `getOrderTimestampMs`, `isOrderAcceptDeadlineExpired` | `src/lib/orders/order-queue.ts` | Handles numbers (s/ms), Dates, Firestore timestamps, ISO strings; sorts `createdAt` desc then `id` desc. |
+| `formatReviewUnitLabel` | `src/lib/orders/order-queue.ts` | Cleans nested combo/unit strings for Step 3 review. |
+| `validateCheckoutState` | `src/lib/orders/checkout-validation.ts` | Shared Step 1/2/3 hard-stop validation across Cart & Checkout. |
+| `evaluateAndAutoCancelStaleOrders`, `postOrderDuesInTransaction` | `src/lib/orders/order-lifecycle.server.ts` | Lazy SLA timeouts, stock/coupon restore, atomic 3% dues ledger + auto-pause. |
+| `computeDiscount`, `validateCouponEligibility` | `src/lib/offers/coupon-engine.ts` | Coupon rules (excludes combo bundles, enforces schedule/caps/pincode/uid/newUserOnly). |
+| `formatInr`, `formatItemCount` | `src/lib/format/currency.ts` | `en-IN` INR formatting (`₹1,091`, Unicode minus `−₹1,091`) and EN/KN plurals. |
+| `consolidateCatalogItems` | `src/lib/catalog/consolidateCatalogItems.ts` | Groups offers across stores by `combo` → `variantGroupId` → `masterItemId` → `name+unit`. |
+| `getLowStockBadge`, `formatStandardUnit`, `shouldShowUnitLabel` | `src/lib/catalog/display-helpers.ts` | Out (`0`), critical (`<=3`), low (`4..9`), `null` (`>=10`); unit normalization. |
+| `computeRealItemBadges` | `src/lib/merchandising/defaults.ts` | Computes `best_value`, `bestseller`, `trending`, `popular_choice`, `new_arrival`. |
+| `evaluateStoreAvailability`, `validateWeeklySchedule` | `src/lib/store/schedule.ts` | Precedence: `paused_dues` > `manual_override` > `schedule` (IST) > `manual_legacy`. |
+| `buildPendingDiffEntries` | `src/lib/store/pending-changes.ts` | Side-by-side live vs. pending change diff + `sessionStorage` preview draft. |
+| `resolveActiveDisplayTemplate`, `DEFAULT_VERTICAL_TEMPLATE_MAP` | `src/lib/store/display-templates.ts` | 6 templates (`rack_spotlight`, `bazaar_grid`, `editorial_hero`, `ledger_list`, `combo_shelf`, `classic_card`). |
+| `validateAndSanitizeTheme`, `getReadableForegroundHex` | `src/lib/store/theme-guardrails.ts` | WCAG AA `>= 4.5:1` contrast check & safe URL/text sanitization. |
+| `reconcilePhoneAccount` | `src/lib/auth/phone-unification.server.ts` | Merges pure phone-OTP shell accounts into canonical Google/seller accounts. |
+| `hashTaxIdentifier`, `validateGstin`, `validatePan`, `evaluateNonGstEligibility` | `src/lib/verification/indian-tax.ts` | Local regex + mod-36 GSTIN check digit + peppered SHA-256 dedupe hashes. |
+| `sanitizeDeliveryLocation`, `haversineDistanceKm`, `SHIGGAON_CENTER` | `src/lib/location/delivery-pin.ts` | Pin bounds validation, 6-decimal rounding, distance math. |
+| `HyloActionLoader` (+ `HyloLogoLoader`, `HyloVerificationStageLoader`, etc.) | `src/components/common/HyloLoaders.tsx` | Fullscreen `z-[130]` action overlay with dual-color ring used across checkout, orders, vendor, and admin mutations. |
+
+---
+
+## 7. Authentication, Session & RBAC Architecture
+
+```mermaid
+sequenceDiagram
+    participant C as Browser (Firebase Auth)
+    participant A as /api/v1/auth/session
+    participant DB as Firestore (auth_sessions / users)
+
+    C->>C: Google Sign-In or Phone OTP
+    C->>A: POST (Authorization: Bearer idToken, Origin)
+    A->>A: requireSameOrigin + verifyIdToken(checkRevoked=true)
+    A->>A: createSessionCookie(1..14d; default 7d)
+    A->>DB: Write auth_sessions/{sha256(cookie)} (csrfHash)
+    A-->>C: Set-Cookie hylo_session (HttpOnly) + hylo_csrf (JS readable)
+    C->>A: Subsequent mutations (x-csrf-token header)
+    A->>A: Double-submit CSRF + verifySessionCookie(checkRevoked=true)
+    A->>DB: 30s in-memory cache + 5m throttled lastActivityAt
+```
+
+- **Cookies:** `hylo_session` (`HttpOnly`, `SameSite=Lax`, `Secure` in prod) + `hylo_csrf` (readable by `apiFetch` for `x-csrf-token` header). `apiFetch` emits `hylo:session-expired` on `401`.
+- **Session Cache:** `globalThis.__hyloSessionCache` (`30s` TTL, max `500` entries, FIFO eviction) + throttled `lastActivityAt` write (`5 min`).
+- **Session Duration Mismatch:** `admin/settings PUT` accepts `1..30` days, while `clampSessionDurationDays` in `src/lib/api/auth.ts` only permits `1..14` days (silently falls back to `7`).
+- **App Check:** Client-side only (`ReCaptchaEnterpriseProvider`). Server APIs do **not** call `getAppCheck().verifyToken`.
+
+### Sub-Admin Permissions Matrix (`src/lib/auth/admin-permissions.server.ts`)
+
+| Sub-Role | Approve Stores | Moderate Products | Master Catalog | Settings | Users | Seed Data | Restore Trash | Perm. Delete Trash |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `super_admin` | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| `store_ops_admin` | Yes | — | — | — | — | — | Yes | — |
+| `approver` | Yes | Yes | — | — | — | — | Yes | — |
+| `moderation_admin` | — | Yes | — | — | — | — | — | — |
+| `catalog_admin` | — | — | Yes | — | — | — | Yes | — |
+| `content_editor` | — | — | Yes | — | — | — | Yes | — |
+| `settings_admin` | — | — | — | Yes | — | — | — | — |
+| `marketing_admin` | — | — | — | — | — | — | — | — |
+| `analyst` *(fail-closed default)* | — | — | — | — | — | — | — | — |
+
+Promo-specific permissions (`getPromoPermissions` in `src/lib/auth/promo-rbac.ts`) allow `marketing_admin` to manage customer offers, `store_ops_admin` to manage store-owner offers, `content_editor` creative edits only, and `approver` to approve/publish/pause/resume.
+
+---
+
+## 8. Firestore Schema, Rules, Indexes & Cron Jobs
+
+### 8.1 Core Collections
+| Collection | Access in `firestore.rules` | Key Fields |
+| --- | --- | --- |
+| `cities/{cityId}` | Public read | `name`, `systemDeliveryFee`, `autoCancelMinutes`, `pincodes`, `isActive` |
+| `categories/{categoryId}` | Public read | `name.{en,kn}`, `slug`, `imageUrl`, `isActive`, `isDeleted` |
+| `master_items/{itemId}` | Public read | `name.{en,kn}`, `categoryId`, `unit`, `mrp`, `imageUrl`, `variantGroupId`, `isDeleted` |
+| `stores/{storeId}` | Public read | `ownerUid`, `cityId`, `name.{en,kn}`, `phone`, `upiId`, `isApproved`, `approvalStatus`, `isActive`, `isOpen`, `schedule`, `manualOverride`, `pendingChanges`, `hasPendingChanges`, `duesBalance`, `isPausedForDues`, `subscriptionPlanId`, `snapshotLimits`, `searchBoostWeight`, `productStats`, `theme`, `displayTemplate`, `place` |
+| `store_items/{itemId}` | Public read | `storeId`, `cityId`, `masterItemId`, `categoryId`, `nameEn`, `nameKn`, `unit`, `mrp`, `sellingPrice`, `stockQty`, `isAvailable`, `status`, `searchBoostWeight`, `imageUrl`, `isDeleted` |
+| `store_bundles/{bundleId}` | Public read | `storeId`, `cityId`, `title`, `items[]` (2–12), `bundlePrice`, `mrp`, `status`, `isDeleted` |
+| `seller_banners/{bannerId}` | Public read | `storeId`, `cityId`, `imageUrl`, `status`, `impressions`, `clicks` |
+| `subscription_plans/{planId}` | Public read | Legacy fallback (active config in `platform_config/plans`) |
+| `product_metrics/{itemId}` | Public read | `viewCount`, `cartAddCount` |
+| `orders/{orderId}` (+ `messages`, `nudge_cooldowns`) | Locked (`false`) | `customerUid`, `storeId`, `storeOwnerUid`, `cityId`, `status`, `paymentStatus`, `fulfillmentMode`, `items[]`, `itemsSubtotal`, `discountAmount`, `couponCode`, `deliveryFee`, `deliveryFeeOwner`, `platformFee`, `grandTotal`, `pickupCode`, `acceptDeadlineAt`, `cancellationRequested`, `cancellationCode`, `duesPostedAt`, `createdAt`, `updatedAt` |
+| `users/{uid}` (+ `addresses`, `wishlist`) | Locked | `role`, `roles[]`, `adminRole`, `phone`, `phoneVerified`, `cityId`, `referralCode`, `referredByUid`, `referralRewardsGranted`, `referralEarnedInr` |
+| `auth_sessions/{sha256}` | Locked | `uid`, `csrfHash`, `createdAt`, `lastActivityAt`, `absoluteExpiresAt`, `durationDays` |
+| `ledger_entries/{autoId}` | Locked | `storeId`, `orderId`, `cityId`, `commissionDue`, `platformDeliveryDue`, `totalAddedDues`, `duesBalanceAfter`, `autoPausedTriggered`, `createdAt` |
+| `customer_risk/{customerUid}` | Locked | `incidents[]` (max 20), `restrictedUntil`, `updatedAt` |
+| `referrals/{refereeUid}`, `referral_codes/{code}`, `referral_rules/{id}` | Locked | `referrerUid`, `status`, `qualifyingEvent`, `code`, `active` |
+| `promotional_offers`, `public_promotional_offers`, `promotional_offer_redemptions`, `promotional_offer_stats`, `promotional_offer_audit_logs` | Locked | Offer config, public card projection, `{offerId}_{uid}` counts, `{offerId}_{YYYY-MM-DD}` stats |
+| `platform_settings/*`, `platform_config/*` | Locked | `global`, `public_config_meta`, `admin_recovery`, `promo_carousel_config`, `plans`, `referrals`, `verification`, `fulfillment` |
+| `seller_onboarding/{uid}`, `seller_tax_registry/{hash}`, `seller_leads/{leadId}`, `store_dedup_registry/{id}` | Locked | Onboarding drafts, peppered tax dedupe, scraped leads, place dedupe |
+| `place_import_cache/{placeId}` | Locked | `placeId`, `latitude`, `longitude`, `expiresAt` (30 days) |
+| `rate_limits/{id}`, `order_idempotency/{id}` | Locked | Transaction counters & order idempotency (TTL `expiresAt`) |
+| `admin_trash/{type__id}`, `admin_audit_logs`, `admin_role_audit_logs`, `store_audit_logs`, `sku_sync_audit_logs`, `verification_audit_logs`, `platform_settings_audit_logs` | Locked | Soft-delete snapshots & immutable audit logs |
+| `user_notifications`, `notification_preferences`, `notification_dedupe`, `notification_delivery_logs`, `notification_analytics`, `push_tokens` | Locked | In-app + FCM Web Push pipeline |
+| `product_reviews`, `seller_sku_submissions`, `city_catalog_summaries`, `media_assets`, `subscription_payment_verifications`, `platform_metrics` | Server-only (not explicitly matched; default-deny in Rules v2) | Reviews, SKU sync queue, materialized catalog cache, legacy base64 images, paid plan verifications, nav telemetry |
+| `otp_challenges`, `seller_otp_challenges`, `phone_otp_rate_limits`, `phone_verified_tokens` | Locked | **Legacy / unused** in current `src/` |
+
+### 8.2 Composite Indexes (`firestore.indexes.json`)
+23 composite indexes are defined across:
+- `store_items` (7): `[cityId, isAvailable, searchBoostWeight]`, `[storeId, categoryId, nameEn]`, `[storeId, stockQty, __name__]`, `[storeId, status]`, `[storeId, imageUrl]`, `[storeId, imageUrl, __name__]`, `[cityId, isAvailable]`.
+- `orders` (7): `[storeId, status, createdAt]`, `[storeId, createdAt, __name__]`, `[storeOwnerUid, createdAt, __name__]`, `[customerUid, createdAt]`, `[status, acceptDeadlineAt]`, `[customerUid, status]`, `[cityId, status, __name__]`.
+- `referrals` (2): `[referrerUid, status]`, `[referrerUid, createdAt]`.
+- `product_reviews` (1): `[storeItemId, status]`.
+- `stores` (1): `[cityId, isApproved]`.
+- `ledger_entries` (1): `[storeId, createdAt]`.
+- `seller_leads` (4): `[leadStatus, leadPriorityScore]`, `[leadStatus, updatedAt]`, `[vertical, leadStatus, updatedAt]`, `[city, leadStatus, updatedAt]`.
+
+### 8.3 Scheduled / Cron Jobs
+- **`vercel.json`:** `GET /api/v1/cron/subscriptions` at `0 2 * * *` (daily `02:00 UTC`). Checks `Authorization: Bearer ${CRON_SECRET}` **only when env is set**; queries up to 200 stores where `searchBoostWeight > 1` and downgrades those past `graceUntil`.
+- **Missing cron:** There is **no** Vercel cron for stale order auto-cancellation/completion (runs lazily on order reads/transitions).
+
+---
+
+## 9. External Integrations & Multi-Layer Caching
+
+1. **Firebase (Spark/Blaze):** Auth (Google + Phone OTP), Firestore (default DB; **region not pinned in repo** — verify `asia-south1` in Console), FCM Web Push (`sendEachForMulticast` with 3 retries + stale token pruning), `firebase-admin` fail-fast proxy in production.
+2. **Cloudinary WebP Uploads:** Client `compressToWebPUnder80KB` (`<=600px`, WebP q`0.84→0.35`, `<80KB`) + server `sharp` re-encoding (`1280×512` banner / `800×800` product/category), SHA-1 signed upload to `hylodirect/*`, `240px` transform thumbnails. Legacy `/api/v1/media/[assetId]` issues `301` to Cloudinary or serves base64 WebP.
+3. **Google Maps JS API + Places API v1 (+ OSM Nominatim):** Dynamic browser loader (`libraries=places&region=IN&language=en`) for `DeliveryMapPickerModal.tsx` with Nominatim reverse-geocode fallback. Server `/api/v1/partner/import-maps-place` uses SSRF-guarded Places API v1 with 30-day `place_import_cache` for coordinates only (10 imports/IST day/UID).
+4. **Multi-Layer Caching:**
+   - Next.js `unstable_cache` (`300s`–`3600s`) invalidated via `revalidateTag(tag, { expire: 0 })` *(note: several comments in `firestore-cache.server.ts` state shorter old TTLs than the actual code)*.
+   - Firestore materialized summary (`city_catalog_summaries/{cityId}`, 30-min freshness, `<750 KB` limit).
+   - Process-local `globalThis` caches (`auth_sessions` 30s, `config/public` 30s/60s).
+   - Client IndexedDB (`hylodirect-catalog-cache`, 3-min TTL, instant `configVersion` bust) + `client-swr-cache.ts` (2-min FIFO, max 60 entries).
+   - CDN HTTP `Cache-Control` headers (`s-maxage=60` to `180`, `stale-while-revalidate`).
+5. **PWA / Service Worker:** `public/sw.js` handles FCM `push` & `notificationclick` with **network-only** `fetch` passthrough (no offline caching). Manifest mismatch: `public/manifest.json` has `start_url: "/"`, while `src/app/manifest.ts` has `start_url: "/en/"`.
+
+---
+
+## 10. Build, QA, Deployment & Common Gotchas
+
+### Pre-Deploy Verification Commands
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+firebase deploy --only firestore:rules,firestore:indexes --project <PROJECT_ID>
+```
+
+### Vercel Deployment Checklist
+1. Connect repo to Vercel (Node `>= 22.12.0`).
+2. Add all required env vars from Section 3 (prefer `FIREBASE_SERVICE_ACCOUNT_JSON` + `CLOUDINARY_URL`).
+3. Ensure `CRON_SECRET` and `LEAD_CLAIM_SECRET` (`>= 32` random bytes each) are set in Production.
+4. Set `NEXT_PUBLIC_SITE_URL` to your production domain so sitemap/OG URLs don't fall back to `https://hylodirect.vercel.app`.
+5. Configure Firestore TTL policies on `order_idempotency`, `rate_limits`, `phone_otp_rate_limits`, `phone_verified_tokens` (`expiresAt`, offset `0`).
+
+### Common Gotchas & Security Findings to Fix Before/After Pilot
+- **Security (High):**
+  - `POST /api/v1/seller/onboarding` trusts client-sent `verificationStatus: 'VERIFIED'` for GSTIN/PAN and accepts `claimedLeadId`/`claimedPlaceId` without verifying the HMAC claim signature.
+  - `POST /api/v1/seller/onboarding` allows `allowFallbackPhone` if a draft is `'temporary_review'`/`'unverified'` and merges directly onto already-approved `stores/{uid}` (bypassing `pendingChanges`).
+  - `POST /api/v1/auth/set-role` silently assigns `adminRole: 'super_admin'` if `isAdmin && typeof existingData.adminRole !== 'string'`.
+  - `src/lib/leads/claim-token.server.ts` falls back to a hardcoded dev secret string when env vars are missing.
+- **Security (Medium):**
+  - `orders/create` validates `newUserOnly`, `restrictedToUid`, `pincodes`, `storeCategoryIds`, and `minOrderValue` outside the Firestore transaction (race risk on concurrent first orders).
+  - `GET /api/v1/admin/{users,leads,data,orders,stores,settings}` only check `requireAdminRole`, allowing `analyst`/`content_editor` to read PII and export leads CSV (CSV formula injection also unescaped).
+  - `POST /api/v1/admin/notifications` lets any non-`analyst` sub-admin send `critical: true` broadcasts.
+  - `POST /api/v1/storefront/banners` lacks `requireSameOrigin` and `enforceRateLimit`.
+  - `reconcile-phone` calls `deleteUser(currentUid)` *before* `updateUser(canonicalUid, { phoneNumber })` — risk of losing the phone link if the second call fails.
+  - `cron/subscriptions` skips auth if `CRON_SECRET` is unset, and only queries `searchBoostWeight > 1` (misses paid plans with `1.0x` boost).
+- **Bugs & Hygiene:**
+  - `sharp` missing from `package.json`; `leaflet` unused in `src/`.
+  - `admin/orders` `CANCEL_AND_RESTORE` restores stock but **skips coupon rollback**.
+  - `admin/offers` `DELETE` soft-deletes offer without removing `public_promotional_offers/{id}` in the same transaction.
+  - `vendor/inventory` bulk import counts `isDeleted: true` items toward `maxItems`, and item deletion is a **hard delete** (unlike bundles/offers).
+  - `orders/create` generates 4-digit pickup OTP using `Math.random()` instead of `crypto.randomInt(1000, 10000)`.
+  - `GET /api/v1/customer/reviews` throws `401` on stale session cookies instead of falling back as guest.
+  - `public/manifest.json` (`"/"`) vs. `src/app/manifest.ts` (`"/en/"`) `start_url` mismatch.
+  - `/account/settings` renders notification preferences instead of a profile editor.
+  - `logger.server.ts` redaction regex misses `phoneNumber`, `ownerPhone`, `verifiedPhone`, `secondaryRecoveryEmail`, `assignedToEmail`, `reviewedByEmail`.

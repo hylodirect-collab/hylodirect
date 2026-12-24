@@ -1,0 +1,127 @@
+# 05 — Customer Helper Guide
+
+> **Friendly Shopper Guide:** Simple, clear instructions for ordering from trusted local shops in Shiggaon with HyloDirect.  
+> **Where to Open:** `https://<your-domain>/en` (English) or `https://<your-domain>/kn` (ಕನ್ನಡ).
+
+---
+
+## Why Shop on HyloDirect?
+
+- **Shiggaon's Local Shops, Directly:** Buy groceries, dairy, bakery, tiffins, farm fresh produce, medicines, hardware, and daily essentials from shops you already know.
+- **Pay After Store Accepts:** Zero upfront payment when placing an order. The shop confirms your items first — **then** you pay directly.
+- **20-Minute Protection:** If a shop doesn't respond within **20 minutes** (default), your order auto-cancels automatically so you are never stuck waiting.
+- **Bilingual (`EN | ಕನ್ನಡ`):** Switch easily between English and Kannada anytime.
+
+---
+
+## 1. Browsing & Finding Products
+
+- **Home Screen:** See nearby **Stores & Hotels**, daily deals, trending products, combo bundles, and category shortcuts.
+- **Search & Voice Search:** Type what you need in English or Kannada (e.g., *"Rice"*, *"Nandini"*, *"ಅಕ್ಕಿ"*) — or tap the **Microphone** icon to speak your search (`en-IN` / `kn-IN`).
+- **Stores Directory (`/stores`):** Filter by store type (Kirana, Hotels & Tiffins, Dairy & Bakery, Farm Fresh, Pharmacy, etc.) and see which shops are **Open Now**.
+- **Categories (`/categories`):** Browse all items across shops side by side.
+- **Switching `EN | ಕನ್ನಡ`:** Tap the **Language Switcher** (`EN | ಕನ್ನಡ`) to change the app language instantly. Your choice is saved automatically.
+
+---
+
+## 2. Comparing Variants & Saving Favorites
+
+- **Variant Selection:** Many everyday products (like rice, oil, or milk) are grouped across pack sizes (`500g`, `1kg`, `5kg`) and multiple stores. Tap a product to compare **best price**, **MRP savings**, **delivery fee**, and **Open / Closed** status before adding to cart.
+- **Quick Preview:** Tap a product card to preview stock badges (like *Low Stock* or *Out of Stock*), free-delivery progress, and add/remove items without leaving the page.
+- **Wishlist (Heart Icon):** Tap the heart on items you buy often and find them later in **Account → Wishlist**.
+- **Product Reviews:** To read or write a review for an item you bought, open that product's **detail page** (`/store/[storeId]/product/[itemId]`). Only verified delivered/completed buyers can post a review.
+
+---
+
+## 3. Easy 3-Step Cart & Checkout
+
+Tap **Cart** in the bottom bar to start checking out. Your screen guides you through **3 simple steps**:
+
+### Step 1: `Cart & Coupons` (`1. ಬುಟ್ಟಿ & ಕೂಪನ್`)
+- Review your items, MRP savings, and live stock status (HyloDirect checks stock automatically so you don't order unavailable items).
+- Watch the **Free Delivery progress bar** to see how much more you need for free store delivery.
+- Have a coupon code (like a welcome offer or your `REF...` referral reward)? Enter it in the **Coupon Box** and tap Apply.
+  - *Good to know:* Coupons apply to regular items and do **not** stack on top of already-discounted **Combo Bundles**. Only one coupon can be used per order.
+- If anything blocks checkout (like a closed store, out-of-stock item, or minimum order not met), a clear banner explains how to fix it right away.
+
+### Step 2: `Delivery` (`2. ಡೆಲಿವರಿ`)
+- **Choose How You Want Your Order:**
+  - **Store Delivery:** Delivered to your home by the shop.
+  - **Self-Pickup:** Pack & ready at the shop — **₹0 delivery fee!**
+  - **Platform Delivery:** Shown only when runner delivery is enabled for your town and store.
+- **Choose Your Delivery Address (2 Easy Options):**
+  - Pick a **saved address** (tap the pencil icon to edit), OR
+  - Tap **+ Add New Address** and drop your exact **map pin** using GPS or search.
+- **Ordering for Family or Someone Else?**
+  - Toggle **"Change recipient / phone for this order"** to enter a separate delivery contact name and number. It applies to **that order only** and never overwrites your account phone!
+- **One-Time Phone OTP Verification:**
+  - If your mobile number isn't verified yet, HyloDirect asks for a quick **one-time SMS OTP** inside Step 2. Once verified, you won't need to verify it again on future orders.
+
+### Step 3: `Review` (`3. ದೃಢೀಕರಣ`)
+- Double-check your items, unit sizes, address/pickup mode, coupon discount, delivery fee, and any platform fee (₹0 by default).
+- Look for the green **"Pay After Store Accepts"** promise banner: *"Zero payment now — auto-cancels in 20 mins if no response."*
+- Tap **Place Order**.
+
+---
+
+## 4. Tracking, Nudging, Cancelling & Picking Up
+
+Open **Orders** in the bottom navigation bar. You can filter by **All**, **Active**, **Pickup**, **Delivery**, **Cancelled**, or **Completed**.
+
+### What Happens After You Place an Order?
+1. **Pending Acceptance:** The shop checks stock and has **20 minutes** (default) to accept.
+   - Want a gentle reminder? Tap **Nudge Seller** (available once every **5 minutes**).
+   - Changed your mind? Tap **Cancel Order** directly while it is still pending.
+2. **Accepted (`Pay Now` Directly):**
+   - You'll see a sticky bar at the top with the shop's **UPI ID** (with a one-tap **Copy** button) and a WhatsApp link to message the shop.
+   - Editing or direct cancel is locked once the shop starts packing. Need to cancel? Tap **Request Cancellation** (1 request per order) — the shop can approve or decline it.
+3. **Self-Pickup Handover (4-Digit OTP):**
+   - When the status turns **Ready for Pickup**, your **4-digit Pickup OTP** appears on the order card.
+   - Show or read this 4-digit code to the shopkeeper when collecting your bag so they can mark it **Completed**.
+4. **Delivery Handover:**
+   - Once **Out for Delivery** arrives at your door, tap **Confirm Received** after getting your items (if you forget, it completes automatically after **20 minutes**).
+5. **Quick Reorder:**
+   - On any past order, tap **Reorder** to put the same items back in your cart in one tap.
+
+---
+
+## 5. Earn ₹25 Coupons with Referrals
+
+Open **Account** and look for the gold-bordered **Referral Card**:
+
+1. Copy your personal **Referral Code** (`HYL...`) or tap the **Share on WhatsApp** button.
+2. When a **new friend** signs up using your link and completes their first order of **₹149 or more** (default minimum):
+   - You unlock a **₹25 off coupon** (default, valid **60 days**, single-use, minimum order ₹149) right on your Referral Card!
+   - You can earn up to **10 referral rewards** (default cap).
+3. *Anti-fraud note:* Referrals between the same phone number or existing customers/orders do not qualify.
+
+---
+
+## 6. Frequently Asked Questions (FAQs)
+
+**Q: Do I have to pay online when placing an order?**  
+No! HyloDirect uses **"Pay After Store Accepts"**. You pay ₹0 online at checkout and pay the shop directly (UPI/cash) only after they confirm your order.
+
+**Q: What if the shop doesn't respond?**  
+You can tap **Nudge Seller** every 5 minutes. If the shop still doesn't accept within **20 minutes**, your order **auto-cancels** automatically and any coupon you used is restored.
+
+**Q: Why didn't my coupon work on a Combo Bundle?**  
+Combo Bundles already include special store savings, so extra coupons only apply to individual non-bundle items.
+
+**Q: Can I order from two different shops at once?**  
+Each order goes directly to one shop so they can pack, confirm, and receive payment cleanly. Place separate orders for different shops.
+
+**Q: My address pin isn't finding my exact street.**  
+Drag the map pin manually to your house or shop gate, add a clear **landmark** (e.g., *"Near Bus Stand"*), and tap Confirm Pin.
+
+**Q: Why does HyloDirect ask for OTP once?**  
+One-time phone verification stops fake orders and keeps local shops protected. Once verified, you stay verified!
+
+**Q: What happens if someone misses orders repeatedly?**  
+If an order is marked unreachable or pickup no-show **3 times within 30 days**, ordering is temporarily paused for **7 days** to protect local shops.
+
+**Q: Where do I update my saved addresses or notification settings?**  
+Open **Account → My Addresses** to manage map-pinned addresses, and **Account → Notifications** to pick which alerts you want (you can also pick your favorite light **App Theme** under **App Theme**).
+
+**Q: Where do I get help with an order?**  
+Use the **WhatsApp** link on your order card to talk to the shop directly, or visit **Account → Help & Support** for the HyloDirect team contact details.
