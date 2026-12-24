@@ -94,7 +94,11 @@ export function StickyBar({
       className={`pointer-events-none fixed inset-x-0 ${bottomOffsetClass} z-[var(--hd-z-sticky-bar)] px-0 sm:px-4 ${className}`}
     >
       <div
-        className={`hd-sticky-surface hd-sticky-enter-bottom hd-safe-bottom pointer-events-auto mx-auto ${maxWidthClass} border-t border-slate-200/95 px-4 pt-3 shadow-[0_-10px_30px_-14px_rgba(15,23,42,0.28)] sm:rounded-2xl sm:border sm:py-3 sm:shadow-xl ${solid ? '!bg-white !backdrop-blur-none' : ''}`}
+        className={`hd-sticky-enter-bottom hd-safe-bottom pointer-events-auto mx-auto ${maxWidthClass} border-t px-4 pt-3 shadow-[0_-10px_30px_-14px_rgba(15,23,42,0.28)] sm:rounded-2xl sm:border sm:py-3 sm:shadow-xl ${
+          solid
+            ? 'border-slate-200 bg-white'
+            : 'hd-sticky-surface border-slate-200/95'
+        }`}
       >
         {children}
       </div>

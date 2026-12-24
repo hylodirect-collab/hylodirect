@@ -247,6 +247,7 @@ export default function CheckoutPage() {
   const [confirmClearCart, setConfirmClearCart] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [addressSummaryExpanded, setAddressSummaryExpanded] = useState(true);
+  const [showRecipientOverride, setShowRecipientOverride] = useState(false);
   const [landmark, setLandmark] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -605,7 +606,9 @@ export default function CheckoutPage() {
     : '';
 
   useEffect(() => {
-    if (!activeCouponCode || !cart || cart.items.length === 0) return;
+    // Wait until store metadata loads so we don't validate a free-delivery coupon
+    // against the temporary default SELF_PICKUP (₹0) delivery fee.
+    if (!store || !activeCouponCode || !cart || cart.items.length === 0) return;
 
     const controller = new AbortController();
     const revalidate = async () => {
@@ -660,7 +663,7 @@ export default function CheckoutPage() {
 
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCouponCode, cartSubtotalForCoupon, couponDeliveryFee, pincode, locale, cartItemsFingerprint]);
+  }, [store, activeCouponCode, cartSubtotalForCoupon, couponDeliveryFee, pincode, locale, cartItemsFingerprint]);
 
   if (checkoutLoading) {
     return <HyloCheckoutSkeleton />;
@@ -1260,7 +1263,8 @@ export default function CheckoutPage() {
         <div className="grid w-full min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="min-w-0 w-full max-w-full space-y-5">
 
-        {freeDeliveryGap > 0 && (
+        {/* Single Delivery-Fee / Coupon Status Notice (never contradictory) */}
+        {freeDeliveryGap > 0 && effectiveDeliveryFee > 0 ? (
           <div className="rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3 text-xs font-semibold text-[#10B981]">
             {isKn ? (
               <>
@@ -1274,13 +1278,12 @@ export default function CheckoutPage() {
               </>
             )}
           </div>
-        )}
-
-        {couponStatusNotice && (
+        ) : couponStatusNotice &&
+          !(effectiveDeliveryFee > 0 && /already free|ಈಗಾಗಲೇ ಉಚಿತ/i.test(couponStatusNotice)) ? (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
             {couponStatusNotice}
           </div>
-        )}
+        ) : null}
 
         <form id="checkout-order-form" noValidate onSubmit={handlePlaceOrder} className="space-y-2.5">
           {/* Step 2: Compact Fulfillment Toggle + Single Location Card + Contact & Address */}
@@ -1399,43 +1402,26 @@ export default function CheckoutPage() {
             {mode !== 'SELF_PICKUP' && (
               <div className="space-y-2">
                 {user && savedAddresses.length > 0 && (
-                  <div className="flex items-center gap-2">
-                    <div className="min-w-0 flex-1">
-                      <BrandedSelectField
-                        value={selectedAddressId}
-                        onChange={(id) => {
-                          if (!id) {
-                            setEditingAddressId(null);
-                            setMapModalOpen(true);
-                            return;
-                          }
-                          handleSelectAddress(id);
-                        }}
-                        title={isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Select Existing Address'}
-                        aria-label={isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Select Existing Address'}
-                        options={savedAddresses.map((saved) => ({
-                          value: saved.id,
-                          label: `${saved.label}: ${saved.line1} • ${saved.pincode}`,
-                          searchText: `${saved.line1} ${saved.pincode}`,
-                        }))}
-                        searchable={savedAddresses.length > 4}
-                        className="hd-field h-11 w-full px-3 text-xs font-bold"
-                      />
-                    </div>
-                    {selectedAddressId && (
-                      <button
-                        type="button"
-                        aria-label={isKn ? 'ವಿಳಾಸ ಸಂಪಾದಿಸಿ' : 'Edit selected address'}
-                        onClick={() => {
-                          setEditingAddressId(selectedAddressId);
-                          setMapModalOpen(true);
-                        }}
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#1E3A8A] transition hover:border-[#1E3A8A]/40 hover:bg-blue-50"
-                      >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
+                  <BrandedSelectField
+                    value={selectedAddressId}
+                    onChange={(id) => {
+                      if (!id) {
+                        setEditingAddressId(null);
+                        setMapModalOpen(true);
+                        return;
+                      }
+                      handleSelectAddress(id);
+                    }}
+                    title={isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Select Existing Address'}
+                    aria-label={isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Select Existing Address'}
+                    options={savedAddresses.map((saved) => ({
+                      value: saved.id,
+                      label: `${saved.label}: ${saved.line1} • ${saved.pincode}`,
+                      searchText: `${saved.line1} ${saved.pincode}`,
+                    }))}
+                    searchable={savedAddresses.length > 4}
+                    className="hd-field h-11 w-full px-3 text-xs font-bold"
+                  />
                 )}
 
                 <button
@@ -1540,8 +1526,37 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            {/* Recipient + Editable Delivery Contact Number */}
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {/* Recipient + Editable Delivery Contact Number (tucked behind toggle when Address Details card is already shown) */}
+            {mode !== 'SELF_PICKUP' && address.trim().length >= 3 && !showRecipientOverride ? (
+              <button
+                type="button"
+                onClick={() => setShowRecipientOverride(true)}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1E3A8A] hover:underline"
+              >
+                <Pencil className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>
+                  {isKn
+                    ? 'ಈ ಆರ್ಡರ್‌ಗೆ ಸ್ವೀಕರಿಸುವವರು / ಫೋನ್ ಬದಲಿಸಿ'
+                    : 'Change recipient / phone for this order'}
+                </span>
+              </button>
+            ) : (
+            <div className="space-y-2">
+              {mode !== 'SELF_PICKUP' && address.trim().length >= 3 && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold text-slate-700">
+                    {isKn ? 'ಸ್ವೀಕರಿಸುವವರು & ಸಂಪರ್ಕ' : 'Order Recipient & Contact'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowRecipientOverride(false)}
+                    className="text-[11px] font-bold text-[#1E3A8A] hover:underline"
+                  >
+                    {isKn ? 'ಮುಚ್ಚಿ' : 'Hide'}
+                  </button>
+                </div>
+              )}
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {mode !== 'SELF_PICKUP' && (
                 <div>
                   <label className="mb-1 block text-[11px] font-bold text-slate-600">
@@ -1589,7 +1604,9 @@ export default function CheckoutPage() {
                     : 'Saved for this order only — never overwrites your account phone.'}
                 </p>
               </div>
+              </div>
             </div>
+            )}
 
             {/* Conditional OTP Verification ONLY When Account Phone Is NOT Verified */}
             {(!user || !isPhoneVerified || editingVerifiedPhone) && (
@@ -2039,6 +2056,7 @@ export default function CheckoutPage() {
 
       <StickyBottomBar
         visible
+        solid
         className="lg:hidden"
         ariaLabel={isKn ? 'ಚೆಕ್‌ಔಟ್ ಕ್ರಿಯೆಗಳು' : 'Checkout actions'}
       >
