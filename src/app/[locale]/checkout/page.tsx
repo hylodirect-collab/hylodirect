@@ -1766,23 +1766,27 @@ export default function CheckoutPage() {
 
                 <div className="space-y-1.5 pt-0.5 text-xs">
                   <div className="flex justify-between gap-2 text-slate-600">
-                    <span>{isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ' : 'Items Subtotal'}</span>
+                    <span>
+                      {totalCartSavings > 0
+                        ? isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ (MRP)' : 'Items total (MRP)'
+                        : isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ' : 'Items total'}
+                    </span>
                     <span className="whitespace-nowrap font-bold tabular-nums text-slate-900">
-                      {formatInr(subtotal)}
+                      {formatInr(subtotal + totalCartSavings)}
                     </span>
                   </div>
                   {totalCartSavings > 0 && (
-                    <div className="flex justify-between gap-2 text-emerald-700">
-                      <span>{isKn ? 'MRP ಮೇಲೆ ಉಳಿತಾಯ' : 'Item Discounts'}</span>
-                      <span className="whitespace-nowrap font-bold tabular-nums">
-                        {formatInr(-totalCartSavings)} {isKn ? '(ಸೇರಿದೆ)' : '(incl.)'}
+                    <div className="flex justify-between gap-2 font-semibold text-emerald-700">
+                      <span>{isKn ? 'ವಸ್ತುಗಳ ರಿಯಾಯಿತಿ' : 'Item discount'}</span>
+                      <span className="whitespace-nowrap font-extrabold tabular-nums">
+                        {formatInr(-totalCartSavings)}
                       </span>
                     </div>
                   )}
                   {discountAmount > 0 && (
-                    <div className="flex justify-between gap-2 text-emerald-700">
+                    <div className="flex justify-between gap-2 font-semibold text-emerald-700">
                       <span>
-                        {isKn ? 'ಕೂಪನ್ ರಿಯಾಯಿತಿ' : 'Coupon Discount'}{' '}
+                        {isKn ? 'ಕೂಪನ್ ರಿಯಾಯಿತಿ' : 'Coupon discount'}{' '}
                         <span className="font-code-id font-extrabold">({appliedCoupon?.code})</span>
                       </span>
                       <span className="whitespace-nowrap font-extrabold tabular-nums">
@@ -1877,11 +1881,23 @@ export default function CheckoutPage() {
 
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between gap-2 text-slate-600">
-                  <span>{isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ' : 'Items Subtotal'}</span>
+                  <span>
+                    {totalCartSavings > 0
+                      ? isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ (MRP)' : 'Items total (MRP)'
+                      : isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ' : 'Items total'}
+                  </span>
                   <span className="whitespace-nowrap font-bold tabular-nums text-slate-900">
-                    {formatInr(subtotal)}
+                    {formatInr(subtotal + totalCartSavings)}
                   </span>
                 </div>
+                {totalCartSavings > 0 && (
+                  <div className="flex justify-between gap-2 font-semibold text-emerald-700">
+                    <span>{isKn ? 'ವಸ್ತುಗಳ ರಿಯಾಯಿತಿ' : 'Item discount'}</span>
+                    <span className="whitespace-nowrap font-extrabold tabular-nums">
+                      {formatInr(-totalCartSavings)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between gap-2 text-slate-600">
                   <span>{isKn ? 'ಡೆಲಿವರಿ ಶುಲ್ಕ' : 'Delivery Fee'}</span>
                   <span className="whitespace-nowrap font-bold tabular-nums text-slate-900">
@@ -1932,6 +1948,16 @@ export default function CheckoutPage() {
                   <span>{isKn ? 'ಒಟ್ಟು ಮೊತ್ತ' : 'Grand Total'}</span>
                   <span className="whitespace-nowrap tabular-nums">{formatInr(grandTotal)}</span>
                 </div>
+                {totalOrderSavings > 0 && (
+                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200/90 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-extrabold text-emerald-800">
+                    <span aria-hidden="true">🎉</span>
+                    <span>
+                      {isKn
+                        ? `ಈ ಆರ್ಡರ್‌ನಲ್ಲಿ ನೀವು ${formatInr(totalOrderSavings)} ಉಳಿಸುತ್ತೀರಿ`
+                        : `You save ${formatInr(totalOrderSavings)} on this order`}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {checkoutValidation.firstBlocker ? (

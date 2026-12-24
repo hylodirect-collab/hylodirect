@@ -584,55 +584,82 @@ export function CartPageClient() {
         </div>
 
         <div className="space-y-1 text-xs">
-          <div className="flex items-center justify-between gap-2 text-slate-600">
-            <span>
-              {isKn ? 'ವಸ್ತುಗಳ ಮೊತ್ತ' : 'Item total'} ({formatItemCount(totalCount, locale)})
-            </span>
-            <span className="whitespace-nowrap font-bold tabular-nums text-slate-900">
-              {formatInr(subtotal)}
-            </span>
-          </div>
-          {totalSavings > 0 && (
-            <div className="flex items-center justify-between gap-2 font-semibold text-emerald-700">
-              <span>{isKn ? 'ಒಟ್ಟು ಉಳಿತಾಯ' : 'Total savings'}</span>
-              <span className="whitespace-nowrap font-extrabold tabular-nums">
-                {formatInr(-totalSavings)}
-              </span>
-            </div>
-          )}
-          {couponItemDiscount > 0 && (
-            <div className="flex items-center justify-between gap-2 font-semibold text-emerald-700">
-              <span>
-                {isKn ? 'ಕೂಪನ್' : 'Coupon'}{' '}
-                <span className="font-code-id">({appliedCoupon?.code})</span>
-              </span>
-              <span className="whitespace-nowrap font-extrabold tabular-nums">
-                {formatInr(-couponItemDiscount)}
-              </span>
-            </div>
-          )}
-          <div className="flex items-center justify-between gap-2 text-slate-600">
-            <span>{isKn ? 'ಡೆಲಿವರಿ / ಪಿಕಪ್' : 'Delivery / Pickup'}</span>
-            <span className="font-extrabold text-emerald-700">
-              {couponDeliveryWaiver > 0 ? (
-                <>
-                  <span className="mr-1 font-medium text-slate-400 line-through">
-                    {formatInr(estDeliveryFee)}
+          {(() => {
+            const totalMrp = subtotal + totalSavings;
+            const totalOrderSavings = totalSavings + couponItemDiscount + couponDeliveryWaiver;
+            return (
+              <>
+                <div className="flex items-center justify-between gap-2 text-slate-600">
+                  <span>
+                    {totalSavings > 0
+                      ? isKn
+                        ? `ವಸ್ತುಗಳ ಮೊತ್ತ (MRP · ${formatItemCount(totalCount, locale)})`
+                        : `Items total (MRP · ${formatItemCount(totalCount, locale)})`
+                      : isKn
+                        ? `ವಸ್ತುಗಳ ಮೊತ್ತ (${formatItemCount(totalCount, locale)})`
+                        : `Items total (${formatItemCount(totalCount, locale)})`}
                   </span>
-                  {isKn ? 'ಉಚಿತ' : 'FREE'}
-                </>
-              ) : freeUnlocked || !storeMeta?.hasOwnDelivery ? (
-                isKn ? 'ಉಚಿತ' : 'FREE'
-              ) : (
-                formatInr(storeMeta.deliveryFee)
-              )}
-            </span>
-          </div>
-        </div>
+                  <span className="whitespace-nowrap font-bold tabular-nums text-slate-900">
+                    {formatInr(totalMrp)}
+                  </span>
+                </div>
+                {totalSavings > 0 && (
+                  <div className="flex items-center justify-between gap-2 font-semibold text-emerald-700">
+                    <span>{isKn ? 'ವಸ್ತುಗಳ ರಿಯಾಯಿತಿ' : 'Item discount'}</span>
+                    <span className="whitespace-nowrap font-extrabold tabular-nums">
+                      {formatInr(-totalSavings)}
+                    </span>
+                  </div>
+                )}
+                {couponItemDiscount > 0 && (
+                  <div className="flex items-center justify-between gap-2 font-semibold text-emerald-700">
+                    <span>
+                      {isKn ? 'ಕೂಪನ್ ರಿಯಾಯಿತಿ' : 'Coupon discount'}{' '}
+                      <span className="font-code-id">({appliedCoupon?.code})</span>
+                    </span>
+                    <span className="whitespace-nowrap font-extrabold tabular-nums">
+                      {formatInr(-couponItemDiscount)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-2 text-slate-600">
+                  <span>{isKn ? 'ಡೆಲಿವರಿ / ಪಿಕಪ್' : 'Delivery / Pickup'}</span>
+                  <span className="font-extrabold text-emerald-700">
+                    {couponDeliveryWaiver > 0 ? (
+                      <>
+                        <span className="mr-1 font-medium text-slate-400 line-through">
+                          {formatInr(estDeliveryFee)}
+                        </span>
+                        {isKn ? 'ಉಚಿತ' : 'FREE'}
+                      </>
+                    ) : freeUnlocked || !storeMeta?.hasOwnDelivery ? (
+                      isKn ? 'ಉಚಿತ' : 'FREE'
+                    ) : (
+                      <span className="text-slate-900">{formatInr(storeMeta.deliveryFee)}</span>
+                    )}
+                  </span>
+                </div>
 
-        <div className="flex items-center justify-between border-t border-dashed border-slate-200 pt-2 text-sm font-extrabold text-slate-950">
-          <span>{isKn ? 'ಅಂದಾಜು ಒಟ್ಟು' : 'Estimated total'}</span>
-          <span className="whitespace-nowrap text-base tabular-nums">{formatInr(estimatedPayable)}</span>
+                <div className="flex items-center justify-between border-t border-dashed border-slate-200 pt-2 text-sm font-extrabold text-slate-950">
+                  <span>{isKn ? 'ಅಂದಾಜು ಒಟ್ಟು' : 'Estimated total'}</span>
+                  <span className="whitespace-nowrap text-base tabular-nums">
+                    {formatInr(estimatedPayable)}
+                  </span>
+                </div>
+
+                {totalOrderSavings > 0 && (
+                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200/90 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-extrabold text-emerald-800">
+                    <span aria-hidden="true">🎉</span>
+                    <span>
+                      {isKn
+                        ? `ಈ ಆರ್ಡರ್‌ನಲ್ಲಿ ನೀವು ${formatInr(totalOrderSavings)} ಉಳಿಸುತ್ತೀರಿ`
+                        : `You save ${formatInr(totalOrderSavings)} on this order`}
+                    </span>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </div>
 
         <div className="flex items-center gap-2 rounded-xl border border-blue-200/80 bg-[#EFF6FF] px-2.5 py-1.5 text-[11px] font-semibold text-[#1E3A8A]">
