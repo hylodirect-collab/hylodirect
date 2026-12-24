@@ -8,6 +8,7 @@ import {
   ArrowRight,
   BadgePercent,
   BookOpen,
+  ChevronDown,
   Clock,
   Flame,
   HeartPulse,
@@ -22,6 +23,7 @@ import {
   ShoppingBasket,
   Sparkles,
   Sprout,
+  Star,
   Store,
   TrendingUp,
   Truck,
@@ -35,10 +37,11 @@ import {
   type StoreVerticalId,
   type StoreVerticalMeta,
 } from '@/lib/store/verticals';
-import { StoreDirectoryCard } from '@/components/storefront/StoreDirectoryCard';
+import { StoreDirectoryCard, type StorePopularPreview } from '@/components/storefront/StoreDirectoryCard';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useCart } from '@/components/customer/CartProvider';
 import { apiFetch } from '@/lib/api/client';
+import { formatInr } from '@/lib/format/currency';
 import { DEFAULT_MERCHANDISING_CONFIG } from '@/lib/merchandising/defaults';
 import { consolidateCatalogItems } from '@/lib/catalog/consolidateCatalogItems';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
@@ -62,14 +65,13 @@ import type { PublicOfferCard } from '@/types/promotional-offers';
 import type { SellerOfferBanner } from '@/types/phase4';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
-import { GlowBadge, GlowCard, GlowSection } from '@/components/common/GlowSystem';
+import { GlowBadge, GlowSection } from '@/components/common/GlowSystem';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDrawer';
 import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitcher';
-import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
-import { SellerBannersCarousel } from '@/components/storefront/SellerBannersCarousel';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import {
   HyloBannerSkeleton,
@@ -166,6 +168,7 @@ export function HomeStorefrontClient({
   });
   const [visibleStoreCount, setVisibleStoreCount] = useState(12);
   const [loadingMoreStores, setLoadingMoreStores] = useState(false);
+  const [showClosedStores, setShowClosedStores] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -504,6 +507,35 @@ export function HomeStorefrontClient({
     [filteredStores, visibleStoreCount]
   );
 
+  const openStores = useMemo(
+    () => paginatedStores.filter((s) => evaluateStoreAvailability(s, locale).isOpen),
+    [paginatedStores, locale]
+  );
+
+  const closedStores = useMemo(
+    () => paginatedStores.filter((s) => !evaluateStoreAvailability(s, locale).isOpen),
+    [paginatedStores, locale]
+  );
+
+  // Build in-memory popular item thumbnails per store from bundle.items (0 extra Firestore reads!)
+  const popularPreviewsByStoreId = useMemo(() => {
+    const map = new Map<string, StorePopularPreview[]>();
+    const items = bundle?.items || [];
+    for (const item of items) {
+      if (!item.storeId || !item.imageUrl) continue;
+      const list = map.get(item.storeId) || [];
+      if (list.length >= 4) continue;
+      if (list.some((x) => x.id === item.id)) continue;
+      list.push({
+        id: item.id,
+        name: (isKn ? item.nameKn : item.nameEn) || item.nameEn,
+        imageUrl: item.imageUrl,
+      });
+      map.set(item.storeId, list);
+    }
+    return map;
+  }, [bundle?.items, isKn]);
+
   const toggleQuickFilter = (key: keyof typeof quickFilters) => {
     setQuickFilters((prev) => ({ ...prev, [key]: !prev[key] }));
     setVisibleStoreCount(12);
@@ -745,6 +777,9 @@ export function HomeStorefrontClient({
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
             <LanguageSwitcher compact />
+            {authReady && user && (
+              <NotificationsBellDrawer />
+            )}
 
             {/* Desktop/Tablet Quick Actions (Consistent with Bottom Dock: Categories, Stores, Cart, Orders, Account) */}
             <div className="hidden items-center gap-1.5 sm:flex">
@@ -771,8 +806,8 @@ export function HomeStorefrontClient({
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#F59E0B] px-3 py-1.5 text-xs font-extrabold text-[#14295F] shadow-2xs hover:bg-amber-400"
               >
                 <ShoppingBag className="h-3.5 w-3.5" />
-                <span className="tabular-nums">
-                  {cartCount > 0 ? `${cartCount} • ₹${cartSubtotal}` : isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
+                <span className="whitespace-nowrap tabular-nums">
+                  {cartCount > 0 ? `${cartCount} · ${formatInr(cartSubtotal)}` : isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
                 </span>
               </Link>
 
@@ -981,60 +1016,53 @@ export function HomeStorefrontClient({
               </div>
             </section>
 
-            {(publicOffers.length > 0 || dedupedSellerSpotlights.length > 0) && (
-              <section aria-label={isKn ? 'ವಿಶೇಷ ಕೊಡುಗೆಗಳು' : 'Featured offers'} className="space-y-3">
-                <PromotionalOffersCarousel
-                  audience="customer"
-                  placement="customer_landing_carousel"
-                  locale={locale}
-                  pincode={activePincode}
-                  initialOffers={
-                    selectedCityId === 'shiggaon' && publicOffers.length > 0
-                      ? publicOffers
-                      : undefined
-                  }
-                />
-                {dedupedSellerSpotlights.length > 0 && (
-                  <SellerBannersCarousel
-                    banners={dedupedSellerSpotlights}
-                    locale={locale}
-                    variant="homepage_strip"
-                  />
+            {publicOffers.length > 0 && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200/80 bg-[#EFF6FF] px-3 py-2 text-xs text-[#1E3A8A]">
+                <div className="flex min-w-0 items-center gap-2">
+                  <BadgePercent className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                  <p className="truncate font-semibold">
+                    <span className="font-extrabold">{publicOffers[0].title}</span>
+                    {publicOffers[0].subtitle ? ` ${publicOffers[0].subtitle}` : ''}
+                  </p>
+                </div>
+                {publicOffers[0].couponCode && (
+                  <span className="font-code-id shrink-0 whitespace-nowrap rounded-md bg-white px-1.5 py-0.5 text-[10px] font-extrabold text-[#1E3A8A] ring-1 ring-blue-200">
+                    {publicOffers[0].couponCode}
+                  </span>
                 )}
-              </section>
+              </div>
             )}
 
             <section id="trusted-stores" aria-labelledby="shop-by-stores-heading" className="scroll-mt-28 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <h2
                     id="shop-by-stores-heading"
-                    className="text-base font-extrabold tracking-tight text-slate-950 sm:text-xl"
+                    className="truncate text-base font-extrabold tracking-tight text-slate-950 sm:text-xl"
                   >
                     {isKn ? 'ಅಂಗಡಿಗಳು & ಹೋಟೆಲ್‌ಗಳು' : `Stores & Hotels in ${activeCityName}`}
                   </h2>
-                  <span className="rounded-full bg-[#1E3A8A]/10 px-2 py-0.5 text-[11px] font-extrabold text-[#1E3A8A] tabular-nums">
+                  <span className="shrink-0 rounded-full bg-[#1E3A8A] px-2 py-0.5 text-[11px] font-extrabold text-white tabular-nums">
                     {filteredStores.length}
                   </span>
                 </div>
                 <Link
                   href={`/${locale}/stores`}
                   prefetch
-                  className="shrink-0 text-xs font-extrabold text-[#1E3A8A] hover:underline"
+                  className="shrink-0 whitespace-nowrap text-xs font-extrabold text-[#D97706] hover:underline"
                 >
-                  {isKn ? 'ಎಲ್ಲವನ್ನೂ ನೋಡಿ →' : 'Directory →'}
+                  {isKn ? 'ಡೈರೆಕ್ಟರಿ →' : 'Directory →'}
                 </Link>
               </div>
 
-              {/* Quick Filter Pills */}
+              {/* Icon Quick Filter Chips */}
               <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {(
                   [
-                    { key: 'openNow', en: 'Open Now', kn: 'ಈಗ ತೆರೆದಿದೆ' },
-                    { key: 'freeDelivery', en: 'Free Delivery', kn: 'ಉಚಿತ ಡೆಲಿವರಿ' },
-                    { key: 'fastPickup', en: '15m Pickup', kn: '15 ನಿ. ಪಿಕಪ್' },
-                    { key: 'topRated', en: 'Top Rated', kn: 'ಉತ್ತಮ ರೇಟಿಂಗ್' },
-                    { key: 'offers', en: 'Offers', kn: 'ಆಫರ್‌ಗಳು' },
+                    { key: 'openNow', en: 'Open Now', kn: 'ಈಗ ತೆರೆದಿದೆ', icon: 'dot' as const },
+                    { key: 'freeDelivery', en: 'Free Delivery', kn: 'ಉಚಿತ ಡೆಲಿವರಿ', icon: Truck },
+                    { key: 'fastPickup', en: '15m Pickup', kn: '15 ನಿ. ಪಿಕಪ್', icon: Clock },
+                    { key: 'topRated', en: 'Top Rated', kn: 'ಉತ್ತಮ ರೇಟಿಂಗ್', icon: Star },
                   ] as const
                 ).map((chip) => {
                   const active = quickFilters[chip.key];
@@ -1044,12 +1072,20 @@ export function HomeStorefrontClient({
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleQuickFilter(chip.key)}
-                      className={`hd-hit-expand inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-bold transition ${
+                      className={`hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-xs font-bold transition ${
                         active
                           ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white shadow-2xs'
                           : 'border-slate-200 bg-white text-slate-700 hover:border-[#1E3A8A]/40'
                       }`}
                     >
+                      {chip.icon === 'dot' ? (
+                        <span
+                          aria-hidden="true"
+                          className={`h-2 w-2 rounded-full ${active ? 'bg-[#10B981]' : 'bg-[#10B981]'}`}
+                        />
+                      ) : (
+                        <chip.icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      )}
                       {isKn ? chip.kn : chip.en}
                     </button>
                   );
@@ -1057,7 +1093,7 @@ export function HomeStorefrontClient({
               </div>
 
               {filteredStores.length === 0 ? (
-                <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center">
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
                   <Store className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
                   <p className="mt-2 text-sm font-extrabold text-slate-800">
                     {isKn
@@ -1088,27 +1124,67 @@ export function HomeStorefrontClient({
                 </div>
               ) : (
                 <>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-                    {paginatedStores.map((store) => {
-                      const badge = store.activeBannerBadge || bannerBadgeByStoreId.get(store.id);
-                      const prominent = (store.searchBoostWeight || 0) > 0 || Boolean(badge);
-                      const card = (
-                        <StoreDirectoryCard
-                          store={store}
-                          locale={locale}
-                          cityName={activeCityName}
-                          activeBannerBadge={badge}
+                  {/* Open Stores — 2-col Mobile Grid */}
+                  {openStores.length > 0 && (
+                    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
+                      {openStores.map((store) => {
+                        const badge = store.activeBannerBadge || bannerBadgeByStoreId.get(store.id);
+                        return (
+                          <StoreDirectoryCard
+                            key={store.id}
+                            store={store}
+                            locale={locale}
+                            cityName={activeCityName}
+                            activeBannerBadge={badge}
+                            popularPreviews={popularPreviewsByStoreId.get(store.id)}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Collapsible Closed Stores (Subdued) */}
+                  {closedStores.length > 0 && (
+                    <div className="space-y-2 pt-1">
+                      <button
+                        type="button"
+                        aria-expanded={showClosedStores || openStores.length === 0}
+                        onClick={() => setShowClosedStores((prev) => !prev)}
+                        className="flex min-h-[40px] w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50/90 px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100"
+                      >
+                        <span>
+                          {isKn
+                            ? `ಪ್ರಸ್ತುತ ಮುಚ್ಚಿರುವ ಅಂಗಡಿಗಳು (${closedStores.length})`
+                            : `Currently closed (${closedStores.length})`}
+                        </span>
+                        <ChevronDown
+                          className={`h-4 w-4 transition-transform ${
+                            showClosedStores || openStores.length === 0 ? 'rotate-180' : ''
+                          }`}
+                          aria-hidden="true"
                         />
-                      );
-                      return prominent ? (
-                        <GlowCard key={store.id} variant="prominent" className="h-full rounded-3xl">
-                          {card}
-                        </GlowCard>
-                      ) : (
-                        <div key={store.id}>{card}</div>
-                      );
-                    })}
-                  </div>
+                      </button>
+
+                      {(showClosedStores || openStores.length === 0) && (
+                        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
+                          {closedStores.map((store) => {
+                            const badge = store.activeBannerBadge || bannerBadgeByStoreId.get(store.id);
+                            return (
+                              <StoreDirectoryCard
+                                key={store.id}
+                                store={store}
+                                locale={locale}
+                                cityName={activeCityName}
+                                activeBannerBadge={badge}
+                                popularPreviews={popularPreviewsByStoreId.get(store.id)}
+                                subdued
+                              />
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {filteredStores.length > paginatedStores.length && (
                     <div className="flex justify-center pt-2">
@@ -1137,24 +1213,32 @@ export function HomeStorefrontClient({
               )}
             </section>
 
-            {/* 4. Secondary Cross-Store Bestsellers Strip (below store discovery) */}
+            {/* Popular Picks & Deals (Responsive 2-col <390px / 3-col >=390px) */}
             {collections.bestValue.length > 0 && (
               <ProductCarouselSection
                 locale={locale}
                 cityId={selectedCityId}
                 returnTo={returnTo}
-                eyebrow={isKn ? 'ಪಟ್ಟಣದ ಉತ್ತಮ ಡೀಲ್‌ಗಳು' : 'Best Deals Across Town'}
                 title={isKn ? 'ಜನಪ್ರಿಯ ಆಯ್ಕೆಗಳು' : 'Popular Picks & Deals'}
                 subtitle={
                   isKn
-                    ? 'ಅಂಗಡಿಗಳಿಂದ ನೇರವಾಗಿ ಉಳಿತಾಯ ಮಾಡಿ'
-                    : 'Great value essentials from verified local shops'
+                    ? 'ಶಿಗ್ಗಾಂವ್‌ನ ಪರಿಶೀಲಿತ ಅಂಗಡಿಗಳಿಂದ ಉಳಿತಾಯ'
+                    : `Value essentials from verified ${activeCityName} shops`
                 }
-                icon={<BadgePercent className="h-5 w-5 text-[#10B981]" />}
-                items={collections.bestValue.slice(0, 10)}
+                icon={<BadgePercent className="h-5 w-5 text-[#F59E0B]" />}
+                items={collections.bestValue.slice(0, 9)}
                 priorityBadge="best_value"
                 onQuickPreview={handleQuickPreview}
                 displayMode="grid"
+                action={
+                  <Link
+                    href={`/${locale}/categories`}
+                    prefetch
+                    className="shrink-0 whitespace-nowrap text-xs font-extrabold text-[#1E3A8A] hover:underline"
+                  >
+                    {isKn ? 'ಎಲ್ಲವನ್ನೂ ನೋಡಿ →' : 'See all →'}
+                  </Link>
+                }
               />
             )}
           </div>

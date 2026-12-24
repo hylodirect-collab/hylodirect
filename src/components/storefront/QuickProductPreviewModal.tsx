@@ -7,6 +7,7 @@ import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { useCart } from '@/components/customer/CartProvider';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
+import { formatInr } from '@/lib/format/currency';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import type { CatalogSearchItem } from '@/types/inventory';
 
@@ -73,7 +74,7 @@ export function QuickProductPreviewModal({ item, locale, cityId, returnTo, onClo
           >
             <X className="h-4 w-4" />
           </button>
-          <WishlistButton itemId={item.id} locale={locale} className="absolute top-3 left-3 h-9 w-9" />
+          <WishlistButton itemId={item.id} locale={locale} className="absolute top-3 left-3 h-8 w-8" />
           <div className="mx-auto flex h-44 w-44 items-center justify-center">
             <HyloShimmerImage
               src={resolveProductImage(item.imageUrl, 'detail')}
@@ -115,15 +116,17 @@ export function QuickProductPreviewModal({ item, locale, cityId, returnTo, onClo
           </div>
 
           <div className="flex items-baseline gap-2">
-            <span className="text-xl font-extrabold text-[#1E3A8A] tabular-nums">
-              ₹{item.sellingPrice}
+            <span className="whitespace-nowrap text-xl font-extrabold text-[#1E3A8A] tabular-nums">
+              {formatInr(item.sellingPrice)}
             </span>
             {item.mrp > item.sellingPrice && (
-              <span className="text-sm text-slate-400 line-through tabular-nums">₹{item.mrp}</span>
+              <span className="whitespace-nowrap text-sm text-slate-400 line-through tabular-nums">
+                {formatInr(item.mrp)}
+              </span>
             )}
             {item.savingsInr > 0 && (
-              <span className="text-xs font-bold text-emerald-700">
-                ({isKn ? `₹${item.savingsInr} ಉಳಿತಾಯ` : `Save ₹${item.savingsInr}`})
+              <span className="whitespace-nowrap text-xs font-bold text-emerald-700">
+                ({isKn ? `${formatInr(item.savingsInr)} ಉಳಿತಾಯ` : `Save ${formatInr(item.savingsInr)}`})
               </span>
             )}
           </div>

@@ -16,8 +16,10 @@ import {
   ShoppingBag,
   TrendingUp,
   Wallet,
+  X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
+import { formatInr } from '@/lib/format/currency';
 import { useLocale } from 'next-intl';
 import type { StoreProfile } from '@/types/catalog';
 import type { OrderRecord } from '@/types/order';
@@ -455,26 +457,26 @@ export function VendorOperationalOverview({
                 </h2>
                 <p className="text-xs text-slate-600">
                   {isKn
-                    ? `INR ${maxDuesLimit.toLocaleString('en-IN')} ಮಿತಿಯ ಹತ್ತಿರವಿದೆ`
-                    : `Near auto-pause limit of INR ${maxDuesLimit.toLocaleString('en-IN')}`}
+                    ? `${formatInr(maxDuesLimit)} ಮಿತಿಯ ಹತ್ತಿರವಿದೆ`
+                    : `Near auto-pause limit of ${formatInr(maxDuesLimit)}`}
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-extrabold text-amber-950">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-extrabold text-amber-950">
               {store.isPausedForDues ? 'Paused' : 'Near limit'}
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
             <p className="text-lg font-extrabold tabular-nums text-slate-950">
-              INR {currentDues.toLocaleString('en-IN')}{' '}
+              {formatInr(currentDues)}{' '}
               <span className="text-xs font-semibold text-slate-500">
-                / {maxDuesLimit.toLocaleString('en-IN')}
+                / {formatInr(maxDuesLimit)}
               </span>
             </p>
             <button
               type="button"
               onClick={openDuesBreakdown}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-amber-300 bg-white px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-amber-50"
+              className="hd-hit-expand inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-xl border border-amber-300 bg-white px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-amber-50"
             >
               {isKn ? 'ವಿವರಗಳು' : 'Breakdown'}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -491,8 +493,8 @@ export function VendorOperationalOverview({
             <Wallet className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
             <span className="truncate tabular-nums">
               {isKn
-                ? `ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬಾಕಿ: INR ${currentDues.toLocaleString('en-IN')} · ಮಿತಿ INR ${maxDuesLimit.toLocaleString('en-IN')}`
-                : `Platform Dues: INR ${currentDues.toLocaleString('en-IN')} · Limit INR ${maxDuesLimit.toLocaleString('en-IN')}`}
+                ? `ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬಾಕಿ: ${formatInr(currentDues)} · ಮಿತಿ ${formatInr(maxDuesLimit)}`
+                : `Platform Dues: ${formatInr(currentDues)} · Limit ${formatInr(maxDuesLimit)}`}
             </span>
           </span>
           <ArrowRight className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
@@ -514,53 +516,53 @@ export function VendorOperationalOverview({
         </button>
       )}
 
-      {/* Quick Operational Actions */}
-      <div className="grid grid-cols-2 gap-2.5">
+      {/* Quick Operational Actions (Dense Flat 2-Col Grid) */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
         <button
           type="button"
           onClick={() => onNavigateTab('inventory', 'master')}
-          className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
+          className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-2.5 text-left transition hover:border-[#1E3A8A]/40 sm:p-3"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
-            <PackagePlus className="h-4 w-4" />
+            <PackagePlus className="h-4 w-4" aria-hidden="true" />
           </span>
-          <div>
-            <p className="text-xs font-bold text-slate-900">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-extrabold text-slate-900">
               {isKn ? 'ಮಾಸ್ಟರ್‌ನಿಂದ ಸೇರಿಸಿ' : 'Add from Master'}
             </p>
-            <p className="text-xs text-slate-500">1-click catalogue add</p>
+            <p className="truncate text-[11px] text-slate-500">1-click add</p>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigateTab('inventory', 'create_sku')}
-          className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition hover:border-[#10B981]/50 hover:shadow-sm"
+          className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-2.5 text-left transition hover:border-[#10B981]/50 sm:p-3"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/10 text-[#10B981]">
-            <PlusCircle className="h-4 w-4" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/10 text-[#059669]">
+            <PlusCircle className="h-4 w-4" aria-hidden="true" />
           </span>
-          <div>
-            <p className="text-xs font-bold text-slate-900">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-extrabold text-slate-900">
               {isKn ? 'ಹೊಸ SKU ರಚಿಸಿ' : 'Create New SKU'}
             </p>
-            <p className="text-xs text-slate-500">Custom product & photos</p>
+            <p className="truncate text-[11px] text-slate-500">Custom product</p>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigateTab('orders')}
-          className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition hover:border-[#F59E0B] hover:shadow-sm"
+          className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-2.5 text-left transition hover:border-[#F59E0B] sm:p-3"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F59E0B]/15 text-amber-700">
-            <ShoppingBag className="h-4 w-4" />
+            <ShoppingBag className="h-4 w-4" aria-hidden="true" />
           </span>
-          <div>
-            <p className="text-xs font-bold text-slate-900">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-extrabold text-slate-900">
               {isKn ? 'ಆರ್ಡರ್‌ಗಳು' : 'Manage Orders'}
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="truncate text-[11px] text-slate-500 tabular-nums">
               {pendingActionCount > 0
                 ? `${pendingActionCount} need action`
                 : `${activeOrders.length} active`}
@@ -575,16 +577,16 @@ export function VendorOperationalOverview({
               ? onOpenStoreSubView('profile')
               : onNavigateTab('settings')
           }
-          className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition hover:border-slate-300 hover:shadow-sm"
+          className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-2.5 text-left transition hover:border-slate-300 sm:p-3"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-            <Settings2 className="h-4 w-4" />
+            <Settings2 className="h-4 w-4" aria-hidden="true" />
           </span>
-          <div>
-            <p className="text-xs font-bold text-slate-900">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-extrabold text-slate-900">
               {isKn ? 'ಪ್ರೊಫೈಲ್ & ಥೀಮ್' : 'Profile & Theme'}
             </p>
-            <p className="text-xs text-slate-500">Logo, theme, hours &amp; UPI</p>
+            <p className="truncate text-[11px] text-slate-500">Theme, hours &amp; UPI</p>
           </div>
         </button>
       </div>
@@ -767,9 +769,9 @@ export function VendorOperationalOverview({
                 type="button"
                 aria-label="Close"
                 onClick={() => setDuesSheetOpen(false)}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl text-slate-500 hover:bg-slate-100"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900"
               >
-                ×
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </header>
 

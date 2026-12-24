@@ -37,17 +37,17 @@ export function ProductCarouselSection({
   if (items.length === 0) return null;
 
   return (
-    <section aria-label={title} className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
+    <section aria-label={title} className="space-y-2.5">
+      <div className="flex items-end justify-between gap-2">
         <div className="min-w-0">
           {eyebrow && <p className="hd-eyebrow">{eyebrow}</p>}
-          <div className="mt-0.5 flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {icon}
-            <h2 className="text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl">
+            <h2 className="truncate text-base font-extrabold tracking-tight text-slate-950 sm:text-lg">
               {title}
             </h2>
           </div>
-          {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 truncate text-xs text-slate-500">{subtitle}</p>}
         </div>
         {action}
       </div>
@@ -55,8 +55,8 @@ export function ProductCarouselSection({
       <div
         className={
           displayMode === 'grid'
-            ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
-            : 'flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1.5 [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4 [&::-webkit-scrollbar]:hidden'
+            ? 'grid grid-cols-2 gap-2 min-[390px]:grid-cols-3 sm:gap-3 lg:grid-cols-4'
+            : 'flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1.5 [scrollbar-width:none] sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-4 [&::-webkit-scrollbar]:hidden'
         }
       >
         {items.map((item) => (

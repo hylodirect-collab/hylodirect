@@ -106,8 +106,8 @@ export function CustomerBottomDock({
   };
 
   const itemClass = (active: boolean) =>
-    `relative flex min-h-12 flex-col items-center justify-center py-2 text-center focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1E3A8A] ${
-      active ? 'text-[#1E3A8A]' : 'text-slate-600 hover:text-slate-900'
+    `relative flex min-h-[54px] flex-col items-center justify-center py-1.5 text-center transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1E3A8A] ${
+      active ? 'text-[#1E3A8A]' : 'text-slate-500 hover:text-slate-900'
     }`;
 
   const indicatorClass = (active: boolean) =>
@@ -118,7 +118,7 @@ export function CustomerBottomDock({
   return (
     <nav
       aria-label={isKn ? 'ಗ್ರಾಹಕ ಸಂಚರಣೆ' : 'Customer navigation'}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.12)] backdrop-blur-md sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_-12px_rgba(15,23,42,0.14)] backdrop-blur-md sm:hidden"
     >
       <div className="mx-auto grid max-w-xl grid-cols-5">
         <Link
@@ -128,8 +128,15 @@ export function CustomerBottomDock({
           className={itemClass(activeTab === 'home')}
         >
           <span aria-hidden="true" className={indicatorClass(activeTab === 'home')} />
-          <Home className="h-5 w-5" />
-          <span className="mt-1 text-xs font-semibold">{isKn ? 'ಮುಖಪುಟ' : 'Home'}</span>
+          <span className="relative">
+            <Home className="h-5 w-5" strokeWidth={activeTab === 'home' ? 2.4 : 1.9} />
+            {activeTab === 'home' && (
+              <span aria-hidden="true" className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-[#F59E0B]" />
+            )}
+          </span>
+          <span className={`mt-0.5 whitespace-nowrap text-[11px] ${activeTab === 'home' ? 'font-extrabold' : 'font-semibold'}`}>
+            {isKn ? 'ಮುಖಪುಟ' : 'Home'}
+          </span>
         </Link>
 
         <Link
@@ -139,8 +146,10 @@ export function CustomerBottomDock({
           className={itemClass(activeTab === 'categories')}
         >
           <span aria-hidden="true" className={indicatorClass(activeTab === 'categories')} />
-          <LayoutGrid className="h-5 w-5" />
-          <span className="mt-1 text-xs font-semibold">{isKn ? 'ವರ್ಗಗಳು' : 'Categories'}</span>
+          <LayoutGrid className="h-5 w-5" strokeWidth={activeTab === 'categories' ? 2.4 : 1.9} />
+          <span className={`mt-0.5 whitespace-nowrap text-[11px] ${activeTab === 'categories' ? 'font-extrabold' : 'font-semibold'}`}>
+            {isKn ? 'ವರ್ಗಗಳು' : 'Categories'}
+          </span>
         </Link>
 
         <Link
@@ -151,14 +160,16 @@ export function CustomerBottomDock({
         >
           <span aria-hidden="true" className={indicatorClass(activeTab === 'cart')} />
           <span className="relative">
-            <ShoppingBag className="h-5 w-5" />
+            <ShoppingBag className="h-5 w-5" strokeWidth={activeTab === 'cart' ? 2.4 : 1.9} />
             {cartCount > 0 && (
-              <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-xs font-extrabold text-white">
-                {cartCount}
+              <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold leading-none text-white tabular-nums ring-2 ring-white">
+                {cartCount > 99 ? '99+' : cartCount}
               </span>
             )}
           </span>
-          <span className="mt-1 text-xs font-semibold">{isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}</span>
+          <span className={`mt-0.5 whitespace-nowrap text-[11px] ${activeTab === 'cart' ? 'font-extrabold' : 'font-semibold'}`}>
+            {isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
+          </span>
         </Link>
 
         <Link
@@ -173,17 +184,19 @@ export function CustomerBottomDock({
         >
           <span aria-hidden="true" className={indicatorClass(activeTab === 'orders')} />
           <span className="relative">
-            <ReceiptText className="h-5 w-5" />
+            <ReceiptText className="h-5 w-5" strokeWidth={activeTab === 'orders' ? 2.4 : 1.9} />
             {activeOrdersCount !== null && activeOrdersCount > 0 && (
               <span
                 aria-hidden="true"
-                className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-xs font-extrabold text-white"
+                className="absolute -top-1.5 -right-2.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold leading-none text-white tabular-nums ring-2 ring-white"
               >
-                {activeOrdersCount}
+                {activeOrdersCount > 99 ? '99+' : activeOrdersCount}
               </span>
             )}
           </span>
-          <span className="mt-1 text-xs font-semibold">{isKn ? 'ಆರ್ಡರ್' : 'Orders'}</span>
+          <span className={`mt-0.5 whitespace-nowrap text-[11px] ${activeTab === 'orders' ? 'font-extrabold' : 'font-semibold'}`}>
+            {isKn ? 'ಆರ್ಡರ್' : 'Orders'}
+          </span>
         </Link>
 
         <button
@@ -193,15 +206,20 @@ export function CustomerBottomDock({
           className={itemClass(activeTab === 'account' || activeTab === 'wishlist')}
         >
           <span aria-hidden="true" className={indicatorClass(activeTab === 'account' || activeTab === 'wishlist')} />
-          <UserIcon className="h-5 w-5" />
-          <span className="mt-1 text-xs font-semibold">
+          <span className="relative">
+            <UserIcon className="h-5 w-5" strokeWidth={activeTab === 'account' || activeTab === 'wishlist' ? 2.4 : 1.9} />
+            {(activeTab === 'account' || activeTab === 'wishlist') && (
+              <span aria-hidden="true" className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-[#F59E0B]" />
+            )}
+          </span>
+          <span className={`mt-0.5 whitespace-nowrap text-[11px] ${activeTab === 'account' || activeTab === 'wishlist' ? 'font-extrabold' : 'font-semibold'}`}>
             {user
               ? isKn
                 ? 'ಖಾತೆ'
                 : 'Account'
               : isKn
               ? 'ಲಾಗಿನ್'
-              : 'Sign In'}
+              : 'Account'}
           </span>
         </button>
       </div>

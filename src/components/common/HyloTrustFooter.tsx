@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { BadgeCheck, Lock, ShieldCheck } from 'lucide-react';
+import { BadgeCheck, CircleDollarSign, Lock, ShieldCheck, Store } from 'lucide-react';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { HYLO_TRUST_COPY, type TrustVariant } from '@/lib/constants/trust';
@@ -9,7 +9,7 @@ import { HYLO_TRUST_COPY, type TrustVariant } from '@/lib/constants/trust';
 export interface HyloTrustFooterProps {
   locale: 'en' | 'kn';
   variant?: TrustVariant;
-  /** Compact visual mode for tightly focused flows like checkout or account */
+  /** Compact inline trust card for Checkout, Orders, and Account */
   compact?: boolean;
   /** Optional custom reassurance copy override */
   customMessage?: string;
@@ -23,141 +23,99 @@ export function HyloTrustFooter({
   customMessage,
   className = '',
 }: HyloTrustFooterProps) {
+  const isKn = locale === 'kn';
   const { config } = usePublicConfig();
   const copy = HYLO_TRUST_COPY[variant][locale] || HYLO_TRUST_COPY[variant].en;
-  const message = customMessage || copy.tagline;
   const creditCopy = (config.footerCreditCopy || 'Crafted with ❤️').trim();
   const compactMessage =
     customMessage ||
-    (locale === 'kn'
+    (isKn
       ? 'ಪರಿಶೀಲಿತ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು · ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ ಪಾವತಿ'
       : 'Verified local stores · Pay after acceptance');
 
+  if (compact) {
+    return (
+      <footer
+        aria-label={isKn ? 'HyloDirect ವಿಶ್ವಾಸಾರ್ಹತೆ ಮಾಹಿತಿ' : 'HyloDirect trust assurance'}
+        className={`flex items-center justify-center gap-2 rounded-2xl border border-slate-200/80 bg-white/80 px-3.5 py-2.5 text-center ${className}`}
+      >
+        <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+        <p className="min-w-0 text-xs font-semibold text-slate-600">
+          <span className="font-extrabold text-[#1E3A8A]">
+            {isKn ? 'HyloDirect ಪರಿಶೀಲಿತ' : 'HyloDirect Verified'}
+          </span>{' '}
+          <span aria-hidden="true">·</span> {compactMessage}
+        </p>
+      </footer>
+    );
+  }
+
   return (
     <footer
-      aria-label={locale === 'kn' ? 'HyloDirect ವಿಶ್ವಾಸಾರ್ಹತೆ ಮಾಹಿತಿ' : 'HyloDirect trust & platform assurance'}
-      className={`rounded-2xl border border-slate-200/90 bg-white shadow-[0_6px_18px_-14px_rgba(15,23,42,0.16)] ${
-        compact ? 'border-0 bg-transparent px-1 py-2 shadow-none' : 'p-4 sm:p-5'
-      } ${className}`}
+      aria-label={isKn ? 'HyloDirect ವಿಶ್ವಾಸಾರ್ಹತೆ ಮಾಹಿತಿ' : 'HyloDirect trust & platform assurance'}
+      className={`rounded-2xl border border-slate-200/90 bg-white px-4 py-5 text-center shadow-[0_6px_20px_-16px_rgba(15,23,42,0.16)] sm:px-6 ${className}`}
     >
-      {compact ? (
-        <div className="flex items-center gap-2 text-slate-600">
-          <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-slate-700">
-              {locale === 'kn' ? 'HyloDirect ಪರಿಶೀಲಿತ' : 'HyloDirect Verified'}
-            </p>
-            <p className="truncate text-xs font-medium text-slate-500">{compactMessage}</p>
-          </div>
-        </div>
-      ) : (
-      <>
-      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex items-center gap-2.5">
-            <HyloDirectLogo className={compact ? 'h-8 w-8 shrink-0' : 'h-9 w-9 shrink-0'} />
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-base font-extrabold tracking-tight text-[#1E3A8A]">
-                Hylo<span className="text-[#F59E0B]">Direct</span>
-              </span>
-              <span className="rounded-full bg-emerald-100/90 px-2 py-0.5 text-xs font-extrabold text-emerald-800">
-                {locale === 'kn' ? 'ಪರಿಶೀಲಿತ' : 'Verified'}
-              </span>
-            </div>
-          </div>
-
-          <p className="max-w-2xl text-xs leading-relaxed text-slate-700">
-            {message}
-          </p>
-        </div>
-
-        {!compact && (
-          <nav
-            aria-label={locale === 'kn' ? 'ಸಹಾಯ ಮತ್ತು ನೀತಿ ಲಿಂಕ್‌ಗಳು' : 'Support and policy links'}
-            className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-bold text-slate-700"
-          >
-            <Link
-              href={`/${locale}/how-it-works`}
-              className="inline-flex min-h-9 items-center text-[#1E3A8A] hover:underline focus-visible:outline-2"
-            >
-              {locale === 'kn' ? 'ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?' : 'How It Works'}
-            </Link>
-            <Link
-              href={`/${locale}/stores`}
-              className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
-            >
-              {locale === 'kn' ? 'ಎಲ್ಲಾ ಅಂಗಡಿಗಳು' : 'All Stores'}
-            </Link>
-            <Link
-              href={`/${locale}/categories`}
-              className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
-            >
-              {locale === 'kn' ? 'ಎಲ್ಲಾ ವರ್ಗಗಳು' : 'Categories'}
-            </Link>
-            <Link
-              href={`/${locale}/about`}
-              className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
-            >
-              {copy.links.about}
-            </Link>
-            <Link
-              href={`/${locale}/help`}
-              className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
-            >
-              {copy.links.help}
-            </Link>
-            <Link
-              href={`/${locale}/privacy`}
-              className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
-            >
-              {copy.links.privacy}
-            </Link>
-            <Link
-              href={`/${locale}/terms`}
-              className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
-            >
-              {copy.links.terms}
-            </Link>
-            <Link
-              href={`/${locale}/refunds`}
-              className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
-            >
-              {copy.links.refund}
-            </Link>
-            <Link
-              href={`/${locale}/account/contact`}
-              className="inline-flex min-h-9 items-center hover:text-[#1E3A8A] hover:underline focus-visible:outline-2"
-            >
-              {copy.links.contact}
-            </Link>
-          </nav>
-        )}
+      <div className="flex items-center justify-center gap-2">
+        <HyloDirectLogo className="h-8 w-8 shrink-0" />
+        <span className="text-base font-extrabold tracking-tight text-[#1E3A8A]">
+          Hylo<span className="text-[#F59E0B]">Direct</span>
+        </span>
+        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800 ring-1 ring-emerald-200/80">
+          <BadgeCheck className="h-3 w-3 shrink-0 text-[#10B981]" aria-hidden="true" />
+          {isKn ? 'ಪರಿಶೀಲಿತ' : 'Verified'}
+        </span>
       </div>
 
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-700">
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 ring-1 ring-slate-200/80">
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
-            <span>{copy.badges[0]}</span>
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 ring-1 ring-slate-200/80">
-            <Lock className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
-            <span>{copy.badges[1]}</span>
-          </span>
-          {!compact && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 ring-1 ring-slate-200/80">
-              <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" aria-hidden="true" />
-              <span>{copy.badges[2]}</span>
-            </span>
-          )}
-        </div>
+      <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-600">
+        {customMessage ||
+          (isKn
+            ? 'ಶಿಗ್ಗಾಂವ್‌ನ ವಿಶ್ವಾಸಾರ್ಹ ಸ್ಥಳೀಯ ಮಾರುಕಟ್ಟೆ'
+            : 'Trusted local commerce in Shiggaon')}
+      </p>
 
-        <p className="text-xs font-semibold text-slate-500">
-          {creditCopy} · {copy.rights}
-        </p>
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-bold text-slate-700">
+        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-1">
+          <Store className="h-3 w-3 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+          {copy.badges[0]}
+        </span>
+        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-1">
+          <Lock className="h-3 w-3 shrink-0 text-[#10B981]" aria-hidden="true" />
+          {copy.badges[1]}
+        </span>
+        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-1">
+          <CircleDollarSign className="h-3 w-3 shrink-0 text-[#F59E0B]" aria-hidden="true" />
+          {copy.badges[2]}
+        </span>
       </div>
-      </>
-      )}
+
+      <nav
+        aria-label={isKn ? 'ಸಹಾಯ ಮತ್ತು ನೀತಿ ಲಿಂಕ್‌ಗಳು' : 'Support and policy links'}
+        className="mt-3.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-slate-100 pt-3 text-xs font-semibold text-slate-600"
+      >
+        <Link href={`/${locale}/help`} className="hover:text-[#1E3A8A] hover:underline">
+          {copy.links.help}
+        </Link>
+        <span aria-hidden="true" className="text-slate-300">•</span>
+        <Link href={`/${locale}/refunds`} className="hover:text-[#1E3A8A] hover:underline">
+          {copy.links.refund}
+        </Link>
+        <span aria-hidden="true" className="text-slate-300">•</span>
+        <Link href={`/${locale}/terms`} className="hover:text-[#1E3A8A] hover:underline">
+          {copy.links.terms}
+        </Link>
+        <span aria-hidden="true" className="text-slate-300">•</span>
+        <Link href={`/${locale}/privacy`} className="hover:text-[#1E3A8A] hover:underline">
+          {copy.links.privacy}
+        </Link>
+        <span aria-hidden="true" className="text-slate-300">•</span>
+        <Link href={`/${locale}/account/contact`} className="hover:text-[#1E3A8A] hover:underline">
+          {copy.links.contact}
+        </Link>
+      </nav>
+
+      <p className="mt-1.5 text-[11px] font-medium text-slate-500">
+        {creditCopy} · © HyloDirect · {isKn ? 'ಸ್ಥಳೀಯ ಪಟ್ಟಣಗಳಿಗಾಗಿ' : 'Built for local towns'}
+      </p>
     </footer>
   );
 }

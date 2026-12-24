@@ -17,6 +17,7 @@ import {
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { BrandedSelectField, type BrandedSelectOption } from '@/components/common/BrandedSelectionSheet';
 import { apiFetch } from '@/lib/api/client';
+import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { buildGoogleMapsPinUrl, formatCoordinates } from '@/lib/location/delivery-pin';
 import type { OrderRecord } from '@/types/order';
 
@@ -298,8 +299,8 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                         #HD-{ord.id.slice(0, 8).toUpperCase()}
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
-                          ord.status === 'DELIVERED'
+                        className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                          ord.status === 'DELIVERED' || ord.status === 'COMPLETED'
                             ? 'bg-emerald-100 text-emerald-800'
                             : ord.status === 'PENDING_ACCEPTANCE' || ord.status === 'ACCEPTED'
                               ? 'bg-amber-100 text-amber-900'
@@ -308,13 +309,8 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                                 : 'bg-slate-100 text-slate-700'
                         }`}
                       >
-                        {ord.status}
+                        {cancelInfo ? cancelInfo.label : ord.status.replace(/_/g, ' ')}
                       </span>
-                      {cancelInfo && (
-                        <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-extrabold text-rose-800 ring-1 ring-rose-200">
-                          {cancelInfo.label}
-                        </span>
-                      )}
                       {isStuck && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-extrabold text-rose-800">
                           <AlertTriangle className="h-3 w-3" /> Past Deadline
@@ -355,12 +351,12 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                     )}
                   </div>
 
-                  <div className="text-right">
-                    <p className="text-base font-extrabold text-[#1E3A8A] tabular-nums">
-                      ₹{ord.grandTotal}
+                  <div className="shrink-0 text-right">
+                    <p className="whitespace-nowrap text-base font-extrabold text-[#1E3A8A] tabular-nums">
+                      {formatInr(ord.grandTotal)}
                     </p>
-                    <p className="text-xs font-semibold text-slate-500">
-                      {ord.paymentStatus}
+                    <p className="whitespace-nowrap text-[11px] font-semibold text-slate-500">
+                      {String(ord.paymentStatus || '').replace(/_/g, ' ')}
                     </p>
                   </div>
                 </div>
@@ -394,7 +390,7 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                     className="inline-flex min-h-[36px] items-center gap-1 text-xs font-extrabold text-[#1E3A8A] hover:underline"
                   >
                     {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                    {expanded ? 'Hide Order Details' : `View Details (${ord.items?.length || 0} items)`}
+                    {expanded ? 'Hide Order Details' : `View Details (${formatItemCount(ord.items?.length || 0, 'en')})`}
                   </button>
 
                   {!isFinal && canResolveOrders && (
@@ -433,7 +429,9 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
                           <span className="font-semibold text-slate-800">
                             {it.qty} × {it.name?.en || it.storeItemId} ({it.unit})
                           </span>
-                          <span className="font-bold text-slate-900 tabular-nums">₹{it.lineTotal}</span>
+                          <span className="whitespace-nowrap font-bold text-slate-900 tabular-nums">
+                            {formatInr(it.lineTotal)}
+                          </span>
                         </li>
                       ))}
                     </ul>

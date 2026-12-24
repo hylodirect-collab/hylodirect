@@ -294,14 +294,14 @@ export function DiscoveryProductCard({
 
   return (
     <article
-      className={`group relative flex flex-col justify-between overflow-visible rounded-2xl border border-slate-200/90 bg-white shadow-2xs transition hover:border-[#F59E0B]/80 hover:shadow-md ${
-        layout === 'carousel' ? 'w-[186px] shrink-0 snap-start sm:w-[228px]' : 'w-full min-w-0'
+      className={`group relative flex h-full flex-col overflow-visible rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_-8px_rgba(15,23,42,0.16)] transition hover:border-[#1E3A8A]/35 hover:shadow-md ${
+        layout === 'carousel' ? 'w-[172px] shrink-0 snap-start sm:w-[216px]' : 'w-full min-w-0'
       }`}
     >
-      {/* Image Stage + Single Status Badge + Single Discount Ribbon */}
+      {/* Studio-Framed Image Stage + Single Discount/Status Badge + Circular Heart */}
       <div className="relative overflow-hidden rounded-t-2xl">
         <Link href={productHref} className="block bg-slate-50/90">
-          <div className="relative flex aspect-[4/3] w-full items-center justify-center p-2.5">
+          <div className="relative flex aspect-square w-full items-center justify-center p-2">
             <SmoothImage
               src={resolveProductImage(activeOffer.imageUrl, 'medium')}
               fallbackSrc={DEFAULT_PRODUCT_PLACEHOLDER}
@@ -312,13 +312,13 @@ export function DiscoveryProductCard({
           </div>
         </Link>
 
-        {/* Single consolidated badge on image (no stacked badges) */}
+        {/* Single consolidated badge on image */}
         {activeOffer.discountPercent > 0 ? (
-          <span className="pointer-events-none absolute top-2 left-2 rounded-md bg-[#10B981] px-1.5 py-0.5 text-[11px] font-extrabold text-white shadow-2xs">
+          <span className="pointer-events-none absolute top-1.5 left-1.5 whitespace-nowrap rounded-md bg-[#10B981] px-1.5 py-0.5 text-[10px] font-extrabold leading-tight text-white shadow-2xs">
             {activeOffer.discountPercent}% {isKn ? 'ರಿಯಾಯಿತಿ' : 'OFF'}
           </span>
         ) : item.isCombo ? (
-          <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-[#1E3A8A] px-2 py-0.5 text-[11px] font-extrabold text-[#F59E0B] shadow-2xs">
+          <span className="pointer-events-none absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 whitespace-nowrap rounded-md bg-[#1E3A8A] px-1.5 py-0.5 text-[10px] font-extrabold leading-tight text-[#F59E0B] shadow-2xs">
             <Tag className="h-2.5 w-2.5" aria-hidden="true" />
             {isKn ? 'ಕಾಂಬೋ' : 'Combo'}
           </span>
@@ -326,7 +326,7 @@ export function DiscoveryProductCard({
           badge &&
           BadgeIcon && (
             <span
-              className={`pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold shadow-2xs ${badge.cls}`}
+              className={`pointer-events-none absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-extrabold leading-tight shadow-2xs ${badge.cls}`}
             >
               <BadgeIcon className="h-2.5 w-2.5" aria-hidden="true" />
               {isKn ? badge.kn : badge.en}
@@ -367,12 +367,12 @@ export function DiscoveryProductCard({
         <WishlistButton
           itemId={activeOffer.storeItemId}
           locale={locale}
-          className="absolute top-2 right-2 h-9 w-9 bg-white/95"
+          className="absolute top-1.5 right-1.5 h-7 w-7 bg-white/95"
         />
       </div>
 
-      {/* Info + Inline Variant Picker + Store Selector + Quick-Add */}
-      <div className="flex flex-1 flex-col justify-between gap-1.5 p-2.5">
+      {/* Info + Consolidated Store Chip + Inline Variant Picker + Anchored Footer */}
+      <div className="flex flex-1 flex-col gap-1.5 p-2">
         <div className="space-y-1">
           {/* Primary Title + Hidden Screen-Reader Category */}
           <Link href={productHref} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]">
@@ -614,15 +614,15 @@ export function DiscoveryProductCard({
           )}
         </div>
 
-        {/* Clean Single-Row Price + Quick-Add Footer (Never wraps MRP onto broken lines next to stepper) */}
-        <div className="flex items-center justify-between gap-1 border-t border-slate-100 pt-1.5">
+        {/* Anchored Single-Row Price + Compact Solid Navy Add / Stepper Footer */}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-1 border-t border-slate-100 pt-1.5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0">
-              <span className="whitespace-nowrap text-sm font-extrabold text-[#1E3A8A] tabular-nums">
+              <span className="whitespace-nowrap text-xs font-extrabold text-slate-950 tabular-nums sm:text-sm">
                 ₹{hasMultiStores && !manualStoreId && minOpenPrice < activeOffer.sellingPrice ? minOpenPrice : activeOffer.sellingPrice}
               </span>
               {activeOffer.mrp > activeOffer.sellingPrice && qty === 0 && (
-                <span className="whitespace-nowrap text-[11px] font-medium text-slate-400 line-through tabular-nums">
+                <span className="whitespace-nowrap text-[10px] font-medium text-slate-400 line-through tabular-nums">
                   ₹{activeOffer.mrp}
                 </span>
               )}
@@ -641,14 +641,14 @@ export function DiscoveryProductCard({
           </div>
 
           {!activeOffer.storeIsOpen ? (
-            <span className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg bg-slate-100 px-2 text-[11px] font-bold text-slate-600">
+            <span className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full bg-slate-100 px-2 text-[10px] font-bold text-slate-600">
               {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
             </span>
           ) : !activeOffer.inStock || activeOffer.stockQty === 0 ? (
             <button
               type="button"
               disabled
-              className="inline-flex h-8 shrink-0 cursor-not-allowed items-center whitespace-nowrap rounded-lg bg-rose-50 px-2 text-[11px] font-bold text-rose-700 opacity-85"
+              className="inline-flex h-7 shrink-0 cursor-not-allowed items-center whitespace-nowrap rounded-full bg-rose-50 px-2 text-[10px] font-bold text-rose-700 opacity-85"
             >
               {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Sold out'}
             </button>
@@ -660,24 +660,24 @@ export function DiscoveryProductCard({
               }}
               aria-live="polite"
               aria-label={isKn ? `${qty} ಬುಟ್ಟಿಯಲ್ಲಿದೆ` : `${qty} in cart`}
-              className="inline-flex h-8 shrink-0 items-center rounded-lg bg-[#1E3A8A] text-white shadow-xs"
+              className="inline-flex h-7 shrink-0 items-center rounded-full bg-[#1E3A8A] text-white shadow-xs"
             >
               <button
                 type="button"
                 aria-label={isKn ? 'ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ' : 'Decrease quantity'}
                 onClick={(e) => handleQty(e, -1)}
-                className="hd-hit-expand flex h-8 w-7 items-center justify-center rounded-l-lg hover:bg-[#14295F]"
+                className="hd-hit-expand flex h-7 w-6 items-center justify-center rounded-l-full hover:bg-[#14295F]"
               >
                 <Minus className="h-3 w-3" />
               </button>
-              <span className="min-w-[1.2rem] text-center text-xs font-extrabold tabular-nums">
+              <span className="min-w-[1rem] text-center text-[11px] font-extrabold tabular-nums">
                 {qty}
               </span>
               <button
                 type="button"
                 aria-label={isKn ? 'ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ' : 'Increase quantity'}
                 onClick={(e) => handleQty(e, 1)}
-                className="hd-hit-expand flex h-8 w-7 items-center justify-center rounded-r-lg hover:bg-[#14295F]"
+                className="hd-hit-expand flex h-7 w-6 items-center justify-center rounded-r-full hover:bg-[#14295F]"
               >
                 <Plus className="h-3 w-3" />
               </button>
@@ -691,7 +691,7 @@ export function DiscoveryProductCard({
                   ? `${displayName} (${selectedUnitLabel}) ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ`
                   : `Add ${displayName} (${selectedUnitLabel}) to cart`
               }
-              className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg border border-[#1E3A8A]/25 bg-[#1E3A8A]/6 px-2.5 text-xs font-extrabold text-[#1E3A8A] transition hover:border-[#1E3A8A] hover:bg-[#1E3A8A] hover:text-[#F59E0B] active:scale-95"
+              className="hd-hit-expand inline-flex h-7 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-[#1E3A8A] px-2.5 text-[11px] font-extrabold text-white shadow-xs transition hover:bg-[#14295F] active:scale-95"
             >
               <Plus className="h-3 w-3 shrink-0" />
               <span>{isKn ? 'ಸೇರಿಸಿ' : 'Add'}</span>

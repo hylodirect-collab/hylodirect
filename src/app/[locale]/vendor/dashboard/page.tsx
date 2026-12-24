@@ -270,13 +270,13 @@ export default function VendorDashboardPage() {
     <div className="hd-seller-smart-bg min-h-screen w-full max-w-full overflow-x-clip text-slate-900">
       {/* Clean Mobile-First Header with Persistent Bilingual Switch */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
-            <HyloDirectLogo className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
+            <HyloDirectLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
             <div className="min-w-0">
               <h1
                 title={store ? store.name?.en : 'Register Your Store on HyloDirect'}
-                className="line-clamp-1 text-sm font-extrabold text-slate-950 sm:text-base"
+                className="line-clamp-1 text-sm font-extrabold leading-tight text-slate-950 sm:text-base"
               >
                 {store
                   ? (isKn ? store.name?.kn : store.name?.en) || store.name?.en
@@ -284,7 +284,7 @@ export default function VendorDashboardPage() {
                     ? 'HyloDirect ನಲ್ಲಿ ಅಂಗಡಿ ನೋಂದಾಯಿಸಿ'
                     : 'Register Your Store on HyloDirect'}
               </h1>
-              <p className="truncate text-xs font-medium text-slate-600">
+              <p className="truncate text-[11px] font-medium text-slate-600">
                 {isKn ? 'ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್' : 'Store Partner Portal'}
               </p>
             </div>
@@ -307,7 +307,7 @@ export default function VendorDashboardPage() {
                       : 'Open store'
                 }
                 aria-busy={togglingOpen}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-extrabold text-white shadow-sm transition disabled:cursor-wait disabled:opacity-60 ${
+                className={`hd-hit-expand inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-extrabold text-white transition disabled:cursor-wait disabled:opacity-60 ${
                   availability.isOpen
                     ? 'bg-emerald-700 hover:bg-emerald-800'
                     : 'bg-rose-700 hover:bg-rose-800'
@@ -315,7 +315,7 @@ export default function VendorDashboardPage() {
               >
                 <span
                   className={`h-2 w-2 rounded-full ring-2 ring-white/70 ${
-                    availability.isOpen ? 'bg-[#10B981]' : 'bg-rose-500'
+                    availability.isOpen ? 'bg-[#10B981]' : 'bg-rose-400'
                   }`}
                 />
                 <span>{availability.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed')}</span>
@@ -503,7 +503,7 @@ export default function VendorDashboardPage() {
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {[
                     {
                       id: 'availability',
@@ -576,32 +576,30 @@ export default function VendorDashboardPage() {
                         key={tile.id}
                         type="button"
                         onClick={tile.onClick}
-                        className="group flex min-h-[108px] flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-2xs transition hover:border-[#1E3A8A]/40 hover:shadow-sm active:scale-[0.98]"
+                        className="group flex min-h-[60px] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-left transition hover:border-[#1E3A8A]/40 active:scale-[0.99]"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tile.iconCls}`}
-                          >
-                            <TileIcon className="h-4.5 w-4.5" aria-hidden="true" />
-                          </span>
-                          <ChevronRight className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A]" />
-                        </div>
-                        <div className="mt-2.5 min-w-0">
-                          <p className="truncate text-xs font-extrabold text-slate-950 sm:text-sm">
+                        <span
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tile.iconCls}`}
+                        >
+                          <TileIcon className="h-4.5 w-4.5" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-extrabold leading-tight text-slate-950">
                             {tile.title}
                           </p>
                           {tile.badgeCls ? (
                             <span
-                              className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-extrabold ${tile.badgeCls}`}
+                              className={`mt-1 inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold leading-tight ${tile.badgeCls}`}
                             >
                               {tile.subtitle}
                             </span>
                           ) : (
-                            <p className="mt-0.5 truncate text-xs font-medium text-slate-600">
+                            <p className="mt-0.5 truncate text-xs font-medium text-slate-500">
                               {tile.subtitle}
                             </p>
                           )}
                         </div>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A]" aria-hidden="true" />
                       </button>
                     );
                   })}

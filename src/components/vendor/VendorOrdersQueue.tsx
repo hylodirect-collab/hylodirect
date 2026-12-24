@@ -32,6 +32,7 @@ import {
 import { StatusPill } from '@/components/common/BrandUI';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { apiFetch } from '@/lib/api/client';
+import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { CodeText } from '@/components/common/CodeText';
 import { StoreProfile } from '@/types/catalog';
 import { OrderRecord } from '@/types/order';
@@ -278,7 +279,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
       `Customer: ${order.customerName} · ${order.customerPhone}`,
       `Mode: ${order.fulfillmentMode.replace(/_/g, ' ')}`,
       `Items: ${order.items.map((item) => `${item.qty}x ${item.name?.en} (${item.unit})`).join(', ')}`,
-      `Total: INR ${order.grandTotal}`,
+      `Total: ${formatInr(order.grandTotal)}`,
       `Address: ${address}${mapsUrl ? ` · ${mapsUrl}` : ''}`,
     ].join('\n');
 
@@ -500,7 +501,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                   type="button"
                   aria-pressed={orderFilter === filter}
                   onClick={() => setOrderFilter(filter)}
-                  className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-bold transition ${
+                  className={`hd-hit-expand inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-bold transition ${
                     orderFilter === filter
                       ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
                       : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -635,8 +636,8 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
 
                   <div className="shrink-0 text-right">
                     <StatusPill tone={getStatusTone(ord.status)}>{getStatusLabel(ord.status)}</StatusPill>
-                    <p className="mt-1 text-sm font-extrabold text-slate-950 tabular-nums">
-                      ₹{ord.grandTotal}
+                    <p className="mt-1 whitespace-nowrap text-sm font-extrabold text-slate-950 tabular-nums">
+                      {formatInr(ord.grandTotal)}
                     </p>
                   </div>
                 </div>
@@ -705,7 +706,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                       className="flex min-h-[36px] w-full items-center justify-between font-bold text-[#1E3A8A]"
                     >
                       <span>
-                        {isKn ? `${itemCount} ಉತ್ಪನ್ನಗಳು` : `${itemCount} items`}
+                        {formatItemCount(itemCount, isKn ? 'kn' : 'en')}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         {itemsExpanded ? (isKn ? 'ಮುಚ್ಚಿ' : 'Hide') : (isKn ? 'ನೋಡಿ' : 'Show')}

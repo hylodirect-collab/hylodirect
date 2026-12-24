@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
+import { formatInr } from '@/lib/format/currency';
 import type { CityConfig } from '@/types/admin';
 import { ChartSkeleton, DashboardCardSkeleton, PageSectionSkeleton } from '@/components/common/HyloSkeletons';
 import { GlowCard, GlowSection } from '@/components/common/GlowSystem';
@@ -167,9 +168,9 @@ export function AdminOverviewPanel({
                   key={r}
                   type="button"
                   onClick={() => setRange(r)}
-                  className={`min-h-[34px] rounded-lg px-2.5 text-xs font-extrabold transition ${
+                  className={`min-h-[34px] whitespace-nowrap rounded-lg px-2.5 text-xs font-extrabold transition ${
                     range === r
-                      ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                      ? 'bg-[#1E3A8A] text-white'
                       : 'text-slate-600 hover:bg-white'
                   }`}
                 >
@@ -416,8 +417,8 @@ export function AdminOverviewPanel({
               <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
                 {metrics.totalOrdersInRange}
               </p>
-              <p className="mt-1 truncate text-xs font-bold text-[#10B981]">
-                ₹{metrics.totalRevenueInr.toLocaleString('en-IN')} total
+              <p className="mt-1 truncate text-xs font-bold text-[#059669] tabular-nums">
+                {formatInr(metrics.totalRevenueInr)} total
               </p>
             </div>
           </div>
@@ -493,7 +494,7 @@ export function AdminOverviewPanel({
                   </p>
                   <p className="mt-1 line-clamp-2 break-words text-xs leading-snug text-amber-700">
                     {(metrics.pendingStoreChangesCount ?? 0) > 0
-                      ? `${metrics.pendingStoreChangesCount} change request(s) · ${metrics.pendingStores} KYC`
+                      ? `${metrics.pendingStoreChangesCount} change ${metrics.pendingStoreChangesCount === 1 ? 'req' : 'reqs'} · ${metrics.pendingStores} KYC`
                       : 'Inspect KYC & product lists'}
                   </p>
                 </button>

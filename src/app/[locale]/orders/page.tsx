@@ -11,12 +11,17 @@ import {
   Bell,
   Check,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Copy,
   KeyRound,
   Lock,
+  MapPin,
   Phone,
+  RotateCcw,
   ShieldCheck,
+  Store,
+  User,
   Wallet,
 } from 'lucide-react';
 import {
@@ -27,6 +32,8 @@ import {
   StickySummary,
 } from '@/components/common/StickyActionSystem';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { useCart } from '@/components/customer/CartProvider';
+import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { apiFetch } from '@/lib/api/client';
 import { OrderRecord } from '@/types/order';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
@@ -136,6 +143,7 @@ export default function CustomerOrdersPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, ready } = useAuthSession();
+  const { cart, addItem, clearActiveCart } = useCart();
   const placedOrderId = searchParams.get('placed') === '1' ? searchParams.get('orderId') : null;
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -158,6 +166,9 @@ export default function CustomerOrdersPage() {
   const [confirmCancellationRequestOrder, setConfirmCancellationRequestOrder] =
     useState<OrderRecord | null>(null);
   const [requestingCancellation, setRequestingCancellation] = useState(false);
+  const [reorderingId, setReorderingId] = useState<string | null>(null);
+  const [reorderConflictOrder, setReorderConflictOrder] = useState<OrderRecord | null>(null);
+  const [reorderNotice, setReorderNotice] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
 
   useEffect(() => {
     if (Object.keys(nudgeRetryAt).length === 0) return;
@@ -345,6 +356,76 @@ export default function CustomerOrdersPage() {
     );
   };
 
+  const applyReorderItems = (ord: OrderRecord, replaceExisting: boolean) => {
+    if (replaceExisting) {
+      clearActiveCart();
+    }
+    const items = ord.items || [];
+    for (const item of items) {
+      addItem({
+        storeItemId: item.storeItemId,
+        masterItemId: item.masterItemId || item.storeItemId,
+        storeId: ord.storeId,
+        storeName: ord.storeName,
+        cityId: ord.cityId || 'shiggaon',
+        name: item.name,
+        unit: item.unit,
+        imageUrl: item.imageUrl || '',
+        mrp: item.mrp || item.unitPrice,
+        sellingPrice: item.unitPrice,
+        ...(item.isCombo ? { isCombo: true } : {}),
+        ...(item.bundleId ? { bundleId: item.bundleId } : {}),
+        ...(item.bundleConstituents ? { bundleConstituents: item.bundleConstituents } : {}),
+      });
+    }
+    setReorderNotice({
+      tone: 'success',
+      text: isKn
+        ? 'ವಸ್ತುಗಳನ್ನು ಬುಟ್ಟಿಗೆ ಸೇರಿಸಲಾಗಿದೆ.'
+        : 'Items added to your cart.',
+    });
+    router.push(`/${locale}/cart`);
+  };
+
+  const handleReorder = async (ord: OrderRecord) => {
+    if (!ord.items || ord.items.length === 0) return;
+    setReorderNotice(null);
+    setReorderingId(ord.id);
+    try {
+      const res = await fetch(`/api/v1/stores/${encodeURIComponent(ord.storeId)}?metaOnly=1`);
+      if (!res.ok) {
+        setReorderNotice({
+          tone: 'error',
+          text: isKn ? 'ಅಂಗಡಿ ಸ್ಥಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not check store status right now.',
+        });
+        return;
+      }
+      const data = (await res.json()) as { store?: { isOpen?: boolean; isApproved?: boolean; isPausedForDues?: boolean } | null };
+      if (!data.store || data.store.isApproved === false || data.store.isPausedForDues || data.store.isOpen === false) {
+        setReorderNotice({
+          tone: 'error',
+          text: isKn
+            ? 'ಈ ಅಂಗಡಿ ಪ್ರಸ್ತುತ ಮುಚ್ಚಿದೆ ಅಥವಾ ಆರ್ಡರ್‌ಗಳಿಗೆ ಲಭ್ಯವಿಲ್ಲ.'
+            : 'This store is currently closed or unavailable for reordering.',
+        });
+        return;
+      }
+
+      if (cart && cart.items.length > 0 && cart.storeId !== ord.storeId) {
+        setReorderConflictOrder(ord);
+        return;
+      }
+      applyReorderItems(ord, false);
+    } catch {
+      setReorderNotice({
+        tone: 'error',
+        text: isKn ? 'ಮರು-ಆರ್ಡರ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Unable to reorder right now. Please try again.',
+      });
+    } finally {
+      setReorderingId(null);
+    }
+  };
+
   const pendingPayOrder = orders.find((o) => o.status === 'ACCEPTED' && Boolean(o.storeUpiId));
   const hasActiveOrders = useMemo(
     () => orders.some((o) => ACTIVE_STATUSES.has(o.status)),
@@ -493,16 +574,20 @@ export default function CustomerOrdersPage() {
           : 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
       }`}
     >
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4">
+      <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-2 px-3.5 sm:px-4">
           <Link
             href={`/${locale}`}
-            className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap text-xs font-bold text-[#1E3A8A] hover:underline"
+            className="hd-hit-expand inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap text-xs font-extrabold text-[#1E3A8A]"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" />
-            {isKn
-              ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0C97\u0CB3\u0CBF\u0C97\u0CC6 \u0CB9\u0CBF\u0C82\u0CA4\u0CBF\u0CB0\u0CC1\u0C97\u0CBF'
-              : 'Continue Shopping'}
+            <span>{isKn ? 'ಮಾರುಕಟ್ಟೆ' : 'Market'}</span>
+          </Link>
+          <Link href={`/${locale}`} className="flex items-center gap-1.5">
+            <HyloDirectLogo className="h-6 w-6 shrink-0" />
+            <span className="text-sm font-extrabold tracking-tight text-[#1E3A8A]">
+              Hylo<span className="text-[#F59E0B]">Direct</span>
+            </span>
           </Link>
           <LanguageSwitcher compact />
         </div>
@@ -535,8 +620,20 @@ export default function CustomerOrdersPage() {
         </StickyBar>
       )}
 
-      <main className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
+      <main className="mx-auto max-w-4xl space-y-3.5 p-3.5 sm:p-6">
         {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+        {reorderNotice && (
+          <p
+            role={reorderNotice.tone === 'error' ? 'alert' : 'status'}
+            className={`rounded-xl border px-3 py-2 text-xs font-bold ${
+              reorderNotice.tone === 'error'
+                ? 'border-rose-200 bg-rose-50 text-rose-800'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+            }`}
+          >
+            {reorderNotice.text}
+          </p>
+        )}
         {placedOrderId && (
           <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5" role="status">
             <div className="flex items-start gap-3">
@@ -561,10 +658,13 @@ export default function CustomerOrdersPage() {
           <h1 className="text-xl font-extrabold text-[#1E3A8A]">
             {isKn ? '\u0CA8\u0CA8\u0CCD\u0CA8 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD\u200C\u0C97\u0CB3\u0CC1' : 'My Orders'}
           </h1>
-          <p className="text-xs text-slate-600">
-            {isKn
-              ? '\u0C85\u0C82\u0C97\u0CA1\u0CBF\u0CAF\u0CB5\u0CB0\u0CC1 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD \u0C92\u0CAA\u0CCD\u0CAA\u0CBF\u0CA6 \u0CA4\u0C95\u0CCD\u0CB7\u0CA3 \u0C87\u0CB2\u0CCD\u0CB2\u0CBF UPI \u0C90\u0CA1\u0CBF \u0CAE\u0CA4\u0CCD\u0CA4\u0CC1 \u0CB8\u0CCD\u0CA5\u0CBF\u0CA4\u0CBF \u0C95\u0CBE\u0CA3\u0CBF\u0CB8\u0CC1\u0CA4\u0CCD\u0CA4\u0CA6\u0CC6.'
-              : 'Your store UPI ID and live order status appear here once accepted.'}
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-slate-600">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+            <span>
+              {isKn
+                ? 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ UPI ಐಡಿ ಮತ್ತು ಲೈವ್ ಸ್ಥಿತಿ ಕಾಣಿಸುತ್ತದೆ'
+                : 'Store UPI ID & live status appear after order acceptance'}
+            </span>
           </p>
         </div>
 
@@ -702,7 +802,9 @@ export default function CustomerOrdersPage() {
                             ? 5
                             : progressSteps.length;
                 const statusBadgeCls = cancelled
-                  ? 'bg-rose-100 text-rose-800'
+                  ? ord.status === 'AUTO_CANCELLED'
+                    ? 'bg-amber-100 text-amber-900'
+                    : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/80'
                   : ord.status === 'DELIVERED' || ord.status === 'COMPLETED'
                     ? 'bg-emerald-100 text-emerald-800'
                     : ord.status === 'NO_SHOW_DISPUTED'
@@ -712,39 +814,37 @@ export default function CustomerOrdersPage() {
                   <div
                     key={ord.id}
                     id={`order-${ord.id}`}
-                    className="hd-elevation-card scroll-mt-24 space-y-2.5 rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4"
+                    className="scroll-mt-24 space-y-2.5 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)] sm:p-4"
                   >
-                    {/* Clean Zomato/Flipkart 2-Row Order Card Header (Zero wrapped pills or broken prices) */}
+                    {/* Redesign 1 Order Card Header */}
                     <div className="space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <p className="flex items-center gap-1.5 text-sm font-extrabold leading-snug text-slate-950">
-                            <span className="truncate">{storeLabel}</span>
-                            <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-label={isKn ? 'ಪರಿಶೀಲಿತ ಅಂಗಡಿ' : 'Verified store'} />
-                          </p>
-                        </div>
+                        <p className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-extrabold leading-snug text-slate-950">
+                          <Store className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                          <span className="truncate">{storeLabel}</span>
+                          <BadgeCheck className="h-4 w-4 shrink-0 text-[#10B981]" aria-label={isKn ? 'ಪರಿಶೀಲಿತ ಅಂಗಡಿ' : 'Verified store'} />
+                        </p>
                         <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${statusBadgeCls}`}>
                           {getLocalizedStatusLabel(ord.status, isKn)}
                         </span>
                       </div>
 
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                            #<CodeText>{ord.id.slice(0, 8)}</CodeText>
-                          </span>
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                          <CopyChip
+                            value={ord.id}
+                            locale={isKn ? 'kn' : 'en'}
+                            label={`#${ord.id.slice(0, 8)}`}
+                            className="!min-h-7 h-7 rounded-md border-slate-200 bg-slate-50 px-2 font-code-id text-[11px]"
+                          />
                           <span className={`shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-bold ${isPickup ? 'bg-emerald-50 text-emerald-800' : 'bg-blue-50 text-[#1E3A8A]'}`}>
-                            {isPickup
-                              ? isKn ? 'ಸ್ವಯಂ ಪಿಕಪ್' : 'Pickup'
-                              : ord.fulfillmentMode === 'STORE_DELIVERY'
-                                ? isKn ? 'ಅಂಗಡಿ ಡೆಲಿವರಿ' : 'Store Delivery'
-                                : isKn ? 'ಡೆಲಿವರಿ' : 'Delivery'}
+                            {isPickup ? (isKn ? 'ಪಿಕಪ್' : 'Pickup') : isKn ? 'ಡೆಲಿವರಿ' : 'Delivery'}
                           </span>
                           {ord.couponCode && (
                             <span className="shrink-0 whitespace-nowrap rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800">
                               <CodeText>{ord.couponCode}</CodeText>{' '}
                               {ord.deliveryDiscountAmount && !(ord.discountAmount)
-                                ? isKn ? '· ಉಚಿತ ಡೆಲಿವರಿ' : '· Free delivery'
+                                ? isKn ? '· ಉಚಿತ' : '· Free'
                                 : `· ${formatInr(-((ord.discountAmount || 0) + (ord.deliveryDiscountAmount || 0)))}`}
                             </span>
                           )}
@@ -753,26 +853,26 @@ export default function CustomerOrdersPage() {
                           {formatInr(ord.grandTotal)}
                         </span>
                       </div>
-
-                      <div className="flex items-center justify-between gap-2 pt-0.5">
-                        <button
-                          type="button"
-                          onClick={() => setDetailsOrderTarget(ord)}
-                          className="hd-hit-expand inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-[#1E3A8A] transition hover:border-[#1E3A8A]/40 hover:bg-blue-50"
-                        >
-                          {isKn
-                            ? `ವಿವರಗಳು · ${formatItemCount(ord.items?.length || 0, locale)}`
-                            : `View details · ${formatItemCount(ord.items?.length || 0, locale)}`}
-                        </button>
-                        <CopyChip
-                          value={ord.id}
-                          locale={isKn ? 'kn' : 'en'}
-                          label={isKn ? 'ID ನಕಲಿಸಿ' : 'Copy ID'}
-                          className="!min-h-8 h-8 px-2.5 text-[11px]"
-                        />
-                      </div>
                     </div>
 
+                    {/* 1-Line Address / Pickup Row */}
+                    {isPickup ? (
+                      <p className="flex items-center gap-1.5 truncate text-xs font-medium text-slate-600">
+                        <User className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                        <span className="truncate">
+                          {isKn ? 'ಪಿಕಪ್' : 'Pickup'} · {ord.customerName} · {ord.customerPhone}
+                        </span>
+                      </p>
+                    ) : ord.deliveryAddress ? (
+                      <p className="flex items-center gap-1.5 truncate text-xs font-medium text-slate-600">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                        <span className="truncate">
+                          {ord.deliveryAddress} · {ord.pincode}
+                        </span>
+                      </p>
+                    ) : null}
+
+                    {/* Compact Status Stepper (active/completed only) */}
                     {!cancelled && ord.status !== 'NO_SHOW_DISPUTED' && (
                       <div
                         className={`grid w-full gap-1 ${progressSteps.length === 6 ? 'grid-cols-6' : 'grid-cols-5'}`}
@@ -797,8 +897,9 @@ export default function CustomerOrdersPage() {
                       </div>
                     )}
 
+                    {/* Notice Strip for Disputed / Cancelled / Auto-Cancelled */}
                     {ord.status === 'NO_SHOW_DISPUTED' && (
-                      <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-xs text-amber-950">
+                      <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
                         <p className="font-extrabold">
                           {isKn ? 'ಆರ್ಡರ್ ವಿವಾದ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ' : 'Order marked No-Show / Disputed'}
                         </p>
@@ -807,64 +908,25 @@ export default function CustomerOrdersPage() {
                             ? (isKn ? 'ಅಂಗಡಿಯ ವರದಿ: ಆರ್ಡರ್ ಅನ್ನು ಪಿಕಪ್ ಮಾಡಲಾಗಿಲ್ಲ.' : 'Store report: the order was not picked up.')
                             : (isKn ? 'ಅಂಗಡಿಯ ವರದಿ: ವಿತರಣೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ.' : 'Store report: delivery could not be completed.')}
                         </p>
-                        {ord.noShowAttemptNote && (
-                          <p className="break-words text-amber-900">
-                            {isKn ? 'ಪ್ರಯತ್ನದ ವಿವರ:' : 'Attempt note:'} {ord.noShowAttemptNote}
-                          </p>
-                        )}
                       </div>
                     )}
 
-                    {ord.fulfillmentMode === 'SELF_PICKUP' ? (
-                      <div className="grid gap-2 rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 text-xs sm:grid-cols-2">
-                        <div>
-                          <p className="text-xs font-semibold text-slate-600">{isKn ? 'ಪಿಕಪ್ ಸ್ಥಳ' : 'Pickup location'}</p>
-                          <p className="font-bold text-slate-900">{ord.storePickupAddress || (isKn ? 'ಅಂಗಡಿ ವಿಳಾಸ ಲಭ್ಯವಿಲ್ಲ' : 'Store address not available')}</p>
-                        </div>
-                        <div>
-                          <p className="text-xs font-semibold text-slate-600">{isKn ? 'ಇಂದಿನ ಸಮಯ / ಸಿದ್ಧತೆ' : "Today's hours / ready estimate"}</p>
-                          <p className="font-bold text-slate-900">
-                            {ord.storePickupHours || (isKn ? 'ಅಂಗಡಿಯ ಸಮಯ ಪರಿಶೀಲಿಸಿ' : 'Check with store')}
-                            {ord.pickupPrepMinutes ? ` · ~${ord.pickupPrepMinutes} min` : ''}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-xs font-semibold text-slate-600">{isKn ? 'ಅಂಗಡಿ ಸಂಪರ್ಕ' : 'Store contact'}</p>
-                          <p className="font-bold text-slate-900">{ord.storePhone || (isKn ? 'ಲಭ್ಯವಿಲ್ಲ' : 'Not available')}</p>
-                        </div>
-                        <div>
-                          <p className="text-xs font-semibold text-slate-600">{isKn ? 'ಗ್ರಾಹಕರ ಸಂಪರ್ಕ' : 'Customer contact'}</p>
-                          <p className="font-bold text-slate-900">{ord.customerName} · {ord.customerPhone}</p>
-                        </div>
-                      </div>
-                    ) : ord.deliveryAddress ? (
-                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-                        <p className="text-xs font-semibold text-slate-600">{isKn ? 'ಡೆಲಿವರಿ ವಿಳಾಸ' : 'Delivery address'}</p>
-                        <p className="font-semibold text-slate-900">{ord.deliveryAddress} · {ord.pincode}</p>
-                      </div>
-                    ) : null}
-
                     {cancelled ? (
-                      <div className="space-y-1.5 rounded-xl border border-rose-200 bg-rose-50/75 px-3.5 py-2.5 text-xs text-rose-900">
-                        <p className="flex items-start gap-2 font-semibold">
-                          <Ban className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                          <span>
-                            <strong>{isKn ? 'ರದ್ದು ಕಾರಣ:' : 'Cancellation reason:'}</strong>{' '}
-                            {getCancellationReasonText(ord, isKn)}
-                          </span>
-                        </p>
-                        {paymentCaptured && (
-                          <p className="pl-6 text-xs font-semibold text-amber-900">
-                            {isKn
-                              ? 'UPI ಪಾವತಿ ದೃಢೀಕರಿಸಲಾಗಿತ್ತು — ಮರುಪಾವತಿಗಾಗಿ ಅಂಗಡಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.'
-                              : 'UPI payment was captured — refund / settlement with store applies.'}
-                          </p>
-                        )}
-                        {ord.status === 'REJECTED' && ord.rejectionReason && (
-                          <p className="pl-6 text-xs font-semibold text-rose-900">
-                            {isKn ? 'ಅಂಗಡಿಯ ಕಾರಣ:' : 'Store reason:'} {ord.rejectionReason}
-                          </p>
-                        )}
+                      <div
+                        className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                          ord.status === 'AUTO_CANCELLED'
+                            ? 'border-amber-200 bg-amber-50/85 text-amber-950'
+                            : 'border-rose-200 bg-rose-50/75 text-rose-900'
+                        }`}
+                      >
+                        <Ban className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${ord.status === 'AUTO_CANCELLED' ? 'text-amber-700' : 'text-rose-600'}`} />
+                        <span>
+                          {ord.status === 'AUTO_CANCELLED'
+                            ? isKn
+                              ? `${getCancellationReasonText(ord, isKn)} · ಯಾವುದೇ ಪಾವತಿ ಕಡಿತವಾಗಿಲ್ಲ`
+                              : `${getCancellationReasonText(ord, isKn)} · No payment charged`
+                            : getCancellationReasonText(ord, isKn)}
+                        </span>
                       </div>
                     ) : (
                       <>
@@ -1108,6 +1170,32 @@ export default function CustomerOrdersPage() {
                         )}
                       </>
                     )}
+
+                    {/* Bottom Row: View Details (X items) › + Outlined Navy Reorder */}
+                    <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setDetailsOrderTarget(ord)}
+                        className="hd-hit-expand inline-flex h-8 items-center gap-0.5 whitespace-nowrap text-xs font-extrabold text-slate-900 hover:text-[#1E3A8A]"
+                      >
+                        <span>
+                          {isKn
+                            ? `ವಿವರಗಳು (${formatItemCount(ord.items?.length || 0, locale)})`
+                            : `View Details (${formatItemCount(ord.items?.length || 0, locale)})`}
+                        </span>
+                        <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={reorderingId === ord.id}
+                        onClick={() => void handleReorder(ord)}
+                        className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#1E3A8A]/35 bg-white px-2.5 text-xs font-extrabold text-[#1E3A8A] transition hover:bg-blue-50 disabled:opacity-50"
+                      >
+                        <RotateCcw className={`h-3.5 w-3.5 ${reorderingId === ord.id ? 'animate-spin' : ''}`} aria-hidden="true" />
+                        <span>{isKn ? 'ಮರು-ಆರ್ಡರ್' : 'Reorder'}</span>
+                      </button>
+                    </div>
                   </div>
                 );
               })
@@ -1227,6 +1315,27 @@ export default function CustomerOrdersPage() {
         }
         confirmLabel={isKn ? 'ಆರ್ಡರ್ ರದ್ದುಮಾಡಿ' : 'Yes, Cancel Order'}
         cancelLabel={isKn ? 'ಬೇಡ, ಮುಂದುವರಿಸಿ' : 'Keep Order'}
+      />
+      <ConfirmModal
+        open={Boolean(reorderConflictOrder)}
+        onClose={() => setReorderConflictOrder(null)}
+        severity="warning"
+        title={isKn ? 'ಬುಟ್ಟಿಯನ್ನು ಬದಲಾಯಿಸುವಿರಾ?' : 'Replace items in cart?'}
+        entityName={reorderConflictOrder ? sanitizeCustomerDisplayLabel(reorderConflictOrder.storeName?.en, 'Local store') : undefined}
+        description={
+          isKn
+            ? 'ಒಂದು ಆರ್ಡರ್‌ನಲ್ಲಿ ಒಂದು ಅಂಗಡಿಯ ವಸ್ತುಗಳು ಮಾತ್ರ ಇರುತ್ತವೆ. ಪ್ರಸ್ತುತ ಬುಟ್ಟಿಯನ್ನು ತೆರವುಗೊಳಿಸಿ ಈ ಆರ್ಡರ್‌ನ ವಸ್ತುಗಳನ್ನು ಸೇರಿಸುವಿರಾ?'
+            : 'Each order is from one local store. Clear your current cart and add items from this previous order?'
+        }
+        confirmLabel={isKn ? 'ಬದಲಿಸಿ ಮತ್ತು ಸೇರಿಸಿ' : 'Replace & Reorder'}
+        cancelLabel={isKn ? 'ಹಳೆಯದೇ ಇರಲಿ' : 'Keep Current Cart'}
+        onConfirm={() => {
+          if (reorderConflictOrder) {
+            const ord = reorderConflictOrder;
+            setReorderConflictOrder(null);
+            applyReorderItems(ord, true);
+          }
+        }}
       />
       {detailsOrderTarget && (
         <div

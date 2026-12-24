@@ -491,26 +491,26 @@ export default function AdminDashboardPage() {
                       setStoresInitialFilter('NEEDS_REVIEW');
                       setActiveTab('stores');
                     }}
-                    className="motion-safe:animate-pulse motion-reduce:animate-none flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-white to-amber-50/90 px-3.5 py-2.5 text-left shadow-sm transition hover:border-[#1E3A8A]"
+                    className="flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-2xl border border-amber-300 border-l-4 border-l-amber-500 bg-amber-50/75 px-3.5 py-2.5 text-left transition hover:border-[#1E3A8A] hover:bg-amber-50"
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-xs font-extrabold text-slate-950">
+                      <span className="shrink-0 whitespace-nowrap rounded-lg bg-amber-500 px-2 py-1 text-[11px] font-extrabold leading-none text-slate-950">
                         NEW
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-xs font-extrabold text-slate-950 sm:text-sm">
-                          New store submitted for review: {metrics.pendingNewStoresSummary[0].nameEn}
+                          {metrics.pendingNewStoresSummary[0].nameEn}
                           {metrics.pendingNewStoresSummary.length > 1
                             ? ` (+${metrics.pendingNewStoresSummary.length - 1} more)`
                             : ''}
                         </span>
-                        <span className="block truncate text-xs font-semibold text-amber-900">
-                          Review KYC, UPI &amp; catalogue in Stores → Needs Review
+                        <span className="block truncate text-[11px] font-semibold text-amber-900">
+                          New store awaiting KYC, UPI &amp; catalogue review
                         </span>
                       </span>
                     </span>
-                    <span className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B]">
-                      Review Now
+                    <span className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-[#1E3A8A] px-2.5 text-xs font-extrabold text-[#F59E0B]">
+                      Review
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
                   </button>
@@ -596,7 +596,8 @@ export default function AdminDashboardPage() {
                         <span className="mr-1.5 inline-block rounded bg-rose-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-rose-800">
                           P1
                         </span>
-                        {metrics.pendingStores} Store(s) KYC/approval
+                        {metrics.pendingStores}{' '}
+                        {metrics.pendingStores === 1 ? 'Store' : 'Stores'} KYC approval
                       </span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
                     </button>
@@ -611,7 +612,8 @@ export default function AdminDashboardPage() {
                         <span className="mr-1.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-amber-900">
                           Live
                         </span>
-                        {pendingOrdersTotal} Order(s) awaiting accept
+                        {pendingOrdersTotal}{' '}
+                        {pendingOrdersTotal === 1 ? 'Order' : 'Orders'} awaiting accept
                       </span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
                     </button>
@@ -730,7 +732,7 @@ export default function AdminDashboardPage() {
             )}
 
             {moreSubView === 'hub' && (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {moreTiles
                   .filter((t) => t.allowed)
                   .map((tile) => {
@@ -745,24 +747,22 @@ export default function AdminDashboardPage() {
                           }
                           setMoreSubView(tile.id);
                         }}
-                        className="group flex h-full min-h-[114px] min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-2xs transition hover:border-[#1E3A8A]/40 hover:shadow-sm active:scale-[0.98]"
+                        className="group flex min-h-[60px] min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-left transition hover:border-[#1E3A8A]/40 active:scale-[0.99]"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tile.iconCls}`}
-                          >
-                            <TileIcon className="h-4.5 w-4.5" aria-hidden="true" />
-                          </span>
-                          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A]" />
-                        </div>
-                        <div className="mt-2.5 min-w-0">
-                          <p className="truncate text-xs font-extrabold text-slate-950 sm:text-sm">
+                        <span
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tile.iconCls}`}
+                        >
+                          <TileIcon className="h-4.5 w-4.5" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-extrabold leading-tight text-slate-950">
                             {tile.title}
                           </p>
-                          <p className="mt-0.5 truncate text-xs font-medium text-slate-600">
+                          <p className="mt-0.5 truncate text-xs font-medium text-slate-500">
                             {tile.subtitle}
                           </p>
                         </div>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A]" aria-hidden="true" />
                       </button>
                     );
                   })}
