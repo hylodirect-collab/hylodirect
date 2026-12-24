@@ -35,6 +35,7 @@ interface Props {
   label?: string;
   helperText?: string;
   compactSingle?: boolean;
+  compactStrip?: boolean;
   uploadPreset?: 'product' | 'banner';
   aspectClassName?: string;
 }
@@ -76,6 +77,7 @@ export function ProductImageUploader({
   label = 'Product Images',
   helperText = 'Upload up to 5 photos. First image is primary. Auto-compressed to WebP for fast 4G loading.',
   compactSingle = false,
+  compactStrip = false,
   uploadPreset = 'product',
   aspectClassName,
 }: Props) {
@@ -194,6 +196,7 @@ export function ProductImageUploader({
 
   return (
     <div className="min-w-0 space-y-2.5">
+      {!compactStrip && (
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs font-bold text-slate-800">{label}</p>
@@ -232,6 +235,7 @@ export function ProductImageUploader({
           </button>
         </div>
       </div>
+      )}
 
       <input
         ref={fileInputRef}
@@ -310,8 +314,86 @@ export function ProductImageUploader({
         </div>
       )}
 
-      {/* Uploaded Images Grid */}
-      {images.length === 0 ? (
+      {/* Uploaded Images Grid OR Compact Horizontal Strip */}
+      {compactStrip ? (
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-700">
+              {label} <span className="font-normal text-slate-400">({images.length}/{maxImages})</span>
+            </span>
+            <span className="text-[10px] font-medium text-slate-400">WebP • Max {maxSizeMb}MB</span>
+          </div>
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {images.map((url, idx) => (
+              <div
+                key={`${url}-${idx}`}
+                className={`relative h-[4.5rem] w-[4.5rem] shrink-0 overflow-hidden rounded-xl border bg-slate-50 ${
+                  idx === 0 ? 'border-[#1E3A8A] ring-2 ring-[#1E3A8A]/15' : 'border-slate-200'
+                }`}
+              >
+                <HyloShimmerImage
+                  src={url}
+                  alt={`Product image ${idx + 1}`}
+                  className="h-full w-full"
+                  imgClassName="object-contain p-1"
+                />
+                {idx === 0 && (
+                  <span className="absolute top-0.5 left-0.5 rounded bg-[#1E3A8A] px-1 py-0.2 text-[9px] font-extrabold text-[#F59E0B]">
+                    1st
+                  </span>
+                )}
+                <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-slate-950/55 px-1 py-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReplaceIndex(idx);
+                      fileInputRef.current?.click();
+                    }}
+                    aria-label="Replace image"
+                    className="rounded p-0.5 text-white hover:bg-white/20"
+                  >
+                    <RefreshCw className="h-2.5 w-2.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChange(images.filter((_, i) => i !== idx))}
+                    aria-label="Remove image"
+                    className="rounded p-0.5 text-rose-200 hover:bg-rose-600/80 hover:text-white"
+                  >
+                    <Trash2 className="h-2.5 w-2.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+            {images.length < maxImages && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReplaceIndex(null);
+                    cameraInputRef.current?.click();
+                  }}
+                  className="flex h-[4.5rem] w-[4.5rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-[10px] font-bold text-[#1E3A8A] hover:border-[#1E3A8A] hover:bg-blue-50/40 sm:hidden"
+                >
+                  <Camera className="h-4 w-4" aria-hidden="true" />
+                  <span>+ Camera</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReplaceIndex(null);
+                    fileInputRef.current?.click();
+                  }}
+                  className="flex h-[4.5rem] w-[4.5rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-[#1E3A8A]/40 bg-blue-50/40 text-[10px] font-bold text-[#1E3A8A] hover:bg-blue-50"
+                >
+                  <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                  <span>+ Photo</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      ) : images.length === 0 ? (
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}

@@ -5,8 +5,10 @@ import { useLocale } from 'next-intl';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Download,
   Edit3,
   FileSpreadsheet,
@@ -151,6 +153,7 @@ export function VendorInventoryManager({
   const [skuSellingPrice, setSkuSellingPrice] = useState('');
   const [skuStockQty, setSkuStockQty] = useState('25');
   const [skuImages, setSkuImages] = useState<string[]>([]);
+  const [skuMoreDetailsOpen, setSkuMoreDetailsOpen] = useState(false);
   const [creatingSku, setCreatingSku] = useState(false);
   const [suggestions, setSuggestions] = useState<SuggestedMaster[]>([]);
 
@@ -952,7 +955,7 @@ export function VendorInventoryManager({
   return (
     <StickyContainer
       hasBottomBar={selectedShelfIds.length > 0}
-      className="w-full min-w-0 max-w-full space-y-4 overflow-x-clip"
+      className="w-full min-w-0 max-w-full space-y-2.5 overflow-x-clip pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-8"
     >
       {errorMsg && (
         <div role="alert" className="flex items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
@@ -991,18 +994,18 @@ export function VendorInventoryManager({
           </button>
         </div>
       ) : (
-      <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xs sm:p-3">
+      <div className="space-y-1.5 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xs">
         <div
           role="tablist"
           aria-label="Catalogue view"
-          className="grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1"
+          className="grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-0.5"
         >
           <button
             type="button"
             role="tab"
             aria-selected={subTab === 'shelf'}
             onClick={() => setSubTab('shelf')}
-            className={`min-h-[44px] min-w-0 truncate rounded-lg px-2 text-xs font-extrabold transition ${
+            className={`min-h-9 min-w-0 truncate rounded-lg px-2 py-1.5 text-xs font-extrabold transition ${
               subTab === 'shelf'
                 ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
                 : 'text-slate-700 hover:text-[#1E3A8A]'
@@ -1015,7 +1018,7 @@ export function VendorInventoryManager({
             role="tab"
             aria-selected={subTab === 'master'}
             onClick={() => setSubTab('master')}
-            className={`min-h-[44px] min-w-0 truncate rounded-lg px-2 text-xs font-extrabold transition ${
+            className={`min-h-9 min-w-0 truncate rounded-lg px-2 py-1.5 text-xs font-extrabold transition ${
               subTab === 'master'
                 ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
                 : 'text-slate-700 hover:text-[#1E3A8A]'
@@ -1025,38 +1028,37 @@ export function VendorInventoryManager({
           </button>
         </div>
 
-        {/* Single non-wrapping action row (fits 320px with zero overflow) */}
+        {/* Slim single-row action bar (fixed double-plus typo) */}
         <div className="flex w-full min-w-0 flex-nowrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setSubTab('create_sku')}
-            className={`inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-extrabold whitespace-nowrap transition ${
+            className={`inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-extrabold whitespace-nowrap transition ${
               subTab === 'create_sku'
                 ? 'bg-[#F59E0B] text-[#14295F] ring-2 ring-[#1E3A8A]/20'
                 : 'bg-[#1E3A8A] text-white hover:bg-[#14295F]'
             }`}
           >
             <Plus className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" aria-hidden="true" />
-            <span>+ Add SKU</span>
+            <span>Add SKU</span>
           </button>
           <button
             type="button"
             onClick={() => setSubTab('bundles')}
-            className={`inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-bold whitespace-nowrap transition ${
+            className={`inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-bold whitespace-nowrap transition ${
               subTab === 'bundles'
                 ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
             <Package className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
-            <span className="min-[360px]:hidden">Bundle</span>
-            <span className="hidden min-[360px]:inline">Create Bundle</span>
+            <span>Bundle</span>
           </button>
           <button
             type="button"
             onClick={() => setCsvMenuOpen(true)}
             aria-label="CSV Import and Export"
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold whitespace-nowrap text-slate-700 hover:bg-slate-100"
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold whitespace-nowrap text-slate-700 hover:bg-slate-100"
           >
             <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
             <span>CSV</span>
@@ -1224,25 +1226,10 @@ export function VendorInventoryManager({
             ctaLabel={isKn ? 'ಮಾಸ್ಟರ್‌ನಿಂದ ಸೇರಿಸಿ' : 'Add from Master Catalogue'}
             onAction={() => setSubTab('master')}
           />
-          {/* Unified Bounded Scrollable My Shelf Card (matches Master Catalogue) */}
-          <div className="flex max-h-[70dvh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
-            {/* Compact Header: Title + Search + Category & Status (no standalone per-page select) */}
-            <div className="shrink-0 space-y-2 border-b border-slate-100 p-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-extrabold text-[#1E3A8A]">
-                  My Shelf
-                  <span className="ml-1.5 text-xs font-bold text-slate-400 tabular-nums">
-                    ({filteredShelf.length})
-                  </span>
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setSubTab('master')}
-                  className="inline-flex min-h-8 shrink-0 items-center text-[11px] font-extrabold whitespace-nowrap text-[#1E3A8A] underline-offset-2 hover:underline"
-                >
-                  + Add from Master
-                </button>
-              </div>
+          {/* Unified Bounded Scrollable My Shelf Card (natural scroll chaining + visible pagination bar) */}
+          <div className="flex max-h-[60dvh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs sm:max-h-[68dvh]">
+            {/* Compact Filter Header (no redundant duplicate title line) */}
+            <div className="shrink-0 space-y-1.5 border-b border-slate-100 p-2">
               <div className="relative w-full">
                 <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                 <input
@@ -1253,7 +1240,7 @@ export function VendorInventoryManager({
                     setShelfPage(1);
                   }}
                   placeholder="Search items, SKU..."
-                  className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pr-3 pl-8 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
+                  className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
                 />
               </div>
               <div className="grid grid-cols-2 gap-1.5">
@@ -1274,7 +1261,7 @@ export function VendorInventoryManager({
                     })),
                   ]}
                   searchable
-                  className="w-full"
+                  className="min-h-9 w-full py-1 text-xs"
                 />
                 <BrandedSelectField
                   title="Filter by product status"
@@ -1292,13 +1279,13 @@ export function VendorInventoryManager({
                     { value: 'changes', label: 'Changes Needed / Rejected' },
                     { value: 'out_of_stock', label: 'Out of Stock' },
                   ]}
-                  className="w-full"
+                  className="min-h-9 w-full py-1 text-xs"
                 />
               </div>
             </div>
 
-            {/* Bounded Scrollable List Container */}
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5">
+            {/* Bounded Scrollable List Container (seamless scroll chaining to outer page) */}
+            <div className="min-h-0 flex-1 overflow-y-auto p-2">
 
           {paginatedShelf.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center">
@@ -1526,28 +1513,10 @@ export function VendorInventoryManager({
             ctaLabel={isKn ? 'ಹೊಸ SKU ರಚಿಸಿ' : 'Create New SKU'}
             onAction={() => setSubTab('create_sku')}
           />
-          {/* Compact Bounded Scrollable Master Catalogue Card (5+ rows visible, persistent footer) */}
-          <div className="flex max-h-[70dvh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
-            {/* Ultra-Compact Header: Title + Search + Category/Brand */}
-            <div className="shrink-0 space-y-2 border-b border-slate-100 p-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-extrabold text-[#1E3A8A]">
-                  Master Catalogue
-                  {masterTotalCount !== null && (
-                    <span className="ml-1.5 text-xs font-bold text-slate-400 tabular-nums">
-                      ({masterTotalCount} left)
-                    </span>
-                  )}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setSubTab('create_sku')}
-                  className="inline-flex min-h-8 shrink-0 items-center text-[11px] font-extrabold whitespace-nowrap text-[#1E3A8A] underline-offset-2 hover:underline"
-                >
-                  + Create SKU
-                </button>
-              </div>
-
+          {/* Compact Bounded Scrollable Master Catalogue Card (natural scroll chaining + visible pagination bar) */}
+          <div className="flex max-h-[60dvh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs sm:max-h-[68dvh]">
+            {/* Compact Filter Header (no redundant duplicate title line) */}
+            <div className="shrink-0 space-y-1.5 border-b border-slate-100 p-2">
               <div className="relative w-full">
                 <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                 <input
@@ -1557,7 +1526,7 @@ export function VendorInventoryManager({
                   onChange={(e) => setMasterSearch(e.target.value)}
                   placeholder="Search items, SKU..."
                   aria-label="Search master catalogue"
-                  className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pr-9 pl-8 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
+                  className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pr-9 pl-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
                 />
                 {masterSearch && (
                   <button
@@ -1569,7 +1538,7 @@ export function VendorInventoryManager({
                       masterSearchRef.current?.focus();
                     }}
                     aria-label="Clear master catalogue search"
-                    className="absolute top-1/2 right-0.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70"
+                    className="absolute top-1/2 right-0.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -1591,7 +1560,7 @@ export function VendorInventoryManager({
                     })),
                   ]}
                   searchable
-                  className="w-full"
+                  className="min-h-9 w-full py-1 text-xs"
                 />
                 {masterBrands.length > 0 && (
                   <BrandedSelectField
@@ -1604,7 +1573,7 @@ export function VendorInventoryManager({
                       ...masterBrands.map((brand) => ({ value: brand, label: brand })),
                     ]}
                     searchable
-                    className="w-full"
+                    className="min-h-9 w-full py-1 text-xs"
                   />
                 )}
               </div>
@@ -1631,8 +1600,8 @@ export function VendorInventoryManager({
               )}
             </div>
 
-            {/* Bounded Scrollable List Container (Min 5 compact rows visible) */}
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {/* Bounded Scrollable List Container (seamless scroll chaining to outer page) */}
+            <div className="min-h-0 flex-1 overflow-y-auto">
               {masterError ? (
                 <div
                   role="alert"
@@ -1891,287 +1860,373 @@ export function VendorInventoryManager({
             </div>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-bold text-slate-700">
-              Product Name (English) *
-              <input
-                value={skuNameEn}
-                onChange={(e) => setSkuNameEn(e.target.value)}
-                placeholder="e.g. Organic Jaggery Powder"
-                className="hd-field mt-1 w-full px-3 text-xs"
-              />
-            </label>
-            <label className="block text-xs font-bold text-slate-700">
-              Product Name (Kannada - optional)
-              <input
-                value={skuNameKn}
-                onChange={(e) => setSkuNameKn(e.target.value)}
-                placeholder="ಉದಾ: ಸಾವಯವ ಬೆಲ್ಲದ ಪುಡಿ"
-                className="hd-field mt-1 w-full px-3 text-xs"
-              />
-            </label>
-            <label className="block text-xs font-bold text-slate-700">
-              Brand
-              <input
-                value={skuBrand}
-                onChange={(e) => setSkuBrand(e.target.value)}
-                placeholder="e.g. Local Harvest / Brand Name"
-                className="hd-field mt-1 w-full px-3 text-xs"
-              />
-            </label>
-            <label className="block text-xs font-bold text-slate-700">
-              Category *
-              <BrandedSelectField
-                title="Product category"
-                ariaLabel="Product category"
-                value={skuCategoryId}
-                onChange={setSkuCategoryId}
-                options={categories.map((category) => ({
-                  value: category.id,
-                  label: category.name?.en || category.id,
-                  searchText: category.id,
-                }))}
-                searchable
-                className="mt-1 w-full"
-              />
-            </label>
-            <label className="block text-xs font-bold text-slate-700">
-              Subcategory
-              <input
-                value={skuSubcategory}
-                onChange={(e) => setSkuSubcategory(e.target.value)}
-                placeholder="e.g. Sweeteners / Whole Spices"
-                className="hd-field mt-1 w-full px-3 text-xs"
-              />
-            </label>
-            <label className="block text-xs font-bold text-slate-700">
-              Unit / Pack Size *
-              <input
-                value={skuUnit}
-                onChange={(e) => setSkuUnit(e.target.value)}
-                placeholder="e.g. 500 g, 1 L, 1 Pack"
-                className="hd-field mt-1 w-full px-3 text-xs"
-              />
-            </label>
-            <label className="block text-xs font-bold text-slate-700">
-              Seller SKU Code (optional)
-              <input
-                value={skuSellerCode}
-                onChange={(e) => setSkuSellerCode(e.target.value)}
-                placeholder="Auto-generated if left blank"
-                className="hd-field mt-1 w-full px-3 text-xs"
-              />
-            </label>
-            <label className="block text-xs font-bold text-slate-700">
-              Barcode / EAN / UPC (optional)
-              <input
-                value={skuBarcode}
-                onChange={(e) => setSkuBarcode(e.target.value)}
-                placeholder="890..."
-                className="hd-field mt-1 w-full px-3 text-xs"
-              />
-            </label>
-            <label className="block text-xs font-bold text-slate-700 sm:col-span-2">
-              Product Description
-              <textarea
-                rows={2}
-                value={skuDescription}
-                onChange={(e) => setSkuDescription(e.target.value)}
-                placeholder="Key highlights, origin, or pack contents for shoppers..."
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
-              />
-            </label>
-          </div>
+          {(() => {
+            const skuMrpNum = Number(skuMrp);
+            const skuSellNum = Number(skuSellingPrice);
+            const skuPctOff =
+              Number.isFinite(skuMrpNum) && Number.isFinite(skuSellNum) && skuMrpNum > skuSellNum && skuMrpNum > 0
+                ? Math.round(((skuMrpNum - skuSellNum) / skuMrpNum) * 100)
+                : 0;
+            return (
+              <div className="space-y-3">
+                {/* 1. Essentials Card (Open by Default) */}
+                <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 p-3">
+                  <label className="block text-xs font-bold text-slate-700">
+                    Product Name (English) *
+                    <input
+                      value={skuNameEn}
+                      onChange={(e) => setSkuNameEn(e.target.value)}
+                      placeholder="e.g. Organic Jaggery Powder"
+                      className="hd-field mt-1 min-h-10 w-full px-3 text-sm sm:text-xs"
+                    />
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block min-w-0 text-xs font-bold text-slate-700">
+                      Category *
+                      <BrandedSelectField
+                        title="Product category"
+                        ariaLabel="Product category"
+                        value={skuCategoryId}
+                        onChange={setSkuCategoryId}
+                        options={categories.map((category) => ({
+                          value: category.id,
+                          label: category.name?.en || category.id,
+                          searchText: category.id,
+                        }))}
+                        searchable
+                        className="mt-1 min-h-10 w-full py-1.5 text-xs"
+                      />
+                    </label>
+                    <label className="block min-w-0 text-xs font-bold text-slate-700">
+                      Unit / Pack Size *
+                      <input
+                        value={skuUnit}
+                        onChange={(e) => setSkuUnit(e.target.value)}
+                        placeholder="e.g. 500 g, 1 L"
+                        className="hd-field mt-1 min-h-10 w-full px-2.5 text-sm sm:text-xs"
+                      />
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                      MRP (₹) *
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        value={skuMrp}
+                        onChange={(e) => setSkuMrp(e.target.value)}
+                        placeholder="120"
+                        className="hd-field mt-1 min-h-10 w-full px-2 text-sm font-bold sm:text-xs"
+                      />
+                    </label>
+                    <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                      Selling (₹) *
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        value={skuSellingPrice}
+                        onChange={(e) => setSkuSellingPrice(e.target.value)}
+                        placeholder="105"
+                        className="hd-field mt-1 min-h-10 w-full px-2 text-sm font-bold sm:text-xs"
+                      />
+                    </label>
+                    <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                      Stock Qty *
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        value={skuStockQty}
+                        onChange={(e) => setSkuStockQty(e.target.value)}
+                        className="hd-field mt-1 min-h-10 w-full px-2 text-sm font-bold sm:text-xs"
+                      />
+                    </label>
+                  </div>
+                  {skuPctOff > 0 && (
+                    <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                      {skuPctOff}% OFF · Save ₹{skuMrpNum - skuSellNum}
+                    </span>
+                  )}
+                </div>
 
-          {/* Dynamic Category Attributes */}
-          <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 sm:grid-cols-4">
-            <label className="block text-xs font-bold text-slate-700">
-              Weight / Volume
-              <input
-                value={skuAttrWeight}
-                onChange={(e) => setSkuAttrWeight(e.target.value)}
-                placeholder="500 g"
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
-              />
-            </label>
-            <label className="block text-xs font-bold text-slate-700">
-              Size / Variant
-              <input
-                value={skuAttrSize}
-                onChange={(e) => setSkuAttrSize(e.target.value)}
-                placeholder="Standard / Family Pack"
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
-              />
-            </label>
-            {showTextileAttributes && (
-              <>
-                <label className="block text-xs font-bold text-slate-700">
-                  Color / Fragrance
-                  <input
-                    value={skuAttrColor}
-                    onChange={(e) => setSkuAttrColor(e.target.value)}
-                    placeholder="Sandal / Herbal"
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                {/* 2. Compact Horizontal Photos Strip */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-3">
+                  <ProductImageUploader
+                    images={skuImages}
+                    onChange={setSkuImages}
+                    maxImages={maxImages}
+                    maxSizeMb={maxSizeMb}
+                    compactStrip
                   />
-                </label>
-                <label className="block text-xs font-bold text-slate-700">
-                  Material / Type
-                  <input
-                    value={skuAttrMaterial}
-                    onChange={(e) => setSkuAttrMaterial(e.target.value)}
-                    placeholder="Natural / Liquid"
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
-                  />
-                </label>
-              </>
-            )}
-          </div>
+                </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="block text-xs font-bold text-slate-700">
-              MRP (INR) *
-              <input
-                type="number"
-                value={skuMrp}
-                onChange={(e) => setSkuMrp(e.target.value)}
-                placeholder="120"
-                className="hd-field mt-1 w-full px-3 text-xs"
-              />
-            </label>
-            <label className="block text-xs font-bold text-slate-700">
-              Selling Price (INR) *
-              <input
-                type="number"
-                value={skuSellingPrice}
-                onChange={(e) => setSkuSellingPrice(e.target.value)}
-                placeholder="105"
-                className="hd-field mt-1 w-full px-3 text-xs"
-              />
-            </label>
-            <label className="block text-xs font-bold text-slate-700">
-              Available Stock Qty *
-              <input
-                type="number"
-                min={0}
-                value={skuStockQty}
-                onChange={(e) => setSkuStockQty(e.target.value)}
-                className="hd-field mt-1 w-full px-3 text-xs"
-              />
-            </label>
-          </div>
+                {/* 3. Collapsed Optional Details Accordion */}
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                  <button
+                    type="button"
+                    aria-expanded={skuMoreDetailsOpen}
+                    onClick={() => setSkuMoreDetailsOpen((v) => !v)}
+                    className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
+                  >
+                    <span className="truncate">
+                      Optional Details (Brand, Kannada, Barcode, Description)
+                    </span>
+                    {skuMoreDetailsOpen ? (
+                      <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+                    )}
+                  </button>
+                  {skuMoreDetailsOpen && (
+                    <div className="space-y-2.5 border-t border-slate-100 bg-slate-50/50 p-3">
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                          Product Name (ಕನ್ನಡ)
+                          <input
+                            value={skuNameKn}
+                            onChange={(e) => setSkuNameKn(e.target.value)}
+                            placeholder="ಸಾವಯವ ಬೆಲ್ಲದ ಪುಡಿ"
+                            className="hd-field mt-1 min-h-9 w-full px-2.5 text-xs"
+                          />
+                        </label>
+                        <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                          Brand
+                          <input
+                            value={skuBrand}
+                            onChange={(e) => setSkuBrand(e.target.value)}
+                            placeholder="e.g. Local Harvest"
+                            className="hd-field mt-1 min-h-9 w-full px-2.5 text-xs"
+                          />
+                        </label>
+                        <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                          Subcategory
+                          <input
+                            value={skuSubcategory}
+                            onChange={(e) => setSkuSubcategory(e.target.value)}
+                            placeholder="e.g. Sweeteners"
+                            className="hd-field mt-1 min-h-9 w-full px-2.5 text-xs"
+                          />
+                        </label>
+                        <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                          Weight / Volume
+                          <input
+                            value={skuAttrWeight}
+                            onChange={(e) => setSkuAttrWeight(e.target.value)}
+                            placeholder="500 g"
+                            className="hd-field mt-1 min-h-9 w-full px-2.5 text-xs"
+                          />
+                        </label>
+                        <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                          Size / Variant
+                          <input
+                            value={skuAttrSize}
+                            onChange={(e) => setSkuAttrSize(e.target.value)}
+                            placeholder="Standard"
+                            className="hd-field mt-1 min-h-9 w-full px-2.5 text-xs"
+                          />
+                        </label>
+                        <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                          Seller SKU
+                          <input
+                            value={skuSellerCode}
+                            onChange={(e) => setSkuSellerCode(e.target.value)}
+                            placeholder="Auto-generated"
+                            className="hd-field mt-1 min-h-9 w-full px-2.5 text-xs"
+                          />
+                        </label>
+                        {showTextileAttributes && (
+                          <>
+                            <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                              Color / Fragrance
+                              <input
+                                value={skuAttrColor}
+                                onChange={(e) => setSkuAttrColor(e.target.value)}
+                                placeholder="Sandal / Herbal"
+                                className="hd-field mt-1 min-h-9 w-full px-2.5 text-xs"
+                              />
+                            </label>
+                            <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                              Material / Type
+                              <input
+                                value={skuAttrMaterial}
+                                onChange={(e) => setSkuAttrMaterial(e.target.value)}
+                                placeholder="Natural / Liquid"
+                                className="hd-field mt-1 min-h-9 w-full px-2.5 text-xs"
+                              />
+                            </label>
+                          </>
+                        )}
+                      </div>
+                      <label className="block text-[11px] font-bold text-slate-700">
+                        Barcode / EAN / UPC
+                        <input
+                          value={skuBarcode}
+                          onChange={(e) => setSkuBarcode(e.target.value)}
+                          placeholder="890..."
+                          className="hd-field mt-1 min-h-9 w-full px-2.5 text-xs"
+                        />
+                      </label>
+                      <label className="block text-[11px] font-bold text-slate-700">
+                        Description
+                        <textarea
+                          rows={2}
+                          value={skuDescription}
+                          onChange={(e) => setSkuDescription(e.target.value)}
+                          placeholder="Key highlights, origin, or pack contents..."
+                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-[#1E3A8A] focus:outline-none"
+                        />
+                      </label>
+                    </div>
+                  )}
+                </div>
 
-          <ProductImageUploader
-            images={skuImages}
-            onChange={setSkuImages}
-            maxImages={maxImages}
-            maxSizeMb={maxSizeMb}
-          />
-
-          <StickyBar position="inline-top" ariaLabel="SKU save controls" className="mt-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-600">
-                Save progress anytime or submit for Master SKU review.
-              </span>
-              <div className="flex flex-wrap gap-2">
-                <StickyButton
-                  variant="secondary"
-                  loading={creatingSku}
-                  loadingLabel="Saving..."
-                  onClick={() => void handleCreateCustomSku(true)}
-                >
-                  Save as Draft
-                </StickyButton>
-                <StickyButton
-                  variant="primary"
-                  loading={creatingSku}
-                  loadingLabel="Submitting..."
-                  onClick={() => void handleCreateCustomSku(false)}
-                >
-                  Save &amp; Submit SKU for Review
-                </StickyButton>
+                {/* 4. Side-by-Side Footer Actions */}
+                <div className="flex items-center gap-2 pt-1 pb-2">
+                  <button
+                    type="button"
+                    disabled={creatingSku}
+                    onClick={() => void handleCreateCustomSku(true)}
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    Save Draft
+                  </button>
+                  <button
+                    type="button"
+                    disabled={creatingSku}
+                    onClick={() => void handleCreateCustomSku(false)}
+                    className="inline-flex min-h-[44px] flex-[1.4] items-center justify-center rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B] shadow-sm hover:bg-[#14295F] disabled:opacity-50"
+                  >
+                    Submit for Review
+                  </button>
+                </div>
               </div>
-            </div>
-          </StickyBar>
+            );
+          })()}
+          <HyloActionLoader
+            open={creatingSku}
+            message="Submitting new SKU..."
+            submessage="Adding to your shelf & queuing for Admin review."
+          />
         </div>
       )}
 
-      {/* Full Edit Modal */}
-      {editingItem && (
+      {/* Redesigned Compact Edit Modal */}
+      {editingItem && (() => {
+        const mrpNum = Number(editMrp);
+        const priceNum = Number(editPrice);
+        const pctOff =
+          Number.isFinite(mrpNum) && Number.isFinite(priceNum) && mrpNum > priceNum && mrpNum > 0
+            ? Math.round(((mrpNum - priceNum) / mrpNum) * 100)
+            : 0;
+        return (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-3 pt-8 backdrop-blur-xs sm:items-center sm:p-4"
           onClick={() => setEditingItem(null)}
         >
           <div
             style={modalMaxHeightPx ? { maxHeight: `${modalMaxHeightPx}px` } : undefined}
-            className="max-h-[90svh] w-full max-w-lg space-y-4 overflow-y-auto overscroll-contain rounded-3xl border border-slate-200 bg-white p-5 shadow-xl"
+            className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 className="text-base font-extrabold text-slate-950">
-                  Edit {editingItem.name?.en}
-                </h3>
-                <p className="text-xs text-slate-500">{editingItem.unit}</p>
+            {/* Compact Header: Thumbnail + Title + Variant Pill + Close */}
+            <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-slate-100 px-4 py-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <HyloShimmerImage
+                  src={editImages[0] || editingItem.imageUrl}
+                  alt={editingItem.name?.en || 'Product'}
+                  className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 bg-slate-50"
+                  imgClassName="object-contain p-0.5"
+                />
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-extrabold text-slate-950">
+                    {editingItem.name?.en}
+                  </h3>
+                  <span className="mt-0.5 inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                    {editingItem.unit}
+                  </span>
+                </div>
               </div>
               <button
                 type="button"
+                aria-label="Close edit dialog"
                 onClick={() => setEditingItem(null)}
-                className="rounded-xl p-1 text-slate-400 hover:bg-slate-100"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="text-xs font-bold text-slate-700">
-                MRP
-                <input
-                  type="number"
-                  value={editMrp}
-                  onChange={(e) => setEditMrp(e.target.value)}
-                  className="hd-field mt-1 w-full px-3 text-xs"
+
+            {/* Compact Scrollable Body */}
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+              <div className="space-y-1.5">
+                <div className="grid grid-cols-3 gap-2">
+                  <label className="min-w-0 text-[11px] font-bold text-slate-700">
+                    MRP (₹)
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      value={editMrp}
+                      onChange={(e) => setEditMrp(e.target.value)}
+                      className="hd-field mt-1 min-h-10 w-full px-2 text-sm font-bold sm:text-xs"
+                    />
+                  </label>
+                  <label className="min-w-0 text-[11px] font-bold text-slate-700">
+                    Price (₹)
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      value={editPrice}
+                      onChange={(e) => setEditPrice(e.target.value)}
+                      className="hd-field mt-1 min-h-10 w-full px-2 text-sm font-bold sm:text-xs"
+                    />
+                  </label>
+                  <label className="min-w-0 text-[11px] font-bold text-slate-700">
+                    Stock Qty
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      value={editStock}
+                      onChange={(e) => setEditStock(e.target.value)}
+                      className="hd-field mt-1 min-h-10 w-full px-2 text-sm font-bold sm:text-xs"
+                    />
+                  </label>
+                </div>
+                {pctOff > 0 && (
+                  <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                    {pctOff}% OFF · Save ₹{mrpNum - priceNum}
+                  </span>
+                )}
+              </div>
+
+              <label className="block text-[11px] font-bold text-slate-700">
+                Description
+                <textarea
+                  rows={2}
+                  value={editDesc}
+                  onChange={(e) => setEditDesc(e.target.value)}
+                  placeholder="Optional product details for shoppers..."
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#1E3A8A] focus:outline-none"
                 />
               </label>
-              <label className="text-xs font-bold text-slate-700">
-                Selling Price
-                <input
-                  type="number"
-                  value={editPrice}
-                  onChange={(e) => setEditPrice(e.target.value)}
-                  className="hd-field mt-1 w-full px-3 text-xs"
-                />
-              </label>
-              <label className="text-xs font-bold text-slate-700">
-                Stock Qty
-                <input
-                  type="number"
-                  value={editStock}
-                  onChange={(e) => setEditStock(e.target.value)}
-                  className="hd-field mt-1 w-full px-3 text-xs"
-                />
-              </label>
-            </div>
-            <label className="block text-xs font-bold text-slate-700">
-              Description
-              <textarea
-                rows={2}
-                value={editDesc}
-                onChange={(e) => setEditDesc(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+
+              <ProductImageUploader
+                images={editImages}
+                onChange={setEditImages}
+                maxImages={maxImages}
+                maxSizeMb={maxSizeMb}
+                compactStrip
               />
-            </label>
-            <ProductImageUploader
-              images={editImages}
-              onChange={setEditImages}
-              maxImages={maxImages}
-              maxSizeMb={maxSizeMb}
-            />
-            <div className="flex justify-end gap-2">
+            </div>
+
+            {/* Sticky Footer Above Bottom Nav Dock */}
+            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 onClick={() => setEditingItem(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600"
+                className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100"
               >
                 Cancel
               </button>
@@ -2185,14 +2240,15 @@ export function VendorInventoryManager({
                       editingItem.status === 'REJECTED'
                   )
                 }
-                className="rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50"
+                className="min-h-[42px] flex-[1.4] rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] shadow-sm hover:bg-[#14295F] disabled:opacity-50"
               >
                 {savingEdit ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Bulk CSV Import Modal */}
       {csvOpen && (
