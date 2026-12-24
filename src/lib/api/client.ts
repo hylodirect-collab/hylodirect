@@ -8,7 +8,11 @@ function getCookieValue(name: string): string {
   return item ? decodeURIComponent(item.slice(prefix.length)) : '';
 }
 
-export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+export async function apiFetch(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  options: { suppressSessionExpired?: boolean } = {}
+): Promise<Response> {
   const headers = new Headers(init.headers);
   const method = (init.method || 'GET').toUpperCase();
   const safeMethod = ['GET', 'HEAD', 'OPTIONS'].includes(method);
@@ -28,6 +32,7 @@ export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {})
   });
 
   if (
+    !options.suppressSessionExpired &&
     response.status === 401 &&
     typeof window !== 'undefined' &&
     !String(input).includes('/api/v1/auth/session')

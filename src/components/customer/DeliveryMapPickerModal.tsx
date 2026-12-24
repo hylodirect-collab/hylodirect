@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
+import { clientAuth } from '@/lib/firebase/client';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 import {
@@ -400,6 +401,34 @@ export function DeliveryMapPickerModal({
     };
   }, [localityQuery, open, coords.lat, coords.lng]);
 
+  const lookupPlaceOnServer = useCallback(
+    async (payload: { query?: string; placeId?: string }): Promise<Response | null> => {
+      const token = await clientAuth.currentUser?.getIdToken().catch(() => null);
+      const hasCsrfCookie =
+        typeof document !== 'undefined' &&
+        document.cookie.split('; ').some((cookie) => cookie.startsWith('hylo_csrf='));
+      if (!token && !hasCsrfCookie) {
+        return null;
+      }
+
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
+      return apiFetch(
+        '/api/v1/partner/import-maps-place',
+        {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+        },
+        { suppressSessionExpired: true }
+      ).catch(() => null);
+    },
+    []
+  );
+
   const handleSelectMatch = async (match: PlaceSearchMatch) => {
     setSearchMatches([]);
     setLocalityQuery(match.name);
@@ -438,11 +467,7 @@ export function DeliveryMapPickerModal({
     if (match.placeId) {
       setSearchingPlaces(true);
       try {
-        const res = await apiFetch('/api/v1/partner/import-maps-place', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ placeId: match.placeId }),
-        }).catch(() => null);
+        const res = await lookupPlaceOnServer({ placeId: match.placeId });
         if (res?.ok) {
           const json = (await res.json().catch(() => null)) as {
             place?: { lat?: number; lng?: number; formattedAddress?: string; pincode?: string; nameEn?: string };
@@ -467,11 +492,7 @@ export function DeliveryMapPickerModal({
     setSearchMatches([]);
     try {
       // 1. Try Google Places Text Search via existing server route (uses GOOGLE_MAPS_SERVER_API_KEY)
-      const placesRes = await apiFetch('/api/v1/partner/import-maps-place', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: q }),
-      }).catch(() => null);
+      const placesRes = await lookupPlaceOnServer({ query: q });
 
       if (placesRes?.ok) {
         const json = (await placesRes.json().catch(() => null)) as {

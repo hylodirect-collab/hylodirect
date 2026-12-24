@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import type { QuerySnapshot } from 'firebase-admin/firestore';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { ApiAuthenticationError, requireSameOrigin } from '@/lib/api/auth';
+import { ApiAuthenticationError, requireApiIdentity, requireSameOrigin } from '@/lib/api/auth';
 
 export const runtime = 'nodejs';
 
@@ -470,8 +470,9 @@ export async function POST(request: NextRequest) {
     requireSameOrigin(request);
     const authorization = request.headers.get('authorization') || '';
     const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
-    if (!token) throw new ApiAuthenticationError('Sign in to import a Google Maps place.', 401, 'UNAUTHORIZED');
-    const identity = await adminAuth.verifyIdToken(token, true);
+    const identity = token
+      ? await adminAuth.verifyIdToken(token, true)
+      : await requireApiIdentity(request);
 
     let parsedBody: unknown;
     try {
