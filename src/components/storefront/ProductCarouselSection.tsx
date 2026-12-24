@@ -19,6 +19,7 @@ interface Props {
   action?: ReactNode;
   displayMode?: 'carousel' | 'grid';
   hideStoreSelector?: boolean;
+  hideStoreLabel?: boolean;
   compactGrid?: boolean;
 }
 
@@ -36,6 +37,7 @@ export function ProductCarouselSection({
   action,
   displayMode = 'carousel',
   hideStoreSelector = false,
+  hideStoreLabel = false,
   compactGrid = false,
 }: Props) {
   if (items.length === 0) return null;
@@ -76,6 +78,7 @@ export function ProductCarouselSection({
             onQuickPreview={onQuickPreview}
             layout={displayMode === 'grid' ? 'grid' : 'carousel'}
             hideStoreSelector={hideStoreSelector}
+            hideStoreLabel={hideStoreLabel}
             compactGrid={compactGrid}
           />
         ))}

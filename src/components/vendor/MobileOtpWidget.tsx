@@ -767,40 +767,9 @@ export function MobileOtpWidget({
           onCancelSlow={handleCancelSlowSend}
         />
       ) : stage === 'enter_phone' ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (otpDisabledByConfig && onContinueUnverified) {
-              if (!phoneLooksValid) {
-                setBanner({
-                  type: 'error',
-                  message: isKn
-                    ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಭಾರತೀಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.'
-                    : 'Please enter a valid 10-digit Indian mobile number.',
-                });
-                return;
-              }
-              setSending(true);
-              setBanner({ type: 'idle' });
-              void Promise.resolve(
-                onContinueUnverified({
-                  phone: cleanPhone,
-                  verificationStatus: 'temporary_review',
-                  verificationMethod:
-                    otpProvider === 'wa_assisted' ? 'wa_assisted' : 'manual_fallback',
-                })
-              )
-                .catch((err) => {
-                  setBanner({
-                    type: 'error',
-                    message: mapAuthError(err, locale).message,
-                  });
-                })
-                .finally(() => setSending(false));
-              return;
-            }
-            void sendOtp(false);
-          }}
+        <div
+          role="group"
+          aria-label={isKn ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಪರಿಶೀಲನೆ' : 'Mobile number verification'}
           className="space-y-3"
         >
           <div>
@@ -835,6 +804,42 @@ export function MobileOtpWidget({
                     setBanner((prev) => (prev.type === 'error' ? { type: 'idle' } : prev));
                   }
                 }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (otpDisabledByConfig && onContinueUnverified) {
+                      if (!phoneLooksValid) {
+                        setBanner({
+                          type: 'error',
+                          message: isKn
+                            ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಭಾರತೀಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.'
+                            : 'Please enter a valid 10-digit Indian mobile number.',
+                        });
+                        return;
+                      }
+                      setSending(true);
+                      setBanner({ type: 'idle' });
+                      void Promise.resolve(
+                        onContinueUnverified({
+                          phone: cleanPhone,
+                          verificationStatus: 'temporary_review',
+                          verificationMethod:
+                            otpProvider === 'wa_assisted' ? 'wa_assisted' : 'manual_fallback',
+                        })
+                      )
+                        .catch((err) => {
+                          setBanner({
+                            type: 'error',
+                            message: mapAuthError(err, locale).message,
+                          });
+                        })
+                        .finally(() => setSending(false));
+                    } else {
+                      void sendOtp(false);
+                    }
+                  }
+                }}
                 placeholder="9845012345"
                 className="min-h-11 w-full bg-transparent px-3.5 py-2.5 text-base font-bold tracking-wide text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
               />
@@ -860,8 +865,42 @@ export function MobileOtpWidget({
           </div>
 
           <button
-            type="submit"
+            type="button"
             disabled={!phoneLooksValid || sending}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (otpDisabledByConfig && onContinueUnverified) {
+                if (!phoneLooksValid) {
+                  setBanner({
+                    type: 'error',
+                    message: isKn
+                      ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಭಾರತೀಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.'
+                      : 'Please enter a valid 10-digit Indian mobile number.',
+                  });
+                  return;
+                }
+                setSending(true);
+                setBanner({ type: 'idle' });
+                void Promise.resolve(
+                  onContinueUnverified({
+                    phone: cleanPhone,
+                    verificationStatus: 'temporary_review',
+                    verificationMethod:
+                      otpProvider === 'wa_assisted' ? 'wa_assisted' : 'manual_fallback',
+                  })
+                )
+                  .catch((err) => {
+                    setBanner({
+                      type: 'error',
+                      message: mapAuthError(err, locale).message,
+                    });
+                  })
+                  .finally(() => setSending(false));
+                return;
+              }
+              void sendOtp(false);
+            }}
             className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none"
           >
             {sending ? (
@@ -890,13 +929,11 @@ export function MobileOtpWidget({
               </span>
             )}
           </button>
-        </form>
+        </div>
       ) : (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void verifyOtp();
-          }}
+        <div
+          role="group"
+          aria-label={isKn ? 'OTP ನಮೂದಿಸಿ' : 'Enter verification code'}
           className="space-y-3.5"
         >
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
@@ -983,13 +1020,25 @@ export function MobileOtpWidget({
                     handleOtpInputChange(pasted);
                   }
                 }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    void verifyOtp();
+                  }
+                }}
                 className="absolute inset-0 z-10 h-full w-full cursor-text bg-transparent text-base text-transparent caret-transparent opacity-0 selection:bg-transparent"
               />
             </div>
           </div>
 
           <button
-            type="submit"
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              void verifyOtp();
+            }}
             disabled={otp.length !== 6 || verifying}
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-3 text-sm font-extrabold text-white shadow-xs transition hover:bg-emerald-600 disabled:opacity-50"
           >
@@ -1014,7 +1063,11 @@ export function MobileOtpWidget({
               <button
                 type="button"
                 disabled={sending}
-                onClick={() => void sendOtp(true)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  void sendOtp(true);
+                }}
                 className="inline-flex min-h-9 items-center gap-1 font-bold text-[#1E3A8A] hover:underline disabled:opacity-50"
               >
                 <RefreshCw className="h-3 w-3" />
@@ -1022,7 +1075,7 @@ export function MobileOtpWidget({
               </button>
             )}
           </div>
-        </form>
+        </div>
       )}
 
       {portalMounted &&

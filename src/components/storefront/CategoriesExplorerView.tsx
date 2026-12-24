@@ -641,7 +641,7 @@ export function CategoriesExplorerView({
                       cityId={cityId}
                       returnTo={returnTo}
                       onQuickPreview={(selected) => setPreviewItem(selected)}
-                      hideStoreSelector
+                      hideStoreSelector={false}
                       compactGrid
                     />
                   ))}

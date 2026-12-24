@@ -34,7 +34,7 @@ export function WishlistButton({
         e.stopPropagation();
         void toggleItem(itemId);
       }}
-      className={`hd-hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-slate-500 shadow-xs backdrop-blur-xs transition hover:border-rose-200 hover:text-rose-600 active:scale-95 disabled:cursor-wait disabled:opacity-60 ${className}`}
+      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-slate-500 shadow-xs backdrop-blur-xs transition hover:border-rose-200 hover:text-rose-600 active:scale-95 disabled:cursor-wait disabled:opacity-60 ${className}`}
     >
       <Heart className={`h-4 w-4 ${saved ? 'fill-rose-500 text-rose-500' : ''}`} aria-hidden="true" />
     </button>

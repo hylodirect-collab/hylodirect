@@ -1451,19 +1451,22 @@ body {
   }
 }
 
-/* Expanded invisible 44px+ touch target around compact visual controls (pills, icon buttons, chips) */
-.hd-hit-expand {
-  position: relative;
-}
-.hd-hit-expand::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-  min-width: 44px;
-  min-height: 44px;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+/* Expanded invisible 44px+ touch target around compact visual controls (pills, icon buttons, chips).
+   Layered inside @layer components so Tailwind's absolute/fixed/sticky utilities always win. */
+@layer components {
+  .hd-hit-expand {
+    position: relative;
+  }
+  .hd-hit-expand::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    min-width: 44px;
+    min-height: 44px;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
 }
 
 /* Multi-stop eased dark scrim for legible white text over cover imagery */

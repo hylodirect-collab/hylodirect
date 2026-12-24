@@ -46,6 +46,7 @@ interface Props {
   onQuickPreview?: (item: CatalogSearchItem) => void;
   layout?: 'grid' | 'carousel';
   hideStoreSelector?: boolean;
+  hideStoreLabel?: boolean;
   compactGrid?: boolean;
 }
 
@@ -100,6 +101,7 @@ export function DiscoveryProductCard({
   onQuickPreview,
   layout = 'grid',
   hideStoreSelector = false,
+  hideStoreLabel = false,
   compactGrid = false,
 }: Props) {
   const isKn = locale === 'kn';
@@ -368,16 +370,18 @@ export function DiscoveryProductCard({
           </button>
         )}
 
-        <WishlistButton
-          itemId={activeOffer.storeItemId}
-          locale={locale}
-          className="absolute top-1.5 right-1.5 h-7 w-7 bg-white/95"
-        />
+        <div className="absolute top-1.5 right-1.5 z-10">
+          <WishlistButton
+            itemId={activeOffer.storeItemId}
+            locale={locale}
+            className="h-7 w-7 border-slate-200/80 bg-white/95 shadow-sm"
+          />
+        </div>
       </div>
 
       {/* Info + Consolidated Store Chip + Inline Variant Picker + Anchored Footer */}
-      <div className={`flex flex-1 flex-col ${compactGrid ? 'gap-1 p-1.5 sm:gap-1.5 sm:p-2' : 'gap-1.5 p-2'}`}>
-        <div className={compactGrid ? 'space-y-0.5 sm:space-y-1' : 'space-y-1'}>
+      <div className={`flex flex-1 flex-col ${compactGrid ? 'gap-1 p-2' : 'gap-1.5 p-2'}`}>
+        <div className={compactGrid ? 'space-y-1' : 'space-y-1'}>
           {/* Primary Title + Hidden Screen-Reader Category */}
           <Link href={productHref} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]">
             <span className="sr-only">{categoryName}</span>
@@ -391,8 +395,8 @@ export function DiscoveryProductCard({
             </h3>
           </Link>
 
-          {/* Lighter Secondary Store Metadata Row (Non-interactive label when hideStoreSelector is set) */}
-          {hideStoreSelector ? (
+          {/* Store Selector / Label Row (Omitted entirely when hideStoreLabel is true) */}
+          {hideStoreLabel ? null : hideStoreSelector ? (
             <div className="min-w-0">
               <span
                 title={storeName}
@@ -417,7 +421,7 @@ export function DiscoveryProductCard({
                     e.stopPropagation();
                     setStoreSheetOpen((o) => !o);
                   }}
-                  className="flex w-full items-center justify-between gap-1 rounded-lg bg-slate-50 px-2 py-1 text-left text-xs font-semibold text-slate-700 ring-1 ring-slate-200/80 transition hover:bg-blue-50/70 hover:text-[#1E3A8A] hover:ring-[#1E3A8A]/30"
+                  className="flex w-full items-center justify-between gap-1 rounded-lg bg-slate-50 px-1.5 py-1 text-left text-[10px] font-semibold text-slate-700 ring-1 ring-slate-200/80 transition hover:bg-blue-50/70 hover:text-[#1E3A8A] hover:ring-[#1E3A8A]/30 sm:px-2 sm:text-xs"
                 >
                   <span className="inline-flex min-w-0 items-center gap-1 truncate">
                     <Store className="h-3 w-3 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
@@ -429,7 +433,7 @@ export function DiscoveryProductCard({
                   </span>
                 </button>
               ) : (
-                <div className="flex items-center justify-between gap-1.5 text-xs font-medium text-slate-600">
+                <div className="flex items-center justify-between gap-1 text-[10px] font-medium text-slate-600 sm:text-xs">
                   <span className="inline-flex min-w-0 items-center gap-1 truncate">
                     <Store className="h-3 w-3 shrink-0 text-slate-500" aria-hidden="true" />
                     <span className="truncate">{storeName}</span>
@@ -521,14 +525,14 @@ export function DiscoveryProductCard({
             </div>
           )}
 
-          {/* Inline Pack/Size Variant Picker + Real Rating (>= 3 reviews only) */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* Inline Single-Row Pack/Size Variant Picker + Real Rating (>= 3 reviews only) */}
+          <div className="flex flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [touch-action:pan-x_pan-y] [&::-webkit-scrollbar]:hidden">
             {variants.length > 1 ? (
               variants.length <= 4 ? (
                 <div
                   role="radiogroup"
                   aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆಗಳು' : 'Select pack size'}
-                  className="flex flex-wrap gap-1"
+                  className="flex flex-nowrap gap-1"
                 >
                   {variants.map((variant, idx) => {
                     const active = variant.variantKey === activeVariant.variantKey;
@@ -549,7 +553,9 @@ export function DiscoveryProductCard({
                           setManualStoreId(null);
                         }}
                         onKeyDown={(e) => handleVariantKeyDown(e, idx)}
-                        className={`min-h-7 rounded-lg border px-2 py-0.5 text-xs font-extrabold transition focus-visible:outline-2 ${
+                        className={`shrink-0 whitespace-nowrap rounded-md border transition focus-visible:outline-2 ${
+                          compactGrid ? 'px-1.5 py-0.5 text-[10px] font-extrabold' : 'min-h-7 rounded-lg px-2 py-0.5 text-xs font-extrabold'
+                        } ${
                           active
                             ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
                             : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#1E3A8A]/50'
@@ -598,7 +604,7 @@ export function DiscoveryProductCard({
             )}
           </div>
 
-          {item.isCombo && item.bundleConstituents && item.bundleConstituents.length > 0 && (
+          {!compactGrid && item.isCombo && item.bundleConstituents && item.bundleConstituents.length > 0 && (
             <div className="pt-0.5">
               <button
                 type="button"

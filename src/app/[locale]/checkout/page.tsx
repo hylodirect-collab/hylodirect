@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Trash2,
   RotateCcw,
+  X,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
@@ -233,7 +234,7 @@ export default function CheckoutPage() {
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmClearCart, setConfirmClearCart] = useState(false);
-  const [itemsExpanded, setItemsExpanded] = useState(false);
+  const [addressDetailsOpen, setAddressDetailsOpen] = useState(false);
   const [landmark, setLandmark] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1082,25 +1083,20 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        <div className="mb-4">
-          <h1 className="text-xl font-extrabold text-[#1E3A8A]">
+        {/* Compact Checkout Header (Step 2 & Step 3) */}
+        <div className="mb-2.5 flex items-baseline justify-between gap-2">
+          <h1 className="text-lg font-extrabold text-[#1E3A8A]">
             {activeStep === 3
               ? isKn
-                ? 'ಆರ್ಡರ್ ಪರಿಶೀಲಿಸಿ & ದೃಢೀಕರಿಸಿ'
-                : 'Review & Confirm Order'
+                ? 'ಪರಿಶೀಲಿಸಿ & ದೃಢೀಕರಿಸಿ'
+                : 'Review & Confirm'
               : isKn
-                ? 'ಡೆಲಿವರಿ ಮತ್ತು ವಿಳಾಸ'
+                ? 'ಡೆಲಿವರಿ & ವಿಳಾಸ'
                 : 'Delivery & Address'}
           </h1>
-          <p className="text-xs text-slate-600">
-            {activeStep === 3
-              ? isKn
-                ? 'ಕಳುಹಿಸುವ ಮೊದಲು ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಒಮ್ಮೆ ಪರಿಶೀಲಿಸಿ.'
-                : 'Verify your summary below before sending the order to the store.'
-              : isKn
-                ? 'ಹಂತ 2 / 3 · ಡೆಲಿವರಿ ಅಥವಾ ಪಿಕಪ್ ವಿಧಾನ ಮತ್ತು ಸಂಪರ್ಕ ವಿವರಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.'
-                : 'Step 2 of 3 · Choose delivery or pickup and confirm where to deliver.'}
-          </p>
+          <span className="shrink-0 text-[11px] font-bold text-slate-500">
+            {isKn ? `ಹಂತ ${activeStep} / 3` : `Step ${activeStep} of 3`}
+          </span>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
@@ -1122,203 +1118,41 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        {/* Collapsible Items Summary Card */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)]">
-          <button
-            type="button"
-            aria-expanded={itemsExpanded}
-            onClick={() => setItemsExpanded((prev) => !prev)}
-            className="flex w-full items-center justify-between gap-2.5 px-4 py-3 text-left transition hover:bg-slate-50/70"
-          >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#1E3A8A]">
-                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="flex items-center gap-1 truncate text-sm font-extrabold text-slate-950">
-                  <span className="truncate">{activeStoreName}</span>
-                  <BadgeCheck className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
-                </p>
-                <p className="truncate text-xs font-semibold text-slate-500 tabular-nums">
-                  {formatItemCount(totalCount, locale)} • {formatInr(subtotal)}
-                  {totalCartSavings > 0 && (
-                    <span className="ml-1 font-bold text-emerald-700">
-                      ({isKn ? `${formatInr(totalCartSavings)} ಉಳಿತಾಯ` : `Save ${formatInr(totalCartSavings)}`})
-                    </span>
-                  )}
-                </p>
-              </div>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-extrabold text-[#1E3A8A]">
-              <span>{itemsExpanded ? (isKn ? 'ಮುಚ್ಚಿ' : 'Hide') : isKn ? 'ಬದಲಿಸಿ' : 'Edit items'}</span>
-              {itemsExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-            </span>
-          </button>
-
-          {itemsExpanded && (
-            <div className="space-y-2.5 border-t border-slate-100 px-4 py-3">
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setConfirmClearCart(true)}
-                  className="text-xs font-bold text-rose-600 hover:underline"
-                >
-                  {isKn ? 'ಬುಟ್ಟಿ ಖಾಲಿ ಮಾಡಿ' : 'Clear cart'}
-                </button>
-              </div>
-              {removedNotice && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
-                  <span>{isKn ? 'ನಿಮ್ಮ ಬುಟ್ಟಿಯಿಂದ ವಸ್ತುವನ್ನು ತೆಗೆಯಲಾಗಿದೆ.' : 'Item removed from your cart.'}</span>
-                  <button
-                    type="button"
-                    onClick={handleUndoRemove}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-800"
-                  >
-                    <RotateCcw className="h-3 w-3" />
-                    {isKn ? 'ರದ್ದುಮಾಡಿ' : 'Undo'}
-                  </button>
-                </div>
-              )}
-              {cart.items.map((item) => {
-                const displayName = sanitizeCustomerDisplayLabel(
-                  (isKn ? item.name.kn : item.name.en) || item.name.en,
-                  isKn ? 'ಸ್ಥಳೀಯ ಉತ್ಪನ್ನ' : 'Local product'
-                );
-                return (
-                  <div
-                    key={item.storeItemId}
-                    className="flex flex-wrap items-center justify-between gap-2 text-xs"
-                  >
-                    <span className="min-w-0 flex-1 font-medium text-slate-700">
-                      {displayName} ({item.unit})
-                    </span>
-                    <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-1.5 py-1">
-                      <button
-                        type="button"
-                        aria-label={isKn ? 'ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ' : 'Decrease quantity'}
-                        onClick={() => updateCartQuantity(item.storeItemId, -1)}
-                        className="rounded p-1 text-slate-600 hover:bg-slate-100"
-                      >
-                        <Minus className="h-3.5 w-3.5" />
-                      </button>
-                      <span className="min-w-4 text-center font-bold">{item.qty}</span>
-                      <button
-                        type="button"
-                        aria-label={isKn ? 'ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ' : 'Increase quantity'}
-                        onClick={() => updateCartQuantity(item.storeItemId, 1)}
-                        className="rounded p-1 text-slate-600 hover:bg-slate-100"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <span className="min-w-[4.5rem] whitespace-nowrap text-right font-bold tabular-nums text-slate-900">
-                      {formatInr(item.sellingPrice * item.qty)}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={isKn ? `${displayName} ತೆಗೆಯಿರಿ` : `Remove ${displayName}`}
-                      title={isKn ? 'ತೆಗೆಯಿರಿ' : 'Remove item'}
-                      onClick={() => handleRemoveCartItem(item.storeItemId)}
-                      className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Promotional Coupon Code Box */}
         {couponStatusNotice && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
             {couponStatusNotice}
           </div>
         )}
-        <CouponApplyBox
-          locale={locale}
-          subtotal={subtotal}
-          deliveryFee={computedDeliveryFee}
-          pincode={pincode}
-          items={cart.items.map((item) => ({
-            storeItemId: item.storeItemId,
-            qty: item.qty,
-            sellingPrice: item.sellingPrice,
-            isCombo: Boolean(item.isCombo),
-          }))}
-          appliedCoupon={appliedCoupon}
-          onApply={(res) => {
-            setCouponStatusNotice(null);
-            setAppliedCoupon(res);
-            try {
-              window.sessionStorage.setItem(
-                `hylodirect:checkout-coupon:${cart.storeId}`,
-                JSON.stringify(res)
-              );
-            } catch {
-              // ignore
-            }
-          }}
-          onClear={() => {
-            setCouponStatusNotice(null);
-            setAppliedCoupon(null);
-            try {
-              window.sessionStorage.removeItem(
-                `hylodirect:checkout-coupon:${cart.storeId}`
-              );
-            } catch {
-              // ignore
-            }
-          }}
-        />
 
-        <form id="checkout-order-form" noValidate onSubmit={handlePlaceOrder} className="space-y-4">
-          {/* Step 2: Fulfillment Selector + Contact & Address */}
-          <div className={activeStep === 2 ? 'space-y-4' : 'hidden'}>
-          <div id="step-fulfillment" className="scroll-mt-24 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-            <div>
-              <h2 className="text-sm font-bold text-[#1E3A8A]">
-                {isKn ? 'ಹಂತ 1: ಸಾಮಾನು ಹೇಗೆ ತಲುಪಬೇಕು?' : 'Step 1: Choose Delivery or Pickup'}
-              </h2>
-              <p className="text-xs text-slate-500">
-                {isKn ? 'ನಿಮಗೆ ಅನುಕೂಲವಾಗುವ ಒಂದು ವಿಧಾನವನ್ನು ಒತ್ತಿ:' : 'Select one option below:'}
-              </p>
-            </div>
-
-            <div className="grid gap-2.5">
+        <form id="checkout-order-form" noValidate onSubmit={handlePlaceOrder} className="space-y-2.5">
+          {/* Step 2: Compact Fulfillment Toggle + Single Location Card + Contact & Address */}
+          <div className={activeStep === 2 ? 'space-y-2.5' : 'hidden'}>
+          <div id="step-fulfillment" className="scroll-mt-24 space-y-2 rounded-2xl border border-slate-200 bg-white p-3">
+            <div className="grid grid-cols-2 gap-2">
               {store?.hasOwnDelivery && fulfillmentSettings.storeDeliveryEnabled && (
                 <label
-                  className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 transition ${
+                  className={`flex cursor-pointer items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 transition ${
                     mode === 'STORE_DELIVERY'
                       ? 'border-[#1E3A8A] bg-[#1E3A8A]/5'
                       : 'border-slate-200'
                   }`}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     <input
                       type="radio"
                       name="mode"
                       checked={mode === 'STORE_DELIVERY'}
                       onChange={() => setMode('STORE_DELIVERY')}
+                      className="h-3.5 w-3.5 shrink-0 accent-[#1E3A8A]"
                     />
-                    <Truck className="h-4 w-4 text-[#1E3A8A]" />
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">
-                        {isKn ? 'ಅಂಗಡಿಯವರಿಂದ ಮನೆಗೆ ಡೆಲಿವರಿ' : 'Store Home Delivery'}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {isKn
-                          ? 'ಅಂಗಡಿಯ ಸಿಬ್ಬಂದಿಯೇ ನಿಮ್ಮ ಮನೆ ಬಾಗಿಲಿಗೆ ತಂದು ಕೊಡುತ್ತಾರೆ.'
-                          : `Delivered directly to your doorstep by ${activeStoreName}.`}
-                      </p>
-                    </div>
+                    <Truck className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
+                    <span className="truncate text-xs font-extrabold text-slate-900">
+                      {isKn ? 'ಡೆಲಿವರಿ' : 'Delivery'}
+                    </span>
                   </div>
-                  <span className="text-xs font-extrabold text-[#1E3A8A]">
+                  <span className="shrink-0 text-[10px] font-extrabold text-emerald-700">
                     {computedDeliveryFee === 0
-                      ? isKn
-                        ? 'ಉಚಿತ'
-                        : 'FREE'
+                      ? isKn ? 'ಉಚಿತ' : 'FREE'
                       : formatInr(computedDeliveryFee)}
                   </span>
                 </label>
@@ -1326,32 +1160,26 @@ export default function CheckoutPage() {
 
               {fulfillmentSettings.selfPickupEnabled && store?.selfPickupEnabled !== false && (
               <label
-                className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 transition ${
+                className={`flex cursor-pointer items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 transition ${
                   mode === 'SELF_PICKUP'
                     ? 'border-[#10B981] bg-[#10B981]/5'
                     : 'border-slate-200'
                 }`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 items-center gap-1.5">
                   <input
                     type="radio"
                     name="mode"
                     checked={mode === 'SELF_PICKUP'}
                     onChange={() => setMode('SELF_PICKUP')}
+                    className="h-3.5 w-3.5 shrink-0 accent-[#10B981]"
                   />
-                  <ShoppingBag className="h-4 w-4 text-[#10B981]" />
-                  <div>
-                    <p className="text-xs font-bold text-slate-900">
-                      {isKn ? 'ನೀವೇ ಅಂಗಡಿಗೆ ಹೋಗಿ ತೆಗೆದುಕೊಳ್ಳಿ' : 'Self-Pickup at Store'}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {isKn
-                        ? `~${store?.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes} ನಿಮಿಷದಲ್ಲಿ ಪ್ಯಾಕ್ ಸಿದ್ಧವಾಗುತ್ತದೆ • 4-ಅಂಕಿಯ OTP ತೋರಿಸಿ ಪಡೆಯಿರಿ`
-                        : `Ready in ~${store?.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes} mins - collect at counter with 4-digit OTP`}
-                    </p>
-                  </div>
+                  <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+                  <span className="truncate text-xs font-extrabold text-slate-900">
+                    {isKn ? 'ಪಿಕಪ್' : 'Pickup'}
+                  </span>
                 </div>
-                <span className="text-xs font-extrabold text-[#10B981]">
+                <span className="shrink-0 text-[10px] font-extrabold text-[#10B981]">
                   {isKn ? 'ಉಚಿತ' : 'FREE'}
                 </span>
               </label>
@@ -1359,32 +1187,26 @@ export default function CheckoutPage() {
 
               {fulfillmentSettings.runnerEnabled && store?.systemDeliveryEnabled !== false && (
               <label
-                className={`flex cursor-pointer items-center justify-between rounded-xl border p-3.5 transition ${
+                className={`col-span-2 flex cursor-pointer items-center justify-between rounded-xl border px-2.5 py-2 transition ${
                   mode === 'SYSTEM_DELIVERY'
                     ? 'border-[#F59E0B] bg-[#F59E0B]/10'
                     : 'border-slate-200'
                 }`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   <input
                     type="radio"
                     name="mode"
                     checked={mode === 'SYSTEM_DELIVERY'}
                     onChange={() => setMode('SYSTEM_DELIVERY')}
+                    className="h-3.5 w-3.5 shrink-0 accent-[#F59E0B]"
                   />
-                  <Truck className="h-4 w-4 text-[#F59E0B]" />
-                  <div>
-                    <p className="text-xs font-bold text-slate-900">
-                      {isKn ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ಡೆಲಿವರಿ' : 'HyloDirect Delivery'}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {isKn
-                        ? 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ ನಮ್ಮ ಡೆಲಿವರಿ ಪಾರ್ಟ್‌ನರ್ ಮನೆಗೆ ತಲುಪಿಸುತ್ತಾರೆ.'
-                        : fulfillmentSettings.runnerNote}
-                    </p>
-                  </div>
+                  <Truck className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
+                  <span className="text-xs font-extrabold text-slate-900">
+                    {isKn ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ಡೆಲಿವರಿ' : 'HyloDirect Delivery'}
+                  </span>
                 </div>
-                <span className="whitespace-nowrap text-xs font-extrabold tabular-nums text-[#1E3A8A]">
+                <span className="whitespace-nowrap text-[11px] font-extrabold tabular-nums text-[#1E3A8A]">
                   {formatInr(systemDeliveryFee)}
                 </span>
               </label>
@@ -1394,139 +1216,131 @@ export default function CheckoutPage() {
                 !isFulfillmentModeEnabled('SYSTEM_DELIVERY', store, fulfillmentSettings) &&
                 !isFulfillmentModeEnabled('SELF_PICKUP', store, fulfillmentSettings)
               ) && (
-                <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-950">
+                <p role="status" className="col-span-2 rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs font-semibold text-amber-950">
                   {isKn
-                    ? 'ಈ ಅಂಗಡಿಗೆ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿರುವ ಪೂರೈಕೆ ವಿಧಾನವಿಲ್ಲ. ಅಂಗಡಿ ಅಥವಾ ಬೆಂಬಲವನ್ನು ಸಂಪರ್ಕಿಸಿ.'
-                    : 'This store currently has no enabled fulfillment mode. Contact the store or support.'}
+                    ? 'ಈ ಅಂಗಡಿಗೆ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿರುವ ಪೂರೈಕೆ ವಿಧಾನವಿಲ್ಲ.'
+                    : 'This store currently has no enabled fulfillment mode.'}
                 </p>
               )}
             </div>
           </div>
 
           {mode === 'SELF_PICKUP' && store && (
-            <section className="space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4" aria-label={isKn ? 'ಪಿಕಪ್ ವಿವರಗಳು' : 'Pickup details'}>
-              <h3 className="text-sm font-extrabold text-emerald-950">
-                {isKn ? 'ಅಂಗಡಿಯಿಂದ ಪಿಕಪ್ ವಿವರಗಳು' : 'Store Pickup Details'}
-              </h3>
-              <dl className="grid gap-2 text-xs sm:grid-cols-2">
-                <div>
-                  <dt className="text-slate-600">{isKn ? 'ಅಂಗಡಿ' : 'Store'}</dt>
-                  <dd className="font-bold text-slate-900">{activeStoreName}</dd>
-                </div>
-                <div>
-                  <dt className="text-slate-600">{isKn ? 'ಪಿಕಪ್ ಸಮಯ' : "Today's pickup hours / ready estimate"}</dt>
-                  <dd className="font-bold text-slate-900">
-                    {getTodayPickupHours(store, locale)} · ~{store.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes} min
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-slate-600">{isKn ? 'ಅಂಗಡಿ ವಿಳಾಸ' : 'Shop address'}</dt>
-                  <dd className="font-bold text-slate-900">
-                    {[store.place?.addressLine, store.place?.landmark].filter(Boolean).join(', ') || (isKn ? 'ಅಂಗಡಿ ವಿಳಾಸ ಲಭ್ಯವಿಲ್ಲ' : 'Store address not provided')}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-slate-600">{isKn ? 'ಅಂಗಡಿ ಸಂಪರ್ಕ' : 'Store contact'}</dt>
-                  <dd className="font-bold text-slate-900">{store.phone || (isKn ? 'ಲಭ್ಯವಿಲ್ಲ' : 'Not provided')}</dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-slate-600">{isKn ? 'ನಿಮ್ಮ ಸಂಪರ್ಕ ವಿವರಗಳು' : 'Your contact summary'}</dt>
-                  <dd className="font-bold text-slate-900">{recipientName || (isKn ? 'ಗ್ರಾಹಕ' : 'Customer')} · {phone || (isKn ? 'ಫೋನ್ ನಮೂದಿಸಿ' : 'Enter phone number')}</dd>
-                </div>
-              </dl>
+            <section className="space-y-1.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs" aria-label={isKn ? 'ಪಿಕಪ್ ವಿವರಗಳು' : 'Pickup details'}>
+              <p className="font-extrabold text-emerald-950">
+                {activeStoreName} · ~{store.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes}m ({getTodayPickupHours(store, locale)})
+              </p>
+              <p className="text-emerald-900/90">
+                {[store.place?.addressLine, store.place?.landmark].filter(Boolean).join(', ') || (isKn ? 'ಅಂಗಡಿ ಕೌಂಟರ್‌ನಲ್ಲಿ OTP ತೋರಿಸಿ ಪಡೆಯಿರಿ.' : 'Show 4-digit OTP at the store counter.')}
+              </p>
             </section>
           )}
 
-          {/* Step 2: Contact & Address */}
-          <div id="step-address" className="scroll-mt-24 space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
-            <div>
-              <h2 className="text-sm font-bold text-[#1E3A8A]">
-                {isKn ? 'ಹಂತ 2: ಫೋನ್ ನಂಬರ್ & ವಿಳಾಸ' : 'Step 2: Contact & Address'}
-              </h2>
-              <p className="text-xs text-slate-500">
-                {isKn
-                  ? 'ಅಂಗಡಿಯವರು ಸಂಪರ್ಕಿಸಲು ನಿಮ್ಮ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ನಂಬರ್ ನಮೂದಿಸಿ.'
-                  : 'Enter your 10-digit mobile number so the store can reach you.'}
-              </p>
-            </div>
+          {/* Step 2: Saved Address + Single Consolidated Delivery Location Card + Contact & Collapsible Address Details */}
+          <div id="step-address" className="scroll-mt-24 space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+            {user && savedAddresses.length > 0 && mode !== 'SELF_PICKUP' && (
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <BrandedSelectField
+                    value={selectedAddressId}
+                    onChange={handleSelectAddress}
+                    title={isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Use a saved address'}
+                    aria-label={isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Use a saved address'}
+                    options={[
+                      {
+                        value: '',
+                        label: isKn ? 'ಹೊಸ ವಿಳಾಸ ನಮೂದಿಸಿ' : 'Enter a new address',
+                      },
+                      ...savedAddresses.map((saved) => ({
+                        value: saved.id,
+                        label: `${saved.label}: ${saved.line1} • ${saved.pincode}`,
+                        searchText: `${saved.line1} ${saved.pincode}`,
+                      })),
+                    ]}
+                    searchable
+                    className="hd-field h-10 w-full px-3 text-xs font-bold"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedAddressId('');
+                    setAddress('');
+                    setLandmark('');
+                    setSaveNewAddress(true);
+                    setAddressDetailsOpen(true);
+                  }}
+                  className="hd-hit-expand inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-50"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{isKn ? 'ಹೊಸದು' : 'Add New'}</span>
+                </button>
+              </div>
+            )}
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              {(locationPromptVisible || deliveryLocation) && mode !== 'SELF_PICKUP' && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 sm:col-span-2">
-                  <p className="min-w-0 flex-1 text-xs text-blue-950">
-                    {locationPromptVisible
-                      ? isKn
-                        ? 'ವಿಳಾಸ ಮತ್ತು ನಕ್ಷೆ ಪಿನ್ ಅನ್ನು ವೇಗವಾಗಿ ತುಂಬಲು ಸ್ಥಳ ಬಳಸಿ. ಅನುಮತಿ ನಿಮ್ಮ ಕ್ರಿಯೆಯ ನಂತರವೇ ಕೇಳಲಾಗುತ್ತದೆ.'
-                        : 'Use your location to prefill the address and map pin. Your browser will ask only after you choose this.'
-                      : isKn
-                        ? 'ಪಿನ್ ಉಳಿಸಲಾಗಿದೆ. ಬೇಕಾದರೆ ಅದರಿಂದ ವಿಳಾಸವನ್ನು ತುಂಬಬಹುದು.'
-                        : 'A location pin is ready. You can use it to prefill your address.'}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {locationPromptVisible && (
-                      <button
-                        type="button"
-                        disabled={locationBusy}
-                        onClick={requestCheckoutLocation}
-                        className="min-h-[44px] rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-white disabled:opacity-50"
-                      >
-                        {locationBusy ? (isKn ? 'ಸ್ಥಳ ಪಡೆಯಲಾಗುತ್ತಿದೆ…' : 'Getting location…') : (isKn ? 'ನನ್ನ ಸ್ಥಳ ಬಳಸಿ' : 'Use my location')}
-                      </button>
-                    )}
-                    {deliveryLocation && (
-                      <button
-                        type="button"
-                        disabled={locationBusy}
-                        onClick={() => void fillAddressFromPin()}
-                        className="min-h-[44px] rounded-xl border border-[#1E3A8A] bg-white px-3.5 text-xs font-extrabold text-[#1E3A8A] disabled:opacity-50"
-                      >
-                        {isKn ? 'ಪಿನ್‌ನಿಂದ ವಿಳಾಸ ತುಂಬಿ' : 'Fill from pin'}
-                      </button>
-                    )}
+            {/* SINGLE CONSOLIDATED DELIVERY LOCATION CARD (No duplicate top/bottom banners) */}
+            {mode !== 'SELF_PICKUP' && (
+              deliveryLocation ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/75 px-3 py-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <MapPin className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+                    <span className="truncate text-xs font-extrabold text-emerald-950">
+                      {isKn
+                        ? `ಡೆಲಿವರಿ ಸ್ಥಳ · ${activeCityLabel} ${pincode}`
+                        : `Delivery Location · ${activeCityLabel} ${pincode}`}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={locationBusy}
+                      onClick={() => void fillAddressFromPin()}
+                      className="inline-flex h-7 items-center whitespace-nowrap rounded-lg border border-emerald-300 bg-white px-2 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100/60 disabled:opacity-50"
+                    >
+                      {locationBusy ? (isKn ? 'ತುಂಬುತ್ತಿದೆ…' : 'Filling…') : isKn ? 'ವಿಳಾಸಕ್ಕೆ ಬಳಸಿ' : 'Use for address'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMapModalOpen(true)}
+                      className="inline-flex h-7 items-center whitespace-nowrap rounded-lg bg-[#1E3A8A] px-2 text-[11px] font-extrabold text-[#F59E0B]"
+                    >
+                      {isKn ? 'ಸ್ಥಳ ಬದಲಿಸಿ' : 'Change Location'}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={isKn ? 'ಸ್ಥಳ ತೆರವುಗೊಳಿಸಿ' : 'Clear delivery location'}
+                      onClick={() => setDeliveryLocation(null)}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
-              )}
-              {user && savedAddresses.length > 0 && mode !== 'SELF_PICKUP' && (
-                <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
-                  <div className="min-w-[12rem] flex-1">
-                    <BrandedSelectField
-                      value={selectedAddressId}
-                      onChange={handleSelectAddress}
-                      title={isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Use a saved address'}
-                      aria-label={isKn ? 'ಉಳಿಸಿದ ವಿಳಾಸ ಆಯ್ಕೆಮಾಡಿ' : 'Use a saved address'}
-                      options={[
-                        {
-                          value: '',
-                          label: isKn ? 'ಹೊಸ ವಿಳಾಸ ನಮೂದಿಸಿ' : 'Enter a new address',
-                        },
-                        ...savedAddresses.map((saved) => ({
-                          value: saved.id,
-                          label: `${saved.label}: ${saved.line1} • ${saved.pincode}`,
-                          searchText: `${saved.line1} ${saved.pincode}`,
-                        })),
-                      ]}
-                      searchable
-                      className="hd-field w-full px-3 text-sm"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedAddressId('');
-                      setAddress('');
-                      setLandmark('');
-                      setSaveNewAddress(true);
-                    }}
-                    className="hd-hit-expand inline-flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-50"
-                  >
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{isKn ? 'ಹೊಸದು ಸೇರಿಸಿ' : 'Add New'}</span>
-                  </button>
-                </div>
-              )}
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setMapModalOpen(true)}
+                  className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-dashed border-[#1E3A8A]/40 bg-blue-50/50 px-3 py-2 text-left transition hover:bg-blue-50"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <MapPin className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                    <span className="truncate text-xs font-extrabold text-[#1E3A8A]">
+                      {isKn ? 'ಡೆಲಿವರಿ ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ' : 'Select Delivery Location'}
+                    </span>
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-bold text-[#1E3A8A]">
+                    <span>{isKn ? 'ನಕ್ಷೆ ತೆರೆಯಿರಿ' : 'Open Map'}</span>
+                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                </button>
+              )
+            )}
+
+            {/* Recipient + Editable Delivery Contact Number */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {mode !== 'SELF_PICKUP' && (
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  <label className="mb-1 block text-[11px] font-bold text-slate-600">
                     {isKn ? 'ಸ್ವೀಕರಿಸುವವರ ಹೆಸರು *' : 'Recipient name *'}
                   </label>
                   <input
@@ -1537,19 +1351,16 @@ export default function CheckoutPage() {
                       setSelectedAddressId('');
                     }}
                     maxLength={80}
-                    className="hd-field w-full px-3 text-sm"
+                    className="hd-field h-10 w-full px-3 text-xs font-semibold"
                   />
                 </div>
               )}
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-semibold text-slate-600">
+
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-slate-600">
                   {mode === 'SELF_PICKUP'
-                    ? isKn
-                      ? 'ಪಿಕಪ್ ಸಂಪರ್ಕ ನಂಬರ್'
-                      : 'Pickup Contact Number'
-                    : isKn
-                      ? 'ಡೆಲಿವರಿ ಸಂಪರ್ಕ ನಂಬರ್'
-                      : 'Delivery Contact Number'}
+                    ? isKn ? 'ಪಿಕಪ್ ಸಂಪರ್ಕ ನಂಬರ್' : 'Pickup Contact Number'
+                    : isKn ? 'ಡೆಲಿವರಿ ಸಂಪರ್ಕ ನಂಬರ್' : 'Delivery Contact Number'}
                 </label>
                 <div className="relative">
                   <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs font-bold text-slate-500">
@@ -1565,204 +1376,178 @@ export default function CheckoutPage() {
                       setSelectedAddressId('');
                     }}
                     placeholder={verifiedUserPhone || '9845012345'}
-                    className="hd-field w-full pl-11 pr-3 text-sm font-semibold tabular-nums"
+                    className="hd-field h-10 w-full pl-11 pr-3 text-xs font-bold tabular-nums"
                   />
                 </div>
-                <p className="mt-1 text-[11px] font-medium text-slate-500">
+                <p className="mt-0.5 text-[10px] font-medium text-slate-500">
                   {isKn
-                    ? 'ಈ ನಂಬರ್ ಅನ್ನು ಈ ವಿಳಾಸ / ಆರ್ಡರ್‌ಗೆ ಮಾತ್ರ ಉಳಿಸಲಾಗುತ್ತದೆ — ನಿಮ್ಮ ಖಾತೆಯ ಪ್ರಾಥಮಿಕ ಫೋನ್ ನಂಬರ್ ಬದಲಾಗುವುದಿಲ್ಲ.'
-                    : 'Used only for this address & order — never changes your primary account phone.'}
+                    ? 'ಈ ಆರ್ಡರ್‌ಗೆ ಮಾತ್ರ — ನಿಮ್ಮ ಖಾತೆ ಫೋನ್ ಬದಲಾಗುವುದಿಲ್ಲ.'
+                    : 'Saved for this order only — never overwrites your account phone.'}
                 </p>
               </div>
+            </div>
 
-              {/* Conditional OTP Verification ONLY When Account Phone Is Unverified */}
-              {(!user || !isPhoneVerified || editingVerifiedPhone) && (
-                <div id="checkout-phone-verify" className="space-y-2 sm:col-span-2">
-                  <MobileOtpWidget
-                    locale={locale}
-                    mode={user ? 'link' : 'login'}
-                    portal="customer"
-                    otpEnabled={true}
-                    otpProvider="firebase"
-                    initialPhone={phone}
-                    title={
-                      isKn
-                        ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲು ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ'
-                        : 'Verify Mobile Number'
+            {/* Conditional OTP Verification ONLY When Account Phone Is NOT Verified */}
+            {(!user || !isPhoneVerified || editingVerifiedPhone) && (
+              <div id="checkout-phone-verify" className="rounded-xl border border-blue-200 bg-blue-50/45 p-3">
+                <MobileOtpWidget
+                  locale={locale}
+                  mode={user ? 'link' : 'login'}
+                  portal="customer"
+                  otpEnabled={true}
+                  otpProvider="firebase"
+                  initialPhone={phone || deliveryContactPhone}
+                  title={
+                    isKn
+                      ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಪರಿಶೀಲಿಸಿ'
+                      : 'Verify Account Mobile Number'
+                  }
+                  subtitle={
+                    user
+                      ? isKn
+                        ? 'ಒಮ್ಮೆ SMS OTP ಮೂಲಕ ನಿಮ್ಮ ಖಾತೆ ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ.'
+                        : "We'll send a 6-digit SMS OTP once to verify your account."
+                      : isKn
+                        ? 'ಕಾರ್ಟ್ ಉಳಿಸಿಕೊಂಡು ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಲು OTP ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ.'
+                        : 'Verify via SMS OTP to sign in and place your order.'
+                  }
+                  submitLabel={isKn ? 'OTP ಕಳುಹಿಸಿ' : 'Send OTP'}
+                  onVerified={async (payload: OtpVerifiedPayload) => {
+                    setError(null);
+                    if (payload.mode === 'authenticated' && payload.firebaseUser) {
+                      await completeFirebaseSignIn(payload.firebaseUser, {
+                        requestedRole: 'customer',
+                        profile: {
+                          phone: payload.verifiedPhone,
+                          fullName: recipientName.trim() || undefined,
+                        },
+                      });
+                    } else {
+                      await refreshSession();
                     }
-                    subtitle={
-                      user
-                        ? isKn
-                          ? 'ಒಮ್ಮೆ SMS OTP ಮೂಲಕ ನಿಮ್ಮ ಖಾತೆ ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ.'
-                          : "We'll send a 6-digit SMS OTP once to verify your account."
-                        : isKn
-                          ? 'ಕಾರ್ಟ್ ಉಳಿಸಿಕೊಂಡು ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಲು OTP ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ.'
-                          : 'Verify via SMS OTP to sign in and place your order without losing your cart.'
-                    }
-                    submitLabel={isKn ? 'OTP ಕಳುಹಿಸಿ' : 'Send OTP'}
-                    onVerified={async (payload: OtpVerifiedPayload) => {
-                      setError(null);
-                      if (payload.mode === 'authenticated' && payload.firebaseUser) {
-                        await completeFirebaseSignIn(payload.firebaseUser, {
-                          requestedRole: 'customer',
-                          profile: {
-                            phone: payload.verifiedPhone,
-                            fullName: recipientName.trim() || undefined,
-                          },
-                        });
-                      } else {
-                        await refreshSession();
-                      }
-                      setPhone(payload.verifiedPhone);
-                      setDeliveryContactPhone((prev) => prev || payload.verifiedPhone);
-                      setEditingVerifiedPhone(false);
-                    }}
-                  />
-                </div>
-              )}
-              {mode !== 'SELF_PICKUP' && (
-                <div className="grid grid-cols-2 gap-2.5 sm:col-span-2">
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-600">
-                      {isKn ? 'ಪಿನ್‌ಕೋಡ್ *' : 'Pincode *'}
-                    </label>
-                    <input
-                      required
-                      value={pincode}
-                      onChange={(e) => {
-                        setPincode(e.target.value.replace(/\D/g, '').slice(0, 6));
-                        setSelectedAddressId('');
-                      }}
-                      placeholder="581205"
-                      className="hd-field w-full px-3 text-sm tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-600">
-                      {isKn ? 'ಹತ್ತಿರದ ಗುರುತು' : 'Landmark'}
-                    </label>
-                    <input
-                      value={landmark}
-                      onChange={(e) => setLandmark(e.target.value.slice(0, 120))}
-                      placeholder={isKn ? 'ಉದಾ: ಬಸ್ ಸ್ಟ್ಯಾಂಡ್ ಹತ್ತಿರ' : 'Near Bus Stand'}
-                      className="hd-field w-full px-3 text-sm"
-                    />
-                  </div>
-                </div>
-              )}
-              {mode !== 'SELF_PICKUP' && (
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">
-                    {isKn ? 'ಮನೆ / ಬೀದಿ ವಿಳಾಸ *' : 'House / Street Address *'}
-                  </label>
-                  <input
-                    required
-                    value={address}
-                    onChange={(e) => {
-                      setAddress(e.target.value);
-                      setSelectedAddressId('');
-                    }}
-                    maxLength={320}
-                    placeholder={
-                      isKn
-                        ? 'ಉದಾ: ಬಸವೇಶ್ವರ ನಗರ, 2ನೇ ಕ್ರಾಸ್, ಶಿಗ್ಗಾಂವ್'
-                        : 'House / Street in Shiggaon'
-                    }
-                    className="hd-field w-full px-3 text-sm"
-                  />
+                    setPhone(payload.verifiedPhone);
+                    setDeliveryContactPhone((prev) => prev || payload.verifiedPhone);
+                    setEditingVerifiedPhone(false);
+                  }}
+                />
+              </div>
+            )}
 
-                  <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/75 px-3 py-2.5">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <MapPin className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-extrabold text-emerald-950">
-                          {deliveryLocation
-                            ? isKn
-                              ? 'ಡೆಲಿವರಿ ಸ್ಥಳ ಆಯ್ಕೆಯಾಗಿದೆ'
-                              : 'Delivery Location Selected'
-                            : isKn
-                              ? 'ಡೆಲಿವರಿ ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ'
-                              : 'Select Delivery Location'}
-                        </p>
-                        <p className="truncate text-[11px] font-medium text-emerald-800/85">
-                          {deliveryLocation
-                            ? `${activeCityLabel} ${pincode}`
-                            : isKn
-                              ? 'ವೇಗದ ಡೆಲಿವರಿಗಾಗಿ ನಕ್ಷೆಯಲ್ಲಿ ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ (ಐಚ್ಛಿಕ)'
-                              : 'Helps your store deliver faster (optional)'}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      {deliveryLocation && (
-                        <button
-                          type="button"
-                          onClick={() => setDeliveryLocation(null)}
-                          className="text-[11px] font-bold text-slate-600 hover:text-rose-600 hover:underline"
-                        >
-                          {isKn ? 'ತೆಗೆಯಿರಿ' : 'Clear'}
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setMapModalOpen(true)}
-                        className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-extrabold text-[#1E3A8A] hover:bg-emerald-100/70"
-                      >
-                        <span>
-                          {deliveryLocation
-                            ? isKn
-                              ? 'ಬದಲಿಸಿ'
-                              : 'Change'
-                            : isKn
-                              ? 'ಸ್ಥಳ ಆಯ್ಕೆ'
-                              : 'Select'}
-                        </span>
-                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-              {user && mode !== 'SELF_PICKUP' && !selectedAddressId && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 sm:col-span-2">
-                  <label className="flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={saveNewAddress}
-                      onChange={(e) => setSaveNewAddress(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 accent-[#1E3A8A]"
-                    />
-                    <span>
-                      {isKn
-                        ? 'ಮುಂದಿನ ಆರ್ಡರ್‌ಗಳಿಗಾಗಿ ಈ ವಿಳಾಸವನ್ನು ಉಳಿಸಿ'
-                        : 'Save this address for future orders'}
+            {/* Collapsible Address Details Accordion (Auto-open if empty, compact 1-line summary when filled) */}
+            {mode !== 'SELF_PICKUP' && (() => {
+              const addressFilled = address.trim().length >= 3 && /^\d{6}$/.test(pincode.trim());
+              const showFields = addressDetailsOpen || !addressFilled;
+              return (
+                <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50/60">
+                  <button
+                    type="button"
+                    aria-expanded={showFields}
+                    onClick={() => setAddressDetailsOpen((prev) => !prev)}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs"
+                  >
+                    <span className="min-w-0 truncate font-bold text-slate-800">
+                      {addressFilled
+                        ? `${fullDeliveryAddress} · ${pincode}`
+                        : isKn ? 'ವಿಳಾಸ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ *' : 'Enter house / street address *'}
                     </span>
-                  </label>
-                  {saveNewAddress && (
-                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                      <span>{isKn ? 'ಹೆಸರು' : 'Label'}</span>
-                      <input
-                        value={addressLabel}
-                        onChange={(e) => setAddressLabel(e.target.value.slice(0, 40))}
-                        maxLength={40}
-                        placeholder="Home"
-                        className="hd-field h-9 w-28 px-2.5 text-xs"
-                        aria-label={isKn ? 'ವಿಳಾಸದ ಹೆಸರು' : 'Address label'}
-                      />
-                    </label>
+                    <span className="inline-flex shrink-0 items-center gap-0.5 font-extrabold text-[#1E3A8A]">
+                      <span>{showFields ? (isKn ? 'ಮುಚ್ಚಿ' : 'Hide') : isKn ? 'ಬದಲಿಸಿ' : 'Edit'}</span>
+                      {showFields ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                    </span>
+                  </button>
+
+                  {showFields && (
+                    <div className="space-y-2 border-t border-slate-200/80 bg-white p-3">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                            {isKn ? 'ಪಿನ್‌ಕೋಡ್ *' : 'Pincode *'}
+                          </label>
+                          <input
+                            required
+                            value={pincode}
+                            onChange={(e) => {
+                              setPincode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                              setSelectedAddressId('');
+                            }}
+                            placeholder="581205"
+                            className="hd-field h-10 w-full px-3 text-xs font-semibold tabular-nums"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                            {isKn ? 'ಹತ್ತಿರದ ಗುರುತು' : 'Landmark'}
+                          </label>
+                          <input
+                            value={landmark}
+                            onChange={(e) => setLandmark(e.target.value.slice(0, 120))}
+                            placeholder={isKn ? 'ಬಸ್ ಸ್ಟ್ಯಾಂಡ್ ಹತ್ತಿರ' : 'Near Bus Stand'}
+                            className="hd-field h-10 w-full px-3 text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                          {isKn ? 'ಮನೆ / ಬೀದಿ ವಿಳಾಸ *' : 'House / Street Address *'}
+                        </label>
+                        <input
+                          required
+                          value={address}
+                          onChange={(e) => {
+                            setAddress(e.target.value);
+                            setSelectedAddressId('');
+                          }}
+                          maxLength={320}
+                          placeholder={
+                            isKn
+                              ? 'ಉದಾ: ಬಸವೇಶ್ವರ ನಗರ, 2ನೇ ಕ್ರಾಸ್'
+                              : 'House / Street in Shiggaon'
+                          }
+                          className="hd-field h-10 w-full px-3 text-xs"
+                        />
+                      </div>
+
+                      {user && !selectedAddressId && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+                            <input
+                              type="checkbox"
+                              checked={saveNewAddress}
+                              onChange={(e) => setSaveNewAddress(e.target.checked)}
+                              className="h-4 w-4 rounded border-slate-300 accent-[#1E3A8A]"
+                            />
+                            <span>
+                              {isKn ? 'ಈ ವಿಳಾಸವನ್ನು ಉಳಿಸಿ' : 'Save address for next time'}
+                            </span>
+                          </label>
+                          {saveNewAddress && (
+                            <input
+                              value={addressLabel}
+                              onChange={(e) => setAddressLabel(e.target.value.slice(0, 40))}
+                              maxLength={40}
+                              placeholder="Home"
+                              className="hd-field h-8 w-24 px-2 text-xs"
+                              aria-label={isKn ? 'ವಿಳಾಸದ ಹೆಸರು' : 'Address label'}
+                            />
+                          )}
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-              {addressMessage && (
-                <p role="status" className="text-xs font-medium text-slate-600 sm:col-span-2">
-                  {addressMessage}
-                </p>
-              )}
-            </div>
+              );
+            })()}
+
+            {addressMessage && (
+              <p role="status" className="text-[11px] font-medium text-slate-600">
+                {addressMessage}
+              </p>
+            )}
           </div>
 
           {error && activeStep === 2 && (
-            <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+            <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
               {error}
             </p>
           )}
@@ -1897,8 +1682,9 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* Mobile Inline Total Breakdown (desktop uses StickySidebar) */}
-          <GlowCard id="step-summary" variant="prominent" className="scroll-mt-24 space-y-2 p-4 sm:p-5 lg:hidden">
+          {/* Mobile Inline Total Breakdown — Shown only in Step 3 Review */}
+          {activeStep === 3 && (
+          <GlowCard id="step-summary" variant="prominent" className="scroll-mt-24 space-y-2 p-3.5 sm:p-5 lg:hidden">
             <div className="flex justify-between gap-2 text-xs text-slate-600">
               <span>{isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ' : 'Items Subtotal'}</span>
               <span className="whitespace-nowrap font-bold tabular-nums text-slate-900">
@@ -1960,6 +1746,7 @@ export default function CheckoutPage() {
 
             {error && <p role="alert" className="pt-1 text-xs font-semibold text-rose-600">{error}</p>}
           </GlowCard>
+          )}
         </form>
           </div>
 
@@ -2102,61 +1889,84 @@ export default function CheckoutPage() {
       <StickyBottomBar
         visible
         className="lg:hidden"
-        ariaLabel={isKn ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಿ' : 'Place order action bar'}
+        ariaLabel={isKn ? 'ಚೆಕ್‌ಔಟ್ ಕ್ರಿಯೆಗಳು' : 'Checkout actions'}
       >
-        <div className="flex items-center justify-between gap-3">
-          <StickySummary
-            primaryText={formatInr(grandTotal)}
-            secondaryText={`${formatItemCount(totalCount, locale)} · ${mode === 'SELF_PICKUP' ? (isKn ? 'ಪಿಕಪ್' : 'Pickup') : isKn ? 'ಡೆಲಿವರಿ' : 'Delivery'}`}
-            badge={totalCouponSavings > 0 ? `Saved ${formatInr(totalCouponSavings)}` : undefined}
-          />
-          <StickyButton
-            type={
-              !user || !isPhoneVerified || editingVerifiedPhone
-                ? 'button'
-                : activeStep === 2
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-extrabold text-[#1E3A8A] tabular-nums">
+              {formatInr(grandTotal)}
+            </p>
+            <p className="truncate text-[11px] font-semibold text-slate-500">
+              {formatItemCount(totalCount, locale)}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {activeStep === 2 ? (
+              <Link
+                href={`/${locale}/cart`}
+                className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isKn ? 'ಹಿಂದೆ' : 'Back'}</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setActiveStep(2)}
+                className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isKn ? 'ಹಿಂದೆ' : 'Back'}</span>
+              </button>
+            )}
+            <StickyButton
+              type={
+                !user || !isPhoneVerified || editingVerifiedPhone
                   ? 'button'
-                  : 'submit'
-            }
-            form={
-              !user || !isPhoneVerified || editingVerifiedPhone || activeStep === 2
-                ? undefined
-                : 'checkout-order-form'
-            }
-            onClick={
-              !user || !isPhoneVerified || editingVerifiedPhone
-                ? () => {
-                    setActiveStep(2);
-                    window.setTimeout(
-                      () =>
-                        document
-                          .getElementById('checkout-phone-verify')
-                          ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-                      60
-                    );
-                  }
-                : activeStep === 2
-                  ? handleContinueToReview
-                  : undefined
-            }
-            variant="accent"
-            disabled={isStoreClosed}
-            loading={submitting}
-            loadingLabel={isKn ? 'ಕಳುಹಿಸುತ್ತಿದೆ...' : 'Placing...'}
-            className="min-w-[10.5rem] shrink-0 whitespace-nowrap"
-          >
-            {!user || !isPhoneVerified || editingVerifiedPhone
-              ? isKn
-                ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ →'
-                : 'Verify Mobile →'
-              : activeStep === 2
+                  : activeStep === 2
+                    ? 'button'
+                    : 'submit'
+              }
+              form={
+                !user || !isPhoneVerified || editingVerifiedPhone || activeStep === 2
+                  ? undefined
+                  : 'checkout-order-form'
+              }
+              onClick={
+                !user || !isPhoneVerified || editingVerifiedPhone
+                  ? () => {
+                      setActiveStep(2);
+                      window.setTimeout(
+                        () =>
+                          document
+                            .getElementById('checkout-phone-verify')
+                            ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+                        60
+                      );
+                    }
+                  : activeStep === 2
+                    ? handleContinueToReview
+                    : undefined
+              }
+              variant="accent"
+              disabled={isStoreClosed}
+              loading={submitting}
+              loadingLabel={isKn ? 'ಕಳುಹಿಸುತ್ತಿದೆ...' : 'Placing...'}
+              className="shrink-0 whitespace-nowrap px-3.5 text-xs"
+            >
+              {!user || !isPhoneVerified || editingVerifiedPhone
                 ? isKn
-                  ? 'ಪರಿಶೀಲಿಸಿ →'
-                  : 'Continue to Review →'
-                : isKn
-                  ? 'ದೃಢೀಕರಿಸಿ & ಕಳುಹಿಸಿ →'
-                  : 'Confirm & Send →'}
-          </StickyButton>
+                  ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿಸಿ →'
+                  : 'Verify Mobile →'
+                : activeStep === 2
+                  ? isKn
+                    ? 'ಪರಿಶೀಲಿಸಿ →'
+                    : 'Review Order →'
+                  : isKn
+                    ? 'ದೃಢೀಕರಿಸಿ & ಕಳುಹಿಸಿ →'
+                    : 'Confirm & Send Order →'}
+            </StickyButton>
+          </div>
         </div>
       </StickyBottomBar>
 

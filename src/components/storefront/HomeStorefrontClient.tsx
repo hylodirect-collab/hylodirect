@@ -77,6 +77,7 @@ import {
   HyloBannerSkeleton,
   HyloProductListingSkeleton,
 } from '@/components/common/HyloSkeletons';
+import { PromotionalOffersCarousel } from '@/components/offers/PromotionalOffersCarousel';
 import { CategoryDiscoveryStrip } from '@/components/storefront/CategoryDiscoveryStrip';
 import { DealsAndOffersSection } from '@/components/storefront/DealsAndOffersSection';
 import { DiscoveryProductCard } from '@/components/storefront/DiscoveryProductCard';
@@ -169,6 +170,7 @@ export function HomeStorefrontClient({
   const [visibleStoreCount, setVisibleStoreCount] = useState(24);
   const [loadingMoreStores, setLoadingMoreStores] = useState(false);
   const [showClosedStores, setShowClosedStores] = useState(false);
+  const [offersExpanded, setOffersExpanded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -524,23 +526,18 @@ export function HomeStorefrontClient({
     for (const item of items) {
       if (!item.storeId || !item.imageUrl) continue;
       const list = map.get(item.storeId) || [];
-      if (list.length >= 8) continue;
+      if (list.length >= 10) continue;
       if (list.some((x) => x.id === item.id)) continue;
       list.push({
         id: item.id,
         name: (isKn ? item.nameKn : item.nameEn) || item.nameEn,
         imageUrl: item.imageUrl,
+        price: item.sellingPrice,
       });
       map.set(item.storeId, list);
     }
     return map;
   }, [bundle?.items, isKn]);
-
-  const openStoreRows = useMemo(() => {
-    if (openStores.length <= 2) return [openStores].filter((r) => r.length > 0);
-    const half = Math.ceil(openStores.length / 2);
-    return [openStores.slice(0, half), openStores.slice(half)];
-  }, [openStores]);
 
   const toggleQuickFilter = (key: keyof typeof quickFilters) => {
     setQuickFilters((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -1022,19 +1019,46 @@ export function HomeStorefrontClient({
               </div>
             </section>
 
+            {/* Collapsible Customer Offer Bar + Expandable Carousel */}
             {publicOffers.length > 0 && (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200/80 bg-[#EFF6FF] px-3 py-1.5 text-xs text-[#1E3A8A]">
-                <div className="flex min-w-0 items-center gap-2">
-                  <BadgePercent className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
-                  <p className="truncate font-semibold">
-                    <span className="font-extrabold">{publicOffers[0].title}</span>
-                    {publicOffers[0].subtitle ? ` ${publicOffers[0].subtitle}` : ''}
-                  </p>
-                </div>
-                {publicOffers[0].couponCode && (
-                  <span className="font-code-id shrink-0 whitespace-nowrap rounded-md bg-white px-1.5 py-0.5 text-[10px] font-extrabold text-[#1E3A8A] ring-1 ring-blue-200">
-                    {publicOffers[0].couponCode}
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  aria-expanded={offersExpanded}
+                  onClick={() => setOffersExpanded((prev) => !prev)}
+                  className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-blue-200/80 bg-[#EFF6FF] px-3 py-1.5 text-left text-xs text-[#1E3A8A] transition hover:bg-blue-100/70"
+                >
+                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                    <BadgePercent className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                    <span className="truncate font-semibold">
+                      <span className="font-extrabold">{publicOffers[0].title}</span>
+                      {publicOffers[0].subtitle ? ` ${publicOffers[0].subtitle}` : ''}
+                    </span>
+                    {publicOffers[0].couponCode && (
+                      <span className="font-code-id shrink-0 whitespace-nowrap rounded-md bg-white px-1.5 py-0.5 text-[10px] font-extrabold text-[#1E3A8A] ring-1 ring-blue-200">
+                        {publicOffers[0].couponCode}
+                      </span>
+                    )}
                   </span>
+                  <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[11px] font-extrabold text-[#1E3A8A]">
+                    <span>{isKn ? 'ಆಫರ್‌ಗಳು' : 'Offers'}</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform ${offersExpanded ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
+
+                {offersExpanded && (
+                  <div className="pt-0.5">
+                    <PromotionalOffersCarousel
+                      audience="customer"
+                      placement="customer_landing_carousel"
+                      locale={locale}
+                      pincode={activePincode}
+                      initialOffers={publicOffers}
+                    />
+                  </div>
                 )}
               </div>
             )}
@@ -1130,38 +1154,22 @@ export function HomeStorefrontClient({
                 </div>
               ) : (
                 <>
-                  {/* Open Stores — 2×2 Visible, Independently Scrollable Horizontal Rows */}
-                  {openStoreRows.length > 0 && (
-                    <div className="space-y-2.5 sm:space-y-3">
-                      {openStoreRows.map((row, rowIdx) => (
-                        <div
-                          key={`store-row-${rowIdx}`}
-                          aria-label={
-                            isKn
-                              ? `ತೆರೆದ ಅಂಗಡಿಗಳು ಸಾಲು ${rowIdx + 1}`
-                              : `Open stores row ${rowIdx + 1}`
-                          }
-                          className="-mx-3 flex touch-pan-x snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:gap-3 sm:px-0 [&::-webkit-scrollbar]:hidden"
-                        >
-                          {row.map((store) => {
-                            const badge = store.activeBannerBadge || bannerBadgeByStoreId.get(store.id);
-                            return (
-                              <div
-                                key={store.id}
-                                className="w-[46.5%] shrink-0 snap-start sm:w-[44%] md:w-[32%] lg:w-[24%]"
-                              >
-                                <StoreDirectoryCard
-                                  store={store}
-                                  locale={locale}
-                                  cityName={activeCityName}
-                                  activeBannerBadge={badge}
-                                  popularPreviews={popularPreviewsByStoreId.get(store.id)}
-                                />
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ))}
+                  {/* Open Stores — One Full-Width Compact Card Per Row */}
+                  {openStores.length > 0 && (
+                    <div className="space-y-2.5 sm:grid sm:grid-cols-2 sm:gap-3 sm:space-y-0">
+                      {openStores.map((store) => {
+                        const badge = store.activeBannerBadge || bannerBadgeByStoreId.get(store.id);
+                        return (
+                          <StoreDirectoryCard
+                            key={store.id}
+                            store={store}
+                            locale={locale}
+                            cityName={activeCityName}
+                            activeBannerBadge={badge}
+                            popularPreviews={popularPreviewsByStoreId.get(store.id)}
+                          />
+                        );
+                      })}
                     </div>
                   )}
 
@@ -1188,7 +1196,7 @@ export function HomeStorefrontClient({
                       </button>
 
                       {(showClosedStores || openStores.length === 0) && (
-                        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
+                        <div className="space-y-2.5 sm:grid sm:grid-cols-2 sm:gap-3 sm:space-y-0">
                           {closedStores.map((store) => {
                             const badge = store.activeBannerBadge || bannerBadgeByStoreId.get(store.id);
                             return (
@@ -1235,7 +1243,7 @@ export function HomeStorefrontClient({
               )}
             </section>
 
-            {/* Popular Picks & Deals (3-Column Grid, No Store Dropdown) */}
+            {/* Popular Picks & Deals (3-Column Grid, No Store Dropdown or Label) */}
             {collections.bestValue.length > 0 && (
               <ProductCarouselSection
                 locale={locale}
@@ -1253,6 +1261,7 @@ export function HomeStorefrontClient({
                 onQuickPreview={handleQuickPreview}
                 displayMode="grid"
                 hideStoreSelector
+                hideStoreLabel
                 compactGrid
                 action={
                   <Link
