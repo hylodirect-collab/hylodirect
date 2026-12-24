@@ -33,6 +33,7 @@ import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useCart } from '@/components/customer/CartProvider';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { apiFetch } from '@/lib/api/client';
+import { compareOrdersNewestFirst } from '@/lib/orders/order-queue';
 import { OrderRecord } from '@/types/order';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -460,32 +461,26 @@ export default function CustomerOrdersPage() {
   }, [orders]);
 
   const filteredOrders = useMemo(() => {
-    const sortActiveFirst = (list: OrderRecord[]) =>
-      [...list].sort((a, b) => {
-        const aActive = ACTIVE_STATUSES.has(a.status) ? 0 : 1;
-        const bActive = ACTIVE_STATUSES.has(b.status) ? 0 : 1;
-        if (aActive !== bActive) return aActive - bActive;
-        return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
-      });
+    const sortNewestFirst = (list: OrderRecord[]) => [...list].sort(compareOrdersNewestFirst);
     switch (activeFilter) {
       case 'active':
-        return sortActiveFirst(orders.filter((o) => ACTIVE_STATUSES.has(o.status)));
+        return sortNewestFirst(orders.filter((o) => ACTIVE_STATUSES.has(o.status)));
       case 'pickup':
-        return sortActiveFirst(orders.filter((o) => o.fulfillmentMode === 'SELF_PICKUP'));
+        return sortNewestFirst(orders.filter((o) => o.fulfillmentMode === 'SELF_PICKUP'));
       case 'delivery':
-        return sortActiveFirst(
+        return sortNewestFirst(
           orders.filter(
             (o) => o.fulfillmentMode === 'STORE_DELIVERY' || o.fulfillmentMode === 'SYSTEM_DELIVERY'
           )
         );
       case 'cancelled':
-        return sortActiveFirst(orders.filter((o) => isCancelledStatus(o.status)));
+        return sortNewestFirst(orders.filter((o) => isCancelledStatus(o.status)));
       case 'completed':
-        return sortActiveFirst(
+        return sortNewestFirst(
           orders.filter((o) => o.status === 'DELIVERED' || o.status === 'COMPLETED')
         );
       default:
-        return sortActiveFirst(orders);
+        return sortNewestFirst(orders);
     }
   }, [orders, activeFilter]);
 

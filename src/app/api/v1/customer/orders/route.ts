@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
 import { evaluateAndAutoCancelStaleOrders } from '@/lib/orders/order-lifecycle.server';
+import { compareOrdersNewestFirst } from '@/lib/orders/order-queue';
 
 export async function GET(req: NextRequest) {
   try {
@@ -36,10 +37,12 @@ export async function GET(req: NextRequest) {
     const updatedOrders = await evaluateAndAutoCancelStaleOrders(
       pageDocs.map((order) => ({ id: order.id, data: order.data() }))
     );
-    const orders: Array<Record<string, unknown>> = pageDocs.map((order) => ({
-      ...(updatedOrders.get(order.id) || order.data()),
-      id: order.id,
-    }));
+    const orders: Array<Record<string, unknown>> = pageDocs
+      .map((order) => ({
+        ...(updatedOrders.get(order.id) || order.data()),
+        id: order.id,
+      }))
+      .sort(compareOrdersNewestFirst);
     return NextResponse.json({ orders, nextCursor, hasMore });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {

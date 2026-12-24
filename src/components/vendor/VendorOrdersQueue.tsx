@@ -32,6 +32,10 @@ import {
 import { StatusPill } from '@/components/common/BrandUI';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
 import { apiFetch } from '@/lib/api/client';
+import {
+  compareOrdersNewestFirst,
+  isActiveActionableOrder,
+} from '@/lib/orders/order-queue';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { CodeText } from '@/components/common/CodeText';
 import { StoreProfile } from '@/types/catalog';
@@ -300,7 +304,9 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
     }
   };
 
-  const activeOrders = orders.filter((order) => SELLER_ACTIVE_ORDER_STATUSES.has(order.status));
+  const activeOrders = orders.filter((order) =>
+    isActiveActionableOrder(order) || SELLER_ACTIVE_ORDER_STATUSES.has(order.status) && order.status !== 'PENDING_ACCEPTANCE'
+  );
   const completedOrders = orders.filter(
     (order) => order.status === 'DELIVERED' || order.status === 'COMPLETED'
   );
@@ -315,18 +321,20 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
         : orderFilter === 'disputed'
           ? disputedOrders
           : activeOrders
-  ).filter((ord) => {
-    if (cutoffMs > 0 && ord.createdAt) {
-      const ts = Date.parse(ord.createdAt);
-      if (!Number.isNaN(ts) && ts < cutoffMs) return false;
-    }
-    if (!qLower) return true;
-    return (
-      ord.id.toLowerCase().includes(qLower) ||
-      String(ord.customerName || '').toLowerCase().includes(qLower) ||
-      String(ord.customerPhone || '').toLowerCase().includes(qLower)
-    );
-  });
+  )
+    .filter((ord) => {
+      if (cutoffMs > 0 && ord.createdAt) {
+        const ts = Date.parse(ord.createdAt);
+        if (!Number.isNaN(ts) && ts < cutoffMs) return false;
+      }
+      if (!qLower) return true;
+      return (
+        ord.id.toLowerCase().includes(qLower) ||
+        String(ord.customerName || '').toLowerCase().includes(qLower) ||
+        String(ord.customerPhone || '').toLowerCase().includes(qLower)
+      );
+    })
+    .sort(compareOrdersNewestFirst);
 
   const exportOrdersCsv = (subset?: OrderRecord[]) => {
     const src = subset && subset.length > 0 ? subset : visibleOrders;

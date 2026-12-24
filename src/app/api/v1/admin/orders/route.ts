@@ -12,6 +12,11 @@ import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
 import { evaluateAndAutoCancelStaleOrders } from '@/lib/orders/order-lifecycle.server';
+import {
+  compareOrdersNewestFirst,
+  isActionablePendingOrder,
+  isActiveActionableOrder,
+} from '@/lib/orders/order-queue';
 import type { BundleConstituent } from '@/types/phase4';
 
 function failure(error: unknown) {
@@ -32,11 +37,8 @@ const ACTIVE_ORDER_STATUSES = [
   'READY_FOR_PICKUP',
   'OUT_FOR_DELIVERY',
 ] as const;
-const EXCEPTION_ORDER_STATUSES = ['AUTO_CANCELLED', 'NO_SHOW_DISPUTED', 'REJECTED'] as const;
-const ACTION_NEEDED_STATUSES = [
-  ...ACTIVE_ORDER_STATUSES,
-  ...EXCEPTION_ORDER_STATUSES,
-] as const;
+const EXCEPTION_ORDER_STATUSES = ['AUTO_CANCELLED', 'NO_SHOW_DISPUTED', 'REJECTED', 'CANCELLED'] as const;
+const ACTION_NEEDED_STATUSES = [...ACTIVE_ORDER_STATUSES] as const;
 const auditGlobal = globalThis as {
   __hyloAuditUserCache?: Map<string, CachedEntityLabel>;
   __hyloAuditStoreCache?: Map<string, CachedEntityLabel>;
@@ -226,14 +228,27 @@ export async function GET(req: NextRequest) {
     const updatedOrders = await evaluateAndAutoCancelStaleOrders(
       page.items.map((order) => ({ id: order.id, data: order }))
     );
-    const orders = page.items
+    const nowMs = Date.now();
+    const resolvedOrders = page.items
       .filter((order) => (cityId === 'all' ? true : String(order.cityId || '') === cityId))
       .map((order) => ({ ...(updatedOrders.get(order.id) || order), id: order.id }));
+    const orders = resolvedOrders
+      .filter((order) => {
+        if (view === 'action_needed') {
+          return isActionablePendingOrder(order, nowMs) || isActiveActionableOrder(order, nowMs);
+        }
+        if (view === 'active') {
+          return isActiveActionableOrder(order, nowMs);
+        }
+        return true;
+      })
+      .sort(compareOrdersNewestFirst);
     let counts: {
       actionNeeded: number;
       active: number;
       exceptions: number;
       all: number;
+      pendingAcceptance: number;
     } | undefined;
     if (!cursor) {
       const ordersRef = adminDb.collection('orders');
@@ -241,17 +256,26 @@ export async function GET(req: NextRequest) {
         cityId === 'all' ? ordersRef : ordersRef.where('cityId', '==', cityId);
       const countByStatus = (statuses: readonly string[]) =>
         countQuery().where('status', 'in', statuses).count().get();
-      const [actionNeeded, active, exceptions, all] = await Promise.all([
-        countByStatus(ACTION_NEEDED_STATUSES),
-        countByStatus(ACTIVE_ORDER_STATUSES),
+      const [activeSnap, exceptions, all, pendingSnap] = await Promise.all([
+        countQuery().where('status', 'in', ACTIVE_ORDER_STATUSES).limit(50).get(),
         countByStatus(EXCEPTION_ORDER_STATUSES),
         countQuery().count().get(),
+        countQuery().where('status', '==', 'PENDING_ACCEPTANCE').limit(50).get(),
       ]);
+      const liveActiveCount = activeSnap.docs.filter((doc) => {
+        const resolved = updatedOrders.get(doc.id) || doc.data();
+        return isActiveActionableOrder({ id: doc.id, ...resolved }, nowMs);
+      }).length;
+      const livePendingAcceptance = pendingSnap.docs.filter((doc) => {
+        const resolved = updatedOrders.get(doc.id) || doc.data();
+        return isActionablePendingOrder({ id: doc.id, ...resolved }, nowMs);
+      }).length;
       counts = {
-        actionNeeded: actionNeeded.data().count,
-        active: active.data().count,
+        actionNeeded: liveActiveCount,
+        active: liveActiveCount,
         exceptions: exceptions.data().count,
         all: all.data().count,
+        pendingAcceptance: livePendingAcceptance,
       };
     }
 

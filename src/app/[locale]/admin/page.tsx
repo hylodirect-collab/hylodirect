@@ -706,6 +706,13 @@ export default function AdminDashboardPage() {
           <AdminOrdersManager
             canResolveOrders={permissions.canApproveStores}
             onDataChanged={handleDataUpdate}
+            onPendingOrdersCountChange={(count) =>
+              setMetrics((prev) =>
+                prev.pendingOrdersCount === count
+                  ? prev
+                  : { ...prev, pendingOrdersCount: count }
+              )
+            }
           />
         )}
 

@@ -14,6 +14,7 @@ import { getCallerAdminPermissions } from '@/lib/auth/admin-permissions.server';
 import { getPromoPermissions, resolveAdminSubRole } from '@/lib/auth/promo-rbac';
 import { deriveStoreApprovalStatus, getPlatformSettings } from '@/lib/platform/settings.server';
 import { hasActivePendingChanges } from '@/lib/store/pending-changes';
+import { isActionablePendingOrder } from '@/lib/orders/order-queue';
 
 const SALES_STATUSES = new Set([
   'ACCEPTED',
@@ -95,7 +96,7 @@ const getCachedOverviewBase = unstable_cache(
       adminDb
         .collection('orders')
         .where('status', '==', 'PENDING_ACCEPTANCE')
-        .count()
+        .limit(50)
         .get(),
       adminDb.collection('seller_sku_submissions').limit(20).get(),
       collectCursorBatches(
@@ -280,7 +281,11 @@ const getCachedOverviewBase = unstable_cache(
         pendingSkuSync: Number(pendingSkuAgg.data().count || 0),
         pendingBannersCount: Number(pendingBannersAgg.data().count || 0),
         pendingBundlesCount: Number(pendingBundlesAgg.data().count || 0),
-        pendingOrdersCount: Number(pendingOrdersAgg.data().count || 0),
+        pendingOrdersCount: pendingOrdersAgg.docs.filter((doc) => {
+          const data = doc.data();
+          if (cityFilter !== 'all' && String(data.cityId || '') !== cityFilter) return false;
+          return isActionablePendingOrder({ id: doc.id, ...data }, nowMs);
+        }).length,
         pendingReviewsCount: Number(reviewsCountAgg.data().count || 0),
         categoriesCount: categories.length,
         plansCount: Number(plansAgg.data().count || 0),
@@ -323,8 +328,26 @@ export async function GET(req: NextRequest) {
     const canViewOffers = getPromoPermissions(caller.subRole).canViewOffers;
 
     const payload = await getCachedOverviewBase(range, cityFilter, canViewOffers);
+    // Compute live unexpired pending-acceptance count outside the 120s cache
+    // so SLA-expired or recently cancelled orders never linger on the dashboard or badge.
+    const livePendingSnap = await adminDb
+      .collection('orders')
+      .where('status', '==', 'PENDING_ACCEPTANCE')
+      .limit(50)
+      .get();
+    const liveNowMs = Date.now();
+    const livePendingOrdersCount = livePendingSnap.docs.filter((doc) => {
+      const data = doc.data();
+      if (cityFilter !== 'all' && String(data.cityId || '') !== cityFilter) return false;
+      return isActionablePendingOrder({ id: doc.id, ...data }, liveNowMs);
+    }).length;
+
     return NextResponse.json({
       ...payload,
+      metrics: {
+        ...payload.metrics,
+        pendingOrdersCount: livePendingOrdersCount,
+      },
       callerSubRole: caller.subRole,
       callerPermissions: caller.permissions,
     });

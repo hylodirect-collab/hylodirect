@@ -8,17 +8,13 @@ import {
 import { adminDb } from '@/lib/firebase/admin';
 import { FieldPath } from 'firebase-admin/firestore';
 import { evaluateAndAutoCancelStaleOrders } from '@/lib/orders/order-lifecycle.server';
+import {
+  compareOrdersNewestFirst,
+  isActionableCancellationRequest,
+  isActionablePendingOrder,
+} from '@/lib/orders/order-queue';
 
 const ORDER_PAGE_SIZE = 20;
-
-function getCreatedAtMillis(value: unknown): number {
-  if (value && typeof value === 'object' && 'toMillis' in value) {
-    const toMillis = (value as { toMillis?: () => number }).toMillis;
-    if (typeof toMillis === 'function') return toMillis();
-  }
-  const parsed = Date.parse(String(value || ''));
-  return Number.isNaN(parsed) ? 0 : parsed;
-}
 
 export async function GET(req: NextRequest) {
   try {
@@ -94,10 +90,8 @@ export async function GET(req: NextRequest) {
         id: snapshot.id,
       });
     }
-    const sortedOrders = Array.from(orders.values()).sort((left, right) => {
-      const difference = getCreatedAtMillis(right.createdAt) - getCreatedAtMillis(left.createdAt);
-      return difference || String(right.id).localeCompare(String(left.id));
-    });
+    const sortedOrders = Array.from(orders.values()).sort(compareOrdersNewestFirst);
+    const nowMs = Date.now();
     const page = sortedOrders.slice(0, ORDER_PAGE_SIZE);
     const hasMore =
       sortedOrders.length > ORDER_PAGE_SIZE ||
@@ -107,15 +101,17 @@ export async function GET(req: NextRequest) {
       orders: page,
       nextCursor: hasMore ? String(page[page.length - 1]?.id || '') || null : null,
       hasMore,
-      pendingAcceptanceCount: activeOrders.docs.filter(
-        (order) =>
-          (updatedOrders.get(order.id)?.status || order.get('status')) ===
-          'PENDING_ACCEPTANCE'
+      pendingAcceptanceCount: activeOrders.docs.filter((order) =>
+        isActionablePendingOrder(
+          { id: order.id, ...(updatedOrders.get(order.id) || order.data()) },
+          nowMs
+        )
       ).length,
-      cancellationRequestCount: activeOrders.docs.filter(
-        (order) =>
-          updatedOrders.get(order.id)?.status !== 'AUTO_CANCELLED' &&
-          order.get('cancellationRequested') === true
+      cancellationRequestCount: activeOrders.docs.filter((order) =>
+        isActionableCancellationRequest(
+          { id: order.id, ...(updatedOrders.get(order.id) || order.data()) },
+          nowMs
+        )
       ).length,
     });
   } catch (error) {

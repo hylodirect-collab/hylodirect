@@ -3,6 +3,11 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
+  isActionableCancellationRequest,
+  isActionablePendingOrder,
+  isActiveActionableOrder,
+} from '@/lib/orders/order-queue';
+import {
   AlertTriangle,
   ArrowRight,
   Boxes,
@@ -187,13 +192,17 @@ export function VendorOperationalOverview({
     return () => window.clearTimeout(id);
   }, [loadOrders, loadProgress, refreshSignal]);
 
-  const activeOrders = orders.filter((o) =>
-    ['PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'READY_FOR_PICKUP'].includes(
-      o.status
-    )
-  );
-  const pendingAcceptCount = pendingAcceptanceCount;
-  const pendingActionCount = pendingAcceptanceCount + cancellationRequestCount;
+  const nowMs = Date.now();
+  const activeOrders = orders.filter((o) => isActiveActionableOrder(o, nowMs));
+  const pendingAcceptCount =
+    orders.length > 0
+      ? orders.filter((o) => isActionablePendingOrder(o, nowMs)).length
+      : Math.max(0, pendingAcceptanceCount);
+  const pendingCancellationCount =
+    orders.length > 0
+      ? orders.filter((o) => isActionableCancellationRequest(o, nowMs)).length
+      : Math.max(0, cancellationRequestCount);
+  const pendingActionCount = pendingAcceptCount + pendingCancellationCount;
   const deliveredOrders = orders.filter((o) => o.status === 'COMPLETED');
   const totalSalesInr = deliveredOrders.reduce((acc, o) => acc + Number(o.grandTotal || 0), 0);
   const outOfStockCount = progressStats?.outOfStockCount ?? 0;
@@ -205,7 +214,6 @@ export function VendorOperationalOverview({
     onPendingActionsCount?.(pendingActionCount);
   }, [onPendingActionsCount, pendingActionCount]);
 
-  const pendingCancellationCount = cancellationRequestCount;
   const pendingActionLabel = [
     pendingAcceptCount > 0
       ? `${pendingAcceptCount} ${pendingAcceptCount === 1 ? 'order needs' : 'orders need'} your action`

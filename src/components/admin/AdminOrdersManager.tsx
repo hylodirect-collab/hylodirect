@@ -20,10 +20,12 @@ import { BrandedSelectField, type BrandedSelectOption } from '@/components/commo
 import { apiFetch } from '@/lib/api/client';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { buildGoogleMapsPinUrl } from '@/lib/location/delivery-pin';
+import { compareOrdersNewestFirst } from '@/lib/orders/order-queue';
 import type { OrderRecord } from '@/types/order';
 
 interface Props {
   onDataChanged?: () => void;
+  onPendingOrdersCountChange?: (count: number) => void;
   canResolveOrders?: boolean;
 }
 
@@ -39,6 +41,7 @@ interface AdminOrderCounts {
   active: number;
   exceptions: number;
   all: number;
+  pendingAcceptance?: number;
 }
 
 function resolveOrderCancellationInfo(ord: OrderWithMeta): {
@@ -100,7 +103,11 @@ function resolveOrderCancellationInfo(ord: OrderWithMeta): {
   };
 }
 
-export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: Props) {
+export function AdminOrdersManager({
+  onDataChanged,
+  onPendingOrdersCountChange,
+  canResolveOrders = true,
+}: Props) {
   const [orders, setOrders] = useState<OrderWithMeta[]>([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<AdminOrderView>('action_needed');
@@ -140,14 +147,19 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
         setOrders((prev) => (cursor ? [...prev, ...(data.orders || [])] : data.orders || []));
         setNextCursor(data.nextCursor || null);
         setHasMore(Boolean(data.hasMore));
-        if (data.counts) setCounts(data.counts);
+        if (data.counts) {
+          setCounts(data.counts);
+          if (typeof data.counts.pendingAcceptance === 'number') {
+            onPendingOrdersCountChange?.(data.counts.pendingAcceptance);
+          }
+        }
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not load orders.');
       } finally {
         setLoading(false);
       }
     },
-    [view]
+    [view, onPendingOrdersCountChange]
   );
 
   useEffect(() => {
@@ -155,15 +167,17 @@ export function AdminOrdersManager({ onDataChanged, canResolveOrders = true }: P
   }, [loadOrders]);
 
   const filtered = useMemo(() => {
-    return orders.filter((o) => {
-      if (!debouncedQuery) return true;
-      return (
-        o.id.toLowerCase().includes(debouncedQuery) ||
-        (o.storeName?.en || '').toLowerCase().includes(debouncedQuery) ||
-        (o.customerName || '').toLowerCase().includes(debouncedQuery) ||
-        (o.customerPhone || '').includes(debouncedQuery)
-      );
-    });
+    return orders
+      .filter((o) => {
+        if (!debouncedQuery) return true;
+        return (
+          o.id.toLowerCase().includes(debouncedQuery) ||
+          (o.storeName?.en || '').toLowerCase().includes(debouncedQuery) ||
+          (o.customerName || '').toLowerCase().includes(debouncedQuery) ||
+          (o.customerPhone || '').includes(debouncedQuery)
+        );
+      })
+      .sort(compareOrdersNewestFirst);
   }, [orders, debouncedQuery]);
 
   const viewOptions = useMemo<BrandedSelectOption[]>(
