@@ -153,10 +153,14 @@ export function CartPageClient() {
           Math.max(0, Number(appliedCoupon.itemDiscountAmount ?? appliedCoupon.discountAmount ?? 0))
         )
       : 0;
-  const estimatedPayable = Math.max(
-    0,
-    subtotal - couponItemDiscount + Math.max(0, estDeliveryFee - couponDeliveryWaiver)
+  const effectiveDeliveryFee = Math.max(0, estDeliveryFee - couponDeliveryWaiver);
+  const deliveryWaivedByCoupon = Boolean(
+    appliedCoupon?.valid &&
+      appliedCoupon.code &&
+      couponDeliveryWaiver > 0 &&
+      effectiveDeliveryFee === 0
   );
+  const estimatedPayable = Math.max(0, subtotal - couponItemDiscount + effectiveDeliveryFee);
 
   const persistCouponForCheckout = (res: CouponValidationResult | null) => {
     if (!cart?.storeId || typeof window === 'undefined') return;
@@ -325,17 +329,21 @@ export function CartPageClient() {
           <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-emerald-900">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
             <span className="truncate">
-              {freeGap > 0
+              {deliveryWaivedByCoupon
                 ? isKn
-                  ? `ಉಚಿತ ಡೆಲಿವರಿಗೆ ಇನ್ನೂ ${formatInr(freeGap)}`
-                  : `Add ${formatInr(freeGap)} more for free delivery`
-                : freeUnlocked
+                  ? `${appliedCoupon?.code} ಮೂಲಕ ಉಚಿತ ಡೆಲಿವರಿ ಅನ್‌ಲಾಕ್ ಆಗಿದೆ!`
+                  : `Free delivery unlocked with ${appliedCoupon?.code}!`
+                : effectiveDeliveryFee === 0 && freeUnlocked
                   ? isKn
-                    ? 'ಉಚಿತ ಡೆಲಿವರಿ ಅನ್‌ಲಾಕ್ ಆಗಿದೆ!'
-                    : 'Free delivery unlocked!'
-                  : isKn
-                    ? 'ಉಚಿತ ಅಂಗಡಿ ಪಿಕಪ್ ಲಭ್ಯ'
-                    : 'Free counter self-pickup available'}
+                    ? 'ಈ ಆರ್ಡರ್‌ಗೆ ಉಚಿತ ಡೆಲಿವರಿ ಅನ್‌ಲಾಕ್ ಆಗಿದೆ!'
+                    : 'Free delivery unlocked on this order!'
+                  : effectiveDeliveryFee > 0 && freeGap > 0
+                    ? isKn
+                      ? `ಉಚಿತ ಡೆಲಿವರಿಗೆ ಇನ್ನೂ ${formatInr(freeGap)}`
+                      : `Add ${formatInr(freeGap)} more for free delivery`
+                    : isKn
+                      ? 'ಉಚಿತ ಅಂಗಡಿ ಪಿಕಪ್ ಲಭ್ಯ'
+                      : 'Free counter self-pickup available'}
             </span>
           </span>
           <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
