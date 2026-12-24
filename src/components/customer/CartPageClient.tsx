@@ -187,9 +187,10 @@ export function CartPageClient() {
     checkoutValidation.step1Blockers.flatMap((b) => b.affectedItemIds || [])
   );
 
+  const canToggleItems = Boolean(cart && cart.items.length >= 2);
   const defaultItemsOpen =
     affectedOutOfStockIds.size > 0 || (cart ? cart.items.length <= 2 : false);
-  const showItemsOpen = itemsExpanded ?? defaultItemsOpen;
+  const showItemsOpen = !canToggleItems || (itemsExpanded ?? defaultItemsOpen);
 
   const writeIssueNotice =
     cartIssue === 'write' ? (
@@ -345,15 +346,54 @@ export function CartPageClient() {
 
       {/* Collapsible Items Card (Fits Step 1 cleanly on a single viewport) */}
       <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)]">
-        <button
-          type="button"
-          aria-expanded={showItemsOpen}
-          onClick={() => setItemsExpanded((prev) => !(prev ?? defaultItemsOpen))}
-          className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition hover:bg-slate-50"
-        >
-          <div className="flex min-w-0 items-center gap-2">
+        {canToggleItems ? (
+          <button
+            type="button"
+            aria-expanded={showItemsOpen}
+            onClick={() => setItemsExpanded((prev) => !(prev ?? defaultItemsOpen))}
+            className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition hover:bg-slate-50"
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="flex -space-x-1.5">
+                {cart.items.slice(0, 3).map((item) => (
+                  <div
+                    key={item.storeItemId}
+                    className="h-8 w-8 overflow-hidden rounded-lg border border-white bg-slate-50 ring-1 ring-slate-200/80"
+                  >
+                    {item.imageUrl ? (
+                      <SmoothImage
+                        src={item.imageUrl}
+                        fallbackSrc="/assets/placeholders/products/default-product.svg"
+                        alt=""
+                        className="h-full w-full"
+                        imageClassName="object-contain p-0.5"
+                      />
+                    ) : (
+                      <ShoppingBag className="m-auto h-4 w-4 text-slate-400" />
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-slate-950">
+                  {formatItemCount(totalCount, locale)} · {formatInr(subtotal)}
+                </p>
+                <p className="truncate text-[11px] font-medium text-slate-500">
+                  {showItemsOpen
+                    ? isKn ? 'ಪ್ರಮಾಣ ಬದಲಿಸಲು − / + ಬಳಸಿ' : 'Tap − / + to adjust quantities'
+                    : isKn ? 'ವಸ್ತುಗಳನ್ನು ನೋಡಲು / ಬದಲಿಸಲು ಒತ್ತಿ' : 'Tap to view or edit items'}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-extrabold text-[#1E3A8A]">
+              <span>{showItemsOpen ? (isKn ? 'ಮುಚ್ಚಿ' : 'Hide') : isKn ? 'ತೋರಿಸಿ' : 'Edit'}</span>
+              {showItemsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </span>
+          </button>
+        ) : (
+          <div className="flex w-full items-center gap-2 px-3 py-2.5">
             <div className="flex -space-x-1.5">
-              {cart.items.slice(0, 3).map((item) => (
+              {cart.items.slice(0, 1).map((item) => (
                 <div
                   key={item.storeItemId}
                   className="h-8 w-8 overflow-hidden rounded-lg border border-white bg-slate-50 ring-1 ring-slate-200/80"
@@ -377,17 +417,11 @@ export function CartPageClient() {
                 {formatItemCount(totalCount, locale)} · {formatInr(subtotal)}
               </p>
               <p className="truncate text-[11px] font-medium text-slate-500">
-                {showItemsOpen
-                  ? isKn ? 'ಪ್ರಮಾಣ ಬದಲಿಸಲು − / + ಬಳಸಿ' : 'Tap − / + to adjust quantities'
-                  : isKn ? 'ವಸ್ತುಗಳನ್ನು ನೋಡಲು / ಬದಲಿಸಲು ಒತ್ತಿ' : 'Tap to view or edit items'}
+                {isKn ? 'ಪ್ರಮಾಣ ಬದಲಿಸಲು − / + ಬಳಸಿ' : 'Tap − / + to adjust quantities'}
               </p>
             </div>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-extrabold text-[#1E3A8A]">
-            <span>{showItemsOpen ? (isKn ? 'ಮುಚ್ಚಿ' : 'Hide') : isKn ? 'ತೋರಿಸಿ' : 'Edit'}</span>
-            {showItemsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-          </span>
-        </button>
+        )}
 
         {showItemsOpen && (
           <ul className="divide-y divide-slate-100 border-t border-slate-100">
