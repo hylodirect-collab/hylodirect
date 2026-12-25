@@ -122,7 +122,9 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
     ]
   );
   const defaultStoreSetupRef = useRef(defaultStoreSetup);
-  defaultStoreSetupRef.current = defaultStoreSetup;
+  useEffect(() => {
+    defaultStoreSetupRef.current = defaultStoreSetup;
+  }, [defaultStoreSetup]);
   const router = useRouter();
   const { user, completeCustomTokenSignIn, refreshSession } = useAuthSession();
 
@@ -163,6 +165,8 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
   const [eligibility, setEligibility] = useState<EligibilityDeclarationDraft>(DEFAULT_ELIGIBILITY);
 
   const [storeSetup, setStoreSetup] = useState<SellerStoreSetupDraft>(defaultStoreSetup);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
 
   const applyImportedPlace = useCallback((place: ImportedGooglePlace) => {
     setStoreSetup((current) => ({
@@ -186,8 +190,6 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
     setErrorMsg(null);
   }, [locale]);
 
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const [completedWelcome, setCompletedWelcome] = useState<{
     storeName: string;
     status: string;

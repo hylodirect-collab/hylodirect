@@ -60,9 +60,14 @@ export function GstinAssistanceDrawer({
   const [mobileResult, setMobileResult] = useState<MobileAssistResponse | null>(null);
 
   useEffect(() => {
-    if (open && verifiedPhone && !mobileInput) {
-      setMobileInput(verifiedPhone);
-    }
+    if (!open || !verifiedPhone || mobileInput) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setMobileInput(verifiedPhone);
+    });
+    return () => {
+      active = false;
+    };
   }, [open, verifiedPhone, mobileInput]);
 
   if (!open) return null;

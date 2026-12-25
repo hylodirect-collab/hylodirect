@@ -160,18 +160,25 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
   const inFlightRef = useRef<Promise<PublicRuntimeConfig> | null>(null);
 
   useEffect(() => {
-    try {
-      const savedCust = window.localStorage.getItem(CUSTOMER_BG_OVERRIDE_STORAGE_KEY);
-      if (savedCust && isValidCustomerBgThemeInput(savedCust)) {
-        setCustomerBgOverrideState(normalizeCustomerBgTheme(savedCust));
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const savedCust = window.localStorage.getItem(CUSTOMER_BG_OVERRIDE_STORAGE_KEY);
+        if (savedCust && isValidCustomerBgThemeInput(savedCust)) {
+          setCustomerBgOverrideState(normalizeCustomerBgTheme(savedCust));
+        }
+        const savedSeller = window.localStorage.getItem(SELLER_BG_OVERRIDE_STORAGE_KEY);
+        if (savedSeller && isValidSellerBgThemeInput(savedSeller)) {
+          setSellerBgOverrideState(normalizeSellerBgTheme(savedSeller));
+        }
+      } catch {
+        // ignore localStorage read errors
       }
-      const savedSeller = window.localStorage.getItem(SELLER_BG_OVERRIDE_STORAGE_KEY);
-      if (savedSeller && isValidSellerBgThemeInput(savedSeller)) {
-        setSellerBgOverrideState(normalizeSellerBgTheme(savedSeller));
-      }
-    } catch {
-      // ignore localStorage read errors
-    }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const setCustomerBgOverride = useCallback((preset: CanonicalCustomerBgTheme | null) => {

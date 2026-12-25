@@ -62,7 +62,10 @@ export function AdminAuditLogsPanel() {
   }, []);
 
   useEffect(() => {
-    void load(false);
+    const id = window.setTimeout(() => {
+      void load(false);
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [load]);
 
   const copyId = (val: string) => {

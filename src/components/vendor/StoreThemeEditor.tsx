@@ -96,7 +96,10 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
   }, []);
 
   useEffect(() => {
-    void loadTheme();
+    const id = window.setTimeout(() => {
+      void loadTheme();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadTheme, storeId]);
 
   const contrastRatio = getContrastRatio(theme.accentHex, theme.accentForegroundHex);

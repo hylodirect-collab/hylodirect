@@ -100,7 +100,9 @@ export function SellerLeadsManager({
   }, [searchQuery]);
 
   useEffect(() => {
-    setCurrentPage(1);
+    queueMicrotask(() => {
+      setCurrentPage(1);
+    });
   }, [cityFilter, verticalFilter, statusFilter, noWebsiteOnly, highRatingOnly, hasPhoneOnly, pincodeFilter]);
 
   const buildParams = useCallback(
@@ -156,7 +158,10 @@ export function SellerLeadsManager({
   );
 
   useEffect(() => {
-    void loadLeads(null, false);
+    const id = window.setTimeout(() => {
+      void loadLeads(null, false);
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadLeads]);
 
   const handleGenerateClaim = async (

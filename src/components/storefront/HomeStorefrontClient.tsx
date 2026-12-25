@@ -214,8 +214,15 @@ export function HomeStorefrontClient({
   };
 
   useEffect(() => {
-    setSearchQuery(urlQuery);
-    setDebouncedQuery(urlQuery);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setSearchQuery(urlQuery);
+      setDebouncedQuery(urlQuery);
+    });
+    return () => {
+      active = false;
+    };
   }, [urlQuery]);
 
   const syncUrlQueryParam = useCallback(

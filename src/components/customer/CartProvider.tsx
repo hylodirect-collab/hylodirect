@@ -63,6 +63,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
   const { user, ready: authReady } = useAuthSession();
+  const userId = user?.uid;
 
   const [cart, setCart] = useState<LocalCartState | null>(null);
   const [cartReady, setCartReady] = useState(false);
@@ -71,20 +72,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [pendingSwitchItem, setPendingSwitchItem] = useState<AddToCartInput | null>(null);
 
   const syncCartFromStorage = useCallback(() => {
-    const result = readCartWithStatus(user?.uid);
+    const result = readCartWithStatus(userId);
     setCart(result.cart);
     setCartIssue(result.issue);
     setCartReady(true);
-  }, [user?.uid]);
+  }, [userId]);
 
   useEffect(() => {
     if (!authReady) {
-      setCartReady(false);
+      queueMicrotask(() => {
+        setCartReady(false);
+      });
       return;
     }
-    setCart(null);
-    setCartReady(false);
-    queueMicrotask(syncCartFromStorage);
+    queueMicrotask(() => {
+      setCart(null);
+      setCartReady(false);
+      syncCartFromStorage();
+    });
     window.addEventListener('storage', syncCartFromStorage);
     window.addEventListener('hylodirect:cart-changed', syncCartFromStorage);
     return () => {
@@ -96,7 +101,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const retryCartStorage = useCallback(() => {
     if (cartIssue === 'write') {
       try {
-        writeCart(user?.uid, cart);
+        writeCart(userId, cart);
         setCartIssue(null);
       } catch {
         setCartIssue('write');
@@ -104,14 +109,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return;
     }
     syncCartFromStorage();
-  }, [cart, cartIssue, syncCartFromStorage, user?.uid]);
+  }, [cart, cartIssue, syncCartFromStorage, userId]);
 
   const commitCart = useCallback(
     (next: LocalCartState | null, showAddedToast = false, addedLabel?: string) => {
       setCart(next);
       setCartReady(true);
       try {
-        writeCart(user?.uid, next);
+        writeCart(userId, next);
         setCartIssue(null);
       } catch {
         setCartIssue('write');
@@ -137,7 +142,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         ]);
       }
     },
-    [isKn, locale, user?.uid]
+    [isKn, locale, userId]
   );
 
   const trackAddEvent = useCallback((storeItemId: string) => {
@@ -151,7 +156,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const applyAddItem = useCallback(
     (input: AddToCartInput, replaceExisting = false) => {
-      const current = replaceExisting ? null : readCart(user?.uid);
+      const current = replaceExisting ? null : readCart(userId);
       const baseCart: LocalCartState =
         current && current.storeId === input.storeId
           ? { ...current, items: [...current.items] }

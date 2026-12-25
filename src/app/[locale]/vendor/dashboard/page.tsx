@@ -134,12 +134,16 @@ export default function VendorDashboardPage() {
       const sp = new URLSearchParams(window.location.search);
       const subParam = sp.get('subView') || sp.get('tab') || sp.get('section');
       if (subParam === 'theme' || subParam === 'branding') {
-        setActiveTab('settings');
-        setStoreSubView('profile');
-        setProfileInitialSection('branding');
+        queueMicrotask(() => {
+          setActiveTab('settings');
+          setStoreSubView('profile');
+          setProfileInitialSection('branding');
+        });
       } else if (subParam === 'profile') {
-        setActiveTab('settings');
-        setStoreSubView('profile');
+        queueMicrotask(() => {
+          setActiveTab('settings');
+          setStoreSubView('profile');
+        });
       }
     }
     void Promise.resolve().then(loadVendorData);
@@ -180,7 +184,7 @@ export default function VendorDashboardPage() {
   // Also refresh when entering Store Profile settings view
   useEffect(() => {
     if (authReady && user?.uid && activeTab === 'settings' && storeSubView === 'profile') {
-      void loadVendorData();
+      void Promise.resolve().then(loadVendorData);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, storeSubView]);

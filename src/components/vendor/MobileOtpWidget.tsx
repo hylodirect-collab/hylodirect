@@ -238,7 +238,9 @@ export function MobileOtpWidget({
   }, []);
 
   useEffect(() => {
-    setPortalMounted(true);
+    queueMicrotask(() => {
+      setPortalMounted(true);
+    });
     return () => {
       clearSlowTimer();
       clearRecaptcha();
@@ -268,16 +270,23 @@ export function MobileOtpWidget({
 
   // Hydrate per-phone cooldown from sessionStorage so page refreshes preserve the 60s lock
   useEffect(() => {
-    if (!isValidIndianMobile(cleanPhone)) {
-      resendUntilMsRef.current = 0;
-      setResendSeconds(0);
-      return;
-    }
-    const persistedUntil = readPersistedCooldownUntil(cleanPhone);
-    resendUntilMsRef.current = persistedUntil;
-    setResendSeconds(
-      persistedUntil > Date.now() ? Math.ceil((persistedUntil - Date.now()) / 1000) : 0
-    );
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (!isValidIndianMobile(cleanPhone)) {
+        resendUntilMsRef.current = 0;
+        setResendSeconds(0);
+        return;
+      }
+      const persistedUntil = readPersistedCooldownUntil(cleanPhone);
+      resendUntilMsRef.current = persistedUntil;
+      setResendSeconds(
+        persistedUntil > Date.now() ? Math.ceil((persistedUntil - Date.now()) / 1000) : 0
+      );
+    });
+    return () => {
+      active = false;
+    };
   }, [cleanPhone]);
 
   const startResendCooldown = useCallback((phone10: string, seconds = OTP_COOLDOWN_SECONDS) => {

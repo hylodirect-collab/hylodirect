@@ -232,12 +232,16 @@ export function StoreApprovalsManager({
   }, []);
 
   useEffect(() => {
-    setCurrentPage(1);
+    queueMicrotask(() => {
+      setCurrentPage(1);
+    });
   }, [statusFilter, searchTerm]);
 
   useEffect(() => {
     if (initialStatusFilter) {
-      setStatusFilter(initialStatusFilter);
+      queueMicrotask(() => {
+        setStatusFilter(initialStatusFilter);
+      });
     }
   }, [initialStatusFilter]);
 

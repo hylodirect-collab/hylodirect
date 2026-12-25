@@ -71,8 +71,11 @@ export function AdminRecoveryPanel() {
 
   useEffect(() => {
     if (!expanded || loadedOnce) return;
-    setLoadedOnce(true);
-    void loadRecovery();
+    const id = window.setTimeout(() => {
+      setLoadedOnce(true);
+      void loadRecovery();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [expanded, loadedOnce, loadRecovery]);
 
   const handleSaveRecovery = async (e: React.FormEvent) => {

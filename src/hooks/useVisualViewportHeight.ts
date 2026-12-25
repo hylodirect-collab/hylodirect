@@ -23,7 +23,9 @@ export function useVisualViewportHeight(active: boolean, marginPx = 16): VisualV
 
   useEffect(() => {
     if (!active || typeof window === 'undefined') {
-      setMetrics({ viewportHeight: null, maxHeightPx: null, keyboardOpen: false });
+      queueMicrotask(() => {
+        setMetrics({ viewportHeight: null, maxHeightPx: null, keyboardOpen: false });
+      });
       return;
     }
 
@@ -54,7 +56,7 @@ export function useVisualViewportHeight(active: boolean, marginPx = 16): VisualV
       rafId = window.requestAnimationFrame(measure);
     };
 
-    measure();
+    scheduleMeasure();
     const vv = window.visualViewport;
     vv?.addEventListener('resize', scheduleMeasure);
     vv?.addEventListener('scroll', scheduleMeasure);

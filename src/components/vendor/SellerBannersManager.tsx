@@ -115,7 +115,10 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
   }, []);
 
   useEffect(() => {
-    void loadBanners();
+    const id = window.setTimeout(() => {
+      void loadBanners();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadBanners, storeId]);
 
   const resetForm = () => {

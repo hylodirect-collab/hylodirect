@@ -154,7 +154,10 @@ export function UserManagementManager({ onDataChanged }: Props) {
   );
 
   useEffect(() => {
-    void loadData();
+    const id = window.setTimeout(() => {
+      void loadData();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadData]);
 
   const getUserRoles = (u: ManagedUser) =>

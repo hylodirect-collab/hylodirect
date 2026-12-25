@@ -81,8 +81,15 @@ export function BrandedSelectionSheet({
 
   useEffect(() => {
     if (!open) return;
-    setQuery('');
-    setDraftValues(values);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setQuery('');
+      setDraftValues(values);
+    });
+    return () => {
+      active = false;
+    };
   }, [open, values]);
 
   useEffect(() => {

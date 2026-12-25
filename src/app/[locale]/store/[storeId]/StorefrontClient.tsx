@@ -102,12 +102,19 @@ export default function StorefrontPage({
 
   useEffect(() => {
     if (!storeId) return;
-    try {
-      const saved = window.localStorage.getItem(`hd-storefront-view:${storeId}`);
-      setViewModeOverride(saved === 'list' ? 'list' : 'grid');
-    } catch {
-      setViewModeOverride('grid');
-    }
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const saved = window.localStorage.getItem(`hd-storefront-view:${storeId}`);
+        setViewModeOverride(saved === 'list' ? 'list' : 'grid');
+      } catch {
+        setViewModeOverride('grid');
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [storeId]);
 
   useEffect(() => {
@@ -135,18 +142,23 @@ export default function StorefrontPage({
   useEffect(() => {
     if (!storeId) return;
     if (isPreviewRequested && !authReady) return;
-    if (!isPreviewRequested && initialData && initialData.store.id === storeId) {
-      setStore(initialData.store);
-      setPreviewAuthorizedFromApi(false);
-      setItems(initialData.items);
-      setBundles(initialData.bundles);
-      setBanners(initialData.banners);
-      setNextCursor(initialData.nextCursor || null);
-      setHasMore(Boolean(initialData.hasMore));
-      setLoading(false);
-      return;
-    }
     let active = true;
+    if (!isPreviewRequested && initialData && initialData.store.id === storeId) {
+      queueMicrotask(() => {
+        if (!active) return;
+        setStore(initialData.store);
+        setPreviewAuthorizedFromApi(false);
+        setItems(initialData.items);
+        setBundles(initialData.bundles);
+        setBanners(initialData.banners);
+        setNextCursor(initialData.nextCursor || null);
+        setHasMore(Boolean(initialData.hasMore));
+        setLoading(false);
+      });
+      return () => {
+        active = false;
+      };
+    }
     const loadStorefront = async () => {
       setLoading(true);
       try {
@@ -201,11 +213,18 @@ export default function StorefrontPage({
   }, [isPreviewRequested, store, previewAuthorizedFromApi, authReady, user]);
 
   useEffect(() => {
-    if (!isAuthorizedPreview || !storeId) {
-      setPreviewDraft(null);
-      return;
-    }
-    setPreviewDraft(readStorePreviewDraft(storeId));
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (!isAuthorizedPreview || !storeId) {
+        setPreviewDraft(null);
+        return;
+      }
+      setPreviewDraft(readStorePreviewDraft(storeId));
+    });
+    return () => {
+      active = false;
+    };
   }, [isAuthorizedPreview, storeId]);
 
   const displayStore = useMemo<StoreProfile | null>(() => {

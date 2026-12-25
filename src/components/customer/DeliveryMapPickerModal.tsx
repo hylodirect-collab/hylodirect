@@ -362,7 +362,7 @@ export function DeliveryMapPickerModal({
     if (!open) return;
     const q = localityQuery.trim();
     if (q.length < 2) {
-      setSearchMatches([]);
+      queueMicrotask(() => setSearchMatches([]));
       return;
     }
 
@@ -598,26 +598,36 @@ export function DeliveryMapPickerModal({
     let cancelled = false;
     const startLat = initialLocation?.lat ?? SHIGGAON_CENTER.lat;
     const startLng = initialLocation?.lng ?? SHIGGAON_CENTER.lng;
-    setCoords({ lat: startLat, lng: startLng });
-    setStreetArea(addressQuery.trim());
-    setLandmark(initialLocation?.label || '');
-    setPinCodeInput(pincode || activePincodes[0] || '581205');
-    setLabelChip(defaultLabelChip);
-    setLayerMode('roadmap');
-    setSearchMatches([]);
-    setLocalityQuery('');
-    setStatusHint(null);
-
     const browserKey = getGoogleMapsBrowserKey();
-    if (!browserKey) {
-      setMapState('missing_key');
-      if (!initialLocation) {
-        requestCurrentGps(true);
-      }
-      return;
-    }
 
-    setMapState('loading');
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setCoords({ lat: startLat, lng: startLng });
+      setStreetArea(addressQuery.trim());
+      setLandmark(initialLocation?.label || '');
+      setPinCodeInput(pincode || activePincodes[0] || '581205');
+      setLabelChip(defaultLabelChip);
+      setLayerMode('roadmap');
+      setSearchMatches([]);
+      setLocalityQuery('');
+      setStatusHint(null);
+
+      if (!browserKey) {
+        setMapState('missing_key');
+        if (!initialLocation) {
+          requestCurrentGps(true);
+        }
+        return;
+      }
+
+      setMapState('loading');
+    });
+
+    if (!browserKey) {
+      return () => {
+        cancelled = true;
+      };
+    }
 
     loadGoogleMapsScript(browserKey)
       .then((g) => {

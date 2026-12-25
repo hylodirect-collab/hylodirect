@@ -141,7 +141,7 @@ export async function GET(req: NextRequest) {
 
     let selectedStore: Record<string, unknown> | null = null;
     let storeItems: Array<Record<string, unknown>> = [];
-    let pinnedItemMeta: Record<string, Record<string, unknown>> = {};
+    const pinnedItemMeta: Record<string, Record<string, unknown>> = {};
     let storeBundles: StoreBundle[] = [];
     let nextItemCursor: string | null = null;
     let hasMoreItems = false;

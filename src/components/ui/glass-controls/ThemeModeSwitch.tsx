@@ -15,8 +15,10 @@ export function ThemeModeSwitch({ locale, className = '' }: ThemeModeSwitchProps
   const isKn = locale === 'kn';
 
   useEffect(() => {
-    setIsDark(document.documentElement.classList.contains('dark'));
-    setMounted(true);
+    queueMicrotask(() => {
+      setIsDark(document.documentElement.classList.contains('dark'));
+      setMounted(true);
+    });
   }, []);
 
   const toggle = () => {

@@ -121,18 +121,20 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
 
   useEffect(() => {
     const prefill = getClaimedLeadPrefill();
-    if (prefill?.name) {
+    if (!prefill?.name) return;
+    queueMicrotask(() => {
       setClaimedStoreName(prefill.name);
-    }
+    });
   }, []);
 
   useEffect(() => {
     const code = captureReferralCodeFromQuery(rawRefParam);
-    if (code) {
+    if (!code) return;
+    queueMicrotask(() => {
       setCapturedRefCode(code);
-      if (user) {
-        void registerPendingReferralIfPresent();
-      }
+    });
+    if (user) {
+      void registerPendingReferralIfPresent();
     }
   }, [rawRefParam, user]);
 

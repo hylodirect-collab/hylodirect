@@ -122,7 +122,10 @@ export function AdminPromotionsAndThemesPanel() {
   }, []);
 
   useEffect(() => {
-    void loadQueue('pending', {}, false);
+    const id = window.setTimeout(() => {
+      void loadQueue('pending', {}, false);
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadQueue]);
 
   const moderate = async (

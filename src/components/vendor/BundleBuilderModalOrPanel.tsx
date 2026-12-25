@@ -78,7 +78,10 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
   }, []);
 
   useEffect(() => {
-    void loadBundles();
+    const id = window.setTimeout(() => {
+      void loadBundles();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadBundles]);
 
   const eligibleShelf = useMemo(() => {

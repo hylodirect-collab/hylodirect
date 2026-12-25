@@ -169,7 +169,10 @@ export function AdminOrdersManager({
   );
 
   useEffect(() => {
-    void loadOrders();
+    const id = window.setTimeout(() => {
+      void loadOrders();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadOrders]);
 
   const filtered = useMemo(() => {

@@ -375,10 +375,12 @@ export function VendorStoreSettingsPanel({
 
   useEffect(() => {
     if (!initialExpandedSection) return;
-    setExpandedSections((prev) => ({
-      ...prev,
-      [initialExpandedSection]: true,
-    }));
+    queueMicrotask(() => {
+      setExpandedSections((prev) => ({
+        ...prev,
+        [initialExpandedSection]: true,
+      }));
+    });
   }, [initialExpandedSection]);
 
   const toggleSection = (sectionId: ProfileAccordionSectionId) => {
@@ -421,57 +423,64 @@ export function VendorStoreSettingsPanel({
   // Hydrate saved draft once for new store setup
   useEffect(() => {
     if (!isWizard || typeof window === 'undefined') return;
-    try {
-      const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
-      if (!raw) return;
-      const d = JSON.parse(raw) as Record<string, unknown>;
-      if (typeof d.nameEn === 'string') setNameEn(d.nameEn);
-      if (typeof d.nameKn === 'string') setNameKn(d.nameKn);
-      if (typeof d.storeCategory === 'string') {
-        setStoreCategory(canonicalStoreCategory(d.storeCategory) || d.storeCategory);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw) as Record<string, unknown>;
+        if (typeof d.nameEn === 'string') setNameEn(d.nameEn);
+        if (typeof d.nameKn === 'string') setNameKn(d.nameKn);
+        if (typeof d.storeCategory === 'string') {
+          setStoreCategory(canonicalStoreCategory(d.storeCategory) || d.storeCategory);
+        }
+        if (typeof d.phone === 'string') setPhone(d.phone);
+        if (typeof d.upiId === 'string') setUpiId(d.upiId);
+        if (typeof d.cityId === 'string') setCityId(d.cityId);
+        if (typeof d.pincodesRaw === 'string') setPincodesRaw(d.pincodesRaw);
+        if (typeof d.addressLine === 'string') setAddressLine(d.addressLine);
+        if (typeof d.landmark === 'string') setLandmark(d.landmark);
+        if (typeof d.openingHours === 'string') setOpeningHours(d.openingHours);
+        if (typeof d.googleMapsUrl === 'string') setGoogleMapsUrl(d.googleMapsUrl);
+        if (typeof d.hasOwnDelivery === 'boolean') setHasOwnDelivery(d.hasOwnDelivery);
+        if (typeof d.minOrderValue === 'string') setMinOrderValue(d.minOrderValue);
+        if (typeof d.deliveryFee === 'string') setDeliveryFee(d.deliveryFee);
+        if (typeof d.freeDeliveryMinCart === 'string') setFreeDeliveryMinCart(d.freeDeliveryMinCart);
+        if (typeof d.pickupPrepMinutes === 'string') setPickupPrepMinutes(d.pickupPrepMinutes);
+        if (Array.isArray(d.logoUrls))
+          setLogoUrls(d.logoUrls.filter((x): x is string => typeof x === 'string'));
+        if (Array.isArray(d.bannerUrls))
+          setBannerUrls(d.bannerUrls.filter((x): x is string => typeof x === 'string'));
+        if (typeof d.themePresetId === 'string') setThemePresetId(d.themePresetId);
+        if (typeof d.accentHex === 'string' && isValidHexColor(d.accentHex)) {
+          setAccentHex(d.accentHex);
+          setAccentForegroundHex(getReadableForegroundHex(d.accentHex));
+        }
+        if (typeof d.softSurfaceHex === 'string' && isValidHexColor(d.softSurfaceHex)) {
+          setSoftSurfaceHex(d.softSurfaceHex);
+        }
+        if (typeof d.tagline === 'string') setTagline(d.tagline);
+        if (typeof d.templateAccent === 'string') {
+          setTemplateAccent(normalizeTemplateAccent(d.templateAccent, 'navy'));
+        }
+        if (typeof d.displayTemplate === 'string') {
+          setDisplayTemplate(normalizeDisplayTemplate(d.displayTemplate, 'bazaar_grid'));
+        }
+        if (typeof d.bankHolderName === 'string') setBankHolderName(d.bankHolderName);
+        if (typeof d.bankAccountNumber === 'string') setBankAccountNumber(d.bankAccountNumber);
+        if (typeof d.bankIfsc === 'string') setBankIfsc(d.bankIfsc);
+        if (typeof d.bankName === 'string') setBankName(d.bankName);
+        if (typeof d.wizardStep === 'number' && d.wizardStep >= 1 && d.wizardStep <= 5) {
+          setWizardStep(d.wizardStep as SetupStep);
+        }
+      } catch {
+        // ignore corrupted draft
       }
-      if (typeof d.phone === 'string') setPhone(d.phone);
-      if (typeof d.upiId === 'string') setUpiId(d.upiId);
-      if (typeof d.cityId === 'string') setCityId(d.cityId);
-      if (typeof d.pincodesRaw === 'string') setPincodesRaw(d.pincodesRaw);
-      if (typeof d.addressLine === 'string') setAddressLine(d.addressLine);
-      if (typeof d.landmark === 'string') setLandmark(d.landmark);
-      if (typeof d.openingHours === 'string') setOpeningHours(d.openingHours);
-      if (typeof d.googleMapsUrl === 'string') setGoogleMapsUrl(d.googleMapsUrl);
-      if (typeof d.hasOwnDelivery === 'boolean') setHasOwnDelivery(d.hasOwnDelivery);
-      if (typeof d.minOrderValue === 'string') setMinOrderValue(d.minOrderValue);
-      if (typeof d.deliveryFee === 'string') setDeliveryFee(d.deliveryFee);
-      if (typeof d.freeDeliveryMinCart === 'string') setFreeDeliveryMinCart(d.freeDeliveryMinCart);
-      if (typeof d.pickupPrepMinutes === 'string') setPickupPrepMinutes(d.pickupPrepMinutes);
-      if (Array.isArray(d.logoUrls))
-        setLogoUrls(d.logoUrls.filter((x): x is string => typeof x === 'string'));
-      if (Array.isArray(d.bannerUrls))
-        setBannerUrls(d.bannerUrls.filter((x): x is string => typeof x === 'string'));
-      if (typeof d.themePresetId === 'string') setThemePresetId(d.themePresetId);
-      if (typeof d.accentHex === 'string' && isValidHexColor(d.accentHex)) {
-        setAccentHex(d.accentHex);
-        setAccentForegroundHex(getReadableForegroundHex(d.accentHex));
-      }
-      if (typeof d.softSurfaceHex === 'string' && isValidHexColor(d.softSurfaceHex)) {
-        setSoftSurfaceHex(d.softSurfaceHex);
-      }
-      if (typeof d.tagline === 'string') setTagline(d.tagline);
-      if (typeof d.templateAccent === 'string') {
-        setTemplateAccent(normalizeTemplateAccent(d.templateAccent, 'navy'));
-      }
-      if (typeof d.displayTemplate === 'string') {
-        setDisplayTemplate(normalizeDisplayTemplate(d.displayTemplate, 'bazaar_grid'));
-      }
-      if (typeof d.bankHolderName === 'string') setBankHolderName(d.bankHolderName);
-      if (typeof d.bankAccountNumber === 'string') setBankAccountNumber(d.bankAccountNumber);
-      if (typeof d.bankIfsc === 'string') setBankIfsc(d.bankIfsc);
-      if (typeof d.bankName === 'string') setBankName(d.bankName);
-      if (typeof d.wizardStep === 'number' && d.wizardStep >= 1 && d.wizardStep <= 5) {
-        setWizardStep(d.wizardStep as SetupStep);
-      }
-    } catch {
-      // ignore corrupted draft
-    }
+    });
+    return () => {
+      active = false;
+    };
   }, [isWizard]);
 
   const currentFingerprint = JSON.stringify({
@@ -513,26 +522,33 @@ export function VendorStoreSettingsPanel({
   // Sync local store & form baseline whenever live store props refresh (e.g. after Admin approval)
   useEffect(() => {
     if (!store) return;
-    setSyncedStore(store);
-    const nextPending = hasActivePendingChanges(store);
-    const pendingClearedByAdmin = prevHasPendingRef.current && !nextPending;
-    prevHasPendingRef.current = nextPending;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setSyncedStore(store);
+      const nextPending = hasActivePendingChanges(store);
+      const pendingClearedByAdmin = prevHasPendingRef.current && !nextPending;
+      prevHasPendingRef.current = nextPending;
 
-    if (pendingClearedByAdmin) {
-      clearStorePreviewDraft(store.id);
-    }
-
-    const nextEffective = nextPending
-      ? mergeStoreWithChanges(store, store.pendingChanges)
-      : store;
-    const nextSnap = extractSnapshot(nextEffective);
-    const nextFp = JSON.stringify(nextSnap);
-
-    if (!isDirty || pendingClearedByAdmin) {
-      if (nextFp !== baselineFingerprint || pendingClearedByAdmin) {
-        applySnapshotToForm(nextSnap);
+      if (pendingClearedByAdmin) {
+        clearStorePreviewDraft(store.id);
       }
-    }
+
+      const nextEffective = nextPending
+        ? mergeStoreWithChanges(store, store.pendingChanges)
+        : store;
+      const nextSnap = extractSnapshot(nextEffective);
+      const nextFp = JSON.stringify(nextSnap);
+
+      if (!isDirty || pendingClearedByAdmin) {
+        if (nextFp !== baselineFingerprint || pendingClearedByAdmin) {
+          applySnapshotToForm(nextSnap);
+        }
+      }
+    });
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store, extractSnapshot, applySnapshotToForm]);
 

@@ -95,6 +95,7 @@ export function AdminOverviewPanel({
   const [metrics, setMetrics] = useState<OverviewMetrics | null>(null);
   const [chartSeries, setChartSeries] = useState<ChartPoint[]>([]);
   const [activities, setActivities] = useState<ActivityItem[]>([]);
+  const [overviewNowMs, setOverviewNowMs] = useState(0);
   const [chartMetric, setChartMetric] = useState<'orders' | 'revenue'>('orders');
 
   const loadCities = useCallback(async () => {
@@ -123,6 +124,7 @@ export function AdminOverviewPanel({
       setMetrics(data.metrics || null);
       setChartSeries(Array.isArray(data.chartSeries) ? data.chartSeries : []);
       setActivities(Array.isArray(data.recentActivities) ? data.recentActivities : []);
+      setOverviewNowMs(Date.now());
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to load dashboard overview.');
     } finally {
@@ -150,8 +152,8 @@ export function AdminOverviewPanel({
 
   const formatEventTime = (iso: string) => {
     const ts = Date.parse(iso);
-    if (!iso || Number.isNaN(ts)) return '';
-    const diffMs = Date.now() - ts;
+    if (!iso || Number.isNaN(ts) || overviewNowMs <= 0) return '';
+    const diffMs = overviewNowMs - ts;
     const diffMins = Math.floor(diffMs / 60000);
     if (diffMins >= 0 && diffMins < 1) return 'Just now';
     if (diffMins >= 1 && diffMins < 60) return `${diffMins}m ago`;

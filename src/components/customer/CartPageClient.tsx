@@ -62,11 +62,15 @@ export function CartPageClient() {
     : '';
 
   useEffect(() => {
-    if (!nonComboItemIdsKey) {
-      setLiveStockMap({});
-      return;
-    }
     let active = true;
+    if (!nonComboItemIdsKey) {
+      queueMicrotask(() => {
+        if (active) setLiveStockMap({});
+      });
+      return () => {
+        active = false;
+      };
+    }
     const itemIds = nonComboItemIdsKey.split(',').filter(Boolean).slice(0, 25);
     fetch('/api/v1/catalog/items/batch', {
       method: 'POST',
@@ -99,23 +103,31 @@ export function CartPageClient() {
   }, [nonComboItemIdsKey]);
 
   useEffect(() => {
-    if (!cart?.storeId) {
-      setStoreMeta(null);
-      setAppliedCoupon(null);
-      return;
-    }
     let active = true;
-    try {
-      const savedCoupon = window.sessionStorage.getItem(
-        `hylodirect:checkout-coupon:${cart.storeId}`
-      );
-      if (savedCoupon) {
-        const parsed = JSON.parse(savedCoupon) as CouponValidationResult;
-        if (parsed?.valid && parsed.code) setAppliedCoupon(parsed);
-      }
-    } catch {
-      // ignore storage errors
+    if (!cart?.storeId) {
+      queueMicrotask(() => {
+        if (!active) return;
+        setStoreMeta(null);
+        setAppliedCoupon(null);
+      });
+      return () => {
+        active = false;
+      };
     }
+    queueMicrotask(() => {
+      if (!active || !cart?.storeId) return;
+      try {
+        const savedCoupon = window.sessionStorage.getItem(
+          `hylodirect:checkout-coupon:${cart.storeId}`
+        );
+        if (savedCoupon) {
+          const parsed = JSON.parse(savedCoupon) as CouponValidationResult;
+          if (parsed?.valid && parsed.code) setAppliedCoupon(parsed);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    });
     fetch(`/api/v1/stores/${encodeURIComponent(cart.storeId)}?metaOnly=1`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { store?: StoreProfile | null } | null) => {

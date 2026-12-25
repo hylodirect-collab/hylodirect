@@ -45,7 +45,7 @@ export function CustomerReferralCard({ locale }: { locale: 'en' | 'kn' }) {
   }, []);
 
   useEffect(() => {
-    void load();
+    void Promise.resolve().then(load);
   }, [load]);
 
   if (loading || !data?.code || data.rules?.isActive === false) {

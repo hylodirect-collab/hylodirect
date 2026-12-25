@@ -47,7 +47,9 @@ export function CustomerBottomDock({
   useEffect(() => {
     let active = true;
     let inFlight = false;
-    setActiveOrdersCount(null);
+    queueMicrotask(() => {
+      if (active) setActiveOrdersCount(null);
+    });
     const loadActiveOrdersCount = async () => {
       if (inFlight) return;
       if (!user?.uid) {

@@ -151,13 +151,14 @@ export default function CustomerOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copiedRef, setCopiedRef] = useState(false);
-  const [placedToastDismissed, setPlacedToastDismissed] = useState(false);
+  const [dismissedOrderId, setDismissedOrderId] = useState<string | null>(null);
+  const placedToastDismissed = Boolean(placedOrderId && dismissedOrderId === placedOrderId);
   const [cancelOrderTarget, setCancelOrderTarget] = useState<OrderRecord | null>(null);
   const [detailsOrderTarget, setDetailsOrderTarget] = useState<OrderRecord | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [nudgeBusyOrderId, setNudgeBusyOrderId] = useState<string | null>(null);
   const [nudgeRetryAt, setNudgeRetryAt] = useState<Record<string, number>>({});
-  const [clockNow, setClockNow] = useState(Date.now());
+  const [clockNow, setClockNow] = useState(0);
   const [confirmingReceiptId, setConfirmingReceiptId] = useState<string | null>(null);
   const [cancelRequestOrderId, setCancelRequestOrderId] = useState<string | null>(null);
   const [cancelRequestReason, setCancelRequestReason] = useState('');
@@ -170,13 +171,13 @@ export default function CustomerOrdersPage() {
 
   useEffect(() => {
     if (!placedOrderId) return;
-    setPlacedToastDismissed(false);
-    const timer = window.setTimeout(() => setPlacedToastDismissed(true), 10_000);
+    const timer = window.setTimeout(() => setDismissedOrderId(placedOrderId), 10_000);
     return () => window.clearTimeout(timer);
   }, [placedOrderId]);
 
   useEffect(() => {
     if (Object.keys(nudgeRetryAt).length === 0) return;
+    queueMicrotask(() => setClockNow(Date.now()));
     const timer = window.setInterval(() => setClockNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [nudgeRetryAt]);
@@ -342,7 +343,7 @@ export default function CustomerOrdersPage() {
 
   const renderNudgeButton = (order: OrderRecord) => {
     const retryAt = nudgeRetryAt[order.id] || 0;
-    const secondsLeft = Math.max(0, Math.ceil((retryAt - clockNow) / 1000));
+    const secondsLeft = retryAt > 0 && clockNow > 0 ? Math.max(0, Math.ceil((retryAt - clockNow) / 1000)) : 0;
     const cooldownLabel = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`;
     return (
       <button
@@ -676,7 +677,7 @@ export default function CustomerOrdersPage() {
               <button
                 type="button"
                 aria-label={isKn ? 'ಸಂದೇಶ ಮುಚ್ಚಿ' : 'Dismiss order notice'}
-                onClick={() => setPlacedToastDismissed(true)}
+                onClick={() => setDismissedOrderId(placedOrderId)}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-emerald-800/70 hover:bg-emerald-100 hover:text-emerald-950"
               >
                 <X className="h-4 w-4" />

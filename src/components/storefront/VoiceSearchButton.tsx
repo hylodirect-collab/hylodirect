@@ -66,7 +66,9 @@ export function VoiceSearchButton({
   const noticeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    setSupported(Boolean(getSpeechRecognitionCtor()));
+    queueMicrotask(() => {
+      setSupported(Boolean(getSpeechRecognitionCtor()));
+    });
     return () => {
       if (noticeTimerRef.current) {
         window.clearTimeout(noticeTimerRef.current);

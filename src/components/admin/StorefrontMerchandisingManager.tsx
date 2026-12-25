@@ -239,13 +239,16 @@ export function StorefrontMerchandisingManager({
 
   useEffect(() => {
     let active = true;
-    loadMerchandising()
-      .catch((err: unknown) => {
-        if (active) setError(err instanceof Error ? err.message : 'Failed to load merchandising rules.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    queueMicrotask(() => {
+      if (!active) return;
+      loadMerchandising()
+        .catch((err: unknown) => {
+          if (active) setError(err instanceof Error ? err.message : 'Failed to load merchandising rules.');
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    });
     return () => {
       active = false;
     };
@@ -254,14 +257,17 @@ export function StorefrontMerchandisingManager({
   useEffect(() => {
     if (!selectedStoreId || subTab !== 'stores') return;
     let active = true;
-    setLoadingStoreDetail(true);
-    setPickerOpen(false);
-    setPickerSearch('');
-    setPickerFilter('all');
-    setStoreItems([]);
-    setItemCursor(null);
-    setHasMoreItems(false);
-    setItemsLoadedForStoreId(null);
+    queueMicrotask(() => {
+      if (!active) return;
+      setLoadingStoreDetail(true);
+      setPickerOpen(false);
+      setPickerSearch('');
+      setPickerFilter('all');
+      setStoreItems([]);
+      setItemCursor(null);
+      setHasMoreItems(false);
+      setItemsLoadedForStoreId(null);
+    });
     apiFetch(`/api/v1/admin/merchandising?storeId=${encodeURIComponent(selectedStoreId)}`)
       .then(async (r) => {
         const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;

@@ -74,14 +74,17 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
   const [copiedCode, setCopiedCode] = useState(false);
   const [perkDismissed, setPerkDismissed] = useState(false);
   const [referralData, setReferralData] = useState<ReferralMeData | null>(null);
+  const [nowMs, setNowMs] = useState(0);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    try {
-      setPerkDismissed(window.sessionStorage.getItem('hd_seller_perk_dismissed') === '1');
-    } catch {
-      // ignore storage errors
-    }
+    queueMicrotask(() => {
+      try {
+        setPerkDismissed(window.sessionStorage.getItem('hd_seller_perk_dismissed') === '1');
+      } catch {
+        // ignore storage errors
+      }
+    });
   }, []);
 
   const loadPlansAndUsage = useCallback(async () => {
@@ -105,6 +108,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
         const refJson = (await refRes.json().catch(() => null)) as ReferralMeData | null;
         if (refJson?.code) setReferralData(refJson);
       }
+      setNowMs(Date.now());
       setError(null);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Could not load subscription plans.');
@@ -114,7 +118,10 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
   }, []);
 
   useEffect(() => {
-    void loadPlansAndUsage();
+    const id = window.setTimeout(() => {
+      void loadPlansAndUsage();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadPlansAndUsage]);
 
   const executeActivatePlan = async (plan: SubscriptionPlan) => {
@@ -184,12 +191,12 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
     1,
     Number(matchedActivePlan?.durationDays || activeLimits?.durationDays || 30)
   );
-  const nowMs = Date.now();
   const expiresMs = expiresAtIso ? Date.parse(expiresAtIso) : NaN;
   const startsMs = startsAtIso ? Date.parse(startsAtIso) : NaN;
-  const daysLeft = Number.isFinite(expiresMs)
-    ? Math.max(0, Math.ceil((expiresMs - nowMs) / 86_400_000))
-    : null;
+  const daysLeft =
+    nowMs > 0 && Number.isFinite(expiresMs)
+      ? Math.max(0, Math.ceil((expiresMs - nowMs) / 86_400_000))
+      : null;
   const inferredTotalDays =
     Number.isFinite(expiresMs) && Number.isFinite(startsMs) && expiresMs > startsMs
       ? Math.max(1, Math.round((expiresMs - startsMs) / 86_400_000))

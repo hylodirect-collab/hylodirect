@@ -299,7 +299,11 @@ export function VendorInventoryManager({
   );
 
   useEffect(() => {
-    if (subTab === 'restock') void loadRestockPage();
+    if (subTab !== 'restock') return;
+    const id = window.setTimeout(() => {
+      void loadRestockPage();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadRestockPage, subTab, store.id]);
 
   useEffect(() => {
@@ -411,11 +415,14 @@ export function VendorInventoryManager({
 
   useEffect(() => {
     if (subTab !== 'master') return;
-    setMasterPageIndex(1);
-    setMasterCursorStack([null]);
-    setSelectedMasterIds([]);
-    void loadMasterPage(null, false);
+    const id = window.setTimeout(() => {
+      setMasterPageIndex(1);
+      setMasterCursorStack([null]);
+      setSelectedMasterIds([]);
+      void loadMasterPage(null, false);
+    }, 0);
     return () => {
+      window.clearTimeout(id);
       masterAbortRef.current?.abort();
     };
   }, [subTab, loadMasterPage]);

@@ -191,15 +191,22 @@ export default function AdminDashboardPage() {
   // Honor deep links from Admin notifications (e.g. /admin?tab=stores&filter=NEEDS_REVIEW)
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    let active = true;
     const sp = new URLSearchParams(window.location.search);
     const tabParam = sp.get('tab');
     const filterParam = sp.get('filter');
-    if (tabParam === 'stores' || tabParam === 'orders' || tabParam === 'approvals' || tabParam === 'more' || tabParam === 'home') {
-      setActiveTab(tabParam);
-    }
-    if (filterParam === 'NEEDS_REVIEW' || filterParam === 'CHANGES_REQUESTED' || filterParam === 'ALL') {
-      setStoresInitialFilter(filterParam);
-    }
+    queueMicrotask(() => {
+      if (!active) return;
+      if (tabParam === 'stores' || tabParam === 'orders' || tabParam === 'approvals' || tabParam === 'more' || tabParam === 'home') {
+        setActiveTab(tabParam);
+      }
+      if (filterParam === 'NEEDS_REVIEW' || filterParam === 'CHANGES_REQUESTED' || filterParam === 'ALL') {
+        setStoresInitialFilter(filterParam);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const navigateFromOverview = (ws: AdminWorkspaceId) => {

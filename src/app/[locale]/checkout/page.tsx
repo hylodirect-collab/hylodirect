@@ -219,10 +219,16 @@ export default function CheckoutPage() {
   const isPhoneVerified = Boolean(user?.phoneVerified && isValidIndianMobile(verifiedUserPhone));
 
   useEffect(() => {
-    if (isPhoneVerified && !editingVerifiedPhone) {
+    if (!isPhoneVerified || editingVerifiedPhone) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
       setPhone(verifiedUserPhone);
       setDeliveryContactPhone((prev) => prev || verifiedUserPhone);
-    }
+    });
+    return () => {
+      active = false;
+    };
   }, [isPhoneVerified, verifiedUserPhone, editingVerifiedPhone]);
   const [address, setAddress] = useState('');
   const [pincode, setPincode] = useState('581205');
@@ -257,19 +263,26 @@ export default function CheckoutPage() {
     recipientNameOverride ?? user?.displayName ?? user?.email?.split('@')[0] ?? '';
 
   useEffect(() => {
-    try {
-      const cached = window.localStorage.getItem(`hylodirect:last-checkout-address:${user?.uid || 'guest'}`);
-      if (!cached) return;
-      const saved = JSON.parse(cached) as CachedCheckoutAddress;
-      if (saved.phone) setPhone((previous) => previous || saved.phone || '');
-      if (saved.address) setAddress((previous) => previous || saved.address || '');
-      if (saved.pincode) setPincode((previous) => previous === '581205' ? saved.pincode || previous : previous);
-      if (saved.deliveryLocation) {
-        setDeliveryLocation((previous) => previous || saved.deliveryLocation || null);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const cached = window.localStorage.getItem(`hylodirect:last-checkout-address:${user?.uid || 'guest'}`);
+        if (!cached) return;
+        const saved = JSON.parse(cached) as CachedCheckoutAddress;
+        if (saved.phone) setPhone((previous) => previous || saved.phone || '');
+        if (saved.address) setAddress((previous) => previous || saved.address || '');
+        if (saved.pincode) setPincode((previous) => previous === '581205' ? saved.pincode || previous : previous);
+        if (saved.deliveryLocation) {
+          setDeliveryLocation((previous) => previous || saved.deliveryLocation || null);
+        }
+      } catch {
+        setAddressMessage(isKn ? 'ಉಳಿಸಿದ ಸ್ಥಳದ ವಿವರಗಳನ್ನು ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not read the saved location details.');
       }
-    } catch {
-      setAddressMessage(isKn ? 'ಉಳಿಸಿದ ಸ್ಥಳದ ವಿವರಗಳನ್ನು ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not read the saved location details.');
-    }
+    });
+    return () => {
+      active = false;
+    };
   }, [isKn, user?.uid]);
 
   useEffect(() => {
@@ -291,13 +304,17 @@ export default function CheckoutPage() {
     };
 
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setLocationPromptVisible(true);
+      queueMicrotask(() => {
+        if (active) setLocationPromptVisible(true);
+      });
       return () => {
         active = false;
       };
     }
     if (!navigator.permissions?.query) {
-      setLocationPromptVisible(true);
+      queueMicrotask(() => {
+        if (active) setLocationPromptVisible(true);
+      });
       return () => {
         active = false;
       };
@@ -512,19 +529,26 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (!configReady || !store || isFulfillmentModeEnabled(mode, store, fulfillmentSettings)) return;
+    let active = true;
     const fallback = (['STORE_DELIVERY', 'SYSTEM_DELIVERY', 'SELF_PICKUP'] as FulfillmentMode[]).find(
       (candidate) => isFulfillmentModeEnabled(candidate, store, fulfillmentSettings)
     );
-    if (fallback) {
-      setMode(fallback);
-      setError(null);
-    } else {
-      setError(
-        isKn
-          ? 'ಈ ಅಂಗಡಿಗೆ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿರುವ ವಿತರಣಾ ವಿಧಾನವಿಲ್ಲ. ಅಂಗಡಿ ಅಥವಾ ಬೆಂಬಲವನ್ನು ಸಂಪರ್ಕಿಸಿ.'
-          : 'This store has no fulfillment option currently enabled. Contact the store or support.'
-      );
-    }
+    queueMicrotask(() => {
+      if (!active) return;
+      if (fallback) {
+        setMode(fallback);
+        setError(null);
+      } else {
+        setError(
+          isKn
+            ? 'ಈ ಅಂಗಡಿಗೆ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿರುವ ವಿತರಣಾ ವಿಧಾನವಿಲ್ಲ. ಅಂಗಡಿ ಅಥವಾ ಬೆಂಬಲವನ್ನು ಸಂಪರ್ಕಿಸಿ.'
+            : 'This store has no fulfillment option currently enabled. Contact the store or support.'
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [configReady, fulfillmentSettings, isKn, mode, store]);
 
   useEffect(() => {
@@ -550,11 +574,15 @@ export default function CheckoutPage() {
     : '';
 
   useEffect(() => {
-    if (!nonComboItemIdsKey) {
-      setLiveStockMap({});
-      return;
-    }
     let active = true;
+    if (!nonComboItemIdsKey) {
+      queueMicrotask(() => {
+        if (active) setLiveStockMap({});
+      });
+      return () => {
+        active = false;
+      };
+    }
     const itemIds = nonComboItemIdsKey.split(',').filter(Boolean).slice(0, 25);
     fetch('/api/v1/catalog/items/batch', {
       method: 'POST',
