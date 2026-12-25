@@ -9,6 +9,7 @@ import { AdminListPaginator, type AdminPageSize } from '@/components/admin/Admin
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   CheckCircle2,
@@ -128,19 +129,20 @@ export function MasterItemManager({ onDataChanged }: Props) {
   const [editCatId, setEditCatId] = useState('');
   const [deletingTarget, setDeletingTarget] = useState<MasterItemRecord | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const { maxHeightPx: editModalMaxHeight } = useVisualViewportHeight(Boolean(editingId), 16);
+  const { maxHeightPx: editModalMaxHeight } = useVisualViewportHeight(Boolean(editingId) || showAddForm, 16);
 
   useEffect(() => {
-    if (!editingId) return;
+    if (!editingId && !showAddForm) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (document.querySelector('[data-hylo-selection-sheet="true"]')) return;
       e.preventDefault();
-      setEditingId(null);
+      if (editingId) setEditingId(null);
+      else setShowAddForm(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [editingId]);
+  }, [editingId, showAddForm]);
 
   const applyCatalog = (result: Awaited<ReturnType<typeof fetchMasterCatalog>>, append = false) => {
     setCategories(result.categories);
@@ -448,140 +450,256 @@ export function MasterItemManager({ onDataChanged }: Props) {
         </div>
       </StickyBar>
 
-      {/* Expandable Add New SKU Form */}
-      {showAddForm && (
-        <form
-          onSubmit={handleAddSku}
-          className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs"
+      {/* Add New Master SKU Portal Modal (matches Edit Master SKU modal, above bottom dock) */}
+      {showAddForm && typeof document !== 'undefined' && createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-master-sku-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !savingNew) setShowAddForm(false);
+          }}
+          className="fixed inset-0 z-[65] flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
         >
-          <div className="h-1 w-full bg-[#F59E0B]" />
-          <div className="space-y-3 p-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">Add New Master SKU</h3>
+          <form
+            onSubmit={handleAddSku}
+            style={editModalMaxHeight ? { maxHeight: `${editModalMaxHeight}px` } : undefined}
+            className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-lg sm:rounded-3xl"
+          >
+            {/* Modal Header */}
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+              <div className="min-w-0">
+                <h3 id="add-master-sku-title" className="truncate text-sm font-extrabold text-[#1E3A8A]">
+                  Add New Master SKU
+                </h3>
+                <p className="truncate text-xs text-slate-500">Creates a shared catalog entry for sellers</p>
+              </div>
               <button
                 type="button"
+                disabled={savingNew}
                 onClick={() => setShowAddForm(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                aria-label="Close add SKU modal"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <input
-                required
-                value={newEn}
-                onChange={(e) => setNewEn(e.target.value)}
-                placeholder="English Name (e.g. Nandini Full Cream Milk)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
-              <input
-                value={newKn}
-                onChange={(e) => setNewKn(e.target.value)}
-                placeholder="Kannada Name (e.g. ನಂದಿನಿ ಹಾಲು)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
-              <input
-                value={newPack}
-                onChange={(e) => setNewPack(e.target.value)}
-                placeholder="Pack Size (e.g. 500ml, 1kg)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
-              <input
-                value={newVariantGroup}
-                onChange={(e) => setNewVariantGroup(e.target.value)}
-                placeholder="Variant group ID (e.g. nandini-milk)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
-              <input
-                value={newVariantLabelEn}
-                onChange={(e) => setNewVariantLabelEn(e.target.value)}
-                placeholder="Variant label in English (e.g. 500 ml)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
-              <input
-                value={newVariantLabelKn}
-                onChange={(e) => setNewVariantLabelKn(e.target.value)}
-                placeholder="Variant label in Kannada"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
-              <input
-                type="number"
-                min={0}
-                value={newPrice}
-                onChange={(e) => setNewPrice(e.target.value)}
-                placeholder="MRP / Default Price (₹)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
-              <BrandedSelectField
-                value={newCatId}
-                onChange={setNewCatId}
-                title="Choose product category"
-                placeholder="Select category"
-                searchable
-                options={categories.map((category) => ({
-                  value: category.id,
-                  label: `${category.en}${category.kn ? ` (${category.kn})` : ''}`,
-                  searchText: category.id,
-                }))}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:col-span-2"
-              />
-              <input
-                value={newBrand}
-                onChange={(e) => setNewBrand(e.target.value)}
-                placeholder="Brand (optional, e.g. Nandini)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
-              <input
-                value={newBarcode}
-                onChange={(e) => setNewBarcode(e.target.value)}
-                placeholder="Barcode / EAN (optional)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
-              <input
-                value={newSystemSku}
-                onChange={(e) => setNewSystemSku(e.target.value)}
-                placeholder="Canonical SKU Code (optional)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
-              <input
-                value={newDescription}
-                onChange={(e) => setNewDescription(e.target.value)}
-                placeholder="Short description (optional)"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-              />
+
+            {/* Scrollable Labelled Form Body */}
+            <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5">
+              {((newEn.trim().length >= 3 &&
+                items.some((it) =>
+                  (it.name?.en || it.nameEn || '').toLowerCase().includes(newEn.trim().toLowerCase())
+                )) ||
+                (newBarcode.trim() &&
+                  items.some(
+                    (it) =>
+                      ((it as unknown as { barcode?: string }).barcode || '').toLowerCase() ===
+                      newBarcode.trim().toLowerCase()
+                  ))) && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs font-semibold text-amber-800">
+                  Possible duplicate detected in Master Catalogue — verify before saving.
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+                <div>
+                  <label htmlFor="add-sku-name-en" className="mb-1 block text-xs font-bold text-slate-700">
+                    Name (EN) *
+                  </label>
+                  <input
+                    id="add-sku-name-en"
+                    required
+                    value={newEn}
+                    onChange={(e) => setNewEn(e.target.value)}
+                    placeholder="e.g. Nandini Full Cream Milk"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="add-sku-name-kn" className="mb-1 block text-xs font-bold text-slate-700">
+                    Name (KN)
+                  </label>
+                  <input
+                    id="add-sku-name-kn"
+                    value={newKn}
+                    onChange={(e) => setNewKn(e.target.value)}
+                    placeholder="e.g. ನಂದಿನಿ ಹಾಲು"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label htmlFor="add-sku-pack" className="mb-1 block text-xs font-bold text-slate-700">
+                      Pack Size
+                    </label>
+                    <input
+                      id="add-sku-pack"
+                      value={newPack}
+                      onChange={(e) => setNewPack(e.target.value)}
+                      placeholder="e.g. 500 ml, 1 kg"
+                      className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="add-sku-mrp" className="mb-1 block text-xs font-bold text-slate-700">
+                      MRP (₹)
+                    </label>
+                    <input
+                      id="add-sku-mrp"
+                      type="number"
+                      min={0}
+                      value={newPrice}
+                      onChange={(e) => setNewPrice(e.target.value)}
+                      placeholder="0"
+                      className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 tabular-nums focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label htmlFor="add-sku-brand" className="mb-1 block text-xs font-bold text-slate-700">
+                      Brand
+                    </label>
+                    <input
+                      id="add-sku-brand"
+                      value={newBrand}
+                      onChange={(e) => setNewBrand(e.target.value)}
+                      placeholder="e.g. Nandini"
+                      className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="add-sku-barcode" className="mb-1 block text-xs font-bold text-slate-700">
+                      Barcode
+                    </label>
+                    <input
+                      id="add-sku-barcode"
+                      value={newBarcode}
+                      onChange={(e) => setNewBarcode(e.target.value)}
+                      placeholder="EAN / UPC"
+                      className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 font-mono text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Category
+                    </label>
+                    <BrandedSelectField
+                      value={newCatId}
+                      onChange={setNewCatId}
+                      title="Choose product category"
+                      placeholder="Select category"
+                      searchable
+                      options={categories.map((category) => ({
+                        value: category.id,
+                        label: `${category.en}${category.kn ? ` (${category.kn})` : ''}`,
+                        searchText: category.id,
+                      }))}
+                      className="h-[38px] min-h-[38px] rounded-xl border border-slate-300 bg-white px-2.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="add-sku-variant-group" className="mb-1 block text-xs font-bold text-slate-700">
+                      Variant Group
+                    </label>
+                    <input
+                      id="add-sku-variant-group"
+                      value={newVariantGroup}
+                      onChange={(e) => setNewVariantGroup(e.target.value)}
+                      placeholder="e.g. nandini-milk"
+                      className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+                <div>
+                  <label htmlFor="add-sku-vlabel-en" className="mb-1 block text-xs font-bold text-slate-700">
+                    Variant Label (EN)
+                  </label>
+                  <input
+                    id="add-sku-vlabel-en"
+                    value={newVariantLabelEn}
+                    onChange={(e) => setNewVariantLabelEn(e.target.value)}
+                    placeholder="e.g. 500 ml"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="add-sku-vlabel-kn" className="mb-1 block text-xs font-bold text-slate-700">
+                    Variant Label (KN)
+                  </label>
+                  <input
+                    id="add-sku-vlabel-kn"
+                    value={newVariantLabelKn}
+                    onChange={(e) => setNewVariantLabelKn(e.target.value)}
+                    placeholder="e.g. 500 ಮಿ.ಲೀ"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="add-sku-code" className="mb-1 block text-xs font-bold text-slate-700">
+                    SKU Code (Optional)
+                  </label>
+                  <input
+                    id="add-sku-code"
+                    value={newSystemSku}
+                    onChange={(e) => setNewSystemSku(e.target.value)}
+                    placeholder="e.g. HYLO-MILK-500"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 font-mono text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="add-sku-desc" className="mb-1 block text-xs font-bold text-slate-700">
+                    Description (Optional)
+                  </label>
+                  <input
+                    id="add-sku-desc"
+                    value={newDescription}
+                    onChange={(e) => setNewDescription(e.target.value)}
+                    placeholder="Short note"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-3">
+                <ProductImageUploader
+                  images={newImages}
+                  onChange={setNewImages}
+                  maxImages={3}
+                  compactStrip
+                  label="Photos"
+                />
+              </div>
             </div>
 
-            {((newEn.trim().length >= 3 &&
-              items.some((it) =>
-                (it.name?.en || it.nameEn || '').toLowerCase().includes(newEn.trim().toLowerCase())
-              )) ||
-              (newBarcode.trim() &&
-                items.some(
-                  (it) =>
-                    ((it as unknown as { barcode?: string }).barcode || '').toLowerCase() ===
-                    newBarcode.trim().toLowerCase()
-                ))) && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs font-semibold text-amber-800">
-                Possible duplicate detected in Master Catalogue — verify before creating a duplicate SKU.
-              </div>
-            )}
-
-            <ProductImageUploader
-              images={newImages}
-              onChange={setNewImages}
-              maxImages={3}
-              label="Master Product Images"
-              helperText="Optimized WebP stored in HyloDirect self-hosted media assets."
-            />
-            <button
-              type="submit"
-              disabled={savingNew}
-              className="w-full rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-xs font-bold text-[#F59E0B] disabled:opacity-50"
-            >
-              {savingNew ? 'Saving SKU...' : 'Save SKU to Master Library'}
-            </button>
-          </div>
-        </form>
+            {/* Solid Opaque Sticky Footer */}
+            <div className="sticky bottom-0 z-10 flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+              <button
+                type="button"
+                disabled={savingNew}
+                onClick={() => setShowAddForm(false)}
+                className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingNew || !newEn.trim()}
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{savingNew ? 'Saving...' : 'Save SKU'}</span>
+              </button>
+            </div>
+          </form>
+        </div>,
+        document.body
       )}
 
       {/* Horizontally Scrollable Category Pills */}
@@ -749,8 +867,8 @@ export function MasterItemManager({ onDataChanged }: Props) {
             })}
           </div>
 
-          {/* Labelled Edit Master SKU Modal / Bottom Sheet (overlays above bottom dock) */}
-          {editingId && (
+          {/* Labelled Edit Master SKU Modal / Bottom Sheet (portaled above bottom dock) */}
+          {editingId && typeof document !== 'undefined' && createPortal(
             <div
               role="dialog"
               aria-modal="true"
@@ -758,7 +876,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
               onClick={(e) => {
                 if (e.target === e.currentTarget && busyId !== editingId) setEditingId(null);
               }}
-              className="fixed inset-0 z-[60] flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
+              className="fixed inset-0 z-[65] flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
             >
               <div
                 style={editModalMaxHeight ? { maxHeight: `${editModalMaxHeight}px` } : undefined}
@@ -957,7 +1075,8 @@ export function MasterItemManager({ onDataChanged }: Props) {
                   </button>
                 </div>
               </div>
-            </div>
+            </div>,
+            document.body
           )}
 
           <ConfirmModal

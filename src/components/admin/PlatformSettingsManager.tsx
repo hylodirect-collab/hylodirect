@@ -461,10 +461,10 @@ export function PlatformSettingsManager({
         {/* SECTION 1: BUSINESS RULES & APPROVALS */}
         {section === 'business-rules' && (
           <div className="hd-surface space-y-4 p-4 sm:p-5">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="mb-1 block text-xs font-bold text-slate-800">
-                  Min Products Before Submission (Default: 10)
+                  Min Products (Default 10)
                 </label>
                 <input
                   type="number"
@@ -627,7 +627,7 @@ export function PlatformSettingsManager({
               <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
                 Customer No-Show Order Restriction
               </p>
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-800">
                     No-show threshold (incidents)
@@ -710,15 +710,14 @@ export function PlatformSettingsManager({
               <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
                 Order Inactivity Timeouts
               </p>
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {(
                   [
-                    ['pendingAcceptanceMinutes', 'Pending seller acceptance'],
+                    ['pendingAcceptanceMinutes', 'Pending acceptance'],
                     ['acceptedMinutes', 'Accepted'],
-                    ['preparingMinutes', 'Preparing'],
                     ['readyForPickupMinutes', 'Ready for pickup'],
                     ['outForDeliveryMinutes', 'Out for delivery'],
-                    ['deliveredMinutes', 'Awaiting customer receipt'],
+                    ['deliveredMinutes', 'Awaiting receipt'],
                   ] as const
                 ).map(([key, label]) => (
                   <div key={key}>
@@ -760,7 +759,7 @@ export function PlatformSettingsManager({
                     ['requireProductApproval', 'Require Admin approval on newly added seller products'],
                     ['requireNewSkuReview', 'Send seller custom SKUs to Admin Master Sync Review'],
                     ['autoSyncMasterUpdatesToSeller', 'Propagate Master Catalogue metadata updates'],
-                    ['requireStoreLogoAndBanner', 'Require Store Logo & Banner before submission'],
+                    ['requireStoreLogoAndBanner', 'Require Store Logo before submission'],
                     ['requireBankDetails', 'Require Bank Settlement Details alongside Shop UPI ID'],
                   ] as const
                 ).map(([key, label]) => (
@@ -858,7 +857,7 @@ export function PlatformSettingsManager({
               </label>
             </div>
 
-            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid min-w-0 grid-cols-2 gap-2">
               {(
                 [
                   ['otpLength', 'otpLength', 4, 9],
@@ -1035,8 +1034,8 @@ export function PlatformSettingsManager({
                   {fulfillmentT('atLeastOne')}
                 </p>
               )}
-            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="sm:col-span-2">
+            <div className="grid min-w-0 grid-cols-2 gap-2">
+              <div className="col-span-2">
                 <label htmlFor="runner-note" className="mb-1 block text-xs font-bold text-slate-800">
                   {fulfillmentT('runnerNote')}
                 </label>

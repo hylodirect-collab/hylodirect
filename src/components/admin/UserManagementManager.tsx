@@ -826,18 +826,22 @@ export function UserManagementManager({ onDataChanged }: Props) {
                           </span>
                         ))}
                         {u.phone && <span className="font-semibold text-slate-800 tabular-nums">{u.phone}</span>}
-                        {u.email && <span className="min-w-0 truncate max-w-full">{u.email}</span>}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void navigator.clipboard?.writeText(u.id);
-                            setToast(`Copied UID: ${u.id}`);
-                          }}
-                          title="Tap to copy full UID"
-                          className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 hover:bg-slate-200"
-                        >
-                          {u.id.slice(0, 8)}…
-                        </button>
+                        {(u.email || u.id) && (
+                          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                            {u.email && <span className="min-w-0 max-w-full truncate">{u.email}</span>}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void navigator.clipboard?.writeText(u.id);
+                                setToast(`Copied UID: ${u.id}`);
+                              }}
+                              title="Tap to copy full UID"
+                              className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 hover:bg-slate-200"
+                            >
+                              {u.id.slice(0, 8)}…
+                            </button>
+                          </span>
+                        )}
                       </div>
 
                       {u.isFlagged && u.flagReason && (
