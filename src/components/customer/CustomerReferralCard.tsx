@@ -48,7 +48,32 @@ export function CustomerReferralCard({ locale }: { locale: 'en' | 'kn' }) {
     void Promise.resolve().then(load);
   }, [load]);
 
-  if (loading || !data?.code || data.rules?.isActive === false) {
+  if (loading) {
+    return (
+      <div
+        aria-hidden="true"
+        className="min-h-[168px] space-y-3 rounded-2xl border border-[#F59E0B]/25 bg-gradient-to-br from-amber-50/50 via-white to-amber-50/20 p-4 shadow-[0_2px_12px_-8px_rgba(245,158,11,0.18)] animate-pulse"
+      >
+        <div className="flex items-start gap-2.5">
+          <div className="h-9 w-9 shrink-0 rounded-xl bg-amber-100/80" />
+          <div className="min-w-0 flex-1 space-y-2 pt-0.5">
+            <div className="h-4 w-48 max-w-full rounded-md bg-slate-200/80" />
+            <div className="h-3 w-56 max-w-full rounded-md bg-slate-100" />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="h-10 w-28 rounded-xl bg-slate-100" />
+          <div className="h-10 w-32 rounded-xl bg-emerald-100/70" />
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="h-5 w-16 rounded-full bg-slate-100" />
+          <div className="h-5 w-16 rounded-full bg-emerald-50" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!data?.code || data.rules?.isActive === false) {
     return null;
   }
 

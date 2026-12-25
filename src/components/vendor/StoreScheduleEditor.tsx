@@ -212,8 +212,8 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
         </div>
       )}
 
-      {/* Canonical Monday - Sunday Single-Row Layout (7 unique days) */}
-      <div className={`space-y-1.5 ${!schedule.enabled ? 'opacity-65' : ''}`}>
+      {/* Canonical Monday - Sunday Responsive Row Layout (7 unique days) */}
+      <div className={`space-y-2 pb-24 lg:pb-2 ${!schedule.enabled ? 'opacity-65' : ''}`}>
         {uniqueDayKeys.map((dayKey) => {
           const day = schedule.days[dayKey];
           const label = isKn ? STORE_DAY_LABELS[dayKey].fullKn : STORE_DAY_LABELS[dayKey].fullEn;
@@ -221,45 +221,56 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
           return (
             <div
               key={dayKey}
-              className="flex min-h-[48px] items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5"
+              className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
             >
-              <label className="flex min-h-[44px] min-w-[6.25rem] cursor-pointer items-center gap-2 text-xs font-extrabold text-slate-900 sm:min-w-[7.25rem]">
-                <input
-                  type="checkbox"
-                  checked={day.enabled}
-                  disabled={!schedule.enabled}
-                  onChange={(e) => updateDay(dayKey, { enabled: e.target.checked })}
-                  className="h-4 w-4 shrink-0 rounded accent-[#1E3A8A]"
-                />
-                <span className="hidden sm:inline">{label}</span>
-                <span className="sm:hidden">{shortLabel}</span>
-              </label>
+              <div className="flex items-center justify-between gap-2 sm:min-w-[8.25rem]">
+                <label className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-extrabold text-slate-900 sm:min-h-[44px]">
+                  <input
+                    type="checkbox"
+                    checked={day.enabled}
+                    disabled={!schedule.enabled}
+                    onChange={(e) => updateDay(dayKey, { enabled: e.target.checked })}
+                    className="h-4 w-4 shrink-0 rounded accent-[#1E3A8A]"
+                  />
+                  <span className="sm:hidden">{shortLabel}</span>
+                  <span className="hidden sm:inline">{label}</span>
+                </label>
+                {day.enabled ? (
+                  <span className="text-[11px] font-medium text-slate-500 sm:hidden">
+                    {formatScheduleTime(day.open, locale)} – {formatScheduleTime(day.close, locale)}
+                  </span>
+                ) : (
+                  <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 sm:hidden">
+                    {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
+                  </span>
+                )}
+              </div>
 
               {day.enabled ? (
-                <div className="flex min-w-0 flex-1 items-center justify-end gap-1 text-xs">
+                <div className="grid grid-cols-[minmax(110px,1fr)_auto_minmax(110px,1fr)] items-center gap-1.5 text-xs sm:flex sm:flex-1 sm:items-center sm:justify-end sm:gap-2">
                   <input
                     type="time"
                     aria-label={`${label} opening time`}
                     disabled={!schedule.enabled}
                     value={day.open}
                     onChange={(e) => updateDay(dayKey, { open: e.target.value })}
-                    className="min-h-[40px] min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-1.5 text-base font-bold text-slate-900 sm:px-2 sm:text-xs"
+                    className="min-h-[40px] min-w-[110px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-900 sm:w-auto"
                   />
-                  <span className="shrink-0 font-bold text-slate-400">–</span>
+                  <span className="shrink-0 text-center font-bold text-slate-400">–</span>
                   <input
                     type="time"
                     aria-label={`${label} closing time`}
                     disabled={!schedule.enabled}
                     value={day.close}
                     onChange={(e) => updateDay(dayKey, { close: e.target.value })}
-                    className="min-h-[40px] min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-1.5 text-base font-bold text-slate-900 sm:px-2 sm:text-xs"
+                    className="min-h-[40px] min-w-[110px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-900 sm:w-auto"
                   />
                   <span className="hidden shrink-0 text-xs font-medium text-slate-500 md:inline">
                     ({formatScheduleTime(day.open, locale)} – {formatScheduleTime(day.close, locale)})
                   </span>
                 </div>
               ) : (
-                <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
+                <span className="hidden rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 sm:inline-block">
                   {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
                 </span>
               )}
@@ -269,7 +280,7 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
       </div>
 
       {/* Explicit Sticky Save Footer */}
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex justify-end rounded-xl border border-slate-200/80 bg-white/95 p-2 shadow-sm backdrop-blur-sm lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+      <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-3.5 flex justify-end border-t border-slate-200 bg-white px-3.5 py-3 shadow-[0_-6px_18px_-12px_rgba(15,23,42,0.22)] sm:-mx-5 sm:px-5 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
         <button
           type="button"
           disabled={saving}

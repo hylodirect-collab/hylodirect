@@ -127,7 +127,9 @@ export function VendorInventoryManager({
   const [masterBrand, setMasterBrand] = useState('all');
   const [masterBrands, setMasterBrands] = useState<string[]>([]);
   const [masterPageSize, setMasterPageSize] = useState<10 | 20 | 50>(10);
-  const [masterTotalCount, setMasterTotalCount] = useState<number | null>(null);
+  const [masterCatalogTotal, setMasterCatalogTotal] = useState<number | null>(null);
+  const [unfilteredAvailableMasterCount, setUnfilteredAvailableMasterCount] = useState<number | null>(null);
+  const [masterFilteredTotal, setMasterFilteredTotal] = useState<number | null>(null);
   const [storeItemTotalCount, setStoreItemTotalCount] = useState<number | null>(null);
   const [masterNextCursor, setMasterNextCursor] = useState<string | null>(null);
   const [masterHasMore, setMasterHasMore] = useState(false);
@@ -261,11 +263,12 @@ export function VendorInventoryManager({
       }
 
       if (typeof result.masterTotalCount === 'number') {
-        setMasterTotalCount(result.masterTotalCount);
+        setMasterCatalogTotal(result.masterTotalCount);
       }
       if (typeof result.storeItemTotalCount === 'number') {
         setStoreItemTotalCount(result.storeItemTotalCount);
       }
+      setUnfilteredAvailableMasterCount(null);
       setStoreItems(mine);
       setCategories(result.categories || []);
       if (result.categories?.[0] && !skuCategoryId) {
@@ -368,7 +371,10 @@ export function VendorInventoryManager({
           return [...prev, ...list.filter((m) => !seen.has(m.id))];
         });
         if (typeof cached.data.masterTotalCount === 'number') {
-          setMasterTotalCount(cached.data.masterTotalCount);
+          setMasterFilteredTotal(cached.data.masterTotalCount);
+          if (masterCategory === 'all' && masterBrand === 'all' && !debouncedMasterSearch) {
+            setUnfilteredAvailableMasterCount(cached.data.masterTotalCount);
+          }
         }
         setMasterNextCursor(cached.data.nextMasterCursor || null);
         setMasterHasMore(Boolean(cached.data.hasMoreMasters));
@@ -414,7 +420,10 @@ export function VendorInventoryManager({
           return [...prev, ...list.filter((m) => !seen.has(m.id))];
         });
         if (typeof result.masterTotalCount === 'number') {
-          setMasterTotalCount(result.masterTotalCount);
+          setMasterFilteredTotal(result.masterTotalCount);
+          if (masterCategory === 'all' && masterBrand === 'all' && !debouncedMasterSearch) {
+            setUnfilteredAvailableMasterCount(result.masterTotalCount);
+          }
         }
         setMasterNextCursor(result.nextMasterCursor || null);
         setMasterHasMore(Boolean(result.hasMoreMasters));
@@ -486,6 +495,22 @@ export function VendorInventoryManager({
     () => new Set(storeItems.map((si) => si.masterItemId)),
     [storeItems]
   );
+
+  const shelfMasterCount = useMemo(
+    () =>
+      storeItems.filter(
+        (si) => si.masterItemId && !si.masterItemId.startsWith('custom-')
+      ).length,
+    [storeItems]
+  );
+
+  const masterTabBadgeCount = useMemo(() => {
+    if (unfilteredAvailableMasterCount !== null) {
+      return unfilteredAvailableMasterCount;
+    }
+    if (masterCatalogTotal === null) return null;
+    return Math.max(0, masterCatalogTotal - shelfMasterCount);
+  }, [masterCatalogTotal, shelfMasterCount, unfilteredAvailableMasterCount]);
 
   const eligibleShelfCount = useMemo(() => {
     const activeLoaded = storeItems.filter((item) => {
@@ -1163,16 +1188,16 @@ export function VendorInventoryManager({
                 : 'text-slate-700 hover:text-[#1E3A8A]'
             }`}
           >
-            Master Catalogue{masterTotalCount !== null ? ` (${masterTotalCount})` : ''}
+            Master Catalogue{masterTabBadgeCount !== null ? ` (${masterTabBadgeCount})` : ''}
           </button>
         </div>
 
-        {/* Slim single-row action bar (fixed double-plus typo) */}
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5">
+        {/* Horizontally scrollable single-row action bar */}
+        <div className="flex w-full items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
             onClick={() => setScannerOpen(true)}
-            className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-[#F59E0B] px-2.5 text-xs font-extrabold whitespace-nowrap text-[#14295F] shadow-2xs transition hover:bg-amber-400"
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#F59E0B] px-3 text-xs font-extrabold whitespace-nowrap text-[#14295F] shadow-2xs transition hover:bg-amber-400"
           >
             <ScanBarcode className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
             <span>{tBarcode('scanButton')}</span>
@@ -1184,7 +1209,7 @@ export function VendorInventoryManager({
               setSkuPendingMasterReview(false);
               setSubTab('create_sku');
             }}
-            className={`inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-extrabold whitespace-nowrap transition ${
+            className={`inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-xl px-3 text-xs font-extrabold whitespace-nowrap transition ${
               subTab === 'create_sku'
                 ? 'bg-[#F59E0B] text-[#14295F] ring-2 ring-[#1E3A8A]/20'
                 : 'bg-[#1E3A8A] text-white hover:bg-[#14295F]'
@@ -1196,7 +1221,7 @@ export function VendorInventoryManager({
           <button
             type="button"
             onClick={() => setSubTab('bundles')}
-            className={`inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-bold whitespace-nowrap transition ${
+            className={`inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-xl border px-3 text-xs font-bold whitespace-nowrap transition ${
               subTab === 'bundles'
                 ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -1209,7 +1234,7 @@ export function VendorInventoryManager({
             type="button"
             onClick={() => setCsvMenuOpen(true)}
             aria-label="CSV Import and Export"
-            className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold whitespace-nowrap text-slate-700 hover:bg-slate-100"
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold whitespace-nowrap text-slate-700 hover:bg-slate-100"
           >
             <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
             <span>CSV</span>
@@ -1475,14 +1500,22 @@ export function VendorInventoryManager({
               {paginatedShelf.map((item) => {
                 const stKey = item.status || 'APPROVED';
                 const badge = PRODUCT_STATUS_BADGE[stKey] || PRODUCT_STATUS_BADGE.APPROVED;
+                const priceDraft = inlinePrice[item.id] ?? String(item.sellingPrice);
+                const stockDraft = inlineStock[item.id] ?? String(item.stockQty ?? 25);
+                const isDirty =
+                  priceDraft.trim() !== String(item.sellingPrice) ||
+                  stockDraft.trim() !== String(item.stockQty ?? 25);
+                const categoryName =
+                  categories.find((c) => c.id === item.categoryId)?.name?.en || item.categoryId;
+
                 return (
                   <div
                     key={item.id}
                     className="box-border w-full min-w-0 max-w-full space-y-2 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xs"
                   >
-                    {/* Row 1: Checkbox + Thumbnail + Title/Meta + Status + Edit/Delete */}
+                    {/* Row 1: Checkbox + Thumbnail + 2-Line Title & Pack/MRP + Compact Edit/Delete */}
                     <div className="flex items-start gap-2">
-                      <label className="mt-1 flex h-9 w-6 shrink-0 cursor-pointer items-center justify-center">
+                      <label className="mt-1 flex h-8 w-5 shrink-0 cursor-pointer items-center justify-center">
                         <input
                           type="checkbox"
                           aria-label={`Select ${item.name?.en || item.id}`}
@@ -1500,23 +1533,21 @@ export function VendorInventoryManager({
                       <HyloShimmerImage
                         src={item.imageUrl}
                         alt={item.name?.en || 'Product'}
-                        className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 bg-slate-50"
+                        className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 bg-slate-50"
                         imgClassName="object-contain p-0.5"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-1.5">
                           <div className="min-w-0 flex-1">
-                            <p className="line-clamp-1 text-xs font-extrabold leading-snug text-slate-950 sm:text-sm">
+                            <p className="line-clamp-2 text-[13px] font-extrabold leading-snug text-slate-950 sm:text-sm">
                               {item.name?.en}
                             </p>
                             <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500">
-                              {item.unit} {item.categoryId ? `· ${item.categoryId}` : ''} · MRP ₹{item.mrp}
+                              {item.unit || '1 Unit'}
+                              {categoryName ? ` · ${categoryName}` : ''} · MRP ₹{item.mrp}
                             </p>
                           </div>
                           <div className="flex shrink-0 items-center gap-1">
-                            <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold ${badge.cls}`}>
-                              {badge.label}
-                            </span>
                             <button
                               type="button"
                               onClick={() => openEditModal(item)}
@@ -1536,41 +1567,37 @@ export function VendorInventoryManager({
                             </button>
                           </div>
                         </div>
-                        {(item.sellerSku || item.skuSyncStatus === 'NEW_SKU_PENDING_REVIEW') && (
-                          <p className="mt-0.5 truncate font-mono text-[10px] text-slate-400">
-                            {item.sellerSku ? `SKU: ${item.sellerSku}` : ''}
-                            {item.skuSyncStatus === 'NEW_SKU_PENDING_REVIEW' ? ' · Sync Pending' : ''}
-                          </p>
-                        )}
                         {item.moderationNote && (
-                          <p className="mt-0.5 text-[11px] font-semibold text-rose-700">
+                          <p className="mt-1 text-[11px] font-semibold text-rose-700">
                             Admin note: {item.moderationNote}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    {/* Row 2: Full-Width Price + Qty + Active Toggle + Right-Aligned Save */}
+                    {/* Row 2: Labeled Price + Qty + Status/Active Pill + Dirty-Aware Save */}
                     <div className="flex w-full items-center gap-1.5 border-t border-slate-100 pt-2">
-                      <label className="flex min-w-0 flex-1 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 text-[11px] font-bold text-slate-500 focus-within:border-[#1E3A8A] focus-within:bg-white">
+                      <label className="flex min-w-[72px] flex-1 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 text-[11px] font-bold text-slate-500 focus-within:border-[#1E3A8A] focus-within:bg-white">
                         <span>₹</span>
                         <input
                           type="number"
+                          inputMode="decimal"
                           aria-label={`Selling price for ${item.name?.en}`}
-                          value={inlinePrice[item.id] ?? String(item.sellingPrice)}
+                          value={priceDraft}
                           onChange={(e) =>
                             setInlinePrice((prev) => ({ ...prev, [item.id]: e.target.value }))
                           }
                           className="min-h-9 w-full min-w-0 border-0 bg-transparent py-1 text-sm font-extrabold text-slate-900 outline-none focus:ring-0 sm:text-xs"
                         />
                       </label>
-                      <label className="flex w-[76px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 text-[11px] font-bold text-slate-500 focus-within:border-[#1E3A8A] focus-within:bg-white">
+                      <label className="flex w-[70px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 text-[11px] font-bold text-slate-500 focus-within:border-[#1E3A8A] focus-within:bg-white">
                         <span>Qty</span>
                         <input
                           type="number"
+                          inputMode="numeric"
                           min={0}
                           aria-label={`Stock quantity for ${item.name?.en}`}
-                          value={inlineStock[item.id] ?? String(item.stockQty ?? 25)}
+                          value={stockDraft}
                           onChange={(e) =>
                             setInlineStock((prev) => ({ ...prev, [item.id]: e.target.value }))
                           }
@@ -1581,10 +1608,13 @@ export function VendorInventoryManager({
                         type="button"
                         disabled={busyItemId === item.id}
                         onClick={() => void toggleAvailability(item)}
-                        className={`inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-extrabold transition ${
-                          item.isAvailable
-                            ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
-                            : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
+                        title={badge.label}
+                        className={`inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-[11px] font-extrabold transition ${
+                          stKey !== 'APPROVED'
+                            ? badge.cls
+                            : item.isAvailable
+                              ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                              : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
                         }`}
                       >
                         {item.isAvailable ? (
@@ -1592,13 +1622,23 @@ export function VendorInventoryManager({
                         ) : (
                           <ToggleLeft className="h-3.5 w-3.5" />
                         )}
-                        <span>{item.isAvailable ? 'Active' : 'Paused'}</span>
+                        <span>
+                          {stKey !== 'APPROVED'
+                            ? badge.label
+                            : item.isAvailable
+                              ? 'Active'
+                              : 'Paused'}
+                        </span>
                       </button>
                       <button
                         type="button"
-                        disabled={busyItemId === item.id}
+                        disabled={!isDirty || busyItemId === item.id}
                         onClick={() => void handleQuickPatch(item)}
-                        className="ml-auto inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-white shadow-2xs hover:bg-[#14295F] disabled:opacity-50"
+                        className={`ml-auto inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 text-xs font-extrabold transition ${
+                          isDirty
+                            ? 'bg-[#1E3A8A] text-white shadow-2xs hover:bg-[#14295F]'
+                            : 'cursor-default border border-slate-200 bg-slate-100 text-slate-400'
+                        } disabled:opacity-70`}
                       >
                         Save
                       </button>
@@ -1809,66 +1849,89 @@ export function VendorInventoryManager({
                 <div className="divide-y divide-slate-100">
                   {paginatedMasters.map((m) => {
                     const checked = selectedMasterIds.includes(m.id);
+                    const catLabel = categories.find((c) => c.id === m.categoryId)?.name?.en;
+                    const metaLabel = m.brand?.trim() || catLabel || '';
                     return (
                       <div
                         key={m.id}
-                        className={`flex items-center gap-2 px-2.5 py-2 transition ${
+                        className={`space-y-2 px-2.5 py-2.5 transition ${
                           checked ? 'bg-blue-50/55' : 'bg-white hover:bg-slate-50/70'
                         }`}
                       >
-                        <input
-                          type="checkbox"
-                          aria-label={`Select ${m.name?.en || m.id}`}
-                          checked={checked}
-                          onChange={(e) =>
-                            setSelectedMasterIds((prev) =>
-                              e.target.checked
-                                ? [...prev, m.id]
-                                : prev.filter((id) => id !== m.id)
-                            )
-                          }
-                          className="h-4 w-4 shrink-0 rounded border-slate-300 accent-[#1E3A8A]"
-                        />
-                        <HyloShimmerImage
-                          src={m.imageUrl}
-                          alt={m.name?.en || 'Master product'}
-                          className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 bg-slate-50"
-                          imgClassName="object-contain p-0.5"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="line-clamp-1 text-xs font-extrabold leading-snug text-slate-900">
-                            {m.name?.en}
-                          </p>
-                          <p className="truncate text-[10px] font-medium text-slate-500">
-                            {m.unit || '1 Unit'} · MRP ₹{draftMrp[m.id] || m.suggestedMrp || '—'} ·{' '}
-                            <span className="font-mono text-slate-400">{m.systemSku || m.id}</span>
-                          </p>
+                        <div className="flex items-start gap-2">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${m.name?.en || m.id}`}
+                            checked={checked}
+                            onChange={(e) =>
+                              setSelectedMasterIds((prev) =>
+                                e.target.checked
+                                  ? [...prev, m.id]
+                                  : prev.filter((id) => id !== m.id)
+                              )
+                            }
+                            className="mt-2 h-4 w-4 shrink-0 rounded border-slate-300 accent-[#1E3A8A]"
+                          />
+                          <HyloShimmerImage
+                            src={m.imageUrl}
+                            alt={m.name?.en || 'Master product'}
+                            className="h-11 w-11 shrink-0 rounded-lg border border-slate-200 bg-slate-50"
+                            imgClassName="object-contain p-0.5"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="line-clamp-2 text-xs font-extrabold leading-snug text-slate-900 sm:text-sm">
+                              {m.name?.en}
+                            </p>
+                            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500">
+                              {m.packSize || m.unit || '1 Unit'} · MRP ₹{draftMrp[m.id] || m.suggestedMrp || '—'}
+                              {metaLabel ? ` · ${metaLabel}` : ''}
+                            </p>
+                          </div>
                         </div>
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          aria-label={`Selling price for ${m.name?.en}`}
-                          value={draftPrice[m.id] ?? ''}
-                          onChange={(e) => setDraftPrice((p) => ({ ...p, [m.id]: e.target.value }))}
-                          placeholder="₹"
-                          className="h-8 w-14 shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-1.5 text-center text-xs font-extrabold text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          disabled={addingId === m.id || bulkAddingMasters}
-                          onClick={() =>
-                            void handleAddMasterProduct(
-                              m.id,
-                              m.name?.en || m.id,
-                              m.suggestedMrp,
-                              m.suggestedSellingPrice
-                            )
-                          }
-                          className="inline-flex h-8 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg bg-[#10B981] px-2.5 text-[11px] font-extrabold text-white hover:bg-emerald-600 disabled:opacity-50"
-                        >
-                          <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />
-                          <span>{addingId === m.id ? '…' : 'Add'}</span>
-                        </button>
+
+                        <div className="flex items-center gap-1.5 pl-6">
+                          <label className="flex min-w-0 flex-1 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 text-[11px] font-bold text-slate-500 focus-within:border-[#1E3A8A] focus-within:bg-white">
+                            <span>₹</span>
+                            <input
+                              type="number"
+                              inputMode="decimal"
+                              aria-label={`Selling price for ${m.name?.en}`}
+                              value={draftPrice[m.id] ?? ''}
+                              onChange={(e) => setDraftPrice((p) => ({ ...p, [m.id]: e.target.value }))}
+                              placeholder="Price"
+                              className="min-h-8 w-full min-w-0 border-0 bg-transparent py-1 text-xs font-extrabold text-slate-900 outline-none focus:ring-0"
+                            />
+                          </label>
+                          <label className="flex w-[74px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 text-[11px] font-bold text-slate-500 focus-within:border-[#1E3A8A] focus-within:bg-white">
+                            <span>Qty</span>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min={0}
+                              aria-label={`Stock quantity for ${m.name?.en}`}
+                              value={draftQty[m.id] ?? ''}
+                              onChange={(e) => setDraftQty((p) => ({ ...p, [m.id]: e.target.value }))}
+                              placeholder="Qty"
+                              className="min-h-8 w-full min-w-0 border-0 bg-transparent py-1 text-xs font-extrabold text-slate-900 outline-none focus:ring-0"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            disabled={addingId === m.id || bulkAddingMasters}
+                            onClick={() =>
+                              void handleAddMasterProduct(
+                                m.id,
+                                m.name?.en || m.id,
+                                m.suggestedMrp,
+                                m.suggestedSellingPrice
+                              )
+                            }
+                            className="inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-[#10B981] px-3 text-xs font-extrabold text-white hover:bg-emerald-600 disabled:opacity-50"
+                          >
+                            <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>{addingId === m.id ? '…' : 'Add'}</span>
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
@@ -1903,8 +1966,8 @@ export function VendorInventoryManager({
 
               <span className="text-[11px] font-bold text-slate-600 tabular-nums">
                 {masterPageIndex} /{' '}
-                {masterTotalCount !== null
-                  ? Math.max(1, Math.ceil(masterTotalCount / masterPageSize))
+                {masterFilteredTotal !== null
+                  ? Math.max(1, Math.ceil(masterFilteredTotal / masterPageSize))
                   : masterHasMore
                     ? `${masterPageIndex}+`
                     : masterPageIndex}
@@ -1957,7 +2020,7 @@ export function VendorInventoryManager({
         </div>
       ) : (
         /* Option B: Create a New SKU */
-        <div className="space-y-2.5 rounded-3xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-5">
+        <div className="space-y-2.5 rounded-3xl border border-slate-200 bg-white p-3 pb-24 shadow-2xs sm:p-5 sm:pb-6">
           <LowCatalogueWarningBanner
             currentCount={eligibleShelfCount}
             minRequired={minProductsRequired}
@@ -1976,31 +2039,27 @@ export function VendorInventoryManager({
                 Admin reviews &amp; syncs without altering your price or stock.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setScannerOpen(true)}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#1E3A8A]/20 bg-[#F59E0B] px-3 text-xs font-extrabold text-[#14295F] shadow-2xs hover:bg-amber-400"
-            >
-              <ScanBarcode className="h-3.5 w-3.5 text-[#1E3A8A]" aria-hidden="true" />
-              <span>{tBarcode('scanButton')}</span>
-            </button>
+            {!skuScanBanner && (
+              <button
+                type="button"
+                onClick={() => setScannerOpen(true)}
+                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#1E3A8A]/20 bg-[#F59E0B] px-3 text-xs font-extrabold whitespace-nowrap text-[#14295F] shadow-2xs hover:bg-amber-400"
+              >
+                <ScanBarcode className="h-3.5 w-3.5 text-[#1E3A8A]" aria-hidden="true" />
+                <span>{tBarcode('scanButton')}</span>
+              </button>
+            )}
           </div>
 
           {skuScanBanner && (
-            <div
-              className={`flex items-start justify-between gap-2 rounded-2xl border p-3 text-xs ${
-                skuScanBanner.mode === 'open_api'
-                  ? 'border-amber-300 bg-amber-50 text-amber-950'
-                  : 'border-blue-200 bg-blue-50 text-[#1E3A8A]'
-              }`}
-            >
+            <div className="flex items-start justify-between gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
               <div className="min-w-0 space-y-0.5">
                 <p className="font-extrabold">
                   {skuScanBanner.mode === 'open_api'
                     ? tBarcode('openApiBannerTitle', { barcode: skuScanBanner.barcode })
                     : tBarcode('notFoundBannerTitle', { barcode: skuScanBanner.barcode })}
                 </p>
-                <p className="text-[11px] leading-snug opacity-90">
+                <p className="text-[11px] leading-snug text-amber-900">
                   {skuScanBanner.mode === 'open_api'
                     ? tBarcode('openApiBannerSubtitle')
                     : tBarcode('notFoundBannerSubtitle')}
@@ -2009,7 +2068,7 @@ export function VendorInventoryManager({
               <button
                 type="button"
                 onClick={() => setScannerOpen(true)}
-                className="shrink-0 rounded-lg border border-current/25 bg-white/80 px-2.5 py-1 text-[11px] font-bold hover:bg-white"
+                className="shrink-0 whitespace-nowrap rounded-lg border border-amber-400/60 bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#1E3A8A] shadow-2xs hover:bg-amber-100/50"
               >
                 {tBarcode('rescanButton')}
               </button>
@@ -2108,8 +2167,8 @@ export function VendorInventoryManager({
                       />
                     </label>
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <label className="block min-w-0 text-[11px] font-bold whitespace-nowrap text-slate-700">
                       MRP (₹) *
                       <input
                         type="number"
@@ -2120,8 +2179,8 @@ export function VendorInventoryManager({
                         className="hd-field mt-1 min-h-9 w-full px-2 text-sm font-bold sm:text-xs"
                       />
                     </label>
-                    <label className="block min-w-0 text-[11px] font-bold text-slate-700">
-                      Selling (₹) *
+                    <label className="block min-w-0 text-[11px] font-bold whitespace-nowrap text-slate-700">
+                      Price (₹) *
                       <input
                         type="number"
                         inputMode="decimal"
@@ -2131,7 +2190,7 @@ export function VendorInventoryManager({
                         className="hd-field mt-1 min-h-9 w-full px-2 text-sm font-bold sm:text-xs"
                       />
                     </label>
-                    <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+                    <label className="block min-w-0 text-[11px] font-bold whitespace-nowrap text-slate-700">
                       Stock Qty *
                       <input
                         type="number"
@@ -2281,19 +2340,13 @@ export function VendorInventoryManager({
                   )}
                 </div>
 
-                {/* 4. Side-by-Side Footer Actions (visible above dock; sticky when Optional Details expanded) */}
-                <div
-                  className={`flex items-center gap-2 pt-0.5 ${
-                    skuMoreDetailsOpen
-                      ? 'sticky bottom-[calc(3.6rem+env(safe-area-inset-bottom))] z-20 -mx-3 border-t border-slate-100 bg-white/95 px-3 py-2 backdrop-blur-xs sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0'
-                      : ''
-                  }`}
-                >
+                {/* 4. Sticky Side-by-Side Footer Actions (rendered once with solid white surface) */}
+                <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-3 flex items-center gap-2 border-t border-slate-200 bg-white px-3 py-2.5 shadow-sm sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
                   <button
                     type="button"
                     disabled={creatingSku}
                     onClick={() => void handleCreateCustomSku(true)}
-                    className="inline-flex min-h-[42px] flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                    className="inline-flex min-h-[42px] flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold whitespace-nowrap text-slate-800 hover:bg-slate-50 disabled:opacity-50"
                   >
                     Save Draft
                   </button>
@@ -2301,7 +2354,7 @@ export function VendorInventoryManager({
                     type="button"
                     disabled={creatingSku}
                     onClick={() => void handleCreateCustomSku(false)}
-                    className="inline-flex min-h-[42px] flex-[1.4] items-center justify-center rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold text-[#F59E0B] shadow-sm hover:bg-[#14295F] disabled:opacity-50"
+                    className="inline-flex min-h-[42px] flex-[1.4] items-center justify-center rounded-xl bg-[#1E3A8A] px-3 text-xs font-extrabold whitespace-nowrap text-[#F59E0B] shadow-sm hover:bg-[#14295F] disabled:opacity-50"
                   >
                     Submit for Review
                   </button>

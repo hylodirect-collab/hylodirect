@@ -250,11 +250,11 @@ export function BarcodeScannerModal({ onClose, onResolved }: Props) {
             <div className="min-w-0">
               <h3
                 id="barcode-scanner-modal-title"
-                className="truncate text-sm font-extrabold text-[#1E3A8A]"
+                className="text-sm font-extrabold leading-snug text-[#1E3A8A]"
               >
                 {t('modalTitle')}
               </h3>
-              <p className="truncate text-xs text-slate-500">{t('modalSubtitle')}</p>
+              <p className="text-xs leading-snug text-slate-500">{t('modalSubtitle')}</p>
             </div>
           </div>
           <button
@@ -344,7 +344,7 @@ export function BarcodeScannerModal({ onClose, onResolved }: Props) {
               <button
                 type="submit"
                 disabled={lookingUp || manualBarcode.length < 6}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
               >
                 {lookingUp ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
