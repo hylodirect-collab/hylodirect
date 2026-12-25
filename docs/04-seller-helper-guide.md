@@ -41,7 +41,7 @@ Go to **Account** (bottom dock) → **Store Profile & Theme**:
 - **Step 1 — Branding & Theme:** Upload your **Store Logo** and **Cover Banner**. Pick a clean storefront style (like Bazaar Grid or Ledger List), accent colour, tagline, and short shop story.
   - *Tip:* Use bright, square photos. HyloDirect shrinks images automatically so they load fast on mobile data.
 - **Step 2 — Identity & Contact:** Update your shop name and contact phone.
-- **Step 3 — Location & Hours:** Confirm your pin and set your **Weekly Hours** (e.g., Mon–Sat `08:00 AM – 09:00 PM`, Sun `09:00 AM – 08:00 PM`).
+- **Step 3 — Location & Hours:** Confirm your pin and set your **Weekly Hours** (e.g., Mon–Sat `08:00 AM – 09:00 PM`, Sun `09:00 AM – 08:00 PM`). You can also open this anytime by tapping the **Store Timings** quick-action tile on **Home**.
 - **Step 4 — Fulfillment:** Set your **Delivery Fee**, **Free Delivery Minimum Order**, **Minimum Order Value**, and **Pickup Prep Time** (minutes).
 - **Step 5 — Payments & Finish:** Check or update your payout **UPI ID**.
 
@@ -52,7 +52,7 @@ Go to **Account** (bottom dock) → **Store Profile & Theme**:
 
 ## 3. Using the `Open` / `Closed` Toggle
 
-Look at the top header of your Seller Dashboard. You will always see the **Open / Closed** pill.
+Look at the top header of your Seller Dashboard. You will see a compact mobile header (`EN | ಕನ್ನಡ`, **Open / Closed** pill, and notifications bell) alongside your **Home** card, which shows your uploaded **Store Logo** (or the **HyloDirect logo** if none is uploaded yet) and your **2×2 Quick Actions** (`Add from Master`, `Create New SKU`, `Store Timings` showing today's hours, and `Profile & Theme`).
 
 - Tap **Open** when your shop is taking orders.
 - Tap **Closed** when you step out, shut early, or take a lunch break:
@@ -78,27 +78,26 @@ Go to **Account → Preview Store** (or tap Preview in Store Settings).
 
 ## 5. Managing Your Inventory
 
-Open the **Inventory** tab at the bottom. You will see **two main tabs**:
+Open the **Inventory** tab at the bottom. At the top you have a fixed 4-button action bar (**`Scan`**, **`SKU`** / **`+ Add SKU`**, **`Bundle`**, **`CSV`**) designed to fit mobile widths cleanly without horizontal scrolling, above the **two main tabs**:
 
-- **My Shelf** — Products currently listed in your shop.
-- **Master Catalogue** — Ready-made common products (rice, oil, milk, soap, dal, spices) with photos and Kannada names already prepared.
+- **My Shelf** — Products currently listed in your shop. Each shelf item card includes an **`Edit`** button (opens the full **Edit Item** modal with product photos, EN/KN descriptions, unit, category/brand, MRP, selling price, stock quantity, and barcode) plus inline compact **Price (`₹`)** and **`-10 | Qty | +10`** stepper controls.
+- **Master Catalogue** — Ready-made common products (rice, oil, milk, soap, dal, spices) with photos and Kannada names already prepared, paired with compact inline **Price (`₹`)**, **`-10 | Qty | +10`** stepper, and **`Add`** controls in a single non-scrolling row.
 
-### 5.1 Quick Add from Master Catalogue
-1. Tap **Master Catalogue**.
-2. Search for the item (example: *"Toor Dal"* or *"Nandini"*).
-3. Enter your **MRP**, **Selling Price**, and **Stock Quantity**, then add it to **My Shelf**.
+### 5.1 Quick Add via Barcode Scanner (`Scan`) or Master Catalogue
+1. Tap **Scan** to open the **Barcode Scanner** (`BarcodeScannerModal` with live camera scan + manual `6–18` digit fallback). Matched Master items let you confirm **Selling Price** and **Stock Qty** in one sheet; unmatched barcodes pre-fill **Create New SKU** without altering the active tab button styling.
+2. Or tap **Master Catalogue**, search for the item (example: *"Toor Dal"* or *"Nandini"*), adjust the compact **Price (`₹`)** and **`-10 | Qty | +10`** stepper, and tap **Add** to put it on **My Shelf**.
 
 ### 5.2 Bulk Add (CSV)
-1. Tap **CSV** in the slim action bar.
+1. Tap **CSV** in the 4-button action bar.
 2. Choose **Bulk CSV Import** (paste lines in the format `masterItemId,mrp,sellingPrice,stockQty`).
 3. You can also choose **Export Shelf CSV** to keep a backup of your prices and stock.
 
-### 5.3 Add a Custom Product (`Add SKU`)
+### 5.3 Add a Custom Product (`SKU` / `Add SKU`)
 If a product is not in the Master Catalogue:
-1. Tap **Add SKU**.
-2. Fill in the English name (and Kannada name if you have it), unit (`kg`, `g`, `L`, `ml`, `pcs`, `pack`), category, MRP, Selling Price, and Stock.
-3. Upload a clear product photo.
-4. Submit — our team will match it or add it to the Master Catalogue after checking.
+1. Tap **SKU** (`Add SKU` on wider screens).
+2. Fill in the English name (and Kannada name if you have it), unit (`kg`, `g`, `L`, `ml`, `pcs`, `pack`), category, brand, optional barcode, and the aligned 3-column **MRP (`₹`)**, **Price (`₹`)**, and **Stock Qty** row.
+3. Upload clear product photos.
+4. Use the solid bottom action bar (**Save Draft** or **Submit for Review**) pinned above the dock — our team will match it or add it to the Master Catalogue after checking.
 
 ### 5.4 Create Bundles & Combos (`Bundle`)
 1. Tap **Bundle** in the Inventory action bar.
@@ -114,19 +113,25 @@ If a product is not in the Master Catalogue:
 
 ## 6. Accepting, Packing & Completing Orders
 
-Open the **Orders** tab. New orders show a badge count.
+Open the **Orders** tab. New orders show a badge count and use short sequential display numbers (e.g., **`#A01`**, **`#A02`**) with clean status labels (**`Awaiting Acceptance`**, **`Accepted`**, **`Ready for Pickup`**, **`Out for Delivery`**, **`Delivered`**, **`Completed`**). When you run any status transition (`Accept & Lock Order`, `Reject Order`, `Mark Ready`, `Out for Delivery`, `Mark Delivered`), a contextual **HyloActionLoader** confirms progress clearly.
 
 ### Step-by-Step for Every New Order
 1. **Check Stock Quickly:** You have **20 minutes** (or your town's set time) to respond before the order **auto-cancels** to protect the customer.
-2. **Accept or Reject:**
+2. **Pack with Checklist Clarity:** Active order cards show bold quantity badges (`3×`), full item names, clean pack-size tags, and tap-to-tick packing checkboxes while you fill the bag.
+3. **Accept or Reject:**
    - Everything available? Tap **Accept & Lock Order**. The customer now sees your UPI ID to pay you directly.
    - Out of stock? Tap **Reject Order** and pick/write a short reason so the customer can order from another shop.
-3. **Prepare & Dispatch:**
-   - **Self-Pickup Order:** When the bag is packed, tap **Mark Ready for Pickup**.
+4. **Contact Customer on WhatsApp (`wa.me`):** Tap the green **WhatsApp** icon on any active order to open `wa.me` with a pre-filled message containing `#A01` and the order total.
+5. **Prepare & Dispatch:**
+   - **Self-Pickup Order:** When the bag is packed, tap **Mark Ready**.
    - **Delivery Order:** When your boy leaves with the bag, tap **Out for Delivery**.
-4. **Handover & Complete:**
+6. **Handover & Complete:**
    - **Self-Pickup (4-Digit OTP):** Ask the customer for the **4-digit Pickup OTP** shown on their phone. Enter those 4 digits and tap **Verify & Complete Order**. This proves the right person picked up the bag!
-   - **Delivery Order:** Once handed over and payment confirmed, tap **Mark Delivered**. (The order finishes automatically when the customer taps *"Confirm Received"* or after 20 minutes.)
+   - **Delivery Order:** Once handed over and payment confirmed, tap **Mark Delivered**. The customer taps **Confirm Received** to complete the order (and unlock referral rewards), or it completes automatically after **20 minutes**.
+
+### Handling Customer Support Tickets
+- Tap **Tickets** in the **Orders** header (or go to **Account → Support Tickets**) to view concerns raised by your store's customers (`T01`, `T02`, …).
+- Reply directly in the ticket thread and tap **Mark Addressed** once resolved with the shopper.
 
 ### Special Situations
 - **Customer Asks to Cancel (after you accepted):** Review the request. You can **Accept Cancellation** (stock goes back automatically) or **Decline Cancellation** with a short note (for example, if the food is already cooked or packed).

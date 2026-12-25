@@ -9,7 +9,8 @@
 
 ### Daily Checklist (15–20 min morning + evening)
 - [ ] Open **Home** tab → check **Stores Pending** glow badge (new KYC submissions + pending change diffs).
-- [ ] Open **Orders** tab → check live `PENDING_ACCEPTANCE` queue, stale orders (auto-sweep runs automatically on load), and any `NO_SHOW_DISPUTED` or `cancellationRequested` flags.
+- [ ] Open **Orders** tab → check live `PENDING_ACCEPTANCE` (`Awaiting Acceptance`) queue (identified by `#A01`-style short order numbers), stale orders (auto-sweep runs automatically on load), and any `NO_SHOW_DISPUTED` or `cancellationRequested` flags.
+- [ ] Open **More → Support Tickets** → triage `OPEN` / `IN_PROGRESS` customer & seller disputes (`T01`…), reply in-thread, escalate priority, or mark `RESOLVED` / `CLOSED`.
 - [ ] Open **Approvals** tab → review **Offer Moderation** (banners, combo bundles, themes) and **Products & SKU Sync**.
 - [ ] Open **More → Review Moderation** → approve/reject pending customer reviews.
 - [ ] Open **More → Seller Leads** → follow up `new` / `contacted` leads and send claim links.
@@ -101,6 +102,8 @@ When an **already-approved** store edits its name, phone, UPI ID, hours, address
 ### 4.3 Offer Moderation (`Approvals → Offer Moderation`)
 - Inspect seller promotional banners (`seller_banners`), combo bundles (`store_bundles`), and custom store themes (`stores/{id}.theme`).
 - Reject misleading discounts, broken links, low-res banners, or unsafe text. Themes automatically enforce WCAG AA `>= 4.5:1` foreground contrast.
+
+- **Master Catalogue (`More → Master Catalogue`):** Uses `10 | 20 | 50` pinned pagination above the bottom dock and portaled `z-[65]` modals (`Add New Master SKU` / `Edit Master SKU`) including optional `barcode` (`6–18` digits) for seller barcode scanning.
 
 ### 4.4 Review Moderation (`More → Review Moderation`)
 - Approve authentic customer product reviews; reject spam, profanity, or irrelevant comments.

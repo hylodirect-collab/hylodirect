@@ -37,8 +37,8 @@ hylodirect/
 ├── AGENTS.md                       # Next.js 16 agent rules
 ├── next.config.ts                  # next-intl plugin, unoptimized images, manifest headers
 ├── firebase.json                   # Points to firestore.rules & firestore.indexes.json
-├── firestore.rules                 # Locked-down rules (v2)
-├── firestore.indexes.json          # 23 composite indexes
+├── firestore.rules                 # Locked-down rules (v2 + role-scoped /tickets/{ticketId})
+├── firestore.indexes.json          # 28 composite indexes
 ├── vercel.json                     # Daily cron: /api/v1/cron/subscriptions (0 2 * * *)
 ├── messages/
 │   ├── en.json                     # 8 namespaces, 156 leaf keys
@@ -73,25 +73,27 @@ hylodirect/
     ├── hooks/{useStickyBehavior,useVisualViewportHeight}.ts
     ├── types/                      # 14 domain TypeScript definition modules
     ├── app/
-    │   ├── globals.css             # Tailwind v4 + --hd-* tokens + glow + dark mode
+    │   ├── globals.css             # Tailwind v4 + --hd-* tokens + glow + dark mode + tactile press states
     │   ├── manifest.ts             # Dynamic /manifest.webmanifest (start_url: "/en/")
     │   ├── robots.ts / sitemap.ts
     │   ├── [locale]/               # Localized App Router pages (en / kn)
-    │   └── api/v1/                 # 60+ REST API route handlers
+    │   └── api/                    # compare-price + 60+ /api/v1/* REST route handlers
     ├── components/
-    │   ├── admin/                  # 25 admin console components
+    │   ├── admin/                  # 26 admin console components (incl. AdminListPaginator)
     │   ├── auth/                   # AuthCard, AuthSessionProvider
     │   ├── common/                 # Loaders, skeletons, BrandUI, footer, language, notifications
-    │   ├── customer/               # Cart, Checkout blockers, map picker, addresses, referral, wishlist
+    │   ├── customer/               # Cart, Checkout blockers, ShareProductButton, OnlinePriceComparisonDrawer, map picker, addresses, referral, wishlist
     │   ├── navigation/             # BackNavigationProvider, SmartBackButton, ViewportZoomGuard
     │   ├── offers/                 # CouponApplyBox, PromotionalOffersCarousel
+    │   ├── seller/                 # BarcodeScannerModal
     │   ├── storefront/             # Home, search, voice search, directories, templates, quick preview
+    │   ├── tickets/                # RaiseConcernModal, TicketsBoard
     │   ├── ui/glass-controls/      # CartStepper, CopyChip, HoldToConfirmButton, LiveSearchPill, ShareBloom, SlideConfirmBar, ThemeModeSwitch
     │   └── vendor/                 # 17 seller portal components
-    └── lib/                        # api, auth, cache, cart, catalog, cloudinary, constants, customer,
+    └── lib/                        # api, auth, barcode, cache, cart, catalog, cloudinary, constants, customer,
                                     # firebase, format, launch, leads, location, media, merchandising,
                                     # messages, navigation, notifications, observability, offers, orders,
-                                    # platform, referrals, search, seeding, seo, store, theme, trash, verification
+                                    # platform, priceCompare, referrals, search, seeding, seo, store, theme, trash, verification
 ```
 
 ---
@@ -212,9 +214,9 @@ All pages are prefixed with `/en/` or `/kn/`. `src/proxy.ts` enforces locale pre
 | Customer | `/[locale]/store/[storeId]` | Storefront (supports `?preview=1` for owner/admin) |
 | Customer | `/[locale]/store/[storeId]/product/[itemId]` | Product detail + variants + customer reviews |
 | Customer | `/[locale]/cart`, `/[locale]/checkout` | 3-step Cart & Checkout flow |
-| Customer | `/[locale]/orders` | Active/past orders, nudge, cancel, pickup OTP, reorder |
+| Customer | `/[locale]/orders` | Active/past orders (`#A01`), nudge, cancel, pickup OTP, `Confirm Received`, 1–5★ rating, `Raise Concern`, reorder |
 | Customer | `/[locale]/wishlist` | Saved wishlist items |
-| Customer | `/[locale]/account`, `/[locale]/account/addresses`, `/[locale]/account/[section]` | Account hub, addresses, notifications (*Note:* `/account/settings` currently renders `NotificationPreferencesPanel`, not a profile editor) |
+| Customer | `/[locale]/account`, `/[locale]/account/addresses`, `/[locale]/account/[section]` | Account hub, addresses, `tickets` (`TicketsBoard`), notifications (*Note:* `/account/settings` currently renders `NotificationPreferencesPanel`, not a profile editor) |
 | Auth | `/[locale]/login`, `/[locale]/signin`, `/[locale]/signup` | Sign in/up; `/login?recovery=admin` for break-glass |
 | Public/Legal | `/[locale]/about`, `/help`, `/how-it-works`, `/privacy`, `/refunds`, `/terms`, `/partner` | Policy pages (`PolicySupportView`), guides, merchant landing |
 | Seller | `/[locale]/vendor`, `/[locale]/vendor/onboarding`, `/[locale]/vendor/dashboard` | Auth portal, 4-phase wizard, Seller console (`?tab=...`) |
@@ -236,7 +238,8 @@ All pages are prefixed with `/en/` or `/kn/`. `src/proxy.ts` enforces locale pre
 #### Orders, Cron, Subscriptions, Referrals & Offers
 | Methods | Endpoint | Auth | Collections |
 | --- | --- | --- | --- |
-| `POST` | `/api/v1/orders/create` | Customer (verified phone + idempotency key) | `order_idempotency`, `stores`, `users`, `cities`, `platform_settings`, `platform_config/fulfillment`, `customer_risk`, `store_items`, `store_bundles`, `promotional_offers`, `promotional_offer_redemptions`, `promotional_offer_stats`, `orders` |
+| `POST` | `/api/v1/orders/create` | Customer (verified phone + idempotency key) | `order_idempotency`, `stores` (`orderSequence`), `users`, `cities`, `platform_settings`, `platform_config/fulfillment`, `customer_risk`, `store_items`, `store_bundles`, `promotional_offers`, `promotional_offer_redemptions`, `promotional_offer_stats`, `orders` (`orderNumber`) |
+| `POST` | `/api/v1/orders/rate` | Customer owner (`DELIVERED` / `COMPLETED`, unrated) | `orders` (`rating`), `stores` (`ratingSum`, `ratingCount`, `reviewCount`, `averageRating`) |
 | `POST` | `/api/v1/orders/transition` | Customer / Vendor / Admin | `orders`, `platform_settings`, `store_items`, `customer_risk`, `ledger_entries`, `stores`, `referrals`, `users`, `promotional_offers`, `promotional_offer_redemptions` |
 | `POST` | `/api/v1/orders/nudge` | Customer owner (5-min cooldown) | `orders`, `orders/{id}/nudge_cooldowns` |
 | `POST` | `/api/v1/orders/sweep-expired` | Vendor / Admin | `orders`, `platform_settings`, `store_items`, `promotional_offers`, `promotional_offer_redemptions` |
@@ -251,6 +254,7 @@ All pages are prefixed with `/en/` or `/kn/`. `src/proxy.ts` enforces locale pre
 #### Catalog, Storefront, Stores, Media, Cache & Notifications
 | Methods | Endpoint | Auth | Notes |
 | --- | --- | --- | --- |
+| `GET` | `/api/compare-price` | Public (same-origin / storefront PDP) | `priceCache` (72h cache waterfall across Amazon / Flipkart / Meesho) |
 | `GET` | `/api/v1/catalog/[cityId]` | Public (`s-maxage=180`) | Cached `CityCatalogBundle`. |
 | `GET` | `/api/v1/catalog/categories` | Public (`s-maxage=180`) | Consolidated, cursor-paginated category items (`12..50`). |
 | `POST` | `/api/v1/catalog/items/batch` | Public (`s-maxage=60`) | Hydrates up to 25 approved items (cart live check). |
@@ -282,6 +286,9 @@ All pages are prefixed with `/en/` or `/kn/`. `src/proxy.ts` enforces locale pre
 | `POST` | `/api/v1/partner/claim-lead` | Public + SameOrigin + HMAC | Validates lead claim link, returns prefill. |
 | `POST` | `/api/v1/partner/import-maps-place` | SameOrigin + (Bearer or Session) | SSRF-guarded Places API v1, 10/IST day/UID. |
 | `GET`, `PUT`, `PATCH` | `/api/v1/vendor/dashboard` | Store owner | Stages live edits into `pendingChanges`; manual open/close override. |
+| `GET` | `/api/v1/vendor/barcode` | Store owner | 3-step lookup waterfall (`master_items` → Open API → custom draft). |
+| `GET`, `POST` | `/api/v1/tickets` | Authenticated (`customer` / `vendor` / `admin`) | Role-scoped list (`portal`) & transactional `T01` ticket creation (`tickets`, `platform_counters/tickets`). |
+| `GET`, `PATCH` | `/api/v1/tickets/[ticketId]` | Customer / Owning Seller / Admin | Thread read, replies, seller `MARK_ADDRESSED`, admin `RESOLVE` / `CLOSE` / `REOPEN` / `ESCALATE`. |
 | `GET`, `POST`, `PATCH` | `/api/v1/vendor/banners` | Store owner | CRUD `seller_banners`. |
 | `GET`, `POST`, `PATCH` | `/api/v1/vendor/bundles` | Store owner | Combo bundles (`2–12` items, soft-delete). |
 | `GET` | `/api/v1/vendor/dues` | Store owner / Admin | `duesBalance`, `isPausedForDues`, last 10 `ledger_entries`. |
@@ -320,7 +327,9 @@ All pages are prefixed with `/en/` or `/kn/`. `src/proxy.ts` enforces locale pre
 | --- | --- | --- |
 | `isActionablePendingOrder`, `isActiveActionableOrder`, `isActionableCancellationRequest` | `src/lib/orders/order-queue.ts` | Canonical queue predicates excluding terminal/expired orders. |
 | `compareOrdersNewestFirst`, `getOrderTimestampMs`, `isOrderAcceptDeadlineExpired` | `src/lib/orders/order-queue.ts` | Handles numbers (s/ms), Dates, Firestore timestamps, ISO strings; sorts `createdAt` desc then `id` desc. |
-| `formatReviewUnitLabel` | `src/lib/orders/order-queue.ts` | Cleans nested combo/unit strings for Step 3 review. |
+| `formatReviewUnitLabel`, `formatCleanPackSize`, `formatShortOrderNumber`, `getOrderDisplayNumber`, `getPaymentStatusLabel` | `src/lib/orders/order-queue.ts` | Cleans unit/pack labels, formats sequential `#A01` IDs (legacy last-4 fallback), and maps status/payment enums to human labels. |
+| `resolveWorkspaceFromPath`, `getWorkspaceHomePath`, `BackNavigationProvider` | `src/lib/navigation/workspace.ts`, `src/components/navigation/BackNavigationProvider.tsx` | Tracks active portal (`customer` \| `seller` \| `admin`), keeps Back inside workspace, and guards workspace homes with double-back (`2000ms`) exit toast. |
+| `AdminListPaginator`, `BarcodeScannerModal`, `RaiseConcernModal`, `TicketsBoard` | `src/components/admin/AdminListPaginator.tsx`, `src/components/seller/BarcodeScannerModal.tsx`, `src/components/tickets/*` | Dock-pinned `10/20/50` paginator, lazy barcode scanner modal, and unified support modal + role-scoped ticket queue. |
 | `validateCheckoutState` | `src/lib/orders/checkout-validation.ts` | Shared Step 1/2/3 hard-stop validation across Cart & Checkout. |
 | `evaluateAndAutoCancelStaleOrders`, `postOrderDuesInTransaction` | `src/lib/orders/order-lifecycle.server.ts` | Lazy SLA timeouts, stock/coupon restore, atomic 3% dues ledger + auto-pause. |
 | `computeDiscount`, `validateCouponEligibility` | `src/lib/offers/coupon-engine.ts` | Coupon rules (excludes combo bundles, enforces schedule/caps/pincode/uid/newUserOnly). |
@@ -388,14 +397,17 @@ Promo-specific permissions (`getPromoPermissions` in `src/lib/auth/promo-rbac.ts
 | --- | --- | --- |
 | `cities/{cityId}` | Public read | `name`, `systemDeliveryFee`, `autoCancelMinutes`, `pincodes`, `isActive` |
 | `categories/{categoryId}` | Public read | `name.{en,kn}`, `slug`, `imageUrl`, `isActive`, `isDeleted` |
-| `master_items/{itemId}` | Public read | `name.{en,kn}`, `categoryId`, `unit`, `mrp`, `imageUrl`, `variantGroupId`, `isDeleted` |
-| `stores/{storeId}` | Public read | `ownerUid`, `cityId`, `name.{en,kn}`, `phone`, `upiId`, `isApproved`, `approvalStatus`, `isActive`, `isOpen`, `schedule`, `manualOverride`, `pendingChanges`, `hasPendingChanges`, `duesBalance`, `isPausedForDues`, `subscriptionPlanId`, `snapshotLimits`, `searchBoostWeight`, `productStats`, `theme`, `displayTemplate`, `place` |
-| `store_items/{itemId}` | Public read | `storeId`, `cityId`, `masterItemId`, `categoryId`, `nameEn`, `nameKn`, `unit`, `mrp`, `sellingPrice`, `stockQty`, `isAvailable`, `status`, `searchBoostWeight`, `imageUrl`, `isDeleted` |
+| `master_items/{itemId}` | Public read | `name.{en,kn}`, `categoryId`, `unit`, `mrp`, `imageUrl`, `variantGroupId`, `barcode`, `isDeleted` |
+| `stores/{storeId}` | Public read | `ownerUid`, `cityId`, `name.{en,kn}`, `phone`, `upiId`, `isApproved`, `approvalStatus`, `isActive`, `isOpen`, `schedule`, `manualOverride`, `pendingChanges`, `hasPendingChanges`, `duesBalance`, `isPausedForDues`, `subscriptionPlanId`, `snapshotLimits`, `searchBoostWeight`, `orderSequence`, `ratingSum`, `ratingCount`, `reviewCount`, `averageRating`, `productStats`, `theme`, `displayTemplate`, `place` |
+| `store_items/{itemId}` | Public read | `storeId`, `cityId`, `masterItemId`, `categoryId`, `nameEn`, `nameKn`, `unit`, `mrp`, `sellingPrice`, `stockQty`, `isAvailable`, `status`, `searchBoostWeight`, `imageUrl`, `barcode`, `isDeleted` |
 | `store_bundles/{bundleId}` | Public read | `storeId`, `cityId`, `title`, `items[]` (2–12), `bundlePrice`, `mrp`, `status`, `isDeleted` |
 | `seller_banners/{bannerId}` | Public read | `storeId`, `cityId`, `imageUrl`, `status`, `impressions`, `clicks` |
 | `subscription_plans/{planId}` | Public read | Legacy fallback (active config in `platform_config/plans`) |
 | `product_metrics/{itemId}` | Public read | `viewCount`, `cartAddCount` |
-| `orders/{orderId}` (+ `messages`, `nudge_cooldowns`) | Locked (`false`) | `customerUid`, `storeId`, `storeOwnerUid`, `cityId`, `status`, `paymentStatus`, `fulfillmentMode`, `items[]`, `itemsSubtotal`, `discountAmount`, `couponCode`, `deliveryFee`, `deliveryFeeOwner`, `platformFee`, `grandTotal`, `pickupCode`, `acceptDeadlineAt`, `cancellationRequested`, `cancellationCode`, `duesPostedAt`, `createdAt`, `updatedAt` |
+| `orders/{orderId}` (+ `messages`, `nudge_cooldowns`) | Locked (`false`) | `customerUid`, `storeId`, `storeOwnerUid`, `cityId`, `orderSequence`, `orderNumber`, `status`, `paymentStatus`, `fulfillmentMode`, `items[]`, `itemsSubtotal`, `discountAmount`, `couponCode`, `deliveryFee`, `deliveryFeeOwner`, `platformFee`, `grandTotal`, `pickupCode`, `acceptDeadlineAt`, `cancellationRequested`, `cancellationCode`, `duesPostedAt`, `rating`, `createdAt`, `updatedAt` |
+| `tickets/{ticketId}` | Role-scoped (`customerId`, owning `storeId`/`storeOwnerUid`, `isAdmin()`; `delete: false`) | `ticketNo` (`T01`…), `orderId`, `shortOrderNo`, `storeId`, `storeOwnerUid`, `storeName`, `customerId`, `customerName`, `customerPhone`, `category`, `description`, `photoUrl`, `status` (`OPEN` \| `IN_PROGRESS` \| `RESOLVED` \| `CLOSED`), `priority`, `messages[]`, `resolutionNote`, `resolvedAt`, `resolvedBy`, `createdAt`, `updatedAt` |
+| `platform_counters/{id}` | Locked (default-deny) | Monotonic counters such as `platform_counters/tickets` (`seq`) |
+| `priceCache/{itemId}` | Locked (`false`) | Cached 72h online comparison quotes (`amazon`, `flipkart`, `meesho`) |
 | `users/{uid}` (+ `addresses`, `wishlist`) | Locked | `role`, `roles[]`, `adminRole`, `phone`, `phoneVerified`, `cityId`, `referralCode`, `referredByUid`, `referralRewardsGranted`, `referralEarnedInr` |
 | `auth_sessions/{sha256}` | Locked | `uid`, `csrfHash`, `createdAt`, `lastActivityAt`, `absoluteExpiresAt`, `durationDays` |
 | `ledger_entries/{autoId}` | Locked | `storeId`, `orderId`, `cityId`, `commissionDue`, `platformDeliveryDue`, `totalAddedDues`, `duesBalanceAfter`, `autoPausedTriggered`, `createdAt` |
@@ -412,7 +424,7 @@ Promo-specific permissions (`getPromoPermissions` in `src/lib/auth/promo-rbac.ts
 | `otp_challenges`, `seller_otp_challenges`, `phone_otp_rate_limits`, `phone_verified_tokens` | Locked | **Legacy / unused** in current `src/` |
 
 ### 8.2 Composite Indexes (`firestore.indexes.json`)
-23 composite indexes are defined across:
+28 composite indexes are defined across:
 - `store_items` (7): `[cityId, isAvailable, searchBoostWeight]`, `[storeId, categoryId, nameEn]`, `[storeId, stockQty, __name__]`, `[storeId, status]`, `[storeId, imageUrl]`, `[storeId, imageUrl, __name__]`, `[cityId, isAvailable]`.
 - `orders` (7): `[storeId, status, createdAt]`, `[storeId, createdAt, __name__]`, `[storeOwnerUid, createdAt, __name__]`, `[customerUid, createdAt]`, `[status, acceptDeadlineAt]`, `[customerUid, status]`, `[cityId, status, __name__]`.
 - `referrals` (2): `[referrerUid, status]`, `[referrerUid, createdAt]`.
@@ -420,6 +432,7 @@ Promo-specific permissions (`getPromoPermissions` in `src/lib/auth/promo-rbac.ts
 - `stores` (1): `[cityId, isApproved]`.
 - `ledger_entries` (1): `[storeId, createdAt]`.
 - `seller_leads` (4): `[leadStatus, leadPriorityScore]`, `[leadStatus, updatedAt]`, `[vertical, leadStatus, updatedAt]`, `[city, leadStatus, updatedAt]`.
+- `tickets` (5): `[customerId, updatedAt DESC]`, `[storeId, updatedAt DESC]`, `[storeOwnerUid, updatedAt DESC]`, `[status, updatedAt DESC]`, `[storeId, status, updatedAt DESC]`.
 
 ### 8.3 Scheduled / Cron Jobs
 - **`vercel.json`:** `GET /api/v1/cron/subscriptions` at `0 2 * * *` (daily `02:00 UTC`). Checks `Authorization: Bearer ${CRON_SECRET}` **only when env is set**; queries up to 200 stores where `searchBoostWeight > 1` and downgrades those past `graceUntil`.

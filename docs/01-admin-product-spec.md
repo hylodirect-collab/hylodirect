@@ -15,9 +15,9 @@ The core trust promise is **"Pay After Store Accepts"**: shoppers place orders w
 
 | Portal | Entry Routes | Primary Audience | Core Experience |
 | --- | --- | --- | --- |
-| **Customer Storefront** | `/en`, `/kn`, `/stores`, `/categories`, `/store/[storeId]`, `/cart`, `/checkout`, `/orders`, `/account`, `/wishlist` | Local shoppers | Browse/search (with voice search), variant consolidation, 3-step checkout, coupons, Delivery vs. Self-Pickup, live tracking/nudge, 4-digit pickup OTP, referrals. |
-| **Seller (Store Partner)** | `/vendor`, `/vendor/dashboard`, `/vendor/onboarding`, `/partner` (aliases: `/seller`, `/vendor/login`, `/vendor/register`, `/vendor/signup`) | Local store owners | 4-phase onboarding (OTP, GSTIN/PAN, Store & UPI, Go Live), Open/Closed toggle & weekly hours, My Shelf / Master Catalogue / Bundles, live order queue & pickup OTP handover, dues monitor, plans & referrals, preview mode. |
-| **Admin Operations** | `/admin`, `/admin/settings`, `/admin/settings/[section]` | Super Admin & Sub-Admins | 5-tab mobile-first console + 13-tile Hub covering KPIs, towns & test seeding, store approvals & change diffs, master catalogue, categories, SKU/offer/review moderation, orders & disputes, users & sub-admins, plans & referrals, merchandising, notifications, audit logs, and trash/recovery. |
+| **Customer Storefront** | `/en`, `/kn`, `/stores`, `/categories`, `/store/[storeId]`, `/cart`, `/checkout`, `/orders`, `/account`, `/account/tickets`, `/wishlist` | Local shoppers | Browse/search (with voice search), variant consolidation, live PDP cart stepper & online price comparison, 3-step checkout, coupons, Delivery vs. Self-Pickup, live tracking/nudge, `#A01` short order numbers, 4-digit pickup OTP, 1–5 star order rating, `Raise Concern` support tickets, referrals, workspace-aware Back nav. |
+| **Seller (Store Partner)** | `/vendor`, `/vendor/dashboard`, `/vendor/onboarding`, `/partner` (aliases: `/seller`, `/vendor/login`, `/vendor/register`, `/vendor/signup`) | Local store owners | 4-phase onboarding (OTP, GSTIN/PAN, Store & UPI, Go Live), Hero store logo (HyloDirect fallback) & Store Timings tile, Open/Closed toggle, fixed 4-button Inventory bar (`Scan`, `SKU`, `Bundle`, `CSV`) + barcode scanner + `My Shelf` Edit modal, compact Price + `−10/+10` Qty row, `#A01` packing-friendly order queue + WhatsApp `wa.me` + contextual `HyloActionLoader`, support tickets (`Tickets`), dues monitor, plans & referrals, preview mode. |
+| **Admin Operations** | `/admin`, `/admin/settings`, `/admin/settings/[section]` | Super Admin & Sub-Admins | 5-tab mobile-first console + 14-tile Hub covering KPIs, towns & test seeding, store approvals & change diffs, master catalogue (`10/20/50` pinned paginator + portaled SKU modals + barcode support), categories, SKU/offer/review moderation, orders (`#A01`) & disputes, support tickets queue, users & sub-admins, plans & referrals, merchandising, notifications, audit logs, and trash/recovery. |
 
 ### Bilingual Architecture (`EN | ಕನ್ನಡ`)
 
@@ -38,7 +38,9 @@ Navigation is driven by `AdminBottomDock.tsx` with 5 root tabs (desktop top bar 
 2. **Approvals** (`approvals`) — Two sub-tabs: **Offer Moderation** (`AdminPromotionsAndThemesPanel`) and **Products & SKU Sync** (`ProductModerationAndSyncManager`).
 3. **Stores** (`stores`) — `StoreApprovalsManager` (deep-linkable via `?tab=stores&filter=NEEDS_REVIEW|CHANGES_REQUESTED|ALL`).
 4. **Orders** (`orders`) — `AdminOrdersManager` (live pending badge count).
-5. **More** (`more`) — 13-tile Hub gated by `getAdminModulePermissions(callerSubRole)`.
+5. **More** (`more`) — 14-tile Hub gated by `getAdminModulePermissions(callerSubRole)`.
+
+Across list-heavy Admin sections (`MasterItemManager`, `CategoriesManager`, `UserManagementManager`, `StoreApprovalsManager`, `SellerLeadsManager`, `AdminOrdersManager`, `PlansAndReferralsManager`, `AdminRecoveryPanel`), `AdminListPaginator` renders a compact `10 | 20 | 50` selector + `Prev / Next` control pinned cleanly above the mobile bottom dock (`bottom-[calc(54px+env(safe-area-inset-bottom)+8px)]`).
 
 ### 2.1 Executive KPIs (`AdminOverviewPanel.tsx`) — Implemented
 - **Filters:** Time range (`7d`, `30d`, `90d`, `all`), Town selector (`BrandedSelectField`), **Refresh**, and **CSV Export** (`hylodirect-overview-{range}-{cityId}.csv`).
@@ -65,7 +67,7 @@ Navigation is driven by `AdminBottomDock.tsx` with 5 root tabs (desktop top bar 
 - **Note:** On `APPROVE`, up to 50 pending/draft `store_items` are auto-approved unless `approvePendingProducts === false`, and `STORE_APPROVED` referral attribution triggers on initial approval only.
 
 ### 2.4 Master Library, Moderation & SKU Sync — Implemented
-- **Master Catalogue (`MasterItemManager.tsx`):** Paginated CRUD on `master_items` via `/api/v1/admin/data` (cursor batches of `20–50`, `Load More SKUs`). Requires `canManageMasterCatalog`.
+- **Master Catalogue (`MasterItemManager.tsx`):** Paginated CRUD on `master_items` via `/api/v1/admin/data` (cursor batches of `20–50` with client-side `10 / 20 / 50` `AdminListPaginator` pinned above the bottom dock). Both **Add New Master SKU** and **Edit Master SKU** render in portaled `z-[65]` modals using `useVisualViewportHeight` above the bottom dock and keyboard, with optional `barcode` support (`6–18` digits). Requires `canManageMasterCatalog`.
 - **Product Moderation & SKU Sync (`ProductModerationAndSyncManager.tsx`):**
   - Reviews seller custom SKU submissions (`seller_sku_submissions`) with fuzzy master match suggestions.
   - Actions (`POST/PATCH /api/v1/admin/moderation`, requires `canModerateProducts`): `MATCH_EXISTING`, create new master SKU, `APPROVE`, `REJECT`, `REQUEST_CHANGES` (bulk supported on `store_items`).
@@ -83,7 +85,7 @@ Navigation is driven by `AdminBottomDock.tsx` with 5 root tabs (desktop top bar 
 - **Super Admin Recovery (`AdminRecoveryPanel.tsx`):** Displays boolean env flags (`Env Recovery Email`, `Bootstrap UID` — never secret values), manages secondary break-glass email in `platform_settings/admin_recovery`, supports **Super Admin Invite / Transfer** (co-super-admin or demote self to `store_ops_admin`/`analyst`), and shows last 20 recovery audit events.
 
 ### 2.7 Orders & SLA Management (`AdminOrdersManager.tsx`) — Implemented (Partial Cron)
-- Cross-store order list with status tabs (`ACCEPTED`, `COMPLETED`, `CANCELLED`, `REJECTED`, etc.) and merged audit logs (`admin_role_audit_logs`, `store_audit_logs`).
+- Cross-store order list displaying sequential short order numbers (`#${getOrderDisplayNumber(ord)}`, e.g. `#A01`, with last-4-char legacy fallback), clean status labels, status tabs (`ACCEPTED`, `COMPLETED`, `CANCELLED`, `REJECTED`, etc.), pinned `AdminListPaginator`, and merged audit logs (`admin_role_audit_logs`, `store_audit_logs`).
 - Automatically runs lazy stale-order sweep (`evaluateAndAutoCancelStaleOrders`) on `GET /api/v1/admin/orders`.
 - Actions (`PATCH /api/v1/admin/orders`, requires `canApproveStores`): `CANCEL_AND_RESTORE` (cancels order & restores stock; **gap:** does not roll back coupon redemptions) and `ADD_DISPUTE_NOTE`.
 - **Platform Settings SLA Config (`PlatformSettingsManager.tsx` → `business-rules`):**
@@ -123,8 +125,9 @@ Navigation is driven by `AdminBottomDock.tsx` with 5 root tabs (desktop top bar 
 - **Gap:** `ledger_entries` is strictly **read-only** in `/api/v1/admin/data` and `/api/v1/vendor/dues`. There is **no settlement/payment recording endpoint** yet; approving a suspended store clears `isPausedForDues` without decrementing `duesBalance` or posting a settlement ledger entry.
 
 ### 2.11 Additional Admin Hub Modules — Implemented
+- **Support Tickets (`TicketsBoard.tsx`):** Cross-store ticket queue (`GET/PATCH /api/v1/tickets`, `/api/v1/tickets/[ticketId]`, gated to `canApproveStores`, `canManageSettings`, or `analyst`) with status filter pills (`All`, `Open`, `In Progress`, `Resolved`, `Closed`), store filter dropdown, threaded messages (`customer` / `seller` / `admin`), priority escalation, resolution note, Close/Reopen controls, and `10 / 20 / 50` pagination.
 - **Seller Leads (`SellerLeadsManager.tsx`):** Manage scraped offline leads (`seller_leads`), generate HMAC claim links, mark contacted/interested/opt-out, create draft stores, bulk assign (max 25), CSV export (max 200 rows).
-- **Platform Settings (`PlatformSettingsManager.tsx`):** 7 sub-sections (`business-rules`, `verification`, `fulfillment`, `appearance`, `notifications`, `policies`, `audit-log`).
+- **Platform Settings (`PlatformSettingsManager.tsx`):** 7 sub-sections (`business-rules`, `verification`, `fulfillment`, `appearance`, `notifications`, `policies`, `audit-log`) with compact 2-column mobile input grids.
 - **Push & Alerts (`NotificationAnalyticsManager.tsx`):** Analytics, category opt-outs, delivery logs, preference-gated broadcasts (max 100 targets).
 - **Audit Logs (`AdminAuditLogsPanel.tsx`):** Combined trail of `admin_audit_logs`, `admin_role_audit_logs`, and `store_audit_logs` with copyable IDs.
 - **Trash & Recovery (`TrashManager.tsx`):** Soft-delete retention (default **30 days**, range `7–365`), collision resolution (`overwrite` / `rename` / `merge`), restore, bulk restore, purge expired, and `super_admin` permanent delete with exact-name / `DELETE` confirmation.
@@ -139,8 +142,8 @@ Navigation is driven by `AdminBottomDock.tsx` with 5 root tabs (desktop top bar 
 
 ```mermaid
 flowchart TD
-    Start(["Customer Submits 3-Step Checkout"]) --> Create["POST /api/v1/orders/create<br/>(atomic stock deduct + coupon redeem)"]
-    Create --> Pending["PENDING_ACCEPTANCE<br/>(Pay After Store Accepts)"]
+    Start(["Customer Submits 3-Step Checkout"]) --> Create["POST /api/v1/orders/create<br/>(atomic stock deduct, #A01 seq & coupon redeem)"]
+    Create --> Pending["PENDING_ACCEPTANCE<br/>(UI: Awaiting Acceptance · Pay After Store Accepts)"]
 
     Pending -- "Customer CANCEL<br/>(before lock)" --> Cancelled["CANCELLED<br/>(Stock restored + coupon rolled back)"]
     Pending -- "Vendor REJECT or<br/>Vendor CANCEL" --> Rejected["REJECTED / CANCELLED<br/>(Stock restored + coupon rolled back)"]
@@ -162,7 +165,8 @@ flowchart TD
     OFD -- "Vendor MARK_DELIVERED or<br/>COMPLETE (delivery)" --> Delivered["DELIVERED<br/>(PAID_CONFIRMED; dues posted)"]
     OFD -- "Vendor MARK_CUSTOMER_UNREACHABLE<br/>(note >= 3 chars)" --> NoShow
 
-    Delivered -- "Customer CONFIRM_RECEIVED" --> Completed
+    Delivered -- "Customer CONFIRM_RECEIVED<br/>(completes delivery + referral)" --> Completed
+    Delivered -- "Customer optional 1–5★ Rating" --> Rated["POST /api/v1/orders/rate<br/>(Updates order.rating & store aggregate)"]
     Delivered -- "deliveredMinutes timeout<br/>(default 20 min lazy sweep)" --> AutoCompleted["COMPLETED<br/>(system:auto-timeout; dues posted;<br/>GAP: skips referral trigger)"]
 
     Accepted -. "Inactivity timeout<br/>(default 20 min)" .-> AutoCancel
@@ -266,6 +270,25 @@ flowchart TD
 
     StoreReward --> Done(["Increment users.referralRewardsGranted<br/>& referralEarnedInr (max 10 default)"])
     CustReward --> Done
+```
+
+### 3.6 Unified Support Ticket Flow (`tickets` Collection)
+
+```mermaid
+flowchart TD
+    Cust(["Customer Clicks Raise Concern<br/>on Active, Cancelled, or Delivered Order"]) --> Post["POST /api/v1/tickets<br/>(Transactional T01.. seq, infers HIGH/MEDIUM priority)"]
+    Post --> Open["OPEN<br/>(Notifies Store Owner)"]
+
+    Open -- "Seller / Admin / Customer<br/>PATCH REPLY" --> InProg["IN_PROGRESS<br/>(Seller or Admin reply moves OPEN to IN_PROGRESS)"]
+    InProg -- "Seller MARK_ADDRESSED<br/>(non-closed only)" --> Resolved["RESOLVED<br/>(Seller/Admin sets resolutionNote)"]
+    Open -- "Seller MARK_ADDRESSED<br/>or Admin RESOLVE" --> Resolved
+
+    Open -- "Admin ESCALATE" --> Escalated["priority: HIGH<br/>(Remains OPEN or IN_PROGRESS)"]
+    InProg -- "Admin RESOLVE" --> Resolved
+
+    Resolved -- "Admin CLOSE" --> Closed["CLOSED<br/>(Customer & Seller replies locked)"]
+    Open -- "Admin CLOSE" --> Closed
+    Closed -- "Admin REOPEN" --> InProg
 ```
 
 ---

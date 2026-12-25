@@ -28,8 +28,10 @@
 
 - **Variant Selection:** Many everyday products (like rice, oil, or milk) are grouped across pack sizes (`500g`, `1kg`, `5kg`) and multiple stores. Tap a product to compare **best price**, **MRP savings**, **delivery fee**, and **Open / Closed** status before adding to cart.
 - **Quick Preview:** Tap a product card to preview stock badges (like *Low Stock* or *Out of Stock*), free-delivery progress, and add/remove items without leaving the page.
+- **Product Page Live Cart Stepper & Price Compare:** On any product page (`/store/[storeId]/product/[itemId]`), tapping **`+ Add`** switches immediately into a live **`− <qty> +`** stepper synced with your cart count above a solid opaque bottom bar. Use the **Share** button or open the **Compare Price Online** drawer to check indicative Amazon / Flipkart / Meesho price estimates.
 - **Wishlist (Heart Icon):** Tap the heart on items you buy often and find them later in **Account → Wishlist**.
 - **Product Reviews:** To read or write a review for an item you bought, open that product's **detail page** (`/store/[storeId]/product/[itemId]`). Only verified delivered/completed buyers can post a review.
+- **Workspace Back Navigation:** Tapping **Back** keeps you inside the Storefront workspace instead of dropping you back to the Account switcher; pressing Back twice within 2 seconds on the home screen exits cleanly after showing *"Press back again to exit"*.
 
 ---
 
@@ -58,18 +60,18 @@ Tap **Cart** in the bottom bar to start checking out. Your screen guides you thr
   - If your mobile number isn't verified yet, HyloDirect asks for a quick **one-time SMS OTP** inside Step 2. Once verified, you won't need to verify it again on future orders.
 
 ### Step 3: `Review` (`3. ದೃಢೀಕರಣ`)
-- Double-check your items, unit sizes, address/pickup mode, coupon discount, delivery fee, and any platform fee (₹0 by default).
-- Look for the green **"Pay After Store Accepts"** promise banner: *"Zero payment now — auto-cancels in 20 mins if no response."*
+- Double-check your items (with thumbnails, qty badges, and clean unit tags), address/pickup mode, and your soft blue (`#EEF4FF`) **Totals Summary** card showing coupon savings, delivery fee, platform fee (₹0 by default), and **Total Payable**.
+- Look for the **"Pay After Store Accepts"** promise banner: *"Zero payment now — auto-cancels in 20 mins if no response."*
 - Tap **Place Order**.
 
 ---
 
 ## 4. Tracking, Nudging, Cancelling & Picking Up
 
-Open **Orders** in the bottom navigation bar. You can filter by **All**, **Active**, **Pickup**, **Delivery**, **Cancelled**, or **Completed**.
+Open **Orders** in the bottom navigation bar. Orders are labeled with short sequential numbers like **`#A01`**, **`#A02`**, and you can filter by **All**, **Active**, **Pickup**, **Delivery**, **Cancelled**, or **Completed**.
 
 ### What Happens After You Place an Order?
-1. **Pending Acceptance:** The shop checks stock and has **20 minutes** (default) to accept.
+1. **Pending Acceptance (`Awaiting Acceptance`):** The shop checks stock and has **20 minutes** (default) to accept.
    - Want a gentle reminder? Tap **Nudge Seller** (available once every **5 minutes**).
    - Changed your mind? Tap **Cancel Order** directly while it is still pending.
 2. **Accepted (`Pay Now` Directly):**
@@ -78,10 +80,12 @@ Open **Orders** in the bottom navigation bar. You can filter by **All**, **Activ
 3. **Self-Pickup Handover (4-Digit OTP):**
    - When the status turns **Ready for Pickup**, your **4-digit Pickup OTP** appears on the order card.
    - Show or read this 4-digit code to the shopkeeper when collecting your bag so they can mark it **Completed**.
-4. **Delivery Handover:**
-   - Once **Out for Delivery** arrives at your door, tap **Confirm Received** after getting your items (if you forget, it completes automatically after **20 minutes**).
-5. **Quick Reorder:**
+4. **Delivery Handover & 1–5 Star Rating:**
+   - Once **Out for Delivery** arrives at your door, tap **Confirm Received** to mark the order **Completed** and unlock any referral rewards (if you forget, it completes automatically after **20 minutes**). Once completed, the card shows a clean **Delivered** confirmation strip.
+   - On delivered/completed orders, tap **1–5 stars** (with an optional short comment) to submit your order rating.
+5. **Quick Reorder & Support Tickets (`Raise Concern`):**
    - On any past order, tap **Reorder** to put the same items back in your cart in one tap.
+   - Need help with any order (active, cancelled, or delivered)? Tap **`Raise Concern`**, choose a quick issue chip (like *Delay*, *Missing item*, *Damaged/expired*, *Wrong item*, or *Billing/UPI*), add details or an optional photo, and track replies in **Account → My Tickets** (and via the inline ticket badge on your order card).
 
 ---
 
@@ -124,4 +128,4 @@ If an order is marked unreachable or pickup no-show **3 times within 30 days**, 
 Open **Account → My Addresses** to manage map-pinned addresses, and **Account → Notifications** to pick which alerts you want (you can also pick your favorite light **App Theme** under **App Theme**).
 
 **Q: Where do I get help with an order?**  
-Use the **WhatsApp** link on your order card to talk to the shop directly, or visit **Account → Help & Support** for the HyloDirect team contact details.
+Tap **`Raise Concern`** directly on the order card to create a support ticket (`T01`…) and view store/admin replies under **Account → My Tickets**. You can also use the **WhatsApp** link on an active order to talk to the shop, or visit **Account → Help & Support** for team contact details.

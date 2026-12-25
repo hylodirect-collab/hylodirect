@@ -111,19 +111,19 @@
 - **Effort:** **M** | **Dependencies:** None (optional Phase 3: Razorpay/Cashfree webhook).
 - **Acceptance Criteria:** Renewing a plan with 10 days remaining results in `40` days left; admin can verify UTR from UI without API calls.
 
-### 2.3 Customer Risk Strike Dismissal & In-Order Review CTA
-- **Goal:** Complete the customer feedback loop and allow ops to reverse false-positive no-show holds.
+### 2.3 Customer Risk Strike Dismissal & Per-Item Deep Link (Delivered Order Rating Implemented)
+- **Status Update:** Interactive **1–5 star order rating** (`POST /api/v1/orders/rate`) and the unified **Support Tickets** workflow (`Raise Concern` → Customer / Seller / Admin `TicketsBoard` + Firestore `/tickets/{ticketId}` rules) are now **Implemented**.
+- **Goal:** Complete the remaining customer feedback links and allow ops to reverse false-positive no-show holds.
 - **Exact Files / Collections Touched:**
   - New: `src/app/api/v1/admin/customer-risk/route.ts` (calling existing `dismissCustomerRiskIncident()`)
   - `src/components/admin/UserManagementManager.tsx`
   - `src/app/[locale]/orders/page.tsx`
-  - `src/app/[locale]/store/[storeId]/product/[itemId]/ProductDetailClient.tsx`
 - **Step-by-Step Tasks:**
   1. Wire `dismissCustomerRiskIncident()` to an Admin API + button on flagged customer cards.
-  2. Add a **"Rate Item"** link inside delivered/completed order cards in `orders/page.tsx` deep-linking to the product detail review section.
+  2. Add an optional **"Rate Individual Item"** deep-link inside delivered/completed order details linking straight to each product detail review section (complementing the live order-level 1–5 star rating).
   3. Add seller `GSTIN` read-only status badge inside `VendorStoreSettingsPanel.tsx`.
 - **Effort:** **S** | **Dependencies:** None.
-- **Acceptance Criteria:** Admin can lift an accidental `RISK_HOLD`; shoppers can jump directly from `/orders` to review purchased items.
+- **Acceptance Criteria:** Admin can lift an accidental `RISK_HOLD`; shoppers can jump directly from `/orders` to individual item reviews in addition to rating the overall order.
 
 ### 2.4 Configurable Platform Commission, Global Dark Mode & Kannada Admin Parity
 - **Goal:** Move hardcoded business numbers to `platform_settings` and finish bilingual/theme polish.
