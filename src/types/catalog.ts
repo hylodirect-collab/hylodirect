@@ -14,19 +14,28 @@ export interface MasterItem {
   attributes?: Record<string, string>;
   name: BilingualText;
   unit: string;
+  packSize?: string;
+  comparisonQuery?: string;
   variantGroupId?: string;
   variantLabel?: BilingualText;
   categoryId: string;
   imageUrl: string;
+  imagePublicId?: string;
+  imageSource?: 'cloudinary' | 'openfoodfacts_webp' | 'studio_webp' | 'seller_upload' | 'placeholder';
+  thumbnailUrl?: string;
+  detailImageUrl?: string;
   images?: string[];
   searchTokens: string[];
   suggestedMrp?: number;
   suggestedSellingPrice?: number;
+  mrpVerified?: boolean;
   source?: 'curated-ka' | 'openfoodfacts-in' | 'admin' | 'seller-sync';
   createdFromSellerUid?: string;
   isActive: boolean;
   updatedAt: string;
 }
+
+export type MasterLibraryItem = MasterItem;
 
 export type StoreDayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
 

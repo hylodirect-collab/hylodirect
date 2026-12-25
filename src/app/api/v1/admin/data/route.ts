@@ -28,9 +28,9 @@ const RESOURCE_FIELDS: Record<string, Set<string>> = {
   users: new Set(['name', 'phone', 'role', 'roles', 'adminRole', 'isFlagged', 'flagReason', 'updatedAt']),
   master_items: new Set([
     'systemSku', 'brand', 'subcategory', 'description', 'barcode', 'attributes', 'images',
-    'name', 'nameEn', 'nameKn', 'packSize', 'unit', 'variantGroupId', 'variantLabel',
-    'mrp', 'price', 'categoryId', 'imageUrl', 'searchTokens', 'isActive',
-    'suggestedMrp', 'suggestedSellingPrice', 'source', 'updatedAt', 'createdAt',
+    'name', 'nameEn', 'nameKn', 'packSize', 'unit', 'comparisonQuery', 'variantGroupId', 'variantLabel',
+    'mrp', 'price', 'categoryId', 'imageUrl', 'imagePublicId', 'imageSource', 'thumbnailUrl', 'detailImageUrl',
+    'searchTokens', 'isActive', 'suggestedMrp', 'suggestedSellingPrice', 'mrpVerified', 'source', 'updatedAt', 'createdAt',
   ]),
   categories: new Set(['name', 'imageUrl', 'sortOrder', 'isActive', 'updatedAt']),
   subscription_plans: new Set([
