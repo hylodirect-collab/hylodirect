@@ -27,6 +27,7 @@ export const CACHE_TAGS = {
   PLANS: 'subscription-plans',
   PUBLIC_OFFERS: 'public_offers',
   ENGAGEMENT: 'product-engagement',
+  RANKING_CONFIG: 'ranking-config',
 } as const;
 
 export function cityCatalogTag(cityId: string): string {
@@ -35,6 +36,10 @@ export function cityCatalogTag(cityId: string): string {
 
 export function storeTag(storeId: string): string {
   return `store:${storeId.trim()}`;
+}
+
+export function rankingConfigTag(cityId: string): string {
+  return `ranking-config:${cityId.trim().toLowerCase()}`;
 }
 
 /**
@@ -364,6 +369,10 @@ export const getCachedPublicStoresByCity = unstable_cache(
         closedNote: data.closedNote ?? '',
         schedule: data.schedule ?? null,
         manualOverride: data.manualOverride ?? null,
+        isApproved: true,
+        isActive: data.isActive !== false,
+        isPausedForDues: Boolean(data.isPausedForDues),
+        isDeleted: Boolean(data.isDeleted),
         hasOwnDelivery: Boolean(data.hasOwnDelivery),
         deliveryFee: Number(data.deliveryFee ?? 0),
         freeDeliveryMinCart: Number(data.freeDeliveryMinCart ?? 0),
@@ -372,6 +381,12 @@ export const getCachedPublicStoresByCity = unstable_cache(
         pickupPrepMinutes: Number(data.pickupPrepMinutes ?? 15),
         systemDeliveryEnabled: Boolean(data.systemDeliveryEnabled),
         searchBoostWeight: Number(data.searchBoostWeight ?? 1),
+        ...(data.acceptanceStats && typeof data.acceptanceStats === 'object'
+          ? { acceptanceStats: data.acceptanceStats as PublicStoreSummary['acceptanceStats'] }
+          : {}),
+        ...(typeof data.storeAcceptanceRate === 'number' && Number.isFinite(data.storeAcceptanceRate)
+          ? { storeAcceptanceRate: data.storeAcceptanceRate }
+          : {}),
         addressLine: data.place?.addressLine ?? '',
         landmark: data.place?.landmark ?? '',
         openingHours: data.place?.openingHours ?? '',

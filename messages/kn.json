@@ -226,5 +226,32 @@
     "notFoundBannerTitle": "ಬಾರ್‌ಕೋಡ್ {barcode} ಗೆ ಕ್ಯಾಟಲಾಗ್ ಹೊಂದಾಣಿಕೆ ಸಿಗಲಿಲ್ಲ",
     "notFoundBannerSubtitle": "ಬಾರ್‌ಕೋಡ್ ಕೆಳಗೆ ತುಂಬಲಾಗಿದೆ. ನಿಮ್ಮ ಅಂಗಡಿಗೆ ಸೇರಿಸಲು ಉತ್ಪನ್ನದ ವಿವರಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.",
     "rescanButton": "ಮತ್ತೊಂದು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ"
+  },
+  "home": {
+    "shelves": {
+      "buyAgainEyebrow": "ನಿಮ್ಮ ಅಗತ್ಯಗಳು",
+      "buyAgainTitle": "ಮತ್ತೆ ಖರೀದಿಸಿ",
+      "buyAgainSubtitle": "ನಿಮ್ಮ ಹಿಂದಿನ ಆರ್ಡರ್‌ಗಳಿಂದ ತ್ವರಿತ ಮರು-ಖರೀದಿ",
+      "popularInTownEyebrow": "ಸ್ಥಳೀಯ ಮೆಚ್ಚಿನವು",
+      "popularInTownTitle": "{town} ನಲ್ಲಿ ಜನಪ್ರಿಯ",
+      "popularInTownSubtitle": "{town} ನಲ್ಲಿ ಹೆಚ್ಚು ಆರ್ಡರ್ ಆಗುತ್ತಿರುವವು",
+      "fastAcceptanceEyebrow": "ತ್ವರಿತ ದೃಢೀಕರಣ",
+      "fastAcceptanceTitle": "ವೇಗದ ಸ್ವೀಕಾರ",
+      "fastAcceptanceSubtitle": "ಆರ್ಡರ್‌ಗಳನ್ನು ವೇಗವಾಗಿ ದೃಢೀಕರಿಸುವ ನಂಬಿಕಸ್ಥ ಅಂಗಡಿಗಳು",
+      "newInTownEyebrow": "ಹೊಸ ಆಗಮನ",
+      "newInTownTitle": "ಊರಿಗೆ ಹೊಸದು",
+      "newInTownSubtitle": "{town} ನಲ್ಲಿ ಪರಿಶೀಲಿತ ಫೋಟೋಗಳೊಂದಿಗೆ ಹೊಸದಾಗಿ ಸೇರಿಸಿದವು",
+      "seeAll": "ಎಲ್ಲಾ ನೋಡಿ",
+      "add": "ಸೇರಿಸಿ",
+      "closed": "ಮುಚ್ಚಿದೆ",
+      "soldOut": "ಸ್ಟಾಕ್ ಇಲ್ಲ",
+      "fastBadge": "{rate}% ಸ್ವೀಕಾರ",
+      "newBadge": "ಹೊಸದು",
+      "prepBadge": "~{mins} ನಿ.",
+      "inCartAria": "ಬುಟ್ಟಿಯಲ್ಲಿ {count}",
+      "addAria": "{name} ({unit}) ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ",
+      "decreaseAria": "{name} ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ",
+      "increaseAria": "{name} ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ"
+    }
   }
 }

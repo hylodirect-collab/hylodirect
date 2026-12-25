@@ -6,6 +6,10 @@ import {
   findOfferByCouponCode,
   prepareCouponRollbackReadsInTransaction,
 } from '@/lib/offers/coupon-engine';
+import {
+  applyStoreAcceptanceWriteInTransaction,
+  prepareStoreAcceptanceReadInTransaction,
+} from '@/lib/ranking/personalization.server';
 
 type OrderData = FirebaseFirestore.DocumentData;
 
@@ -274,15 +278,24 @@ export async function evaluateAndAutoCancelStaleOrders(
       if (!action) return null;
 
       if (action.status === 'AUTO_CANCELLED') {
-        const preparedCouponRollback = await prepareCouponRollbackReadsInTransaction(
-          tx,
-          order,
-          preResolvedOfferId
-        );
-        const restoredCount = await restoreOrderStockInTransaction(tx, order, nowIso);
+        const [preparedCouponRollback, restoredCount, preparedStoreAcceptance] = await Promise.all([
+          prepareCouponRollbackReadsInTransaction(tx, order, preResolvedOfferId),
+          restoreOrderStockInTransaction(tx, order, nowIso),
+          prepareStoreAcceptanceReadInTransaction(
+            tx,
+            String(order.storeId || ''),
+            Boolean(order.rankingAcceptanceTrackedAt)
+          ),
+        ]);
         const couponRolledBack = applyCouponRollbackWritesInTransaction(
           tx,
           preparedCouponRollback,
+          nowIso
+        );
+        const acceptanceUpdated = applyStoreAcceptanceWriteInTransaction(
+          tx,
+          preparedStoreAcceptance,
+          'EXPIRED',
           nowIso
         );
         tx.update(orderRef, {
@@ -295,6 +308,7 @@ export async function evaluateAndAutoCancelStaleOrders(
           isLockedForCancel: true,
           ...(restoredCount > 0 ? { stockRestored: true } : {}),
           ...(couponRolledBack ? { couponRestored: true } : {}),
+          ...(acceptanceUpdated ? { rankingAcceptanceTrackedAt: nowIso } : {}),
           updatedAt: nowIso,
         });
         return { ...order, status: 'AUTO_CANCELLED', cancellationReason: action.reason, updatedAt: nowIso };

@@ -1,0 +1,127 @@
+{
+  "_meta": {
+    "purpose": "Reference seed payload for multi-town ranking configuration (do NOT auto-apply to live Firestore).",
+    "firestorePathNote": "ranking_config/global is a 2-segment doc; per-town overrides map logical ranking_config/towns/{cityId} to Firestore subcollection doc ranking_config/global/towns/{cityId}."
+  },
+  "ranking_config/global": {
+    "version": "1",
+    "enabled": true,
+    "weights": {
+      "affinity": 0.3,
+      "reorder": 0.25,
+      "popularity": 0.2,
+      "qualityTrust": 0.15,
+      "timeOfDay": 0.1
+    },
+    "epsilon": 0.15,
+    "maxConsecutiveCategory": 3,
+    "newItemDays": 7,
+    "maxShelfItems": 12,
+    "timeSlots": [
+      {
+        "id": "morning_essentials",
+        "label": "Morning Essentials",
+        "startHour": 5,
+        "endHour": 11,
+        "categoryBoosts": {
+          "dairy-bakery": 1.0,
+          "fresh-vegetables": 0.85,
+          "tea-coffee-snacks": 0.75,
+          "pooja-daily-needs": 0.7
+        }
+      },
+      {
+        "id": "midday_staples",
+        "label": "Midday Cooking & Staples",
+        "startHour": 11,
+        "endHour": 16,
+        "categoryBoosts": {
+          "rice-atta-grains": 1.0,
+          "dals-pulses": 0.95,
+          "oils-ghee": 0.85,
+          "spices-masalas": 0.85,
+          "fresh-vegetables": 0.8,
+          "groceries-kirana": 0.7
+        }
+      },
+      {
+        "id": "evening_snacks",
+        "label": "Evening Tea & Snacks",
+        "startHour": 16,
+        "endHour": 21,
+        "categoryBoosts": {
+          "tea-coffee-snacks": 1.0,
+          "dairy-bakery": 0.85,
+          "sauces-pickles-instant": 0.8,
+          "fresh-vegetables": 0.65
+        }
+      },
+      {
+        "id": "late_convenience",
+        "label": "Late Convenience & Care",
+        "startHour": 21,
+        "endHour": 5,
+        "categoryBoosts": {
+          "home-personal-care": 0.9,
+          "sauces-pickles-instant": 0.85,
+          "groceries-kirana": 0.75,
+          "dairy-bakery": 0.6
+        }
+      }
+    ]
+  },
+  "ranking_config/towns/shiggaon": {
+    "firestorePath": "ranking_config/global/towns/shiggaon",
+    "cityId": "shiggaon",
+    "enabled": true,
+    "version": "1",
+    "timezone": "Asia/Kolkata",
+    "weights": {
+      "affinity": 0.3,
+      "reorder": 0.25,
+      "popularity": 0.2,
+      "qualityTrust": 0.15,
+      "timeOfDay": 0.1
+    },
+    "epsilon": 0.15,
+    "maxConsecutiveCategory": 3,
+    "newItemDays": 7,
+    "maxShelfItems": 12,
+    "timeSlots": [
+      {
+        "id": "shiggaon_morning_milk_pooja",
+        "label": "Morning Milk, Vegetables & Pooja",
+        "startHour": 6,
+        "endHour": 10,
+        "categoryBoosts": {
+          "dairy-bakery": 1.0,
+          "pooja-daily-needs": 0.9,
+          "fresh-vegetables": 0.85
+        }
+      },
+      {
+        "id": "shiggaon_kirana_staples",
+        "label": "Midday Kirana & Grains",
+        "startHour": 10,
+        "endHour": 16,
+        "categoryBoosts": {
+          "rice-atta-grains": 1.0,
+          "dals-pulses": 0.95,
+          "oils-ghee": 0.9,
+          "groceries-kirana": 0.85
+        }
+      },
+      {
+        "id": "shiggaon_evening_snacks",
+        "label": "Evening Snacks & Bakery",
+        "startHour": 16,
+        "endHour": 21,
+        "categoryBoosts": {
+          "tea-coffee-snacks": 1.0,
+          "dairy-bakery": 0.9,
+          "sauces-pickles-instant": 0.75
+        }
+      }
+    ]
+  }
+}

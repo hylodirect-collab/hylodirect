@@ -1,10 +1,20 @@
 import { BilingualText, CategoryConfig } from './admin';
-import type { StoreManualOverride, StoreWeeklySchedule } from './catalog';
+import type { StoreAcceptanceStats, StoreManualOverride, StoreWeeklySchedule } from './catalog';
 import type { VariantOption } from './customer';
 import type { ProductDiscoveryBadge, StorefrontMerchandisingConfig } from './merchandising';
 import type { SellerProductStatus, SkuSyncStatus } from './platform';
 import type { BundleConstituent, StoreThemeConfig } from './phase4';
 import type { StorefrontDisplayTemplate, TemplateAccentToken } from '@/lib/store/display-templates';
+
+export interface ProductMetrics {
+  id?: string;
+  storeItemId?: string;
+  viewCount?: number;
+  cartAddCount?: number;
+  orderCount7d?: number;
+  lastOrderedAt?: string;
+  updatedAt?: string;
+}
 
 export interface StoreItem {
   id: string; // `${storeId}_${masterItemId}`
@@ -37,16 +47,20 @@ export interface StoreItem {
   variantOptions?: VariantOption[];
   imageUrl: string;
   images?: string[];
+  hasVerifiedImage?: boolean;
   searchTokens: string[];
   mrp: number;
   sellingPrice: number;
   stockQty?: number;
   isAvailable: boolean;
+  isDeleted?: boolean;
   status?: SellerProductStatus;
   skuSyncStatus?: SkuSyncStatus;
   isSellerCreated?: boolean;
   moderationNote?: string;
   searchBoostWeight: number;
+  orderCount7d?: number;
+  lastOrderedAt?: string;
   updatedAt: string;
   createdAt?: string;
 }
@@ -61,6 +75,10 @@ export interface PublicStoreSummary {
   closedNote: string;
   schedule?: StoreWeeklySchedule | null;
   manualOverride?: StoreManualOverride | null;
+  isApproved?: boolean;
+  isActive?: boolean;
+  isPausedForDues?: boolean;
+  isDeleted?: boolean;
   hasOwnDelivery: boolean;
   deliveryFee: number;
   freeDeliveryMinCart: number;
@@ -69,6 +87,8 @@ export interface PublicStoreSummary {
   pickupPrepMinutes: number;
   systemDeliveryEnabled: boolean;
   searchBoostWeight: number;
+  acceptanceStats?: StoreAcceptanceStats;
+  storeAcceptanceRate?: number;
   addressLine: string;
   landmark: string;
   openingHours: string;
@@ -134,6 +154,13 @@ export interface CatalogSearchItem {
   bundleConstituents?: BundleConstituent[];
   stockQty?: number;
   inStock?: boolean;
+  isAvailable?: boolean;
+  isDeleted?: boolean;
+  status?: SellerProductStatus;
+  hasVerifiedImage?: boolean;
+  orderCount7d?: number;
+  lastOrderedAt?: string;
+  createdAt?: string;
   storeNameEn: string;
   storeNameKn: string;
   storeIsOpen: boolean;

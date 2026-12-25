@@ -83,7 +83,12 @@ import { DealsAndOffersSection } from '@/components/storefront/DealsAndOffersSec
 import { DiscoveryProductCard } from '@/components/storefront/DiscoveryProductCard';
 import { HowItWorksStrip } from '@/components/storefront/HowItWorksStrip';
 import { ProductCarouselSection } from '@/components/storefront/ProductCarouselSection';
+import {
+  PersonalizedShelvesSection,
+  type RecommendationsShelvesPayload,
+} from '@/components/storefront/PersonalizedShelvesSection';
 import { QuickProductPreviewModal } from '@/components/storefront/QuickProductPreviewModal';
+import { trackProductInteraction } from '@/lib/ranking/personalizationTracker';
 import {
   StorefrontSearchBar,
   StorefrontSearchResults,
@@ -148,6 +153,8 @@ export function HomeStorefrontClient({
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [recommendedCategoryIds, setRecommendedCategoryIds] = useState<string[]>([]);
+  const [recommendationShelves, setRecommendationShelves] =
+    useState<RecommendationsShelvesPayload | null>(null);
   const [isPersonalized, setIsPersonalized] = useState(false);
   const [publicOffers, setPublicOffers] = useState<PublicOfferCard[]>(initialOffers);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
@@ -366,13 +373,21 @@ export function HomeStorefrontClient({
     let active = true;
     void apiFetch(`/api/v1/customer/recommendations?cityId=${encodeURIComponent(selectedCityId)}`)
       .then((r) => r.json())
-      .then((data: { categoryIds?: string[]; personalized?: boolean }) => {
+      .then((data: {
+        categoryIds?: string[];
+        personalized?: boolean;
+        shelves?: RecommendationsShelvesPayload;
+      }) => {
         if (!active) return;
         setRecommendedCategoryIds(Array.isArray(data.categoryIds) ? data.categoryIds : []);
+        setRecommendationShelves(data.shelves ?? null);
         setIsPersonalized(Boolean(data.personalized));
       })
       .catch(() => {
-        if (active) setRecommendedCategoryIds([]);
+        if (active) {
+          setRecommendedCategoryIds([]);
+          setRecommendationShelves(null);
+        }
       });
 
     const usingInitialOffers =
@@ -683,6 +698,15 @@ export function HomeStorefrontClient({
       itemId: item.id,
       nameEn: item.nameEn,
       nameKn: item.nameKn,
+    });
+    void trackProductInteraction({
+      type: 'PRODUCT_VIEW',
+      itemId: item.id,
+      storeId: item.storeId,
+      categoryId: item.categoryId || 'general',
+      masterItemId: item.masterItemId,
+      price: item.sellingPrice,
+      userId: user?.uid,
     });
     setPreviewItem(item);
   };
@@ -1256,6 +1280,15 @@ export function HomeStorefrontClient({
               )}
             </section>
 
+            <PersonalizedShelvesSection
+              locale={locale}
+              cityId={selectedCityId}
+              cityName={activeCityName}
+              returnTo={returnTo}
+              shelves={recommendationShelves}
+              onQuickPreview={handleQuickPreview}
+            />
+
             {/* Popular Picks & Deals (3-Column Grid, No Store Dropdown or Label) */}
             {collections.bestValue.length > 0 && (
               <ProductCarouselSection
@@ -1331,6 +1364,7 @@ export function HomeStorefrontClient({
           try {
             await logout();
             setRecommendedCategoryIds([]);
+            setRecommendationShelves(null);
             setIsPersonalized(false);
             setRecentlyViewedIds([]);
             if (typeof window !== 'undefined') {

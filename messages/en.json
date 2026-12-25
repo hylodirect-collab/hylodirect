@@ -226,5 +226,32 @@
       "notFoundBannerTitle": "No catalog match for barcode {barcode}",
       "notFoundBannerSubtitle": "Barcode is pre-filled below. Complete the product details to add it to your store.",
       "rescanButton": "Scan Another"
+    },
+    "home": {
+      "shelves": {
+        "buyAgainEyebrow": "Your Staples",
+        "buyAgainTitle": "Buy Again",
+        "buyAgainSubtitle": "Quick reorders from your past baskets",
+        "popularInTownEyebrow": "Local Favourites",
+        "popularInTownTitle": "Popular in {town}",
+        "popularInTownSubtitle": "Top-ordered picks across {town}",
+        "fastAcceptanceEyebrow": "Quick Confirm",
+        "fastAcceptanceTitle": "Fast Acceptance",
+        "fastAcceptanceSubtitle": "Reliable shops that confirm orders quickly",
+        "newInTownEyebrow": "Fresh Arrivals",
+        "newInTownTitle": "New in Town",
+        "newInTownSubtitle": "Newly listed with verified photos in {town}",
+        "seeAll": "See all",
+        "add": "Add",
+        "closed": "Closed",
+        "soldOut": "Sold out",
+        "fastBadge": "{rate}% accept",
+        "newBadge": "New",
+        "prepBadge": "~{mins}m",
+        "inCartAria": "{count} in cart",
+        "addAria": "Add {name} ({unit}) to cart",
+        "decreaseAria": "Decrease quantity of {name}",
+        "increaseAria": "Increase quantity of {name}"
+      }
     }
   }

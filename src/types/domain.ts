@@ -19,4 +19,9 @@ export interface UserProfile {
   codRestricted: boolean;
   walletBalance: number;
   createdAt: string;
+  categoryAffinity?: Record<string, number>;
+  pastOrderedProductIds?: string[]; // capped at 50 entries
+  avgItemPrice?: number;
+  priceSampleCount?: number;
+  affinityUpdatedAt?: string;
 }

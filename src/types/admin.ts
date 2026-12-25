@@ -10,6 +10,7 @@ export interface CityConfig {
   systemDeliveryFee: number;
   autoCancelMinutes: number;
   isActive: boolean;
+  timezone?: string;
   updatedAt: string;
 }
 

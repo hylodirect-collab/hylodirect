@@ -30,6 +30,10 @@ import { useCart } from '@/components/customer/CartProvider';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { VoiceSearchButton } from '@/components/storefront/VoiceSearchButton';
 import { SellerBannersCarousel } from '@/components/storefront/SellerBannersCarousel';
+import {
+  PersonalizedShelvesSection,
+  type RecommendationsShelvesPayload,
+} from '@/components/storefront/PersonalizedShelvesSection';
 import { StoreTemplateCatalogue } from '@/components/storefront/StoreTemplateCatalogue';
 import { StickyCartBar } from '@/components/storefront/StickyCartBar';
 import { LiveSearchPill, ShareBloom, ThemeModeSwitch } from '@/components/ui/glass-controls';
@@ -98,6 +102,7 @@ export default function StorefrontPage({
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [viewModeOverride, setViewModeOverride] = useState<'list' | 'grid'>('grid');
   const [headerCollapsed, setHeaderCollapsed] = useState(false);
+  const [storeShelves, setStoreShelves] = useState<RecommendationsShelvesPayload | null>(null);
   const headerSentinelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -240,6 +245,33 @@ export default function StorefrontPage({
     return merged;
   }, [store, isAuthorizedPreview, previewDraft]);
 
+  useEffect(() => {
+    if (!displayStore?.id || !displayStore?.cityId || isAuthorizedPreview) {
+      setStoreShelves(null);
+      return;
+    }
+    let active = true;
+    void apiFetch(
+      `/api/v1/customer/recommendations?cityId=${encodeURIComponent(displayStore.cityId)}&storeId=${encodeURIComponent(displayStore.id)}`
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { shelves?: RecommendationsShelvesPayload } | null) => {
+        if (active) setStoreShelves(data?.shelves ?? null);
+      })
+      .catch(() => {
+        if (active) setStoreShelves(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [displayStore?.id, displayStore?.cityId, isAuthorizedPreview, user?.uid]);
+
+  const storeCityName = useMemo(() => {
+    const cid = displayStore?.cityId || '';
+    const cityEntry = cid ? publicConfig.cities?.[cid] : undefined;
+    return (isKn ? cityEntry?.name?.kn : cityEntry?.name?.en) || cityEntry?.name?.en || cid;
+  }, [displayStore?.cityId, isKn, publicConfig.cities]);
+
   const loadMoreItems = async () => {
     if (!storeId || !nextCursor || loadingMore) return;
     setLoadingMore(true);
@@ -291,6 +323,7 @@ export default function StorefrontPage({
         storeId: displayStore.id,
         storeName: displayStore.name,
         cityId: displayStore.cityId,
+        categoryId: item.categoryId,
         name: item.name,
         unit: item.unit,
         imageUrl: item.imageUrl,
@@ -955,6 +988,17 @@ export default function StorefrontPage({
           />
         )}
 
+        {!isAuthorizedPreview && !filterText.trim() && selectedCategoryId === 'all' && storeShelves && (
+          <PersonalizedShelvesSection
+            locale={locale}
+            cityId={displayStore.cityId}
+            cityName={storeCityName}
+            returnTo={getStoreReturnPath()}
+            shelves={storeShelves}
+            hideStoreLabel
+          />
+        )}
+
         {visibleBundles.length > 0 && (
           <section className="space-y-2.5 rounded-2xl border border-amber-200/70 bg-[#FEF9EC] p-3 sm:rounded-3xl sm:p-4">
             <div className="flex items-center justify-between">
@@ -1077,6 +1121,7 @@ export default function StorefrontPage({
                               storeId: displayStore.id,
                               storeName: displayStore.name,
                               cityId: displayStore.cityId,
+                              categoryId: bundle.categoryId || 'bundles',
                               name: bundle.name,
                               unit: `Combo (${bundle.constituents.length} ${bundle.constituents.length === 1 ? 'item' : 'items'})`,
                               imageUrl: bundle.imageUrl || themeCover || themeLogo || '',

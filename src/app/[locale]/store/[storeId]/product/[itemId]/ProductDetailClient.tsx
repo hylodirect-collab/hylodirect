@@ -43,6 +43,7 @@ import type { ProductReview, VariantOption } from '@/types/customer';
 import type { LocalCartState, StoreItem } from '@/types/inventory';
 import { writeCart } from '@/lib/cart/storage';
 import { recordRecentlyViewed } from '@/lib/customer/recentlyViewed';
+import { trackProductInteraction } from '@/lib/ranking/personalizationTracker';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { useCart } from '@/components/customer/CartProvider';
@@ -143,6 +144,15 @@ export default function ProductPage({
       itemId,
       nameEn: item.name.en,
       nameKn: item.name.kn,
+    });
+    void trackProductInteraction({
+      type: 'PRODUCT_VIEW',
+      itemId: item.id,
+      storeId,
+      categoryId: item.categoryId || 'general',
+      masterItemId: item.masterItemId,
+      price: item.sellingPrice,
+      userId: user?.uid,
     });
   }, [item, store, storeId, itemId, user?.uid]);
 
@@ -344,6 +354,15 @@ export default function ProductPage({
     nextCart.updatedAt = new Date().toISOString();
     try {
       writeCart(user?.uid, nextCart);
+      void trackProductInteraction({
+        type: 'ADD_TO_CART',
+        itemId: item.id,
+        storeId: store.id,
+        categoryId: item.categoryId || 'general',
+        masterItemId: item.masterItemId,
+        price: item.sellingPrice,
+        userId: user?.uid,
+      });
     } catch {
       setPageError(isKn ? 'ಬುಟ್ಟಿಯನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ.' : 'Could not save your cart.');
       return;
@@ -364,6 +383,7 @@ export default function ProductPage({
         storeId: store.id,
         storeName: store.name,
         cityId: store.cityId,
+        categoryId: item.categoryId,
         name: item.name,
         unit: item.unit,
         imageUrl: item.imageUrl,
@@ -916,6 +936,7 @@ export default function ProductPage({
                             storeId: store.id,
                             storeName: store.name,
                             cityId: store.cityId,
+                            categoryId: rel.categoryId,
                             name: rel.name,
                             unit: rel.unit,
                             imageUrl: rel.imageUrl,

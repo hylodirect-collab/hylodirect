@@ -23,6 +23,11 @@ import {
   prepareCouponRollbackReadsInTransaction,
 } from '@/lib/offers/coupon-engine';
 import { recordCustomerRiskIncident } from '@/lib/orders/customer-risk.server';
+import {
+  applyStoreAcceptanceWriteInTransaction,
+  prepareStoreAcceptanceReadInTransaction,
+  recordOrderAcceptedPersonalization,
+} from '@/lib/ranking/personalization.server';
 import type { BundleConstituent } from '@/types/phase4';
 import type { CustomerOrderRestrictions } from '@/types/platform';
 
@@ -186,15 +191,24 @@ export async function POST(req: NextRequest) {
         order.acceptDeadlineAt &&
         String(order.acceptDeadlineAt) <= nowIso
       ) {
-        const preparedCouponRollback = await prepareCouponRollbackReadsInTransaction(
-          tx,
-          order,
-          preResolvedOfferId
-        );
-        const restoreUpdates = await buildStockRestorePlan();
+        const [preparedCouponRollback, restoreUpdates, preparedStoreAcceptance] = await Promise.all([
+          prepareCouponRollbackReadsInTransaction(tx, order, preResolvedOfferId),
+          buildStockRestorePlan(),
+          prepareStoreAcceptanceReadInTransaction(
+            tx,
+            String(order.storeId || ''),
+            Boolean(order.rankingAcceptanceTrackedAt)
+          ),
+        ]);
         const couponRolledBack = applyCouponRollbackWritesInTransaction(
           tx,
           preparedCouponRollback,
+          nowIso
+        );
+        const acceptanceUpdated = applyStoreAcceptanceWriteInTransaction(
+          tx,
+          preparedStoreAcceptance,
+          'EXPIRED',
           nowIso
         );
         for (const u of restoreUpdates) {
@@ -213,6 +227,7 @@ export async function POST(req: NextRequest) {
           isLockedForCancel: true,
           ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
           ...(couponRolledBack ? { couponRestored: true } : {}),
+          ...(acceptanceUpdated ? { rankingAcceptanceTrackedAt: nowIso } : {}),
           updatedAt: nowIso,
         });
         return { status: 'AUTO_CANCELLED', expiredAutoCancelled: true };
@@ -224,12 +239,24 @@ export async function POST(req: NextRequest) {
           if (order.status !== 'PENDING_ACCEPTANCE') {
             throw new Error('INVALID_STATE_FOR_ACCEPT');
           }
+          const preparedStoreAcceptance = await prepareStoreAcceptanceReadInTransaction(
+            tx,
+            String(order.storeId || ''),
+            Boolean(order.rankingAcceptanceTrackedAt)
+          );
+          const acceptanceUpdated = applyStoreAcceptanceWriteInTransaction(
+            tx,
+            preparedStoreAcceptance,
+            'ACCEPTED',
+            nowIso
+          );
           tx.update(orderRef, {
             status: 'ACCEPTED',
             paymentStatus: 'UPI_REQUESTED',
             acceptedAt: nowIso,
             isLockedForEdit: true,
             isLockedForCancel: true,
+            ...(acceptanceUpdated ? { rankingAcceptanceTrackedAt: nowIso } : {}),
             updatedAt: nowIso,
           });
           return { status: 'ACCEPTED', paymentStatus: 'UPI_REQUESTED' };
@@ -240,15 +267,24 @@ export async function POST(req: NextRequest) {
           if (order.status !== 'PENDING_ACCEPTANCE') {
             throw new Error('CANNOT_REJECT_AFTER_ACCEPTANCE');
           }
-          const preparedCouponRollback = await prepareCouponRollbackReadsInTransaction(
-            tx,
-            order,
-            preResolvedOfferId
-          );
-          const restoreUpdates = await buildStockRestorePlan();
+          const [preparedCouponRollback, restoreUpdates, preparedStoreAcceptance] = await Promise.all([
+            prepareCouponRollbackReadsInTransaction(tx, order, preResolvedOfferId),
+            buildStockRestorePlan(),
+            prepareStoreAcceptanceReadInTransaction(
+              tx,
+              String(order.storeId || ''),
+              Boolean(order.rankingAcceptanceTrackedAt)
+            ),
+          ]);
           const couponRolledBack = applyCouponRollbackWritesInTransaction(
             tx,
             preparedCouponRollback,
+            nowIso
+          );
+          const acceptanceUpdated = applyStoreAcceptanceWriteInTransaction(
+            tx,
+            preparedStoreAcceptance,
+            'REJECTED',
             nowIso
           );
           const rejectionReason =
@@ -274,6 +310,7 @@ export async function POST(req: NextRequest) {
             isLockedForCancel: true,
             ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
             ...(couponRolledBack ? { couponRestored: true } : {}),
+            ...(acceptanceUpdated ? { rankingAcceptanceTrackedAt: nowIso } : {}),
             updatedAt: nowIso,
           });
           return { status: 'REJECTED' };
@@ -700,6 +737,13 @@ export async function POST(req: NextRequest) {
     });
 
     const preData = preOrderSnap.data();
+    if (result.status === 'ACCEPTED' && preData) {
+      await recordOrderAcceptedPersonalization({
+        orderId: body.orderId,
+        customerUid,
+        items: Array.isArray(preData.items) ? preData.items : [],
+      });
+    }
     const shortId =
       (typeof preData?.orderNumber === 'string' && preData.orderNumber.trim()) ||
       body.orderId.slice(-4).toUpperCase();

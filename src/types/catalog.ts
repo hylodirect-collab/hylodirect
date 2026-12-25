@@ -84,6 +84,15 @@ export interface StoreKycSummary {
   submittedAt: string;
 }
 
+export interface StoreAcceptanceStats {
+  acceptedCount?: number;
+  rejectedCount?: number;
+  expiredCount?: number;
+  totalEvaluated?: number;
+  acceptanceRate?: number;
+  updatedAt?: string;
+}
+
 export interface StoreProfile {
   id: string;
   ownerUid: string;
@@ -107,6 +116,7 @@ export interface StoreProfile {
   isApproved: boolean;
   approvalStatus?: StoreApprovalStatus;
   isActive?: boolean;
+  isDeleted?: boolean;
   storeCategory?: string;
   logoUrl?: string;
   bannerUrl?: string;
@@ -143,6 +153,8 @@ export interface StoreProfile {
   isPausedForDues: boolean;
   duesBalance: number;
   searchBoostWeight: number;
+  acceptanceStats?: StoreAcceptanceStats;
+  storeAcceptanceRate?: number;
   subscriptionPlanId?: string;
   snapshotLimits?: ActiveSubscriptionSnapshot;
   kycSummary?: StoreKycSummary;

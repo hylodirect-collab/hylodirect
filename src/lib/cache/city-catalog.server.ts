@@ -28,7 +28,10 @@ const SALES_STATUSES = new Set([
 const getCachedEngagementSignals = unstable_cache(
   async (): Promise<{
     ratingAgg: Record<string, { sum: number; count: number }>;
-    metricsMap: Record<string, { viewCount: number; cartAddCount: number }>;
+    metricsMap: Record<
+      string,
+      { viewCount: number; cartAddCount: number; orderCount7d?: number; lastOrderedAt?: string }
+    >;
   }> => {
     const [reviewsSnap, metricsSnap] = await Promise.all([
       adminDb
@@ -40,7 +43,7 @@ const getCachedEngagementSignals = unstable_cache(
       adminDb
         .collection('product_metrics')
         .orderBy('viewCount', 'desc')
-        .select('viewCount', 'cartAddCount')
+        .select('viewCount', 'cartAddCount', 'orderCount7d', 'lastOrderedAt')
         .limit(40)
         .get(),
     ]);
@@ -54,11 +57,20 @@ const getCachedEngagementSignals = unstable_cache(
       ratingAgg[sid] = { sum: prev.sum + rating, count: prev.count + 1 };
     }
 
-    const metricsMap: Record<string, { viewCount: number; cartAddCount: number }> = {};
+    const metricsMap: Record<
+      string,
+      { viewCount: number; cartAddCount: number; orderCount7d?: number; lastOrderedAt?: string }
+    > = {};
     for (const mDoc of metricsSnap.docs) {
+      const orderCount7d = mDoc.get('orderCount7d');
+      const lastOrderedAt = mDoc.get('lastOrderedAt');
       metricsMap[mDoc.id] = {
         viewCount: Number(mDoc.get('viewCount') || 0),
         cartAddCount: Number(mDoc.get('cartAddCount') || 0),
+        ...(typeof orderCount7d === 'number' && Number.isFinite(orderCount7d)
+          ? { orderCount7d }
+          : {}),
+        ...(typeof lastOrderedAt === 'string' && lastOrderedAt ? { lastOrderedAt } : {}),
       };
     }
 
@@ -167,6 +179,9 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
           'variantGroupId',
           'variantLabel',
           'imageUrl',
+          'hasVerifiedImage',
+          'orderCount7d',
+          'lastOrderedAt',
           'updatedAt',
           'createdAt'
         ),
@@ -196,9 +211,10 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
   const ratingAgg = new Map<string, { sum: number; count: number }>(
     Object.entries(engagementSignals.ratingAgg)
   );
-  const metricsMap = new Map<string, { viewCount: number; cartAddCount: number }>(
-    Object.entries(engagementSignals.metricsMap)
-  );
+  const metricsMap = new Map<
+    string,
+    { viewCount: number; cartAddCount: number; orderCount7d?: number; lastOrderedAt?: string }
+  >(Object.entries(engagementSignals.metricsMap));
 
   const stores: PublicStoreSummary[] = baseStores.map((s) => ({
     ...s,
@@ -247,6 +263,14 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
       : null;
     const reviewCount = ratingEntry?.count || 0;
     const updatedAt = String(data.updatedAt || data.createdAt || '');
+    const orderCount7d =
+      typeof data.orderCount7d === 'number' && Number.isFinite(data.orderCount7d)
+        ? data.orderCount7d
+        : metrics?.orderCount7d;
+    const lastOrderedAt =
+      typeof data.lastOrderedAt === 'string' && data.lastOrderedAt
+        ? data.lastOrderedAt
+        : metrics?.lastOrderedAt;
 
     const badges = computeRealItemBadges(
       {
@@ -286,6 +310,15 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
       isCombo,
       stockQty,
       inStock,
+      isAvailable: data.isAvailable !== false,
+      isDeleted: data.isDeleted === true,
+      status: (itemStatus || 'APPROVED') as CatalogSearchItem['status'],
+      ...(typeof data.hasVerifiedImage === 'boolean'
+        ? { hasVerifiedImage: data.hasVerifiedImage }
+        : {}),
+      ...(typeof orderCount7d === 'number' ? { orderCount7d } : {}),
+      ...(typeof lastOrderedAt === 'string' ? { lastOrderedAt } : {}),
+      ...(typeof data.createdAt === 'string' && data.createdAt ? { createdAt: data.createdAt } : {}),
       storeNameEn: parentStore.name.en,
       storeNameKn: parentStore.name.kn,
       storeIsOpen: parentStore.isOpen,

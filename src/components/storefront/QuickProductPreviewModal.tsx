@@ -46,6 +46,7 @@ export function QuickProductPreviewModal({ item, locale, cityId, returnTo, onClo
       storeId: item.storeId,
       storeName: { en: item.storeNameEn, kn: item.storeNameKn },
       cityId,
+      categoryId: item.categoryId,
       name: { en: item.nameEn, kn: item.nameKn },
       unit: item.unit,
       imageUrl: item.imageUrl,

@@ -262,6 +262,7 @@ export function DiscoveryProductCard({
         storeId: activeOffer.storeId,
         storeName: { en: activeOffer.storeNameEn, kn: activeOffer.storeNameKn },
         cityId,
+        categoryId: item.categoryId,
         name: { en: item.nameEn, kn: item.nameKn },
         unit: activeOffer.unit,
         imageUrl: activeOffer.imageUrl,

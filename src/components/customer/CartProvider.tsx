@@ -21,6 +21,10 @@ import {
   type CartReadIssue,
 } from '@/lib/cart/storage';
 import { getHyloMessage } from '@/lib/messages/catalog';
+import {
+  mergeGuestInteractionsOnSignIn,
+  trackProductInteraction,
+} from '@/lib/ranking/personalizationTracker';
 import type { BilingualText } from '@/types/admin';
 import type { LocalCartItem, LocalCartState } from '@/types/inventory';
 import type { BundleConstituent } from '@/types/phase4';
@@ -31,6 +35,7 @@ export interface AddToCartInput {
   storeId: string;
   storeName: BilingualText;
   cityId: string;
+  categoryId?: string;
   name: BilingualText;
   unit: string;
   imageUrl: string;
@@ -89,6 +94,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setCart(null);
       setCartReady(false);
       syncCartFromStorage();
+      void mergeGuestInteractionsOnSignIn(userId);
     });
     window.addEventListener('storage', syncCartFromStorage);
     window.addEventListener('hylodirect:cart-changed', syncCartFromStorage);
@@ -216,6 +222,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
         };
         baseCart.items.push(newItem);
         trackAddEvent(input.storeItemId);
+        void trackProductInteraction({
+          type: 'ADD_TO_CART',
+          itemId: input.storeItemId,
+          storeId: input.storeId,
+          categoryId: input.categoryId || (input.isCombo ? 'bundles' : 'general'),
+          masterItemId: input.masterItemId,
+          price: input.sellingPrice,
+          userId,
+        });
       }
 
       baseCart.updatedAt = new Date().toISOString();
