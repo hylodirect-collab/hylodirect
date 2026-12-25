@@ -417,7 +417,8 @@ export async function POST(req: NextRequest) {
       const description = typeof body.description === 'string' ? body.description.trim().slice(0, 500) : '';
       const unit = typeof body.unit === 'string' ? body.unit.trim().slice(0, 40) : '';
       const sellerSku = typeof body.sellerSku === 'string' ? body.sellerSku.trim().slice(0, 50) : '';
-      const barcode = typeof body.barcode === 'string' ? body.barcode.trim().slice(0, 40) : '';
+      const barcode = typeof body.barcode === 'string' ? body.barcode.replace(/\D/g, '').trim().slice(0, 40) : '';
+      const pendingMasterReview = body.pendingMasterReview === true;
       const mrp = Number(body.mrp);
       const sellingPrice = Number(body.sellingPrice);
       const stockQty = Math.max(0, Math.floor(Number(body.stockQty ?? 10)));
@@ -486,6 +487,7 @@ export async function POST(req: NextRequest) {
         description,
         sellerSku: sellerSku || `HYLO-${customSlug.slice(7, 15).toUpperCase()}`,
         barcode,
+        ...(pendingMasterReview ? { pendingMasterReview: true } : {}),
         attributes,
         name: { en: nameEn, kn: nameKn },
         unit,
@@ -502,7 +504,10 @@ export async function POST(req: NextRequest) {
         stockQty,
         isAvailable: stockQty > 0,
         status: itemStatus,
-        skuSyncStatus: settings.requireNewSkuReview ? 'NEW_SKU_PENDING_REVIEW' : 'MASTER_LINKED',
+        skuSyncStatus:
+          settings.requireNewSkuReview || pendingMasterReview
+            ? 'NEW_SKU_PENDING_REVIEW'
+            : 'MASTER_LINKED',
         isSellerCreated: true,
         searchBoostWeight: boostWeight,
         createdAt: nowIso,
@@ -523,7 +528,7 @@ export async function POST(req: NextRequest) {
         }
         tx.set(storeItemRef, payload);
 
-        if (!asDraft && settings.requireNewSkuReview) {
+        if (!asDraft && (settings.requireNewSkuReview || pendingMasterReview)) {
           const subRef = adminDb.collection('seller_sku_submissions').doc(storeItemRef.id);
           tx.set(subRef, {
             id: subRef.id,
@@ -534,6 +539,7 @@ export async function POST(req: NextRequest) {
             storeItemId: storeItemRef.id,
             sellerSku: payload.sellerSku,
             barcode,
+            ...(pendingMasterReview ? { pendingMasterReview: true } : {}),
             name: { en: nameEn, kn: nameKn },
             brand,
             categoryId,

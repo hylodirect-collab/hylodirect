@@ -72,6 +72,10 @@ function getAllowedData(resource: string, value: unknown): Record<string, unknow
 
   const data: Record<string, unknown> = {};
   for (const [key, fieldValue] of Object.entries(source)) {
+    if (resource === 'master_items' && key === 'barcode') {
+      data[key] = typeof fieldValue === 'string' ? fieldValue.replace(/\D/g, '').trim().slice(0, 40) : '';
+      continue;
+    }
     data[key] =
       fieldValue === null && DELETE_VALUE_FIELDS.has(key)
         ? FieldValue.delete()

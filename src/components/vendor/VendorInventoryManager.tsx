@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocale } from 'next-intl';
+import { createPortal } from 'react-dom';
+import dynamic from 'next/dynamic';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -15,6 +17,7 @@ import {
   Package,
   Plus,
   RefreshCw,
+  ScanBarcode,
   Search,
   ToggleLeft,
   ToggleRight,
@@ -44,6 +47,12 @@ import {
 import { CategoryConfig } from '@/types/admin';
 import { MasterItem, StoreProfile } from '@/types/catalog';
 import { StoreItem } from '@/types/inventory';
+import type { BarcodeLookupResult, MasterBarcodeMatch } from '@/lib/barcode/types';
+
+const BarcodeScannerModal = dynamic(
+  () => import('@/components/seller/BarcodeScannerModal').then((m) => m.BarcodeScannerModal),
+  { ssr: false }
+);
 
 interface Props {
   store: StoreProfile;
@@ -80,6 +89,7 @@ export function VendorInventoryManager({
 }: Props) {
   const locale = useLocale() === 'kn' ? 'kn' : 'en';
   const isKn = locale === 'kn';
+  const tBarcode = useTranslations('barcodeScanner');
   const [subTab, setSubTab] = useState<'shelf' | 'master' | 'create_sku' | 'bundles' | 'restock'>(initialSubTab);
   const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [storeItems, setStoreItems] = useState<StoreItem[]>([]);
@@ -156,6 +166,19 @@ export function VendorInventoryManager({
   const [skuMoreDetailsOpen, setSkuMoreDetailsOpen] = useState(false);
   const [creatingSku, setCreatingSku] = useState(false);
   const [suggestions, setSuggestions] = useState<SuggestedMaster[]>([]);
+  const [skuPendingMasterReview, setSkuPendingMasterReview] = useState(false);
+  const [skuScanBanner, setSkuScanBanner] = useState<{
+    mode: 'open_api' | 'not_found';
+    barcode: string;
+  } | null>(null);
+
+  // Barcode scanner & Master match review modal state
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scannedMasterMatch, setScannedMasterMatch] = useState<MasterBarcodeMatch | null>(null);
+  const [scannedSellingPrice, setScannedSellingPrice] = useState('');
+  const [scannedStockQty, setScannedStockQty] = useState('25');
+  const [scannedMasterError, setScannedMasterError] = useState<string | null>(null);
+  const [savingScannedMaster, setSavingScannedMaster] = useState(false);
 
   // Edit store item modal
   const [editingItem, setEditingItem] = useState<StoreItem | null>(null);
@@ -171,7 +194,10 @@ export function VendorInventoryManager({
   const [csvText, setCsvText] = useState('');
   const [csvBusy, setCsvBusy] = useState(false);
   const [csvErrors, setCsvErrors] = useState<Array<{ row: number; message: string }>>([]);
-  const { maxHeightPx: modalMaxHeightPx } = useVisualViewportHeight(Boolean(editingItem || csvOpen), 20);
+  const { maxHeightPx: modalMaxHeightPx } = useVisualViewportHeight(
+    Boolean(editingItem || csvOpen || scannedMasterMatch),
+    20
+  );
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -636,6 +662,7 @@ export function VendorInventoryManager({
           unit: skuUnit,
           sellerSku: skuSellerCode,
           barcode: skuBarcode,
+          pendingMasterReview: skuPendingMasterReview,
           attributes: {
             size: skuAttrSize,
             color: skuAttrColor,
@@ -668,6 +695,8 @@ export function VendorInventoryManager({
       setSkuSellingPrice('');
       setSkuImages([]);
       setSuggestions([]);
+      setSkuPendingMasterReview(false);
+      setSkuScanBanner(null);
       setToast(
         asDraft
           ? 'Saved new product as Draft.'
@@ -680,6 +709,109 @@ export function VendorInventoryManager({
       setErrorMsg(err instanceof Error ? err.message : 'Could not create SKU.');
     } finally {
       setCreatingSku(false);
+    }
+  };
+
+  const handleBarcodeResolved = (result: BarcodeLookupResult) => {
+    setScannerOpen(false);
+    setErrorMsg(null);
+    setToast(null);
+
+    if (result.source === 'master') {
+      const m = result.masterItem;
+      const defaultPrice =
+        m.suggestedSellingPrice > 0 ? m.suggestedSellingPrice : m.mrp > 0 ? m.mrp : 0;
+      setScannedMasterMatch(result);
+      setScannedSellingPrice(defaultPrice > 0 ? String(defaultPrice) : '');
+      setScannedStockQty('25');
+      setScannedMasterError(null);
+      return;
+    }
+
+    if (result.source === 'open_api') {
+      setSkuNameEn(result.draft.name);
+      setSkuNameKn('');
+      setSkuBrand(result.draft.brand);
+      setSkuSubcategory('');
+      setSkuDescription('');
+      setSkuUnit(result.draft.quantity);
+      setSkuSellerCode('');
+      setSkuBarcode(result.barcode);
+      setSkuAttrSize('');
+      setSkuAttrColor('');
+      setSkuAttrMaterial('');
+      setSkuAttrWeight('');
+      setSkuMrp('');
+      setSkuSellingPrice('');
+      setSkuStockQty('10');
+      setSkuImages(result.draft.thumbnailUrl ? [result.draft.thumbnailUrl] : []);
+      setSkuPendingMasterReview(true);
+      setSkuScanBanner({ mode: 'open_api', barcode: result.barcode });
+      setSkuMoreDetailsOpen(true);
+      setSubTab('create_sku');
+      return;
+    }
+
+    // not_found -> open standard Quick-Add form with barcode pre-filled
+    setSkuNameEn('');
+    setSkuNameKn('');
+    setSkuBrand('');
+    setSkuSubcategory('');
+    setSkuDescription('');
+    setSkuUnit('');
+    setSkuSellerCode('');
+    setSkuBarcode(result.barcode);
+    setSkuAttrSize('');
+    setSkuAttrColor('');
+    setSkuAttrMaterial('');
+    setSkuAttrWeight('');
+    setSkuMrp('');
+    setSkuSellingPrice('');
+    setSkuStockQty('25');
+    setSkuImages([]);
+    setSkuPendingMasterReview(false);
+    setSkuScanBanner({ mode: 'not_found', barcode: result.barcode });
+    setSkuMoreDetailsOpen(true);
+    setSubTab('create_sku');
+  };
+
+  const handleSubmitScannedMaster = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!scannedMasterMatch) return;
+    const m = scannedMasterMatch.masterItem;
+    const selling = Number(scannedSellingPrice);
+    const effectiveMrp = m.mrp > 0 ? m.mrp : selling;
+    const qty = Math.max(0, Math.floor(Number(scannedStockQty || '0')));
+
+    if (!Number.isFinite(selling) || selling <= 0 || effectiveMrp < selling) {
+      setScannedMasterError(tBarcode('invalidPriceError'));
+      return;
+    }
+
+    setSavingScannedMaster(true);
+    setScannedMasterError(null);
+    try {
+      const response = await apiFetch('/api/v1/vendor/inventory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          masterItemId: m.id,
+          mrp: effectiveMrp,
+          sellingPrice: selling,
+          stockQty: qty,
+        }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Could not add product.');
+      await revalidateStoreCatalog();
+      setScannedMasterMatch(null);
+      setToast(`Added "${m.nameEn}" to your store shelf.`);
+      await loadAll();
+      onInventoryChanged?.();
+    } catch (err) {
+      setScannedMasterError(err instanceof Error ? err.message : 'Could not add product.');
+    } finally {
+      setSavingScannedMaster(false);
     }
   };
 
@@ -1036,10 +1168,22 @@ export function VendorInventoryManager({
         </div>
 
         {/* Slim single-row action bar (fixed double-plus typo) */}
-        <div className="flex w-full min-w-0 flex-nowrap items-center gap-1.5">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setSubTab('create_sku')}
+            onClick={() => setScannerOpen(true)}
+            className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-[#F59E0B] px-2.5 text-xs font-extrabold whitespace-nowrap text-[#14295F] shadow-2xs transition hover:bg-amber-400"
+          >
+            <ScanBarcode className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+            <span>{tBarcode('scanButton')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSkuScanBanner(null);
+              setSkuPendingMasterReview(false);
+              setSubTab('create_sku');
+            }}
             className={`inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-extrabold whitespace-nowrap transition ${
               subTab === 'create_sku'
                 ? 'bg-[#F59E0B] text-[#14295F] ring-2 ring-[#1E3A8A]/20'
@@ -1304,6 +1448,14 @@ export function VendorInventoryManager({
               <div className="mt-3 flex flex-wrap justify-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setScannerOpen(true)}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#F59E0B] px-3.5 text-xs font-extrabold text-[#14295F]"
+                >
+                  <ScanBarcode className="h-4 w-4 text-[#1E3A8A]" aria-hidden="true" />
+                  <span>{tBarcode('scanButton')}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setSubTab('master')}
                   className="min-h-11 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-bold text-white"
                 >
@@ -1312,7 +1464,7 @@ export function VendorInventoryManager({
                 <button
                   type="button"
                   onClick={() => setSubTab('create_sku')}
-                  className="min-h-11 rounded-xl bg-[#F59E0B] px-3.5 text-xs font-extrabold text-[#1E3A8A]"
+                  className="min-h-11 rounded-xl border border-[#1E3A8A]/25 bg-white px-3.5 text-xs font-extrabold text-[#1E3A8A]"
                 >
                   Create New SKU
                 </button>
@@ -1814,15 +1966,55 @@ export function VendorInventoryManager({
             ctaLabel={isKn ? 'ಮಾಸ್ಟರ್‌ನಿಂದ ಸೇರಿಸಿ' : 'Add from Master Catalogue'}
             onAction={() => setSubTab('master')}
           />
-          <div>
-            <p className="hd-eyebrow">Option B • Custom Product</p>
-            <h3 className="mt-0.5 text-sm font-extrabold text-slate-950 sm:text-base">
-              Create a New Store SKU
-            </h3>
-            <p className="text-[11px] leading-snug text-slate-500">
-              Admin reviews &amp; syncs without altering your price or stock.
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="hd-eyebrow">Option B • Custom Product</p>
+              <h3 className="mt-0.5 text-sm font-extrabold text-slate-950 sm:text-base">
+                Create a New Store SKU
+              </h3>
+              <p className="text-[11px] leading-snug text-slate-500">
+                Admin reviews &amp; syncs without altering your price or stock.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setScannerOpen(true)}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#1E3A8A]/20 bg-[#F59E0B] px-3 text-xs font-extrabold text-[#14295F] shadow-2xs hover:bg-amber-400"
+            >
+              <ScanBarcode className="h-3.5 w-3.5 text-[#1E3A8A]" aria-hidden="true" />
+              <span>{tBarcode('scanButton')}</span>
+            </button>
           </div>
+
+          {skuScanBanner && (
+            <div
+              className={`flex items-start justify-between gap-2 rounded-2xl border p-3 text-xs ${
+                skuScanBanner.mode === 'open_api'
+                  ? 'border-amber-300 bg-amber-50 text-amber-950'
+                  : 'border-blue-200 bg-blue-50 text-[#1E3A8A]'
+              }`}
+            >
+              <div className="min-w-0 space-y-0.5">
+                <p className="font-extrabold">
+                  {skuScanBanner.mode === 'open_api'
+                    ? tBarcode('openApiBannerTitle', { barcode: skuScanBanner.barcode })
+                    : tBarcode('notFoundBannerTitle', { barcode: skuScanBanner.barcode })}
+                </p>
+                <p className="text-[11px] leading-snug opacity-90">
+                  {skuScanBanner.mode === 'open_api'
+                    ? tBarcode('openApiBannerSubtitle')
+                    : tBarcode('notFoundBannerSubtitle')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setScannerOpen(true)}
+                className="shrink-0 rounded-lg border border-current/25 bg-white/80 px-2.5 py-1 text-[11px] font-bold hover:bg-white"
+              >
+                {tBarcode('rescanButton')}
+              </button>
+            </div>
+          )}
 
           {/* Live Duplicate / Master Match Suggestion Banner */}
           {suggestions.length > 0 && (
@@ -2408,6 +2600,180 @@ export function VendorInventoryManager({
           .map((i) => `${i.name?.en || i.id} (${i.unit})`)}
         confirmLabel={`Remove ${selectedShelfIds.length} Products`}
       />
+      {scannerOpen && (
+        <BarcodeScannerModal
+          onClose={() => setScannerOpen(false)}
+          onResolved={handleBarcodeResolved}
+        />
+      )}
+
+      {scannedMasterMatch && typeof document !== 'undefined' && createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="scanned-master-review-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !savingScannedMaster) {
+              setScannedMasterMatch(null);
+            }
+          }}
+          className="fixed inset-0 z-[70] flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
+        >
+          <form
+            onSubmit={handleSubmitScannedMaster}
+            style={modalMaxHeightPx ? { maxHeight: `${modalMaxHeightPx}px` } : undefined}
+            className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-md sm:rounded-3xl"
+          >
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+              <div className="min-w-0">
+                <h3
+                  id="scanned-master-review-title"
+                  className="truncate text-sm font-extrabold text-[#1E3A8A]"
+                >
+                  {tBarcode('masterMatchTitle')}
+                </h3>
+                <p className="truncate text-xs text-slate-500">{tBarcode('masterMatchSubtitle')}</p>
+              </div>
+              <button
+                type="button"
+                disabled={savingScannedMaster}
+                onClick={() => setScannedMasterMatch(null)}
+                aria-label="Close"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+              {/* Read-only Master Summary */}
+              <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+                <HyloShimmerImage
+                  src={scannedMasterMatch.masterItem.imageUrl}
+                  alt={scannedMasterMatch.masterItem.nameEn}
+                  className="h-16 w-16 shrink-0 rounded-xl border border-slate-100 bg-slate-50"
+                  imgClassName="object-contain p-1"
+                />
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <p className="text-sm font-extrabold text-slate-950">
+                    {scannedMasterMatch.masterItem.nameEn}
+                  </p>
+                  {scannedMasterMatch.masterItem.nameKn &&
+                    scannedMasterMatch.masterItem.nameKn !== scannedMasterMatch.masterItem.nameEn && (
+                      <p className="text-xs font-medium text-slate-600">
+                        {scannedMasterMatch.masterItem.nameKn}
+                      </p>
+                    )}
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-0.5 text-xs text-slate-500">
+                    {scannedMasterMatch.masterItem.brand && (
+                      <span className="font-semibold text-slate-700">
+                        {scannedMasterMatch.masterItem.brand}
+                      </span>
+                    )}
+                    {scannedMasterMatch.masterItem.unit && (
+                      <span>· {scannedMasterMatch.masterItem.unit}</span>
+                    )}
+                    <span className="font-mono text-[11px]">· #{scannedMasterMatch.barcode}</span>
+                  </div>
+                  {scannedMasterMatch.masterItem.mrp > 0 && (
+                    <p className="pt-0.5 text-xs font-bold text-[#1E3A8A]">
+                      {tBarcode('mrpLabel')}: ₹{scannedMasterMatch.masterItem.mrp}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {addedMasterIds.has(scannedMasterMatch.masterItem.id) ? (
+                <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900">
+                  <p className="font-extrabold">{tBarcode('masterAlreadyOnShelf')}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShelfSearch(scannedMasterMatch.masterItem.nameEn);
+                      setScannedMasterMatch(null);
+                      setSubTab('shelf');
+                    }}
+                    className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B]"
+                  >
+                    {tBarcode('viewOnShelf')}
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-slate-200 bg-white p-3">
+                  <label className="block text-xs font-bold text-slate-700">
+                    {tBarcode('sellingPriceLabel')} *
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min={1}
+                      max={
+                        scannedMasterMatch.masterItem.mrp > 0
+                          ? scannedMasterMatch.masterItem.mrp
+                          : undefined
+                      }
+                      required
+                      value={scannedSellingPrice}
+                      onChange={(e) => {
+                        setScannedMasterError(null);
+                        setScannedSellingPrice(e.target.value);
+                      }}
+                      className="hd-field mt-1 min-h-11 w-full px-3 text-sm font-bold"
+                    />
+                  </label>
+                  <label className="block text-xs font-bold text-slate-700">
+                    {tBarcode('stockQtyLabel')} *
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      required
+                      value={scannedStockQty}
+                      onChange={(e) => {
+                        setScannedMasterError(null);
+                        setScannedStockQty(e.target.value);
+                      }}
+                      className="hd-field mt-1 min-h-11 w-full px-3 text-sm font-bold"
+                    />
+                  </label>
+                </div>
+              )}
+
+              {scannedMasterError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800"
+                >
+                  {scannedMasterError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+              <button
+                type="button"
+                disabled={savingScannedMaster}
+                onClick={() => {
+                  setScannedMasterMatch(null);
+                  setScannerOpen(true);
+                }}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                {tBarcode('rescanButton')}
+              </button>
+              {!addedMasterIds.has(scannedMasterMatch.masterItem.id) && (
+                <button
+                  type="submit"
+                  disabled={savingScannedMaster}
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#1E3A8A] px-5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+                >
+                  {savingScannedMaster ? tBarcode('addingToShelf') : tBarcode('addToShelfButton')}
+                </button>
+              )}
+            </div>
+          </form>
+        </div>,
+        document.body
+      )}
     </StickyContainer>
   );
 }

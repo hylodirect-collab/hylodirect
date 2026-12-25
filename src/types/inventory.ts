@@ -19,7 +19,10 @@ export interface StoreItem {
   comparisonQuery?: string;
   hidePriceComparison?: boolean;
   sellerSku?: string;
+  /** Optional trimmed digits-only EAN/UPC barcode */
   barcode?: string;
+  /** True when prefilled from an external barcode lookup and queued for Admin Master review */
+  pendingMasterReview?: boolean;
   attributes?: {
     size?: string;
     color?: string;

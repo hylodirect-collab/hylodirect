@@ -10,6 +10,7 @@ export interface MasterItem {
   brand?: string;
   subcategory?: string;
   description?: string;
+  /** Optional trimmed digits-only EAN/UPC barcode */
   barcode?: string;
   attributes?: Record<string, string>;
   name: BilingualText;

@@ -41,6 +41,8 @@ interface MasterItemRecord {
   name?: { en?: string; kn?: string };
   nameEn?: string;
   nameKn?: string;
+  brand?: string;
+  barcode?: string;
   packSize?: string;
   unit?: string;
   variantGroupId?: string;
@@ -50,6 +52,10 @@ interface MasterItemRecord {
   categoryId?: string;
   imageUrl?: string;
   searchTokens?: string[];
+}
+
+function normalizeBarcodeDigits(raw: string): string {
+  return raw.replace(/\D/g, '').trim();
 }
 
 interface Props {
@@ -223,8 +229,9 @@ export function MasterItemManager({ onDataChanged }: Props) {
       if (!q) return true;
       const en = (item.name?.en || item.nameEn || '').toLowerCase();
       const kn = (item.name?.kn || item.nameKn || '').toLowerCase();
+      const barcode = (item.barcode || '').toLowerCase();
       const tokens = (item.searchTokens || []).join(' ').toLowerCase();
-      return en.includes(q) || kn.includes(q) || tokens.includes(q);
+      return en.includes(q) || kn.includes(q) || barcode.includes(q) || tokens.includes(q);
     });
   }, [items, selectedCategory, searchQuery]);
 
@@ -243,7 +250,8 @@ export function MasterItemManager({ onDataChanged }: Props) {
       const knVal = newKn.trim() || enVal;
       const packVal = newPack.trim() || '1 unit';
       const priceVal = Math.max(0, Number(newPrice) || 0);
-      const tokens = `${enVal} ${knVal} ${packVal} ${newBrand} ${newBarcode}`
+      const cleanBarcode = normalizeBarcodeDigits(newBarcode);
+      const tokens = `${enVal} ${knVal} ${packVal} ${newBrand} ${cleanBarcode}`
         .toLowerCase()
         .split(/\s+/)
         .filter(Boolean);
@@ -253,7 +261,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
         packSize: packVal,
         unit: packVal,
         ...(newBrand.trim() ? { brand: newBrand.trim() } : {}),
-        ...(newBarcode.trim() ? { barcode: newBarcode.trim() } : {}),
+        ...(cleanBarcode ? { barcode: cleanBarcode } : {}),
         ...(newSystemSku.trim() ? { systemSku: newSystemSku.trim() } : {}),
         ...(newDescription.trim() ? { description: newDescription.trim() } : {}),
         ...(newImages.length > 0 ? { imageUrl: newImages[0], images: newImages } : {}),
@@ -333,7 +341,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
         packSize: editPack.trim(),
         unit: editPack.trim(),
         brand: editBrand.trim(),
-        barcode: editBarcode.trim(),
+        barcode: normalizeBarcodeDigits(editBarcode),
         ...(editImages.length > 0 ? { imageUrl: editImages[0], images: editImages } : {}),
         variantGroupId: editVariantGroup.trim(),
         variantLabel:
@@ -571,13 +579,14 @@ export function MasterItemManager({ onDataChanged }: Props) {
                   </div>
                   <div>
                     <label htmlFor="add-sku-barcode" className="mb-1 block text-xs font-bold text-slate-700">
-                      Barcode
+                      Barcode (Optional)
                     </label>
                     <input
                       id="add-sku-barcode"
+                      inputMode="numeric"
                       value={newBarcode}
-                      onChange={(e) => setNewBarcode(e.target.value)}
-                      placeholder="EAN / UPC"
+                      onChange={(e) => setNewBarcode(normalizeBarcodeDigits(e.target.value))}
+                      placeholder="e.g. 8901058851434"
                       className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 font-mono text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                     />
                   </div>
@@ -861,6 +870,9 @@ export function MasterItemManager({ onDataChanged }: Props) {
                     {typeof price === 'number' && price > 0 && (
                       <span className="font-bold text-slate-800">· ₹{price}</span>
                     )}
+                    {item.barcode && (
+                      <span className="font-mono text-[11px] text-slate-500">· #{item.barcode}</span>
+                    )}
                   </div>
                 </div>
               );
@@ -1003,13 +1015,14 @@ export function MasterItemManager({ onDataChanged }: Props) {
                       </div>
                       <div>
                         <label htmlFor="edit-sku-barcode" className="mb-1 block text-xs font-bold text-slate-700">
-                          Barcode
+                          Barcode (Optional)
                         </label>
                         <input
                           id="edit-sku-barcode"
+                          inputMode="numeric"
                           value={editBarcode}
-                          onChange={(e) => setEditBarcode(e.target.value)}
-                          placeholder="EAN / UPC"
+                          onChange={(e) => setEditBarcode(normalizeBarcodeDigits(e.target.value))}
+                          placeholder="e.g. 8901058851434"
                           className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 font-mono text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                         />
                       </div>
