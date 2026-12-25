@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import {
@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { useCart } from '@/components/customer/CartProvider';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { GlowBadge, GlowCard, GlowSection } from '@/components/common/GlowSystem';
@@ -26,7 +27,12 @@ import { HyloProductListingSkeleton } from '@/components/common/HyloSkeletons';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { apiFetch } from '@/lib/api/client';
 import { getSwrCache, setSwrCache } from '@/lib/cache/client-swr-cache';
+import {
+  rankStoresForUser,
+  type StoreRankingUserProfile,
+} from '@/lib/ranking/storeRanking';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import type { CategoryConfig } from '@/types/admin';
@@ -49,6 +55,8 @@ export function StoresDirectoryClient({
   const locale = (useLocale() === 'kn' ? 'kn' : 'en') as 'en' | 'kn';
   const isKn = locale === 'kn';
   const { user } = useAuthSession();
+  const { cart } = useCart();
+  const activeCartStoreId = cart && cart.items.length > 0 ? cart.storeId : null;
   const { config } = usePublicConfig();
 
   const [cityId, setCityId] = useState(initialData?.cityId || 'shiggaon');
@@ -58,6 +66,8 @@ export function StoresDirectoryClient({
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
   const [stores, setStores] = useState<PublicStoreSummary[]>(() => initialData?.stores || []);
+  const [pastOrderedStoreIds, setPastOrderedStoreIds] = useState<string[]>([]);
+  const [userRankingProfile, setUserRankingProfile] = useState<StoreRankingUserProfile>(null);
   const [categories, setCategories] = useState<Array<CategoryConfig & { itemCount?: number }>>(
     () => initialData?.categories || []
   );
@@ -204,6 +214,50 @@ export function StoresDirectoryClient({
     }, 0);
     return () => window.clearTimeout(id);
   }, [loadStoresPage, initialData, cityId, categoryId, openOnly, debouncedSearch]);
+
+  useEffect(() => {
+    if (!user?.uid) {
+      setPastOrderedStoreIds([]);
+      setUserRankingProfile(null);
+      return;
+    }
+    let active = true;
+    void apiFetch(`/api/v1/customer/recommendations?cityId=${encodeURIComponent(cityId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: {
+        pastOrderedStoreIds?: string[];
+        userRankingProfile?: StoreRankingUserProfile;
+      } | null) => {
+        if (!active) return;
+        setPastOrderedStoreIds(
+          Array.isArray(data?.pastOrderedStoreIds) ? data.pastOrderedStoreIds : []
+        );
+        setUserRankingProfile(data?.userRankingProfile ?? null);
+      })
+      .catch(() => {
+        if (active) {
+          setPastOrderedStoreIds([]);
+          setUserRankingProfile(null);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [cityId, user?.uid]);
+
+  const rankedStores = useMemo(
+    () =>
+      rankStoresForUser(
+        stores,
+        user ? (userRankingProfile ?? { uid: user.uid }) : null,
+        {
+          cityId,
+          activeCartStoreId,
+          pastOrderedStoreIds,
+        }
+      ),
+    [stores, user, userRankingProfile, cityId, activeCartStoreId, pastOrderedStoreIds]
+  );
 
   const catNameById = new Map(
     categories.map((c) => [c.id, (isKn ? c.name?.kn : c.name?.en) || c.name?.en || c.id])
@@ -406,7 +460,7 @@ export function StoresDirectoryClient({
               <span>{isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry'}</span>
             </button>
           </div>
-        ) : stores.length === 0 ? (
+        ) : rankedStores.length === 0 ? (
           <GlowSection variant="subtle" className="p-8 text-center">
             <p className="text-sm font-extrabold text-slate-900">
               {debouncedSearch
@@ -439,7 +493,7 @@ export function StoresDirectoryClient({
         ) : (
           <>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-3">
-              {stores.map((store) => {
+              {rankedStores.map((store) => {
                 const storeName = sanitizeCustomerDisplayLabel(
                   (isKn ? store.name.kn : store.name.en) || store.name.en,
                   isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' : 'Local store'

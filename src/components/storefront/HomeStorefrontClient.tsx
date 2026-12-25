@@ -90,6 +90,10 @@ import {
 import { QuickProductPreviewModal } from '@/components/storefront/QuickProductPreviewModal';
 import { trackProductInteraction } from '@/lib/ranking/personalizationTracker';
 import {
+  rankStoresForUser,
+  type StoreRankingUserProfile,
+} from '@/lib/ranking/storeRanking';
+import {
   StorefrontSearchBar,
   StorefrontSearchResults,
 } from '@/components/storefront/StorefrontSearchExperience';
@@ -109,7 +113,8 @@ export function HomeStorefrontClient({
   const searchParams = useSearchParams();
 
   const { user, ready: authReady, logout } = useAuthSession();
-  const { totalCount: cartCount, subtotal: cartSubtotal } = useCart();
+  const { cart, totalCount: cartCount, subtotal: cartSubtotal } = useCart();
+  const activeCartStoreId = cart && cart.items.length > 0 ? cart.storeId : null;
   const userExperiences = user
     ? user.experiences ??
       {
@@ -155,6 +160,8 @@ export function HomeStorefrontClient({
   const [recommendedCategoryIds, setRecommendedCategoryIds] = useState<string[]>([]);
   const [recommendationShelves, setRecommendationShelves] =
     useState<RecommendationsShelvesPayload | null>(null);
+  const [pastOrderedStoreIds, setPastOrderedStoreIds] = useState<string[]>([]);
+  const [userRankingProfile, setUserRankingProfile] = useState<StoreRankingUserProfile>(null);
   const [isPersonalized, setIsPersonalized] = useState(false);
   const [publicOffers, setPublicOffers] = useState<PublicOfferCard[]>(initialOffers);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
@@ -377,16 +384,24 @@ export function HomeStorefrontClient({
         categoryIds?: string[];
         personalized?: boolean;
         shelves?: RecommendationsShelvesPayload;
+        pastOrderedStoreIds?: string[];
+        userRankingProfile?: StoreRankingUserProfile;
       }) => {
         if (!active) return;
         setRecommendedCategoryIds(Array.isArray(data.categoryIds) ? data.categoryIds : []);
         setRecommendationShelves(data.shelves ?? null);
+        setPastOrderedStoreIds(
+          Array.isArray(data.pastOrderedStoreIds) ? data.pastOrderedStoreIds : []
+        );
+        setUserRankingProfile(data.userRankingProfile ?? null);
         setIsPersonalized(Boolean(data.personalized));
       })
       .catch(() => {
         if (active) {
           setRecommendedCategoryIds([]);
           setRecommendationShelves(null);
+          setPastOrderedStoreIds([]);
+          setUserRankingProfile(null);
         }
       });
 
@@ -488,6 +503,24 @@ export function HomeStorefrontClient({
     return map;
   }, [dedupedSellerSpotlights]);
 
+  const storeCategoryMap = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    const seen = new Map<string, Set<string>>();
+    for (const item of bundle?.items || []) {
+      if (!item.storeId || !item.categoryId) continue;
+      let set = seen.get(item.storeId);
+      if (!set) {
+        set = new Set<string>();
+        seen.set(item.storeId, set);
+      }
+      if (!set.has(item.categoryId)) {
+        set.add(item.categoryId);
+        (map[item.storeId] ||= []).push(item.categoryId);
+      }
+    }
+    return map;
+  }, [bundle?.items]);
+
   const filteredStores = useMemo(() => {
     if (!bundle) return [];
     let list = bundle.stores;
@@ -523,8 +556,30 @@ export function HomeStorefrontClient({
       );
     }
 
-    return list;
-  }, [bundle, selectedCategory, selectedVertical, quickFilters, locale, bannerBadgeByStoreId]);
+    return rankStoresForUser(
+      list,
+      user ? (userRankingProfile ?? { uid: user.uid }) : null,
+      {
+        cityId: selectedCityId,
+        activeCartStoreId,
+        pastOrderedStoreIds,
+        storeCategoryMap,
+      }
+    );
+  }, [
+    bundle,
+    selectedCategory,
+    selectedVertical,
+    quickFilters,
+    locale,
+    bannerBadgeByStoreId,
+    user,
+    userRankingProfile,
+    selectedCityId,
+    activeCartStoreId,
+    pastOrderedStoreIds,
+    storeCategoryMap,
+  ]);
 
   const paginatedStores = useMemo(
     () => filteredStores.slice(0, visibleStoreCount),
@@ -1365,6 +1420,8 @@ export function HomeStorefrontClient({
             await logout();
             setRecommendedCategoryIds([]);
             setRecommendationShelves(null);
+            setPastOrderedStoreIds([]);
+            setUserRankingProfile(null);
             setIsPersonalized(false);
             setRecentlyViewedIds([]);
             if (typeof window !== 'undefined') {

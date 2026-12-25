@@ -4,6 +4,7 @@ import {
   getCachedCities,
   getCachedDirectoryByCity,
 } from '@/lib/cache/firestore-cache.server';
+import { rankStoresForUser } from '@/lib/ranking/storeRanking';
 import { resolveStoreVertical } from '@/lib/store/verticals';
 
 export async function GET(req: NextRequest) {
@@ -26,28 +27,32 @@ export async function GET(req: NextRequest) {
       getCachedCities(),
     ]);
 
-    const filtered = directory.stores.filter((store) => {
-      if (openOnly && !store.isOpen) return false;
-      if (freeDelivery && !(store.hasOwnDelivery && (store.deliveryFee === 0 || store.freeDeliveryMinCart > 0))) {
-        return false;
-      }
-      if (fastPickup && (store.pickupPrepMinutes ?? 15) > 20) return false;
-      if (topRated && ((store.reviewCount || 0) < 3 || (store.averageRating || 0) < 4)) return false;
-      if (offersOnly && (store.maxDiscountPercent || 0) <= 0 && !store.activeBannerBadge) return false;
-      if (vertical && vertical !== 'all' && resolveStoreVertical(store) !== vertical) {
-        return false;
-      }
-      if (
-        categoryId &&
-        categoryId !== 'all' &&
-        !(store.topCategoryIds || []).some((c) => c.toLowerCase() === categoryId)
-      ) {
-        return false;
-      }
-      if (!search) return true;
-      const haystack = `${store.name.en} ${store.name.kn} ${store.storeCategory || ''} ${store.addressLine || ''} ${store.landmark || ''}`.toLowerCase();
-      return haystack.includes(search);
-    });
+    const filtered = rankStoresForUser(
+      directory.stores.filter((store) => {
+        if (openOnly && !store.isOpen) return false;
+        if (freeDelivery && !(store.hasOwnDelivery && (store.deliveryFee === 0 || store.freeDeliveryMinCart > 0))) {
+          return false;
+        }
+        if (fastPickup && (store.pickupPrepMinutes ?? 15) > 20) return false;
+        if (topRated && ((store.reviewCount || 0) < 3 || (store.averageRating || 0) < 4)) return false;
+        if (offersOnly && (store.maxDiscountPercent || 0) <= 0 && !store.activeBannerBadge) return false;
+        if (vertical && vertical !== 'all' && resolveStoreVertical(store) !== vertical) {
+          return false;
+        }
+        if (
+          categoryId &&
+          categoryId !== 'all' &&
+          !(store.topCategoryIds || []).some((c) => c.toLowerCase() === categoryId)
+        ) {
+          return false;
+        }
+        if (!search) return true;
+        const haystack = `${store.name.en} ${store.name.kn} ${store.storeCategory || ''} ${store.addressLine || ''} ${store.landmark || ''}`.toLowerCase();
+        return haystack.includes(search);
+      }),
+      null,
+      { cityId }
+    );
 
     const totalCount = filtered.length;
     const startIdx = cursor

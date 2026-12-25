@@ -1240,3 +1240,12 @@ export async function getNewInTownShelf(input: ShelfQueryInput): Promise<RankedL
   return deduped.slice(0, shelfLimit);
 }
 
+export {
+  rankStoresForUser,
+  evaluateStoreScoreForUser,
+  type RankStoresForUserOptions,
+  type StoreRankingScoreDetails,
+  type StoreRankingUserProfile,
+} from './storeRanking';
+
+

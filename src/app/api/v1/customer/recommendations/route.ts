@@ -178,6 +178,8 @@ async function buildGuestRecommendationsResponse(params: {
     personalized: false,
     categoryIds: guestPopularCategoryIds,
     boughtItemIds: [],
+    pastOrderedStoreIds: [],
+    userRankingProfile: null,
     frequentlyBoughtMap,
     cityId: params.cityId,
     timezone: rankingConfig.timezone,
@@ -253,11 +255,16 @@ export async function GET(req: NextRequest) {
 
     const userCategoryCounts = new Map<string, number>();
     const boughtItemCounts = new Map<string, number>();
+    const pastStoreCounts = new Map<string, number>();
     const orderProductIds: string[] = [];
     for (const order of userOrders.docs) {
       const status = String(order.get('status') || '');
       if (['CANCELLED', 'REJECTED', 'EXPIRED'].includes(status)) continue;
       if (order.get('cityId') && order.get('cityId') !== cityId) continue;
+      const orderStoreId = typeof order.get('storeId') === 'string' ? order.get('storeId').trim() : '';
+      if (orderStoreId) {
+        pastStoreCounts.set(orderStoreId, (pastStoreCounts.get(orderStoreId) || 0) + 1);
+      }
       const items = order.get('items');
       if (!Array.isArray(items)) continue;
       for (const item of items) {
@@ -281,6 +288,11 @@ export async function GET(req: NextRequest) {
     const boughtItemIds = [...boughtItemCounts.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 8)
+      .map(([id]) => id);
+
+    const pastOrderedStoreIds = [...pastStoreCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 30)
       .map(([id]) => id);
 
     const storedUserSignals = normalizeUserRankingSignals(
@@ -396,6 +408,18 @@ export async function GET(req: NextRequest) {
       personalized: hasPersonalization,
       categoryIds: userCategoryIds.length > 0 ? userCategoryIds : guestPopularCategoryIds,
       boughtItemIds,
+      pastOrderedStoreIds,
+      userRankingProfile: effectiveUserSignals
+        ? {
+            uid: identity.uid,
+            ...(effectiveUserSignals.categoryAffinity
+              ? { categoryAffinity: effectiveUserSignals.categoryAffinity }
+              : {}),
+            ...(effectiveUserSignals.affinityUpdatedAt
+              ? { affinityUpdatedAt: effectiveUserSignals.affinityUpdatedAt }
+              : {}),
+          }
+        : null,
       frequentlyBoughtMap,
       cityId,
       timezone: rankingConfig.timezone,
