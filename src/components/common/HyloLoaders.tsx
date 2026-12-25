@@ -39,11 +39,11 @@ export function HyloLogoLoader({
     >
       <span
         aria-hidden="true"
-        className={`hd-logo-loader__mark ${logoSizes[size]}`}
+        className={`hd-logo-loader__mark shrink-0 overflow-hidden ${logoSizes[size]}`}
       >
-        <HyloDirectLogo className="h-full w-full" />
+        <HyloDirectLogo className="block h-full w-full" />
       </span>
-      <div className="space-y-1">
+      <div className="relative z-10 space-y-1">
         <p className={`text-sm font-extrabold tracking-tight ${tone === 'dark' ? 'text-white' : 'text-[#1E3A8A]'}`}>
           Hylo<span className="text-[#F59E0B]">Direct</span>
         </p>

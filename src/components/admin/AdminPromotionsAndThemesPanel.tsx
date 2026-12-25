@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Megaphone, Package, Palette, RefreshCw, XCircle } from 'lucide-react';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { apiFetch } from '@/lib/api/client';
@@ -35,13 +35,31 @@ export function AdminPromotionsAndThemesPanel() {
   const [noteByKey, setNoteByKey] = useState<Record<string, string>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const viewCacheRef = useRef<
+    Partial<
+      Record<
+        'pending' | 'processed',
+        {
+          banners: SellerOfferBanner[];
+          bundles: StoreBundle[];
+          themes: ThemeModerationItem[];
+          cursors: { banners: string | null; bundles: string | null; themes: string | null };
+          hasMore: { banners: boolean; bundles: boolean; themes: boolean };
+        }
+      >
+    >
+  >({});
 
   const loadQueue = useCallback(async (
     view: 'pending' | 'processed',
     cursors: { banners?: string | null; bundles?: string | null; themes?: string | null } = {},
-    append = false
+    append = false,
+    silent = false
   ) => {
-    setLoading(true);
+    if (silent) setRefreshing(true);
+    else setLoading(true);
     try {
       const params = new URLSearchParams({ limit: '30', view });
       if (cursors.banners) params.set('bannerCursor', cursors.banners);
@@ -69,23 +87,37 @@ export function AdminPromotionsAndThemesPanel() {
         const seen = new Set(previous.map((item) => item[key]));
         return [...previous, ...(incoming || []).filter((item) => !seen.has(item[key]))];
       };
-      setBanners((previous) => mergePage(previous, data.banners, 'id'));
-      setBundles((previous) => mergePage(previous, data.bundles, 'id'));
-      setThemes((previous) => mergePage(previous, data.themes, 'storeId'));
-      setPageCursors({
+      const nextCursors = {
         banners: data.nextBannerCursor || null,
         bundles: data.nextBundleCursor || null,
         themes: data.nextThemeCursor || null,
-      });
-      setPageHasMore({
+      };
+      const nextHasMore = {
         banners: Boolean(data.hasMoreBanners),
         bundles: Boolean(data.hasMoreBundles),
         themes: Boolean(data.hasMoreThemes),
-      });
+      };
+      const prevCached = viewCacheRef.current[view];
+      const nextBanners = mergePage(append ? prevCached?.banners || [] : [], data.banners, 'id');
+      const nextBundles = mergePage(append ? prevCached?.bundles || [] : [], data.bundles, 'id');
+      const nextThemes = mergePage(append ? prevCached?.themes || [] : [], data.themes, 'storeId');
+      viewCacheRef.current[view] = {
+        banners: nextBanners,
+        bundles: nextBundles,
+        themes: nextThemes,
+        cursors: nextCursors,
+        hasMore: nextHasMore,
+      };
+      setBanners(nextBanners);
+      setBundles(nextBundles);
+      setThemes(nextThemes);
+      setPageCursors(nextCursors);
+      setPageHasMore(nextHasMore);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Failed to load moderation queue.');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -120,6 +152,19 @@ export function AdminPromotionsAndThemesPanel() {
         if (entityType === 'banner') setBanners((items) => items.filter((item) => item.id !== entityId));
         if (entityType === 'bundle') setBundles((items) => items.filter((item) => item.id !== entityId));
         if (entityType === 'theme') setThemes((items) => items.filter((item) => item.storeId !== entityId));
+        // Invalidate cached processed view so newly moderated item shows on next switch
+        delete viewCacheRef.current.processed;
+        if (viewCacheRef.current.pending) {
+          if (entityType === 'banner') {
+            viewCacheRef.current.pending.banners = viewCacheRef.current.pending.banners.filter((item) => item.id !== entityId);
+          }
+          if (entityType === 'bundle') {
+            viewCacheRef.current.pending.bundles = viewCacheRef.current.pending.bundles.filter((item) => item.id !== entityId);
+          }
+          if (entityType === 'theme') {
+            viewCacheRef.current.pending.themes = viewCacheRef.current.pending.themes.filter((item) => item.storeId !== entityId);
+          }
+        }
       }
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Moderation failed.');
@@ -135,12 +180,23 @@ export function AdminPromotionsAndThemesPanel() {
   const switchQueueView = (view: 'pending' | 'processed') => {
     if (queueView === view) return;
     setQueueView(view);
+    const cached = viewCacheRef.current[view];
+    if (cached) {
+      setBanners(cached.banners);
+      setBundles(cached.bundles);
+      setThemes(cached.themes);
+      setPageCursors(cached.cursors);
+      setPageHasMore(cached.hasMore);
+      setLoading(false);
+      void loadQueue(view, {}, false, true);
+      return;
+    }
     setBanners([]);
     setBundles([]);
     setThemes([]);
     setPageCursors({ banners: null, bundles: null, themes: null });
     setPageHasMore({ banners: false, bundles: false, themes: false });
-    void loadQueue(view, {}, false);
+    void loadQueue(view, {}, false, false);
   };
 
   const renderEmptyState = (
@@ -173,58 +229,53 @@ export function AdminPromotionsAndThemesPanel() {
 
   return (
     <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-3.5">
-      {/* Row 2: Single Compact Moderation Header (Tabs + Pending/Approved + Refresh) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-        <div className="relative min-w-0 flex-1">
-          <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pr-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <button
-              type="button"
-              onClick={() => setTab('banners')}
-              className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-extrabold transition ${
-                tab === 'banners'
-                  ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
-              }`}
-            >
-              <Megaphone className="h-3.5 w-3.5 shrink-0" />
-              <span>Banners ({queueView === 'pending' ? pendingBanners : banners.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('bundles')}
-              className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-extrabold transition ${
-                tab === 'bundles'
-                  ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
-              }`}
-            >
-              <Package className="h-3.5 w-3.5 shrink-0" />
-              <span>Bundles ({queueView === 'pending' ? pendingBundles : bundles.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('themes')}
-              className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-extrabold transition ${
-                tab === 'themes'
-                  ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
-              }`}
-            >
-              <Palette className="h-3.5 w-3.5 shrink-0" />
-              <span>Themes ({queueView === 'pending' ? pendingThemes : themes.length})</span>
-            </button>
-          </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 right-0 h-full w-5 bg-gradient-to-l from-white to-transparent"
-          />
+      {/* Row 1: Primary entity tabs (full-width scroll, zero collision) */}
+      <div className="space-y-2 border-b border-slate-100 pb-2.5">
+        <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button
+            type="button"
+            onClick={() => setTab('banners')}
+            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-extrabold transition ${
+              tab === 'banners'
+                ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+            }`}
+          >
+            <Megaphone className="h-3.5 w-3.5 shrink-0" />
+            <span>Banners ({queueView === 'pending' ? pendingBanners : banners.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('bundles')}
+            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-extrabold transition ${
+              tab === 'bundles'
+                ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+            }`}
+          >
+            <Package className="h-3.5 w-3.5 shrink-0" />
+            <span>Bundles ({queueView === 'pending' ? pendingBundles : bundles.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('themes')}
+            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-extrabold transition ${
+              tab === 'themes'
+                ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+            }`}
+          >
+            <Palette className="h-3.5 w-3.5 shrink-0" />
+            <span>Themes ({queueView === 'pending' ? pendingThemes : themes.length})</span>
+          </button>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        {/* Row 2: Pending | Approved segmented toggle + Refresh */}
+        <div className="flex min-w-0 items-center justify-between gap-2">
           <div
             role="tablist"
             aria-label="Moderation status"
-            className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5"
+            className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-slate-100 p-0.5"
           >
             {(['pending', 'processed'] as const).map((view) => (
               <button
@@ -233,7 +284,7 @@ export function AdminPromotionsAndThemesPanel() {
                 role="tab"
                 aria-selected={queueView === view}
                 onClick={() => switchQueueView(view)}
-                className={`min-h-[36px] rounded-lg px-2.5 text-xs font-extrabold transition ${
+                className={`min-h-[34px] whitespace-nowrap rounded-lg px-3 text-xs font-extrabold transition ${
                   queueView === view
                     ? 'bg-[#1E3A8A] text-white shadow-2xs'
                     : 'text-slate-700 hover:text-slate-950'
@@ -245,13 +296,13 @@ export function AdminPromotionsAndThemesPanel() {
           </div>
           <button
             type="button"
-            disabled={loading}
-            onClick={() => void loadQueue(queueView, {}, false)}
+            disabled={loading || refreshing}
+            onClick={() => void loadQueue(queueView, {}, false, true)}
             aria-label="Refresh offers and themes"
             title="Refresh"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 ${loading || refreshing ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>

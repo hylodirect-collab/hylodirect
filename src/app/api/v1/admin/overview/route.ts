@@ -164,7 +164,7 @@ const getCachedOverviewBase = unstable_cache(
         title: `${storeNameEn} • ${
           hasPendingEdits ? 'Pending Change Request' : st.replace(/_/g, ' ')
         }`,
-        subtitle: String(rec.ownerEmail || rec.cityId || ''),
+        subtitle: rec.cityId ? String(rec.cityId).replace(/_/g, ' ') : 'Store update',
         at: String(
           (hasPendingEdits
             ? (rec.pendingChangesMeta as { submittedAt?: string } | undefined)?.submittedAt

@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   GitMerge,
   History,
+  Package,
   PackageCheck,
   RefreshCw,
   Search,
@@ -116,6 +117,24 @@ export function ProductModerationAndSyncManager({
 
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const queueCacheRef = useRef<
+    Partial<
+      Record<
+        string,
+        {
+          skuSubmissions: SkuSubmissionRow[];
+          sellerProducts: SellerProductRow[];
+          nextSkuCursor: string | null;
+          nextProductCursor: string | null;
+          hasMoreSkus: boolean;
+          hasMoreProducts: boolean;
+          auditLogs: SkuAuditRow[];
+        }
+      >
+    >
+  >({});
 
   // Selected master target per submission when manually picking from full master catalog
   const [manualMatchTarget, setManualMatchTarget] = useState<Record<string, string>>({});
@@ -125,10 +144,12 @@ export function ProductModerationAndSyncManager({
     skuStatus: 'PENDING' | 'PROCESSED',
     productStatus: 'PENDING' | 'PROCESSED',
     cursors: { sku?: string | null; product?: string | null } = {},
-    append = false
+    append = false,
+    silent = false
   ) => {
     setErrorMsg(null);
     if (append) setLoadingMore(true);
+    else if (silent) setRefreshing(true);
     try {
       const params = new URLSearchParams({ skuStatus, productStatus, limit: '40' });
       if (cursors.sku) params.set('skuCursor', cursors.sku);
@@ -148,6 +169,24 @@ export function ProductModerationAndSyncManager({
       if (!res.ok) throw new Error(data.error || 'Could not load moderation queue.');
       const newSkus = Array.isArray(data.skuSubmissions) ? data.skuSubmissions : [];
       const newProducts = Array.isArray(data.sellerProducts) ? data.sellerProducts : [];
+      const nextAuditLogs = Array.isArray(data.skuAuditLogs) ? data.skuAuditLogs : [];
+      const cacheKey = `${skuStatus}:${productStatus}`;
+      const prevCache = queueCacheRef.current[cacheKey];
+      const mergedSkus = append
+        ? Array.from(new Map([...(prevCache?.skuSubmissions || []), ...newSkus].map((item) => [item.id, item])).values())
+        : newSkus;
+      const mergedProducts = append
+        ? Array.from(new Map([...(prevCache?.sellerProducts || []), ...newProducts].map((item) => [item.id, item])).values())
+        : newProducts;
+      queueCacheRef.current[cacheKey] = {
+        skuSubmissions: mergedSkus,
+        sellerProducts: mergedProducts,
+        nextSkuCursor: data.nextSkuCursor || null,
+        nextProductCursor: data.nextProductCursor || null,
+        hasMoreSkus: Boolean(data.hasMoreSkus),
+        hasMoreProducts: Boolean(data.hasMoreProducts),
+        auditLogs: nextAuditLogs,
+      };
       setSkuSubmissions((previous) => append
         ? Array.from(new Map([...previous, ...newSkus].map((item) => [item.id, item])).values())
         : newSkus);
@@ -169,12 +208,13 @@ export function ProductModerationAndSyncManager({
       setHasMoreSkus(Boolean(data.hasMoreSkus));
       setHasMoreProducts(Boolean(data.hasMoreProducts));
       setMasterSummary(Array.isArray(data.masterCatalogSummary) ? data.masterCatalogSummary : []);
-      setAuditLogs(Array.isArray(data.skuAuditLogs) ? data.skuAuditLogs : []);
+      setAuditLogs(nextAuditLogs);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to load queue.');
     } finally {
       setLoading(false);
       setLoadingMore(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -235,6 +275,7 @@ export function ProductModerationAndSyncManager({
       if (skuFilter === 'PENDING') {
         setSkuSubmissions((previous) => previous.filter((item) => item.id !== submission.id));
         setPendingSkuCount((previous) => Math.max(0, previous - 1));
+        queueCacheRef.current = {};
       }
       onDataChanged?.();
     } catch (err) {
@@ -276,6 +317,7 @@ export function ProductModerationAndSyncManager({
         ).length;
         setSellerProducts((previous) => previous.filter((item) => !ids.includes(item.id)));
         setPendingProdCount((previous) => Math.max(0, previous - removedCount));
+        queueCacheRef.current = {};
       }
       setSelectedProductIds([]);
       onDataChanged?.();
@@ -310,146 +352,137 @@ export function ProductModerationAndSyncManager({
     );
   });
 
-  const firstPendingSku = skuSubmissions.find((s) => s.status === 'PENDING_REVIEW');
   const activeFilterState = subTab === 'sku_sync' ? skuFilter : productFilter;
 
   const handleToggleQueueFilter = (nextFilter: 'PENDING' | 'PROCESSED') => {
+    const nextSkuStatus = subTab === 'sku_sync' ? nextFilter : skuFilter;
+    const nextProdStatus = subTab === 'products' ? nextFilter : productFilter;
     if (subTab === 'sku_sync') {
       if (skuFilter === nextFilter) return;
       setSkuFilter(nextFilter);
-      setLoading(true);
-      void loadQueue(nextFilter, productFilter);
     } else if (subTab === 'products') {
       if (productFilter === nextFilter) return;
       setProductFilter(nextFilter);
       setSelectedProductIds([]);
-      setLoading(true);
-      void loadQueue(skuFilter, nextFilter);
+    } else {
+      return;
     }
+    const cacheKey = `${nextSkuStatus}:${nextProdStatus}`;
+    const cached = queueCacheRef.current[cacheKey];
+    if (cached) {
+      setSkuSubmissions(cached.skuSubmissions);
+      setSellerProducts(cached.sellerProducts);
+      setNextSkuCursor(cached.nextSkuCursor);
+      setNextProductCursor(cached.nextProductCursor);
+      setHasMoreSkus(cached.hasMoreSkus);
+      setHasMoreProducts(cached.hasMoreProducts);
+      setAuditLogs(cached.auditLogs);
+      setLoading(false);
+      void loadQueue(nextSkuStatus, nextProdStatus, {}, false, true);
+      return;
+    }
+    setLoading(true);
+    void loadQueue(nextSkuStatus, nextProdStatus, {}, false, false);
   };
 
   return (
     <StickyContainer hasBottomBar={selectedProductIds.length > 0} className="space-y-3">
-      {/* Row 2: Compact Sub-Tabs, Pending/Approved Toggle, Refresh & Search */}
+      {/* Clean 2-Row Moderation Header (Row 1: primary tabs; Row 2: Pending|Approved + Search + Refresh) */}
       <div
         role="region"
         aria-label="Product moderation and SKU sync controls"
-        className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-3.5"
+        className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-3.5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="relative min-w-0 flex-1">
-            <div className="flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto pr-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <button
-                type="button"
-                onClick={() => setSubTab('sku_sync')}
-                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-extrabold transition ${
-                  subTab === 'sku_sync'
-                    ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                <span>SKU Sync ({pendingSkuCount})</span>
-              </button>
+        {/* Row 1: Primary tabs (full-width scroll, zero collision) */}
+        <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto touch-pan-x border-b border-slate-100 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button
+            type="button"
+            onClick={() => setSubTab('sku_sync')}
+            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-extrabold transition ${
+              subTab === 'sku_sync'
+                ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <span>SKU Sync ({pendingSkuCount})</span>
+          </button>
 
-              <button
-                type="button"
-                onClick={() => setSubTab('products')}
-                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-extrabold transition ${
-                  subTab === 'products'
-                    ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
-                }`}
-              >
-                <PackageCheck className="h-3.5 w-3.5 shrink-0" />
-                <span>Listings ({pendingProdCount})</span>
-              </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('products')}
+            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-extrabold transition ${
+              subTab === 'products'
+                ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+            }`}
+          >
+            <PackageCheck className="h-3.5 w-3.5 shrink-0" />
+            <span>Listings ({pendingProdCount})</span>
+          </button>
 
-              <button
-                type="button"
-                onClick={() => setSubTab('audit')}
-                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-extrabold transition ${
-                  subTab === 'audit'
-                    ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
-                }`}
-              >
-                <History className="h-3.5 w-3.5 shrink-0" />
-                <span>Audit ({auditLogs.length})</span>
-              </button>
-            </div>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-0 right-0 h-full w-5 bg-gradient-to-l from-white to-transparent"
-            />
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5">
-            {subTab !== 'audit' && (
-              <div
-                role="tablist"
-                aria-label="Queue status"
-                className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5"
-              >
-                {(['PENDING', 'PROCESSED'] as const).map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeFilterState === st}
-                    onClick={() => handleToggleQueueFilter(st)}
-                    className={`min-h-[36px] rounded-lg px-2.5 text-xs font-extrabold transition ${
-                      activeFilterState === st
-                        ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                        : 'text-slate-700 hover:text-slate-950'
-                    }`}
-                  >
-                    {st === 'PENDING' ? 'Pending' : 'Approved'}
-                  </button>
-                ))}
-              </div>
-            )}
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => {
-                setLoading(true);
-                void loadQueue(skuFilter, productFilter);
-              }}
-              aria-label="Refresh moderation queue"
-              title="Refresh"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setSubTab('audit')}
+            className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-extrabold transition ${
+              subTab === 'audit'
+                ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+            }`}
+          >
+            <History className="h-3.5 w-3.5 shrink-0" />
+            <span>Audit ({auditLogs.length})</span>
+          </button>
         </div>
 
-        {/* Search + Optional Quick Process Next */}
-        <div className="flex min-w-0 items-center gap-2">
+        {/* Row 2: Pending | Approved + Search + Refresh */}
+        <div className="flex min-w-0 items-center gap-1.5">
+          {subTab !== 'audit' && (
+            <div
+              role="tablist"
+              aria-label="Queue status"
+              className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-slate-100 p-0.5"
+            >
+              {(['PENDING', 'PROCESSED'] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeFilterState === st}
+                  onClick={() => handleToggleQueueFilter(st)}
+                  className={`min-h-[34px] whitespace-nowrap rounded-lg px-2 text-[11px] font-extrabold transition sm:px-2.5 sm:text-xs ${
+                    activeFilterState === st
+                      ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                      : 'text-slate-700 hover:text-slate-950'
+                  }`}
+                >
+                  {st === 'PENDING' ? 'Pending' : 'Approved'}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search product, store, SKU..."
-              className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-base focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
+              placeholder="Search SKU..."
+              aria-label="Search product, store, or SKU"
+              className="h-[38px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 pr-2.5 pl-8 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
             />
           </div>
-          {firstPendingSku && (
-            <a
-              href={`#sku-${firstPendingSku.id}`}
-              onClick={() => {
-                setSubTab('sku_sync');
-                setSkuFilter('PENDING');
-                setLoading(true);
-                void loadQueue('PENDING', productFilter);
-              }}
-              className="inline-flex min-h-[44px] shrink-0 items-center rounded-xl bg-[#F59E0B] px-3 text-xs font-extrabold whitespace-nowrap text-slate-950 shadow-2xs hover:bg-amber-400"
-            >
-              Next ({pendingSkuCount})
-            </a>
-          )}
+
+          <button
+            type="button"
+            disabled={loading || refreshing}
+            onClick={() => void loadQueue(skuFilter, productFilter, {}, false, true)}
+            aria-label="Refresh moderation queue"
+            title="Refresh"
+            className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading || refreshing ? 'animate-spin' : ''}`} />
+          </button>
         </div>
       </div>
 
@@ -517,14 +550,17 @@ export function ProductModerationAndSyncManager({
                         <img
                           src={sub.imageUrl}
                           alt={sub.name?.en}
-                          className="h-16 w-16 rounded-xl border border-slate-200 object-cover"
+                          className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 object-cover"
                         />
                       ) : (
-                        <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-400">
-                          No img
+                        <div
+                          aria-label="No product image"
+                          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50/70 text-[#1E3A8A]/65"
+                        >
+                          <Package className="h-6 w-6" aria-hidden="true" />
                         </div>
                       )}
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-sm font-extrabold text-slate-900">{sub.name?.en}</h3>
                           <GlowBadge
@@ -537,20 +573,34 @@ export function ProductModerationAndSyncManager({
                             }
                             prominent={isPending}
                           >
-                            {sub.status}
+                            {sub.status.replace(/_/g, ' ')}
                           </GlowBadge>
                         </div>
                         <p className="mt-1 text-xs text-slate-600">
-                          Seller: <strong>{sub.storeName}</strong>
-                          {sub.brand ? ` • Brand: ${sub.brand}` : ''}
-                          {sub.unit ? ` • Pack: ${sub.unit}` : ''}
-                          {sub.categoryId ? ` • Cat: ${sub.categoryId}` : ''}
+                          <span className="font-semibold text-slate-800">{sub.storeName}</span>
+                          {sub.brand ? ` · ${sub.brand}` : ''}
+                          {sub.unit ? ` · ${sub.unit}` : ''}
+                          {sub.categoryId ? ` · ${sub.categoryId}` : ''}
                         </p>
-                        <p className="mt-0.5 text-xs text-slate-500">
-                          Seller SKU: <code className="font-mono">{sub.sellerSku || '—'}</code>
-                          {sub.barcode ? ` • Barcode: ${sub.barcode}` : ''}
-                          {sub.canonicalSystemSku || sub.canonicalSku ? ` • Canonical SKU: ${sub.canonicalSystemSku || sub.canonicalSku}` : ''}
-                        </p>
+                        {(sub.sellerSku || sub.barcode || sub.canonicalSystemSku || sub.canonicalSku) && (
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+                            {sub.sellerSku && (
+                              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
+                                {sub.sellerSku}
+                              </span>
+                            )}
+                            {sub.barcode && (
+                              <span className="font-mono text-[10px] text-slate-400">
+                                EAN {sub.barcode}
+                              </span>
+                            )}
+                            {(sub.canonicalSystemSku || sub.canonicalSku) && (
+                              <span className="font-mono text-[10px] text-slate-400">
+                                {sub.canonicalSystemSku || sub.canonicalSku}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -734,11 +784,14 @@ export function ProductModerationAndSyncManager({
                         <img
                           src={item.imageUrl}
                           alt={item.name?.en || item.id}
-                          className="h-12 w-12 rounded-xl border border-slate-200 object-cover"
+                          className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 object-cover"
                         />
                       ) : (
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-400">
-                          No img
+                        <div
+                          aria-label="No product image"
+                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50/70 text-[#1E3A8A]/65"
+                        >
+                          <Package className="h-5 w-5" aria-hidden="true" />
                         </div>
                       )}
                       <div>

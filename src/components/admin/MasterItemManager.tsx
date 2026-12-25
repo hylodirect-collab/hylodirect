@@ -5,6 +5,7 @@ import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { ProductListSkeleton } from '@/components/common/HyloSkeletons';
 import { StickyBar, StickyButton } from '@/components/common/StickyActionSystem';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
+import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -27,7 +28,7 @@ import {
   updateAdminData,
 } from '@/lib/api/admin-client';
 
-type PageSize = 10 | 20 | 30;
+type PageSize = 10 | 20 | 50;
 
 interface CategoryOption {
   id: string;
@@ -138,6 +139,19 @@ export function MasterItemManager({ onDataChanged }: Props) {
   const [editCatId, setEditCatId] = useState('');
   const [deletingTarget, setDeletingTarget] = useState<MasterItemRecord | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const { maxHeightPx: editModalMaxHeight } = useVisualViewportHeight(Boolean(editingId), 16);
+
+  useEffect(() => {
+    if (!editingId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (document.querySelector('[data-hylo-selection-sheet="true"]')) return;
+      e.preventDefault();
+      setEditingId(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editingId]);
 
   const applyCatalog = (result: Awaited<ReturnType<typeof fetchMasterCatalog>>, append = false) => {
     setCategories(result.categories);
@@ -620,7 +634,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
       <div className="flex items-center justify-between gap-2">
         <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-0.5 text-xs shadow-2xs">
           <span className="px-1.5 font-semibold text-slate-500">Show:</span>
-          {([10, 20, 30] as PageSize[]).map((size) => (
+          {([10, 20, 50] as PageSize[]).map((size) => (
             <button
               key={size}
               type="button"
@@ -628,9 +642,9 @@ export function MasterItemManager({ onDataChanged }: Props) {
                 setCurrentPage(1);
                 setPageSize(size);
               }}
-              className={`rounded-lg px-2 py-1 font-bold tabular-nums transition ${
+              className={`min-w-[30px] rounded-lg px-2 py-1 font-bold tabular-nums transition ${
                 pageSize === size
-                  ? 'bg-blue-50 text-[#1E3A8A] ring-1 ring-[#1E3A8A]/30'
+                  ? 'bg-[#1E3A8A] text-white shadow-2xs'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -664,9 +678,8 @@ export function MasterItemManager({ onDataChanged }: Props) {
         </div>
       ) : (
         <>
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {paginatedItems.map((item) => {
-              const isEditing = editingId === item.id;
               const isBusy = busyId === item.id;
               const enName = item.name?.en || item.nameEn || item.id;
               const knName = item.name?.kn || item.nameKn || '';
@@ -677,152 +690,280 @@ export function MasterItemManager({ onDataChanged }: Props) {
               return (
                 <div
                   key={item.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs"
+                  className="space-y-1.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs"
                 >
-                  {isEditing ? (
-                    <div className="space-y-2.5">
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        <input
-                          value={editEn}
-                          onChange={(e) => setEditEn(e.target.value)}
-                          placeholder="English Name"
-                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
-                        />
-                        <input
-                          value={editKn}
-                          onChange={(e) => setEditKn(e.target.value)}
-                          placeholder="Kannada Name"
-                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
-                        />
-                        <input
-                          value={editPack}
-                          onChange={(e) => setEditPack(e.target.value)}
-                          placeholder="Pack Size"
-                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
-                        />
-                        <input
-                          value={editVariantGroup}
-                          onChange={(e) => setEditVariantGroup(e.target.value)}
-                          placeholder="Variant group ID"
-                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
-                        />
-                        <input
-                          value={editVariantLabelEn}
-                          onChange={(e) => setEditVariantLabelEn(e.target.value)}
-                          placeholder="Variant label in English"
-                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
-                        />
-                        <input
-                          value={editVariantLabelKn}
-                          onChange={(e) => setEditVariantLabelKn(e.target.value)}
-                          placeholder="Variant label in Kannada"
-                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
-                        />
-                        <input
-                          type="number"
-                          min={0}
-                          value={editPrice}
-                          onChange={(e) => setEditPrice(e.target.value)}
-                          placeholder="Price (₹)"
-                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
-                        />
-                        <input
-                          value={editBrand}
-                          onChange={(e) => setEditBrand(e.target.value)}
-                          placeholder="Brand"
-                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
-                        />
-                        <input
-                          value={editBarcode}
-                          onChange={(e) => setEditBarcode(e.target.value)}
-                          placeholder="Barcode / EAN"
-                          className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
-                        />
-                      </div>
-                      <ProductImageUploader
-                        images={editImages}
-                        onChange={setEditImages}
-                        maxImages={3}
-                        label="Product Images"
+                  {/* Row 1: Thumbnail + Title + Inline Edit / Delete Icon Actions */}
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    {item.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={item.imageUrl}
+                        alt={enName}
+                        className="h-11 w-11 shrink-0 rounded-xl border border-slate-100 bg-slate-50 object-contain p-1"
                       />
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleSaveEdit(item.id)}
-                          className="inline-flex items-center gap-1 rounded-xl bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white"
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                          Save
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingId(null)}
-                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                          Cancel
-                        </button>
+                    ) : (
+                      <div
+                        aria-label="No product image"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50/70 text-[#1E3A8A]/70"
+                      >
+                        <Package className="h-5 w-5" aria-hidden="true" />
                       </div>
-                    </div>
-                  ) : (
-                    <div>
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex min-w-0 flex-1 items-start gap-3">
-                          {item.imageUrl ? (
-                            <img
-                              src={item.imageUrl}
-                              alt={enName}
-                              className="h-12 w-12 shrink-0 rounded-xl border border-slate-100 bg-slate-50 object-contain p-1"
-                            />
-                          ) : (
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-slate-50 text-[#1E3A8A]">
-                              <Package className="h-5 w-5" />
-                            </div>
-                          )}
+                    )}
 
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold text-slate-900">{enName}</p>
-                            {knName && (
-                              <p className="truncate text-xs font-semibold text-slate-700">
-                                {knName}
-                              </p>
-                            )}
-                            <p className="mt-1 text-xs text-slate-500 tabular-nums">
-                              Pack: {pack}
-                              {typeof price === 'number' && price > 0 ? ` • Price: ₹${price}` : ''}
-                              {cat ? ` • ${cat.en}${cat.kn ? ` (${cat.kn})` : ''}` : ''}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => startEditing(item)}
-                            className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                          >
-                            <Pencil className="h-3 w-3 text-slate-500" />
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => setDeletingTarget(item)}
-                            className="inline-flex items-center justify-center gap-1 rounded-xl border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                            Delete
-                          </button>
-                        </div>
-                      </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold leading-snug text-slate-900">
+                        {enName}
+                      </p>
+                      {knName && knName !== enName && (
+                        <p className="truncate text-xs font-medium text-slate-500">
+                          {knName}
+                        </p>
+                      )}
                     </div>
-                  )}
+
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => startEditing(item)}
+                        aria-label={`Edit ${enName}`}
+                        title="Edit SKU"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#1E3A8A] hover:bg-slate-50 disabled:opacity-45"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => setDeletingTarget(item)}
+                        aria-label={`Delete ${enName}`}
+                        title="Delete SKU"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 disabled:opacity-45"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Row 2: Short Full-Width Metadata */}
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-[54px] text-xs text-slate-500 tabular-nums">
+                    <span className="font-semibold text-slate-700">{pack}</span>
+                    {cat && (
+                      <span className="truncate">· {cat.en}</span>
+                    )}
+                    {typeof price === 'number' && price > 0 && (
+                      <span className="font-bold text-slate-800">· ₹{price}</span>
+                    )}
+                  </div>
                 </div>
               );
             })}
           </div>
+
+          {/* Labelled Edit Master SKU Modal / Bottom Sheet */}
+          {editingId && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="edit-master-sku-title"
+              onClick={(e) => {
+                if (e.target === e.currentTarget && busyId !== editingId) setEditingId(null);
+              }}
+              className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
+            >
+              <div
+                style={editModalMaxHeight ? { maxHeight: `${editModalMaxHeight}px` } : undefined}
+                className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-lg sm:rounded-3xl"
+              >
+                {/* Modal Header */}
+                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+                  <div className="min-w-0">
+                    <h3 id="edit-master-sku-title" className="truncate text-sm font-extrabold text-[#1E3A8A]">
+                      Edit Master SKU
+                    </h3>
+                    <p className="truncate text-xs text-slate-500">{editEn || editingId}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busyId === editingId}
+                    onClick={() => setEditingId(null)}
+                    aria-label="Close edit SKU modal"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {/* Scrollable Labelled Form Body */}
+                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+                  <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="edit-sku-name-en" className="mb-1 block text-xs font-bold text-slate-700">
+                        Name (EN) *
+                      </label>
+                      <input
+                        id="edit-sku-name-en"
+                        value={editEn}
+                        onChange={(e) => setEditEn(e.target.value)}
+                        placeholder="e.g. Nandini Full Cream Milk"
+                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-sku-name-kn" className="mb-1 block text-xs font-bold text-slate-700">
+                        Name (KN)
+                      </label>
+                      <input
+                        id="edit-sku-name-kn"
+                        value={editKn}
+                        onChange={(e) => setEditKn(e.target.value)}
+                        placeholder="e.g. ನಂದಿನಿ ಹಾಲು"
+                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-sku-pack" className="mb-1 block text-xs font-bold text-slate-700">
+                        Pack Size
+                      </label>
+                      <input
+                        id="edit-sku-pack"
+                        value={editPack}
+                        onChange={(e) => setEditPack(e.target.value)}
+                        placeholder="e.g. 500 ml, 1 kg"
+                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-sku-mrp" className="mb-1 block text-xs font-bold text-slate-700">
+                        MRP (₹)
+                      </label>
+                      <input
+                        id="edit-sku-mrp"
+                        type="number"
+                        min={0}
+                        value={editPrice}
+                        onChange={(e) => setEditPrice(e.target.value)}
+                        placeholder="0"
+                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 tabular-nums focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-sku-brand" className="mb-1 block text-xs font-bold text-slate-700">
+                        Brand
+                      </label>
+                      <input
+                        id="edit-sku-brand"
+                        value={editBrand}
+                        onChange={(e) => setEditBrand(e.target.value)}
+                        placeholder="e.g. Nandini"
+                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-sku-variant-group" className="mb-1 block text-xs font-bold text-slate-700">
+                        Variant Group
+                      </label>
+                      <input
+                        id="edit-sku-variant-group"
+                        value={editVariantGroup}
+                        onChange={(e) => setEditVariantGroup(e.target.value)}
+                        placeholder="e.g. nandini-milk"
+                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-sku-barcode" className="mb-1 block text-xs font-bold text-slate-700">
+                        Barcode
+                      </label>
+                      <input
+                        id="edit-sku-barcode"
+                        value={editBarcode}
+                        onChange={(e) => setEditBarcode(e.target.value)}
+                        placeholder="EAN / UPC barcode"
+                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 font-mono text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">
+                        Category
+                      </label>
+                      <BrandedSelectField
+                        value={editCatId}
+                        onChange={setEditCatId}
+                        title="Choose product category"
+                        placeholder="Select category"
+                        searchable
+                        options={categories.map((category) => ({
+                          value: category.id,
+                          label: `${category.en}${category.kn ? ` (${category.kn})` : ''}`,
+                          searchText: category.id,
+                        }))}
+                        className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-3.5">
+                    <div>
+                      <label htmlFor="edit-sku-vlabel-en" className="mb-1 block text-xs font-bold text-slate-700">
+                        Variant Label (EN)
+                      </label>
+                      <input
+                        id="edit-sku-vlabel-en"
+                        value={editVariantLabelEn}
+                        onChange={(e) => setEditVariantLabelEn(e.target.value)}
+                        placeholder="e.g. 500 ml"
+                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-sku-vlabel-kn" className="mb-1 block text-xs font-bold text-slate-700">
+                        Variant Label (KN)
+                      </label>
+                      <input
+                        id="edit-sku-vlabel-kn"
+                        value={editVariantLabelKn}
+                        onChange={(e) => setEditVariantLabelKn(e.target.value)}
+                        placeholder="e.g. 500 ಮಿ.ಲೀ"
+                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-3.5">
+                    <ProductImageUploader
+                      images={editImages}
+                      onChange={setEditImages}
+                      maxImages={3}
+                      compactStrip
+                      label="Photos"
+                    />
+                  </div>
+                </div>
+
+                {/* Solid Opaque Sticky Footer */}
+                <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+                  <button
+                    type="button"
+                    disabled={busyId === editingId}
+                    onClick={() => setEditingId(null)}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === editingId || !editEn.trim()}
+                    onClick={() => void handleSaveEdit(editingId)}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+                  >
+                    <Check className="h-4 w-4" />
+                    <span>{busyId === editingId ? 'Saving...' : 'Save'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           <ConfirmModal
             open={Boolean(deletingTarget)}

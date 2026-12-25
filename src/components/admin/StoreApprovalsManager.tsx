@@ -17,6 +17,7 @@ import {
   Search,
   ShieldAlert,
   Store as StoreIcon,
+  Trash2,
   X,
   XCircle,
 } from 'lucide-react';
@@ -158,6 +159,7 @@ export function StoreApprovalsManager({
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<'overview' | 'kyc' | 'catalogue'>('overview');
   const [showHistory, setShowHistory] = useState(false);
+  const [reviewFooterExpanded, setReviewFooterExpanded] = useState(false);
   const [statusSheetOpen, setStatusSheetOpen] = useState(false);
   const [cardOverflowStore, setCardOverflowStore] = useState<StoreRow | null>(null);
   const [inspectorOverflowOpen, setInspectorOverflowOpen] = useState(false);
@@ -249,6 +251,9 @@ export function StoreApprovalsManager({
     setExpandedStoreId(store.id);
     setInspectorTab('overview');
     setShowHistory(false);
+    setReviewFooterExpanded(
+      store.approvalStatus !== 'APPROVED' || hasActivePendingChanges(store)
+    );
     setSellerFeedbackInput(store.adminFeedback || '');
     setInternalNoteInput(store.internalReviewNotes || '');
     setLoadingDetail(true);
@@ -886,13 +891,14 @@ export function StoreApprovalsManager({
             return (
               <div
                 key={store.id}
-                className={`hd-surface p-3 sm:p-4 ${
+                className={`hd-surface p-3 ${
                   storeHasPendingEdits ? 'ring-1 ring-orange-200' : ''
                 }`}
               >
-                <div className="space-y-2.5">
-                  <div className="flex min-w-0 items-start gap-2.5">
-                    <label className="flex h-11 w-7 shrink-0 cursor-pointer items-center justify-center">
+                <div className="space-y-1.5">
+                  {/* Compact Row 1: Checkbox, Logo, English Name, Single Status Pill, Actions */}
+                  <div className="flex min-w-0 items-center gap-2">
+                    <label className="flex h-8 w-5 shrink-0 cursor-pointer items-center justify-center">
                       <input
                         type="checkbox"
                         checked={checked}
@@ -912,117 +918,97 @@ export function StoreApprovalsManager({
                       <img
                         src={store.logoUrl}
                         alt={store.name?.en || store.id}
-                        className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 object-cover"
+                        className="h-9 w-9 shrink-0 rounded-xl border border-slate-200 object-cover"
                       />
                     ) : (
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#1E3A8A]">
-                        <StoreIcon className="h-5 w-5" />
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#1E3A8A]">
+                        <StoreIcon className="h-4 w-4" />
                       </div>
                     )}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="min-w-0 text-sm font-extrabold text-slate-950">
-                          {store.name?.en || store.id}
-                          {store.name?.kn ? (
-                            <span className="ml-1 text-xs font-semibold text-slate-500">
-                              ({store.name.kn})
-                            </span>
-                          ) : null}
-                        </h3>
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <h3 className="min-w-0 max-w-full truncate text-sm font-extrabold leading-tight text-slate-950">
+                        {store.name?.en || store.id}
+                      </h3>
+                      {storeHasPendingEdits ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-100 px-1.5 py-0.5 text-[10px] font-extrabold text-orange-900 ring-1 ring-orange-300">
+                          <Clock className="h-2.5 w-2.5 shrink-0" />
+                          {store.pendingChangesMeta?.status === 'changes_requested'
+                            ? 'Changes Req.'
+                            : `Pending (${storeDiffEntries.length || store.pendingChangesMeta?.changeCount || 1})`}
+                        </span>
+                      ) : (
                         <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeForStatus(
+                          className={`inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] font-bold ${badgeForStatus(
                             store.approvalStatus
                           )}`}
                         >
                           {store.approvalStatus.replace(/_/g, ' ')}
                         </span>
-                        {storeHasPendingEdits && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-extrabold text-orange-900 ring-1 ring-orange-300">
-                            <Clock className="h-3 w-3 shrink-0" />
-                            {store.pendingChangesMeta?.status === 'changes_requested'
-                              ? 'Changes Requested'
-                              : `Pending (${storeDiffEntries.length || store.pendingChangesMeta?.changeCount || 1})`}
-                          </span>
-                        )}
-                      </div>
+                      )}
+                    </div>
 
-                      {/* Clean 2-line owner/location hierarchy */}
-                      <p className="mt-1 truncate text-xs font-semibold text-slate-800">
-                        {store.ownerName || 'Owner'}
-                        {store.phone ? ` · ${store.phone}` : ''}
-                      </p>
-                      <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
-                        {store.ownerEmail && (
-                          <span className="min-w-0 truncate">{store.ownerEmail}</span>
-                        )}
-                        {localityLabel && (
-                          <span className="shrink-0">
-                            {store.ownerEmail ? '· ' : ''}
-                            {localityLabel}
-                          </span>
-                        )}
-                        {verticalLabel && (
-                          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700">
-                            {verticalLabel}
-                          </span>
-                        )}
-                      </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => void openInspector(store)}
+                        aria-label={isExpanded ? `Hide ${store.name?.en || store.id}` : `Inspect ${store.name?.en || store.id}`}
+                        className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-[11px] font-extrabold transition ${
+                          isExpanded
+                            ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                            : 'border-[#1E3A8A]/40 bg-white text-[#1E3A8A] hover:bg-[#1E3A8A]/5'
+                        }`}
+                      >
+                        <Eye className="h-3.5 w-3.5 shrink-0" />
+                        <span className="hidden sm:inline">{isExpanded ? 'Hide' : 'Inspect'}</span>
+                      </button>
 
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
-                          {stats.total}/{store.requiredProductsSnapshot || minProductsRequired} items (
-                          {stats.approved} live{stats.pending > 0 ? `, ${stats.pending} pending` : ''})
-                        </span>
-                        {store.submissionRef && (
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono font-semibold text-slate-600">
-                            {store.submissionRef}
-                          </span>
-                        )}
-                        {store.kycSummary && (
-                          <span className="rounded-md bg-blue-50 px-2 py-0.5 font-bold text-[#1E3A8A]">
-                            {store.kycSummary.registrationType === 'gst_registered'
-                              ? `GST: ${store.kycSummary.gstinMasked || 'Submitted'}`
-                              : `PAN: ${store.kycSummary.panMasked || 'Submitted'}`}
-                          </span>
-                        )}
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openEditStore(store)}
+                        aria-label={`Edit ${store.name?.en || store.id}`}
+                        title="Edit Store"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[#1E3A8A] hover:bg-slate-100"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        aria-label={`More actions for ${store.name?.en || store.id}`}
+                        title="More actions"
+                        onClick={() => setCardOverflowStore(store)}
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        <MoreVertical className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   </div>
 
-                  {/* Card Action Row: Inspect + Edit Store + Overflow */}
-                  <div className="flex min-w-0 items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void openInspector(store)}
-                      className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#1E3A8A] bg-white px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-[#1E3A8A]/5"
-                    >
-                      <Eye className="h-3.5 w-3.5 shrink-0" />
-                      <span>{isExpanded ? 'Hide' : 'Inspect'}</span>
-                      {isExpanded ? (
-                        <ChevronUp className="h-3.5 w-3.5 shrink-0" />
-                      ) : (
-                        <ChevronDown className="h-3.5 w-3.5 shrink-0" />
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openEditStore(store)}
-                      className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800 hover:bg-slate-100"
-                    >
-                      <Pencil className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
-                      <span>Edit Store</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      aria-label={`More actions for ${store.name?.en || store.id}`}
-                      onClick={() => setCardOverflowStore(store)}
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                    >
-                      <MoreVertical className="h-4 w-4" />
-                    </button>
+                  {/* Compact Row 2: Full-width metadata row */}
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pl-7 text-[11px] text-slate-600">
+                    {store.phone && (
+                      <span className="font-mono font-semibold text-slate-700">{store.phone}</span>
+                    )}
+                    {localityLabel && (
+                      <span className="truncate capitalize">
+                        {store.phone ? '· ' : ''}
+                        {localityLabel}
+                      </span>
+                    )}
+                    {verticalLabel && (
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                        {verticalLabel}
+                      </span>
+                    )}
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 tabular-nums">
+                      {stats.total}/{store.requiredProductsSnapshot || minProductsRequired} items
+                    </span>
+                    {store.submissionRef && (
+                      <span className="font-mono text-[10px] text-slate-400">
+                        {store.submissionRef}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -1310,14 +1296,16 @@ export function StoreApprovalsManager({
                                       {det.kycSummary?.taxVerificationStatus || '—'}
                                     </p>
                                   </div>
-                                  <div className="col-span-2 min-w-0">
-                                    <p className="text-[11px] font-bold text-slate-500">
-                                      Eligibility Outcome
-                                    </p>
-                                    <p className="truncate font-semibold text-slate-900">
-                                      {det.kycSummary?.eligibilityOutcome || '—'}
-                                    </p>
-                                  </div>
+                                  {Boolean(det.kycSummary?.eligibilityOutcome?.trim()) && (
+                                    <div className="col-span-2 min-w-0">
+                                      <p className="text-[11px] font-bold text-slate-500">
+                                        Eligibility Outcome
+                                      </p>
+                                      <p className="truncate font-semibold text-slate-900">
+                                        {det.kycSummary?.eligibilityOutcome}
+                                      </p>
+                                    </div>
+                                  )}
                                 </div>
                               )}
 
@@ -1340,8 +1328,11 @@ export function StoreApprovalsManager({
                                                   className="h-9 w-9 shrink-0 rounded-lg object-cover"
                                                 />
                                               ) : (
-                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-[10px] font-bold text-slate-500">
-                                                  No img
+                                                <div
+                                                  aria-label="No product image"
+                                                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-blue-50/70 text-[#1E3A8A]/65"
+                                                >
+                                                  <Package className="h-4 w-4" aria-hidden="true" />
                                                 </div>
                                               )}
                                               <div className="min-w-0 flex-1">
@@ -1382,8 +1373,34 @@ export function StoreApprovalsManager({
                               )}
                             </div>
 
-                            {/* Review Controls & Clean 2-Row Action Footer */}
+                            {/* Review Controls — hidden on Catalogue tab; collapsible when already approved with no pending edits */}
+                            {inspectorTab !== 'catalogue' && (
+                              det.approvalStatus === 'APPROVED' && !detHasPending && !reviewFooterExpanded ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setReviewFooterExpanded(true)}
+                                  className="flex min-h-[40px] w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                                >
+                                  <span>Review notes &amp; status actions</span>
+                                  <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+                                </button>
+                              ) : (
                             <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                              {det.approvalStatus === 'APPROVED' && !detHasPending && (
+                                <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                                  <span className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">
+                                    Review &amp; Status Actions
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setReviewFooterExpanded(false)}
+                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-slate-900"
+                                  >
+                                    <span>Collapse</span>
+                                    <ChevronUp className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              )}
                               <div className="grid gap-2.5 sm:grid-cols-2">
                                 <div>
                                   <label className="mb-1 block text-xs font-bold text-slate-600">
@@ -1488,6 +1505,8 @@ export function StoreApprovalsManager({
                                 </div>
                               </div>
                             </div>
+                              )
+                            )}
 
                             {/* Collapsible Approval History */}
                             {det.approvalHistory && det.approvalHistory.length > 0 && (
@@ -1559,6 +1578,7 @@ export function StoreApprovalsManager({
       <BrandedSelectionSheet
         open={Boolean(cardOverflowStore)}
         onClose={() => setCardOverflowStore(null)}
+        mode="actions"
         title={cardOverflowStore?.name?.en || 'Store Actions'}
         subtitle="Store lifecycle & utilities"
         options={
@@ -1570,6 +1590,7 @@ export function StoreApprovalsManager({
                         value: 'APPROVE_CHANGES',
                         label: 'Approve Changes',
                         metadata: 'Merge requested updates live immediately',
+                        icon: <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />,
                         badge: 'Pending',
                         badgeTone: 'amber' as const,
                       },
@@ -1580,6 +1601,7 @@ export function StoreApprovalsManager({
                           value: 'REACTIVATE',
                           label: 'Resume Store',
                           metadata: 'Restore live customer visibility',
+                          icon: <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />,
                           badgeTone: 'emerald' as const,
                         },
                       ]
@@ -1589,6 +1611,7 @@ export function StoreApprovalsManager({
                             value: 'SUSPEND',
                             label: 'Suspend Store',
                             metadata: 'Pause incoming orders temporarily',
+                            icon: <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" />,
                             badgeTone: 'amber' as const,
                           },
                         ]
@@ -1597,14 +1620,21 @@ export function StoreApprovalsManager({
                             value: 'APPROVE',
                             label: 'Approve Store',
                             metadata: 'Publish live to customers',
+                            icon: <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />,
                             badgeTone: 'emerald' as const,
                           },
                         ]),
-                { value: 'COPY_ID', label: 'Copy Store ID', metadata: cardOverflowStore.id },
+                {
+                  value: 'COPY_ID',
+                  label: 'Copy Store ID',
+                  metadata: cardOverflowStore.id,
+                  icon: <Copy className="h-4 w-4 shrink-0 text-[#1E3A8A]" />,
+                },
                 {
                   value: 'TRASH',
                   label: 'Move to Trash',
                   metadata: 'Soft-delete store & listings',
+                  icon: <Trash2 className="h-4 w-4 shrink-0 text-rose-600" />,
                   badgeTone: 'rose' as const,
                 },
               ]
@@ -1633,21 +1663,39 @@ export function StoreApprovalsManager({
       <BrandedSelectionSheet
         open={inspectorOverflowOpen && Boolean(expandedStoreId)}
         onClose={() => setInspectorOverflowOpen(false)}
+        mode="actions"
         title="More Review Actions"
         options={(() => {
           const target = detailStore || stores.find((s) => s.id === expandedStoreId);
           if (!target) return [];
           const hasNext = pendingStoresQueue.some((p) => p.id !== target.id);
           return [
-            { value: 'UNDER_REVIEW', label: 'Mark Under Review', metadata: 'Signal KYC review in progress' },
+            {
+              value: 'UNDER_REVIEW',
+              label: 'Mark Under Review',
+              metadata: 'Signal KYC review in progress',
+              icon: <Clock className="h-4 w-4 shrink-0 text-amber-600" />,
+            },
             ...(hasNext
-              ? [{ value: 'NEXT_PENDING', label: 'Inspect Next Pending Store' }]
+              ? [
+                  {
+                    value: 'NEXT_PENDING',
+                    label: 'Inspect Next Pending Store',
+                    icon: <Eye className="h-4 w-4 shrink-0 text-[#1E3A8A]" />,
+                  },
+                ]
               : []),
-            { value: 'COPY_ID', label: 'Copy Store ID', metadata: target.id },
+            {
+              value: 'COPY_ID',
+              label: 'Copy Store ID',
+              metadata: target.id,
+              icon: <Copy className="h-4 w-4 shrink-0 text-[#1E3A8A]" />,
+            },
             {
               value: 'TRASH',
               label: 'Move to Trash',
               metadata: 'Soft-delete store & listings',
+              icon: <Trash2 className="h-4 w-4 shrink-0 text-rose-600" />,
               badgeTone: 'rose' as const,
             },
           ];
@@ -1747,8 +1795,11 @@ export function StoreApprovalsManager({
                           className="h-10 w-10 shrink-0 rounded-lg object-cover"
                         />
                       ) : (
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[10px] font-bold text-slate-400">
-                          No img
+                        <div
+                          aria-label="No product image"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-blue-50/70 text-[#1E3A8A]/65"
+                        >
+                          <Package className="h-4 w-4" aria-hidden="true" />
                         </div>
                       )}
                       <div className="min-w-0 flex-1">

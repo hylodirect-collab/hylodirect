@@ -5,6 +5,7 @@ import {
   Ban,
   Check,
   CheckCircle2,
+  Copy,
   Download,
   ExternalLink,
   Link2,
@@ -22,7 +23,6 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { BrandedSelectField, BrandedSelectionSheet } from '@/components/common/BrandedSelectionSheet';
-import { StatTile } from '@/components/common/BrandUI';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
@@ -332,34 +332,38 @@ export function SellerLeadsManager({
         </div>
       )}
 
-      {/* Compact Pipeline KPIs with Active Highlight */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <StatTile
-          label="New Leads"
-          value={kpis.newCount}
-          onClick={() => toggleKpiStatus('new')}
-          className={`min-h-[76px] p-2.5 ${statusFilter === 'new' ? 'ring-2 ring-[#1E3A8A] bg-blue-50/50' : ''}`}
-        />
-        <StatTile
-          label="Contacted"
-          value={kpis.contactedCount}
-          tone="amber"
-          onClick={() => toggleKpiStatus('contacted')}
-          className={`min-h-[76px] p-2.5 ${statusFilter === 'contacted' ? 'ring-2 ring-[#1E3A8A] bg-amber-50/70' : ''}`}
-        />
-        <StatTile
-          label="Onboarding"
-          value={kpis.onboardingStartedCount}
-          onClick={() => toggleKpiStatus('onboarding_started')}
-          className={`min-h-[76px] p-2.5 ${statusFilter === 'onboarding_started' ? 'ring-2 ring-[#1E3A8A] bg-blue-50/50' : ''}`}
-        />
-        <StatTile
-          label="Converted"
-          value={kpis.convertedThisMonthCount}
-          tone="emerald"
-          onClick={() => toggleKpiStatus('converted')}
-          className={`min-h-[76px] p-2.5 ${statusFilter === 'converted' ? 'ring-2 ring-[#1E3A8A] bg-emerald-50/70' : ''}`}
-        />
+      {/* Slim Single-Row Horizontal KPI Strip */}
+      <div
+        role="group"
+        aria-label="Seller leads pipeline summary"
+        className="flex min-w-0 items-center gap-1 overflow-x-auto touch-pan-x rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {(
+          [
+            { key: 'new', label: 'New', count: kpis.newCount, activeCls: 'bg-[#1E3A8A] text-white', idleCls: 'text-slate-700 hover:bg-slate-100' },
+            { key: 'contacted', label: 'Contacted', count: kpis.contactedCount, activeCls: 'bg-amber-500 text-slate-950', idleCls: 'text-amber-900 hover:bg-amber-50' },
+            { key: 'onboarding_started', label: 'Onboard', count: kpis.onboardingStartedCount, activeCls: 'bg-[#1E3A8A] text-white', idleCls: 'text-slate-700 hover:bg-slate-100' },
+            { key: 'converted', label: 'Converted', count: kpis.convertedThisMonthCount, activeCls: 'bg-[#10B981] text-white', idleCls: 'text-emerald-800 hover:bg-emerald-50' },
+          ] as const
+        ).map((item, idx) => {
+          const isActive = statusFilter === item.key;
+          return (
+            <div key={item.key} className="flex shrink-0 items-center gap-1">
+              {idx > 0 && <span aria-hidden="true" className="text-slate-300">·</span>}
+              <button
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => toggleKpiStatus(item.key)}
+                className={`inline-flex min-h-[32px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-bold transition ${
+                  isActive ? item.activeCls : item.idleCls
+                }`}
+              >
+                <span>{item.label}</span>
+                <span className="font-extrabold tabular-nums">{item.count}</span>
+              </button>
+            </div>
+          );
+        })}
       </div>
 
       {/* Compact 2-Row Filter & Export Toolbar */}
@@ -400,9 +404,9 @@ export function SellerLeadsManager({
         </div>
 
         {/* Row 2: Quick Chip Rail + Filters (N) Trigger */}
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pr-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+          <div className="relative min-w-0 flex-1 overflow-hidden">
+            <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto touch-pan-x snap-x pr-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button
                 type="button"
                 onClick={() => {
@@ -411,7 +415,7 @@ export function SellerLeadsManager({
                   setHasPhoneOnly(false);
                   setStatusFilter('all');
                 }}
-                className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-xl border px-3 text-xs font-extrabold transition ${
+                className={`inline-flex min-h-[36px] shrink-0 snap-start items-center whitespace-nowrap rounded-xl border px-2.5 text-xs font-extrabold transition ${
                   !noWebsiteOnly && !highRatingOnly && !hasPhoneOnly && statusFilter === 'all'
                     ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
                     : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
@@ -422,7 +426,7 @@ export function SellerLeadsManager({
               <button
                 type="button"
                 onClick={() => setNoWebsiteOnly((v) => !v)}
-                className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-xl border px-3 text-xs font-bold transition ${
+                className={`inline-flex min-h-[36px] shrink-0 snap-start items-center whitespace-nowrap rounded-xl border px-2.5 text-xs font-bold transition ${
                   noWebsiteOnly
                     ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
                     : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
@@ -433,19 +437,19 @@ export function SellerLeadsManager({
               <button
                 type="button"
                 onClick={() => setHighRatingOnly((v) => !v)}
-                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border px-3 text-xs font-bold transition ${
+                className={`inline-flex min-h-[36px] shrink-0 snap-start items-center gap-1 whitespace-nowrap rounded-xl border px-2.5 text-xs font-bold transition ${
                   highRatingOnly
                     ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
                     : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                <Star className="h-3.5 w-3.5 shrink-0" />
+                <Star className="h-3 w-3 shrink-0" />
                 <span>4.0+</span>
               </button>
               <button
                 type="button"
                 onClick={() => setHasPhoneOnly((v) => !v)}
-                className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-xl border px-3 text-xs font-bold transition ${
+                className={`inline-flex min-h-[36px] shrink-0 snap-start items-center whitespace-nowrap rounded-xl border px-2.5 text-xs font-bold transition ${
                   hasPhoneOnly
                     ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
                     : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
@@ -456,14 +460,14 @@ export function SellerLeadsManager({
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 right-0 h-full w-5 bg-gradient-to-l from-white to-transparent"
+              className="pointer-events-none absolute top-0 right-0 h-full w-6 bg-gradient-to-l from-white to-transparent"
             />
           </div>
 
           <button
             type="button"
             onClick={() => setFiltersOpen(true)}
-            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-extrabold transition ${
+            className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 text-xs font-extrabold transition ${
               activeAdvancedFilterCount > 0
                 ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
                 : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
@@ -607,9 +611,16 @@ export function SellerLeadsManager({
                           </span>
                         )}
                         {lead.convertedStoreId && (
-                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-bold text-emerald-800">
-                            Draft: {lead.convertedStoreId}
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void copyLeadText(lead.convertedStoreId || '', 'Draft ID')}
+                            title={`Copy draft ID: ${lead.convertedStoreId}`}
+                            aria-label="Copy draft ID"
+                            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
+                          >
+                            <span>Draft created</span>
+                            <Copy className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          </button>
                         )}
                       </div>
                     </div>
@@ -627,27 +638,27 @@ export function SellerLeadsManager({
                   )}
                 </div>
 
-                {/* Clean 1-Row Action Bar (1 Primary + Compact 44x44 Icons + Overflow) */}
+                {/* Clean 1-Row Action Bar (1 Primary + Compact Icons + Overflow) */}
                 <div className="flex min-w-0 items-center gap-1.5 border-t border-slate-100 pt-2.5 text-xs">
                   {canCreateDraft ? (
                     <button
                       type="button"
                       disabled={disabledOutreach || busyId === lead.id}
                       onClick={() => void handleLeadMutation(lead, 'CREATE_STORE_DRAFT')}
-                      className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-3 font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-45"
+                      className="inline-flex min-h-[40px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-2.5 font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-45"
                     >
-                      <PlusCircle className="h-4 w-4 shrink-0" />
-                      <span className="truncate">Create Store Draft</span>
+                      <PlusCircle className="h-3.5 w-3.5 shrink-0" />
+                      <span>Create Draft</span>
                     </button>
                   ) : (
                     <button
                       type="button"
                       disabled={disabledOutreach || busyId === lead.id}
                       onClick={() => void handleGenerateClaim(lead, 'whatsapp', 'en')}
-                      className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#10B981] px-3 font-extrabold text-white hover:bg-emerald-600 disabled:opacity-45"
+                      className="inline-flex min-h-[40px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#10B981] px-2.5 font-extrabold text-white hover:bg-emerald-600 disabled:opacity-45"
                     >
-                      <MessageCircle className="h-4 w-4 shrink-0" />
-                      <span className="truncate">WhatsApp (EN)</span>
+                      <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                      <span>WhatsApp</span>
                     </button>
                   )}
 
@@ -656,7 +667,7 @@ export function SellerLeadsManager({
                     aria-disabled={disabledOutreach}
                     aria-label={`Call ${lead.name}`}
                     title="Call"
-                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
+                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
                       disabledOutreach
                         ? 'pointer-events-none border-slate-200 bg-slate-100 text-slate-400'
                         : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
@@ -671,7 +682,7 @@ export function SellerLeadsManager({
                     onClick={() => void handleLeadMutation(lead, 'MARK_CONTACTED')}
                     aria-label={`Mark ${lead.name} contacted`}
                     title={lead.leadStatus === 'new' ? 'Mark Contacted' : 'Already Contacted'}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-40"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-40"
                   >
                     <Check className="h-4 w-4" />
                   </button>
@@ -682,7 +693,7 @@ export function SellerLeadsManager({
                     onClick={() => void handleGenerateClaim(lead, 'claim_link', 'en')}
                     aria-label={`Copy claim link for ${lead.name}`}
                     title="Copy Claim Link"
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#1E3A8A]/25 bg-blue-50/70 text-[#1E3A8A] hover:bg-blue-100 disabled:opacity-40"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#1E3A8A]/25 bg-blue-50/70 text-[#1E3A8A] hover:bg-blue-100 disabled:opacity-40"
                   >
                     <Link2 className="h-4 w-4" />
                   </button>
@@ -693,7 +704,7 @@ export function SellerLeadsManager({
                     onClick={() => setOverflowLead(lead)}
                     aria-label={`More actions for ${lead.name}`}
                     title="More actions"
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45"
                   >
                     <MoreVertical className="h-4 w-4" />
                   </button>

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Search, X } from 'lucide-react';
 import { useBackDismiss } from '@/components/navigation/BackNavigationProvider';
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 
@@ -26,6 +26,7 @@ interface BrandedSelectionSheetProps {
   title: string;
   subtitle?: string;
   options: BrandedSelectOption[];
+  mode?: 'select' | 'actions';
   multiple?: boolean;
   value?: string;
   values?: string[];
@@ -55,6 +56,7 @@ export function BrandedSelectionSheet({
   title,
   subtitle,
   options,
+  mode = 'select',
   multiple = false,
   value = '',
   values = EMPTY_VALUES,
@@ -229,13 +231,14 @@ export function BrandedSelectionSheet({
             </div>
           ) : (
             filtered.map((opt) => {
-              const selected = isSelected(opt.value);
+              const isActionMode = mode === 'actions';
+              const selected = !isActionMode && isSelected(opt.value);
               return (
                 <button
                   key={opt.value}
                   type="button"
-                  role="option"
-                  aria-selected={selected}
+                  role={isActionMode ? 'menuitem' : 'option'}
+                  aria-selected={isActionMode ? undefined : selected}
                   disabled={opt.disabled}
                   onClick={() => handleSelectOption(opt)}
                   className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-45 ${
@@ -259,14 +262,26 @@ export function BrandedSelectionSheet({
                         className="h-9 w-9 shrink-0 rounded-xl border border-slate-200 bg-white object-cover dark:border-slate-700"
                       />
                     ) : opt.icon ? (
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#1E3A8A] dark:bg-slate-800 dark:text-[#F59E0B]">
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                          opt.badgeTone === 'rose'
+                            ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400'
+                            : 'bg-slate-100 text-[#1E3A8A] dark:bg-slate-800 dark:text-[#F59E0B]'
+                        }`}
+                      >
                         {opt.icon}
                       </span>
                     ) : null}
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-extrabold text-slate-950 dark:text-white sm:text-sm">
+                        <span
+                          className={`text-xs font-extrabold sm:text-sm ${
+                            isActionMode && opt.badgeTone === 'rose'
+                              ? 'text-rose-700 dark:text-rose-400'
+                              : 'text-slate-950 dark:text-white'
+                          }`}
+                        >
                           {opt.label}
                         </span>
                         {opt.secondaryLabel && (
@@ -292,16 +307,25 @@ export function BrandedSelectionSheet({
                     </div>
                   </div>
 
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition ${
-                      selected
-                        ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B] dark:border-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#14295F]'
-                        : 'border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-800'
-                    }`}
-                  >
-                    {selected && <Check className="h-3.5 w-3.5 stroke-[2.75]" />}
-                  </span>
+                  {isActionMode ? (
+                    <ChevronRight
+                      aria-hidden="true"
+                      className={`h-4 w-4 shrink-0 ${
+                        opt.badgeTone === 'rose' ? 'text-rose-400' : 'text-slate-400'
+                      }`}
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition ${
+                        selected
+                          ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B] dark:border-[#F59E0B] dark:bg-[#F59E0B] dark:text-[#14295F]'
+                          : 'border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-800'
+                      }`}
+                    >
+                      {selected && <Check className="h-3.5 w-3.5 stroke-[2.75]" />}
+                    </span>
+                  )}
                 </button>
               );
             })

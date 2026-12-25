@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { HyloLogoLoader } from '@/components/common/HyloLoaders';
 import { normalizeUserRoles } from '@/lib/auth/rbac';
 import { createSignInHref } from '@/lib/auth/return-to';
 
@@ -37,8 +38,11 @@ export function AdminLayoutGate({ children }: { children: ReactNode }) {
 
   if (!ready || !user || !hasAdminAccess) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--hd-canvas)] text-xs font-medium text-slate-600">
-        {!ready ? 'Restoring session...' : 'Verifying admin session...'}
+      <div className="isolate flex min-h-[100dvh] w-full flex-col items-center justify-center bg-[var(--hd-canvas)] px-4">
+        <HyloLogoLoader
+          size="md"
+          message={!ready ? 'Restoring session...' : 'Verifying admin session...'}
+        />
       </div>
     );
   }
