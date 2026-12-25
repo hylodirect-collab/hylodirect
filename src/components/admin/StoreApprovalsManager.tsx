@@ -25,6 +25,7 @@ import { apiFetch } from '@/lib/api/client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloActionLoader } from '@/components/common/HyloLoaders';
 import { BrandedPickerTrigger, BrandedSelectionSheet } from '@/components/common/BrandedSelectionSheet';
+import { AdminListPaginator, type AdminPageSize } from '@/components/admin/AdminListPaginator';
 import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 import { STORE_VERTICALS } from '@/lib/store/verticals';
@@ -153,6 +154,8 @@ export function StoreApprovalsManager({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialStatusFilter || 'ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [pageSize, setPageSize] = useState<AdminPageSize>(10);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [expandedStoreId, setExpandedStoreId] = useState<string | null>(null);
   const [detailStore, setDetailStore] = useState<StoreRow | null>(null);
@@ -227,6 +230,10 @@ export function StoreApprovalsManager({
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, searchTerm]);
 
   useEffect(() => {
     if (initialStatusFilter) {
@@ -862,8 +869,14 @@ export function StoreApprovalsManager({
           No Store Owners match the current search and status filter.
         </div>
       ) : (
-        <div className="space-y-3">
-          {visibleStores.map((store) => {
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <div className="min-h-[220px] max-h-[calc(100dvh-20rem)] flex-1 space-y-2.5 overflow-y-auto touch-pan-y pr-0.5">
+            {(() => {
+              const totalPages = Math.max(1, Math.ceil(visibleStores.length / pageSize));
+              const safePage = Math.min(currentPage, totalPages);
+              const startIdx = (safePage - 1) * pageSize;
+              return visibleStores.slice(startIdx, startIdx + pageSize);
+            })().map((store) => {
             const isExpanded = expandedStoreId === store.id;
             const checked = selectedIds.includes(store.id);
             const isBusy = busyId === store.id;
@@ -1550,6 +1563,19 @@ export function StoreApprovalsManager({
               </div>
             );
           })}
+          </div>
+
+          <AdminListPaginator
+            totalFiltered={visibleStores.length}
+            pageSize={pageSize}
+            onPageSizeChange={(size) => {
+              setCurrentPage(1);
+              setPageSize(size);
+            }}
+            currentPage={currentPage}
+            onPageChange={setCurrentPage}
+            itemLabel="stores"
+          />
         </div>
       )}
       <BrandedSelectionSheet

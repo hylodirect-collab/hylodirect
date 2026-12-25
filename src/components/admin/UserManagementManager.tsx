@@ -2,6 +2,7 @@
 
 import { TableSkeleton } from '@/components/common/HyloSkeletons';
 import { StickyBar } from '@/components/common/StickyActionSystem';
+import { AdminListPaginator, type AdminPageSize } from '@/components/admin/AdminListPaginator';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -65,6 +66,8 @@ export function UserManagementManager({ onDataChanged }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | 'customer' | 'vendor' | 'admin' | 'subadmin' | 'flagged'>('all');
+  const [pageSize, setPageSize] = useState<AdminPageSize>(10);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -196,9 +199,11 @@ export function UserManagementManager({ onDataChanged }: Props) {
   }, [users, roleFilter, debouncedQuery]);
 
   const updateSearchQuery = (value: string) => {
+    setCurrentPage(1);
     setSearchQuery(value);
   };
   const updateRoleFilter = (value: typeof roleFilter) => {
+    setCurrentPage(1);
     setRoleFilter(value);
   };
 
@@ -645,9 +650,14 @@ export function UserManagementManager({ onDataChanged }: Props) {
           No users match your filter.
         </div>
       ) : (
-        <>
-          <div className="space-y-2.5">
-            {filteredUsers.map((u) => {
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <div className="min-h-[220px] max-h-[calc(100dvh-19rem)] flex-1 space-y-2.5 overflow-y-auto touch-pan-y pr-0.5">
+            {(() => {
+              const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+              const safePage = Math.min(currentPage, totalPages);
+              const startIdx = (safePage - 1) * pageSize;
+              return filteredUsers.slice(startIdx, startIdx + pageSize);
+            })().map((u) => {
               const isEditing = editingUserId === u.id;
               const isFlagging = flaggingUserId === u.id;
               const isBusy = busyUserId === u.id;
@@ -972,24 +982,25 @@ export function UserManagementManager({ onDataChanged }: Props) {
             confirmLabel="Delete User Account"
           />
 
-          {/* Cursor Pagination Summary & Load More */}
-          <div className="space-y-2 pt-1">
-            <p className="text-center text-xs font-medium text-slate-600 tabular-nums">
-              Showing {filteredUsers.length} loaded user{filteredUsers.length === 1 ? '' : 's'}
-              {summaryCounts?.total ? ` of ${summaryCounts.total} total` : ''}
-            </p>
-            {hasMore && nextCursor && (
-              <button
-                type="button"
-                disabled={loadingMore}
-                onClick={() => void loadData(nextCursor)}
-                className="min-h-[44px] w-full rounded-2xl border border-[#1E3A8A]/25 bg-white text-xs font-extrabold text-[#1E3A8A] shadow-2xs hover:bg-blue-50 disabled:opacity-50"
-              >
-                {loadingMore ? 'Loading more users...' : 'Load More Users (20)'}
-              </button>
-            )}
-          </div>
-        </>
+          {/* Unified Container Pagination */}
+          <AdminListPaginator
+            totalFiltered={filteredUsers.length}
+            pageSize={pageSize}
+            onPageSizeChange={(size) => {
+              setCurrentPage(1);
+              setPageSize(size);
+            }}
+            currentPage={currentPage}
+            onPageChange={setCurrentPage}
+            itemLabel="users"
+            hasMoreServer={hasMore && Boolean(nextCursor)}
+            loadingMore={loadingMore}
+            onLoadMoreServer={() => {
+              if (nextCursor) void loadData(nextCursor);
+            }}
+            totalServerCount={summaryCounts?.total}
+          />
+        </div>
       )}
 
       {canManageUsers && <AdminRecoveryPanel />}

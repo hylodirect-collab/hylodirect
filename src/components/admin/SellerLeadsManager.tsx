@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { BrandedSelectField, BrandedSelectionSheet } from '@/components/common/BrandedSelectionSheet';
+import { AdminListPaginator, type AdminPageSize } from '@/components/admin/AdminListPaginator';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
@@ -75,6 +76,8 @@ export function SellerLeadsManager({
   const [pincodeFilter, setPincodeFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
+  const [pageSize, setPageSize] = useState<AdminPageSize>(10);
+  const [currentPage, setCurrentPage] = useState(1);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [overflowLead, setOverflowLead] = useState<SellerLead | null>(null);
   const [expandedAddresses, setExpandedAddresses] = useState<Record<string, boolean>>({});
@@ -89,9 +92,16 @@ export function SellerLeadsManager({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setDebouncedQ(searchQuery.trim()), 260);
+    const t = window.setTimeout(() => {
+      setCurrentPage(1);
+      setDebouncedQ(searchQuery.trim());
+    }, 260);
     return () => window.clearTimeout(t);
   }, [searchQuery]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [cityFilter, verticalFilter, statusFilter, noWebsiteOnly, highRatingOnly, hasPhoneOnly, pincodeFilter]);
 
   const buildParams = useCallback(
     (cursor?: string | null) => {
@@ -519,8 +529,14 @@ export function SellerLeadsManager({
           </p>
         </div>
       ) : (
-        <div className="space-y-2.5">
-          {visibleLeads.map((lead) => {
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <div className="min-h-[220px] max-h-[calc(100dvh-20rem)] flex-1 space-y-2.5 overflow-y-auto touch-pan-y pr-0.5">
+            {(() => {
+              const totalPages = Math.max(1, Math.ceil(visibleLeads.length / pageSize));
+              const safePage = Math.min(currentPage, totalPages);
+              const startIdx = (safePage - 1) * pageSize;
+              return visibleLeads.slice(startIdx, startIdx + pageSize);
+            })().map((lead) => {
             const st = LEAD_STATUS_BADGE[lead.leadStatus] || LEAD_STATUS_BADGE.new;
             const disabledOutreach = lead.optedOut || lead.leadStatus === 'rejected';
             const verticalMeta = STORE_VERTICALS.find((v) => v.id === lead.vertical);
@@ -713,16 +729,24 @@ export function SellerLeadsManager({
             );
           })}
 
-          {hasMore && nextCursor && (
-            <button
-              type="button"
-              disabled={loadingMore}
-              onClick={() => void loadLeads(nextCursor, true)}
-              className="min-h-[44px] w-full rounded-xl border border-[#1E3A8A]/25 bg-white text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-50 disabled:opacity-50"
-            >
-              {loadingMore ? 'Loading more leads...' : 'Load More Leads (20)'}
-            </button>
-          )}
+          </div>
+
+          <AdminListPaginator
+            totalFiltered={visibleLeads.length}
+            pageSize={pageSize}
+            onPageSizeChange={(size) => {
+              setCurrentPage(1);
+              setPageSize(size);
+            }}
+            currentPage={currentPage}
+            onPageChange={setCurrentPage}
+            itemLabel="leads"
+            hasMoreServer={hasMore && Boolean(nextCursor)}
+            loadingMore={loadingMore}
+            onLoadMoreServer={() => {
+              if (nextCursor) void loadLeads(nextCursor, true);
+            }}
+          />
         </div>
       )}
 

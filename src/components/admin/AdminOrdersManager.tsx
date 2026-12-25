@@ -17,6 +17,7 @@ import {
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloActionLoader } from '@/components/common/HyloLoaders';
 import { BrandedSelectField, type BrandedSelectOption } from '@/components/common/BrandedSelectionSheet';
+import { AdminListPaginator, type AdminPageSize } from '@/components/admin/AdminListPaginator';
 import { apiFetch } from '@/lib/api/client';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { buildGoogleMapsPinUrl } from '@/lib/location/delivery-pin';
@@ -117,6 +118,9 @@ export function AdminOrdersManager({
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [pageSize, setPageSize] = useState<AdminPageSize>(10);
+  const [currentPage, setCurrentPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<OrderRecord | null>(null);
@@ -130,7 +134,8 @@ export function AdminOrdersManager({
 
   const loadOrders = useCallback(
     async (cursor?: string | null) => {
-      if (!cursor) setLoading(true);
+      if (cursor) setLoadingMore(true);
+      else setLoading(true);
       setError(null);
       try {
         const qs = new URLSearchParams({ limit: '20', view });
@@ -157,6 +162,7 @@ export function AdminOrdersManager({
         setError(e instanceof Error ? e.message : 'Could not load orders.');
       } finally {
         setLoading(false);
+        setLoadingMore(false);
       }
     },
     [view, onPendingOrdersCountChange]
@@ -235,7 +241,10 @@ export function AdminOrdersManager({
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
+            onChange={(e) => {
+              setCurrentPage(1);
+              setSearchInput(e.target.value);
+            }}
             placeholder="Search ID, store, or phone..."
             className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-10 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
           />
@@ -256,7 +265,10 @@ export function AdminOrdersManager({
           ariaLabel="Filter by order group"
           value={view}
           options={viewOptions}
-          onChange={(nextView) => setView(nextView as AdminOrderView)}
+          onChange={(nextView) => {
+            setCurrentPage(1);
+            setView(nextView as AdminOrderView);
+          }}
           className="min-w-[220px] flex-1 sm:flex-initial"
         />
 
@@ -292,8 +304,14 @@ export function AdminOrdersManager({
           <p className="mt-2 text-sm font-bold text-slate-700">No matching orders</p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {filtered.map((ord) => {
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <div className="min-h-[220px] max-h-[calc(100dvh-19rem)] flex-1 space-y-2.5 overflow-y-auto touch-pan-y pr-0.5">
+            {(() => {
+              const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+              const safePage = Math.min(currentPage, totalPages);
+              const startIdx = (safePage - 1) * pageSize;
+              return filtered.slice(startIdx, startIdx + pageSize);
+            })().map((ord) => {
             const isFinal = ['DELIVERED', 'CANCELLED', 'REJECTED', 'AUTO_CANCELLED'].includes(ord.status);
             const isStuck =
               ord.status === 'PENDING_ACCEPTANCE' &&
@@ -458,15 +476,24 @@ export function AdminOrdersManager({
             );
           })}
 
-          {hasMore && nextCursor && (
-            <button
-              type="button"
-              onClick={() => void loadOrders(nextCursor)}
-              className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
-            >
-              Load More Orders
-            </button>
-          )}
+          </div>
+
+          <AdminListPaginator
+            totalFiltered={filtered.length}
+            pageSize={pageSize}
+            onPageSizeChange={(size) => {
+              setCurrentPage(1);
+              setPageSize(size);
+            }}
+            currentPage={currentPage}
+            onPageChange={setCurrentPage}
+            itemLabel="orders"
+            hasMoreServer={hasMore && Boolean(nextCursor)}
+            loadingMore={loadingMore}
+            onLoadMoreServer={() => {
+              if (nextCursor) void loadOrders(nextCursor);
+            }}
+          />
         </div>
       )}
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { ProductListSkeleton } from '@/components/common/HyloSkeletons';
+import { AdminListPaginator, type AdminPageSize } from '@/components/admin/AdminListPaginator';
 
 import { useEffect, useState } from 'react';
 import { Plus, Trash2, Upload, CheckCircle2 } from 'lucide-react';
@@ -26,6 +27,8 @@ export function CategoriesManager() {
   const [imageUrl, setImageUrl] = useState('');
   const [uploadStats, setUploadStats] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pageSize, setPageSize] = useState<AdminPageSize>(10);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const loadCategories = async () => {
     try {
@@ -131,29 +134,47 @@ export function CategoriesManager() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <input
-            required
-            value={nameEn}
-            onChange={(e) => setNameEn(e.target.value)}
-            placeholder="Category (English) e.g. Groceries & Kirana"
-            className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
-          <input
-            required
-            value={nameKn}
-            onChange={(e) => setNameKn(e.target.value)}
-            placeholder="Category (Kannada)"
-            className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
-          <input
-            type="number"
-            min={1}
-            required
-            value={sortOrder}
-            onChange={(e) => setSortOrder(e.target.value)}
-            placeholder="Display order (1, 2, 3...)"
-            className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-          />
+          <div>
+            <label htmlFor="category-name-en" className="mb-1 block text-xs font-bold text-slate-700">
+              Category (English) *
+            </label>
+            <input
+              id="category-name-en"
+              required
+              value={nameEn}
+              onChange={(e) => setNameEn(e.target.value)}
+              placeholder="e.g. Groceries & Kirana"
+              className="min-h-[40px] w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="category-name-kn" className="mb-1 block text-xs font-bold text-slate-700">
+              Category (Kannada) *
+            </label>
+            <input
+              id="category-name-kn"
+              required
+              value={nameKn}
+              onChange={(e) => setNameKn(e.target.value)}
+              placeholder="e.g. ದಿನಸಿ ಮತ್ತು ಕಿರಾಣಿ"
+              className="min-h-[40px] w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="category-sort-order" className="mb-1 block text-xs font-bold text-slate-700">
+              Sort Order *
+            </label>
+            <input
+              id="category-sort-order"
+              type="number"
+              min={1}
+              required
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+              placeholder="1, 2, 3..."
+              className="min-h-[40px] w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums"
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -197,46 +218,68 @@ export function CategoriesManager() {
         </button>
       </form>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {loading ? (
-          <div className="sm:col-span-2">
-            <ProductListSkeleton count={4} />
-          </div>
-        ) : (
-          categories.map((cat) => (
-            <div
-              key={cat.id}
-              className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-3.5"
-            >
-              <div className="flex items-center gap-3">
-                {cat.imageUrl ? (
-                  <img
-                    src={cat.imageUrl}
-                    alt={cat.name?.en}
-                    className="h-12 w-12 rounded-xl border border-slate-100 object-cover"
-                  />
-                ) : (
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-400">
-                    #{cat.sortOrder}
+      {loading ? (
+        <ProductListSkeleton count={4} />
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <div className="max-h-[calc(100dvh-20rem)] min-h-[160px] flex-1 overflow-y-auto touch-pan-y pr-0.5">
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {(() => {
+                const totalPages = Math.max(1, Math.ceil(categories.length / pageSize));
+                const safePage = Math.min(currentPage, totalPages);
+                const start = (safePage - 1) * pageSize;
+                return categories.slice(start, start + pageSize).map((cat) => (
+                  <div
+                    key={cat.id}
+                    className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-3"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      {cat.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={cat.imageUrl}
+                          alt={cat.name?.en}
+                          className="h-11 w-11 shrink-0 rounded-xl border border-slate-100 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-400">
+                          #{cat.sortOrder}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-slate-900">{cat.name?.en}</p>
+                        <p className="truncate text-xs text-slate-600">{cat.name?.kn}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDeletingTarget(cat)}
+                      aria-label={`Delete category ${cat.name?.en || cat.id}`}
+                      className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
-                )}
-                <div>
-                  <p className="text-sm font-bold text-slate-900">{cat.name?.en}</p>
-                  <p className="text-xs text-slate-600">{cat.name?.kn}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDeletingTarget(cat)}
-                aria-label={`Delete category ${cat.name?.en || cat.id}`}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+                ));
+              })()}
             </div>
-          ))
-        )}
-      </div>
+          </div>
+
+          {categories.length > 0 && (
+            <AdminListPaginator
+              totalFiltered={categories.length}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => {
+                setCurrentPage(1);
+                setPageSize(size);
+              }}
+              currentPage={currentPage}
+              onPageChange={setCurrentPage}
+              itemLabel="categories"
+            />
+          )}
+        </div>
+      )}
 
       <ConfirmModal
         open={Boolean(deletingTarget)}

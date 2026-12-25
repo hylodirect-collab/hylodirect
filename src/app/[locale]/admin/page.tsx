@@ -785,8 +785,8 @@ export default function AdminDashboardPage() {
             )}
             {moreSubView === 'cities' && (
               <div className="space-y-4">
-                <TestDataSeederBar onSeeded={refreshMetrics} />
                 <CitiesManager onDataChanged={refreshMetrics} />
+                <TestDataSeederBar onSeeded={refreshMetrics} />
               </div>
             )}
             {moreSubView === 'offers' && (

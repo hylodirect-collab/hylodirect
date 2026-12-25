@@ -182,51 +182,55 @@ export function AdminOverviewPanel({
 
   return (
     <div className="min-w-0 space-y-4">
-      {/* Compact Single-Line Executive Filter & Action Bar */}
-      <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-4">
-        <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <h2 className="truncate text-sm font-extrabold text-[#1E3A8A] sm:text-base">
-              Platform Executive Overview
-            </h2>
-            <p className="truncate text-xs text-slate-500">
-              Live marketplace KPIs, pending queues, and GMV activity.
-            </p>
+      {/* Clean 2-Row Executive Filter & Action Bar (zero clipping at 360px) */}
+      <div className="min-w-0 space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-4">
+        <div className="min-w-0">
+          <h2 className="truncate text-sm font-extrabold text-[#1E3A8A] sm:text-base">
+            Platform Executive Overview
+          </h2>
+          <p className="truncate text-xs text-slate-500">
+            Live marketplace KPIs, pending queues, and GMV activity.
+          </p>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          {/* Row 1: Date range segmented pills */}
+          <div className="grid shrink-0 grid-cols-4 rounded-xl border border-slate-200 bg-slate-50 p-0.5 sm:inline-flex">
+            {(['7d', '30d', '90d', 'all'] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setRange(r)}
+                className={`min-h-[34px] whitespace-nowrap rounded-lg px-2.5 text-xs font-extrabold transition ${
+                  range === r
+                    ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                    : 'text-slate-600 hover:bg-white'
+                }`}
+              >
+                {r === 'all' ? 'All time' : r.toUpperCase()}
+              </button>
+            ))}
           </div>
 
-          <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div className="flex shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-0.5">
-              {(['7d', '30d', '90d', 'all'] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRange(r)}
-                  className={`min-h-[34px] whitespace-nowrap rounded-lg px-2.5 text-xs font-extrabold transition ${
-                    range === r
-                      ? 'bg-[#1E3A8A] text-white'
-                      : 'text-slate-600 hover:bg-white'
-                  }`}
-                >
-                  {r === 'all' ? 'All time' : r.toUpperCase()}
-                </button>
-              ))}
+          {/* Row 2: Full-width City selector + compact Export & Refresh icon buttons */}
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:max-w-xs">
+            <div className="min-w-0 flex-1">
+              <BrandedSelectField
+                value={cityId}
+                onChange={setCityId}
+                aria-label="Filter by city"
+                title="Filter by city"
+                searchable
+                options={[
+                  { value: 'all', label: 'All Cities' },
+                  ...cities.map((city) => ({
+                    value: city.id,
+                    label: city.name?.en || city.id,
+                  })),
+                ]}
+                className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
+              />
             </div>
-
-            <BrandedSelectField
-              value={cityId}
-              onChange={setCityId}
-              aria-label="Filter by city"
-              title="Filter by city"
-              searchable
-              options={[
-                { value: 'all', label: 'All Cities' },
-                ...cities.map((city) => ({
-                  value: city.id,
-                  label: city.name?.en || city.id,
-                })),
-              ]}
-              className="min-h-[36px] shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
-            />
 
             {metrics && (
               <button
@@ -246,7 +250,7 @@ export function AdminOverviewPanel({
                   a.click();
                   URL.revokeObjectURL(url);
                 }}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               >
                 <Download className="h-4 w-4" />
               </button>
@@ -261,7 +265,7 @@ export function AdminOverviewPanel({
                 setLoading(true);
                 void loadOverview();
               }}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A] text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+              className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A] text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </button>

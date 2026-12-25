@@ -5,14 +5,13 @@ import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { ProductListSkeleton } from '@/components/common/HyloSkeletons';
 import { StickyBar, StickyButton } from '@/components/common/StickyActionSystem';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
+import { AdminListPaginator, type AdminPageSize } from '@/components/admin/AdminListPaginator';
 import { useVisualViewportHeight } from '@/hooks/useVisualViewportHeight';
 
 import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Package,
   Pencil,
   Plus,
@@ -28,7 +27,7 @@ import {
   updateAdminData,
 } from '@/lib/api/admin-client';
 
-type PageSize = 10 | 20 | 50;
+type PageSize = AdminPageSize;
 
 interface CategoryOption {
   id: string;
@@ -77,18 +76,8 @@ async function fetchMasterCatalog(opts?: { cursor?: string | null; categoryId?: 
   return { categories, items: page.items, nextCursor: page.nextCursor, hasMore: page.hasMore };
 }
 
-function getPageNumbers(current: number, total: number): Array<number | 'ellipsis'> {
-  if (total <= 5) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-  const pages: Array<number | 'ellipsis'> = [1];
-  if (current > 3) pages.push('ellipsis');
-  const start = Math.max(2, current - 1);
-  const end = Math.min(total - 1, current + 1);
-  for (let i = start; i <= end; i++) pages.push(i);
-  if (current < total - 2) pages.push('ellipsis');
-  pages.push(total);
-  return pages;
+function getCategoryCount(counts: Record<string, number>, id: string) {
+  return counts[id] || 0;
 }
 
 export function MasterItemManager({ onDataChanged }: Props) {
@@ -625,7 +614,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
                 : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
-            {cat.en} ({categoryCounts[cat.id] || 0})
+            {cat.en} ({getCategoryCount(categoryCounts, cat.id)})
           </button>
         ))}
       </div>
@@ -658,7 +647,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
         </span>
       </div>
 
-      {/* Bilingual SKU List */}
+      {/* Bilingual SKU List in Bounded Scrollable Container */}
       {loading ? (
         <ProductListSkeleton count={5} />
       ) : errorMsg ? (
@@ -677,8 +666,8 @@ export function MasterItemManager({ onDataChanged }: Props) {
           No SKUs match your search.
         </div>
       ) : (
-        <>
-          <div className="space-y-2">
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <div className="min-h-[240px] max-h-[calc(100dvh-20rem)] flex-1 space-y-2 overflow-y-auto touch-pan-y pr-0.5">
             {paginatedItems.map((item) => {
               const isBusy = busyId === item.id;
               const enName = item.name?.en || item.nameEn || item.id;
@@ -760,7 +749,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
             })}
           </div>
 
-          {/* Labelled Edit Master SKU Modal / Bottom Sheet */}
+          {/* Labelled Edit Master SKU Modal / Bottom Sheet (overlays above bottom dock) */}
           {editingId && (
             <div
               role="dialog"
@@ -769,7 +758,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
               onClick={(e) => {
                 if (e.target === e.currentTarget && busyId !== editingId) setEditingId(null);
               }}
-              className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
+              className="fixed inset-0 z-[60] flex flex-col justify-end bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:justify-center sm:p-4"
             >
               <div
                 style={editModalMaxHeight ? { maxHeight: `${editModalMaxHeight}px` } : undefined}
@@ -795,8 +784,8 @@ export function MasterItemManager({ onDataChanged }: Props) {
                 </div>
 
                 {/* Scrollable Labelled Form Body */}
-                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-                  <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:grid-cols-2">
+                <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5">
+                  <div className="grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-3">
                     <div>
                       <label htmlFor="edit-sku-name-en" className="mb-1 block text-xs font-bold text-slate-700">
                         Name (EN) *
@@ -806,7 +795,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
                         value={editEn}
                         onChange={(e) => setEditEn(e.target.value)}
                         placeholder="e.g. Nandini Full Cream Milk"
-                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                        className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                       />
                     </div>
                     <div>
@@ -818,92 +807,98 @@ export function MasterItemManager({ onDataChanged }: Props) {
                         value={editKn}
                         onChange={(e) => setEditKn(e.target.value)}
                         placeholder="e.g. ನಂದಿನಿ ಹಾಲು"
-                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                        className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                       />
                     </div>
-                    <div>
-                      <label htmlFor="edit-sku-pack" className="mb-1 block text-xs font-bold text-slate-700">
-                        Pack Size
-                      </label>
-                      <input
-                        id="edit-sku-pack"
-                        value={editPack}
-                        onChange={(e) => setEditPack(e.target.value)}
-                        placeholder="e.g. 500 ml, 1 kg"
-                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
-                      />
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label htmlFor="edit-sku-pack" className="mb-1 block text-xs font-bold text-slate-700">
+                          Pack Size
+                        </label>
+                        <input
+                          id="edit-sku-pack"
+                          value={editPack}
+                          onChange={(e) => setEditPack(e.target.value)}
+                          placeholder="e.g. 500 ml, 1 kg"
+                          className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="edit-sku-mrp" className="mb-1 block text-xs font-bold text-slate-700">
+                          MRP (₹)
+                        </label>
+                        <input
+                          id="edit-sku-mrp"
+                          type="number"
+                          min={0}
+                          value={editPrice}
+                          onChange={(e) => setEditPrice(e.target.value)}
+                          placeholder="0"
+                          className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 tabular-nums focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label htmlFor="edit-sku-mrp" className="mb-1 block text-xs font-bold text-slate-700">
-                        MRP (₹)
-                      </label>
-                      <input
-                        id="edit-sku-mrp"
-                        type="number"
-                        min={0}
-                        value={editPrice}
-                        onChange={(e) => setEditPrice(e.target.value)}
-                        placeholder="0"
-                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 tabular-nums focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
-                      />
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label htmlFor="edit-sku-brand" className="mb-1 block text-xs font-bold text-slate-700">
+                          Brand
+                        </label>
+                        <input
+                          id="edit-sku-brand"
+                          value={editBrand}
+                          onChange={(e) => setEditBrand(e.target.value)}
+                          placeholder="e.g. Nandini"
+                          className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-slate-700">
+                          Category
+                        </label>
+                        <BrandedSelectField
+                          value={editCatId}
+                          onChange={setEditCatId}
+                          title="Choose product category"
+                          placeholder="Select category"
+                          searchable
+                          options={categories.map((category) => ({
+                            value: category.id,
+                            label: `${category.en}${category.kn ? ` (${category.kn})` : ''}`,
+                            searchText: category.id,
+                          }))}
+                          className="h-[38px] min-h-[38px] rounded-xl border border-slate-300 bg-white px-2.5 text-xs"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label htmlFor="edit-sku-brand" className="mb-1 block text-xs font-bold text-slate-700">
-                        Brand
-                      </label>
-                      <input
-                        id="edit-sku-brand"
-                        value={editBrand}
-                        onChange={(e) => setEditBrand(e.target.value)}
-                        placeholder="e.g. Nandini"
-                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="edit-sku-variant-group" className="mb-1 block text-xs font-bold text-slate-700">
-                        Variant Group
-                      </label>
-                      <input
-                        id="edit-sku-variant-group"
-                        value={editVariantGroup}
-                        onChange={(e) => setEditVariantGroup(e.target.value)}
-                        placeholder="e.g. nandini-milk"
-                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="edit-sku-barcode" className="mb-1 block text-xs font-bold text-slate-700">
-                        Barcode
-                      </label>
-                      <input
-                        id="edit-sku-barcode"
-                        value={editBarcode}
-                        onChange={(e) => setEditBarcode(e.target.value)}
-                        placeholder="EAN / UPC barcode"
-                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 font-mono text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">
-                        Category
-                      </label>
-                      <BrandedSelectField
-                        value={editCatId}
-                        onChange={setEditCatId}
-                        title="Choose product category"
-                        placeholder="Select category"
-                        searchable
-                        options={categories.map((category) => ({
-                          value: category.id,
-                          label: `${category.en}${category.kn ? ` (${category.kn})` : ''}`,
-                          searchText: category.id,
-                        }))}
-                        className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 text-xs"
-                      />
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label htmlFor="edit-sku-variant-group" className="mb-1 block text-xs font-bold text-slate-700">
+                          Variant Group
+                        </label>
+                        <input
+                          id="edit-sku-variant-group"
+                          value={editVariantGroup}
+                          onChange={(e) => setEditVariantGroup(e.target.value)}
+                          placeholder="e.g. nandini-milk"
+                          className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="edit-sku-barcode" className="mb-1 block text-xs font-bold text-slate-700">
+                          Barcode
+                        </label>
+                        <input
+                          id="edit-sku-barcode"
+                          value={editBarcode}
+                          onChange={(e) => setEditBarcode(e.target.value)}
+                          placeholder="EAN / UPC"
+                          className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 font-mono text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                        />
+                      </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-3.5">
+                  <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-3">
                     <div>
                       <label htmlFor="edit-sku-vlabel-en" className="mb-1 block text-xs font-bold text-slate-700">
                         Variant Label (EN)
@@ -913,7 +908,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
                         value={editVariantLabelEn}
                         onChange={(e) => setEditVariantLabelEn(e.target.value)}
                         placeholder="e.g. 500 ml"
-                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                        className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                       />
                     </div>
                     <div>
@@ -925,12 +920,12 @@ export function MasterItemManager({ onDataChanged }: Props) {
                         value={editVariantLabelKn}
                         onChange={(e) => setEditVariantLabelKn(e.target.value)}
                         placeholder="e.g. 500 ಮಿ.ಲೀ"
-                        className="min-h-[40px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                        className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                       />
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 bg-white p-3.5">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-3">
                     <ProductImageUploader
                       images={editImages}
                       onChange={setEditImages}
@@ -942,12 +937,12 @@ export function MasterItemManager({ onDataChanged }: Props) {
                 </div>
 
                 {/* Solid Opaque Sticky Footer */}
-                <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+                <div className="sticky bottom-0 z-10 flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
                   <button
                     type="button"
                     disabled={busyId === editingId}
                     onClick={() => setEditingId(null)}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50"
                   >
                     Cancel
                   </button>
@@ -955,7 +950,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
                     type="button"
                     disabled={busyId === editingId || !editEn.trim()}
                     onClick={() => void handleSaveEdit(editingId)}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
+                    className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-5 text-xs font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50"
                   >
                     <Check className="h-4 w-4" />
                     <span>{busyId === editingId ? 'Saving...' : 'Save'}</span>
@@ -981,69 +976,22 @@ export function MasterItemManager({ onDataChanged }: Props) {
             confirmLabel="Move to Trash"
           />
 
-          {/* Numbered Pagination Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-2xs">
-            <div className="flex items-center gap-2">
-              <span className="font-medium text-slate-600 tabular-nums">
-                Showing {startIndex + 1}–{Math.min(startIndex + pageSize, filteredItems.length)} of{' '}
-                {filteredItems.length}
-              </span>
-              {hasMore && nextCursor && (
-                <button
-                  type="button"
-                  disabled={loadingMore}
-                  onClick={() => void loadMoreCatalog()}
-                  className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 font-bold text-[#1E3A8A] hover:bg-blue-100 disabled:opacity-50"
-                >
-                  {loadingMore ? 'Loading...' : 'Load More SKUs'}
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                disabled={safePage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-40"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-                Prev
-              </button>
-
-              {getPageNumbers(safePage, totalPages).map((item, i) =>
-                item === 'ellipsis' ? (
-                  <span key={`e-${i}`} className="px-1 text-slate-400">
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setCurrentPage(item)}
-                    className={`min-w-[26px] rounded-lg px-2 py-1 text-xs font-bold tabular-nums transition ${
-                      item === safePage
-                        ? 'border border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
-                        : 'text-slate-600 hover:bg-slate-100'
-                    }`}
-                  >
-                    {item}
-                  </button>
-                )
-              )}
-
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 font-semibold text-[#1E3A8A] hover:bg-blue-50 disabled:opacity-40"
-              >
-                Next
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        </>
+          {/* Unified Pagination Footer */}
+          <AdminListPaginator
+            totalFiltered={filteredItems.length}
+            pageSize={pageSize}
+            onPageSizeChange={(size) => {
+              setCurrentPage(1);
+              setPageSize(size);
+            }}
+            currentPage={safePage}
+            onPageChange={setCurrentPage}
+            itemLabel="SKUs"
+            hasMoreServer={hasMore && Boolean(nextCursor)}
+            loadingMore={loadingMore}
+            onLoadMoreServer={() => void loadMoreCatalog()}
+          />
+        </div>
       )}
     </div>
   );

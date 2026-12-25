@@ -587,7 +587,7 @@ export function PromotionalOffersManager({
                   { value: 'store_owner', label: 'Store Owner' },
                   { value: 'both', label: 'Shared (Both)' },
                 ]}
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
+                className="h-9 min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700"
               />
 
               <BrandedSelectField
@@ -602,7 +602,7 @@ export function PromotionalOffersManager({
                   { value: 'store_owner_landing_carousel', label: 'SO Carousel' },
                   { value: 'store_owner_dashboard_banner', label: 'SO Dashboard' },
                 ]}
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
+                className="h-9 min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700"
               />
 
               <BrandedSelectField
@@ -620,7 +620,7 @@ export function PromotionalOffersManager({
                   { value: 'expired', label: 'Expired' },
                   { value: 'archived', label: 'Archived' },
                 ]}
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
+                className="h-9 min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700"
               />
 
               <BrandedSelectField
@@ -635,7 +635,7 @@ export function PromotionalOffersManager({
                     label: ot.replace(/_/g, ' '),
                   })),
                 ]}
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
+                className="h-9 min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700"
               />
             </div>
           </StickyBar>

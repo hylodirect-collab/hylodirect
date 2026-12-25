@@ -616,7 +616,7 @@ export function OfferWizardModal({
               <ArrowLeft className="h-4 w-4" />
             </button>
             <h2 className="truncate text-sm font-extrabold text-slate-900">
-              {existingOffer ? 'Edit Promotional Offer' : 'Create Promotional Offer'}
+              {existingOffer ? 'Edit Campaign' : 'Create Campaign'}
             </h2>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
