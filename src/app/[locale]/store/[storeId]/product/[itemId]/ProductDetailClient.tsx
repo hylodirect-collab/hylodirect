@@ -38,6 +38,7 @@ import { useStickyBehavior } from '@/hooks/useStickyBehavior';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { ShareProductButton } from '@/components/customer/ShareProductButton';
+import { ComparePriceTrigger } from '@/components/buyer/ComparePriceTrigger';
 import type { StoreProfile } from '@/types/catalog';
 import type { ProductReview, VariantOption } from '@/types/customer';
 import type { LocalCartState, StoreItem } from '@/types/inventory';
@@ -690,6 +691,27 @@ export default function ProductPage({
                 </StickyButton>
               </div>
             </div>
+
+            <ComparePriceTrigger
+              itemId={item.masterItemId || item.id}
+              productName={[
+                item.brand && !item.name.en.toLowerCase().startsWith(item.brand.toLowerCase())
+                  ? item.brand
+                  : '',
+                item.name.en,
+                item.unit,
+              ]
+                .filter(Boolean)
+                .join(' ')
+                .trim()}
+              displayName={productName}
+              comparisonQuery={item.comparisonQuery}
+              localPrice={item.sellingPrice}
+              localMrp={item.mrp}
+              unit={item.unit}
+              storeName={storeName}
+              hidePriceComparison={item.hidePriceComparison}
+            />
           </div>
         </section>
 

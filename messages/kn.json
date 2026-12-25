@@ -170,5 +170,30 @@
     "manualModeTitle": "ಕೈಯಾರೆ ನೋಂದಣಿ ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ",
     "manualModeDescription": "ಕೆಳಗೆ ಅಂಗಡಿ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ. ನಕ್ಷೆಯಲ್ಲಿ ಸ್ಥಳದ ಪಿನ್ ಕೂಡ ಸೇರಿಸಬಹುದು.",
     "tryImport": "Google Maps ಹುಡುಕಾಟ ಬಳಸಿ"
+  },
+  "priceComparison": {
+    "triggerLabel": "ಆನ್‌ಲೈನ್ ಬೆಲೆ ಹೋಲಿಸಿ",
+    "triggerBadge": "Amazon · Flipkart · Meesho",
+    "drawerTitle": "ಆನ್‌ಲೈನ್ ಬೆಲೆ ಹೋಲಿಕೆ",
+    "drawerSubtitle": "ಸ್ಥಳೀಯ ಅಂಗಡಿ ಬೆಲೆ ಮತ್ತು ಆನ್‌ಲೈನ್ ಬೆಲೆಗಳ ವ್ಯತ್ಯಾಸ ನೋಡಿ",
+    "close": "ಬೆಲೆ ಹೋಲಿಕೆ ಮುಚ್ಚಿ",
+    "loading": "ಆನ್‌ಲೈನ್ ಬೆಲೆಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...",
+    "localTitle": "ಹೈಲೋಡೈರೆಕ್ಟ್ ಸ್ಥಳೀಯ",
+    "localFulfillment": "ಇಂದೇ · ಪಿಕಪ್ / ಸ್ಥಳೀಯ ಡೆಲಿವರಿ",
+    "betterThanOnline": "ಆನ್‌ಲೈನ್‌ಗಿಂತ ಕಡಿಮೆ",
+    "sameAsOnline": "ಆನ್‌ಲೈನ್ ಬೆಲೆಗೆ ಸಮ",
+    "onlineSectionTitle": "ಆನ್‌ಲೈನ್ ಮಾರುಕಟ್ಟೆಗಳು",
+    "deliveryEstimate": "3–5 ದಿನಗಳಲ್ಲಿ ಡೆಲಿವರಿ",
+    "cheaperOnline": "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ₹{amount} ಕಡಿಮೆ",
+    "moreExpensiveOnline": "ಸ್ಥಳೀಯವಾಗಿ ₹{amount} ಉಳಿತಾಯ",
+    "samePriceOnline": "ಒಂದೇ ಬೆಲೆ",
+    "viewOnPlatform": "ನೋಡಿ",
+    "searchOnPlatform": "{platform} ನಲ್ಲಿ ಹುಡುಕಿ",
+    "searchAction": "ಹುಡುಕಿ",
+    "fallbackNotice": "ಈಗ ನೇರ ಬೆಲೆಗಳು ಲಭ್ಯವಿಲ್ಲ. ಕೆಳಗಿನ ಯಾವುದೇ ತಾಣದಲ್ಲಿ ನೇರವಾಗಿ ಬೆಲೆ ಪರಿಶೀಲಿಸಿ.",
+    "partialNotice": "ನೇರ ಬೆಲೆ ಇಲ್ಲದ ತಾಣಗಳಿಗೆ ಹುಡುಕಾಟ ಲಿಂಕ್‌ಗಳನ್ನು ತೋರಿಸಲಾಗಿದೆ.",
+    "disclaimer": "ಆನ್‌ಲೈನ್ ಬೆಲೆಗಳಲ್ಲಿ ಡೆಲಿವರಿ ಶುಲ್ಕ ಸೇರಿರುವುದಿಲ್ಲ; ಮಾರಾಟಗಾರರು ಮತ್ತು ಪಿನ್‌ಕೋಡ್‌ಗೆ ಅನುಗುಣವಾಗಿ ಬದಲಾಗಬಹುದು.",
+    "lastChecked": "ಕೊನೆಯದಾಗಿ ಪರಿಶೀಲಿಸಿದ್ದು: {date}",
+    "queryLabel": "ಹುಡುಕಾಟ: {query}"
   }
 }

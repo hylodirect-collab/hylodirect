@@ -170,5 +170,30 @@
       "manualModeTitle": "Manual registration selected",
       "manualModeDescription": "Enter your store details below. You can still add a location pin on the map.",
       "tryImport": "Use Google Maps lookup"
+    },
+    "priceComparison": {
+      "triggerLabel": "Compare prices online",
+      "triggerBadge": "Amazon · Flipkart · Meesho",
+      "drawerTitle": "Online Price Comparison",
+      "drawerSubtitle": "See how local pickup/delivery compares with online marketplaces",
+      "close": "Close price comparison",
+      "loading": "Checking online prices...",
+      "localTitle": "HyloDirect Local",
+      "localFulfillment": "Today · Pickup / Local Delivery",
+      "betterThanOnline": "Better than online",
+      "sameAsOnline": "Matches lowest online",
+      "onlineSectionTitle": "Online Marketplaces",
+      "deliveryEstimate": "3–5 days delivery",
+      "cheaperOnline": "₹{amount} lower online",
+      "moreExpensiveOnline": "Save ₹{amount} locally",
+      "samePriceOnline": "Same price",
+      "viewOnPlatform": "View",
+      "searchOnPlatform": "Search on {platform}",
+      "searchAction": "Search",
+      "fallbackNotice": "Live prices are unavailable right now. Tap any marketplace below to compare this exact item directly.",
+      "partialNotice": "Showing direct search links for platforms without a live quote.",
+      "disclaimer": "Online prices exclude shipping charges or membership fees and may vary by seller & pincode.",
+      "lastChecked": "Last checked: {date}",
+      "queryLabel": "Search query: {query}"
     }
   }
