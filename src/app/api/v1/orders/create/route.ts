@@ -10,6 +10,7 @@ import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.serv
 import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
 import { normalizeCustomerRiskState } from '@/lib/orders/customer-risk.server';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
+import { formatShortOrderNumber } from '@/lib/orders/order-queue';
 import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 import { markCityCatalogSummaryDirty } from '@/lib/cache/catalog-summaries.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
@@ -854,11 +855,26 @@ export async function POST(req: NextRequest) {
           });
         }
 
-        tx.set(orderRef, {
+        const prevOrderSeq = Number(txStoreData.orderSequence || 0);
+        const nextOrderSeq =
+          Number.isFinite(prevOrderSeq) && prevOrderSeq >= 0
+            ? Math.floor(prevOrderSeq) + 1
+            : 1;
+        const shortOrderNumber = formatShortOrderNumber(nextOrderSeq);
+
+        tx.update(storeRef, {
+          orderSequence: nextOrderSeq,
+        });
+
+        const finalOrderDoc = {
           ...orderDoc,
+          orderSequence: nextOrderSeq,
+          orderNumber: shortOrderNumber,
           stockDeducted: stockUpdates.length > 0,
           stockRestored: false,
-        });
+        };
+
+        tx.set(orderRef, finalOrderDoc);
         tx.create(idempotencyRef, {
           uid: decoded.uid,
           orderId: orderRef.id,
@@ -866,20 +882,22 @@ export async function POST(req: NextRequest) {
           createdAt: nowDate.toISOString(),
           expiresAt: Timestamp.fromMillis(nowDate.getTime() + 7 * 24 * 60 * 60 * 1000),
         });
-        return { orderId: orderRef.id, order: orderDoc, reused: false as const };
+        return { orderId: orderRef.id, order: finalOrderDoc, reused: false as const };
       });
 
       if (!transactionResult.reused) {
         const placedOrder = transactionResult.order;
         const storeLabel = String(placedOrder.storeName?.en || 'your store');
-        const shortOrder = placedOrder.id.slice(0, 8).toUpperCase();
+        const shortOrder =
+          (typeof placedOrder.orderNumber === 'string' && placedOrder.orderNumber.trim()) ||
+          placedOrder.id.slice(-4).toUpperCase();
         await notifyOrderParticipants({
           orderId: placedOrder.id,
           customerUid: placedOrder.customerUid,
           storeOwnerUid: placedOrder.storeOwnerUid,
-          title: `Order Placed (#HD-${shortOrder})`,
-          customerMessage: `Hi {{customerName}}, we sent order #HD-${shortOrder} (INR ${placedOrder.grandTotal}) to ${storeLabel}. Auto-cancels if unaccepted in ${placedOrder.autoCancelMinutes}m.`,
-          sellerMessage: `Hi {{sellerName}}, ${placedOrder.customerName} placed a ${placedOrder.fulfillmentMode.replace(/_/g, ' ').toLowerCase()} order. Accept within ${placedOrder.autoCancelMinutes} mins.`,
+          title: `Order Placed (#${shortOrder})`,
+          customerMessage: `Hi {{customerName}}, we sent order #${shortOrder} (INR ${placedOrder.grandTotal}) to ${storeLabel}. Auto-cancels if unaccepted in ${placedOrder.autoCancelMinutes}m.`,
+          sellerMessage: `Hi {{sellerName}}, ${placedOrder.customerName} placed order #${shortOrder} (${placedOrder.fulfillmentMode.replace(/_/g, ' ').toLowerCase()}). Accept within ${placedOrder.autoCancelMinutes} mins.`,
           actionHref: '/en/orders',
           dedupeKey: `order_placed_${placedOrder.id}`,
         });

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { LayoutDashboard, ShoppingBag, Store, User as UserIcon } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { useWorkspaceNavigation } from '@/components/navigation/BackNavigationProvider';
 import { normalizeUserRoles, resolveExperienceAccess } from '@/lib/auth/rbac';
 
 interface RoleExperienceSwitcherProps {
@@ -22,6 +23,7 @@ export function RoleExperienceSwitcher({
 }: RoleExperienceSwitcherProps) {
   const isKn = locale === 'kn';
   const { user } = useAuthSession();
+  const wsNav = useWorkspaceNavigation();
 
   if (!user) return null;
 
@@ -35,6 +37,7 @@ export function RoleExperienceSwitcher({
 
   const items: Array<{
     key: string;
+    ws: 'customer' | 'seller' | 'admin';
     href: string;
     label: string;
     icon: typeof ShoppingBag;
@@ -44,6 +47,7 @@ export function RoleExperienceSwitcher({
   if (experiences.customer && currentExperience !== 'customer') {
     items.push({
       key: 'shop',
+      ws: 'customer',
       href: `/${locale}`,
       label: isKn ? 'ಶಾಪಿಂಗ್' : 'Switch to Shopping',
       icon: ShoppingBag,
@@ -51,6 +55,7 @@ export function RoleExperienceSwitcher({
     });
     items.push({
       key: 'account',
+      ws: 'customer',
       href: `/${locale}/account`,
       label: isKn ? 'ಗ್ರಾಹಕ ಖಾತೆ' : 'Customer Account',
       icon: UserIcon,
@@ -61,6 +66,7 @@ export function RoleExperienceSwitcher({
   if (experiences.storeOwner && currentExperience !== 'storeOwner') {
     items.push({
       key: 'store',
+      ws: 'seller',
       href: `/${locale}/vendor/dashboard`,
       label: isKn ? 'ಅಂಗಡಿ ಕನ್ಸೋಲ್' : 'Store Console',
       icon: Store,
@@ -71,6 +77,7 @@ export function RoleExperienceSwitcher({
   if (experiences.admin && currentExperience !== 'admin') {
     items.push({
       key: 'admin',
+      ws: 'admin',
       href: `/${locale}/admin`,
       label: isKn ? 'ಅಡ್ಮಿನ್' : 'Admin Dashboard',
       icon: LayoutDashboard,
@@ -92,7 +99,10 @@ export function RoleExperienceSwitcher({
             <Link
               key={item.key}
               href={item.href}
-              onClick={onNavigate}
+              onClick={() => {
+                wsNav?.setActiveWorkspace(item.ws);
+                onNavigate?.();
+              }}
               className="flex min-h-[42px] items-center gap-2.5 px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-slate-50 hover:text-[#1E3A8A]"
             >
               <Icon className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
@@ -115,7 +125,10 @@ export function RoleExperienceSwitcher({
           <Link
             key={item.key}
             href={item.href}
-            onClick={onNavigate}
+            onClick={() => {
+              wsNav?.setActiveWorkspace(item.ws);
+              onNavigate?.();
+            }}
             className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-2xs transition ${item.cls}`}
           >
             <Icon className="h-3.5 w-3.5 shrink-0" />

@@ -12,6 +12,7 @@ import {
   ClipboardCheck,
   History,
   LayoutGrid,
+  LifeBuoy,
   LogOut,
   MapPin,
   Megaphone,
@@ -26,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { useWorkspaceBackHandler } from '@/components/navigation/BackNavigationProvider';
 import { AdminAuditLogsPanel } from '@/components/admin/AdminAuditLogsPanel';
 import { AdminBottomDock, type AdminRootTab } from '@/components/admin/AdminBottomDock';
 import { AdminOrdersManager } from '@/components/admin/AdminOrdersManager';
@@ -44,6 +46,7 @@ import { StoreApprovalsManager } from '@/components/admin/StoreApprovalsManager'
 import { StorefrontMerchandisingManager } from '@/components/admin/StorefrontMerchandisingManager';
 import { TestDataSeederBar } from '@/components/admin/TestDataSeederBar';
 import { TrashManager } from '@/components/admin/TrashManager';
+import { TicketsBoard } from '@/components/tickets/TicketsBoard';
 import { AdminSectionErrorBoundary } from '@/components/admin/AdminSectionErrorBoundary';
 import { UserManagementManager } from '@/components/admin/UserManagementManager';
 import { NotificationAnalyticsManager } from '@/components/admin/NotificationAnalyticsManager';
@@ -72,6 +75,7 @@ type MoreSubView =
   | 'growth'
   | 'merch'
   | 'notifications'
+  | 'tickets'
   | 'audit'
   | 'trash';
 
@@ -237,6 +241,26 @@ export default function AdminDashboardPage() {
   const hideRootDock =
     activeTab === 'more' && (moreSubView === 'settings' || moreSubView === 'merch');
 
+  useWorkspaceBackHandler(() => {
+    if (accountSheetOpen) {
+      setAccountSheetOpen(false);
+      return true;
+    }
+    if (campaignWizardOpen) {
+      setCampaignWizardOpen(false);
+      return true;
+    }
+    if (activeTab === 'more' && moreSubView !== 'hub') {
+      setMoreSubView('hub');
+      return true;
+    }
+    if (activeTab !== 'home') {
+      setActiveTab('home');
+      return true;
+    }
+    return false;
+  }, true);
+
   if (metricsLoading) {
     return <HyloAdminSkeleton />;
   }
@@ -336,6 +360,14 @@ export default function AdminDashboardPage() {
       icon: BellRing,
       iconCls: 'bg-rose-50 text-rose-700',
       allowed: true,
+    },
+    {
+      id: 'tickets',
+      title: 'Support Tickets',
+      subtitle: 'Customer, seller & escalation queue',
+      icon: LifeBuoy,
+      iconCls: 'bg-blue-50 text-[#1E3A8A]',
+      allowed: permissions.canApproveStores || permissions.canManageSettings || callerSubRole === 'analyst',
     },
     {
       id: 'audit',
@@ -822,6 +854,9 @@ export default function AdminDashboardPage() {
                 <NotificationAnalyticsManager />
                 <NotificationPreferencesPanel portal="admin" />
               </div>
+            )}
+            {moreSubView === 'tickets' && (
+              <TicketsBoard portal="admin" locale={locale === 'kn' ? 'kn' : 'en'} />
             )}
             {moreSubView === 'audit' && <AdminAuditLogsPanel />}
             {moreSubView === 'trash' && <TrashManager onDataChanged={handleDataUpdate} />}

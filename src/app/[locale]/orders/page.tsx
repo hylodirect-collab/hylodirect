@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  ArrowLeft,
   Ban,
   BadgeCheck,
   Bell,
@@ -15,11 +14,13 @@ import {
   Clock,
   Copy,
   KeyRound,
+  LifeBuoy,
   Lock,
   MapPin,
   Phone,
   RotateCcw,
   ShieldCheck,
+  Star,
   Store,
   User,
   Wallet,
@@ -31,10 +32,13 @@ import {
 } from '@/components/common/StickyActionSystem';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useCart } from '@/components/customer/CartProvider';
+import { SmartBackButton } from '@/components/navigation/SmartBackButton';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { apiFetch } from '@/lib/api/client';
-import { compareOrdersNewestFirst } from '@/lib/orders/order-queue';
-import { OrderRecord } from '@/types/order';
+import { compareOrdersNewestFirst, getOrderDisplayNumber } from '@/lib/orders/order-queue';
+import { OrderRating, OrderRecord } from '@/types/order';
+import type { SupportTicket } from '@/types/ticket';
+import { RaiseConcernModal } from '@/components/tickets/RaiseConcernModal';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloActionLoader } from '@/components/common/HyloLoaders';
@@ -168,6 +172,11 @@ export default function CustomerOrdersPage() {
   const [reorderingId, setReorderingId] = useState<string | null>(null);
   const [reorderConflictOrder, setReorderConflictOrder] = useState<OrderRecord | null>(null);
   const [reorderNotice, setReorderNotice] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
+  const [ticketsByOrderId, setTicketsByOrderId] = useState<Record<string, SupportTicket>>({});
+  const [concernOrder, setConcernOrder] = useState<OrderRecord | null>(null);
+  const [ratingDraftStars, setRatingDraftStars] = useState<Record<string, number>>({});
+  const [ratingDraftComments, setRatingDraftComments] = useState<Record<string, string>>({});
+  const [submittingRatingId, setSubmittingRatingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!placedOrderId) return;
@@ -341,6 +350,35 @@ export default function CustomerOrdersPage() {
     }
   };
 
+  const handleSubmitRating = async (order: OrderRecord) => {
+    const stars = ratingDraftStars[order.id] || 0;
+    if (stars < 1 || stars > 5) return;
+    setSubmittingRatingId(order.id);
+    setError(null);
+    try {
+      const res = await apiFetch('/api/v1/orders/rate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: order.id,
+          stars,
+          comment: (ratingDraftComments[order.id] || '').trim(),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; rating?: OrderRating };
+      if (!res.ok || !data.rating) {
+        throw new Error(data.error || (isKn ? 'ರೇಟಿಂಗ್ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not save rating.'));
+      }
+      setOrders((prev) =>
+        prev.map((entry) => (entry.id === order.id ? { ...entry, rating: data.rating } : entry))
+      );
+    } catch (rateErr) {
+      setError(rateErr instanceof Error ? rateErr.message : 'Could not save rating.');
+    } finally {
+      setSubmittingRatingId(null);
+    }
+  };
+
   const renderNudgeButton = (order: OrderRecord) => {
     const retryAt = nudgeRetryAt[order.id] || 0;
     const secondsLeft = retryAt > 0 && clockNow > 0 ? Math.max(0, Math.ceil((retryAt - clockNow) / 1000)) : 0;
@@ -495,7 +533,10 @@ export default function CustomerOrdersPage() {
     let active = true;
     const initLoad = async () => {
       try {
-        const page = await loadOrdersPage(null);
+        const [page, ticketRes] = await Promise.all([
+          loadOrdersPage(null),
+          apiFetch('/api/v1/tickets?portal=customer&limit=50').catch(() => null),
+        ]);
         if (active) {
           setOrders(page.orders);
           setNextCursor(page.nextCursor);
@@ -505,6 +546,24 @@ export default function CustomerOrdersPage() {
             !page.orders.some((o) => ACTIVE_STATUSES.has(o.status))
           ) {
             setActiveFilter('all');
+          }
+          if (ticketRes && ticketRes.ok) {
+            const ticketData = (await ticketRes.json().catch(() => ({}))) as {
+              tickets?: SupportTicket[];
+            };
+            const map: Record<string, SupportTicket> = {};
+            for (const ticket of ticketData.tickets || []) {
+              const existing = map[ticket.orderId];
+              if (
+                !existing ||
+                ((existing.status === 'RESOLVED' || existing.status === 'CLOSED') &&
+                  ticket.status !== 'RESOLVED' &&
+                  ticket.status !== 'CLOSED')
+              ) {
+                map[ticket.orderId] = ticket;
+              }
+            }
+            setTicketsByOrderId(map);
           }
         }
       } catch (loadError: unknown) {
@@ -572,13 +631,10 @@ export default function CustomerOrdersPage() {
     >
       <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-2 px-3.5 sm:px-4">
-          <Link
-            href={`/${locale}`}
-            className="hd-hit-expand inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap text-xs font-extrabold text-[#1E3A8A]"
-          >
-            <ArrowLeft className="h-4 w-4 shrink-0" />
-            <span>{isKn ? 'ಮಾರುಕಟ್ಟೆ' : 'Market'}</span>
-          </Link>
+          <SmartBackButton
+            fallbackHref={`/${locale}`}
+            label={isKn ? 'ಹಿಂದಕ್ಕೆ' : 'Back'}
+          />
           <Link href={`/${locale}`} className="flex items-center gap-1.5">
             <HyloDirectLogo className="h-6 w-6 shrink-0" />
             <span className="text-sm font-extrabold tracking-tight text-[#1E3A8A]">
@@ -662,7 +718,10 @@ export default function CustomerOrdersPage() {
                       <span className="font-mono">
                         {copiedRef
                           ? isKn ? 'ನಕಲಿಸಲಾಗಿದೆ' : 'Copied'
-                          : `#${placedOrderId.slice(0, 8)}`}
+                          : `#${(() => {
+                              const match = orders.find((o) => o.id === placedOrderId);
+                              return match ? getOrderDisplayNumber(match) : placedOrderId.slice(-4).toUpperCase();
+                            })()}`}
                       </span>
                     </button>
                     <Link
@@ -859,11 +918,30 @@ export default function CustomerOrdersPage() {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                           <CopyChip
-                            value={ord.id}
+                            value={getOrderDisplayNumber(ord)}
                             locale={isKn ? 'kn' : 'en'}
-                            label={`#${ord.id.slice(0, 8)}`}
+                            label={`#${getOrderDisplayNumber(ord)}`}
                             className="!min-h-7 h-7 rounded-md border-slate-200 bg-slate-50 px-2 font-code-id text-[11px]"
                           />
+                          {ticketsByOrderId[ord.id] && (
+                            <Link
+                              href={`/${locale}/account/tickets`}
+                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[11px] font-bold text-[#1E3A8A] hover:bg-blue-100"
+                            >
+                              <LifeBuoy className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>{ticketsByOrderId[ord.id].ticketNo}</span>
+                              <span>
+                                ·{' '}
+                                {ticketsByOrderId[ord.id].status === 'RESOLVED'
+                                  ? isKn ? 'ಪರಿಹರಿಸಲಾಗಿದೆ' : 'Resolved'
+                                  : ticketsByOrderId[ord.id].status === 'CLOSED'
+                                    ? isKn ? 'ಮುಚ್ಚಲಾಗಿದೆ' : 'Closed'
+                                    : ticketsByOrderId[ord.id].status === 'IN_PROGRESS'
+                                      ? isKn ? 'ಪ್ರಗತಿಯಲ್ಲಿ' : 'In Progress'
+                                      : isKn ? 'ತೆರೆದಿದೆ' : 'Open'}
+                              </span>
+                            </Link>
+                          )}
                           <span className={`shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-bold ${isPickup ? 'bg-emerald-50 text-emerald-800' : 'bg-blue-50 text-[#1E3A8A]'}`}>
                             {isPickup ? (isKn ? 'ಪಿಕಪ್' : 'Pickup') : isKn ? 'ಡೆಲಿವರಿ' : 'Delivery'}
                           </span>
@@ -1042,16 +1120,18 @@ export default function CustomerOrdersPage() {
 
                         {ord.status === 'DELIVERED' && (
                           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3">
-                            <p className="text-xs font-semibold text-emerald-950">
-                              {isKn
-                                ? 'ಆರ್ಡರ್ ತಲುಪಿಸಲಾಗಿದೆ. ಸ್ವೀಕರಿಸಿದ ನಂತರ ದೃಢೀಕರಿಸಿ.'
-                                : 'Order delivered. Confirm once you have received it.'}
-                            </p>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-emerald-950">
+                                {isKn
+                                  ? 'ಆರ್ಡರ್ ತಲುಪಿಸಲಾಗಿದೆ. ಸ್ವೀಕರಿಸಿದ ನಂತರ ದೃಢೀಕರಿಸಿ.'
+                                  : 'Order delivered. Confirm receipt to complete & unlock rewards.'}
+                              </p>
+                            </div>
                             <button
                               type="button"
                               disabled={confirmingReceiptId === ord.id}
                               onClick={() => void handleConfirmReceived(ord)}
-                              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-extrabold text-white disabled:opacity-50"
+                              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-extrabold text-white disabled:opacity-50"
                             >
                               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                               {confirmingReceiptId === ord.id
@@ -1059,6 +1139,109 @@ export default function CustomerOrdersPage() {
                                 : (isKn ? 'ಸ್ವೀಕರಿಸಲಾಗಿದೆ' : 'Confirm Received')}
                             </button>
                           </div>
+                        )}
+
+                        {ord.status === 'COMPLETED' && (
+                          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                              <CheckCircle2 className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
+                              {isKn ? 'ತಲುಪಿಸಲಾಗಿದೆ & ಪೂರ್ಣಗೊಂಡಿದೆ' : 'Delivered'}
+                            </span>
+                            {ord.completedAt && (
+                              <span className="text-[11px] font-semibold text-emerald-800/80">
+                                {new Date(ord.completedAt).toLocaleDateString(isKn ? 'kn-IN' : 'en-IN')}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {(ord.status === 'DELIVERED' || ord.status === 'COMPLETED') && (
+                          ord.rating ? (
+                            <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-1">
+                                  {[1, 2, 3, 4, 5].map((star) => (
+                                    <Star
+                                      key={star}
+                                      className={`h-4 w-4 ${
+                                        star <= (ord.rating?.stars || 0)
+                                          ? 'fill-[#F59E0B] text-[#F59E0B]'
+                                          : 'text-slate-300'
+                                      }`}
+                                      aria-hidden="true"
+                                    />
+                                  ))}
+                                  <span className="ml-1 text-xs font-extrabold text-slate-900">
+                                    {ord.rating.stars}/5
+                                  </span>
+                                </div>
+                                <span className="text-[11px] font-bold text-amber-900">
+                                  {isKn ? 'ನಿಮ್ಮ ರೇಟಿಂಗ್' : 'Rated'}
+                                </span>
+                              </div>
+                              {ord.rating.comment && (
+                                <p className="mt-1 text-xs text-slate-700">&ldquo;{ord.rating.comment}&rdquo;</p>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs font-extrabold text-slate-900">
+                                  {isKn ? 'ಈ ಆರ್ಡರ್‌ಗೆ ರೇಟಿಂಗ್ ನೀಡಿ' : 'Rate this order'}
+                                </span>
+                                <div className="flex items-center gap-1" role="group" aria-label={isKn ? 'ನಕ್ಷತ್ರ ರೇಟಿಂಗ್' : 'Star rating'}>
+                                  {[1, 2, 3, 4, 5].map((star) => {
+                                    const active = (ratingDraftStars[ord.id] || 0) >= star;
+                                    return (
+                                      <button
+                                        key={star}
+                                        type="button"
+                                        aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`}
+                                        onClick={() =>
+                                          setRatingDraftStars((prev) => ({ ...prev, [ord.id]: star }))
+                                        }
+                                        className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-amber-50"
+                                      >
+                                        <Star
+                                          className={`h-5 w-5 transition ${
+                                            active ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-slate-300'
+                                          }`}
+                                          aria-hidden="true"
+                                        />
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                              {(ratingDraftStars[ord.id] || 0) > 0 && (
+                                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                  <input
+                                    type="text"
+                                    maxLength={240}
+                                    value={ratingDraftComments[ord.id] || ''}
+                                    onChange={(e) =>
+                                      setRatingDraftComments((prev) => ({
+                                        ...prev,
+                                        [ord.id]: e.target.value,
+                                      }))
+                                    }
+                                    placeholder={isKn ? 'ಚಿಕ್ಕ ವಿಮರ್ಶೆ ಬರೆಯಿರಿ (ಐಚ್ಛಿಕ)...' : 'Add a short note (optional)...'}
+                                    className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none"
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={submittingRatingId === ord.id}
+                                    onClick={() => void handleSubmitRating(ord)}
+                                    className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-white hover:bg-[#162C6B] disabled:opacity-50"
+                                  >
+                                    {submittingRatingId === ord.id
+                                      ? isKn ? 'ಉಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Saving...'
+                                      : isKn ? 'ರೇಟಿಂಗ್ ಸಲ್ಲಿಸಿ' : 'Submit Rating'}
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )
                         )}
 
                         {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'NO_SHOW_DISPUTED'].includes(
@@ -1086,7 +1269,7 @@ export default function CustomerOrdersPage() {
                                   </a>
                                   {normalizedWhatsappPhone && (
                                     <a
-                                      href={`https://wa.me/${normalizedWhatsappPhone}?text=${encodeURIComponent(`Order #${ord.id.slice(0, 8)}: `)}`}
+                                      href={`https://wa.me/${normalizedWhatsappPhone}?text=${encodeURIComponent(`Order #${getOrderDisplayNumber(ord)}: `)}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border border-emerald-300 bg-white px-3.5 text-xs font-bold text-emerald-900"
@@ -1208,8 +1391,8 @@ export default function CustomerOrdersPage() {
                       </>
                     )}
 
-                    {/* Bottom Row: View Details (X items) › + Outlined Navy Reorder */}
-                    <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                    {/* Bottom Row: View Details (X items) › + Raise Concern + Reorder */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
                       <button
                         type="button"
                         onClick={() => setDetailsOrderTarget(ord)}
@@ -1223,17 +1406,28 @@ export default function CustomerOrdersPage() {
                         <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                       </button>
 
-                      {!ACTIVE_STATUSES.has(ord.status) && (
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
-                          disabled={reorderingId === ord.id}
-                          onClick={() => void handleReorder(ord)}
-                          className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#1E3A8A]/35 bg-white px-2.5 text-xs font-extrabold text-[#1E3A8A] transition hover:bg-blue-50 disabled:opacity-50"
+                          onClick={() => setConcernOrder(ord)}
+                          className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
                         >
-                          <RotateCcw className={`h-3.5 w-3.5 ${reorderingId === ord.id ? 'animate-spin' : ''}`} aria-hidden="true" />
-                          <span>{isKn ? 'ಮರು-ಆರ್ಡರ್' : 'Reorder'}</span>
+                          <LifeBuoy className="h-3.5 w-3.5 text-[#1E3A8A]" aria-hidden="true" />
+                          <span>{isKn ? 'ದೂರು ನೀಡಿ' : 'Raise Concern'}</span>
                         </button>
-                      )}
+
+                        {!ACTIVE_STATUSES.has(ord.status) && (
+                          <button
+                            type="button"
+                            disabled={reorderingId === ord.id}
+                            onClick={() => void handleReorder(ord)}
+                            className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#1E3A8A]/35 bg-white px-2.5 text-xs font-extrabold text-[#1E3A8A] transition hover:bg-blue-50 disabled:opacity-50"
+                          >
+                            <RotateCcw className={`h-3.5 w-3.5 ${reorderingId === ord.id ? 'animate-spin' : ''}`} aria-hidden="true" />
+                            <span>{isKn ? 'ಮರು-ಆರ್ಡರ್' : 'Reorder'}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -1296,7 +1490,7 @@ export default function CustomerOrdersPage() {
         title={isKn ? 'ರದ್ದತಿ ವಿನಂತಿಯನ್ನು ದೃಢೀಕರಿಸಿ' : 'Confirm cancellation request'}
         entityName={
           confirmCancellationRequestOrder
-            ? `#${confirmCancellationRequestOrder.id.slice(0, 8)}`
+            ? `#${getOrderDisplayNumber(confirmCancellationRequestOrder)}`
             : undefined
         }
         description={
@@ -1327,7 +1521,7 @@ export default function CustomerOrdersPage() {
             ? 'ಆರ್ಡರ್ ರದ್ದುಮಾಡುವಿರಾ?'
             : `Cancel order from "${sanitizeCustomerDisplayLabel(cancelOrderTarget?.storeName?.en, 'Local store')}"?`
         }
-        entityName={cancelOrderTarget ? `#${cancelOrderTarget.id.slice(0, 8)} · ${formatInr(cancelOrderTarget.grandTotal)}` : undefined}
+        entityName={cancelOrderTarget ? `#${getOrderDisplayNumber(cancelOrderTarget)} · ${formatInr(cancelOrderTarget.grandTotal)}` : undefined}
         description={
           isKn
             ? 'ಒಮ್ಮೆ ರದ್ದುಗೊಳಿಸಿದರೆ ಈ ಆರ್ಡರ್ ಅನ್ನು ಪುನಃ ಸಕ್ರಿಯಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'
@@ -1376,7 +1570,7 @@ export default function CustomerOrdersPage() {
                   {isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳು' : 'Order Details'}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  #<CodeText>{detailsOrderTarget.id.slice(0, 8)}</CodeText> · {formatItemCount(detailsOrderTarget.items.length, locale)}
+                  #<CodeText>{getOrderDisplayNumber(detailsOrderTarget)}</CodeText> · {formatItemCount(detailsOrderTarget.items.length, locale)}
                 </p>
               </div>
               <button
@@ -1513,6 +1707,14 @@ export default function CustomerOrdersPage() {
           </section>
         </div>
       )}
+      <RaiseConcernModal
+        order={concernOrder}
+        locale={locale}
+        onClose={() => setConcernOrder(null)}
+        onCreated={(ticket) => {
+          setTicketsByOrderId((prev) => ({ ...prev, [ticket.orderId]: ticket }));
+        }}
+      />
     </StickyContainer>
   );
 }

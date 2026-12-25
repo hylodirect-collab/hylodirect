@@ -8,36 +8,170 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  type ActiveWorkspace,
+  getLocaleFromPath,
+  getWorkspaceHomePath,
+  isWorkspaceHomePath,
+  popPreviousWorkspaceRoute,
+  pushWorkspaceRoute,
+  readStoredWorkspace,
+  resolveWorkspaceFromPath,
+  writeStoredWorkspace,
+} from '@/lib/navigation/workspace';
 
 type OverlayEntry = { id: string; close: () => void };
+type BackHandlerEntry = { id: string; handler: () => boolean };
 type BackNavigationContextValue = {
+  activeWorkspace: ActiveWorkspace;
+  setActiveWorkspace: (ws: ActiveWorkspace) => void;
   registerOverlay: (close: () => void) => { dismiss: () => void; unregister: () => void };
+  registerBackHandler: (handler: () => boolean) => () => void;
 };
 
 const BackNavigationContext = createContext<BackNavigationContextValue | null>(null);
 let nextOverlayId = 0;
+let nextHandlerId = 0;
 
 export function BackNavigationProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname() || '/en';
+  const router = useRouter();
   const overlaysRef = useRef<OverlayEntry[]>([]);
+  const handlersRef = useRef<BackHandlerEntry[]>([]);
+  const lastBackPressRef = useRef<number>(0);
+  const exitToastTimerRef = useRef<number | null>(null);
+  const [exitToastVisible, setExitToastVisible] = useState(false);
+  const [activeWorkspace, setActiveWorkspaceState] = useState<ActiveWorkspace>(() =>
+    resolveWorkspaceFromPath(pathname, readStoredWorkspace())
+  );
+
+  const setActiveWorkspace = useCallback((ws: ActiveWorkspace) => {
+    setActiveWorkspaceState(ws);
+    writeStoredWorkspace(ws);
+  }, []);
+
+  // Track active workspace & per-workspace route history on every route transition
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const stored = readStoredWorkspace();
+    const resolved = resolveWorkspaceFromPath(pathname, stored);
+    writeStoredWorkspace(resolved);
+    queueMicrotask(() => setActiveWorkspaceState(resolved));
+
+    const fullPath = `${pathname}${window.location.search}`;
+    pushWorkspaceRoute(resolved, fullPath);
+
+    // Ensure a home guard history state exists when landing on a workspace root home page
+    if (
+      isWorkspaceHomePath(pathname, resolved) &&
+      overlaysRef.current.length === 0 &&
+      window.history.state?.__hyloHomeGuard !== resolved
+    ) {
+      const currentState =
+        window.history.state && typeof window.history.state === 'object'
+          ? window.history.state
+          : {};
+      window.history.pushState(
+        { ...currentState, __hyloHomeGuard: resolved },
+        '',
+        window.location.href
+      );
+    }
+  }, [pathname]);
 
   useEffect(() => {
+    const showExitToast = () => {
+      setExitToastVisible(true);
+      if (exitToastTimerRef.current !== null) {
+        window.clearTimeout(exitToastTimerRef.current);
+      }
+      exitToastTimerRef.current = window.setTimeout(() => {
+        setExitToastVisible(false);
+        exitToastTimerRef.current = null;
+      }, 2000);
+    };
+
     const handlePopState = () => {
-      const top = overlaysRef.current[overlaysRef.current.length - 1];
+      // 1. Dismiss open overlay first
+      const topOverlay = overlaysRef.current[overlaysRef.current.length - 1];
       const currentOverlayId = window.history.state?.__hyloOverlayId;
-      if (!top && typeof currentOverlayId === 'string') {
+      if (!topOverlay && typeof currentOverlayId === 'string') {
         window.history.back();
         return;
       }
-      if (top && currentOverlayId !== top.id) {
-        overlaysRef.current = overlaysRef.current.filter((entry) => entry.id !== top.id);
-        top.close();
+      if (topOverlay && currentOverlayId !== topOverlay.id) {
+        overlaysRef.current = overlaysRef.current.filter((entry) => entry.id !== topOverlay.id);
+        topOverlay.close();
+        return;
+      }
+
+      const currentPath = window.location.pathname;
+      const ws = resolveWorkspaceFromPath(currentPath, readStoredWorkspace());
+      const locale = getLocaleFromPath(currentPath);
+
+      // 2. Let in-page dashboard/tab back handlers consume Back (e.g. Store SubView -> Hub -> Overview)
+      const topHandler = handlersRef.current[handlersRef.current.length - 1];
+      if (topHandler && topHandler.handler()) {
+        if (isWorkspaceHomePath(currentPath, ws)) {
+          const state =
+            window.history.state && typeof window.history.state === 'object'
+              ? window.history.state
+              : {};
+          window.history.pushState(
+            { ...state, __hyloHomeGuard: ws },
+            '',
+            window.location.href
+          );
+        }
+        return;
+      }
+
+      // 3. On workspace home page: double-back within 2000ms to exit
+      if (isWorkspaceHomePath(currentPath, ws)) {
+        const now = Date.now();
+        if (now - lastBackPressRef.current <= 2000) {
+          lastBackPressRef.current = 0;
+          setExitToastVisible(false);
+          if (exitToastTimerRef.current !== null) {
+            window.clearTimeout(exitToastTimerRef.current);
+            exitToastTimerRef.current = null;
+          }
+          return;
+        }
+        lastBackPressRef.current = now;
+        showExitToast();
+        const state =
+          window.history.state && typeof window.history.state === 'object'
+            ? window.history.state
+            : {};
+        window.history.pushState(
+          { ...state, __hyloHomeGuard: ws },
+          '',
+          window.location.href
+        );
+        return;
+      }
+
+      // 4. On workspace subpage: guard against leaving active workspace into Account or another workspace unintentionally
+      const resolvedNextWs = resolveWorkspaceFromPath(currentPath, null);
+      if (ws !== 'customer' && resolvedNextWs === 'customer' && currentPath.includes('/account')) {
+        const prevRoute = popPreviousWorkspaceRoute(ws, `${currentPath}${window.location.search}`);
+        router.replace(prevRoute || getWorkspaceHomePath(ws, locale));
       }
     };
 
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      if (exitToastTimerRef.current !== null) {
+        window.clearTimeout(exitToastTimerRef.current);
+        exitToastTimerRef.current = null;
+      }
+    };
+  }, [router]);
 
   const registerOverlay = useCallback((close: () => void) => {
     const id = `hylo-overlay-${++nextOverlayId}`;
@@ -61,8 +195,6 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         active = false;
         overlaysRef.current = overlaysRef.current.filter((entry) => entry.id !== id);
-        // Defer history.back() so a replacement overlay mounted in the same React commit
-        // (e.g. Action Sheet -> ConfirmModal) isn't popped immediately by the stale back event.
         window.setTimeout(() => {
           if (overlaysRef.current.length === 0 && window.history.state?.__hyloOverlayId === id) {
             window.history.back();
@@ -72,12 +204,54 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const value = useMemo(() => ({ registerOverlay }), [registerOverlay]);
+  const registerBackHandler = useCallback((handler: () => boolean) => {
+    const id = `hylo-back-${++nextHandlerId}`;
+    handlersRef.current.push({ id, handler });
+    return () => {
+      handlersRef.current = handlersRef.current.filter((entry) => entry.id !== id);
+    };
+  }, []);
+
+  const value = useMemo(
+    () => ({ activeWorkspace, setActiveWorkspace, registerOverlay, registerBackHandler }),
+    [activeWorkspace, setActiveWorkspace, registerOverlay, registerBackHandler]
+  );
+
+  const isKn = getLocaleFromPath(pathname) === 'kn';
+
   return (
     <BackNavigationContext.Provider value={value}>
       {children}
+      {exitToastVisible && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[110] flex justify-center px-4"
+        >
+          <div className="rounded-full border border-slate-700/60 bg-slate-900/95 px-4 py-2 text-xs font-extrabold text-white shadow-xl">
+            {isKn ? 'ನಿರ್ಗಮಿಸಲು ಮತ್ತೊಮ್ಮೆ ಬ್ಯಾಕ್ ಒತ್ತಿ' : 'Press back again to exit'}
+          </div>
+        </div>
+      )}
     </BackNavigationContext.Provider>
   );
+}
+
+export function useWorkspaceNavigation() {
+  return useContext(BackNavigationContext);
+}
+
+export function useWorkspaceBackHandler(handler: () => boolean, enabled = true): void {
+  const context = useContext(BackNavigationContext);
+  const handlerRef = useRef(handler);
+  useEffect(() => {
+    handlerRef.current = handler;
+  }, [handler]);
+
+  useEffect(() => {
+    if (!enabled || !context) return;
+    return context.registerBackHandler(() => handlerRef.current());
+  }, [context, enabled]);
 }
 
 export function useBackDismiss(isOpen: boolean, onClose: () => void): () => void {

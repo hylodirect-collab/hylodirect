@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  ArrowLeft,
   Bell,
   ChevronDown,
   ChevronRight,
@@ -13,6 +12,7 @@ import {
   Heart,
   HelpCircle,
   LayoutGrid,
+  LifeBuoy,
   LogOut,
   MapPin,
   Palette,
@@ -33,6 +33,8 @@ import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useCart } from '@/components/customer/CartProvider';
 import { useWishlist } from '@/components/customer/WishlistProvider';
+import { useWorkspaceNavigation } from '@/components/navigation/BackNavigationProvider';
+import { SmartBackButton } from '@/components/navigation/SmartBackButton';
 import { apiFetch } from '@/lib/api/client';
 import { normalizeUserRoles, resolveExperienceAccess } from '@/lib/auth/rbac';
 import { formatItemCount } from '@/lib/format/currency';
@@ -111,6 +113,7 @@ function CustomerAccountContent() {
   const { totalCount: cartCount } = useCart();
   const { itemIds: wishlistIds } = useWishlist();
   const { config, customerBgOverride } = usePublicConfig();
+  const wsNav = useWorkspaceNavigation();
   const [addressCount, setAddressCount] = useState<number | null>(null);
   const [themeOpen, setThemeOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -158,6 +161,7 @@ function CustomerAccountContent() {
     ...(experiences.customer
       ? [
           {
+            ws: 'customer' as const,
             href: `/${locale}`,
             label: isKn ? 'ಮಾರುಕಟ್ಟೆ' : 'Storefront',
             sub: isKn ? 'ಸ್ಥಳೀಯ ಖರೀದಿ' : 'Shop local',
@@ -169,6 +173,7 @@ function CustomerAccountContent() {
     ...(experiences.storeOwner
       ? [
           {
+            ws: 'seller' as const,
             href: `/${locale}/vendor/dashboard`,
             label: isKn ? 'ಅಂಗಡಿ ಕನ್ಸೋಲ್' : 'Store Console',
             sub: isKn ? 'ಅಂಗಡಿ ನಿರ್ವಹಣೆ' : 'Manage store',
@@ -180,6 +185,7 @@ function CustomerAccountContent() {
     ...(experiences.admin
       ? [
           {
+            ws: 'admin' as const,
             href: `/${locale}/admin`,
             label: isKn ? 'ಅಡ್ಮಿನ್' : 'Admin',
             sub: isKn ? 'ಕನ್ಸೋಲ್' : 'Console',
@@ -242,19 +248,16 @@ function CustomerAccountContent() {
       {/* Subpage Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-3.5 sm:px-6">
-          <Link
-            href={
+          <SmartBackButton
+            fallbackHref={
               experiences.customer
                 ? `/${locale}`
                 : experiences.admin
                   ? `/${locale}/admin`
                   : `/${locale}/vendor/dashboard`
             }
-            className="hd-hit-expand inline-flex h-9 items-center gap-1 whitespace-nowrap text-xs font-extrabold text-[#1E3A8A]"
-          >
-            <ArrowLeft className="h-4 w-4 shrink-0" />
-            <span>
-              {experiences.customer
+            label={
+              experiences.customer
                 ? isKn
                   ? 'ಮಾರುಕಟ್ಟೆ'
                   : 'Market'
@@ -264,9 +267,9 @@ function CustomerAccountContent() {
                     : 'Admin'
                   : isKn
                     ? 'ಕನ್ಸೋಲ್'
-                    : 'Console'}
-            </span>
-          </Link>
+                    : 'Console'
+            }
+          />
           <span className="truncate text-sm font-extrabold text-slate-950">
             {isKn ? 'ಖಾತೆ' : 'Account'}
           </span>
@@ -362,7 +365,8 @@ function CustomerAccountContent() {
                   <Link
                     key={tile.label}
                     href={tile.href}
-                    className="flex min-w-0 flex-col items-start gap-2 rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)] transition hover:border-[#1E3A8A]/40 active:scale-[0.98] sm:flex-row sm:items-center sm:p-3"
+                    onClick={() => wsNav?.setActiveWorkspace(tile.ws)}
+                    className="hd-press-card flex min-w-0 flex-col items-start gap-2 rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)] transition hover:border-[#1E3A8A]/40 sm:flex-row sm:items-center sm:p-3"
                   >
                     <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${tile.tone}`}>
                       <Icon className="h-4 w-4" aria-hidden="true" />
@@ -491,6 +495,17 @@ function CustomerAccountContent() {
                   </div>
                 )}
               </div>
+
+              <Link
+                href={`/${locale}/account/tickets`}
+                className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50"
+              >
+                <LifeBuoy className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                <span className="min-w-0 flex-1 text-sm font-bold text-slate-900">
+                  {isKn ? 'ನನ್ನ ದೂರು ಟಿಕೆಟ್‌ಗಳು' : 'My Tickets'}
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+              </Link>
 
               <Link
                 href={`/${locale}/account/help`}

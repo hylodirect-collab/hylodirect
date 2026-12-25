@@ -13,6 +13,7 @@ import {
   ChevronRight,
   ExternalLink,
   Layers,
+  LifeBuoy,
   LogOut,
   Megaphone,
   Power,
@@ -23,6 +24,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import { useWorkspaceBackHandler } from '@/components/navigation/BackNavigationProvider';
 import { apiFetch } from '@/lib/api/client';
 import { CityConfig } from '@/types/admin';
 import { StoreProfile } from '@/types/catalog';
@@ -43,6 +45,7 @@ import { SellerOnboardingWizard } from '@/components/vendor/SellerOnboardingWiza
 import { SellerBottomDock, type SellerWorkspaceTab } from '@/components/vendor/SellerBottomDock';
 import { StoreScheduleEditor } from '@/components/vendor/StoreScheduleEditor';
 import { SellerBannersManager } from '@/components/vendor/SellerBannersManager';
+import { TicketsBoard } from '@/components/tickets/TicketsBoard';
 import { AdminSectionErrorBoundary } from '@/components/admin/AdminSectionErrorBoundary';
 import { PageHeader } from '@/components/common/BrandUI';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
@@ -61,7 +64,7 @@ export default function VendorDashboardPage() {
   const [cities, setCities] = useState<CityConfig[]>([]);
   const [activeTab, setActiveTab] = useState<SellerWorkspaceTab>('overview');
   const [storeSubView, setStoreSubView] = useState<
-    'hub' | 'profile' | 'availability' | 'banners' | 'account'
+    'hub' | 'profile' | 'availability' | 'banners' | 'tickets' | 'account'
   >('hub');
   const [profileInitialSection, setProfileInitialSection] = useState<
     'branding' | 'identity' | 'location' | 'fulfillment' | 'payments' | undefined
@@ -169,7 +172,7 @@ export default function VendorDashboardPage() {
   }, [authReady, user?.uid]);
 
   const openStoreSubView = (
-    subView: 'profile' | 'availability' | 'banners' | 'theme' | 'account'
+    subView: 'profile' | 'availability' | 'banners' | 'theme' | 'tickets' | 'account'
   ) => {
     setActiveTab('settings');
     if (subView === 'theme') {
@@ -205,6 +208,23 @@ export default function VendorDashboardPage() {
     () => evaluateStoreAvailability(store, locale),
     [store, locale]
   );
+
+  useWorkspaceBackHandler(() => {
+    if (activeTab === 'settings' && storeSubView !== 'hub') {
+      setStoreSubView('hub');
+      return true;
+    }
+    if (activeTab === 'plan') {
+      setActiveTab('settings');
+      setStoreSubView('hub');
+      return true;
+    }
+    if (activeTab !== 'overview') {
+      setActiveTab('overview');
+      return true;
+    }
+    return false;
+  }, Boolean(store));
 
   const handleToggleStoreOpen = async () => {
     if (!user || !store) return;
@@ -426,6 +446,10 @@ export default function VendorDashboardPage() {
           <VendorOrdersQueue
             store={store}
             onPendingActionsCount={setPendingOrdersCount}
+            onOpenTickets={() => {
+              setActiveTab('settings');
+              setStoreSubView('tickets');
+            }}
             onStoreRefresh={async () => {
               setRefreshSignal((s) => s + 1);
               await loadVendorData();
@@ -480,9 +504,13 @@ export default function VendorDashboardPage() {
                         ? isKn
                           ? 'ಆಫರ್ ಬ್ಯಾನರ್‌ಗಳು'
                           : 'Offers & Promos'
-                        : isKn
-                          ? 'ಖಾತೆ & ಭಾಷೆ'
-                          : 'Settings & Language'
+                        : storeSubView === 'tickets'
+                          ? isKn
+                            ? 'ಬೆಂಬಲ ಟಿಕೆಟ್‌ಗಳು'
+                            : 'Support Tickets'
+                          : isKn
+                            ? 'ಖಾತೆ & ಭಾಷೆ'
+                            : 'Settings & Language'
                 }
                 className="border-b border-slate-200/80 pb-2"
               />
@@ -609,6 +637,14 @@ export default function VendorDashboardPage() {
                       icon: BarChart3,
                       iconCls: 'bg-sky-50 text-sky-700',
                       onClick: () => setActiveTab('overview'),
+                    },
+                    {
+                      id: 'tickets',
+                      title: isKn ? 'ಬೆಂಬಲ ಟಿಕೆಟ್‌ಗಳು' : 'Support Tickets',
+                      subtitle: isKn ? 'ಆರ್ಡರ್ ದೂರು & ಉತ್ತರ' : 'Customer issues & replies',
+                      icon: LifeBuoy,
+                      iconCls: 'bg-rose-50 text-rose-700',
+                      onClick: () => setStoreSubView('tickets'),
                     },
                     {
                       id: 'account',
@@ -772,6 +808,10 @@ export default function VendorDashboardPage() {
             )}
 
             {store && storeSubView === 'banners' && <SellerBannersManager storeId={store.id} />}
+
+            {store && storeSubView === 'tickets' && (
+              <TicketsBoard portal="seller" locale={locale} compact />
+            )}
 
             {store && storeSubView === 'account' && (
               <div className="space-y-3.5">

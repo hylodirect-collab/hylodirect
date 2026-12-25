@@ -14,7 +14,7 @@ import {
   RefreshCw,
   Phone,
   Download,
-  Printer,
+  MessageCircle,
   Search,
   MapPin,
   ExternalLink,
@@ -22,6 +22,7 @@ import {
   ChevronDown,
   ChevronUp,
   Calendar,
+  LifeBuoy,
 } from 'lucide-react';
 import {
   StickyBar,
@@ -30,10 +31,13 @@ import {
   StickyContainer,
 } from '@/components/common/StickyActionSystem';
 import { StatusPill } from '@/components/common/BrandUI';
-import { HyloSpinner } from '@/components/common/HyloLoaders';
+import { HyloActionLoader, HyloSpinner } from '@/components/common/HyloLoaders';
 import { apiFetch } from '@/lib/api/client';
 import {
   compareOrdersNewestFirst,
+  formatCleanPackSize,
+  getOrderDisplayNumber,
+  getPaymentStatusLabel,
   isActiveActionableOrder,
 } from '@/lib/orders/order-queue';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
@@ -48,6 +52,7 @@ interface Props {
   store: StoreProfile;
   onStoreRefresh: () => Promise<void>;
   onPendingActionsCount?: (count: number) => void;
+  onOpenTickets?: () => void;
 }
 
 type SellerDateRange = 'all' | 'today' | '24h' | '7d' | '30d';
@@ -72,7 +77,12 @@ function getDateRangeCutoff(range: SellerDateRange): number {
   return 0;
 }
 
-export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount }: Props) {
+export function VendorOrdersQueue({
+  store,
+  onStoreRefresh,
+  onPendingActionsCount,
+  onOpenTickets,
+}: Props) {
   const isKn = useLocale() === 'kn';
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -81,6 +91,13 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
   const [loading, setLoading] = useState(true);
   const [loadingMoreOrders, setLoadingMoreOrders] = useState(false);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
+  const [busyLoaderInfo, setBusyLoaderInfo] = useState<{
+    message: string;
+    submessage: string;
+  } | null>(null);
+  const [packedItemsByOrder, setPackedItemsByOrder] = useState<
+    Record<string, Record<number, boolean>>
+  >({});
   const [otpInputs, setOtpInputs] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -212,6 +229,64 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
     onPendingActionsCount?.(pendingActionsCount);
   }, [onPendingActionsCount, pendingActionsCount]);
 
+  const getActionLoaderMeta = (
+    order: OrderRecord | undefined,
+    action: string
+  ): { message: string; submessage: string } => {
+    const shortNo = order ? `#${getOrderDisplayNumber(order)}` : 'order';
+    switch (action) {
+      case 'ACCEPT':
+        return {
+          message: isKn
+            ? `ಆರ್ಡರ್ ${shortNo} ಒಪ್ಪಿ ಲಾಕ್ ಮಾಡಲಾಗುತ್ತಿದೆ...`
+            : `Accepting & locking order ${shortNo}...`,
+          submessage: isKn
+            ? 'ಗ್ರಾಹಕರಿಗೆ UPI ಪಾವತಿ ವಿವರ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ.'
+            : 'Sending UPI payment details to the customer.',
+        };
+      case 'REJECT':
+        return {
+          message: isKn ? `ಆರ್ಡರ್ ${shortNo} ತಿರಸ್ಕರಿಸಲಾಗುತ್ತಿದೆ...` : `Rejecting order ${shortNo}...`,
+          submessage: isKn ? 'ದಾಸ್ತಾನು ಮರಳಿಸಲಾಗುತ್ತಿದೆ.' : 'Restoring reserved stock cleanly.',
+        };
+      case 'MARK_READY':
+        return {
+          message: isKn
+            ? `ಆರ್ಡರ್ ${shortNo} ಪಿಕಪ್‌ಗೆ ಸಿದ್ಧ ಎಂದು ಗುರುತಿಸಲಾಗುತ್ತಿದೆ...`
+            : `Marking order ${shortNo} ready for pickup...`,
+          submessage: isKn ? 'ಗ್ರಾಹಕರಿಗೆ ಸೂಚನೆ ಹೋಗುತ್ತಿದೆ.' : 'Notifying customer to collect.',
+        };
+      case 'OUT_FOR_DELIVERY':
+        return {
+          message: isKn
+            ? `ಆರ್ಡರ್ ${shortNo} ಡೆಲಿವರಿಗೆ ಹೊರಟಿದೆ ಎಂದು ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ...`
+            : `Updating order ${shortNo} to Out for Delivery...`,
+          submessage: isKn ? 'ಗ್ರಾಹಕರಿಗೆ ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ.' : 'Sharing live status with customer.',
+        };
+      case 'MARK_DELIVERED':
+        return {
+          message: isKn
+            ? `ಆರ್ಡರ್ ${shortNo} ತಲುಪಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗುತ್ತಿದೆ...`
+            : `Marking order ${shortNo} as delivered...`,
+          submessage: isKn ? 'ಆರ್ಡರ್ ದಾಖಲೆ ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ.' : 'Syncing delivery completion.',
+        };
+      case 'COMPLETE':
+        return {
+          message: isKn
+            ? `OTP ಪರಿಶೀಲಿಸಿ ಆರ್ಡರ್ ${shortNo} ಪೂರ್ಣಗೊಳಿಸಲಾಗುತ್ತಿದೆ...`
+            : `Verifying OTP & completing order ${shortNo}...`,
+          submessage: isKn ? 'ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳ್ಳುತ್ತಿದೆ.' : 'Finalizing order handover.',
+        };
+      default:
+        return {
+          message: isKn
+            ? `ಆರ್ಡರ್ ${shortNo} ಸ್ಥಿತಿ ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ...`
+            : `Updating order ${shortNo} status...`,
+          submessage: isKn ? 'ದಯವಿಟ್ಟು ಒಂದು ಕ್ಷಣ ಕಾಯಿರಿ.' : 'Please wait a moment.',
+        };
+    }
+  };
+
   const runTransition = async (
     orderId: string,
     action:
@@ -228,7 +303,9 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
     attemptNote?: string,
     reason?: string
   ) => {
+    const targetOrder = orders.find((o) => o.id === orderId);
     setBusyOrderId(orderId);
+    setBusyLoaderInfo(getActionLoaderMeta(targetOrder, action));
     setFeedback(null);
     setErrorMsg(null);
     try {
@@ -250,7 +327,8 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
         setErrorMsg(data.error || 'Could not update order.');
         return;
       }
-      setFeedback(`Order ${orderId.slice(0, 8)} updated -> ${data.result?.status || action}`);
+      const shortNo = targetOrder ? getOrderDisplayNumber(targetOrder) : orderId.slice(-4).toUpperCase();
+      setFeedback(`Order #${shortNo} updated -> ${getStatusLabel(String(data.result?.status || action))}`);
       if (action === 'MARK_CUSTOMER_UNREACHABLE' || action === 'MARK_PICKUP_NO_SHOW') {
         setNoShowTarget(null);
         setNoShowAttemptNote('');
@@ -265,10 +343,12 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
       setErrorMsg(error instanceof Error ? error.message : 'Could not update order.');
     } finally {
       setBusyOrderId(null);
+      setBusyLoaderInfo(null);
     }
   };
 
   const handleShareOrder = async (order: OrderRecord) => {
+    const shortNo = getOrderDisplayNumber(order);
     const address =
       order.fulfillmentMode === 'SELF_PICKUP'
         ? order.storePickupAddress || 'Pickup at store'
@@ -278,18 +358,18 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
         ? buildGoogleMapsPinUrl(order.deliveryLocation)
         : '';
     const details = [
-      `Order #${order.id.slice(0, 8)}`,
+      `Order #${shortNo}`,
       `Store: ${store.name?.en || store.id}`,
       `Customer: ${order.customerName} · ${order.customerPhone}`,
       `Mode: ${order.fulfillmentMode.replace(/_/g, ' ')}`,
-      `Items: ${order.items.map((item) => `${item.qty}x ${item.name?.en} (${item.unit})`).join(', ')}`,
+      `Items: ${order.items.map((item) => `${item.qty}x ${item.name?.en} (${formatCleanPackSize(item.unit)})`).join(', ')}`,
       `Total: ${formatInr(order.grandTotal)}`,
       `Address: ${address}${mapsUrl ? ` · ${mapsUrl}` : ''}`,
     ].join('\n');
 
     if (navigator.share) {
       try {
-        await navigator.share({ title: `Order #${order.id.slice(0, 8)}`, text: details });
+        await navigator.share({ title: `Order #${shortNo}`, text: details });
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -330,6 +410,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
       if (!qLower) return true;
       return (
         ord.id.toLowerCase().includes(qLower) ||
+        getOrderDisplayNumber(ord).toLowerCase().includes(qLower) ||
         String(ord.customerName || '').toLowerCase().includes(qLower) ||
         String(ord.customerPhone || '').toLowerCase().includes(qLower)
       );
@@ -396,19 +477,19 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
   };
   const getStatusLabel = (status: string) => {
     const labels: Record<string, { en: string; kn: string }> = {
-      PENDING_ACCEPTANCE: { en: 'Needs your response', kn: 'ನಿಮ್ಮ ಉತ್ತರ ಬೇಕು' },
-      ACCEPTED: { en: 'Accepted · UPI due', kn: 'ಒಪ್ಪಲಾಗಿದೆ · UPI ಬಾಕಿ' },
-      PREPARING: { en: 'Accepted · UPI due', kn: 'ಒಪ್ಪಲಾಗಿದೆ · UPI ಬಾಕಿ' },
-      READY_FOR_PICKUP: { en: 'Ready for pickup', kn: 'ಪಿಕಪ್‌ಗೆ ಸಿದ್ಧ' },
-      OUT_FOR_DELIVERY: { en: 'Out for delivery', kn: 'ಡೆಲಿವರಿಗೆ ಹೊರಟಿದೆ' },
+      PENDING_ACCEPTANCE: { en: 'Awaiting Acceptance', kn: 'ಒಪ್ಪಿಗೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ' },
+      ACCEPTED: { en: 'Accepted', kn: 'ಒಪ್ಪಲಾಗಿದೆ' },
+      PREPARING: { en: 'Accepted', kn: 'ಒಪ್ಪಲಾಗಿದೆ' },
+      READY_FOR_PICKUP: { en: 'Ready for Pickup', kn: 'ಪಿಕಪ್‌ಗೆ ಸಿದ್ಧ' },
+      OUT_FOR_DELIVERY: { en: 'Out for Delivery', kn: 'ಡೆಲಿವರಿಗೆ ಹೊರಟಿದೆ' },
       DELIVERED: { en: 'Delivered', kn: 'ತಲುಪಿಸಲಾಗಿದೆ' },
       COMPLETED: { en: 'Completed', kn: 'ಪೂರ್ಣಗೊಂಡಿದೆ' },
-      AUTO_CANCELLED: { en: 'Auto-cancelled', kn: 'ಸ್ವಯಂ ರದ್ದು' },
+      AUTO_CANCELLED: { en: 'Auto-Cancelled', kn: 'ಸ್ವಯಂ ರದ್ದು' },
       NO_SHOW_DISPUTED: { en: 'No-Show / Disputed', kn: 'ಬರದಿರುವಿಕೆ / ವಿವಾದ' },
       REJECTED: { en: 'Rejected', kn: 'ನಿರಾಕರಿಸಲಾಗಿದೆ' },
       CANCELLED: { en: 'Cancelled', kn: 'ರದ್ದಾಗಿದೆ' },
     };
-    return labels[status]?.[isKn ? 'kn' : 'en'] || status;
+    return labels[status]?.[isKn ? 'kn' : 'en'] || status.replace(/_/g, ' ');
   };
 
   return (
@@ -431,6 +512,16 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
+            {onOpenTickets && (
+              <button
+                type="button"
+                onClick={onOpenTickets}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-2.5 text-xs font-bold whitespace-nowrap text-[#1E3A8A] hover:bg-blue-100"
+              >
+                <LifeBuoy className="h-3.5 w-3.5 shrink-0" />
+                <span>{isKn ? 'ಟಿಕೆಟ್' : 'Tickets'}</span>
+              </button>
+            )}
             <button
               type="button"
               disabled={visibleOrders.length === 0}
@@ -601,12 +692,34 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
         <div className="space-y-2.5">
           {visibleOrders.map((ord) => {
             const busy = busyOrderId === ord.id;
+            const shortNo = getOrderDisplayNumber(ord);
             const itemCount = ord.items?.length ?? 0;
-            const itemsExpanded = expandedItemsIds[ord.id] ?? itemCount <= 2;
+            const itemsExpanded = expandedItemsIds[ord.id] ?? itemCount <= 4;
+            const packedMap = packedItemsByOrder[ord.id] || {};
+            const packedCount = (ord.items || []).reduce(
+              (acc, _, idx) => (packedMap[idx] ? acc + 1 : acc),
+              0
+            );
+            const rawDigits = String(ord.customerPhone || '').replace(/\D/g, '');
+            const waDigits =
+              rawDigits.length === 10
+                ? `91${rawDigits}`
+                : rawDigits.length > 10 && rawDigits.startsWith('91')
+                  ? rawDigits
+                  : rawDigits
+                    ? `91${rawDigits.slice(-10)}`
+                    : '';
+            const waMessage = `Hi ${ord.customerName || 'there'}, regarding your HyloDirect order #${shortNo} from ${store.name?.en || 'our store'} (${formatInr(ord.grandTotal)})...`;
             const fulfillmentAddress =
               ord.fulfillmentMode === 'SELF_PICKUP'
                 ? ord.storePickupAddress || 'Pickup at store'
                 : ord.deliveryAddress || 'Address unavailable';
+            const modeLabel =
+              ord.fulfillmentMode === 'SELF_PICKUP'
+                ? isKn ? 'ಪಿಕಪ್' : 'Self-Pickup'
+                : ord.fulfillmentMode === 'SYSTEM_DELIVERY'
+                  ? isKn ? 'ಹೈಲೋ ಡೆಲಿವರಿ' : 'Hylo Delivery'
+                  : isKn ? 'ಅಂಗಡಿ ಡೆಲಿವರಿ' : 'Store Delivery';
             return (
               <div
                 key={ord.id}
@@ -618,13 +731,13 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                     <span>{isKn ? 'ಆರ್ಡರ್ ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ...' : 'Updating order...'}</span>
                   </div>
                 )}
-                {/* Top Hierarchy Row: Checkbox + Order #ID · Customer | Status + Total */}
+                {/* Top Hierarchy Row: Checkbox + Order #A01 · Customer | Status + Total */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-start gap-1.5">
                     <label className="flex h-11 w-9 shrink-0 cursor-pointer items-center justify-center">
                       <input
                         type="checkbox"
-                        aria-label={`Select order ${ord.id.slice(0, 8)}`}
+                        aria-label={`Select order #${shortNo}`}
                         checked={selectedOrderIds.includes(ord.id)}
                         onChange={(e) =>
                           setSelectedOrderIds((prev) =>
@@ -638,10 +751,10 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                     </label>
                     <div className="min-w-0 pt-1">
                       <p className="truncate text-sm font-extrabold text-slate-950">
-                        #<CodeText>{ord.id.slice(0, 8)}</CodeText> · {ord.customerName}
+                        #<CodeText>{shortNo}</CodeText> · {ord.customerName}
                       </p>
                       <p className="mt-0.5 text-xs text-slate-500">
-                        {ord.fulfillmentMode.replace('_', ' ')} · {ord.paymentStatus}
+                        {modeLabel} · {getPaymentStatusLabel(ord.paymentStatus, isKn)}
                       </p>
                     </div>
                   </div>
@@ -654,7 +767,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                   </div>
                 </div>
 
-                {/* Compact Address + Map Link + Grouped Utility Icon Strip */}
+                {/* Compact Address + Map Link + Grouped Utility Icon Strip (Call, WhatsApp, Share) */}
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50/90 px-2.5 py-2 text-xs text-slate-700">
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="min-w-0 break-words">
@@ -686,15 +799,18 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                     >
                       <Phone className="h-4 w-4" aria-hidden="true" />
                     </a>
-                    <button
-                      type="button"
-                      onClick={() => window.print()}
-                      aria-label={isKn ? 'ಇನ್ವಾಯ್ಸ್ ಮುದ್ರಿಸಿ' : 'Print invoice'}
-                      title={isKn ? 'ಇನ್ವಾಯ್ಸ್ ಮುದ್ರಿಸಿ' : 'Print invoice'}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
-                    >
-                      <Printer className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    {waDigits && (
+                      <a
+                        href={`https://wa.me/${waDigits}?text=${encodeURIComponent(waMessage)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={isKn ? `${ord.customerName} ಗೆ WhatsApp ಸಂದೇಶ` : `WhatsApp ${ord.customerName}`}
+                        title={isKn ? 'WhatsApp ನಲ್ಲಿ ಸಂಪರ್ಕಿಸಿ' : 'Message on WhatsApp'}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                      >
+                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={() => void handleShareOrder(ord)}
@@ -707,39 +823,93 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                   </div>
                 </div>
 
-                {/* Expandable Items Summary */}
-                <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-700">
-                  {itemCount > 2 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedItemsIds((prev) => ({ ...prev, [ord.id]: !itemsExpanded }))
-                      }
-                      className="flex min-h-[36px] w-full items-center justify-between font-bold text-[#1E3A8A]"
-                    >
-                      <span>
-                        {formatItemCount(itemCount, isKn ? 'kn' : 'en')}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        {itemsExpanded ? (isKn ? 'ಮುಚ್ಚಿ' : 'Hide') : (isKn ? 'ನೋಡಿ' : 'Show')}
-                        {itemsExpanded ? (
-                          <ChevronUp className="h-3.5 w-3.5" />
-                        ) : (
-                          <ChevronDown className="h-3.5 w-3.5" />
-                        )}
-                      </span>
-                    </button>
-                  )}
+                {/* Packing Items Checklist */}
+                <div className="rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-2.5 text-xs text-slate-700">
+                  <div className="flex items-center justify-between gap-2 pb-1.5">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+                      {isKn ? 'ಪ್ಯಾಕಿಂಗ್ ಪಟ್ಟಿ' : 'Packing Checklist'} · {formatItemCount(itemCount, isKn ? 'kn' : 'en')}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {packedCount > 0 && (
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 tabular-nums">
+                          {packedCount}/{itemCount} {isKn ? 'ಸಿದ್ಧ' : 'packed'}
+                        </span>
+                      )}
+                      {itemCount > 4 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedItemsIds((prev) => ({ ...prev, [ord.id]: !itemsExpanded }))
+                          }
+                          className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#1E3A8A]"
+                        >
+                          {itemsExpanded ? (isKn ? 'ಮುಚ್ಚಿ' : 'Hide') : (isKn ? 'ನೋಡಿ' : 'Show')}
+                          {itemsExpanded ? (
+                            <ChevronUp className="h-3.5 w-3.5" />
+                          ) : (
+                            <ChevronDown className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </div>
                   {itemsExpanded && (
-                    <div className={itemCount > 2 ? 'mt-1.5 border-t border-slate-200/70 pt-1.5' : ''}>
-                      {ord.items?.map((i, idx) => (
-                        <div key={`${i.storeItemId}-${idx}`} className="flex justify-between gap-2 py-0.5">
-                          <span className="min-w-0 truncate">
-                            {i.qty}× {i.name?.en} ({i.unit})
-                          </span>
-                          <span className="shrink-0 font-semibold tabular-nums">₹{i.lineTotal}</span>
-                        </div>
-                      ))}
+                    <div className="divide-y divide-slate-200/70 rounded-lg border border-slate-200/80 bg-white">
+                      {ord.items?.map((i, idx) => {
+                        const isPacked = Boolean(packedMap[idx]);
+                        const packLabel = formatCleanPackSize(i.unit);
+                        return (
+                          <button
+                            key={`${i.storeItemId}-${idx}`}
+                            type="button"
+                            onClick={() =>
+                              setPackedItemsByOrder((prev) => ({
+                                ...prev,
+                                [ord.id]: {
+                                  ...(prev[ord.id] || {}),
+                                  [idx]: !isPacked,
+                                },
+                              }))
+                            }
+                            className={`flex w-full items-start justify-between gap-2 px-2.5 py-2 text-left transition ${
+                              isPacked ? 'bg-emerald-50/60' : 'hover:bg-slate-50'
+                            }`}
+                          >
+                            <div className="flex min-w-0 flex-1 items-start gap-2">
+                              <span
+                                aria-hidden="true"
+                                className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] font-extrabold ${
+                                  isPacked
+                                    ? 'border-[#10B981] bg-[#10B981] text-white'
+                                    : 'border-slate-300 bg-white text-transparent'
+                                }`}
+                              >
+                                <Check className="h-3 w-3" strokeWidth={3} />
+                              </span>
+                              <span className="inline-flex h-5 min-w-[26px] shrink-0 items-center justify-center rounded-md bg-[#1E3A8A]/10 px-1.5 text-[11px] font-extrabold text-[#1E3A8A] tabular-nums">
+                                {i.qty}×
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p
+                                  className={`text-xs font-bold leading-snug break-words ${
+                                    isPacked ? 'text-slate-500 line-through' : 'text-slate-900'
+                                  }`}
+                                >
+                                  {i.name?.en}
+                                </p>
+                                {packLabel && (
+                                  <span className="mt-0.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                                    {packLabel}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <span className="shrink-0 whitespace-nowrap pt-0.5 text-xs font-extrabold text-slate-950 tabular-nums">
+                              {formatInr(i.lineTotal)}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -973,8 +1143,8 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
               </h2>
               <p className="mt-1 text-xs text-slate-600">
                 {isKn
-                  ? `ಆರ್ಡರ್ #${noShowTarget.order.id.slice(0, 8)} ಅನ್ನು ಬರದಿರುವಿಕೆ / ವಿವಾದ ಎಂದು ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಸಂಪರ್ಕ ಅಥವಾ ವಿತರಣೆಯ ಪ್ರಯತ್ನದ ವಿವರವನ್ನು ದಾಖಲಿಸಿ.`
-                  : `Order #${noShowTarget.order.id.slice(0, 8)} will be marked No-Show / Disputed. Record an attempted contact or delivery detail.`}
+                  ? `ಆರ್ಡರ್ #${getOrderDisplayNumber(noShowTarget.order)} ಅನ್ನು ಬರದಿರುವಿಕೆ / ವಿವಾದ ಎಂದು ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಸಂಪರ್ಕ ಅಥವಾ ವಿತರಣೆಯ ಪ್ರಯತ್ನದ ವಿವರವನ್ನು ದಾಖಲಿಸಿ.`
+                  : `Order #${getOrderDisplayNumber(noShowTarget.order)} will be marked No-Show / Disputed. Record an attempted contact or delivery detail.`}
               </p>
             </div>
             <label className="block text-xs font-bold text-slate-800">
@@ -1042,7 +1212,7 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
         busy={Boolean(rejectTarget && busyOrderId === rejectTarget.id)}
         severity="danger"
         title="Reject Order"
-        entityName={rejectTarget ? `#${rejectTarget.id.slice(0, 8)}` : undefined}
+        entityName={rejectTarget ? `#${getOrderDisplayNumber(rejectTarget)}` : undefined}
         description={
           <div className="space-y-2">
             <p>No advance payment has been charged. Add an optional reason for the customer.</p>
@@ -1058,6 +1228,11 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
         }
         confirmLabel="Reject Order"
         cancelLabel="Keep Order"
+      />
+      <HyloActionLoader
+        open={Boolean(busyLoaderInfo)}
+        message={busyLoaderInfo?.message || (isKn ? 'ಆರ್ಡರ್ ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ...' : 'Updating order status...')}
+        submessage={busyLoaderInfo?.submessage || ''}
       />
     </StickyContainer>
   );

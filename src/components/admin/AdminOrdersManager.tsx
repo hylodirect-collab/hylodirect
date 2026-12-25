@@ -21,7 +21,7 @@ import { AdminListPaginator, type AdminPageSize } from '@/components/admin/Admin
 import { apiFetch } from '@/lib/api/client';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { buildGoogleMapsPinUrl } from '@/lib/location/delivery-pin';
-import { compareOrdersNewestFirst } from '@/lib/orders/order-queue';
+import { compareOrdersNewestFirst, getOrderDisplayNumber } from '@/lib/orders/order-queue';
 import type { OrderRecord } from '@/types/order';
 
 interface Props {
@@ -181,6 +181,7 @@ export function AdminOrdersManager({
         if (!debouncedQuery) return true;
         return (
           o.id.toLowerCase().includes(debouncedQuery) ||
+          getOrderDisplayNumber(o).toLowerCase().includes(debouncedQuery) ||
           (o.storeName?.en || '').toLowerCase().includes(debouncedQuery) ||
           (o.customerName || '').toLowerCase().includes(debouncedQuery) ||
           (o.customerPhone || '').includes(debouncedQuery)
@@ -225,7 +226,7 @@ export function AdminOrdersManager({
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error || 'Could not cancel order.');
-      setToast(`Order #HD-${cancelTarget.id.slice(0, 8).toUpperCase()} cancelled & stock restored.`);
+      setToast(`Order #${getOrderDisplayNumber(cancelTarget)} cancelled & stock restored.`);
       setCancelTarget(null);
       setCancelNote('');
       await loadOrders();
@@ -332,7 +333,7 @@ export function AdminOrdersManager({
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-mono text-xs font-extrabold text-[#1E3A8A]">
-                        #HD-{ord.id.slice(0, 8).toUpperCase()}
+                        #{getOrderDisplayNumber(ord)}
                       </span>
                       {isStuck && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-extrabold text-rose-800">
@@ -510,7 +511,7 @@ export function AdminOrdersManager({
         onClose={() => setCancelTarget(null)}
         busy={busy}
         severity="danger"
-        title={`Cancel order #HD-${cancelTarget?.id.slice(0, 8).toUpperCase() || ''}?`}
+        title={`Cancel order #${cancelTarget ? getOrderDisplayNumber(cancelTarget) : ''}?`}
         entityName={cancelTarget?.storeName?.en}
         description="Cancels the order, atomically restores any deducted item/bundle stock, and notifies both customer and store owner."
         confirmLabel="Cancel Order & Restore Stock"

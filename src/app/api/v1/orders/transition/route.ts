@@ -700,7 +700,9 @@ export async function POST(req: NextRequest) {
     });
 
     const preData = preOrderSnap.data();
-    const shortId = body.orderId.slice(0, 8).toUpperCase();
+    const shortId =
+      (typeof preData?.orderNumber === 'string' && preData.orderNumber.trim()) ||
+      body.orderId.slice(-4).toUpperCase();
     const storeTitle = String(preData?.storeName?.en || 'Store');
     const ownerUid = String(preData?.storeOwnerUid || '');
 
@@ -711,23 +713,23 @@ export async function POST(req: NextRequest) {
       if ('cancellationRequested' in result && result.cancellationRequested) {
         event = {
           key: 'cancellation_requested',
-          title: `Cancellation Requested (#HD-${shortId})`,
-          customerMessage: `Your request to cancel order #HD-${shortId} is waiting for ${storeTitle}'s approval.`,
-          sellerMessage: `The customer requested cancellation of order #HD-${shortId}.`,
+          title: `Cancellation Requested (#${shortId})`,
+          customerMessage: `Your request to cancel order #${shortId} is waiting for ${storeTitle}'s approval.`,
+          sellerMessage: `The customer requested cancellation of order #${shortId}.`,
         };
       } else if ('cancellationDeclined' in result && result.cancellationDeclined) {
         event = {
           key: 'cancellation_declined',
-          title: `Store Declined Cancellation (#HD-${shortId})`,
-          customerMessage: `Store declined cancellation request for order #HD-${shortId}. Contact the store if you need help.`,
-          sellerMessage: `You declined the customer's cancellation request for order #HD-${shortId}.`,
+          title: `Store Declined Cancellation (#${shortId})`,
+          customerMessage: `Store declined cancellation request for order #${shortId}. Contact the store if you need help.`,
+          sellerMessage: `You declined the customer's cancellation request for order #${shortId}.`,
         };
       } else if ('cancellationDecision' in result && result.cancellationDecision === 'ACCEPTED') {
         event = {
           key: 'cancellation_accepted',
-          title: `Order Cancelled (#HD-${shortId})`,
-          customerMessage: `${storeTitle} approved your cancellation request for order #HD-${shortId}.`,
-          sellerMessage: `Order #HD-${shortId} was cancelled at the customer's request.`,
+          title: `Order Cancelled (#${shortId})`,
+          customerMessage: `${storeTitle} approved your cancellation request for order #${shortId}.`,
+          sellerMessage: `Order #${shortId} was cancelled at the customer's request.`,
         };
       } else if ('noShowType' in result) {
         const noShowMessage =
@@ -736,70 +738,70 @@ export async function POST(req: NextRequest) {
             : `${storeTitle} reported that delivery could not be completed. Contact the store or HyloDirect support if you believe this is incorrect.`;
         event = {
           key: 'no_show_disputed',
-          title: `Order Requires Your Attention (#HD-${shortId})`,
+          title: `Order Requires Your Attention (#${shortId})`,
           customerMessage: noShowMessage,
-          sellerMessage: `Order #HD-${shortId} was marked as a no-show or delivery dispute.`,
+          sellerMessage: `Order #${shortId} was marked as a no-show or delivery dispute.`,
         };
       } else if (result.status === 'ACCEPTED') {
         event = {
           key: 'accepted',
-          title: `Order Accepted (#HD-${shortId})`,
-          customerMessage: `Hi {{customerName}}, ${storeTitle} accepted order #HD-${shortId}. Pay INR ${preData.grandTotal} via UPI to start packing.`,
-          sellerMessage: `You accepted order #HD-${shortId}.`,
+          title: `Order Accepted (#${shortId})`,
+          customerMessage: `Hi {{customerName}}, ${storeTitle} accepted order #${shortId}. Pay INR ${preData.grandTotal} via UPI to start packing.`,
+          sellerMessage: `You accepted order #${shortId}.`,
         };
       } else if (result.status === 'PREPARING' || result.status === 'READY_FOR_PICKUP') {
         event = {
           key: String(result.status).toLowerCase(),
           title: result.status === 'READY_FOR_PICKUP'
-            ? `Order Ready at Counter (#HD-${shortId})`
-            : `Packing Order (#HD-${shortId})`,
-          customerMessage: `Hi {{customerName}}, ${storeTitle} updated order #HD-${shortId} to ${result.status.replace(/_/g, ' ').toLowerCase()}.`,
-          sellerMessage: `Order #HD-${shortId} is now ${result.status.replace(/_/g, ' ').toLowerCase()}.`,
+            ? `Order Ready at Counter (#${shortId})`
+            : `Packing Order (#${shortId})`,
+          customerMessage: `Hi {{customerName}}, ${storeTitle} updated order #${shortId} to ${result.status.replace(/_/g, ' ').toLowerCase()}.`,
+          sellerMessage: `Order #${shortId} is now ${result.status.replace(/_/g, ' ').toLowerCase()}.`,
           category: 'delivery_updates',
         };
       } else if (result.status === 'OUT_FOR_DELIVERY') {
         event = {
           key: 'out_for_delivery',
-          title: `Out for Delivery (#HD-${shortId})`,
-          customerMessage: `Hi {{customerName}}, your order #HD-${shortId} from ${storeTitle} is out for delivery.`,
-          sellerMessage: `Order #HD-${shortId} is out for delivery.`,
+          title: `Out for Delivery (#${shortId})`,
+          customerMessage: `Hi {{customerName}}, your order #${shortId} from ${storeTitle} is out for delivery.`,
+          sellerMessage: `Order #${shortId} is out for delivery.`,
           category: 'delivery_updates',
         };
       } else if (result.status === 'DELIVERED') {
         event = {
           key: 'delivered',
-          title: `Order Delivered (#HD-${shortId})`,
-          customerMessage: `Hi {{customerName}}, ${storeTitle} marked order #HD-${shortId} delivered. Please confirm receipt in My Orders.`,
-          sellerMessage: `Order #HD-${shortId} was marked delivered.`,
+          title: `Order Delivered (#${shortId})`,
+          customerMessage: `Hi {{customerName}}, ${storeTitle} marked order #${shortId} delivered. Please confirm receipt in My Orders.`,
+          sellerMessage: `Order #${shortId} was marked delivered.`,
           category: 'delivery_updates',
         };
       } else if (result.status === 'COMPLETED') {
         event = {
           key: 'completed',
-          title: `Order Completed (#HD-${shortId})`,
-          customerMessage: `Order #HD-${shortId} is complete. Thank you for shopping local!`,
-          sellerMessage: `Order #HD-${shortId} is complete.`,
+          title: `Order Completed (#${shortId})`,
+          customerMessage: `Order #${shortId} is complete. Thank you for shopping local!`,
+          sellerMessage: `Order #${shortId} is complete.`,
         };
       } else if (result.status === 'REJECTED') {
         const rejectionReason =
           typeof body.rejectionReason === 'string' ? body.rejectionReason.trim() : '';
         event = {
           key: 'rejected',
-          title: `Order Rejected (#HD-${shortId})`,
-          customerMessage: `Hi {{customerName}}, ${storeTitle} could not fulfill order #HD-${shortId}.${rejectionReason ? ` Reason: ${rejectionReason}` : ' No advance payment was charged.'}`,
-          sellerMessage: `You rejected order #HD-${shortId}.`,
+          title: `Order Rejected (#${shortId})`,
+          customerMessage: `Hi {{customerName}}, ${storeTitle} could not fulfill order #${shortId}.${rejectionReason ? ` Reason: ${rejectionReason}` : ' No advance payment was charged.'}`,
+          sellerMessage: `You rejected order #${shortId}.`,
         };
       } else if (result.status === 'CANCELLED') {
         event = {
           key: 'cancelled',
-          title: `Order Cancelled (#HD-${shortId})`,
-          customerMessage: `Order #HD-${shortId} was cancelled.`,
-          sellerMessage: `Order #HD-${shortId} was cancelled.`,
+          title: `Order Cancelled (#${shortId})`,
+          customerMessage: `Order #${shortId} was cancelled.`,
+          sellerMessage: `Order #${shortId} was cancelled.`,
         };
       } else if (result.status === 'AUTO_CANCELLED') {
         event = {
           key: 'auto_cancelled',
-          title: `Order Auto-Cancelled (#HD-${shortId})`,
+          title: `Order Auto-Cancelled (#${shortId})`,
           customerMessage: String(result.cancellationReason || 'The order was automatically cancelled because it was not advanced in time.'),
           sellerMessage: `Order #HD-${shortId} was automatically cancelled because it was not advanced in time.`,
         };

@@ -7,8 +7,6 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import {
-  ArrowLeft,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -22,6 +20,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { SmartBackButton } from '@/components/navigation/SmartBackButton';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
 import { HyloProductDetailSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
@@ -42,7 +41,7 @@ import { ComparePriceTrigger } from '@/components/buyer/ComparePriceTrigger';
 import type { StoreProfile } from '@/types/catalog';
 import type { ProductReview, VariantOption } from '@/types/customer';
 import type { LocalCartState, StoreItem } from '@/types/inventory';
-import { readCart, writeCart } from '@/lib/cart/storage';
+import { writeCart } from '@/lib/cart/storage';
 import { recordRecentlyViewed } from '@/lib/customer/recentlyViewed';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
@@ -105,7 +104,7 @@ export default function ProductPage({
   const { user } = useAuthSession();
   const { storeId, itemId } = params;
   const returnTo = getSafeProductReturnPath(searchParams.get('returnTo'), locale, storeId);
-  const { addItem: addCartItem } = useCart();
+  const { cart, addItem: addCartItem, updateQty: updateCartQty, getItemQty } = useCart();
   const matchingInitial =
     initialData && initialData.store.id === storeId && initialData.item.id === itemId
       ? initialData
@@ -119,11 +118,7 @@ export default function ProductPage({
   const [mobileTrayOpen, setMobileTrayOpen] = useState(false);
   const [switchCartPending, setSwitchCartPending] = useState<{ goToCheckout: boolean } | null>(null);
   const [sharedOk, setSharedOk] = useState(false);
-  const [addedFeedback, setAddedFeedback] = useState(false);
   const [relatedItems, setRelatedItems] = useState<StoreItem[]>(() => matchingInitial?.relatedItems.slice(0, 4) || []);
-  const [cart, setCart] = useState<LocalCartState | null>(() => {
-    return readCart(null);
-  });
   const [loading, setLoading] = useState(!matchingInitial);
   const [reviews, setReviews] = useState<ProductReview[]>([]);
   const [canReview, setCanReview] = useState(false);
@@ -134,11 +129,6 @@ export default function ProductPage({
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const uid = user?.uid;
-    queueMicrotask(() => setCart(readCart(uid)));
-  }, [user?.uid]);
 
   useEffect(() => {
     if (!item || !store) return;
@@ -352,7 +342,6 @@ export default function ProductPage({
       });
     }
     nextCart.updatedAt = new Date().toISOString();
-    setCart(nextCart);
     try {
       writeCart(user?.uid, nextCart);
     } catch {
@@ -360,6 +349,29 @@ export default function ProductPage({
       return;
     }
     if (goToCheckout) router.push(`/${locale}/checkout`);
+  };
+
+  const addSelectedQtyToCart = (countToAdd: number) => {
+    if (!item || !store || !canOrder) return;
+    if (cart && cart.storeId !== store.id && cart.items.length > 0) {
+      setSwitchCartPending({ goToCheckout: false });
+      return;
+    }
+    for (let i = 0; i < countToAdd; i++) {
+      addCartItem({
+        storeItemId: item.id,
+        masterItemId: item.masterItemId,
+        storeId: store.id,
+        storeName: store.name,
+        cityId: store.cityId,
+        name: item.name,
+        unit: item.unit,
+        imageUrl: item.imageUrl,
+        mrp: item.mrp,
+        sellingPrice: item.sellingPrice,
+        stockQty: item.stockQty,
+      });
+    }
   };
 
   const updateCart = (goToCheckout: boolean) => applyCartUpdate(goToCheckout, false);
@@ -438,6 +450,7 @@ export default function ProductPage({
     item.isAvailable && storeAvailability.isOpen && store.isApproved && !store.isPausedForDues;
   const cartTotal = cart?.items.reduce((sum, entry) => sum + entry.sellingPrice * entry.qty, 0) || 0;
   const cartCount = cart?.items.reduce((sum, entry) => sum + entry.qty, 0) || 0;
+  const inCartQty = cart?.storeId === store.id ? getItemQty(item.id) : 0;
   const maxStock = typeof item.stockQty === 'number' && item.stockQty > 0 ? item.stockQty : 99;
 
   const handleShareProduct = async () => {
@@ -458,27 +471,19 @@ export default function ProductPage({
   return (
     <StickyContainer hasBottomBar className="hd-smart-bg min-h-screen">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5">
-          <Link href={productReturnPath} className="inline-flex items-center gap-2 text-sm font-bold text-[#1E3A8A]">
-            <ArrowLeft className="h-4 w-4" />
-            {isKn ? 'ಅಂಗಡಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to store'}
-          </Link>
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+          <SmartBackButton
+            fallbackHref={productReturnPath}
+            label={isKn ? 'ಅಂಗಡಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to store'}
+          />
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => void handleShareProduct()}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
-            >
-              {sharedOk ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Share2 className="h-3.5 w-3.5" />}
-              <span className="hidden sm:inline">{sharedOk ? (isKn ? 'ನಕಲಿಸಲಾಗಿದೆ' : 'Shared') : (isKn ? 'ಹಂಚಿಕೊಳ್ಳಿ' : 'Share')}</span>
-            </button>
             {cartCount > 0 && (
               <Link href={`/${locale}/cart`} className="hidden min-h-10 items-center gap-2 rounded-xl bg-[#1E3A8A] px-3 text-xs font-bold text-white sm:inline-flex">
                 <ShoppingBag className="h-4 w-4" />
                 {isKn ? `ಬುಟ್ಟಿ (${cartCount}) · ₹${cartTotal}` : `Cart (${cartCount}) · ₹${cartTotal}`}
               </Link>
             )}
-            <LanguageSwitcher />
+            <LanguageSwitcher compact />
           </div>
         </div>
       </header>
@@ -499,20 +504,39 @@ export default function ProductPage({
           </div>
           <div className="hidden items-center gap-2 sm:flex">
             <WishlistButton itemId={item.id} locale={locale} className="h-10 w-10" />
-            <StickyButton
-              variant="primary"
-              disabled={!canOrder}
-              success={addedFeedback}
-              successLabel={isKn ? 'ಸೇರಿಸಲಾಗಿದೆ' : 'Added'}
-              onClick={() => {
-                updateCart(false);
-                setAddedFeedback(true);
-                window.setTimeout(() => setAddedFeedback(false), 1500);
-              }}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>{isKn ? 'ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ' : 'Add to cart'}</span>
-            </StickyButton>
+            {inCartQty > 0 ? (
+              <div className="inline-flex h-11 items-center rounded-xl bg-[#1E3A8A] text-white shadow-sm">
+                <button
+                  type="button"
+                  aria-label="Decrease cart quantity"
+                  onClick={() => updateCartQty(item.id, -1)}
+                  className="flex h-full w-10 items-center justify-center rounded-l-xl hover:bg-white/10"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <span className="min-w-8 text-center text-xs font-extrabold tabular-nums">
+                  {inCartQty}
+                </span>
+                <button
+                  type="button"
+                  disabled={inCartQty >= maxStock}
+                  aria-label="Increase cart quantity"
+                  onClick={() => updateCartQty(item.id, 1)}
+                  className="flex h-full w-10 items-center justify-center rounded-r-xl hover:bg-white/10 disabled:opacity-45"
+                >
+                  <Plus className="h-3.5 w-3.5 text-[#F59E0B]" />
+                </button>
+              </div>
+            ) : (
+              <StickyButton
+                variant="primary"
+                disabled={!canOrder}
+                onClick={() => addSelectedQtyToCart(1)}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>{isKn ? 'ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ' : 'Add to cart'}</span>
+              </StickyButton>
+            )}
             <StickyButton
               variant="accent"
               disabled={!canOrder}
@@ -671,20 +695,39 @@ export default function ProductPage({
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <StickyButton
-                  variant="primary"
-                  disabled={!canOrder}
-                  success={addedFeedback}
-                  successLabel={isKn ? 'ಸೇರಿಸಲಾಗಿದೆ' : 'Added!'}
-                  onClick={() => {
-                    updateCart(false);
-                    setAddedFeedback(true);
-                    window.setTimeout(() => setAddedFeedback(false), 1500);
-                  }}
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>{isKn ? 'ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ' : 'Add to cart'}</span>
-                </StickyButton>
+                {inCartQty > 0 ? (
+                  <div className="flex min-h-11 items-center justify-between rounded-xl bg-[#1E3A8A] px-2 text-white shadow-sm">
+                    <button
+                      type="button"
+                      aria-label="Decrease cart quantity"
+                      onClick={() => updateCartQty(item.id, -1)}
+                      className="flex h-9 w-10 items-center justify-center rounded-lg hover:bg-white/10"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <span className="text-xs font-extrabold tabular-nums">
+                      {isKn ? `ಬುಟ್ಟಿಯಲ್ಲಿ (${inCartQty})` : `In Cart (${inCartQty})`}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={inCartQty >= maxStock}
+                      aria-label="Increase cart quantity"
+                      onClick={() => updateCartQty(item.id, 1)}
+                      className="flex h-9 w-10 items-center justify-center rounded-lg hover:bg-white/10 disabled:opacity-45"
+                    >
+                      <Plus className="h-4 w-4 text-[#F59E0B]" />
+                    </button>
+                  </div>
+                ) : (
+                  <StickyButton
+                    variant="primary"
+                    disabled={!canOrder}
+                    onClick={() => addSelectedQtyToCart(qtyToAdd)}
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>{isKn ? 'ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ' : 'Add to cart'}</span>
+                  </StickyButton>
+                )}
                 <StickyButton variant="accent" disabled={!canOrder} onClick={() => updateCart(true)}>
                   <ShoppingBag className="h-4 w-4" />
                   <span>{isKn ? 'ಈಗ ಖರೀದಿಸಿ' : 'Buy now'}</span>
@@ -898,6 +941,7 @@ export default function ProductPage({
       <StickyBottomBar
         visible
         mobileOnly
+        solid
         ariaLabel={isKn ? 'ಉತ್ಪನ್ನ ಖರೀದಿ ಕ್ರಿಯೆಗಳು' : 'Product purchase actions'}
       >
         <div className="space-y-2.5">
@@ -966,21 +1010,38 @@ export default function ProductPage({
             >
               {mobileTrayOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
             </button>
-            <StickyButton
-              variant="primary"
-              disabled={!canOrder}
-              success={addedFeedback}
-              successLabel={isKn ? 'ಸೇರಿದೆ' : 'Added'}
-              onClick={() => {
-                updateCart(false);
-                setAddedFeedback(true);
-                window.setTimeout(() => setAddedFeedback(false), 1500);
-              }}
-              className="flex-1"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{isKn ? 'ಸೇರಿಸಿ' : 'Add'}</span>
-            </StickyButton>
+            {inCartQty > 0 ? (
+              <div className="flex h-11 flex-1 items-center justify-between rounded-xl bg-[#1E3A8A] px-1 text-white shadow-sm">
+                <button
+                  type="button"
+                  aria-label="Decrease cart quantity"
+                  onClick={() => updateCartQty(item.id, -1)}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-white/10"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <span className="text-xs font-extrabold tabular-nums">{inCartQty}</span>
+                <button
+                  type="button"
+                  disabled={inCartQty >= maxStock}
+                  aria-label="Increase cart quantity"
+                  onClick={() => updateCartQty(item.id, 1)}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-white/10 disabled:opacity-45"
+                >
+                  <Plus className="h-4 w-4 text-[#F59E0B]" />
+                </button>
+              </div>
+            ) : (
+              <StickyButton
+                variant="primary"
+                disabled={!canOrder}
+                onClick={() => addSelectedQtyToCart(qtyToAdd)}
+                className="flex-1"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{isKn ? 'ಸೇರಿಸಿ' : 'Add'}</span>
+              </StickyButton>
+            )}
             <StickyButton
               variant="accent"
               disabled={!canOrder}

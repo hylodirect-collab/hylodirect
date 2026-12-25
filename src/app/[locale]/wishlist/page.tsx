@@ -3,8 +3,8 @@
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
-import { useSearchParams } from 'next/navigation';
-import { ArrowLeft, Check, Heart, Share2, ShoppingBag } from 'lucide-react';
+import { Check, Heart, Share2, ShoppingBag } from 'lucide-react';
+import { SmartBackButton } from '@/components/navigation/SmartBackButton';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
@@ -29,8 +29,6 @@ interface WishlistProduct {
 function WishlistContent() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
-  const searchParams = useSearchParams();
-  const openedFromAccount = searchParams.get('from') === 'account';
   const { itemIds, ready } = useWishlist();
   const { addItem } = useCart();
   const { user } = useAuthSession();
@@ -168,19 +166,10 @@ function WishlistContent() {
     <div className="hd-smart-bg min-h-screen pb-40 sm:pb-28">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
-          <Link
-            href={openedFromAccount || Boolean(user) ? `/${locale}/account` : `/${locale}`}
-            className="inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-[#1E3A8A]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {openedFromAccount || Boolean(user)
-              ? isKn
-                ? 'ನನ್ನ ಖಾತೆಗೆ ಹಿಂತಿರುಗಿ'
-                : 'Back to My Account'
-              : isKn
-                ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ'
-                : 'Back to market'}
-          </Link>
+          <SmartBackButton
+            fallbackHref={`/${locale}`}
+            label={isKn ? 'ಹಿಂದಕ್ಕೆ' : 'Back'}
+          />
           <LanguageSwitcher compact />
         </div>
       </header>

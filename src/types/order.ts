@@ -45,8 +45,18 @@ export interface OrderLineItem {
   bundleConstituents?: BundleConstituent[];
 }
 
+export interface OrderRating {
+  stars: number;
+  comment?: string;
+  ratedAt: string;
+  ratedBy?: string;
+}
+
 export interface OrderRecord {
   id: string;
+  orderNumber?: string;
+  orderSequence?: number;
+  rating?: OrderRating;
   customerUid: string;
   customerEmail: string;
   customerName: string;

@@ -1647,41 +1647,72 @@ export function VendorInventoryManager({
                       </div>
                     </div>
 
-                    {/* Row 2: Labeled Price + Qty + Status/Active Pill + Dirty-Aware Save */}
-                    <div className="flex w-full items-center gap-1.5 border-t border-slate-100 pt-2">
-                      <label className="flex min-w-[72px] flex-1 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 text-[11px] font-bold text-slate-500 focus-within:border-[#1E3A8A] focus-within:bg-white">
-                        <span>₹</span>
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          aria-label={`Selling price for ${item.name?.en}`}
-                          value={priceDraft}
-                          onChange={(e) =>
-                            setInlinePrice((prev) => ({ ...prev, [item.id]: e.target.value }))
-                          }
-                          className="min-h-9 w-full min-w-0 border-0 bg-transparent py-1 text-sm font-extrabold text-slate-900 outline-none focus:ring-0 sm:text-xs"
-                        />
-                      </label>
-                      <label className="flex w-[70px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 text-[11px] font-bold text-slate-500 focus-within:border-[#1E3A8A] focus-within:bg-white">
-                        <span>Qty</span>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          aria-label={`Stock quantity for ${item.name?.en}`}
-                          value={stockDraft}
-                          onChange={(e) =>
-                            setInlineStock((prev) => ({ ...prev, [item.id]: e.target.value }))
-                          }
-                          className="min-h-9 w-full min-w-0 border-0 bg-transparent py-1 text-sm font-extrabold text-slate-900 outline-none focus:ring-0 sm:text-xs"
-                        />
-                      </label>
+                    {/* Row 2: Compact Labelled Price + -10/+10 Qty Stepper + Status/Active + Save */}
+                    <div className="flex w-full items-end gap-1.5 border-t border-slate-100 pt-2">
+                      <div className="flex w-[70px] shrink-0 flex-col gap-0.5">
+                        <span className="text-[10px] font-bold leading-none text-slate-500">Price</span>
+                        <label className="flex h-9 w-full items-center gap-0.5 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 text-[11px] font-bold text-slate-500 focus-within:border-[#1E3A8A] focus-within:bg-white">
+                          <span>₹</span>
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            aria-label={`Selling price for ${item.name?.en}`}
+                            value={priceDraft}
+                            onChange={(e) =>
+                              setInlinePrice((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            }
+                            className="h-full w-full min-w-0 border-0 bg-transparent text-xs font-extrabold text-slate-900 outline-none focus:ring-0"
+                          />
+                        </label>
+                      </div>
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="text-[10px] font-bold leading-none text-slate-500">Qty</span>
+                        <div className="flex h-9 w-full min-w-0 items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50/70 focus-within:border-[#1E3A8A] focus-within:bg-white">
+                          <button
+                            type="button"
+                            aria-label={`Decrease quantity by 10 for ${item.name?.en}`}
+                            onClick={() =>
+                              setInlineStock((prev) => {
+                                const curr = Math.floor(Number(prev[item.id] ?? item.stockQty ?? 0) || 0);
+                                return { ...prev, [item.id]: String(Math.max(0, curr - 10)) };
+                              })
+                            }
+                            className="flex h-full shrink-0 items-center justify-center border-r border-slate-200 bg-white px-1.5 text-[10px] font-extrabold text-slate-700 hover:bg-slate-100"
+                          >
+                            -10
+                          </button>
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            aria-label={`Stock quantity for ${item.name?.en}`}
+                            value={stockDraft}
+                            onChange={(e) =>
+                              setInlineStock((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            }
+                            className="h-full w-full min-w-0 border-0 bg-transparent px-0.5 text-center text-xs font-extrabold text-slate-900 outline-none focus:ring-0"
+                          />
+                          <button
+                            type="button"
+                            aria-label={`Increase quantity by 10 for ${item.name?.en}`}
+                            onClick={() =>
+                              setInlineStock((prev) => {
+                                const curr = Math.floor(Number(prev[item.id] ?? item.stockQty ?? 0) || 0);
+                                return { ...prev, [item.id]: String(curr + 10) };
+                              })
+                            }
+                            className="flex h-full shrink-0 items-center justify-center border-l border-slate-200 bg-white px-1.5 text-[10px] font-extrabold text-[#1E3A8A] hover:bg-blue-50"
+                          >
+                            +10
+                          </button>
+                        </div>
+                      </div>
                       <button
                         type="button"
                         disabled={busyItemId === item.id}
                         onClick={() => void toggleAvailability(item)}
                         title={badge.label}
-                        className={`inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-[11px] font-extrabold transition ${
+                        className={`inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-[11px] font-extrabold transition ${
                           stKey !== 'APPROVED'
                             ? badge.cls
                             : item.isAvailable
@@ -1706,7 +1737,7 @@ export function VendorInventoryManager({
                         type="button"
                         disabled={!isDirty || busyItemId === item.id}
                         onClick={() => void handleQuickPatch(item)}
-                        className={`ml-auto inline-flex min-h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 text-xs font-extrabold transition ${
+                        className={`inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-xs font-extrabold transition ${
                           isDirty
                             ? 'bg-[#1E3A8A] text-white shadow-2xs hover:bg-[#14295F]'
                             : 'cursor-default border border-slate-200 bg-slate-100 text-slate-400'
@@ -1967,32 +1998,63 @@ export function VendorInventoryManager({
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5 pl-6">
-                          <label className="flex min-w-0 flex-1 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 text-[11px] font-bold text-slate-500 focus-within:border-[#1E3A8A] focus-within:bg-white">
-                            <span>₹</span>
-                            <input
-                              type="number"
-                              inputMode="decimal"
-                              aria-label={`Selling price for ${m.name?.en}`}
-                              value={draftPrice[m.id] ?? ''}
-                              onChange={(e) => setDraftPrice((p) => ({ ...p, [m.id]: e.target.value }))}
-                              placeholder="Price"
-                              className="min-h-8 w-full min-w-0 border-0 bg-transparent py-1 text-xs font-extrabold text-slate-900 outline-none focus:ring-0"
-                            />
-                          </label>
-                          <label className="flex w-[74px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 text-[11px] font-bold text-slate-500 focus-within:border-[#1E3A8A] focus-within:bg-white">
-                            <span>Qty</span>
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              min={0}
-                              aria-label={`Stock quantity for ${m.name?.en}`}
-                              value={draftQty[m.id] ?? ''}
-                              onChange={(e) => setDraftQty((p) => ({ ...p, [m.id]: e.target.value }))}
-                              placeholder="Qty"
-                              className="min-h-8 w-full min-w-0 border-0 bg-transparent py-1 text-xs font-extrabold text-slate-900 outline-none focus:ring-0"
-                            />
-                          </label>
+                        <div className="flex w-full items-end gap-1.5">
+                          <div className="flex w-[78px] shrink-0 flex-col gap-0.5">
+                            <span className="text-[10px] font-bold leading-none text-slate-500">Price</span>
+                            <label className="flex h-9 w-full items-center gap-0.5 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 text-[11px] font-bold text-slate-500 focus-within:border-[#1E3A8A] focus-within:bg-white">
+                              <span>₹</span>
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                aria-label={`Selling price for ${m.name?.en}`}
+                                value={draftPrice[m.id] ?? ''}
+                                onChange={(e) => setDraftPrice((p) => ({ ...p, [m.id]: e.target.value }))}
+                                placeholder="0"
+                                className="h-full w-full min-w-0 border-0 bg-transparent text-xs font-extrabold text-slate-900 outline-none focus:ring-0"
+                              />
+                            </label>
+                          </div>
+                          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <span className="text-[10px] font-bold leading-none text-slate-500">Qty</span>
+                            <div className="flex h-9 w-full min-w-0 items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50/70 focus-within:border-[#1E3A8A] focus-within:bg-white">
+                              <button
+                                type="button"
+                                aria-label={`Decrease quantity by 10 for ${m.name?.en}`}
+                                onClick={() =>
+                                  setDraftQty((p) => {
+                                    const curr = Math.floor(Number(p[m.id] ?? '25') || 0);
+                                    return { ...p, [m.id]: String(Math.max(0, curr - 10)) };
+                                  })
+                                }
+                                className="flex h-full shrink-0 items-center justify-center border-r border-slate-200 bg-white px-2 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100"
+                              >
+                                -10
+                              </button>
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                min={0}
+                                aria-label={`Stock quantity for ${m.name?.en}`}
+                                value={draftQty[m.id] ?? ''}
+                                onChange={(e) => setDraftQty((p) => ({ ...p, [m.id]: e.target.value }))}
+                                placeholder="0"
+                                className="h-full w-full min-w-0 border-0 bg-transparent px-1 text-center text-xs font-extrabold text-slate-900 outline-none focus:ring-0"
+                              />
+                              <button
+                                type="button"
+                                aria-label={`Increase quantity by 10 for ${m.name?.en}`}
+                                onClick={() =>
+                                  setDraftQty((p) => {
+                                    const curr = Math.floor(Number(p[m.id] ?? '25') || 0);
+                                    return { ...p, [m.id]: String(curr + 10) };
+                                  })
+                                }
+                                className="flex h-full shrink-0 items-center justify-center border-l border-slate-200 bg-white px-2 text-[11px] font-extrabold text-[#1E3A8A] hover:bg-blue-50"
+                              >
+                                +10
+                              </button>
+                            </div>
+                          </div>
                           <button
                             type="button"
                             disabled={addingId === m.id || bulkAddingMasters}
@@ -2004,7 +2066,7 @@ export function VendorInventoryManager({
                                 m.suggestedSellingPrice
                               )
                             }
-                            className="inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-[#10B981] px-3 text-xs font-extrabold text-white hover:bg-emerald-600 disabled:opacity-50"
+                            className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-[#10B981] px-2.5 text-xs font-extrabold text-white hover:bg-emerald-600 disabled:opacity-50"
                           >
                             <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span>{addingId === m.id ? '…' : 'Add'}</span>

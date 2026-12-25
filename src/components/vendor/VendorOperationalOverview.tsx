@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
   compareOrdersNewestFirst,
+  getOrderDisplayNumber,
   getOrderTimestampMs,
   isActionableCancellationRequest,
   isActionablePendingOrder,
@@ -591,7 +592,7 @@ export function VendorOperationalOverview({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-mono text-xs font-extrabold text-[#1E3A8A]">
-                          #{ord.id.slice(0, 8)}
+                          #{getOrderDisplayNumber(ord)}
                         </span>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
@@ -966,7 +967,7 @@ export function VendorOperationalOverview({
               <p>Cancellation requests: <strong>{cancellationRequestCount}</strong></p>
               {activeOrders.slice(0, 5).map((ord) => (
                 <p key={ord.id} className="truncate text-slate-600">
-                  • #{ord.id.slice(0, 8)} · {ord.customerName} (₹{ord.grandTotal})
+                  • #{getOrderDisplayNumber(ord)} · {ord.customerName} (₹{ord.grandTotal})
                 </p>
               ))}
             </div>
@@ -976,7 +977,7 @@ export function VendorOperationalOverview({
               <p>Gross delivered sales: <strong>₹{totalSalesInr.toLocaleString('en-IN')}</strong></p>
               {deliveredOrders.slice(0, 5).map((ord) => (
                 <p key={ord.id} className="truncate text-slate-600">
-                  • #{ord.id.slice(0, 8)} · {ord.customerName} (₹{ord.grandTotal})
+                  • #{getOrderDisplayNumber(ord)} · {ord.customerName} (₹{ord.grandTotal})
                 </p>
               ))}
             </div>
@@ -1089,7 +1090,7 @@ export function VendorOperationalOverview({
         busy={Boolean(quickBusyId)}
         severity="danger"
         title={isKn ? 'ಆರ್ಡರ್ ತಿರಸ್ಕರಿಸುವಿರಾ?' : 'Reject incoming order?'}
-        entityName={quickRejectOrder ? `#${quickRejectOrder.id.slice(0, 8)} · ${formatInr(quickRejectOrder.grandTotal)}` : undefined}
+        entityName={quickRejectOrder ? `#${getOrderDisplayNumber(quickRejectOrder)} · ${formatInr(quickRejectOrder.grandTotal)}` : undefined}
         description={
           isKn
             ? 'ತಿರಸ್ಕರಿಸಿದರೆ ಗ್ರಾಹಕರಿಗೆ ಸೂಚನೆ ಹೋಗುತ್ತದೆ ಮತ್ತು ಸ್ಟಾಕ್ ಮರಳಿಸಲಾಗುತ್ತದೆ.'

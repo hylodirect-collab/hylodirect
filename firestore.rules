@@ -1,6 +1,209 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (Tickets Addition)
+// ===============================================================
+//
+// Collection: tickets
+// Document ID: {ticketId} (auto-generated)
+// Fields:
+//   - id: string (optional, 1..128) - mirrored document ID if stored
+//   - ticketNo: string (optional, 1..40, immutable for customer/seller) - display number e.g. T01
+//   - orderId: string (required, 1..128, no '/', immutable) - referenced order document ID
+//   - shortOrderNo: string (optional, 1..40, immutable for customer/seller) - short order display number
+//   - storeId: string (required, 1..128, no '/', immutable) - referenced store document ID
+//   - storeOwnerUid: string (optional, 0..128, immutable for customer/seller) - store owner UID
+//   - storeName: string (optional, 1..150) - store display name snapshot
+//   - customerId: string (required, 1..128, immutable) - customer Firebase Auth UID
+//   - customerName: string (optional, 1..120) - customer display name snapshot
+//   - customerPhone: string (optional, 0..32) - customer phone snapshot
+//   - orderStatusSnapshot: string (optional, 0..64) - order status at creation
+//   - category: string (required, 1..80) - concern category
+//   - description: string (optional, 1..1000) - issue description
+//   - photoUrl: string (optional, 1..500, http(s):// or /...) - optional attachment URL
+//   - status: string (required, 'OPEN'|'IN_PROGRESS'|'RESOLVED'|'CLOSED') - ticket lifecycle status
+//   - priority: string (optional, 'LOW'|'MEDIUM'|'HIGH', immutable for customer/seller) - ticket priority
+//   - messages: list (optional, max 200 TicketMessage maps) - conversation thread
+//   - resolutionNote: string (optional, 0..500, immutable for customer) - resolution summary
+//   - resolvedAt: string (ISO-8601) | timestamp (optional, immutable for customer) - resolution timestamp
+//   - resolvedBy: string (optional, 0..128, immutable for customer) - UID of resolver
+//   - createdAt: string (ISO-8601) | timestamp (optional, immutable) - creation timestamp
+//   - updatedAt: string (ISO-8601) | timestamp (optional) - last update timestamp
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAuthenticated() {
+      return isSignedIn();
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('admin' in request.auth.token && request.auth.token.admin == true) ||
+        ('role' in request.auth.token && request.auth.token.role == 'admin') ||
+        ('roles' in request.auth.token &&
+         request.auth.token.roles is list &&
+         'admin' in request.auth.token.roles) ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          (
+            ('role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+            ('roles' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles is list &&
+             'admin' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles)
+          )
+        )
+      );
+    }
+
+    function isTicketStoreOwner(data) {
+      return isSignedIn() && (
+        ('storeOwnerUid' in data &&
+         data.storeOwnerUid is string &&
+         data.storeOwnerUid.size() > 0 &&
+         data.storeOwnerUid == request.auth.uid) ||
+        ('storeId' in data &&
+         data.storeId is string &&
+         data.storeId.size() > 0 &&
+         !data.storeId.matches('.*[/].*') &&
+         exists(/databases/$(database)/documents/stores/$(data.storeId)) &&
+         'ownerUid' in get(/databases/$(database)/documents/stores/$(data.storeId)).data &&
+         get(/databases/$(database)/documents/stores/$(data.storeId)).data.ownerUid == request.auth.uid)
+      );
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidTicketTimestamp(val) {
+      return val is timestamp ||
+        (val is string &&
+         val.size() > 0 &&
+         val.size() <= 64 &&
+         val.matches('^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})?$'));
+    }
+
+    function isValidTicketPhotoUrl(url) {
+      return url is string &&
+        url.size() > 0 &&
+        url.size() <= 500 &&
+        (url.matches('^https://.*') || url.matches('^http://.*') || url.matches('^/.*'));
+    }
+
+    function isValidTicketMessage(msg) {
+      return msg is map &&
+        msg.keys().hasOnly(['id', 'senderUid', 'senderRole', 'senderName', 'text', 'createdAt']) &&
+        msg.keys().hasAll(['id', 'senderUid', 'senderRole', 'senderName', 'text', 'createdAt']) &&
+        msg.id is string && msg.id.size() > 0 && msg.id.size() <= 64 &&
+        msg.senderUid is string && msg.senderUid.size() > 0 && msg.senderUid.size() <= 128 &&
+        msg.senderRole in ['customer', 'seller', 'admin'] &&
+        msg.senderName is string && msg.senderName.size() > 0 && msg.senderName.size() <= 120 &&
+        msg.text is string && msg.text.size() > 0 && msg.text.size() <= 1000 &&
+        isValidTicketTimestamp(msg.createdAt);
+    }
+
+    function isValidTicket(data) {
+      let allowedFields = [
+        'id', 'ticketNo', 'orderId', 'shortOrderNo', 'storeId', 'storeOwnerUid',
+        'storeName', 'customerId', 'customerName', 'customerPhone',
+        'orderStatusSnapshot', 'category', 'description', 'photoUrl',
+        'status', 'priority', 'messages', 'resolutionNote',
+        'resolvedAt', 'resolvedBy', 'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowedFields) &&
+        hasRequiredFields(data, ['customerId', 'orderId', 'storeId', 'category', 'status']) &&
+        data.customerId is string && data.customerId.size() > 0 && data.customerId.size() <= 128 &&
+        data.orderId is string && data.orderId.size() > 0 && data.orderId.size() <= 128 && !data.orderId.matches('.*[/].*') &&
+        data.storeId is string && data.storeId.size() > 0 && data.storeId.size() <= 128 && !data.storeId.matches('.*[/].*') &&
+        data.category is string && data.category.size() > 0 && data.category.size() <= 80 &&
+        data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] &&
+        (!('id' in data) || (data.id is string && data.id.size() > 0 && data.id.size() <= 128)) &&
+        (!('ticketNo' in data) || (data.ticketNo is string && data.ticketNo.size() > 0 && data.ticketNo.size() <= 40)) &&
+        (!('shortOrderNo' in data) || (data.shortOrderNo is string && data.shortOrderNo.size() > 0 && data.shortOrderNo.size() <= 40)) &&
+        (!('storeOwnerUid' in data) || (data.storeOwnerUid is string && data.storeOwnerUid.size() <= 128)) &&
+        (!('storeName' in data) || (data.storeName is string && data.storeName.size() > 0 && data.storeName.size() <= 150)) &&
+        (!('customerName' in data) || (data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 120)) &&
+        (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 32)) &&
+        (!('orderStatusSnapshot' in data) || (data.orderStatusSnapshot is string && data.orderStatusSnapshot.size() <= 64)) &&
+        (!('description' in data) || (data.description is string && data.description.size() > 0 && data.description.size() <= 1000)) &&
+        (!('photoUrl' in data) || isValidTicketPhotoUrl(data.photoUrl)) &&
+        (!('priority' in data) || data.priority in ['LOW', 'MEDIUM', 'HIGH']) &&
+        (!('messages' in data) || (
+          data.messages is list &&
+          data.messages.size() <= 200 &&
+          (data.messages.size() == 0 || (
+            isValidTicketMessage(data.messages[0]) &&
+            isValidTicketMessage(data.messages[data.messages.size() - 1])
+          ))
+        )) &&
+        (!('resolutionNote' in data) || (data.resolutionNote is string && data.resolutionNote.size() <= 500)) &&
+        (!('resolvedAt' in data) || isValidTicketTimestamp(data.resolvedAt)) &&
+        (!('resolvedBy' in data) || (data.resolvedBy is string && data.resolvedBy.size() <= 128)) &&
+        (!('createdAt' in data) || isValidTicketTimestamp(data.createdAt)) &&
+        (!('updatedAt' in data) || isValidTicketTimestamp(data.updatedAt));
+    }
+
+    function isValidNonAdminMessageAppend(expectedRole) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['messages']) ||
+        (
+          'messages' in request.resource.data &&
+          request.resource.data.messages is list &&
+          request.resource.data.messages.size() > 0 &&
+          (
+            !('messages' in resource.data) ||
+            !(resource.data.messages is list) ||
+            (
+              request.resource.data.messages.size() > resource.data.messages.size() &&
+              (resource.data.messages.size() == 0 ||
+               request.resource.data.messages[0] == resource.data.messages[0])
+            )
+          ) &&
+          request.resource.data.messages[request.resource.data.messages.size() - 1].senderUid == request.auth.uid &&
+          request.resource.data.messages[request.resource.data.messages.size() - 1].senderRole == expectedRole
+        );
+    }
+
+    function isValidSellerStatusTransition() {
+      return request.resource.data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'] &&
+        (
+          request.resource.data.status == resource.data.status ||
+          (resource.data.status == 'OPEN' && request.resource.data.status in ['IN_PROGRESS', 'RESOLVED']) ||
+          (resource.data.status == 'IN_PROGRESS' && request.resource.data.status == 'RESOLVED')
+        );
+    }
+
     match /users/{uid} {
       allow read, write: if false;
 
@@ -168,6 +371,76 @@ service cloud.firestore {
 
     match /seller_leads/{leadId} {
       allow read, write: if false;
+    }
+
+    match /tickets/{ticketId} {
+      allow read: if isSignedIn() && (
+        ('customerId' in resource.data && resource.data.customerId == request.auth.uid) ||
+        isTicketStoreOwner(resource.data) ||
+        isAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+        isValidTicket(request.resource.data) &&
+        request.resource.data.customerId == request.auth.uid &&
+        request.resource.data.status == 'OPEN' &&
+        request.resource.data.orderId is string &&
+        request.resource.data.storeId is string &&
+        request.resource.data.category is string &&
+        !('resolvedAt' in request.resource.data) &&
+        !('resolvedBy' in request.resource.data) &&
+        !('resolutionNote' in request.resource.data) &&
+        (!('messages' in request.resource.data) ||
+         request.resource.data.messages.size() == 0 ||
+         (request.resource.data.messages.size() == 1 &&
+          request.resource.data.messages[0].senderUid == request.auth.uid &&
+          request.resource.data.messages[0].senderRole == 'customer')) &&
+        exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
+        get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerUid == request.auth.uid &&
+        (!('storeId' in get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data) ||
+         request.resource.data.storeId == get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.storeId) &&
+        (!('storeOwnerUid' in request.resource.data) ||
+         !('storeOwnerUid' in get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data) ||
+         request.resource.data.storeOwnerUid == get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.storeOwnerUid);
+
+      allow update: if isSignedIn() &&
+        isValidTicket(request.resource.data) &&
+        (
+          (
+            isAdmin() &&
+            areImmutableFieldsUnchanged(['customerId', 'orderId', 'storeId', 'createdAt'])
+          ) ||
+          (
+            'customerId' in resource.data &&
+            resource.data.customerId == request.auth.uid &&
+            resource.data.status != 'CLOSED' &&
+            areImmutableFieldsUnchanged([
+              'customerId', 'storeId', 'storeOwnerUid', 'orderId',
+              'shortOrderNo', 'ticketNo', 'priority', 'status',
+              'resolutionNote', 'resolvedAt', 'resolvedBy', 'createdAt'
+            ]) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages', 'updatedAt']) &&
+            isValidNonAdminMessageAppend('customer')
+          ) ||
+          (
+            isTicketStoreOwner(resource.data) &&
+            resource.data.status != 'CLOSED' &&
+            areImmutableFieldsUnchanged([
+              'customerId', 'storeId', 'storeOwnerUid', 'orderId',
+              'shortOrderNo', 'ticketNo', 'priority', 'createdAt'
+            ]) &&
+            request.resource.data.status != 'CLOSED' &&
+            isValidSellerStatusTransition() &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'messages', 'status', 'resolvedAt', 'resolvedBy', 'resolutionNote', 'updatedAt'
+            ]) &&
+            (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['resolvedBy']) ||
+             request.resource.data.resolvedBy == request.auth.uid) &&
+            isValidNonAdminMessageAppend('seller')
+          )
+        );
+
+      allow delete: if false;
     }
   }
 }

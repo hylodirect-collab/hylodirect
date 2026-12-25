@@ -1,10 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
-import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { SmartBackButton } from '@/components/navigation/SmartBackButton';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { AddressManager } from '@/components/customer/AddressManager';
@@ -27,13 +26,10 @@ export default function AccountAddressesPage() {
     <div className="hd-smart-bg min-h-screen pb-24">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
-          <Link
-            href={`/${locale}/account`}
-            className="inline-flex items-center gap-2 text-sm font-bold text-[#1E3A8A]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {isKn ? 'ಖಾತೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to account'}
-          </Link>
+          <SmartBackButton
+            fallbackHref={`/${locale}`}
+            label={isKn ? 'ಹಿಂದಕ್ಕೆ' : 'Back'}
+          />
           <LanguageSwitcher />
         </div>
       </header>

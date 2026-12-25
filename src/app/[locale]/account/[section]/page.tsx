@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Clock3, ExternalLink, Trash2, X } from 'lucide-react';
+import { Clock3, ExternalLink, Trash2, X } from 'lucide-react';
+import { SmartBackButton } from '@/components/navigation/SmartBackButton';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
 import { isPolicySectionSlug, PolicySupportView } from '@/components/customer/PolicySupportView';
+import { TicketsBoard } from '@/components/tickets/TicketsBoard';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { createSignInHref } from '@/lib/auth/return-to';
 import { fetchCityCatalogWithIndexedDB } from '@/lib/search/cityCatalogSearch';
@@ -33,6 +35,7 @@ const copy: Record<string, { en: string; kn: string }> = {
   terms: { en: 'Terms & Conditions', kn: 'ನಿಬಂಧನೆಗಳು ಮತ್ತು ಷರತ್ತುಗಳು' },
   refund: { en: 'Refund & Cancellation Policy', kn: 'ಮರುಪಾವತಿ ಮತ್ತು ರದ್ದತಿ ನೀತಿ' },
   'recently-viewed': { en: 'Recently Viewed', kn: 'ಇತ್ತೀಚೆಗೆ ನೋಡಿದ್ದವು' },
+  tickets: { en: 'My Support Tickets', kn: 'ನನ್ನ ದೂರು ಟಿಕೆಟ್‌ಗಳು' },
 };
 
 interface EnrichedRecentItem extends RecentlyViewedEntry {
@@ -139,25 +142,19 @@ export default function AccountSectionPage() {
   const title = copy[section]?.[locale] || (isKn ? 'ಖಾತೆ ವಿಭಾಗ' : 'Account Section');
   const isNotifOrSettings = section === 'notifications' || section === 'settings';
   const isPolicySection = isPolicySectionSlug(section);
-  const unavailable = section !== 'recently-viewed' && !isNotifOrSettings && !isPolicySection;
+  const unavailable =
+    section !== 'recently-viewed' &&
+    section !== 'tickets' &&
+    !isNotifOrSettings &&
+    !isPolicySection;
 
   return (
     <div className="hd-smart-bg min-h-screen pb-24">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
-          <Link
-            href={user ? `/${locale}/account` : `/${locale}`}
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#1E3A8A]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {user
-              ? isKn
-                ? 'ಖಾತೆಗೆ ಹಿಂತಿರುಗಿ'
-                : 'Back to account'
-              : isKn
-                ? 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ'
-                : 'Back to Home'}
-          </Link>
+          <SmartBackButton
+            label={isKn ? 'ಹಿಂದಕ್ಕೆ' : 'Back'}
+          />
           <LanguageSwitcher />
         </div>
       </header>
@@ -259,6 +256,26 @@ export default function AccountSectionPage() {
                 </p>
                 <Link
                   href={createSignInHref(locale, `/${locale}/account/${section}`)}
+                  className="mt-4 inline-flex rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-[#F59E0B]"
+                >
+                  {isKn ? 'ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign In'}
+                </Link>
+              </div>
+            )}
+          </div>
+        ) : section === 'tickets' ? (
+          <div className="mt-6 space-y-4">
+            {user ? (
+              <TicketsBoard portal="customer" locale={locale} compact />
+            ) : (
+              <div className="rounded-2xl border border-slate-200 bg-white p-6">
+                <p className="text-sm font-bold text-slate-900">
+                  {isKn
+                    ? 'ನಿಮ್ಮ ಬೆಂಬಲ ಟಿಕೆಟ್‌ಗಳನ್ನು ನೋಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ'
+                    : 'Sign in to view and reply to your support tickets'}
+                </p>
+                <Link
+                  href={createSignInHref(locale, `/${locale}/account/tickets`)}
                   className="mt-4 inline-flex rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-[#F59E0B]"
                 >
                   {isKn ? 'ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign In'}

@@ -32,7 +32,8 @@ import { StoreProfile } from '@/types/catalog';
 import { LocalCartItem, LocalCartState } from '@/types/inventory';
 import { FulfillmentMode, type DeliveryLocation } from '@/types/order';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
-import { formatReviewUnitLabel } from '@/lib/orders/order-queue';
+import { formatCleanPackSize, formatReviewUnitLabel } from '@/lib/orders/order-queue';
+import { SmartBackButton } from '@/components/navigation/SmartBackButton';
 import {
   validateCheckoutState,
   type CheckoutBlocker,
@@ -1170,13 +1171,10 @@ export default function CheckoutPage() {
       {/* Subpage Header: ← Back | Checkout | EN | ಕನ್ನಡ */}
       <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3.5 sm:px-6">
-          <Link
-            href={`/${locale}/store/${cart.storeId}`}
-            className="hd-hit-expand inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap text-xs font-extrabold text-[#1E3A8A]"
-          >
-            <ArrowLeft className="h-4 w-4 shrink-0" />
-            <span>{isKn ? 'ಹಿಂದಕ್ಕೆ' : 'Back'}</span>
-          </Link>
+          <SmartBackButton
+            fallbackHref={`/${locale}/store/${cart.storeId}`}
+            label={isKn ? 'ಹಿಂದಕ್ಕೆ' : 'Back'}
+          />
           <span className="truncate text-sm font-extrabold text-slate-950">
             {isKn ? 'ಚೆಕ್‌ಔಟ್' : 'Checkout'}
           </span>
@@ -1765,21 +1763,33 @@ export default function CheckoutPage() {
               {/* Clean Itemized List */}
               <div className="divide-y divide-slate-100 px-3.5 py-1 sm:px-4">
                 {cart.items.map((item) => {
-                  const unitLabel = formatReviewUnitLabel(item.unit);
+                  const unitLabel = formatCleanPackSize(formatReviewUnitLabel(item.unit) || item.unit);
                   const lineMrp = (item.mrp || item.sellingPrice) * item.qty;
                   const linePrice = item.sellingPrice * item.qty;
                   return (
                     <div key={item.storeItemId} className="flex items-center justify-between gap-2.5 py-2.5 text-xs">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="inline-flex h-6 min-w-[26px] shrink-0 items-center justify-center rounded-md bg-[#1E3A8A]/8 px-1.5 text-[11px] font-extrabold text-[#1E3A8A] tabular-nums">
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        {item.imageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={item.imageUrl}
+                            alt=""
+                            className="h-9 w-9 shrink-0 rounded-lg border border-slate-200/80 bg-slate-50 object-contain p-0.5"
+                          />
+                        ) : null}
+                        <span className="inline-flex h-6 min-w-[26px] shrink-0 items-center justify-center rounded-md bg-[#1E3A8A]/10 px-1.5 text-[11px] font-extrabold text-[#1E3A8A] tabular-nums">
                           {item.qty}×
                         </span>
-                        <span className="min-w-0 truncate font-semibold text-slate-800">
-                          {sanitizeCustomerDisplayLabel((isKn ? item.name.kn : item.name.en) || item.name.en, 'Product')}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-bold text-slate-900">
+                            {sanitizeCustomerDisplayLabel((isKn ? item.name.kn : item.name.en) || item.name.en, 'Product')}
+                          </p>
                           {unitLabel ? (
-                            <span className="ml-1 font-normal text-slate-500">({unitLabel})</span>
+                            <span className="mt-0.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                              {unitLabel}
+                            </span>
                           ) : null}
-                        </span>
+                        </div>
                       </div>
                       <div className="shrink-0 text-right tabular-nums">
                         <span className="font-extrabold text-slate-950">{formatInr(linePrice)}</span>
@@ -1795,17 +1805,15 @@ export default function CheckoutPage() {
               </div>
             </section>
 
-            {/* Mobile Bill Summary + Prominent Total Savings (Soft Warm Cream tint when saving) */}
+            {/* Mobile Bill Summary + Prominent Total Savings (Soft Ice Blue #EEF4FF) */}
             {activeStep === 3 && (
               <GlowCard
                 id="step-summary"
                 variant="prominent"
-                className={`scroll-mt-24 space-y-2 p-3.5 sm:p-4 lg:hidden ${
-                  totalOrderSavings > 0 ? '!border-amber-200/80 !bg-[#FEF9EC]' : ''
-                }`}
+                className="scroll-mt-24 space-y-2.5 !border-[#1E3A8A]/15 !bg-[#EEF4FF] p-3.5 sm:p-4 lg:hidden"
               >
                 {totalOrderSavings > 0 && (
-                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800">
+                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800 shadow-2xs">
                     <span aria-hidden="true">🎉</span>
                     <span>
                       {isKn
@@ -1876,9 +1884,9 @@ export default function CheckoutPage() {
                   )}
                 </div>
 
-                <div className="flex justify-between gap-2 border-t border-slate-200/80 pt-2.5 text-sm font-extrabold text-[#1E3A8A]">
+                <div className="flex items-center justify-between gap-2 border-t border-[#1E3A8A]/15 pt-2.5 text-base font-extrabold text-[#1E3A8A]">
                   <span>{isKn ? 'ಒಟ್ಟು ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ' : 'Total Payable'}</span>
-                  <span className="whitespace-nowrap tabular-nums">{formatInr(grandTotal)}</span>
+                  <span className="whitespace-nowrap text-lg tabular-nums">{formatInr(grandTotal)}</span>
                 </div>
 
                 {checkoutValidation.firstBlocker ? (
@@ -1902,7 +1910,7 @@ export default function CheckoutPage() {
             )}
 
             {/* Compact 2-Line Emerald Shopper Protection Strip */}
-            <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200/90 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950">
+            <div className="mt-1 flex items-start gap-2.5 rounded-2xl border border-emerald-200/90 bg-emerald-50/85 px-3.5 py-3 text-xs text-emerald-950">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="font-extrabold leading-tight">

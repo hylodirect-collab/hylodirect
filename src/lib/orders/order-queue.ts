@@ -151,6 +151,65 @@ export function isActiveActionableOrder(
 }
 
 /**
+ * Formats a sequential positive integer into a short human-friendly order code:
+ * 1 -> A01, 99 -> A99, 100 -> B01, etc.
+ */
+export function formatShortOrderNumber(seq: number): string {
+  const safeSeq = Math.max(1, Math.floor(seq));
+  const block = Math.floor((safeSeq - 1) / 99);
+  const num = ((safeSeq - 1) % 99) + 1;
+  const letter = String.fromCharCode(65 + (block % 26));
+  return `${letter}${String(num).padStart(2, '0')}`;
+}
+
+/**
+ * Returns the short display order number (e.g. A01), safely falling back to
+ * the last 4 uppercase chars of the Firestore ID for legacy orders.
+ */
+export function getOrderDisplayNumber(order: {
+  id: string;
+  orderNumber?: string | null;
+}): string {
+  const clean = typeof order.orderNumber === 'string' ? order.orderNumber.trim() : '';
+  if (clean) return clean;
+  return String(order.id || '').slice(-4).toUpperCase();
+}
+
+/**
+ * Cleans unit/pack-size labels so nested/unclosed parentheses like
+ * "45 ml (Single" or "Combo ((3 items))" display cleanly as a single tag.
+ */
+export function formatCleanPackSize(unit?: string | null): string {
+  const raw = String(unit || '').trim();
+  if (!raw) return '';
+  let cleaned = raw.replace(/\(\(([^)]+)\)\)/g, '($1)').trim();
+  const openCount = (cleaned.match(/\(/g) || []).length;
+  const closeCount = (cleaned.match(/\)/g) || []).length;
+  if (openCount > closeCount) {
+    cleaned = cleaned.replace(/\(([^()]*)$/, ' · $1').replace(/\s+/g, ' ').trim();
+  }
+  return cleaned;
+}
+
+export function getPaymentStatusLabel(
+  paymentStatus: string | undefined,
+  isKn = false
+): string {
+  switch (String(paymentStatus || '').toUpperCase()) {
+    case 'PENDING_STORE_ACCEPTANCE':
+      return isKn ? 'ಅಂಗಡಿ ಒಪ್ಪಿಗೆ ಬಾಕಿ' : 'Awaiting Acceptance';
+    case 'UPI_REQUESTED':
+      return isKn ? 'UPI ಪಾವತಿ ಬಾಕಿ' : 'UPI Payment Due';
+    case 'PAID_CONFIRMED':
+      return isKn ? 'ಪಾವತಿಸಲಾಗಿದೆ' : 'Paid';
+    case 'AUTO_CANCELLED':
+      return isKn ? 'ರದ್ದಾಗಿದೆ' : 'Cancelled';
+    default:
+      return String(paymentStatus || '').replace(/_/g, ' ');
+  }
+}
+
+/**
  * Returns true for active cancellation requests awaiting store review.
  */
 export function isActionableCancellationRequest(
