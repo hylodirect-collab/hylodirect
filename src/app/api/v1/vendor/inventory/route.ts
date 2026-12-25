@@ -713,26 +713,87 @@ export async function PUT(req: NextRequest) {
     }
 
     const nowIso = new Date().toISOString();
+    const existingName =
+      typeof existing.name === 'object' && existing.name
+        ? (existing.name as { en?: string; kn?: string })
+        : { en: '', kn: '' };
+    const nextNameEn =
+      typeof body.nameEn === 'string' && body.nameEn.trim()
+        ? body.nameEn.trim().slice(0, 120)
+        : String(existingName.en || '').trim();
+    const nextNameKn =
+      typeof body.nameKn === 'string'
+        ? (body.nameKn.trim() ? body.nameKn.trim().slice(0, 120) : nextNameEn)
+        : String(existingName.kn || nextNameEn).trim();
+    const nextUnit =
+      typeof body.unit === 'string' && body.unit.trim()
+        ? body.unit.trim().slice(0, 40)
+        : String(existing.unit || '').trim();
+    const nextCategoryId =
+      typeof body.categoryId === 'string' && body.categoryId.trim()
+        ? body.categoryId.trim().slice(0, 80)
+        : String(existing.categoryId || '').trim();
+    const nextBrand =
+      typeof body.brand === 'string'
+        ? body.brand.trim().slice(0, 80)
+        : String(existing.brand || '');
+    const nextBarcode =
+      typeof body.barcode === 'string'
+        ? body.barcode.replace(/\s+/g, '').trim().slice(0, 40)
+        : String(existing.barcode || '');
+    const nextDescription =
+      typeof body.description === 'string'
+        ? body.description.trim().slice(0, 500)
+        : String(existing.description || '');
+    const nextDescriptionKn =
+      typeof body.descriptionKn === 'string'
+        ? body.descriptionKn.trim().slice(0, 500)
+        : String(existing.descriptionKn || '');
+
+    if (!nextNameEn || !nextUnit || !nextCategoryId) {
+      return NextResponse.json(
+        { error: 'Product name, category, and unit/pack size are required.' },
+        { status: 400 }
+      );
+    }
+
     const patch: Record<string, unknown> = {
       mrp,
       sellingPrice,
       stockQty,
       isAvailable: body.isAvailable !== undefined ? Boolean(body.isAvailable) : stockQty > 0,
+      name: { en: nextNameEn, kn: nextNameKn },
+      unit: nextUnit,
+      categoryId: nextCategoryId,
+      brand: nextBrand,
+      barcode: nextBarcode,
+      description: nextDescription,
+      descriptionKn: nextDescriptionKn,
+      searchTokens: [
+        nextNameEn,
+        nextNameKn,
+        nextBrand,
+        nextCategoryId,
+        nextUnit,
+        typeof body.sellerSku === 'string' ? body.sellerSku.trim() : String(existing.sellerSku || ''),
+        nextBarcode,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean),
       updatedAt: nowIso,
     };
 
-    if (typeof body.description === 'string') patch.description = body.description.trim().slice(0, 500);
     if (typeof body.sellerSku === 'string') patch.sellerSku = body.sellerSku.trim().slice(0, 50);
-    if (typeof body.barcode === 'string') patch.barcode = body.barcode.trim().slice(0, 40);
-    if (typeof body.brand === 'string') patch.brand = body.brand.trim().slice(0, 80);
     if (Array.isArray(body.images)) {
       const cleaned = body.images
         .filter((x): x is string => typeof x === 'string' && Boolean(x.trim()))
         .slice(0, settings.maxImagesPerProduct);
-      if (cleaned.length > 0) {
-        patch.images = cleaned;
-        patch.imageUrl = cleaned[0];
-      }
+      patch.images = cleaned;
+      patch.imageUrl =
+        cleaned[0] || '/assets/placeholders/products/default-product.svg';
     }
     if (body.resubmit === true || (existing.status === 'DRAFT' && body.publish === true)) {
       patch.status =
@@ -751,11 +812,13 @@ export async function PUT(req: NextRequest) {
               ownerUid: identity.uid,
               storeName: store.name?.en || store.id,
               storeItemId,
-              name: existing.name,
-              brand: patch.brand ?? existing.brand ?? '',
-              categoryId: existing.categoryId || '',
-              description: patch.description ?? existing.description ?? '',
-              unit: existing.unit || '',
+              name: { en: nextNameEn, kn: nextNameKn },
+              brand: nextBrand,
+              categoryId: nextCategoryId,
+              description: nextDescription,
+              descriptionKn: nextDescriptionKn,
+              barcode: nextBarcode,
+              unit: nextUnit,
               mrp,
               sellingPrice,
               images: patch.images ?? existing.images ?? [],

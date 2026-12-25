@@ -343,7 +343,7 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">Click Destination</label>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <BrandedSelectField
                   value={destKind}
                   onChange={(kind) =>

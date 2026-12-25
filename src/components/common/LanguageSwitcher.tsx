@@ -5,9 +5,10 @@ import { usePathname, useRouter } from 'next/navigation';
 
 interface LanguageSwitcherProps {
   compact?: boolean;
+  denseMobile?: boolean;
 }
 
-export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
+export function LanguageSwitcher({ compact = false, denseMobile = false }: LanguageSwitcherProps) {
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -29,13 +30,19 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
     <div
       role="group"
       aria-label={locale === 'kn' ? 'ಭಾಷೆ ಆಯ್ಕೆ' : 'Language'}
-      className="inline-flex h-9 shrink-0 items-center rounded-xl border border-slate-200 bg-slate-100/90 p-0.5"
+      className={`inline-flex shrink-0 items-center rounded-xl border border-slate-200 bg-slate-100/90 p-0.5 ${
+        denseMobile ? 'h-8 sm:h-9' : 'h-9'
+      }`}
     >
       <button
         type="button"
         onClick={() => switchLocale('en')}
         aria-pressed={locale === 'en'}
-        className={`hd-hit-expand flex h-8 min-w-[36px] items-center justify-center whitespace-nowrap rounded-lg px-2 text-xs font-extrabold transition ${
+        className={`hd-hit-expand flex items-center justify-center whitespace-nowrap rounded-lg font-extrabold transition ${
+          denseMobile
+            ? 'h-7 min-w-[28px] px-1.5 text-[11px] sm:h-8 sm:min-w-[36px] sm:px-2 sm:text-xs'
+            : 'h-8 min-w-[36px] px-2 text-xs'
+        } ${
           locale === 'en'
             ? 'bg-white text-[#1E3A8A] shadow-2xs'
             : 'text-slate-600 hover:text-slate-900'
@@ -47,7 +54,11 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
         type="button"
         onClick={() => switchLocale('kn')}
         aria-pressed={locale === 'kn'}
-        className={`hd-hit-expand flex h-8 min-w-[40px] items-center justify-center whitespace-nowrap rounded-lg px-2 text-xs font-extrabold transition ${
+        className={`hd-hit-expand flex items-center justify-center whitespace-nowrap rounded-lg font-extrabold transition ${
+          denseMobile
+            ? 'h-7 min-w-[34px] px-1.5 text-[11px] sm:h-8 sm:min-w-[40px] sm:px-2 sm:text-xs'
+            : 'h-8 min-w-[40px] px-2 text-xs'
+        } ${
           locale === 'kn'
             ? 'bg-white text-[#047857] shadow-2xs'
             : 'text-slate-600 hover:text-slate-900'

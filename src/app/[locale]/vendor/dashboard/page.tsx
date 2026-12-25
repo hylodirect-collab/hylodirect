@@ -274,13 +274,13 @@ export default function VendorDashboardPage() {
     <div className="hd-seller-smart-bg min-h-screen w-full max-w-full overflow-x-clip text-slate-900">
       {/* Clean Mobile-First Header with Persistent Bilingual Switch */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2">
-            <HyloDirectLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
-            <div className="min-w-0">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+            <HyloDirectLogo className="h-7 w-7 shrink-0 sm:h-9 sm:w-9" />
+            <div className="min-w-0 flex-1">
               <h1
                 title={store ? store.name?.en : 'Register Your Store on HyloDirect'}
-                className="line-clamp-1 text-sm font-extrabold leading-tight text-slate-950 sm:text-base"
+                className="line-clamp-1 text-[13px] font-extrabold leading-tight text-slate-950 sm:text-base"
               >
                 {store
                   ? (isKn ? store.name?.kn : store.name?.en) || store.name?.en
@@ -288,14 +288,14 @@ export default function VendorDashboardPage() {
                     ? 'HyloDirect ನಲ್ಲಿ ಅಂಗಡಿ ನೋಂದಾಯಿಸಿ'
                     : 'Register Your Store on HyloDirect'}
               </h1>
-              <p className="truncate text-[11px] font-medium text-slate-600">
+              <p className="truncate text-[10px] font-medium text-slate-600 sm:text-[11px]">
                 {isKn ? 'ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್' : 'Store Partner Portal'}
               </p>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <LanguageSwitcher compact />
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <LanguageSwitcher compact denseMobile />
             {store && (
               <button
                 type="button"
@@ -311,21 +311,21 @@ export default function VendorDashboardPage() {
                       : 'Open store'
                 }
                 aria-busy={togglingOpen}
-                className={`hd-hit-expand inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-extrabold text-white transition disabled:cursor-wait disabled:opacity-60 ${
+                className={`hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[11px] font-extrabold text-white transition disabled:cursor-wait disabled:opacity-60 sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs ${
                   availability.isOpen
                     ? 'bg-emerald-700 hover:bg-emerald-800'
                     : 'bg-rose-700 hover:bg-rose-800'
                 }`}
               >
                 <span
-                  className={`h-2 w-2 rounded-full ring-2 ring-white/70 ${
+                  className={`h-1.5 w-1.5 rounded-full ring-2 ring-white/70 sm:h-2 sm:w-2 ${
                     availability.isOpen ? 'bg-[#10B981]' : 'bg-rose-400'
                   }`}
                 />
                 <span>{availability.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed')}</span>
               </button>
             )}
-            <NotificationsBellDrawer refreshSignal={refreshSignal} />
+            <NotificationsBellDrawer refreshSignal={refreshSignal} denseMobile />
             <RoleExperienceSwitcher
               currentExperience="storeOwner"
               locale={locale}
@@ -413,11 +413,12 @@ export default function VendorDashboardPage() {
             store={store}
             refreshSignal={refreshSignal}
             onPendingActionsCount={setPendingOrdersCount}
-          onNavigateTab={(tab, subTab) => {
+            onNavigateTab={(tab, subTab) => {
               if (subTab) setInventorySubTab(subTab);
               setActiveTab(tab);
             }}
             onOpenStoreSubView={openStoreSubView}
+            onOpenAvailabilityModal={() => setAvailabilityConfirmOpen(true)}
           />
         )}
 

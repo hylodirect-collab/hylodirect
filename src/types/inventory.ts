@@ -16,6 +16,7 @@ export interface StoreItem {
   subcategory?: string;
   brand?: string;
   description?: string;
+  descriptionKn?: string;
   comparisonQuery?: string;
   hidePriceComparison?: boolean;
   sellerSku?: string;

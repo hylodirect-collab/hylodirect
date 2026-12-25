@@ -11,9 +11,13 @@ import { HyloShimmer } from '@/components/common/HyloSkeletons';
 
 interface NotificationsBellDrawerProps {
   refreshSignal?: number;
+  denseMobile?: boolean;
 }
 
-export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBellDrawerProps) {
+export function NotificationsBellDrawer({
+  refreshSignal = 0,
+  denseMobile = false,
+}: NotificationsBellDrawerProps) {
   const locale = useLocale();
   const isKn = locale === 'kn';
   const router = useRouter();
@@ -135,7 +139,9 @@ export function NotificationsBellDrawer({ refreshSignal = 0 }: NotificationsBell
           if (!open) void loadNotifications();
         }}
         aria-label={isKn ? 'ಅಧಿಸೂಚನೆಗಳು' : 'Notifications'}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-xs transition hover:bg-slate-50"
+        className={`hd-hit-expand relative inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-xs transition hover:bg-slate-50 ${
+          denseMobile ? 'h-8 w-8 sm:h-10 sm:w-10' : 'h-10 w-10'
+        }`}
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (

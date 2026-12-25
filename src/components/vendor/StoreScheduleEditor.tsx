@@ -126,7 +126,7 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
   const uniqueDayKeys = useMemo(() => Array.from(new Set(STORE_DAY_KEYS)), []);
 
   return (
-    <GlowSection variant="subtle" className="space-y-3 p-3.5 pb-24 sm:p-5 sm:pb-6">
+    <GlowSection variant="subtle" className="space-y-3 p-3.5 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -213,7 +213,7 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
       )}
 
       {/* Canonical Monday - Sunday Responsive Row Layout (7 unique days) */}
-      <div className={`space-y-2 pb-24 lg:pb-2 ${!schedule.enabled ? 'opacity-65' : ''}`}>
+      <div className={`space-y-2 ${!schedule.enabled ? 'opacity-65' : ''}`}>
         {uniqueDayKeys.map((dayKey) => {
           const day = schedule.days[dayKey];
           const label = isKn ? STORE_DAY_LABELS[dayKey].fullKn : STORE_DAY_LABELS[dayKey].fullEn;
@@ -247,14 +247,14 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
               </div>
 
               {day.enabled ? (
-                <div className="grid grid-cols-[minmax(110px,1fr)_auto_minmax(110px,1fr)] items-center gap-1.5 text-xs sm:flex sm:flex-1 sm:items-center sm:justify-end sm:gap-2">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 text-xs sm:flex sm:flex-1 sm:items-center sm:justify-end sm:gap-2">
                   <input
                     type="time"
                     aria-label={`${label} opening time`}
                     disabled={!schedule.enabled}
                     value={day.open}
                     onChange={(e) => updateDay(dayKey, { open: e.target.value })}
-                    className="min-h-[40px] min-w-[110px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-900 sm:w-auto"
+                    className="min-h-[40px] w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-900 sm:w-auto sm:min-w-[110px]"
                   />
                   <span className="shrink-0 text-center font-bold text-slate-400">–</span>
                   <input
@@ -263,7 +263,7 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
                     disabled={!schedule.enabled}
                     value={day.close}
                     onChange={(e) => updateDay(dayKey, { close: e.target.value })}
-                    className="min-h-[40px] min-w-[110px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-900 sm:w-auto"
+                    className="min-h-[40px] w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-900 sm:w-auto sm:min-w-[110px]"
                   />
                   <span className="hidden shrink-0 text-xs font-medium text-slate-500 md:inline">
                     ({formatScheduleTime(day.open, locale)} – {formatScheduleTime(day.close, locale)})
@@ -279,8 +279,8 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
         })}
       </div>
 
-      {/* Explicit Sticky Save Footer */}
-      <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-3.5 flex justify-end border-t border-slate-200 bg-white px-3.5 py-3 shadow-[0_-6px_18px_-12px_rgba(15,23,42,0.22)] sm:-mx-5 sm:px-5 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+      {/* Explicit Sticky Save Footer (solid white, pinned flush above bottom dock) */}
+      <div className="sticky bottom-[calc(3.4375rem+env(safe-area-inset-bottom))] z-30 -mx-3.5 -mb-3.5 flex justify-end rounded-b-2xl border-t border-slate-200 bg-white px-3.5 py-3 shadow-[0_-6px_18px_-12px_rgba(15,23,42,0.22)] sm:-mx-5 sm:-mb-5 sm:px-5 lg:static lg:mx-0 lg:mb-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
         <button
           type="button"
           disabled={saving}

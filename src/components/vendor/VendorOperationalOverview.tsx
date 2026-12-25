@@ -13,6 +13,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Boxes,
+  CalendarClock,
   CheckCircle2,
   Clock,
   PackagePlus,
@@ -20,7 +21,6 @@ import {
   RefreshCw,
   Settings2,
   ShieldAlert,
-  ShoppingBag,
   TrendingUp,
   Wallet,
   X,
@@ -31,8 +31,10 @@ import { useLocale } from 'next-intl';
 import type { StoreProfile } from '@/types/catalog';
 import type { OrderRecord } from '@/types/order';
 import { formatStoreTimestamp, hasActivePendingChanges } from '@/lib/store/pending-changes';
+import { getTodayScheduleLabel } from '@/lib/store/schedule';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { GlowCard } from '@/components/common/GlowSystem';
+import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { StatTile } from '@/components/common/BrandUI';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloActionLoader } from '@/components/common/HyloLoaders';
@@ -47,6 +49,7 @@ interface VendorOperationalOverviewProps {
     inventorySubTab?: 'shelf' | 'master' | 'create_sku' | 'bundles' | 'restock'
   ) => void;
   onOpenStoreSubView?: (subView: 'profile' | 'availability' | 'banners' | 'theme' | 'account') => void;
+  onOpenAvailabilityModal?: () => void;
   onPendingActionsCount?: (count: number) => void;
 }
 
@@ -84,6 +87,7 @@ export function VendorOperationalOverview({
   refreshSignal,
   onNavigateTab,
   onOpenStoreSubView,
+  onOpenAvailabilityModal,
   onPendingActionsCount,
 }: VendorOperationalOverviewProps) {
   const isKn = useLocale() === 'kn';
@@ -311,6 +315,12 @@ export function VendorOperationalOverview({
     store.pendingChangesMeta?.submittedAt || store.submittedAt || store.updatedAt,
     isKn ? 'kn' : 'en'
   );
+  const resolvedLogoUrl = store.logoUrl || store.theme?.logoUrl || '';
+  const todayHoursLabel = getTodayScheduleLabel(
+    store,
+    isKn ? 'kn' : 'en',
+    new Date(clockNow)
+  );
 
   return (
     <div className="space-y-3.5">
@@ -406,35 +416,23 @@ export function VendorOperationalOverview({
         </div>
       ) : resolvedApprovalStatus === 'APPROVED' || store.isApproved ? (
         <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#1E3A8A] via-[#1B3780] to-[#0D5C54] p-3.5 text-white shadow-[0_14px_30px_-18px_rgba(30,58,138,0.65)] sm:p-4">
-          {/* Row 1: Store Logo + Store Name + Compact Profile & Theme pill */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2.5">
-              {store.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={store.logoUrl}
-                  alt={store.name?.en || 'Store logo'}
-                  className="h-10 w-10 shrink-0 rounded-xl border border-white/25 bg-white object-cover shadow-2xs"
-                />
-              ) : (
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-sm font-extrabold text-[#F59E0B]">
-                  {(store.name?.en || 'S').slice(0, 2).toUpperCase()}
-                </span>
-              )}
-              <p className="min-w-0 truncate text-base font-extrabold leading-tight text-white">
-                {store.name?.en || store.name?.kn || 'Your Store'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                onOpenStoreSubView ? onOpenStoreSubView('profile') : onNavigateTab('settings')
-              }
-              className="inline-flex min-h-[34px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-white/25 bg-white/10 px-2.5 text-[11px] font-extrabold text-white backdrop-blur-xs transition hover:bg-white/20"
-            >
-              <span>{hasPendingEdits ? (isKn ? 'ಬಾಕಿ ನೋಡಿ' : 'Pending') : (isKn ? 'ಪ್ರೊಫೈಲ್' : 'Profile & Theme')}</span>
-              <ArrowRight className="h-3 w-3 text-[#F59E0B]" aria-hidden="true" />
-            </button>
+          {/* Row 1: Store Logo (or HyloDirect fallback) + Store Name */}
+          <div className="flex min-w-0 items-center gap-2.5">
+            {resolvedLogoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={resolvedLogoUrl}
+                alt={store.name?.en || 'Store logo'}
+                className="h-10 w-10 shrink-0 rounded-xl border border-white/25 bg-white object-cover shadow-2xs"
+              />
+            ) : (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white p-1 shadow-2xs">
+                <HyloDirectLogo className="h-full w-full" />
+              </span>
+            )}
+            <p className="min-w-0 flex-1 truncate text-base font-extrabold leading-tight text-white">
+              {store.name?.en || store.name?.kn || 'Your Store'}
+            </p>
           </div>
 
           {/* Row 2: Side-by-side Inline Status Badges */}
@@ -792,20 +790,24 @@ export function VendorOperationalOverview({
 
         <button
           type="button"
-          onClick={() => onNavigateTab('orders')}
+          onClick={() =>
+            onOpenAvailabilityModal
+              ? onOpenAvailabilityModal()
+              : onOpenStoreSubView
+                ? onOpenStoreSubView('availability')
+                : onNavigateTab('settings')
+          }
           className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-2.5 text-left transition hover:border-[#F59E0B] sm:p-3"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F59E0B]/15 text-amber-700">
-            <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+            <CalendarClock className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-extrabold text-slate-900">
-              {isKn ? 'ಆರ್ಡರ್‌ಗಳು' : 'Manage Orders'}
+              {isKn ? 'ಅಂಗಡಿ ಸಮಯ' : 'Store Timings'}
             </p>
             <p className="truncate text-[11px] text-slate-500 tabular-nums">
-              {pendingActionCount > 0
-                ? `${pendingActionCount} need action`
-                : `${activeOrders.length} active`}
+              {todayHoursLabel}
             </p>
           </div>
         </button>

@@ -1694,6 +1694,7 @@ export function VendorStoreSettingsPanel({
         visible={isDirty || Boolean(store)}
         maxWidthClass="max-w-5xl"
         ariaLabel="Store profile and theme actions"
+        solid
       >
         {isWizard ? (
           <div className="flex flex-wrap items-center justify-between gap-2">

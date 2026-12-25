@@ -413,7 +413,11 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
 
   return (
     <StickyContainer hasBottomBar={selectedOrderIds.length > 0} className="space-y-3.5">
-      <StickyBar position="inline-top" ariaLabel="Order filters and export" className="space-y-2">
+      <StickyBar
+        position="inline-top"
+        ariaLabel="Order filters and export"
+        className="space-y-2 !top-[3.375rem] !bg-white sm:!top-[3.75rem]"
+      >
         {/* Row 1: Title + Refresh & Export buttons */}
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
@@ -833,7 +837,9 @@ export function VendorOrdersQueue({ store, onStoreRefresh, onPendingActionsCount
                         <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5">
                           <KeyRound className="h-3.5 w-3.5 text-[#10B981]" />
                           <input
+                            inputMode="numeric"
                             maxLength={4}
+                            aria-label="4-digit pickup OTP"
                             placeholder="4-digit OTP"
                             value={otpInputs[ord.id] || ''}
                             onChange={(e) =>

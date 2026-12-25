@@ -182,6 +182,53 @@ export function formatScheduleSummary(
   )} – ${formatScheduleTime(first.close, locale)}`;
 }
 
+export function getTodayScheduleLabel(
+  store: {
+    isOpen?: boolean;
+    isPausedForDues?: boolean;
+    schedule?: StoreWeeklySchedule | null;
+    manualOverride?: StoreManualOverride | null;
+    place?: { openingHours?: string } | null;
+  } | null | undefined,
+  locale: 'en' | 'kn' = 'en',
+  now = new Date()
+): string {
+  const isKn = locale === 'kn';
+  if (!store) return isKn ? 'ಸಮಯ ಹೊಂದಿಸಿ' : 'Set hours';
+  if (store.isPausedForDues) return isKn ? 'ಇಂದು ವಿರಾಮದಲ್ಲಿದೆ' : 'Paused today';
+
+  const override = store.manualOverride;
+  const overrideValid =
+    Boolean(override) &&
+    (!override?.expiresAt || Date.parse(override.expiresAt) > now.getTime());
+  if (overrideValid && override?.mode === 'closed') {
+    return isKn ? 'ಇಂದು ಮುಚ್ಚಿದೆ' : 'Closed today';
+  }
+
+  if (store.schedule?.enabled) {
+    const normalized = normalizeWeeklySchedule(store.schedule);
+    const { dayKey } = getIstClockParts(now);
+    const todayCfg = normalized.days[dayKey];
+    if (!todayCfg?.enabled) {
+      return isKn ? 'ಇಂದು ಮುಚ್ಚಿದೆ' : 'Closed today';
+    }
+    const openStr = formatScheduleTime(todayCfg.open, locale);
+    const closeStr = formatScheduleTime(todayCfg.close, locale);
+    return isKn ? `ಇಂದು: ${openStr} – ${closeStr}` : `Today: ${openStr} – ${closeStr}`;
+  }
+
+  if (!store.isOpen) {
+    return isKn ? 'ಇಂದು ಮುಚ್ಚಿದೆ' : 'Closed today';
+  }
+
+  const fallbackHours = store.place?.openingHours?.trim();
+  if (fallbackHours) {
+    return isKn ? `ಇಂದು: ${fallbackHours}` : `Today: ${fallbackHours}`;
+  }
+
+  return isKn ? 'ಇಂದು ತೆರೆದಿದೆ' : 'Open today';
+}
+
 function getIstClockParts(now: Date) {
   const ist = new Date(now.getTime() + IST_OFFSET_MS);
   const dayIdx = ist.getUTCDay();
