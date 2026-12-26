@@ -74,8 +74,14 @@ Open **Orders** in the bottom navigation bar. Orders are labeled with short sequ
 1. **Pending Acceptance (`Awaiting Acceptance`):** The shop checks stock and has **20 minutes** (default) to accept.
    - Want a gentle reminder? Tap **Nudge Seller** (available once every **5 minutes**).
    - Changed your mind? Tap **Cancel Order** directly while it is still pending.
-2. **Accepted (`Pay Now` Directly):**
-   - You'll see a sticky bar at the top with the shop's **UPI ID** (with a one-tap **Copy** button) and a WhatsApp link to message the shop.
+2. **Accepted (`Pay via UPI App` + Fallback Options):**
+   - Tap the primary **`Pay via UPI App`** button to open PhonePe / GPay / Paytm pre-filled with the exact amount and a short clean order note (`Order #A01`).
+   - If your UPI app declines the direct link, see the compact **"Other ways to pay"** box right beneath:
+     - **Store UPI ID** with a one-tap **Copy UPI ID** button.
+     - **Exact Payable Amount (`₹...`)** with a one-tap **Copy Amount** button.
+     - **Payment QR Code** (shows the shop's verified Business QR if uploaded, or generates one from the order payment link) with a **Save QR** button so you can choose *"Upload from Gallery"* inside PhonePe/GPay on the same phone.
+   - After paying (or choosing **Cash on Pickup** where enabled), tap **`I've Paid`** (with optional last 4 digits of your UTR) so the shop can confirm receipt (**Verified**).
+   - You'll also see a sticky bar at the top with quick **Copy UPI** / **Pay Now** actions and a WhatsApp link to message the shop.
    - Editing or direct cancel is locked once the shop starts packing. Need to cancel? Tap **Request Cancellation** (1 request per order) — the shop can approve or decline it.
 3. **Self-Pickup Handover (4-Digit OTP):**
    - When the status turns **Ready for Pickup**, your **4-digit Pickup OTP** appears on the order card.

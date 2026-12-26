@@ -27,6 +27,7 @@ When you sign in for the first time, HyloDirect opens the **Onboarding Wizard**:
    - Set your **address, landmark, and map pin** so delivery customers find your shop easily.
    - Choose if you offer **Own Delivery**, **Self-Pickup**, or both.
    - Enter your **UPI ID** (example: `yourshop@upi`) where customers can pay after you accept.
+   - *(Optional)* Upload your **Shop UPI QR (PhonePe / GPay / Paytm Business)** right beneath the UPI ID field (*"A verified Business QR reduces payment declines on PhonePe/GPay"*). You can preview, replace, or remove it anytime; uploads use HyloDirect's built-in media uploader.
 4. **Go Live:**
    - Review your details and tap **Submit**.
    - Add at least **10 products** (the default minimum) so shoppers have a good shelf to browse.
@@ -43,10 +44,10 @@ Go to **Account** (bottom dock) → **Store Profile & Theme**:
 - **Step 2 — Identity & Contact:** Update your shop name and contact phone.
 - **Step 3 — Location & Hours:** Confirm your pin and set your **Weekly Hours** (e.g., Mon–Sat `08:00 AM – 09:00 PM`, Sun `09:00 AM – 08:00 PM`). You can also open this anytime by tapping the **Store Timings** quick-action tile on **Home**.
 - **Step 4 — Fulfillment:** Set your **Delivery Fee**, **Free Delivery Minimum Order**, **Minimum Order Value**, and **Pickup Prep Time** (minutes).
-- **Step 5 — Payments & Finish:** Check or update your payout **UPI ID**.
+- **Step 5 — Payments & Finish:** Check or update your payout **UPI ID** and optional **Shop UPI QR (PhonePe / GPay / Paytm Business)** (replace or remove anytime via the built-in uploader).
 
 > **Important Note on Changes After Approval:**  
-> Once your shop is live and approved, any edits you make to your name, phone, UPI ID, hours, fees, address, logo, or banner go to **Admin Review** first. Your current shop stays **open and live** while the team checks your update.
+> Once your shop is live and approved, any edits you make to your name, phone, UPI ID, Shop UPI QR, hours, fees, address, logo, or banner go to **Admin Review** first. Your current shop stays **open and live** while the team checks your update.
 
 ---
 

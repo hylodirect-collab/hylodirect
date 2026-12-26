@@ -20,6 +20,7 @@ Verified from `package.json`:
 | Server SDK | `firebase-admin` | `^14.6.0` | All Firestore writes & privileged reads run server-side only. |
 | Search | `minisearch` | `^7.2.0` | Client-side full-text index on cached city catalog bundle. |
 | Client Cache | `idb` | `^8.0.4` | IndexedDB city catalog cache (`hylodirect-catalog-cache`). |
+| QR Generation | `qrcode` | `^1.5.4` | Generates dynamic fallback UPI QR Data URLs when `stores.upiQrImageUrl` is absent (`@types/qrcode` in `devDependencies`). |
 | Maps (unused pkg) | `leaflet` / `@types/leaflet` | `^1.9.4` / `^1.9.23` | **Unused at runtime** (zero imports in `src/`); Google Maps JS API + OSM Nominatim fallback used instead. |
 | Image Processing | `sharp` *(missing from `package.json`!)* | Transitive | Imported in `src/app/api/v1/media/upload/route.ts` and `scripts/manage-product-images.mjs` — **add explicitly to `dependencies`**. |
 | Node Engine | `node` | `>=22.12.0` | Required by `package.json`. |
@@ -37,12 +38,12 @@ hylodirect/
 ├── AGENTS.md                       # Next.js 16 agent rules
 ├── next.config.ts                  # next-intl plugin, unoptimized images, manifest headers
 ├── firebase.json                   # Points to firestore.rules & firestore.indexes.json
-├── firestore.rules                 # Locked-down rules (v2 + role-scoped /tickets/{ticketId})
-├── firestore.indexes.json          # 28 composite indexes
+├── firestore.rules                 # Hardened rules (v2 + role-scoped /tickets + owner/admin /stores + locked seller_payments)
+├── firestore.indexes.json          # 31 composite indexes
 ├── vercel.json                     # Daily cron: /api/v1/cron/subscriptions (0 2 * * *)
 ├── messages/
-│   ├── en.json                     # 8 namespaces, 156 leaf keys
-│   └── kn.json                     # 8 namespaces, 156 leaf keys (0 missing)
+│   ├── en.json                     # 316 leaf keys (incl. ordersPayment, sellerUpiQr, sellerPayments)
+│   └── kn.json                     # 316 leaf keys (0 missing)
 ├── public/
 │   ├── manifest.json               # PWA manifest (start_url: "/")
 │   ├── sw.js                       # Service worker (FCM push + network-only fetch)
@@ -71,7 +72,7 @@ hylodirect/
     ├── i18n/{routing,request,navigation}.ts
     ├── services/placesService.ts   # Manual Google Maps URL lat/lng parser
     ├── hooks/{useStickyBehavior,useVisualViewportHeight}.ts
-    ├── types/                      # 14 domain TypeScript definition modules
+    ├── types/                      # 15 domain TypeScript definition modules (incl. payment.ts)
     ├── app/
     │   ├── globals.css             # Tailwind v4 + --hd-* tokens + glow + dark mode + tactile press states
     │   ├── manifest.ts             # Dynamic /manifest.webmanifest (start_url: "/en/")
@@ -86,11 +87,12 @@ hylodirect/
     │   ├── customer/               # Cart, Checkout blockers, ShareProductButton, map picker, addresses, referral, wishlist
     │   ├── navigation/             # BackNavigationProvider, SmartBackButton, ViewportZoomGuard
     │   ├── offers/                 # CouponApplyBox, PromotionalOffersCarousel
+    │   ├── orders/                 # OrderPaymentFallbackCard (Copy UPI/Amount + merchant/dynamic QR + Save QR)
     │   ├── seller/                 # BarcodeScannerModal (html5-qrcode, lazy-loaded)
     │   ├── storefront/             # Home, search, voice search, directories, templates, quick preview
     │   ├── tickets/                # RaiseConcernModal, TicketsBoard
     │   ├── ui/glass-controls/      # CartStepper, CopyChip, HoldToConfirmButton, LiveSearchPill, ShareBloom, SlideConfirmBar, ThemeModeSwitch
-    │   └── vendor/                 # 18 seller portal components (incl. SellerPaymentProofSheet)
+    │   └── vendor/                 # 19 seller portal components (incl. SellerPaymentProofSheet, UpiQrUploadField)
     └── lib/                        # api, auth, barcode, cache, cart, catalog, cloudinary, constants, customer,
                                     # firebase, format, launch, leads, location, media, merchandising,
                                     # messages, navigation, notifications, observability, offers, orders,
@@ -242,9 +244,9 @@ All pages are prefixed with `/en/` or `/kn/`. `src/proxy.ts` enforces locale pre
 #### Orders, Cron, Subscriptions, Referrals & Offers
 | Methods | Endpoint | Auth | Collections |
 | --- | --- | --- | --- |
-| `POST` | `/api/v1/orders/create` | Customer (verified phone + idempotency key) | `order_idempotency`, `stores` (`orderSequence`), `users`, `cities`, `platform_settings`, `platform_config/fulfillment`, `customer_risk`, `store_items`, `store_bundles`, `promotional_offers`, `promotional_offer_redemptions`, `promotional_offer_stats`, `orders` (`orderNumber`, additive `paymentVerification`, reserved `referralCreditUsed` for `>= ₹149`) |
+| `POST` | `/api/v1/orders/create` | Customer (verified phone + idempotency key) | `order_idempotency`, `stores` (`orderSequence`), `users`, `cities`, `platform_settings`, `platform_config/fulfillment`, `customer_risk`, `store_items`, `store_bundles`, `promotional_offers`, `promotional_offer_redemptions`, `promotional_offer_stats`, `orders` (`orderNumber`, additive `paymentVerification`, validated `storeUpiQrImageUrl`, reserved `referralCreditUsed` for `>= ₹149`) |
 | `POST` | `/api/v1/orders/rate` | Customer owner (`DELIVERED` / `COMPLETED`, unrated) | `orders` (`rating`), `stores` (`ratingSum`, `ratingCount`, `reviewCount`, `averageRating`) |
-| `POST` | `/api/v1/orders/transition` | Customer / Vendor / Admin | `orders` (`paymentVerification`: buyer `MARKED_PAID` + `utrLast4`, seller/admin `VERIFIED`; `403` if buyer sets `VERIFIED`), `platform_settings`, `store_items`, `customer_risk`, `ledger_entries`, `stores`, `referrals`, `users` (atomic `ACCEPTED` referral offset + double-spend check; pre-`COMPLETED` refund), `promotional_offers`, `promotional_offer_redemptions` |
+| `POST` | `/api/v1/orders/transition` | Customer / Vendor / Admin | `orders` (`paymentVerification`: buyer `MARKED_PAID` + `utrLast4`, seller/admin `VERIFIED`; `403` if buyer sets `VERIFIED`; `ACCEPT` builds `tn=Order <shortOrderNumber>` `upiDeepLink` + returns `upiQrImageUrl`), `platform_settings`, `store_items`, `customer_risk`, `ledger_entries`, `stores`, `referrals`, `users` (atomic `ACCEPTED` referral offset + double-spend check; pre-`COMPLETED` refund), `promotional_offers`, `promotional_offer_redemptions` |
 | `POST` | `/api/v1/orders/nudge` | Customer owner (5-min cooldown) | `orders`, `orders/{id}/nudge_cooldowns` |
 | `POST` | `/api/v1/orders/sweep-expired` | Vendor / Admin | `orders`, `platform_settings`, `store_items`, `promotional_offers`, `promotional_offer_redemptions` |
 | `GET` | `/api/v1/cron/subscriptions` | `Bearer CRON_SECRET` *(if set)* | `platform_config/plans`, `stores` |
@@ -264,7 +266,7 @@ All pages are prefixed with `/en/` or `/kn/`. `src/proxy.ts` enforces locale pre
 | `POST` | `/api/v1/catalog/items/batch` | Public (`s-maxage=60`) | Hydrates up to 25 approved items (cart live check). |
 | `GET` | `/api/v1/config/public` | Public (`s-maxage=60`) | Public config + cities + flags; `?versionOnly=1` (`globalThis` 30s/60s cache). |
 | `POST` | `/api/v1/cache/revalidate` | Vendor / Admin | Tag + layout invalidation; `action: 'recomputeCounters'` is admin-only. |
-| `POST` | `/api/v1/media/upload` | Vendor / Admin | `sharp` WebP resize + SHA-1 Cloudinary upload (`503` if unconfigured; also used by `SellerPaymentProofSheet`). |
+| `POST` | `/api/v1/media/upload` | Vendor / Admin *(authenticated onboarding users permitted only for `folder=hylodirect/store-qr`)* | `sharp` WebP resize + SHA-1 Cloudinary upload (`503` if unconfigured; powers product photos, `SellerPaymentProofSheet`, and `UpiQrUploadField`). |
 | `GET` | `/api/v1/media/[assetId]` | Public | `301` redirect to Cloudinary `migratedUrl` or serves legacy base64 WebP. |
 | `GET`, `POST` | `/api/v1/storefront/banners` | Public *(no rate limit on POST)* | List banners / increment impressions & clicks. |
 | `POST` | `/api/v1/storefront/events` | SameOrigin + 120/min/IP | `product_metrics` / `platform_metrics`. |
@@ -280,17 +282,17 @@ All pages are prefixed with `/en/` or `/kn/`. `src/proxy.ts` enforces locale pre
 | --- | --- | --- | --- |
 | `GET`, `POST` | `/api/v1/customer/addresses` | Customer | Max 10 create / 15 list. |
 | `PATCH`, `PUT`, `DELETE` | `/api/v1/customer/addresses/[addressId]` | Customer | Default/update/delete address. |
-| `GET` | `/api/v1/customer/orders` | Customer | Cursor-paginated (`5..40`), runs lazy stale sweep. |
+| `GET` | `/api/v1/customer/orders` | Customer | Cursor-paginated (`5..40`), runs lazy stale sweep, rebuilds clean `tn=Order <shortOrderNumber>` `upiDeepLink`, batch-enriches missing `storeUpiQrImageUrl` (`<= 30` store refs). |
 | `POST` | `/api/v1/customer/personalization` | Authenticated Customer | Receives debounced `personalizationTracker` batches (`PRODUCT_VIEW`, `ADD_TO_CART`, `ORDER_ACCEPTED`). |
 | `GET`, `PATCH` | `/api/v1/customer/profile` | Authenticated | Read/update profile fields. |
 | `GET` | `/api/v1/customer/recommendations` | Optional auth | Guest city-popular cached 900s; personalized if logged in. |
 | `GET`, `POST` | `/api/v1/customer/reviews` | Public GET / Customer POST | Cached 600s; checks delivered order for `canReview`. |
 | `GET`, `POST`, `DELETE` | `/api/v1/customer/wishlist` | Customer | Max 200 items. |
-| `GET`, `PUT`, `POST` | `/api/v1/seller/onboarding` | Authenticated (+ CSRF) | 5-step draft & transactional finalization. |
+| `GET`, `PUT`, `POST` | `/api/v1/seller/onboarding` | Authenticated (+ CSRF) | 5-step draft & transactional finalization (validates `storeSetup.upiQrImageUrl` via `isTrustedCloudinaryUrl`, rejecting arbitrary external URLs). |
 | `POST` | `/api/v1/seller/verification/{gstin,pan,gstin-assist}` | Authenticated + rate limit | 12/15m (GSTIN/PAN), 15/15m (assist). |
 | `POST` | `/api/v1/partner/claim-lead` | Public + SameOrigin + HMAC | Validates lead claim link, returns prefill. |
 | `POST` | `/api/v1/partner/import-maps-place` | SameOrigin + (Bearer or Session) | SSRF-guarded Places API v1, 10/IST day/UID. |
-| `GET`, `PUT`, `PATCH` | `/api/v1/vendor/dashboard` | Store owner | Stages live edits into `pendingChanges`; manual open/close override. |
+| `GET`, `PUT`, `PATCH` | `/api/v1/vendor/dashboard` | Store owner | Stages live edits (incl. validated Cloudinary `upiQrImageUrl`) into `pendingChanges`; manual open/close override. |
 | `GET` | `/api/v1/vendor/barcode` | Store owner | `adminDb` 3-step lookup (`master_items` → OpenFoodFacts/OpenBeautyFacts → Quick-Add draft). |
 | `GET`, `POST` | `/api/v1/tickets` | Authenticated (`customer` / `vendor` / `admin`) | Role-scoped list (`portal`) & transactional `T01` ticket creation (`tickets`, `platform_counters/tickets`). |
 | `GET`, `PATCH` | `/api/v1/tickets/[ticketId]` | Customer / Owning Seller / Admin | Thread read, replies, seller `MARK_ADDRESSED`, admin `RESOLVE` / `CLOSE` / `REOPEN` / `ESCALATE`. |
@@ -335,7 +337,8 @@ All pages are prefixed with `/en/` or `/kn/`. `src/proxy.ts` enforces locale pre
 | `ComparePriceTrigger`, `ComparePriceDrawer`, `fetchLiveQuotes` | `src/components/buyer/ComparePrice{Trigger,Drawer}.tsx`, `src/lib/priceCompare/provider.ts` | Lazy `next/dynamic` PDP drawer calling `GET /api/compare-price` (`priceCache` 72h TTL; optional `PRICE_API_KEY` or zero-cost search fallback). |
 | `BarcodeScannerModal`, `lookupProductByBarcode` | `src/components/seller/BarcodeScannerModal.tsx`, `src/lib/barcode/lookup.ts` | Lazy `html5-qrcode` modal calling `GET /api/v1/vendor/barcode` (`master_items` → OpenFoodFacts/OpenBeautyFacts → Quick-Add). |
 | `getRankingConfig`, `listingEngine`, `personalizationTracker`, `rankStoresForUser` | `src/lib/ranking/{config,listingEngine,personalizationTracker,storeRanking}.ts` | Multi-Town Ranking Engine Slices A–C: `ranking_config/global` + `ranking_config/global/towns/{cityId}`, 3-stage ranking with lazy read-time decay (zero writes on read), guest `localStorage` queue + debounced `/api/v1/customer/personalization` flush, and open-first store ranking (zero extra reads). |
-| `getBusinessUpiConfig`, `buildDirectUpiLink`, `validateUpiId` | `src/lib/platform/payments-config.server.ts`, `src/lib/payments/upi.ts` | Server-only Business UPI helper (`platform_settings/global.payments` with `HYLODIRECT_UPI_ID` / `HYLODIRECT_UPI_NAME` fallback) + direct UPI deep-link builder & format validator. |
+| `getBusinessUpiConfig`, `buildStoreUpiDeepLink`, `formatStoreUpiPaymentNote`, `isTrustedCloudinaryUrl`, `validateUpiId` | `src/lib/platform/payments-config.server.ts`, `src/lib/payments/upi.ts` | Server-only Business UPI helper (`platform_settings/global.payments` with `HYLODIRECT_UPI_ID` / `HYLODIRECT_UPI_NAME` fallback), clean `tn=Order <shortOrderNumber>` (last-6 doc ID fallback) `upi://pay` builder, and strict `res.cloudinary.com/.../hylodirect/...` URL trust validator. |
+| `UpiQrUploadField`, `OrderPaymentFallbackCard` | `src/components/vendor/UpiQrUploadField.tsx`, `src/components/orders/OrderPaymentFallbackCard.tsx` | Optional Seller Business QR uploader (`/api/v1/media/upload`, preview/replace/remove) + Buyer `"Other ways to pay"` card (Copy UPI ID, Copy exact `₹` amount, merchant `upiQrImageUrl` or dynamic `qrcode` QR + **Save QR**, `320–430px` safe, `44px+` touch targets) under primary Navy **`Pay via UPI App`** CTA. |
 | `applyReferralOffsetOnAcceptInTx`, `refundReferralOffsetBeforeCompleteInTx`, `submitSellerPaymentProof`, `reviewSellerPayment` | `src/lib/orders/referral-offset.server.ts`, `src/lib/payments/seller-payments.server.ts` | Run 1 atomic `ACCEPTED` referral offset (re-checking `walletBalance >= referralCreditUsed`, refunding before `COMPLETED`) + Run 2 `seller_payments`/`seller_payment_utrs` 12-digit UTR proof, 5/hr/store limit, and atomic Admin approval (credit `ledger_entries`, dynamic `maxPendingDuesInr` auto-unpause, plan expiry extend). |
 | `SellerPaymentProofSheet`, `AdminPaymentsQueue`, `BrandedConfirmModal` | `src/components/vendor/SellerPaymentProofSheet.tsx`, `src/components/admin/AdminPaymentsQueue.tsx`, `src/components/common/*` | Seller `Pay HyloDirect via UPI` + UTR/screenshot proof sheet (`44px+` touch targets, `320–430px` safe) and Admin `Pending Payments` queue (`limit(20)` + `startAfter`, `adminDb.getAll`, `BrandedConfirmModal` confirm). |
 | `isActionablePendingOrder`, `isActiveActionableOrder`, `isActionableCancellationRequest` | `src/lib/orders/order-queue.ts` | Canonical queue predicates excluding terminal/expired orders. |
@@ -411,13 +414,13 @@ Promo-specific permissions (`getPromoPermissions` in `src/lib/auth/promo-rbac.ts
 | `cities/{cityId}` | Public read | `name`, `systemDeliveryFee`, `autoCancelMinutes`, `pincodes`, `isActive` |
 | `categories/{categoryId}` | Public read | `name.{en,kn}`, `slug`, `imageUrl`, `isActive`, `isDeleted` |
 | `master_items/{itemId}` | Public read | `name.{en,kn}`, `categoryId`, `unit`, `mrp`, `imageUrl` (`f_auto,q_auto`), `imagePublicId`, `variantGroupId`, `barcode`, `brand`, `packSize`, `comparisonQuery`, `mrpVerified`, `isDeleted` *(Phase 1+2 remediated via `scripts/remediate-phase{1,2}.ts`)* |
-| `stores/{storeId}` | Owner / Admin read only (`ownerUid == request.auth.uid \|\| isAdmin()`); public reads go through `adminDb` (`toPublicStoreProfile` strips `duesBalance` unless `includePending`) | `ownerUid`, `cityId`, `name.{en,kn}`, `phone`, `upiId`, `isApproved`, `approvalStatus`, `isActive`, `isOpen`, `schedule`, `manualOverride`, `pendingChanges`, `hasPendingChanges`, `duesBalance`, `planCreditBalance`, `isPausedForDues`, `subscriptionPlanId`, `snapshotLimits`, `searchBoostWeight`, `orderSequence`, `ratingSum`, `ratingCount`, `reviewCount`, `averageRating`, `productStats`, `theme`, `displayTemplate`, `place` |
+| `stores/{storeId}` | Owner / Admin read only (`ownerUid == request.auth.uid \|\| isAdmin()`); public reads go through `adminDb` (`toPublicStoreProfile` strips `duesBalance` unless `includePending`) | `ownerUid`, `cityId`, `name.{en,kn}`, `phone`, `upiId`, `upiQrImageUrl`, `isApproved`, `approvalStatus`, `isActive`, `isOpen`, `schedule`, `manualOverride`, `pendingChanges`, `hasPendingChanges`, `duesBalance`, `planCreditBalance`, `isPausedForDues`, `subscriptionPlanId`, `snapshotLimits`, `searchBoostWeight`, `orderSequence`, `ratingSum`, `ratingCount`, `reviewCount`, `averageRating`, `productStats`, `theme`, `displayTemplate`, `place` |
 | `store_items/{itemId}` | Public read | `storeId`, `cityId`, `masterItemId`, `categoryId`, `nameEn`, `nameKn`, `unit`, `mrp`, `sellingPrice`, `stockQty`, `isAvailable`, `status`, `searchBoostWeight`, `imageUrl`, `barcode`, `isDeleted` |
 | `store_bundles/{bundleId}` | Public read | `storeId`, `cityId`, `title`, `items[]` (2–12), `bundlePrice`, `mrp`, `status`, `isDeleted` |
 | `seller_banners/{bannerId}` | Public read | `storeId`, `cityId`, `imageUrl`, `status`, `impressions`, `clicks` |
 | `subscription_plans/{planId}` | Public read | Legacy fallback (active config in `platform_config/plans`) |
 | `product_metrics/{itemId}` | Public read | `viewCount`, `cartAddCount` |
-| `orders/{orderId}` (+ `messages`, `nudge_cooldowns`) | Locked (`false`) | `customerUid`, `storeId`, `storeOwnerUid`, `cityId`, `orderSequence`, `orderNumber`, `status`, `paymentStatus`, `paymentVerification` (`UNPAID \| MARKED_PAID \| VERIFIED`), `utrLast4`, `paymentMarkedAt`, `paymentVerifiedAt`, `referralCreditUsed`, `referralOffsetApplied`, `fulfillmentMode`, `items[]`, `itemsSubtotal`, `discountAmount`, `couponCode`, `deliveryFee`, `deliveryFeeOwner`, `platformFee`, `grandTotal`, `pickupCode`, `acceptDeadlineAt`, `cancellationRequested`, `cancellationCode`, `duesPostedAt`, `rating`, `createdAt`, `updatedAt` |
+| `orders/{orderId}` (+ `messages`, `nudge_cooldowns`) | Locked (`false`) | `customerUid`, `storeId`, `storeOwnerUid`, `cityId`, `orderSequence`, `orderNumber`, `status`, `paymentStatus`, `paymentVerification` (`UNPAID \| MARKED_PAID \| VERIFIED`), `utrLast4`, `paymentMarkedAt`, `paymentVerifiedAt`, `storeUpiQrImageUrl`, `referralCreditUsed`, `referralOffsetApplied`, `fulfillmentMode`, `items[]`, `itemsSubtotal`, `discountAmount`, `couponCode`, `deliveryFee`, `deliveryFeeOwner`, `platformFee`, `grandTotal`, `pickupCode`, `acceptDeadlineAt`, `cancellationRequested`, `cancellationCode`, `duesPostedAt`, `rating`, `createdAt`, `updatedAt` |
 | `tickets/{ticketId}` | Hardened owner/admin rules (`auth != null`, `createdBy == request.auth.uid`, blocks admin-only field spoofing such as `assignedTo`/`resolvedBy`/internal notes; `delete: false`, `resource != null` guards; pending `firebase deploy`) | `ticketNo` (`T01`…), `createdBy`, `orderId`, `shortOrderNo`, `storeId`, `storeOwnerUid`, `storeName`, `customerId`, `customerName`, `customerPhone`, `category`, `description`, `photoUrl`, `status` (`OPEN` \| `IN_PROGRESS` \| `RESOLVED` \| `CLOSED`), `priority`, `messages[]`, `resolutionNote`, `resolvedAt`, `resolvedBy`, `createdAt`, `updatedAt` |
 | `seller_payments/{paymentId}`, `seller_payment_utrs/{utr}` | Locked (`false`; server-side RBAC only via `adminDb`) | `{ storeId, purpose: 'DUES' \| 'PLAN', amount, utr, screenshotUrl?, status: 'PENDING' \| 'APPROVED' \| 'REJECTED', submittedAt, submittedBy, reviewedAt?, reviewedBy?, rejectReason? }` + global UTR dedupe lock docs (`status in ['PENDING', 'APPROVED']`) |
 | `ranking_config/global` (+ `towns/{cityId}`) | Locked (`adminDb` cached config) | Multi-Town Ranking weights (`affinity`, `reorder`, `popularity`, `qualityTrust`, `timeOfDay`), IST time slots, town overrides (`ranking_config/global/towns/{cityId}`) |
