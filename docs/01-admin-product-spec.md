@@ -1,7 +1,7 @@
 # 01 — Admin Product Document (Features & Flow Diagrams)
 
 > **Status:** Verified against codebase (`src/app/[locale]/admin/**`, `src/components/admin/**`, `src/app/api/v1/**`, `src/lib/**`).  
-> **Note on Hosting Plan:** Older reports reference Firebase Spark (`50K reads / 20K writes`), while newer ops checklists document Firebase **Blaze** with Spark-safe read guardrails. Exact Firestore region is configured outside the repo (verify `asia-south1` in Firebase Console).
+> **Hosting Plan:** Production backend runs on **Firebase Blaze** while enforcing strict Spark-safe bounded reads and zero unnecessary Cloud Functions. Exact Firestore region is configured outside the repo (verify `asia-south1` in Firebase Console).
 
 ---
 
@@ -9,22 +9,22 @@
 
 **HyloDirect** is a hyperlocal multi-vendor marketplace piloted in **Shiggaon, Karnataka (`581205`)** connecting local shops (Kirana/Groceries, Hotels & Tiffins, Dairy & Bakery, Farm Fresh, Pharmacy & Health, Hardware & Electricals, Stationery & Books, Home & General) with neighborhood shoppers.
 
-The core trust promise is **"Pay After Store Accepts"**: shoppers place orders with zero upfront online payment, stores confirm availability within a configurable SLA window (default **20 minutes**), and payment is settled directly via UPI/direct handoff (or cash on pickup/delivery) once accepted.
+The core trust promise is **"Pay After Store Accepts"**: shoppers place orders with zero upfront online payment, stores confirm availability within a configurable SLA window (default **20 minutes**), and payment is settled directly via UPI/direct handoff (or cash on pickup/delivery) once accepted (`orders.paymentVerification` tracks `UNPAID → MARKED_PAID → VERIFIED` additively alongside `paymentStatus`).
 
 ### Three Role-Based Portals
 
 | Portal | Entry Routes | Primary Audience | Core Experience |
 | --- | --- | --- | --- |
-| **Customer Storefront** | `/en`, `/kn`, `/stores`, `/categories`, `/store/[storeId]`, `/cart`, `/checkout`, `/orders`, `/account`, `/account/tickets`, `/wishlist` | Local shoppers | Browse/search (with voice search), variant consolidation, live PDP cart stepper & online price comparison, 3-step checkout, coupons, Delivery vs. Self-Pickup, live tracking/nudge, `#A01` short order numbers, 4-digit pickup OTP, 1–5 star order rating, `Raise Concern` support tickets, referrals, workspace-aware Back nav. |
-| **Seller (Store Partner)** | `/vendor`, `/vendor/dashboard`, `/vendor/onboarding`, `/partner` (aliases: `/seller`, `/vendor/login`, `/vendor/register`, `/vendor/signup`) | Local store owners | 4-phase onboarding (OTP, GSTIN/PAN, Store & UPI, Go Live), Hero store logo (HyloDirect fallback) & Store Timings tile, Open/Closed toggle, fixed 4-button Inventory bar (`Scan`, `SKU`, `Bundle`, `CSV`) + barcode scanner + `My Shelf` Edit modal, compact Price + `−10/+10` Qty row, `#A01` packing-friendly order queue + WhatsApp `wa.me` + contextual `HyloActionLoader`, support tickets (`Tickets`), dues monitor, plans & referrals, preview mode. |
-| **Admin Operations** | `/admin`, `/admin/settings`, `/admin/settings/[section]` | Super Admin & Sub-Admins | 5-tab mobile-first console + 14-tile Hub covering KPIs, towns & test seeding, store approvals & change diffs, master catalogue (`10/20/50` pinned paginator + portaled SKU modals + barcode support), categories, SKU/offer/review moderation, orders (`#A01`) & disputes, support tickets queue, users & sub-admins, plans & referrals, merchandising, notifications, audit logs, and trash/recovery. |
+| **Customer Storefront** | `/en`, `/kn`, `/stores`, `/categories`, `/store/[storeId]`, `/cart`, `/checkout`, `/orders`, `/account`, `/account/tickets`, `/wishlist` | Local shoppers | Browse/search (voice search + Multi-Town Ranking Engine Slices A–C), variant consolidation, live PDP cart stepper & lazy online price comparison (`ComparePriceTrigger` → `GET /api/compare-price`), 3-step checkout with referral wallet offset (`>= ₹149`), coupons, Delivery vs. Self-Pickup, UPI deep-link & `"I've Paid"` verification (`utrLast4`), `#A01` short order numbers, 4-digit pickup OTP, 1–5 star rating, `Raise Concern` support tickets, workspace Back nav. |
+| **Seller (Store Partner)** | `/vendor`, `/vendor/dashboard`, `/vendor/onboarding`, `/partner` (aliases: `/seller`, `/vendor/login`, `/vendor/register`, `/vendor/signup`) | Local store owners | 4-phase onboarding (OTP, GSTIN/PAN, Store & UPI, Go Live), Hero store logo & Store Timings tile, Open/Closed toggle, fixed 4-button Inventory bar (`Scan`, `SKU`, `Bundle`, `CSV`) + lazy `BarcodeScannerModal` (`GET /api/v1/vendor/barcode` 3-step lookup) + `My Shelf` Edit modal, `#A01` packing orders + `"Confirm Payment Received"` (`VERIFIED`), **Plans & Billing / Platform Dues** (`SellerPaymentProofSheet` UPI deep-link + 12-digit UTR & Cloudinary screenshot proof), tickets, referrals, preview mode. |
+| **Admin Operations** | `/admin`, `/admin/settings`, `/admin/settings/[section]` | Super Admin & Sub-Admins | 5-tab mobile-first console + 14-tile Hub covering KPIs, towns & test seeding, store approvals & change diffs, **Pending Payments** queue (`AdminPaymentsQueue` Approve/Reject with `BrandedConfirmModal`), master catalogue (Phase 1+2 remediated, GS1 `barcode`, `f_auto,q_auto`, `10/20/50` paginator), categories, SKU/offer/review moderation, orders (`#A01`) & disputes, support tickets, users & sub-admins, plans & referrals, merchandising, notifications, audit logs, and trash/recovery. |
 
 ### Bilingual Architecture (`EN | ಕನ್ನಡ`)
 
 - **Routing:** `next-intl` v4 (`src/i18n/routing.ts`) with `locales: ['en', 'kn']`, `defaultLocale: 'en'`, `localePrefix: 'always'`.
 - **Cookie & Switcher:** `LanguageSwitcher.tsx` persists `NEXT_LOCALE` (`Max-Age=31536000`, `SameSite=Lax`) and `localStorage['hylodirect_locale']`. `src/proxy.ts` redirects `/` to `/en` or `/kn` based on `NEXT_LOCALE`.
 - **Translation Storage Split (Verified):**
-  - `messages/en.json` and `messages/kn.json` have exact **156 / 156 leaf key parity** across 8 namespaces (`brand`, `auth`, `admin`, `adminVerification`, `adminFulfillment`, `language`, `account`, `sellerPlaceImport`).
+  - `messages/en.json` and `messages/kn.json` maintain exact leaf key parity across `brand`, `auth`, `admin`, `adminVerification`, `adminFulfillment`, `language`, `account`, `sellerPlaceImport`, and payment verification / seller dues keys.
   - Most Customer and Seller UI copy uses **inline bilingual conditionals** (`isKn ? ... : ...` or `{ en, kn }` fields stored in Firestore docs like `name.en` / `name.kn`).
   - **Gap:** The Admin Portal UI (`src/app/[locale]/admin/page.tsx` and most `src/components/admin/*`) is predominantly **English-only**, even though `<LanguageSwitcher compact />` is shown in the header.
 
@@ -55,7 +55,7 @@ Across list-heavy Admin sections (`MasterItemManager`, `CategoriesManager`, `Use
 - **Caching:** `GET /api/v1/admin/overview` serves 120s cached aggregates using Firestore `.count()` queries + bounded 150-order scan, plus a live pending-orders count.
 
 ### 2.2 Towns & Seeding (`CitiesManager.tsx` + `TestDataSeederBar.tsx`) — Implemented
-- **Cities Management:** View active towns, add new town/city, configure `systemDeliveryFee` (`0..500`), `autoCancelMinutes` (`5..60`), and fulfillment rules (`cities` collection via `/api/v1/admin/data`).
+- **Cities Management:** View active towns, add new town/city, configure `systemDeliveryFee` (`0..500`), `autoCancelMinutes` (`5..60`), and fulfillment rules (`cities` collection via `/api/v1/admin/data`). Multi-town ranking overrides live under `ranking_config/global` and `ranking_config/global/towns/{cityId}`.
 - **Non-Production Test Data Seeder:** `TestDataSeederBar.tsx` + `POST /api/v1/admin/seed-test-data` (requires `super_admin` + non-production env guard). Presets: `minimal`, `standard`, `large`; custom Min SKUs (`1–50`); **Seed Data**, **Reset & Seed**, and hold-to-confirm **Wipe**.
 
 ### 2.3 Store Approvals & Change Diffs (`StoreApprovalsManager.tsx`) — Implemented
@@ -66,8 +66,9 @@ Across list-heavy Admin sections (`MasterItemManager`, `CategoriesManager`, `Use
 - **Catalogue Inspection Modal:** Scoped cursor-paginated inspection of a store's `store_items` (`GET /api/v1/admin/stores?storeId=...`).
 - **Note:** On `APPROVE`, up to 50 pending/draft `store_items` are auto-approved unless `approvePendingProducts === false`, and `STORE_APPROVED` referral attribution triggers on initial approval only.
 
-### 2.4 Master Library, Moderation & SKU Sync — Implemented
-- **Master Catalogue (`MasterItemManager.tsx`):** Paginated CRUD on `master_items` via `/api/v1/admin/data` (cursor batches of `20–50` with client-side `10 / 20 / 50` `AdminListPaginator` pinned above the bottom dock). Both **Add New Master SKU** and **Edit Master SKU** render in portaled `z-[65]` modals using `useVisualViewportHeight` above the bottom dock and keyboard, with optional `barcode` support (`6–18` digits). Requires `canManageMasterCatalog`.
+### 2.4 Master Library, Remediation, Moderation & SKU Sync — Implemented
+- **Master Catalogue (`MasterItemManager.tsx`):** Paginated CRUD on `master_items` via `/api/v1/admin/data` (cursor batches of `20–50` with client-side `10 / 20 / 50` `AdminListPaginator` pinned above the bottom dock). Both **Add New Master SKU** and **Edit Master SKU** render in portaled `z-[65]` modals using `useVisualViewportHeight`, with `barcode` (`6–18` digits), `brand`, `packSize`, `comparisonQuery`, `mrpVerified`, and Cloudinary `f_auto,q_auto` + `imagePublicId`. Requires `canManageMasterCatalog`.
+- **Master Library Remediation (Phase 1 + Phase 2 Completed):** `scripts/remediate-phase1.ts` & `scripts/remediate-phase2.ts` completed test-data cleanup, GS1 `barcode` backfill, recategorization, duplicate deduplication, optional structured metadata (`brand`, `packSize`, `comparisonQuery`, `mrpVerified`), and Cloudinary `f_auto,q_auto` / `imagePublicId` optimization.
 - **Product Moderation & SKU Sync (`ProductModerationAndSyncManager.tsx`):**
   - Reviews seller custom SKU submissions (`seller_sku_submissions`) with fuzzy master match suggestions.
   - Actions (`POST/PATCH /api/v1/admin/moderation`, requires `canModerateProducts`): `MATCH_EXISTING`, create new master SKU, `APPROVE`, `REJECT`, `REQUEST_CHANGES` (bulk supported on `store_items`).
@@ -108,26 +109,27 @@ Across list-heavy Admin sections (`MasterItemManager`, `CategoriesManager`, `Use
   - Defaults: Customer reward **₹25** (`customerRewardInr: 25`), Store reward **₹50** (`storeRewardInr: 50`), Seller plan extension **7 days** (`sellerPlanExtensionDays: 7`), Min order **₹149** (`minOrderInr: 149`), Max rewards per referrer **10** (`maxRewardsPerReferrer: 10`), `isActive: true`.
   - Stored in `platform_config/referrals` (mirrored to legacy `referral_rules/default`).
 
-### 2.9 Subscription Plans & Grace Periods (`PlansAndReferralsManager.tsx`) — Implemented
+### 2.9 Subscription Plans, Grace Periods & Seller Plan Proof (`PlansAndReferralsManager.tsx`) — Implemented
 - Dynamic CRUD on up to 25 plans stored in `platform_config/plans` (`PUT /api/v1/admin/plans`, requires `canManageSettings`).
 - Enforces **exactly one active default plan** (`isDefault: true`).
 - Defaults:
   - `starter-free`: ₹0, `365` days, `maxItems: 50`, `searchBoostWeight: 1`, `isDefault: true`.
   - `growth-pro`: ₹199, `30` days, `maxItems: 350`, `searchBoostWeight: 2`, `isDefault: false`.
 - **Grace Period:** Hardcoded **3 days** after `expiresAt` (`graceUntil = expiresAt + 3 days`).
-- **Paid Plan Verification Gate:** Non-admin paid activation requires Admin-verified `subscription_payment_verifications/{storeId}_{planId}` (or legacy `stores.{id}.verifiedPlanPayments[planId]`) with matching `paymentReference`.
-- **Gap:** No Admin UI button exists yet specifically to create `subscription_payment_verifications` docs (must be created via script/console or Admin direct activation via `POST /api/v1/subscriptions/activate` with `storeId`).
+- **Paid Plan & Seller UTR Verification (`SellerPaymentProofSheet` + `AdminPaymentsQueue`):** Sellers pay HyloDirect via the verified server-only Business UPI deep-link (`tn=PLAN-<storeId>`) and submit a 12-digit UTR proof (+ optional `/api/v1/media/upload` Cloudinary screenshot) via `POST /api/v1/vendor/payments`. Admins approve/reject via **Pending Payments** (`AdminPaymentsQueue` → `/api/v1/admin/payments`), which atomically extends plan expiry on approval (and supports `subscription_payment_verifications/{storeId}_{planId}` / Admin direct activation).
 
-### 2.10 Dues Ledger — Partial (Read-Only + Auto-Pause)
-- Automatically appends immutable records to `ledger_entries` whenever an order hits `DELIVERED`, `COMPLETED` (pickup/confirm), or auto-complete timeout.
-- **Hardcoded commission rate:** `PLATFORM_COMMISSION_RATE = 0.03` (3% of pre-discount `itemsSubtotal`), plus `deliveryFee` if `deliveryFeeOwner === 'PLATFORM'`.
-- **Auto-pause threshold:** `platformSettings.storeSuspensionRules.maxPendingDuesInr` (default **₹2,500**). When `nextDues >= maxPendingDuesInr`, sets `stores/{storeId}.isPausedForDues = true`.
-- **Gap:** `ledger_entries` is strictly **read-only** in `/api/v1/admin/data` and `/api/v1/vendor/dues`. There is **no settlement/payment recording endpoint** yet; approving a suspended store clears `isPausedForDues` without decrementing `duesBalance` or posting a settlement ledger entry.
+### 2.10 Order Payment Verification, Referral Offset & Atomic Dues Ledger — Implemented
+- **Order Payment Verification (`orders.paymentVerification`):** Preserves `orders.paymentStatus` (`PAY_AFTER_ACCEPTANCE`, `UPI_REQUESTED`, etc.) while tracking additive verification state (`UNPAID` → `MARKED_PAID` with optional `utrLast4` → `VERIFIED` by `storeOwnerUid`/Admin only; direct UPI deep-links validate store UPI format; `CASH` allowed only when `allowCashOnPickup` is true on self-pickup).
+- **Atomic Referral Offset & Refund:** Customer orders `>= ₹149` can reserve `referralCreditUsed` (capped by `min(walletBalance, maxPerOrder, floor(subtotal * 0.20))`). Credit settles atomically **once** at `ACCEPTED` (re-checking `walletBalance >= referralCreditUsed` to block concurrent double-spend, posting credit to `ledger_entries`/`stores.duesBalance` or `planCreditBalance`), and refunds atomically on `REJECTED` / `CANCELLED` / `AUTO_CANCELLED` before `COMPLETED`.
+- **Order Dues Accrual:** Automatically appends immutable records to `ledger_entries` whenever an order hits `DELIVERED`, `COMPLETED`, or auto-complete timeout (`PLATFORM_COMMISSION_RATE = 0.03` + `deliveryFee` if `deliveryFeeOwner === 'PLATFORM'`).
+- **Dynamic Auto-Pause Threshold:** Always reads `getPlatformSettings().storeSuspensionRules.maxPendingDuesInr` (default **₹2,500**, never hardcoded ₹500). When `nextDues >= maxPendingDuesInr`, sets `stores/{storeId}.isPausedForDues = true`.
+- **Seller Dues Settlement Proof & Admin Queue:** Sellers pay via **"Pay HyloDirect via UPI"** (`tn=DUES-<storeId>`) and submit 12-digit UTRs (`POST /api/v1/vendor/payments`, global duplicate `409 DUPLICATE_UTR` guard via `seller_payment_utrs`, max 5/hour/store). Admin approval (`AdminPaymentsQueue` → `PATCH /api/v1/admin/payments`) atomically credits `ledger_entries`, updates `stores.duesBalance`, auto-clears `isPausedForDues` when `< maxPendingDuesInr`, writes `admin_audit_logs`, notifies the seller, and invalidates caches.
 
 ### 2.11 Additional Admin Hub Modules — Implemented
+- **Pending Payments Queue (`AdminPaymentsQueue.tsx`):** Cursor-paginated (`limit(20)` + `startAfter`, batch-loaded store names via `adminDb.getAll`, gated to `canManageSettings || canApproveStores`) with `BrandedConfirmModal` Approve & Reject (with reject reason) flows.
 - **Support Tickets (`TicketsBoard.tsx`):** Cross-store ticket queue (`GET/PATCH /api/v1/tickets`, `/api/v1/tickets/[ticketId]`, gated to `canApproveStores`, `canManageSettings`, or `analyst`) with status filter pills (`All`, `Open`, `In Progress`, `Resolved`, `Closed`), store filter dropdown, threaded messages (`customer` / `seller` / `admin`), priority escalation, resolution note, Close/Reopen controls, and `10 / 20 / 50` pagination.
 - **Seller Leads (`SellerLeadsManager.tsx`):** Manage scraped offline leads (`seller_leads`), generate HMAC claim links, mark contacted/interested/opt-out, create draft stores, bulk assign (max 25), CSV export (max 200 rows).
-- **Platform Settings (`PlatformSettingsManager.tsx`):** 7 sub-sections (`business-rules`, `verification`, `fulfillment`, `appearance`, `notifications`, `policies`, `audit-log`) with compact 2-column mobile input grids.
+- **Platform Settings (`PlatformSettingsManager.tsx`):** 7 sub-sections (`business-rules`, `verification`, `fulfillment`, `appearance`, `notifications`, `policies`, `audit-log`) with compact 2-column mobile input grids, Business UPI settings (`payments`), and `storeSuspensionRules.maxPendingDuesInr`.
 - **Push & Alerts (`NotificationAnalyticsManager.tsx`):** Analytics, category opt-outs, delivery logs, preference-gated broadcasts (max 100 targets).
 - **Audit Logs (`AdminAuditLogsPanel.tsx`):** Combined trail of `admin_audit_logs`, `admin_role_audit_logs`, and `store_audit_logs` with copyable IDs.
 - **Trash & Recovery (`TrashManager.tsx`):** Soft-delete retention (default **30 days**, range `7–365`), collision resolution (`overwrite` / `rename` / `merge`), restore, bulk restore, purge expired, and `super_admin` permanent delete with exact-name / `DELETE` confirmation.
@@ -228,7 +230,7 @@ flowchart TD
     Cron --> Downgrade["Reverts to Default Plan<br/>(starter-free: maxItems 50, boost 1.0x;<br/>existing SKUs remain, new adds capped)"]
 ```
 
-### 3.4 Atomic Dues Ledger & Auto-Pause Flow
+### 3.4 Atomic Dues Ledger, Auto-Pause & Seller Settlement Flow
 
 ```mermaid
 flowchart TD
@@ -243,13 +245,16 @@ flowchart TD
     Warn -- "Yes (< 100%)" --> Banner["Seller Dashboard Shows<br/>Amber Dues Warning Bar"]
     Warn -- "No" --> Done(["Store Stays Active"])
 
-    Update --> Pause{"maxPendingDuesInr > 0 AND<br/>nextDues >= maxPendingDuesInr<br/>(default ₹2,500)?"}
+    Update --> Pause{"maxPendingDuesInr > 0 AND<br/>nextDues >= maxPendingDuesInr<br/>(from platform_settings)?"}
     Pause -- "Yes" --> AutoPause["Set stores/{storeId}.isPausedForDues = true<br/>(autoPausedTriggered: true)"]
     AutoPause --> Blocked["Hidden from Storefront;<br/>Checkout & orders/create Blocked"]
-    Blocked --> Gap["GAP: No Settlement API Yet<br/>(Admin APPROVE clears pause flag<br/>without zeroing duesBalance)"]
+    Blocked --> PayProof["Seller Submits 12-Digit UTR<br/>POST /api/v1/vendor/payments"]
+    PayProof --> AdminQueue["Admin Pending Payments Queue<br/>PATCH /api/v1/admin/payments"]
+    AdminQueue -- "APPROVE (Atomic Tx)" --> Settle["Credit ledger_entries + Decrement duesBalance<br/>Auto-Unpause if < maxPendingDuesInr"]
+    AdminQueue -- "REJECT" --> RejectedPay["Mark REJECTED + reason + Notify Seller"]
 ```
 
-### 3.5 Referral Attribution & Credit Flow
+### 3.5 Referral Attribution, Wallet Offset & Refund Flow
 
 ```mermaid
 flowchart TD
@@ -266,7 +271,7 @@ flowchart TD
 
     Qualify --> Type{"Is Referrer an<br/>Approved Store?"}
     Type -- "Yes (SELLER_PLAN_AND_DUES)" --> StoreReward["Credit storeRewardInr (default ₹50)<br/>off duesBalance + extend expiresAt<br/>by sellerPlanExtensionDays (default 7d)<br/>+ graceUntil (+3d)"]
-    Type -- "No (CUSTOMER_COUPON)" --> CustReward["Issue Single-Use Coupon REF...<br/>(default ₹25 flat, minOrder ₹149,<br/>restrictedToUid, valid 60 days,<br/>hardcoded cityId: shiggaon)"]
+    Type -- "No (CUSTOMER_COUPON)" --> CustReward["Issue Wallet / Single-Use Coupon REF...<br/>(default ₹25, minOrder ₹149, max 20% cap;<br/>Atomic spend on ACCEPTED + Refund if<br/>CANCELLED/REJECTED/AUTO_CANCELLED pre-COMPLETED)"]
 
     StoreReward --> Done(["Increment users.referralRewardsGranted<br/>& referralEarnedInr (max 10 default)"])
     CustReward --> Done
@@ -293,14 +298,17 @@ flowchart TD
 
 ---
 
-## 4. Documented Limitations vs. Planned Items
+## 4. Documented Capabilities & Remaining Limitations
 
 | Capability | Status | Notes |
 | --- | --- | --- |
-| Dues settlement / payment recording | **Planned** | Currently read-only ledger; no admin API to mark cash/UPI dues settled. |
+| Order payment verification & atomic referral offset | **Implemented (Run 1)** | `orders.paymentVerification` (`UNPAID \| MARKED_PAID \| VERIFIED`), validated UPI links, atomic `ACCEPTED` referral offset & pre-`COMPLETED` refund. |
+| Dues settlement / Seller UTR proof & Admin queue | **Implemented (Run 2)** | `SellerPaymentProofSheet` (`POST /api/v1/vendor/payments`) + `AdminPaymentsQueue` (`PATCH /api/v1/admin/payments`) with global UTR dedupe, dynamic `maxPendingDuesInr` auto-unpause, and `admin_audit_logs`. |
+| Paid subscription verification UI & plan expiry extension | **Implemented (Run 2)** | Same `seller_payments` (`purpose: 'PLAN'`) + `AdminPaymentsQueue` approval extends plan expiry atomically alongside `subscription_payment_verifications`. |
+| Online price comparison, barcode scanner & Master remediation | **Implemented** | `GET /api/compare-price` (`priceCache` 72h TTL), `BarcodeScannerModal` (`GET /api/v1/vendor/barcode`), Phase 1+2 Master Library remediation, and Multi-Town Ranking Engine Slices A–C. |
+| Firestore Rules hardening (`stores`, `tickets`, `seller_payments`) | **Implemented (Pending Deploy)** | Rules hardened in repo (`stores/{storeId}` `duesBalance` privacy, `tickets/{ticketId}` validation, `seller_payments`/`seller_payment_utrs`/`admin_audit_logs` locks); pending `firebase deploy --only firestore:rules,firestore:indexes` + Rules emulator verification. |
 | Scheduled order SLA sweep cron | **Planned** | Currently lazy-evaluated on API reads/transitions or manual `POST /api/v1/orders/sweep-expired`. |
 | Admin Kannada localization | **Partial** | Language switcher exists in Admin header, but most admin screens are English-only. |
 | Customer risk strike dismissal UI/API | **Partial** | `dismissCustomerRiskIncident()` helper exists in `customer-risk.server.ts`, unused by any route/UI. |
-| Paid subscription verification UI | **Partial** | Backend checks `subscription_payment_verifications`, but no dedicated Admin UI creates verification records yet. |
 | Email & SMS notification channels | **Stubbed** | Preferences UI/API persist `email`/`sms` toggles, but dispatcher only sends **in-app + FCM Web Push**. |
 | Configurable platform commission % | **Planned** | Hardcoded at `0.03` (3% of pre-discount subtotal) in `order-lifecycle.server.ts`. |

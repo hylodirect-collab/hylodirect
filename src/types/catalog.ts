@@ -111,6 +111,7 @@ export interface StoreProfile {
   freeDeliveryMinCart: number;
   minOrderValue: number;
   selfPickupEnabled: boolean;
+  allowCashOnPickup?: boolean;
   pickupPrepMinutes: number;
   systemDeliveryEnabled: boolean;
   isApproved: boolean;
@@ -152,6 +153,7 @@ export interface StoreProfile {
   storeVersion?: number;
   isPausedForDues: boolean;
   duesBalance: number;
+  planCreditBalance?: number;
   searchBoostWeight: number;
   acceptanceStats?: StoreAcceptanceStats;
   storeAcceptanceRate?: number;

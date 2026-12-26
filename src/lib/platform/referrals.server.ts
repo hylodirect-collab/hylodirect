@@ -18,10 +18,33 @@ export const DEFAULT_REFERRAL_CONFIG: ReferralRuleConfig = {
   storeRewardInr: 50,
   sellerPlanExtensionDays: 7,
   minOrderInr: 149,
+  maxPerOrderInr: 50,
   maxRewardsPerReferrer: 10,
   isActive: true,
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
+
+export function computeMaxRedeemableReferralCredit(params: {
+  walletBalance: number;
+  subtotal: number;
+  maxPerOrderInr: number;
+  minOrderInr?: number;
+  preReferralPayable?: number;
+  isActive?: boolean;
+}): number {
+  if (params.isActive === false) return 0;
+  const minOrder = Math.max(149, Math.floor(Number(params.minOrderInr ?? DEFAULT_REFERRAL_CONFIG.minOrderInr)));
+  const subtotal = Math.max(0, Number(params.subtotal || 0));
+  if (subtotal < minOrder) return 0;
+  const wallet = Math.max(0, Math.floor(Number(params.walletBalance || 0)));
+  const maxPerOrder = Math.max(0, Math.floor(Number(params.maxPerOrderInr || 0)));
+  const twentyPercentCap = Math.max(0, Math.floor(subtotal * 0.2));
+  const payableCap =
+    params.preReferralPayable !== undefined
+      ? Math.max(0, Math.floor(Number(params.preReferralPayable || 0)))
+      : Number.POSITIVE_INFINITY;
+  return Math.max(0, Math.min(wallet, maxPerOrder, twentyPercentCap, payableCap));
+}
 
 export function sanitizeReferralCodeInput(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
@@ -67,6 +90,10 @@ export function sanitizeReferralConfig(raw: unknown): ReferralRuleConfig {
     0,
     Math.min(10000, Math.round(Number(r.minOrderInr ?? DEFAULT_REFERRAL_CONFIG.minOrderInr) || 0))
   );
+  const maxPerOrderInr = Math.max(
+    0,
+    Math.min(5000, Math.round(Number(r.maxPerOrderInr ?? DEFAULT_REFERRAL_CONFIG.maxPerOrderInr ?? 50) || 0))
+  );
   const maxRewardsPerReferrer = Math.max(
     1,
     Math.min(200, Math.round(Number(r.maxRewardsPerReferrer ?? DEFAULT_REFERRAL_CONFIG.maxRewardsPerReferrer) || 10))
@@ -77,6 +104,7 @@ export function sanitizeReferralConfig(raw: unknown): ReferralRuleConfig {
     storeRewardInr,
     sellerPlanExtensionDays,
     minOrderInr,
+    maxPerOrderInr,
     maxRewardsPerReferrer,
     isActive: r.isActive !== false,
     updatedAt: typeof r.updatedAt === 'string' && r.updatedAt ? r.updatedAt : new Date().toISOString(),

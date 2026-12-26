@@ -1,6 +1,7 @@
 import { adminDb } from '@/lib/firebase/admin';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
+import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 import {
   applyCouponRollbackWritesInTransaction,
   findOfferByCouponCode,
@@ -10,6 +11,10 @@ import {
   applyStoreAcceptanceWriteInTransaction,
   prepareStoreAcceptanceReadInTransaction,
 } from '@/lib/ranking/personalization.server';
+import {
+  applyReferralOffsetRollbackInTransaction,
+  prepareReferralOffsetRollbackInTransaction,
+} from '@/lib/orders/referral-offset.server';
 
 type OrderData = FirebaseFirestore.DocumentData;
 
@@ -150,16 +155,23 @@ export async function postOrderDuesInTransaction(
     return { duesAdded: 0, referralCreditedInr: 0 };
   }
 
-  const existingLedger = await tx.get(
-    adminDb.collection('ledger_entries').where('orderId', '==', orderRef.id).limit(1)
+  const existingLedgerSnap = await tx.get(
+    adminDb.collection('ledger_entries').where('orderId', '==', orderRef.id).limit(5)
   );
-  if (!existingLedger.empty) {
+  const existingDuesDoc = existingLedgerSnap.docs.find((doc) => {
+    const entryType = String(doc.get('entryType') || '');
+    return (
+      entryType !== 'REFERRAL_CREDIT_OFFSET' &&
+      entryType !== 'REFERRAL_CREDIT_REVERSAL'
+    );
+  });
+  if (existingDuesDoc) {
     tx.update(orderRef, {
-      duesPostedAt: existingLedger.docs[0].get('createdAt') || nowIso,
+      duesPostedAt: existingDuesDoc.get('createdAt') || nowIso,
     });
     return {
-      duesAdded: Number(existingLedger.docs[0].get('totalAddedDues') || 0),
-      duesBalance: Number(existingLedger.docs[0].get('duesBalanceAfter') || 0),
+      duesAdded: Number(existingDuesDoc.get('totalAddedDues') || 0),
+      duesBalance: Number(existingDuesDoc.get('duesBalanceAfter') || 0),
       referralCreditedInr: 0,
     };
   }
@@ -179,10 +191,14 @@ export async function postOrderDuesInTransaction(
   );
   const shouldPause = maxPendingDuesInr > 0 && nextDues >= maxPendingDuesInr;
 
+  const spentReferralCredit =
+    Math.max(0, Number(order.referralCreditUsed || 0)) > 0 ||
+    order.referralOffsetApplied === true;
+
   let pendingReferral: FirebaseFirestore.DocumentSnapshot | null = null;
   let referrerSnap: FirebaseFirestore.DocumentSnapshot | null = null;
   let referrerRef: FirebaseFirestore.DocumentReference | null = null;
-  if (referral && subtotal >= referral.minimumOrderInr) {
+  if (referral && subtotal >= referral.minimumOrderInr && !spentReferralCredit) {
     pendingReferral = await tx.get(referral.ref);
     const referrerUid = String(pendingReferral.get('referrerUid') || '');
     if (
@@ -198,6 +214,7 @@ export async function postOrderDuesInTransaction(
   const ledgerRef = adminDb.collection('ledger_entries').doc();
   tx.set(ledgerRef, {
     id: ledgerRef.id,
+    entryType: 'ORDER_DUES',
     storeId: order.storeId,
     orderId: order.id || orderRef.id,
     cityId: order.cityId,
@@ -218,7 +235,13 @@ export async function postOrderDuesInTransaction(
 
   let referralCreditedInr = 0;
   const rewardInr = Number(pendingReferral?.get('rewardInr') || 0);
-  if (pendingReferral?.exists && referrerRef && referrerSnap?.exists && rewardInr > 0) {
+  if (
+    !spentReferralCredit &&
+    pendingReferral?.exists &&
+    referrerRef &&
+    referrerSnap?.exists &&
+    rewardInr > 0
+  ) {
     tx.set(
       referrerRef,
       {
@@ -249,8 +272,11 @@ export async function evaluateAndAutoCancelStaleOrders(
   maxMutations = 5
 ): Promise<Map<string, OrderData>> {
   const settings = await getPlatformSettings();
+  const maxPendingDuesInr = Number(settings.storeSuspensionRules?.maxPendingDuesInr ?? 2500);
   const now = Date.now();
   const updated = new Map<string, OrderData>();
+  const touchedStoreIds = new Set<string>();
+  const touchedCityIds = new Set<string>();
   let mutations = 0;
 
   for (const candidate of candidates) {
@@ -278,15 +304,17 @@ export async function evaluateAndAutoCancelStaleOrders(
       if (!action) return null;
 
       if (action.status === 'AUTO_CANCELLED') {
-        const [preparedCouponRollback, restoredCount, preparedStoreAcceptance] = await Promise.all([
-          prepareCouponRollbackReadsInTransaction(tx, order, preResolvedOfferId),
-          restoreOrderStockInTransaction(tx, order, nowIso),
-          prepareStoreAcceptanceReadInTransaction(
-            tx,
-            String(order.storeId || ''),
-            Boolean(order.rankingAcceptanceTrackedAt)
-          ),
-        ]);
+        const [preparedCouponRollback, preparedStoreAcceptance, preparedReferralRollback] =
+          await Promise.all([
+            prepareCouponRollbackReadsInTransaction(tx, order, preResolvedOfferId),
+            prepareStoreAcceptanceReadInTransaction(
+              tx,
+              String(order.storeId || ''),
+              Boolean(order.rankingAcceptanceTrackedAt)
+            ),
+            prepareReferralOffsetRollbackInTransaction(tx, orderRef, order),
+          ]);
+        const restoredCount = await restoreOrderStockInTransaction(tx, order, nowIso);
         const couponRolledBack = applyCouponRollbackWritesInTransaction(
           tx,
           preparedCouponRollback,
@@ -298,7 +326,13 @@ export async function evaluateAndAutoCancelStaleOrders(
           'EXPIRED',
           nowIso
         );
-        tx.update(orderRef, {
+        const referralRollback = applyReferralOffsetRollbackInTransaction(
+          tx,
+          preparedReferralRollback,
+          maxPendingDuesInr,
+          nowIso
+        );
+        const orderPatch = {
           status: 'AUTO_CANCELLED',
           paymentStatus: order.paymentStatus === 'PAID_CONFIRMED' ? 'PAID_CONFIRMED' : 'AUTO_CANCELLED',
           cancellationCode: 'SLA_TIMEOUT',
@@ -309,9 +343,15 @@ export async function evaluateAndAutoCancelStaleOrders(
           ...(restoredCount > 0 ? { stockRestored: true } : {}),
           ...(couponRolledBack ? { couponRestored: true } : {}),
           ...(acceptanceUpdated ? { rankingAcceptanceTrackedAt: nowIso } : {}),
+          ...referralRollback.orderPatch,
           updatedAt: nowIso,
-        });
-        return { ...order, status: 'AUTO_CANCELLED', cancellationReason: action.reason, updatedAt: nowIso };
+        };
+        tx.update(orderRef, orderPatch);
+        return {
+          ...order,
+          ...orderPatch,
+          _storeTouched: referralRollback.storeTouched,
+        };
       }
 
       await postOrderDuesInTransaction(tx, orderRef, order, nowIso);
@@ -328,25 +368,46 @@ export async function evaluateAndAutoCancelStaleOrders(
 
     if (!transactionResult) continue;
     mutations++;
-    updated.set(candidate.id, { ...transactionResult, id: candidate.id });
+    const { _storeTouched, ...cleanResult } = transactionResult as OrderData & {
+      _storeTouched?: boolean;
+    };
+    if (_storeTouched || cleanResult.status === 'COMPLETED' || cleanResult.status === 'AUTO_CANCELLED') {
+      if (typeof cleanResult.storeId === 'string' && cleanResult.storeId) {
+        touchedStoreIds.add(cleanResult.storeId);
+      }
+      if (typeof cleanResult.cityId === 'string' && cleanResult.cityId) {
+        touchedCityIds.add(cleanResult.cityId);
+      }
+    }
+    updated.set(candidate.id, { ...cleanResult, id: candidate.id });
     await notifyOrderParticipants({
       orderId: candidate.id,
       customerUid: String(candidate.data.customerUid || ''),
       storeOwnerUid: String(candidate.data.storeOwnerUid || ''),
       title:
-        transactionResult.status === 'AUTO_CANCELLED'
+        cleanResult.status === 'AUTO_CANCELLED'
           ? `Order Auto-Cancelled (#HD-${candidate.id.slice(0, 8).toUpperCase()})`
           : `Order Completed (#HD-${candidate.id.slice(0, 8).toUpperCase()})`,
       customerMessage:
-        transactionResult.status === 'AUTO_CANCELLED'
-          ? `The order was automatically cancelled because the store did not advance it in time. ${String('cancellationReason' in transactionResult ? transactionResult.cancellationReason || '' : '')}`
+        cleanResult.status === 'AUTO_CANCELLED'
+          ? `The order was automatically cancelled because the store did not advance it in time. ${String('cancellationReason' in cleanResult ? cleanResult.cancellationReason || '' : '')}`
           : 'Your order has been completed after the receipt confirmation window expired.',
       sellerMessage:
-        transactionResult.status === 'AUTO_CANCELLED'
+        cleanResult.status === 'AUTO_CANCELLED'
           ? `Order #HD-${candidate.id.slice(0, 8).toUpperCase()} was auto-cancelled because it was not advanced in time.`
           : `Order #HD-${candidate.id.slice(0, 8).toUpperCase()} was automatically completed after the receipt window.`,
-      dedupeKey: `order_lifecycle_${candidate.id}_${String(transactionResult.status).toLowerCase()}`,
+      dedupeKey: `order_lifecycle_${candidate.id}_${String(cleanResult.status).toLowerCase()}`,
     });
+  }
+
+  if (touchedStoreIds.size > 0 || touchedCityIds.size > 0) {
+    revalidateCacheTags([
+      CACHE_TAGS.STORES,
+      CACHE_TAGS.CITY_CATALOG,
+      CACHE_TAGS.ADMIN_OVERVIEW,
+      ...Array.from(touchedStoreIds).map(storeTag),
+      ...Array.from(touchedCityIds).map(cityCatalogTag),
+    ]);
   }
   return updated;
 }

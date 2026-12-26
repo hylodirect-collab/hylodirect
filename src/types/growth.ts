@@ -30,6 +30,7 @@ export interface ReferralRuleConfig {
   storeRewardInr: number;
   sellerPlanExtensionDays: number;
   minOrderInr: number;
+  maxPerOrderInr?: number;
   maxRewardsPerReferrer: number;
   isActive: boolean;
   updatedAt: string;

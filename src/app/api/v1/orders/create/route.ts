@@ -14,7 +14,11 @@ import { formatShortOrderNumber } from '@/lib/orders/order-queue';
 import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 import { markCityCatalogSummaryDirty } from '@/lib/cache/catalog-summaries.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
-import { FulfillmentMode, OrderLineItem, OrderRecord } from '@/types/order';
+import {
+  computeMaxRedeemableReferralCredit,
+  getCachedReferralConfig,
+} from '@/lib/platform/referrals.server';
+import { FulfillmentMode, OrderLineItem, OrderPaymentMethod, OrderRecord } from '@/types/order';
 import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
 import { isValidIndianMobile, normalizeIndianMobile } from '@/lib/verification/indian-tax';
 import type { BundleConstituent } from '@/types/phase4';
@@ -44,6 +48,8 @@ interface CreateOrderBody {
   deliveryLocation?: unknown;
   pincode?: string;
   couponCode?: string;
+  referralCreditUsed?: number;
+  paymentMethod?: OrderPaymentMethod;
   items: Array<{ storeItemId: string; qty: number; isCombo?: boolean; bundleId?: string }>;
 }
 
@@ -116,10 +122,24 @@ export async function POST(req: NextRequest) {
       (body.fulfillmentMode !== 'SELF_PICKUP' &&
         (typeof body.deliveryAddress !== 'string' || typeof body.pincode !== 'string')) ||
       (body.couponCode !== undefined && typeof body.couponCode !== 'string') ||
+      (body.paymentMethod !== undefined && !['UPI', 'CASH'].includes(body.paymentMethod)) ||
       !['SELF_PICKUP', 'STORE_DELIVERY', 'SYSTEM_DELIVERY'].includes(body.fulfillmentMode)
     ) {
       return NextResponse.json({ error: 'Invalid order request.' }, { status: 400 });
     }
+    let requestedReferralCredit = 0;
+    if (body.referralCreditUsed !== undefined && body.referralCreditUsed !== null) {
+      const parsedReferral = Number(body.referralCreditUsed);
+      if (!Number.isFinite(parsedReferral) || parsedReferral < 0 || !Number.isInteger(parsedReferral)) {
+        return NextResponse.json(
+          { error: 'Invalid referral credit amount.', code: 'REFERRAL_CREDIT_UNAVAILABLE' },
+          { status: 400 }
+        );
+      }
+      requestedReferralCredit = parsedReferral;
+    }
+    const requestedPaymentMethod: OrderPaymentMethod =
+      body.paymentMethod === 'CASH' ? 'CASH' : 'UPI';
     const cleanDeliveryContactPhone =
       typeof body.deliveryContactPhone === 'string' && body.deliveryContactPhone.trim()
         ? normalizeIndianMobile(body.deliveryContactPhone)
@@ -149,6 +169,8 @@ export async function POST(req: NextRequest) {
               : sanitizeDeliveryLocation(body.deliveryLocation),
           pincode: body.pincode,
           couponCode: body.couponCode || null,
+          referralCreditUsed: requestedReferralCredit,
+          paymentMethod: requestedPaymentMethod,
           items: body.items,
         })
       )
@@ -254,10 +276,11 @@ export async function POST(req: NextRequest) {
     }
 
     const cityId = String(storeData.cityId || 'shiggaon');
-    const [citySnap, platformSettings, fulfillmentSettings] = await Promise.all([
+    const [citySnap, platformSettings, fulfillmentSettings, referralConfig] = await Promise.all([
       adminDb.collection('cities').doc(cityId).get(),
       getPlatformSettings(),
       getFulfillmentSettings(),
+      getCachedReferralConfig(),
     ]);
     const cityData = citySnap.exists ? citySnap.data()! : {};
     const defaultPendingMinutes = Math.min(
@@ -292,6 +315,18 @@ export async function POST(req: NextRequest) {
     if (mode === 'STORE_DELIVERY' && !storeData.hasOwnDelivery) {
       return NextResponse.json(
         { error: 'This store does not offer store-owned delivery.' },
+        { status: 400 }
+      );
+    }
+    if (
+      requestedPaymentMethod === 'CASH' &&
+      (mode !== 'SELF_PICKUP' || storeData.allowCashOnPickup !== true)
+    ) {
+      return NextResponse.json(
+        {
+          error: 'Cash payment is only available for self-pickup orders at participating stores.',
+          code: 'CASH_ON_PICKUP_NOT_ALLOWED',
+        },
         { status: 400 }
       );
     }
@@ -535,7 +570,11 @@ export async function POST(req: NextRequest) {
       deliveryFeeOwner = 'NONE';
     }
 
-    const grandTotal = Math.max(0, itemsSubtotal - discountAmount + deliveryFee + platformFee);
+    const preReferralPayable = Math.max(
+      0,
+      itemsSubtotal - discountAmount + deliveryFee + platformFee
+    );
+    const grandTotal = Math.max(0, preReferralPayable - requestedReferralCredit);
     const nowDate = new Date();
     const deadlineDate = new Date(nowDate.getTime() + autoCancelMinutes * 60 * 1000);
     const orderRef = adminDb.collection('orders').doc();
@@ -589,6 +628,11 @@ export async function POST(req: NextRequest) {
       grandTotal,
       status: 'PENDING_ACCEPTANCE',
       paymentStatus: 'PENDING_STORE_ACCEPTANCE',
+      paymentVerification: 'UNPAID',
+      paymentMethod: requestedPaymentMethod,
+      allowCashOnPickup: Boolean(storeData.allowCashOnPickup),
+      referralCreditUsed: requestedReferralCredit,
+      referralOffsetApplied: false,
       acceptDeadlineAt: deadlineDate.toISOString(),
       autoCancelMinutes,
       pickupCode: mode === 'SELF_PICKUP' ? generateFourDigitOtp() : null,
@@ -599,6 +643,7 @@ export async function POST(req: NextRequest) {
     };
 
     const storeRef = adminDb.collection('stores').doc(body.storeId);
+    const buyerUserRef = adminDb.collection('users').doc(decoded.uid);
     const directLinePrices = new Map<string, number>();
     const bundleLines = new Map<string, OrderLineItem>();
     for (const li of lineItems) {
@@ -637,9 +682,10 @@ export async function POST(req: NextRequest) {
           };
         }
 
-        const [txStoreSnap, customerRiskSnap] = await Promise.all([
+        const [txStoreSnap, customerRiskSnap, txUserSnap] = await Promise.all([
           tx.get(storeRef),
           tx.get(customerRiskRef),
+          tx.get(buyerUserRef),
         ]);
 
         if (!txStoreSnap.exists) {
@@ -648,6 +694,37 @@ export async function POST(req: NextRequest) {
         const txStoreData = txStoreSnap.data()!;
         if (!txStoreData.isApproved || txStoreData.isPausedForDues || txStoreData.isDeleted === true) {
           throw new OrderTxError('Store is currently unavailable for orders.', 'STORE_UNAVAILABLE', 400);
+        }
+        if (
+          requestedPaymentMethod === 'CASH' &&
+          (mode !== 'SELF_PICKUP' || txStoreData.allowCashOnPickup !== true)
+        ) {
+          throw new OrderTxError(
+            'Cash payment is only available for self-pickup orders at participating stores.',
+            'CASH_ON_PICKUP_NOT_ALLOWED',
+            400
+          );
+        }
+        if (requestedReferralCredit > 0) {
+          const txWalletBalance = Math.max(
+            0,
+            Number(txUserSnap.exists ? txUserSnap.get('walletBalance') : 0)
+          );
+          const maxRedeemable = computeMaxRedeemableReferralCredit({
+            walletBalance: txWalletBalance,
+            subtotal: itemsSubtotal,
+            maxPerOrderInr: referralConfig.maxPerOrderInr ?? 50,
+            minOrderInr: referralConfig.minOrderInr,
+            preReferralPayable,
+            isActive: referralConfig.isActive,
+          });
+          if (requestedReferralCredit > maxRedeemable) {
+            throw new OrderTxError(
+              'Referral credit is unavailable or exceeds the eligible limit for this order.',
+              'REFERRAL_CREDIT_UNAVAILABLE',
+              400
+            );
+          }
         }
         const txAvailability = evaluateStoreAvailability({
           isOpen: Boolean(txStoreData.isOpen),

@@ -200,6 +200,10 @@ export interface PlatformSettings {
     skuApprovedTitle: string;
     skuMatchedTitle: string;
   };
+  payments?: {
+    upiId?: string;
+    upiName?: string;
+  };
   updatedAt: string;
   updatedByUid?: string;
   updatedByEmail?: string;

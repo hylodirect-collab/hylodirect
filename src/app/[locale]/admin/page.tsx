@@ -24,6 +24,7 @@ import {
   TrendingUp,
   UserCircle2,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
@@ -32,6 +33,7 @@ import { AdminAuditLogsPanel } from '@/components/admin/AdminAuditLogsPanel';
 import { AdminBottomDock, type AdminRootTab } from '@/components/admin/AdminBottomDock';
 import { AdminOrdersManager } from '@/components/admin/AdminOrdersManager';
 import { AdminOverviewPanel, type AdminWorkspaceId } from '@/components/admin/AdminOverviewPanel';
+import { AdminPaymentsQueue } from '@/components/admin/AdminPaymentsQueue';
 import { AdminPromotionsAndThemesPanel } from '@/components/admin/AdminPromotionsAndThemesPanel';
 import { CategoriesManager } from '@/components/admin/CategoriesManager';
 import { CitiesManager } from '@/components/admin/CitiesManager';
@@ -73,6 +75,7 @@ type MoreSubView =
   | 'offers'
   | 'reviews'
   | 'growth'
+  | 'payments'
   | 'merch'
   | 'notifications'
   | 'tickets'
@@ -112,6 +115,7 @@ interface AdminMetrics {
   pendingBundlesCount?: number;
   pendingOrdersCount?: number;
   pendingReviewsCount?: number;
+  pendingSellerPaymentsCount?: number;
   minProductsBeforeSubmission?: number;
 }
 
@@ -131,7 +135,7 @@ export default function AdminDashboardPage() {
     openWizard: boolean;
   }>({ tab: 'campaigns', status: 'all', openWizard: false });
   const [campaignWizardOpen, setCampaignWizardOpen] = useState(false);
-  const [approvalsSubTab, setApprovalsSubTab] = useState<'promos' | 'skus'>('promos');
+  const [approvalsSubTab, setApprovalsSubTab] = useState<'promos' | 'skus' | 'payments'>('promos');
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [refreshSignal, setRefreshSignal] = useState(0);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
@@ -234,7 +238,8 @@ export default function AdminDashboardPage() {
     (metrics.pendingBannersCount ?? 0) +
     (metrics.pendingBundlesCount ?? 0) +
     (metrics.pendingSkuSync ?? 0) +
-    (metrics.productsPendingApproval ?? 0);
+    (metrics.productsPendingApproval ?? 0) +
+    (metrics.pendingSellerPaymentsCount ?? 0);
   const pendingStoreChangesTotal = metrics.pendingStoreChangesCount ?? 0;
   const pendingStoresBadgeTotal = (metrics.pendingStores ?? 0) + pendingStoreChangesTotal;
   const pendingOrdersTotal = metrics.pendingOrdersCount ?? 0;
@@ -344,6 +349,14 @@ export default function AdminDashboardPage() {
       icon: TrendingUp,
       iconCls: 'bg-emerald-50 text-emerald-700',
       allowed: permissions.canManageSettings || callerSubRole === 'analyst',
+    },
+    {
+      id: 'payments',
+      title: 'Pending Payments',
+      subtitle: `${metrics.pendingSellerPaymentsCount ?? 0} awaiting UTR review`,
+      icon: Wallet,
+      iconCls: 'bg-blue-50 text-[#1E3A8A]',
+      allowed: permissions.canManageSettings || permissions.canApproveStores || callerSubRole === 'analyst',
     },
     {
       id: 'merch',
@@ -662,9 +675,11 @@ export default function AdminDashboardPage() {
                       type="button"
                       onClick={() => {
                         setApprovalsSubTab(
-                          (metrics.pendingSkuSync ?? 0) + (metrics.productsPendingApproval ?? 0) > 0
-                            ? 'skus'
-                            : 'promos'
+                          (metrics.pendingSellerPaymentsCount ?? 0) > 0
+                            ? 'payments'
+                            : (metrics.pendingSkuSync ?? 0) + (metrics.productsPendingApproval ?? 0) > 0
+                              ? 'skus'
+                              : 'promos'
                         );
                         setActiveTab('approvals');
                       }}
@@ -674,7 +689,7 @@ export default function AdminDashboardPage() {
                         <span className="mr-1.5 inline-block rounded bg-blue-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-[#1E3A8A]">
                           Queue
                         </span>
-                        {pendingApprovalsTotal} Banner/Bundle/SKU review
+                        {pendingApprovalsTotal} Banner/SKU/Payment review
                       </span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
                     </button>
@@ -690,10 +705,10 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* 2. APPROVALS TAB: Offer Banners, Store Bundles, Themes & SKU Moderation */}
+        {/* 2. APPROVALS TAB: Offer Banners, Store Bundles, Themes, SKU Moderation & Seller Payments */}
         {activeTab === 'approvals' && (
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
               <button
                 type="button"
                 onClick={() => setApprovalsSubTab('promos')}
@@ -703,7 +718,7 @@ export default function AdminDashboardPage() {
                     : 'text-slate-700 hover:bg-white/60'
                 }`}
               >
-                Offer Moderation
+                Offers
                 {(metrics.pendingBannersCount ?? 0) + (metrics.pendingBundlesCount ?? 0) > 0
                   ? ` (${(metrics.pendingBannersCount ?? 0) + (metrics.pendingBundlesCount ?? 0)})`
                   : ''}
@@ -717,17 +732,36 @@ export default function AdminDashboardPage() {
                     : 'text-slate-700 hover:bg-white/60'
                 }`}
               >
-                Products &amp; SKU Sync
+                Products
                 {(metrics.pendingSkuSync ?? 0) + (metrics.productsPendingApproval ?? 0) > 0
                   ? ` (${(metrics.pendingSkuSync ?? 0) + (metrics.productsPendingApproval ?? 0)})`
+                  : ''}
+              </button>
+              <button
+                type="button"
+                onClick={() => setApprovalsSubTab('payments')}
+                className={`min-h-[44px] truncate rounded-lg px-2 text-xs font-extrabold transition ${
+                  approvalsSubTab === 'payments'
+                    ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                    : 'text-slate-700 hover:bg-white/60'
+                }`}
+              >
+                Payments
+                {(metrics.pendingSellerPaymentsCount ?? 0) > 0
+                  ? ` (${metrics.pendingSellerPaymentsCount})`
                   : ''}
               </button>
             </div>
 
             {approvalsSubTab === 'promos' ? (
               <AdminPromotionsAndThemesPanel />
-            ) : (
+            ) : approvalsSubTab === 'skus' ? (
               <ProductModerationAndSyncManager onDataChanged={handleDataUpdate} />
+            ) : (
+              <AdminPaymentsQueue
+                canReviewPayments={permissions.canManageSettings || permissions.canApproveStores}
+                onDataChanged={handleDataUpdate}
+              />
             )}
           </div>
         )}
@@ -840,6 +874,12 @@ export default function AdminDashboardPage() {
             )}
             {moreSubView === 'reviews' && <ProductReviewsModeration />}
             {moreSubView === 'growth' && <PlansAndReferralsManager />}
+            {moreSubView === 'payments' && (
+              <AdminPaymentsQueue
+                canReviewPayments={permissions.canManageSettings || permissions.canApproveStores}
+                onDataChanged={handleDataUpdate}
+              />
+            )}
             {moreSubView === 'merch' && (
               <AdminSectionErrorBoundary
                 sectionName="Storefront Merchandise & Sync"

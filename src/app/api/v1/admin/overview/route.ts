@@ -58,6 +58,7 @@ const getCachedOverviewBase = unstable_cache(
       reviewsCountAgg,
       settings,
       offersSnap,
+      pendingSellerPaymentsAgg,
     ] = await Promise.all([
       getCachedCities(),
       getCachedAdminStoresSummary(),
@@ -108,6 +109,7 @@ const getCachedOverviewBase = unstable_cache(
       adminDb.collection('product_reviews').where('status', '==', 'pending').count().get(),
       getPlatformSettings(),
       includeOffers ? adminDb.collection('promotional_offers').limit(50).get() : Promise.resolve(null),
+      adminDb.collection('seller_payments').where('status', '==', 'PENDING').count().get(),
     ]);
 
     const filteredStores = storesSummary.stores.filter((s) => {
@@ -287,6 +289,7 @@ const getCachedOverviewBase = unstable_cache(
           return isActionablePendingOrder({ id: doc.id, ...data }, nowMs);
         }).length,
         pendingReviewsCount: Number(reviewsCountAgg.data().count || 0),
+        pendingSellerPaymentsCount: Number(pendingSellerPaymentsAgg.data().count || 0),
         categoriesCount: categories.length,
         plansCount: Number(plansAgg.data().count || 0),
         totalOffers,

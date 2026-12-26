@@ -1,6 +1,6 @@
 # 07 — Step-by-Step New Features Implementation Plan
 
-> **Grounded Strictly in Codebase Gaps:** Every item below maps to an exact verified bug, missing endpoint, security finding, or incomplete flow identified during the read-only audit. Effort estimates: **S** (< 0.5 day), **M** (1–2 days), **L** (3–5+ days).
+> **Synced 2026-12 (Firebase Blaze):** Items shipped through 2026-12 (Run 1 order verification/referral offset, Run 2 seller payment proof/Admin queue, Rules hardening in repo, Price Comparison, Barcode Scanner, Master Library Remediation Phase 1+2, and Multi-Town Ranking Engine Slices A–C) are marked **Implemented** below; remaining security/ops items await execution. Effort estimates: **S** (< 0.5 day), **M** (1–2 days), **L** (3–5+ days).
 
 ---
 
@@ -42,21 +42,9 @@
 - **Effort:** **S** | **Dependencies:** None.
 - **Acceptance Criteria:** Concurrent first-orders with `WELCOME50` allow only 1 redemption; admin cancel restores both stock and coupon count; deleted offers vanish immediately from public carousel.
 
-### 1.3 Dues Settlement & Adjustment API + Admin UI
-- **Goal:** Let Admin safely record settled store dues (UPI/cash UTR) with an immutable ledger trail.
-- **Exact Files / Collections Touched:**
-  - New: `src/app/api/v1/admin/dues/route.ts` (`POST /api/v1/admin/dues`)
-  - `src/components/admin/StoreApprovalsManager.tsx` (or new `StoreDuesSettlementModal.tsx`)
-  - `src/app/api/v1/admin/stores/route.ts`
-  - Collections: `stores`, `ledger_entries`, `admin_audit_logs`
-- **Step-by-Step Tasks:**
-  1. Create `POST /api/v1/admin/dues` gated by `canApproveStores` (or new `canManageDues`), requiring `{ storeId, amountInr, method: 'UPI'|'CASH'|'ADJUSTMENT', referenceId, note }`.
-  2. In a Firestore transaction, write a negative/credit `ledger_entries` row (`entryType: 'SETTLEMENT'`), decrement `stores/{storeId}.duesBalance` (`Math.max(0, ...)`), and automatically clear `isPausedForDues = false` if balance drops below `maxPendingDuesInr`.
-  3. Log to `admin_audit_logs` and notify the seller.
-  4. Update `admin/stores` so `APPROVE` on a dues-paused store warns instead of silently clearing `isPausedForDues`.
-  5. Add a **Settle Dues** modal on the store card in `StoreApprovalsManager.tsx`.
-- **Effort:** **M** | **Dependencies:** None.
-- **Acceptance Criteria:** Settling ₹2,500 writes an immutable ledger entry, zeroes `duesBalance`, auto-unpauses the store, and notifies the seller.
+### 1.3 Dues Settlement & Seller Payment Proof API + Admin UI — **Implemented (Run 2)**
+- **Status (2026-12):** Shipped via `seller_payments` + `seller_payment_utrs` (12-digit UTR validation, global `409 DUPLICATE_UTR` guard, 5/hr/store rate limit, Cloudinary `/api/v1/media/upload` screenshots), server-only Business UPI helper (`HYLODIRECT_UPI_ID` / `HYLODIRECT_UPI_NAME`), Seller UI (`SellerPaymentProofSheet.tsx` → `POST /api/v1/vendor/payments`), and Admin queue (`AdminPaymentsQueue.tsx` → `/api/v1/admin/payments` with `BrandedConfirmModal`, cursor pagination `limit(20)`, atomic `ledger_entries` credit, dynamic `maxPendingDuesInr` auto-unpause, `admin_audit_logs`, and seller notifications).
+- **Related Shipped Hardening:** Pre-launch `firestore.rules` hardening completed in repo for `seller_payments`/`seller_payment_utrs`/`admin_audit_logs` locks, `stores/{storeId}` owner/admin-only client reads (+ `toPublicStoreProfile` `duesBalance` redaction), and `tickets/{ticketId}` ownership/field validation (pending `firebase deploy --only firestore:rules,firestore:indexes` & Rules emulator verification).
 
 ### 1.4 Sub-Admin `GET` RBAC, Redaction, Dependency & Quick Bug Fixes
 - **Goal:** Close read-access exposure, fix misleading UI links, and clean up `package.json`.
@@ -98,18 +86,11 @@
 - **Effort:** **S–M** | **Dependencies:** Scheduler capable of `<= 5 min` cadence.
 - **Acceptance Criteria:** An unaccepted order placed at 2 AM auto-cancels within 25 minutes without any user opening the app; auto-completed orders trigger ₹25 referral coupons.
 
-### 2.2 Paid Plan Verification UI & Early-Renewal Stacking
-- **Goal:** Streamline paid plan sales and stop early renewals from discarding remaining paid days.
-- **Exact Files / Collections Touched:**
-  - `src/app/api/v1/subscriptions/activate/route.ts`
-  - New or update: `src/components/admin/PlansAndReferralsManager.tsx`
-  - Collection: `subscription_payment_verifications`
-- **Step-by-Step Tasks:**
-  1. Update `subscriptions/activate` so renewing an active paid plan extends from `max(now, currentExpiresAt)` instead of resetting `startsAt = now`.
-  2. Add an Admin UI tab/modal to record verified UTR payments into `subscription_payment_verifications/{storeId}_{planId}` (or trigger direct activation with audit log).
-  3. Stop `referrals.server.ts` from extending `expiresAt` on `starter-free` stores without a distinct bonus field.
-- **Effort:** **M** | **Dependencies:** None (optional Phase 3: Razorpay/Cashfree webhook).
-- **Acceptance Criteria:** Renewing a plan with 10 days remaining results in `40` days left; admin can verify UTR from UI without API calls.
+### 2.2 Paid Plan Verification UI & Early-Renewal Stacking — **Implemented (Run 2)**
+- **Status (2026-12):** Seller proof upload (`SellerPaymentProofSheet` → `POST /api/v1/vendor/payments` with `purpose: 'PLAN'` and `tn=PLAN-<storeId>`) and Admin approval (`AdminPaymentsQueue` → `PATCH /api/v1/admin/payments`) are now shipped and extend subscription plan expiry atomically on approval (alongside `subscription_payment_verifications` / `/api/v1/subscriptions/activate`).
+- **Remaining Follow-Up (Optional):** Ensure early plan renewal stacking (`max(now, currentExpiresAt)`) across direct activation paths and stop `referrals.server.ts` from extending `expiresAt` on `starter-free` stores.
+
+> **2026-12 Shipped Platform Milestones (Outside Original Gap List):** Online Price Comparison (`GET /api/compare-price` + `priceCache/{itemId}` 72h TTL + lazy `ComparePriceTrigger`/`ComparePriceDrawer`), Seller Barcode Scanner (`BarcodeScannerModal` + `GET /api/v1/vendor/barcode`), Master Library Remediation Phase 1 & 2 (`remediate-phase1.ts`, `remediate-phase2.ts`, GS1 `barcode`, `f_auto,q_auto` + `imagePublicId`), Multi-Town Ranking Engine Slices A–C (`ranking_config/global` + `ranking_config/global/towns/{cityId}`, `listingEngine.ts`, `personalizationTracker.ts`, `rankStoresForUser`), and Order `paymentVerification` + atomic `ACCEPTED` referral offset/refund (`Run 1`).
 
 ### 2.3 Customer Risk Strike Dismissal & Per-Item Deep Link (Delivered Order Rating Implemented)
 - **Status Update:** Interactive **1–5 star order rating** (`POST /api/v1/orders/rate`) and the unified **Support Tickets** workflow (`Raise Concern` → Customer / Seller / Admin `TicketsBoard` + Firestore `/tickets/{ticketId}` rules) are now **Implemented**.

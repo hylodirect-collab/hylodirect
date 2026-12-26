@@ -80,19 +80,13 @@ service cloud.firestore {
     }
 
     function isTicketStoreOwner(data) {
-      return isSignedIn() && (
-        ('storeOwnerUid' in data &&
-         data.storeOwnerUid is string &&
-         data.storeOwnerUid.size() > 0 &&
-         data.storeOwnerUid == request.auth.uid) ||
-        ('storeId' in data &&
-         data.storeId is string &&
-         data.storeId.size() > 0 &&
-         !data.storeId.matches('.*[/].*') &&
-         exists(/databases/$(database)/documents/stores/$(data.storeId)) &&
-         'ownerUid' in get(/databases/$(database)/documents/stores/$(data.storeId)).data &&
-         get(/databases/$(database)/documents/stores/$(data.storeId)).data.ownerUid == request.auth.uid)
-      );
+      return isSignedIn() &&
+        'storeId' in data &&
+        data.storeId is string &&
+        data.storeId.size() > 0 &&
+        !data.storeId.matches('.*[/].*') &&
+        exists(/databases/$(database)/documents/stores/$(data.storeId)) &&
+        get(/databases/$(database)/documents/stores/$(data.storeId)).data.get('ownerUid', data.storeId) == request.auth.uid;
     }
 
     function hasRequiredFields(data, fields) {
@@ -119,7 +113,7 @@ service cloud.firestore {
       return url is string &&
         url.size() > 0 &&
         url.size() <= 500 &&
-        (url.matches('^https://.*') || url.matches('^http://.*') || url.matches('^/.*'));
+        (url.matches('^https://.*') || url.matches('^/.*'));
     }
 
     function isValidTicketMessage(msg) {
@@ -176,20 +170,29 @@ service cloud.firestore {
     }
 
     function isValidNonAdminMessageAppend(expectedRole) {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['messages']) ||
+      return !('messages' in request.resource.data.diff(resource.data).affectedKeys()) ||
         (
           'messages' in request.resource.data &&
           request.resource.data.messages is list &&
           request.resource.data.messages.size() > 0 &&
           (
-            !('messages' in resource.data) ||
-            !(resource.data.messages is list) ||
             (
-              request.resource.data.messages.size() > resource.data.messages.size() &&
-              (resource.data.messages.size() == 0 ||
-               request.resource.data.messages[0] == resource.data.messages[0])
+              'messages' in resource.data &&
+              resource.data.messages is list &&
+              resource.data.messages.size() > 0 &&
+              request.resource.data.messages.size() == resource.data.messages.size() + 1 &&
+              request.resource.data.messages[0 : resource.data.messages.size()] == resource.data.messages
+            ) ||
+            (
+              (
+                !('messages' in resource.data) ||
+                !(resource.data.messages is list) ||
+                resource.data.messages.size() == 0
+              ) &&
+              request.resource.data.messages.size() == 1
             )
           ) &&
+          isValidTicketMessage(request.resource.data.messages[request.resource.data.messages.size() - 1]) &&
           request.resource.data.messages[request.resource.data.messages.size() - 1].senderUid == request.auth.uid &&
           request.resource.data.messages[request.resource.data.messages.size() - 1].senderRole == expectedRole
         );
@@ -240,7 +243,14 @@ service cloud.firestore {
     }
 
     match /stores/{storeId} {
-      allow read: if true;
+      allow read: if isAdmin() || (
+        isSignedIn() &&
+        resource != null &&
+        (
+          ('ownerUid' in resource.data && resource.data.ownerUid == request.auth.uid) ||
+          storeId == request.auth.uid
+        )
+      );
       allow write: if false;
     }
 
@@ -374,48 +384,50 @@ service cloud.firestore {
     }
 
     match /tickets/{ticketId} {
-      allow read: if isSignedIn() && (
-        ('customerId' in resource.data && resource.data.customerId == request.auth.uid) ||
-        isTicketStoreOwner(resource.data) ||
-        isAdmin()
-      );
+      allow read: if isSignedIn() &&
+        resource != null &&
+        (
+          ('customerId' in resource.data && resource.data.customerId == request.auth.uid) ||
+          isTicketStoreOwner(resource.data) ||
+          isAdmin()
+        );
 
       allow create: if isSignedIn() &&
         isValidTicket(request.resource.data) &&
         request.resource.data.customerId == request.auth.uid &&
         request.resource.data.status == 'OPEN' &&
-        request.resource.data.orderId is string &&
-        request.resource.data.storeId is string &&
-        request.resource.data.category is string &&
         !('resolvedAt' in request.resource.data) &&
         !('resolvedBy' in request.resource.data) &&
         !('resolutionNote' in request.resource.data) &&
+        !('ticketNo' in request.resource.data) &&
+        !('shortOrderNo' in request.resource.data) &&
+        !('priority' in request.resource.data) &&
         (!('messages' in request.resource.data) ||
          request.resource.data.messages.size() == 0 ||
          (request.resource.data.messages.size() == 1 &&
           request.resource.data.messages[0].senderUid == request.auth.uid &&
           request.resource.data.messages[0].senderRole == 'customer')) &&
         exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
-        get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerUid == request.auth.uid &&
-        (!('storeId' in get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data) ||
-         request.resource.data.storeId == get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.storeId) &&
+        exists(/databases/$(database)/documents/stores/$(request.resource.data.storeId)) &&
+        get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.get('customerUid', '') == request.auth.uid &&
+        get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.get('storeId', '') == request.resource.data.storeId &&
         (!('storeOwnerUid' in request.resource.data) ||
-         !('storeOwnerUid' in get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data) ||
-         request.resource.data.storeOwnerUid == get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.storeOwnerUid);
+         request.resource.data.storeOwnerUid == get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.get('ownerUid', request.resource.data.storeId));
 
       allow update: if isSignedIn() &&
+        resource != null &&
         isValidTicket(request.resource.data) &&
         (
           (
             isAdmin() &&
-            areImmutableFieldsUnchanged(['customerId', 'orderId', 'storeId', 'createdAt'])
+            areImmutableFieldsUnchanged(['id', 'customerId', 'orderId', 'storeId', 'createdAt'])
           ) ||
           (
             'customerId' in resource.data &&
             resource.data.customerId == request.auth.uid &&
             resource.data.status != 'CLOSED' &&
             areImmutableFieldsUnchanged([
-              'customerId', 'storeId', 'storeOwnerUid', 'orderId',
+              'id', 'customerId', 'storeId', 'storeOwnerUid', 'orderId',
               'shortOrderNo', 'ticketNo', 'priority', 'status',
               'resolutionNote', 'resolvedAt', 'resolvedBy', 'createdAt'
             ]) &&
@@ -424,23 +436,51 @@ service cloud.firestore {
           ) ||
           (
             isTicketStoreOwner(resource.data) &&
-            resource.data.status != 'CLOSED' &&
+            resource.data.status in ['OPEN', 'IN_PROGRESS'] &&
             areImmutableFieldsUnchanged([
-              'customerId', 'storeId', 'storeOwnerUid', 'orderId',
+              'id', 'customerId', 'storeId', 'storeOwnerUid', 'orderId',
               'shortOrderNo', 'ticketNo', 'priority', 'createdAt'
             ]) &&
-            request.resource.data.status != 'CLOSED' &&
             isValidSellerStatusTransition() &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'messages', 'status', 'resolvedAt', 'resolvedBy', 'resolutionNote', 'updatedAt'
             ]) &&
+            (request.resource.data.status == 'RESOLVED' ||
+             !request.resource.data.diff(resource.data).affectedKeys().hasAny(['resolvedAt', 'resolvedBy', 'resolutionNote'])) &&
             (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['resolvedBy']) ||
-             request.resource.data.resolvedBy == request.auth.uid) &&
+             ('resolvedBy' in request.resource.data && request.resource.data.resolvedBy == request.auth.uid)) &&
             isValidNonAdminMessageAppend('seller')
           )
         );
 
       allow delete: if false;
+    }
+
+    match /seller_payments/{paymentId} {
+      allow read: if isAdmin() || (
+        isSignedIn() &&
+        resource != null &&
+        (
+          ('storeOwnerUid' in resource.data && resource.data.storeOwnerUid == request.auth.uid) ||
+          (
+            'storeId' in resource.data &&
+            resource.data.storeId is string &&
+            resource.data.storeId.size() > 0 &&
+            !resource.data.storeId.matches('.*[/].*') &&
+            exists(/databases/$(database)/documents/stores/$(resource.data.storeId)) &&
+            get(/databases/$(database)/documents/stores/$(resource.data.storeId)).data.get('ownerUid', resource.data.storeId) == request.auth.uid
+          )
+        )
+      );
+      allow create, update, delete: if false;
+    }
+
+    match /seller_payment_utrs/{utr} {
+      allow read, write: if false;
+    }
+
+    match /admin_audit_logs/{logId} {
+      allow read, write: if false;
     }
   }
 }

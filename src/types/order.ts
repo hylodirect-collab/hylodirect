@@ -27,6 +27,21 @@ export type PaymentStatus =
   | 'PAID_CONFIRMED'
   | 'AUTO_CANCELLED';
 
+export type PaymentVerificationStatus = 'UNPAID' | 'MARKED_PAID' | 'VERIFIED';
+
+export type OrderPaymentMethod = 'UPI' | 'CASH';
+
+export type OrderTimestamp =
+  | string
+  | {
+      toMillis?: () => number;
+      toDate?: () => Date;
+      seconds?: number;
+      nanoseconds?: number;
+      _seconds?: number;
+      _nanoseconds?: number;
+    };
+
 import type { BundleConstituent } from './phase4';
 
 export interface OrderLineItem {
@@ -87,6 +102,23 @@ export interface OrderRecord {
   grandTotal: number;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
+  paymentVerification?: PaymentVerificationStatus;
+  paymentMethod?: OrderPaymentMethod;
+  allowCashOnPickup?: boolean;
+  utrLast4?: string;
+  paymentMarkedAt?: OrderTimestamp;
+  paymentVerifiedAt?: OrderTimestamp;
+  paymentVerifiedBy?: string;
+  upiDeepLink?: string | null;
+  referralCreditUsed?: number;
+  referralOffsetApplied?: boolean;
+  referralOffsetAmount?: number;
+  referralOffsetDuesInr?: number;
+  referralOffsetPlanCreditInr?: number;
+  referralOffsetAppliedAt?: string;
+  referralOffsetReversed?: boolean;
+  referralOffsetReversedAt?: string;
+  referralReservationClearedAt?: string;
   acceptDeadlineAt: string;
   autoCancelMinutes: number;
   pickupCode: string | null;

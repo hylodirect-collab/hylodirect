@@ -93,12 +93,13 @@ export function toPublicStoreProfile(
     freeDeliveryMinCart: Number(d.freeDeliveryMinCart ?? 0),
     minOrderValue: Number(d.minOrderValue ?? 0),
     selfPickupEnabled: d.selfPickupEnabled !== false,
+    allowCashOnPickup: d.allowCashOnPickup === true,
     pickupPrepMinutes: Number(d.pickupPrepMinutes ?? 15),
     systemDeliveryEnabled: Boolean(d.systemDeliveryEnabled),
     searchBoostWeight: Number(d.searchBoostWeight ?? 1),
     isApproved: Boolean(d.isApproved),
     isPausedForDues: Boolean(d.isPausedForDues),
-    duesBalance: Number(d.duesBalance ?? d.duesAmount ?? 0),
+    duesBalance: includePending ? Number(d.duesBalance ?? d.duesAmount ?? 0) : 0,
     storeVersion: typeof d.storeVersion === 'number' ? d.storeVersion : undefined,
     ...(includePending
       ? {

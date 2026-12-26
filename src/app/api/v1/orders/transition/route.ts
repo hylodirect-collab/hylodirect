@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Timestamp } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/lib/api/auth';
+import { getCallerAdminPermissions } from '@/lib/auth/admin-permissions.server';
 import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 import { markCityCatalogSummaryDirty } from '@/lib/cache/catalog-summaries.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
@@ -9,6 +11,13 @@ import {
   evaluateAndAutoCancelStaleOrders,
   postOrderDuesInTransaction,
 } from '@/lib/orders/order-lifecycle.server';
+import {
+  applyReferralOffsetRollbackInTransaction,
+  applyReferralOffsetSettlementInTransaction,
+  prepareReferralOffsetRollbackInTransaction,
+  prepareReferralOffsetSettlementInTransaction,
+} from '@/lib/orders/referral-offset.server';
+import { buildStoreUpiDeepLink, isValidUtrLast4 } from '@/lib/payments/upi';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import {
   applyReferralAttributionWritesInTransaction,
@@ -28,6 +37,7 @@ import {
   prepareStoreAcceptanceReadInTransaction,
   recordOrderAcceptedPersonalization,
 } from '@/lib/ranking/personalization.server';
+import type { OrderPaymentMethod, PaymentVerificationStatus } from '@/types/order';
 import type { BundleConstituent } from '@/types/phase4';
 import type { CustomerOrderRestrictions } from '@/types/platform';
 
@@ -44,11 +54,17 @@ type TransitionAction =
   | 'OUT_FOR_DELIVERY'
   | 'MARK_DELIVERED'
   | 'CONFIRM_RECEIVED'
-  | 'COMPLETE';
+  | 'COMPLETE'
+  | 'MARK_PAID'
+  | 'VERIFY_PAYMENT'
+  | 'UPDATE_PAYMENT_VERIFICATION';
 
 interface TransitionBody {
   orderId: string;
-  action: TransitionAction;
+  action?: TransitionAction;
+  paymentVerification?: PaymentVerificationStatus;
+  utrLast4?: string;
+  paymentMethod?: OrderPaymentMethod;
   pickupOtp?: string;
   cancellationReason?: string;
   sellerNote?: string;
@@ -61,27 +77,50 @@ export async function POST(req: NextRequest) {
     const decoded = await requireApiIdentity(req);
     const body = (await req.json()) as TransitionBody;
 
-    if (!body.orderId || !body.action) {
+    let effectiveAction: TransitionAction | undefined = body.action;
+    if (!body.orderId || (!effectiveAction && !body.paymentVerification)) {
       return NextResponse.json({ error: 'orderId and action are required.' }, { status: 400 });
+    }
+    if (!effectiveAction || effectiveAction === 'UPDATE_PAYMENT_VERIFICATION') {
+      if (body.paymentVerification === 'MARKED_PAID') {
+        effectiveAction = 'MARK_PAID';
+      } else if (body.paymentVerification === 'VERIFIED') {
+        effectiveAction = 'VERIFY_PAYMENT';
+      } else {
+        return NextResponse.json({ error: 'Valid paymentVerification is required.' }, { status: 400 });
+      }
+    } else if (effectiveAction === 'MARK_PAID' && body.paymentVerification === 'VERIFIED') {
+      // Never allow customer role to smuggle VERIFIED through MARK_PAID
+      effectiveAction = 'VERIFY_PAYMENT';
     }
 
     const orderRef = adminDb.collection('orders').doc(body.orderId);
+    const platformSettings = await getPlatformSettings();
     let noShowSettings: CustomerOrderRestrictions | null = null;
-    if (body.action === 'MARK_CUSTOMER_UNREACHABLE' || body.action === 'MARK_PICKUP_NO_SHOW') {
-      try {
-        noShowSettings = (await getPlatformSettings()).customerOrderRestrictions;
-      } catch (settingsError) {
-        console.error('[orders/transition] Failed to load no-show restrictions:', settingsError);
+    if (
+      effectiveAction === 'MARK_CUSTOMER_UNREACHABLE' ||
+      effectiveAction === 'MARK_PICKUP_NO_SHOW'
+    ) {
+      if (!platformSettings.customerOrderRestrictions) {
         throw new Error('NO_SHOW_SETTINGS_UNAVAILABLE');
       }
+      noShowSettings = platformSettings.customerOrderRestrictions;
     }
-    const orderTimeouts = (await getPlatformSettings()).orderInactivityTimeouts;
+    const orderTimeouts = platformSettings.orderInactivityTimeouts;
+    const maxPendingDuesInr = Number(
+      platformSettings.storeSuspensionRules?.maxPendingDuesInr ?? 2500
+    );
+
+    const preActorRoles = getIdentityRoles(decoded);
+    const adminCanVerifyPayment =
+      effectiveAction === 'VERIFY_PAYMENT' && preActorRoles.includes('admin')
+        ? (await getCallerAdminPermissions(decoded)).permissions.canApproveStores
+        : false;
 
     // Lookup pending referral for customer before transaction if needed
     const preOrderSnap = await orderRef.get();
     const preOrder = preOrderSnap.data();
     if (preOrder) {
-      const preActorRoles = getIdentityRoles(decoded);
       const preIsVendorOwner =
         preActorRoles.includes('admin') ||
         (preActorRoles.includes('vendor') && decoded.uid === preOrder.storeOwnerUid);
@@ -94,7 +133,7 @@ export async function POST(req: NextRequest) {
         1
       );
       const updated = evaluated.get(preOrderSnap.id);
-      if (updated?.status === 'COMPLETED' && body.action === 'CONFIRM_RECEIVED') {
+      if (updated?.status === 'COMPLETED' && effectiveAction === 'CONFIRM_RECEIVED') {
         return NextResponse.json({
           ok: true,
           result: { status: 'COMPLETED', alreadyCompleted: true },
@@ -113,7 +152,7 @@ export async function POST(req: NextRequest) {
       Boolean(preOrderSnap.data()?.couponCode) &&
       !preOrderSnap.data()?.couponOfferId &&
       preOrderSnap.data()?.couponRestored !== true &&
-      (['REJECT', 'CANCEL', 'ACCEPT_CANCELLATION'].includes(body.action) ||
+      (['REJECT', 'CANCEL', 'ACCEPT_CANCELLATION'].includes(effectiveAction) ||
         preOrderSnap.data()?.status === 'PENDING_ACCEPTANCE');
     const preResolvedOfferId = mayRestoreCoupon
       ? await findOfferByCouponCode(String(preOrderSnap.data()?.couponCode || ''))
@@ -121,7 +160,7 @@ export async function POST(req: NextRequest) {
           .catch(() => null)
       : null;
     const mayCompleteReferral =
-      body.action === 'CONFIRM_RECEIVED' || body.action === 'COMPLETE';
+      effectiveAction === 'CONFIRM_RECEIVED' || effectiveAction === 'COMPLETE';
     const referralConfig = mayCompleteReferral ? await getCachedReferralConfig() : null;
     let finalizedReferral: PreparedReferralAttribution | null = null;
 
@@ -191,7 +230,12 @@ export async function POST(req: NextRequest) {
         order.acceptDeadlineAt &&
         String(order.acceptDeadlineAt) <= nowIso
       ) {
-        const [preparedCouponRollback, restoreUpdates, preparedStoreAcceptance] = await Promise.all([
+        const [
+          preparedCouponRollback,
+          restoreUpdates,
+          preparedStoreAcceptance,
+          preparedReferralRollback,
+        ] = await Promise.all([
           prepareCouponRollbackReadsInTransaction(tx, order, preResolvedOfferId),
           buildStockRestorePlan(),
           prepareStoreAcceptanceReadInTransaction(
@@ -199,6 +243,7 @@ export async function POST(req: NextRequest) {
             String(order.storeId || ''),
             Boolean(order.rankingAcceptanceTrackedAt)
           ),
+          prepareReferralOffsetRollbackInTransaction(tx, orderRef, order),
         ]);
         const couponRolledBack = applyCouponRollbackWritesInTransaction(
           tx,
@@ -209,6 +254,12 @@ export async function POST(req: NextRequest) {
           tx,
           preparedStoreAcceptance,
           'EXPIRED',
+          nowIso
+        );
+        const referralRollback = applyReferralOffsetRollbackInTransaction(
+          tx,
+          preparedReferralRollback,
+          maxPendingDuesInr,
           nowIso
         );
         for (const u of restoreUpdates) {
@@ -228,38 +279,218 @@ export async function POST(req: NextRequest) {
           ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
           ...(couponRolledBack ? { couponRestored: true } : {}),
           ...(acceptanceUpdated ? { rankingAcceptanceTrackedAt: nowIso } : {}),
+          ...referralRollback.orderPatch,
           updatedAt: nowIso,
         });
         return { status: 'AUTO_CANCELLED', expiredAutoCancelled: true };
       }
 
-      switch (body.action) {
+      switch (effectiveAction) {
         case 'ACCEPT': {
           if (!isVendorOwner) throw new Error('FORBIDDEN');
+          if (order.status === 'ACCEPTED') {
+            const upiDeepLink = buildStoreUpiDeepLink({
+              upiId: String(order.storeUpiId || ''),
+              storeName: String(order.storeName?.en || 'HyloDirect Store'),
+              payableAmount: Number(order.grandTotal || 0),
+              orderId: orderRef.id,
+            });
+            return {
+              status: 'ACCEPTED',
+              paymentStatus: String(order.paymentStatus || 'UPI_REQUESTED'),
+              paymentVerification: String(order.paymentVerification || 'UNPAID'),
+              payableAmount: Number(order.grandTotal || 0),
+              referralCreditUsed: Number(order.referralCreditUsed || 0),
+              referralOffsetApplied: Boolean(order.referralOffsetApplied),
+              ...(upiDeepLink ? { upiDeepLink } : {}),
+              alreadyAccepted: true,
+            };
+          }
           if (order.status !== 'PENDING_ACCEPTANCE') {
             throw new Error('INVALID_STATE_FOR_ACCEPT');
           }
-          const preparedStoreAcceptance = await prepareStoreAcceptanceReadInTransaction(
-            tx,
-            String(order.storeId || ''),
-            Boolean(order.rankingAcceptanceTrackedAt)
-          );
+          const [preparedStoreAcceptance, preparedReferralSettlement] = await Promise.all([
+            prepareStoreAcceptanceReadInTransaction(
+              tx,
+              String(order.storeId || ''),
+              Boolean(order.rankingAcceptanceTrackedAt)
+            ),
+            prepareReferralOffsetSettlementInTransaction(tx, orderRef, order),
+          ]);
           const acceptanceUpdated = applyStoreAcceptanceWriteInTransaction(
             tx,
             preparedStoreAcceptance,
             'ACCEPTED',
             nowIso
           );
+          const referralSettlement = applyReferralOffsetSettlementInTransaction(
+            tx,
+            preparedReferralSettlement,
+            orderRef,
+            nowIso
+          );
+          const upiDeepLink = buildStoreUpiDeepLink({
+            upiId: String(order.storeUpiId || ''),
+            storeName: String(order.storeName?.en || 'HyloDirect Store'),
+            payableAmount: Number(order.grandTotal || 0),
+            orderId: orderRef.id,
+          });
+          const nextPaymentVerification =
+            (order.paymentVerification as PaymentVerificationStatus | undefined) || 'UNPAID';
           tx.update(orderRef, {
             status: 'ACCEPTED',
             paymentStatus: 'UPI_REQUESTED',
+            ...(order.paymentVerification ? {} : { paymentVerification: 'UNPAID' }),
+            upiDeepLink: upiDeepLink || null,
+            ...referralSettlement.orderPatch,
             acceptedAt: nowIso,
             isLockedForEdit: true,
             isLockedForCancel: true,
             ...(acceptanceUpdated ? { rankingAcceptanceTrackedAt: nowIso } : {}),
             updatedAt: nowIso,
           });
-          return { status: 'ACCEPTED', paymentStatus: 'UPI_REQUESTED' };
+          return {
+            status: 'ACCEPTED',
+            paymentStatus: 'UPI_REQUESTED',
+            paymentVerification: nextPaymentVerification,
+            payableAmount: Number(order.grandTotal || 0),
+            referralCreditUsed: Number(order.referralCreditUsed || 0),
+            referralOffsetApplied: referralSettlement.applied || Boolean(order.referralOffsetApplied),
+            ...(upiDeepLink ? { upiDeepLink } : {}),
+          };
+        }
+
+        case 'MARK_PAID': {
+          if (!isCustomerOwner) throw new Error('FORBIDDEN');
+          if (body.paymentVerification === 'VERIFIED') throw new Error('FORBIDDEN');
+          if (
+            !['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(
+              String(order.status || '')
+            )
+          ) {
+            throw new Error('INVALID_STATE_FOR_PAYMENT_MARK');
+          }
+          if (order.paymentVerification === 'VERIFIED') {
+            throw new Error('PAYMENT_ALREADY_VERIFIED');
+          }
+
+          let cleanUtr: string | undefined;
+          if (
+            body.utrLast4 !== undefined &&
+            body.utrLast4 !== null &&
+            String(body.utrLast4).trim() !== ''
+          ) {
+            const rawUtr = String(body.utrLast4).trim();
+            if (!isValidUtrLast4(rawUtr)) {
+              throw new Error('INVALID_UTR');
+            }
+            cleanUtr = rawUtr;
+          }
+
+          const storeSnap = await tx.get(
+            adminDb.collection('stores').doc(String(order.storeId || ''))
+          );
+          const requestedMethod: OrderPaymentMethod =
+            body.paymentMethod === 'CASH'
+              ? 'CASH'
+              : body.paymentMethod === 'UPI'
+                ? 'UPI'
+                : order.paymentMethod === 'CASH'
+                  ? 'CASH'
+                  : 'UPI';
+          if (requestedMethod === 'CASH') {
+            const allowCash = storeSnap.exists
+              ? storeSnap.get('allowCashOnPickup') === true
+              : order.allowCashOnPickup === true;
+            if (order.fulfillmentMode !== 'SELF_PICKUP' || !allowCash) {
+              throw new Error('CASH_ON_PICKUP_NOT_ALLOWED');
+            }
+          }
+
+          const markedAt = Timestamp.now();
+          tx.update(orderRef, {
+            paymentVerification: 'MARKED_PAID',
+            paymentMethod: requestedMethod,
+            ...(cleanUtr !== undefined ? { utrLast4: cleanUtr } : {}),
+            paymentMarkedAt: markedAt,
+            updatedAt: nowIso,
+          });
+          return {
+            status: String(order.status),
+            paymentVerification: 'MARKED_PAID',
+            paymentMethod: requestedMethod,
+            ...(cleanUtr !== undefined
+              ? { utrLast4: cleanUtr }
+              : order.utrLast4
+                ? { utrLast4: String(order.utrLast4) }
+                : {}),
+          };
+        }
+
+        case 'VERIFY_PAYMENT': {
+          const storeSnap = await tx.get(
+            adminDb.collection('stores').doc(String(order.storeId || ''))
+          );
+          const authoritativeOwnerUid = String(
+            (storeSnap.exists ? storeSnap.get('ownerUid') : '') || order.storeOwnerUid || ''
+          );
+          const isStoreOwner =
+            Boolean(authoritativeOwnerUid) && authoritativeOwnerUid === decoded.uid;
+          const isAuthorizedAdmin = actorRoles.includes('admin') && adminCanVerifyPayment;
+          if (!isStoreOwner && !isAuthorizedAdmin) {
+            throw new Error('FORBIDDEN');
+          }
+          if (
+            ![
+              'ACCEPTED',
+              'PREPARING',
+              'READY_FOR_PICKUP',
+              'OUT_FOR_DELIVERY',
+              'DELIVERED',
+              'COMPLETED',
+            ].includes(String(order.status || ''))
+          ) {
+            throw new Error('INVALID_STATE_FOR_PAYMENT_VERIFICATION');
+          }
+          if (order.paymentVerification === 'VERIFIED') {
+            return {
+              status: String(order.status),
+              paymentVerification: 'VERIFIED',
+              paymentMethod: (order.paymentMethod as OrderPaymentMethod | undefined) || 'UPI',
+              alreadyVerified: true,
+            };
+          }
+
+          const requestedMethod: OrderPaymentMethod =
+            body.paymentMethod === 'CASH'
+              ? 'CASH'
+              : body.paymentMethod === 'UPI'
+                ? 'UPI'
+                : order.paymentMethod === 'CASH'
+                  ? 'CASH'
+                  : 'UPI';
+          if (requestedMethod === 'CASH') {
+            const allowCash = storeSnap.exists
+              ? storeSnap.get('allowCashOnPickup') === true
+              : order.allowCashOnPickup === true;
+            if (order.fulfillmentMode !== 'SELF_PICKUP' || !allowCash) {
+              throw new Error('CASH_ON_PICKUP_NOT_ALLOWED');
+            }
+          }
+
+          const verifiedAt = Timestamp.now();
+          tx.update(orderRef, {
+            paymentVerification: 'VERIFIED',
+            paymentMethod: requestedMethod,
+            paymentVerifiedAt: verifiedAt,
+            paymentVerifiedBy: decoded.uid,
+            updatedAt: nowIso,
+          });
+          return {
+            status: String(order.status),
+            paymentVerification: 'VERIFIED',
+            paymentMethod: requestedMethod,
+          };
         }
 
         case 'REJECT': {
@@ -267,7 +498,12 @@ export async function POST(req: NextRequest) {
           if (order.status !== 'PENDING_ACCEPTANCE') {
             throw new Error('CANNOT_REJECT_AFTER_ACCEPTANCE');
           }
-          const [preparedCouponRollback, restoreUpdates, preparedStoreAcceptance] = await Promise.all([
+          const [
+            preparedCouponRollback,
+            restoreUpdates,
+            preparedStoreAcceptance,
+            preparedReferralRollback,
+          ] = await Promise.all([
             prepareCouponRollbackReadsInTransaction(tx, order, preResolvedOfferId),
             buildStockRestorePlan(),
             prepareStoreAcceptanceReadInTransaction(
@@ -275,6 +511,7 @@ export async function POST(req: NextRequest) {
               String(order.storeId || ''),
               Boolean(order.rankingAcceptanceTrackedAt)
             ),
+            prepareReferralOffsetRollbackInTransaction(tx, orderRef, order),
           ]);
           const couponRolledBack = applyCouponRollbackWritesInTransaction(
             tx,
@@ -285,6 +522,12 @@ export async function POST(req: NextRequest) {
             tx,
             preparedStoreAcceptance,
             'REJECTED',
+            nowIso
+          );
+          const referralRollback = applyReferralOffsetRollbackInTransaction(
+            tx,
+            preparedReferralRollback,
+            maxPendingDuesInr,
             nowIso
           );
           const rejectionReason =
@@ -311,6 +554,7 @@ export async function POST(req: NextRequest) {
             ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
             ...(couponRolledBack ? { couponRestored: true } : {}),
             ...(acceptanceUpdated ? { rankingAcceptanceTrackedAt: nowIso } : {}),
+            ...referralRollback.orderPatch,
             updatedAt: nowIso,
           });
           return { status: 'REJECTED' };
@@ -321,15 +565,21 @@ export async function POST(req: NextRequest) {
           if (order.status !== 'PENDING_ACCEPTANCE' || order.isLockedForCancel) {
             throw new Error('ORDER_LOCKED_FOR_CANCEL');
           }
-          const preparedCouponRollback = await prepareCouponRollbackReadsInTransaction(
-            tx,
-            order,
-            preResolvedOfferId
-          );
-          const restoreUpdates = await buildStockRestorePlan();
+          const [preparedCouponRollback, restoreUpdates, preparedReferralRollback] =
+            await Promise.all([
+              prepareCouponRollbackReadsInTransaction(tx, order, preResolvedOfferId),
+              buildStockRestorePlan(),
+              prepareReferralOffsetRollbackInTransaction(tx, orderRef, order),
+            ]);
           const couponRolledBack = applyCouponRollbackWritesInTransaction(
             tx,
             preparedCouponRollback,
+            nowIso
+          );
+          const referralRollback = applyReferralOffsetRollbackInTransaction(
+            tx,
+            preparedReferralRollback,
+            maxPendingDuesInr,
             nowIso
           );
           for (const u of restoreUpdates) {
@@ -351,6 +601,7 @@ export async function POST(req: NextRequest) {
             isLockedForCancel: true,
             ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
             ...(couponRolledBack ? { couponRestored: true } : {}),
+            ...referralRollback.orderPatch,
             updatedAt: nowIso,
           });
           return { status: 'CANCELLED' };
@@ -393,15 +644,21 @@ export async function POST(req: NextRequest) {
           ) {
             throw new Error('NO_CANCELLATION_REQUEST');
           }
-          const preparedCouponRollback = await prepareCouponRollbackReadsInTransaction(
-            tx,
-            order,
-            preResolvedOfferId
-          );
-          const restoreUpdates = await buildStockRestorePlan();
+          const [preparedCouponRollback, restoreUpdates, preparedReferralRollback] =
+            await Promise.all([
+              prepareCouponRollbackReadsInTransaction(tx, order, preResolvedOfferId),
+              buildStockRestorePlan(),
+              prepareReferralOffsetRollbackInTransaction(tx, orderRef, order),
+            ]);
           const couponRolledBack = applyCouponRollbackWritesInTransaction(
             tx,
             preparedCouponRollback,
+            nowIso
+          );
+          const referralRollback = applyReferralOffsetRollbackInTransaction(
+            tx,
+            preparedReferralRollback,
+            maxPendingDuesInr,
             nowIso
           );
           for (const u of restoreUpdates) {
@@ -426,6 +683,7 @@ export async function POST(req: NextRequest) {
             isLockedForCancel: true,
             ...(restoreUpdates.length > 0 ? { stockRestored: true } : {}),
             ...(couponRolledBack ? { couponRestored: true } : {}),
+            ...referralRollback.orderPatch,
             updatedAt: nowIso,
           });
           return { status: 'CANCELLED', cancellationDecision: 'ACCEPTED' };
@@ -590,14 +848,18 @@ export async function POST(req: NextRequest) {
             return { status: 'COMPLETED', alreadyCompleted: true };
           }
           if (order.status !== 'DELIVERED') throw new Error('ORDER_NOT_DELIVERED');
-          const preparedReferral = referralConfig
-            ? await prepareReferralAttributionReadsInTransaction(tx, {
-                referredUid: String(order.customerUid || ''),
-                orderSubtotalInr: Number(order.itemsSubtotal || 0),
-                event: 'ORDER_COMPLETED',
-                config: referralConfig,
-              })
-            : null;
+          const spentReferralCredit =
+            Math.max(0, Number(order.referralCreditUsed || 0)) > 0 ||
+            order.referralOffsetApplied === true;
+          const preparedReferral =
+            referralConfig && !spentReferralCredit
+              ? await prepareReferralAttributionReadsInTransaction(tx, {
+                  referredUid: String(order.customerUid || ''),
+                  orderSubtotalInr: Number(order.itemsSubtotal || 0),
+                  event: 'ORDER_COMPLETED',
+                  config: referralConfig,
+                })
+              : null;
           const dues = await postOrderDuesInTransaction(
             tx,
             orderRef,
@@ -658,14 +920,18 @@ export async function POST(req: NextRequest) {
                 throw new Error('INVALID_PICKUP_OTP');
               }
             }
-            const preparedReferral = referralConfig
-              ? await prepareReferralAttributionReadsInTransaction(tx, {
-                  referredUid: String(order.customerUid || ''),
-                  orderSubtotalInr: Number(order.itemsSubtotal || 0),
-                  event: 'ORDER_COMPLETED',
-                  config: referralConfig,
-                })
-              : null;
+            const spentReferralCredit =
+              Math.max(0, Number(order.referralCreditUsed || 0)) > 0 ||
+              order.referralOffsetApplied === true;
+            const preparedReferral =
+              referralConfig && !spentReferralCredit
+                ? await prepareReferralAttributionReadsInTransaction(tx, {
+                    referredUid: String(order.customerUid || ''),
+                    orderSubtotalInr: Number(order.itemsSubtotal || 0),
+                    event: 'ORDER_COMPLETED',
+                    config: referralConfig,
+                  })
+                : null;
             const dues = await postOrderDuesInTransaction(
               tx,
               orderRef,
@@ -737,7 +1003,7 @@ export async function POST(req: NextRequest) {
     });
 
     const preData = preOrderSnap.data();
-    if (result.status === 'ACCEPTED' && preData) {
+    if (result.status === 'ACCEPTED' && !result.alreadyAccepted && preData) {
       await recordOrderAcceptedPersonalization({
         orderId: body.orderId,
         customerUid,
@@ -754,7 +1020,27 @@ export async function POST(req: NextRequest) {
       let event:
         | { key: string; title: string; customerMessage: string; sellerMessage: string; category?: 'orders' | 'delivery_updates' }
         | null = null;
-      if ('cancellationRequested' in result && result.cancellationRequested) {
+      if (effectiveAction === 'MARK_PAID') {
+        const utrText =
+          typeof result.utrLast4 === 'string' && result.utrLast4
+            ? ` (UTR ending ${result.utrLast4})`
+            : '';
+        event = {
+          key: 'payment_marked_paid',
+          title: `Payment Marked Paid (#${shortId})`,
+          customerMessage: `You marked order #${shortId} as paid${utrText}. Waiting for ${storeTitle} to confirm.`,
+          sellerMessage: `Customer marked order #${shortId} as paid${utrText}. Please verify receipt.`,
+        };
+      } else if (effectiveAction === 'VERIFY_PAYMENT') {
+        if (!result.alreadyVerified) {
+          event = {
+            key: 'payment_verified',
+            title: `Payment Confirmed (#${shortId})`,
+            customerMessage: `${storeTitle} confirmed receiving payment for order #${shortId}.`,
+            sellerMessage: `You verified payment for order #${shortId}.`,
+          };
+        }
+      } else if ('cancellationRequested' in result && result.cancellationRequested) {
         event = {
           key: 'cancellation_requested',
           title: `Cancellation Requested (#${shortId})`,
@@ -786,7 +1072,7 @@ export async function POST(req: NextRequest) {
           customerMessage: noShowMessage,
           sellerMessage: `Order #${shortId} was marked as a no-show or delivery dispute.`,
         };
-      } else if (result.status === 'ACCEPTED') {
+      } else if (result.status === 'ACCEPTED' && !result.alreadyAccepted) {
         event = {
           key: 'accepted',
           title: `Order Accepted (#${shortId})`,
@@ -819,7 +1105,7 @@ export async function POST(req: NextRequest) {
           sellerMessage: `Order #${shortId} was marked delivered.`,
           category: 'delivery_updates',
         };
-      } else if (result.status === 'COMPLETED') {
+      } else if (result.status === 'COMPLETED' && !result.alreadyCompleted) {
         event = {
           key: 'completed',
           title: `Order Completed (#${shortId})`,
@@ -869,7 +1155,12 @@ export async function POST(req: NextRequest) {
       await finalizeReferralAttributionSideEffects(finalizedReferral);
     }
 
-    if (['COMPLETED', 'REJECTED', 'CANCELLED', 'AUTO_CANCELLED'].includes(result.status)) {
+    const shouldRevalidateState =
+      ['COMPLETED', 'REJECTED', 'CANCELLED', 'AUTO_CANCELLED'].includes(result.status) ||
+      (result.status === 'ACCEPTED' && !result.alreadyAccepted) ||
+      (effectiveAction === 'VERIFY_PAYMENT' && !result.alreadyVerified);
+
+    if (shouldRevalidateState) {
       const stId = String(preData?.storeId || '');
       const cid = String(preData?.cityId || 'shiggaon');
       await markCityCatalogSummaryDirty(cid);
@@ -878,7 +1169,8 @@ export async function POST(req: NextRequest) {
         CACHE_TAGS.CITY_CATALOG,
         CACHE_TAGS.STORE_ITEMS,
         CACHE_TAGS.RECOMMENDATIONS,
-        ...(result.status === 'COMPLETED' ? [CACHE_TAGS.STORES, CACHE_TAGS.ADMIN_OVERVIEW] : []),
+        CACHE_TAGS.STORES,
+        CACHE_TAGS.ADMIN_OVERVIEW,
         ...(stId ? [storeTag(stId)] : []),
         CACHE_TAGS_P4.STORE_BUNDLES,
       ]);
@@ -904,6 +1196,14 @@ export async function POST(req: NextRequest) {
       ORDER_NOT_FOUND: 404,
       FORBIDDEN: 403,
       INVALID_PICKUP_OTP: 400,
+      INVALID_UTR: 400,
+      CASH_ON_PICKUP_NOT_ALLOWED: 400,
+      PAYMENT_VERIFICATION_REQUIRED: 400,
+      REFERRAL_CREDIT_UNAVAILABLE: 409,
+      PAYMENT_ALREADY_VERIFIED: 409,
+      INVALID_STATE_FOR_PAYMENT_MARK: 409,
+      INVALID_STATE_FOR_PAYMENT_VERIFICATION: 409,
+      INVALID_STATE_FOR_ACCEPT: 409,
       CANNOT_REJECT_AFTER_ACCEPTANCE: 409,
       ORDER_LOCKED_FOR_CANCEL: 409,
       ORDER_EXPIRED_AUTO_CANCELLED: 409,
@@ -921,6 +1221,6 @@ export async function POST(req: NextRequest) {
       NO_SHOW_SETTINGS_UNAVAILABLE: 500,
       ORDER_CUSTOMER_MISSING: 400,
     };
-    return NextResponse.json({ error: msg }, { status: statusMap[msg] || 400 });
+    return NextResponse.json({ error: msg, code: msg }, { status: statusMap[msg] || 400 });
   }
 }

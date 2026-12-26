@@ -3,7 +3,7 @@
 import { HyloOrderSkeleton } from '@/components/common/HyloSkeletons';
 
 import { useEffect, useState } from 'react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   Check,
   X,
@@ -23,6 +23,7 @@ import {
   ChevronUp,
   Calendar,
   LifeBuoy,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   StickyBar,
@@ -84,6 +85,7 @@ export function VendorOrdersQueue({
   onOpenTickets,
 }: Props) {
   const isKn = useLocale() === 'kn';
+  const tPay = useTranslations('ordersPayment');
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMoreOrders, setHasMoreOrders] = useState(false);
@@ -109,6 +111,7 @@ export function VendorOrdersQueue({
   const [bulkAccepting, setBulkAccepting] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<OrderRecord | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [verifyPaymentTarget, setVerifyPaymentTarget] = useState<OrderRecord | null>(null);
   const [noShowTarget, setNoShowTarget] = useState<{
     order: OrderRecord;
     action: 'MARK_CUSTOMER_UNREACHABLE' | 'MARK_PICKUP_NO_SHOW';
@@ -277,6 +280,13 @@ export function VendorOrdersQueue({
             : `Verifying OTP & completing order ${shortNo}...`,
           submessage: isKn ? 'ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳ್ಳುತ್ತಿದೆ.' : 'Finalizing order handover.',
         };
+      case 'VERIFY_PAYMENT':
+        return {
+          message: isKn
+            ? `ಆರ್ಡರ್ ${shortNo} ಪಾವತಿಯನ್ನು ದೃಢೀಕರಿಸಲಾಗುತ್ತಿದೆ...`
+            : `Confirming payment for order ${shortNo}...`,
+          submessage: isKn ? 'ಪಾವತಿ ಪರಿಶೀಲನೆ ಉಳಿಸಲಾಗುತ್ತಿದೆ.' : 'Recording payment verification.',
+        };
       default:
         return {
           message: isKn
@@ -299,7 +309,8 @@ export function VendorOrdersQueue({
       | 'MARK_DELIVERED'
       | 'COMPLETE'
       | 'MARK_CUSTOMER_UNREACHABLE'
-      | 'MARK_PICKUP_NO_SHOW',
+      | 'MARK_PICKUP_NO_SHOW'
+      | 'VERIFY_PAYMENT',
     attemptNote?: string,
     reason?: string
   ) => {
@@ -317,6 +328,7 @@ export function VendorOrdersQueue({
         body: JSON.stringify({
           orderId,
           action,
+          ...(action === 'VERIFY_PAYMENT' ? { paymentVerification: 'VERIFIED' } : {}),
           pickupOtp: otpInputs[orderId] || '',
           ...(attemptNote ? { attemptNote } : {}),
           ...(reason ? { rejectionReason: reason } : {}),
@@ -328,7 +340,11 @@ export function VendorOrdersQueue({
         return;
       }
       const shortNo = targetOrder ? getOrderDisplayNumber(targetOrder) : orderId.slice(-4).toUpperCase();
-      setFeedback(`Order #${shortNo} updated -> ${getStatusLabel(String(data.result?.status || action))}`);
+      setFeedback(
+        action === 'VERIFY_PAYMENT'
+          ? `Order #${shortNo} payment verified`
+          : `Order #${shortNo} updated -> ${getStatusLabel(String(data.result?.status || action))}`
+      );
       if (action === 'MARK_CUSTOMER_UNREACHABLE' || action === 'MARK_PICKUP_NO_SHOW') {
         setNoShowTarget(null);
         setNoShowAttemptNote('');
@@ -336,6 +352,9 @@ export function VendorOrdersQueue({
       if (action === 'REJECT') {
         setRejectTarget(null);
         setRejectionReason('');
+      }
+      if (action === 'VERIFY_PAYMENT') {
+        setVerifyPaymentTarget(null);
       }
       await loadOrders(false);
       await onStoreRefresh();
@@ -755,7 +774,33 @@ export function VendorOrdersQueue({
                       </p>
                       <p className="mt-0.5 text-xs text-slate-500">
                         {modeLabel} · {getPaymentStatusLabel(ord.paymentStatus, isKn)}
+                        {ord.paymentMethod === 'CASH' ? ` · ${tPay('cashOnPickup')}` : ''}
+                        {ord.utrLast4 ? ` · UTR ****${ord.utrLast4}` : ''}
                       </p>
+                      {(ord.paymentVerification || (ord.referralCreditUsed || 0) > 0) && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <StatusPill
+                            tone={
+                              ord.paymentVerification === 'VERIFIED'
+                                ? 'success'
+                                : ord.paymentVerification === 'MARKED_PAID'
+                                  ? 'warning'
+                                  : 'neutral'
+                            }
+                          >
+                            {ord.paymentVerification === 'VERIFIED'
+                              ? tPay('verified')
+                              : ord.paymentVerification === 'MARKED_PAID'
+                                ? tPay('markedPaid')
+                                : tPay('unpaid')}
+                          </StatusPill>
+                          {(ord.referralCreditUsed || 0) > 0 && (
+                            <StatusPill tone="info">
+                              {tPay('referralCreditApplied')} {formatInr(-(ord.referralCreditUsed || 0))}
+                            </StatusPill>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -1064,6 +1109,20 @@ export function VendorOrdersQueue({
                             : 'Mark Unreachable / Rejected'}
                       </button>
                     )}
+                    {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED'].includes(
+                      ord.status
+                    ) &&
+                      ord.paymentVerification !== 'VERIFIED' && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setVerifyPaymentTarget(ord)}
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          {tPay('confirmPaymentReceived')}
+                        </button>
+                      )}
                     </>
                   )}
                 </div>
@@ -1228,6 +1287,33 @@ export function VendorOrdersQueue({
         }
         confirmLabel="Reject Order"
         cancelLabel="Keep Order"
+      />
+      <ConfirmModal
+        open={Boolean(verifyPaymentTarget)}
+        onClose={() => setVerifyPaymentTarget(null)}
+        onConfirm={async () => {
+          if (verifyPaymentTarget) {
+            await runTransition(verifyPaymentTarget.id, 'VERIFY_PAYMENT');
+          }
+        }}
+        busy={Boolean(verifyPaymentTarget && busyOrderId === verifyPaymentTarget.id)}
+        severity="info"
+        title={tPay('confirmPaymentReceived')}
+        entityName={verifyPaymentTarget ? `#${getOrderDisplayNumber(verifyPaymentTarget)}` : undefined}
+        impactSummary={
+          verifyPaymentTarget
+            ? `${formatInr(verifyPaymentTarget.grandTotal)}${
+                verifyPaymentTarget.paymentMethod === 'CASH'
+                  ? ` · ${tPay('cashOnPickup')}`
+                  : verifyPaymentTarget.utrLast4
+                    ? ` · UTR ****${verifyPaymentTarget.utrLast4}`
+                    : ''
+              }`
+            : undefined
+        }
+        description={tPay('confirmPaymentDescription')}
+        confirmLabel={tPay('confirmPaymentReceived')}
+        cancelLabel={isKn ? 'ರದ್ದುಮಾಡಿ' : 'Cancel'}
       />
       <HyloActionLoader
         open={Boolean(busyLoaderInfo)}

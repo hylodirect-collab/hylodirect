@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { formatInr } from '@/lib/format/currency';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type { StoreProfile } from '@/types/catalog';
 import type { OrderRecord } from '@/types/order';
 import { formatStoreTimestamp, hasActivePendingChanges } from '@/lib/store/pending-changes';
@@ -41,6 +41,7 @@ import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloActionLoader } from '@/components/common/HyloLoaders';
 import { DashboardCardSkeleton } from '@/components/common/HyloSkeletons';
 import { LowCatalogueWarningBanner } from '@/components/vendor/LowCatalogueWarningBanner';
+import { SellerPaymentProofSheet } from '@/components/vendor/SellerPaymentProofSheet';
 
 interface VendorOperationalOverviewProps {
   store: StoreProfile;
@@ -92,6 +93,7 @@ export function VendorOperationalOverview({
   onPendingActionsCount,
 }: VendorOperationalOverviewProps) {
   const isKn = useLocale() === 'kn';
+  const tPay = useTranslations('sellerPayments');
   const { config: publicConfig } = usePublicConfig();
   const maxDuesLimit = Math.max(100, Number(publicConfig.maxPendingDuesInr ?? 2500));
   const [loadingOrders, setLoadingOrders] = useState(true);
@@ -102,6 +104,7 @@ export function VendorOperationalOverview({
   const [progressStats, setProgressStats] = useState<ProgressSummary | null>(null);
   const [progressError, setProgressError] = useState<string | null>(null);
   const [duesSheetOpen, setDuesSheetOpen] = useState(false);
+  const [payDuesOpen, setPayDuesOpen] = useState(false);
   const [duesLoading, setDuesLoading] = useState(false);
   const [duesError, setDuesError] = useState<string | null>(null);
   const [duesEntries, setDuesEntries] = useState<DuesLedgerEntry[]>([]);
@@ -711,14 +714,24 @@ export function VendorOperationalOverview({
                 / {formatInr(maxDuesLimit)}
               </span>
             </p>
-            <button
-              type="button"
-              onClick={openDuesBreakdown}
-              className="hd-hit-expand inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-xl border border-amber-300 bg-white px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-amber-50"
-            >
-              {isKn ? 'ವಿವರಗಳು' : 'Breakdown'}
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPayDuesOpen(true)}
+                className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#10B981] px-3.5 text-xs font-extrabold text-white hover:bg-[#059669]"
+              >
+                <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+                {tPay('payHyloViaUpi')}
+              </button>
+              <button
+                type="button"
+                onClick={openDuesBreakdown}
+                className="hd-hit-expand inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-xl border border-amber-300 bg-white px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-amber-50"
+              >
+                {isKn ? 'ವಿವರಗಳು' : 'Breakdown'}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </GlowCard>
       )}
@@ -1019,6 +1032,22 @@ export function VendorOperationalOverview({
             </header>
 
             <div className="overflow-y-auto px-5 py-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#1E3A8A]/15 bg-[#1E3A8A]/5 px-3.5 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold text-slate-900">
+                    {tPay('purposeDues')}: {formatInr(currentDues)}
+                  </p>
+                  <p className="text-[11px] text-slate-600">{tPay('submitUtr')}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPayDuesOpen(true)}
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#10B981] px-3.5 text-xs font-extrabold text-white hover:bg-[#059669]"
+                >
+                  <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{tPay('payHyloViaUpi')}</span>
+                </button>
+              </div>
               {duesLoading ? (
                 <div className="py-8 text-center text-sm text-slate-500">
                   {isKn ? 'ಲೆಡ್ಜರ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ…' : 'Loading ledger…'}
@@ -1109,6 +1138,17 @@ export function VendorOperationalOverview({
         open={Boolean(quickBusyId)}
         message={isKn ? 'ಆರ್ಡರ್ ಸ್ಥಿತಿಯನ್ನು ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ...' : 'Updating order status...'}
         submessage={isKn ? 'ಗ್ರಾಹಕರಿಗೆ ತಕ್ಷಣ ಸೂಚನೆ ಹೋಗುತ್ತದೆ.' : 'Notifying customer right away.'}
+      />
+      <SellerPaymentProofSheet
+        open={payDuesOpen}
+        onClose={() => setPayDuesOpen(false)}
+        storeId={store.id}
+        defaultPurpose="DUES"
+        defaultAmount={currentDues > 0 ? currentDues : 100}
+        duesBalance={currentDues}
+        onSubmitted={() => {
+          void loadDuesBreakdown();
+        }}
       />
     </div>
   );

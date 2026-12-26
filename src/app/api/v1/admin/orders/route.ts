@@ -7,11 +7,17 @@ import {
   clampPageSize,
   queryCollectionCursorPage,
   revalidateCacheTags,
+  storeTag,
 } from '@/lib/cache/firestore-cache.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
 import { evaluateAndAutoCancelStaleOrders } from '@/lib/orders/order-lifecycle.server';
+import {
+  applyReferralOffsetRollbackInTransaction,
+  prepareReferralOffsetRollbackInTransaction,
+} from '@/lib/orders/referral-offset.server';
+import { getPlatformSettings } from '@/lib/platform/settings.server';
 import {
   compareOrdersNewestFirst,
   isActionablePendingOrder,
@@ -314,6 +320,9 @@ export async function PATCH(req: NextRequest) {
     const note = typeof body.note === 'string' ? body.note.trim().slice(0, 300) : '';
     const orderRef = adminDb.collection('orders').doc(orderId);
     const nowIso = new Date().toISOString();
+    const maxPendingDuesInr = Number(
+      (await getPlatformSettings()).storeSuspensionRules?.maxPendingDuesInr ?? 2500
+    );
 
     const txResult = await adminDb.runTransaction(async (tx) => {
       const orderSnap = await tx.get(orderRef);
@@ -336,9 +345,19 @@ export async function PATCH(req: NextRequest) {
         };
       }
 
-      if (['DELIVERED', 'CANCELLED', 'REJECTED', 'AUTO_CANCELLED'].includes(String(order.status || ''))) {
+      if (
+        ['DELIVERED', 'COMPLETED', 'CANCELLED', 'REJECTED', 'AUTO_CANCELLED'].includes(
+          String(order.status || '')
+        )
+      ) {
         throw new Error('ORDER_ALREADY_FINAL');
       }
+
+      const preparedReferralRollback = await prepareReferralOffsetRollbackInTransaction(
+        tx,
+        orderRef,
+        order
+      );
 
       // Restore stock atomically if deducted and not yet restored
       const updates: Array<{ ref: FirebaseFirestore.DocumentReference; nextStock: number }> = [];
@@ -374,6 +393,13 @@ export async function PATCH(req: NextRequest) {
         }
       }
 
+      const referralRollback = applyReferralOffsetRollbackInTransaction(
+        tx,
+        preparedReferralRollback,
+        maxPendingDuesInr,
+        nowIso
+      );
+
       for (const u of updates) {
         tx.update(u.ref, { stockQty: u.nextStock, isAvailable: true, updatedAt: nowIso });
       }
@@ -388,6 +414,7 @@ export async function PATCH(req: NextRequest) {
         adminDisputeNote: note || 'Cancelled by HyloDirect Admin Support',
         adminReviewedBy: identity.email || identity.uid,
         ...(updates.length > 0 ? { stockRestored: true } : {}),
+        ...referralRollback.orderPatch,
         updatedAt: nowIso,
       });
 
@@ -432,6 +459,8 @@ export async function PATCH(req: NextRequest) {
       revalidateCacheTags([
         cityCatalogTag(txResult.cityId),
         CACHE_TAGS.CITY_CATALOG,
+        CACHE_TAGS.STORES,
+        ...(txResult.storeId ? [storeTag(txResult.storeId)] : []),
         CACHE_TAGS_P4.STORE_BUNDLES,
         CACHE_TAGS.ADMIN_OVERVIEW,
       ]);

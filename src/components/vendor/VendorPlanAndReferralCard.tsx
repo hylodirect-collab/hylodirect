@@ -1,11 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Award, CalendarDays, CheckCircle2, Clock, Copy, Share2, Sparkles, TrendingUp, Users, X } from 'lucide-react';
-import { useLocale } from 'next-intl';
+import { Award, CalendarDays, CheckCircle2, Clock, Copy, Share2, Sparkles, TrendingUp, Users, Wallet, X } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { apiFetch } from '@/lib/api/client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloActionLoader } from '@/components/common/HyloLoaders';
+import { SellerPaymentProofSheet } from '@/components/vendor/SellerPaymentProofSheet';
+import { formatInr } from '@/lib/format/currency';
 import { formatStoreTimestamp } from '@/lib/store/pending-changes';
 import { StoreProfile } from '@/types/catalog';
 import { ActiveSubscriptionSnapshot, SubscriptionPlan } from '@/types/growth';
@@ -59,6 +61,7 @@ interface ReferralMeData {
 export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
   const locale = (useLocale() === 'kn' ? 'kn' : 'en') as 'en' | 'kn';
   const isKn = locale === 'kn';
+  const tPay = useTranslations('sellerPayments');
 
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [activeLimits, setActiveLimits] = useState<ResolvedPlanLimits | null>(
@@ -75,6 +78,12 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
   const [perkDismissed, setPerkDismissed] = useState(false);
   const [referralData, setReferralData] = useState<ReferralMeData | null>(null);
   const [nowMs, setNowMs] = useState(0);
+  const [paymentSheetState, setPaymentSheetState] = useState<{
+    purpose: 'DUES' | 'PLAN';
+    amount: number;
+    planId?: string;
+    planName?: string;
+  } | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -374,6 +383,40 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
         </div>
       </div>
 
+      {/* Platform Dues & Direct UPI UTR Submission Card */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1E3A8A]">
+            <Wallet className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-extrabold text-slate-950">
+              {tPay('purposeDues')}: {formatInr(Number(store.duesBalance || 0))}
+            </p>
+            <p className="truncate text-[11px] font-medium text-slate-500">
+              {store.isPausedForDues
+                ? isKn
+                  ? 'ಬಾಕಿ ಮಿತಿ ಮೀರಿದೆ — ಪಾವತಿ ಪುರಾವೆ ಸಲ್ಲಿಸಿ'
+                  : 'Paused for dues — pay via UPI and submit 12-digit UTR'
+                : tPay('submitUtr')}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            setPaymentSheetState({
+              purpose: 'DUES',
+              amount: Math.max(100, Math.round(Number(store.duesBalance || 0))),
+            })
+          }
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#10B981] px-4 text-xs font-extrabold text-white hover:bg-[#059669]"
+        >
+          <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{tPay('payHyloViaUpi')}</span>
+        </button>
+      </div>
+
       {/* Plan Comparison Cards with Progressive Budget-Scaled Glow */}
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -486,6 +529,23 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                           ? `Upgrade to ${p.nameEn}`
                           : `Switch to ${p.nameEn}`}
                 </button>
+                {price > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPaymentSheetState({
+                        purpose: 'PLAN',
+                        amount: price,
+                        planId: p.id,
+                        planName: isKn ? p.nameKn || p.nameEn : p.nameEn,
+                      })
+                    }
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#10B981]/40 bg-emerald-50/70 px-3 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100/70"
+                  >
+                    <Wallet className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+                    <span className="truncate">{tPay('payHyloViaUpi')}</span>
+                  </button>
+                )}
               </div>
             );
           })}
@@ -641,6 +701,20 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
         open={Boolean(activatingId)}
         message={isKn ? 'ನಿಮ್ಮ ಯೋಜನೆಯನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Updating your store plan...'}
         submessage={isKn ? 'ಶೆಲ್ಫ್ ಮಿತಿ ಮತ್ತು ಹುಡುಕಾಟ ಬೂಸ್ಟ್ ಸಿಂಕ್ ಆಗುತ್ತಿದೆ.' : 'Syncing shelf capacity & search boost.'}
+      />
+      <SellerPaymentProofSheet
+        open={Boolean(paymentSheetState)}
+        onClose={() => setPaymentSheetState(null)}
+        storeId={store.id}
+        defaultPurpose={paymentSheetState?.purpose || 'DUES'}
+        defaultAmount={paymentSheetState?.amount || 0}
+        planId={paymentSheetState?.planId}
+        planName={paymentSheetState?.planName}
+        duesBalance={Number(store.duesBalance || 0)}
+        onSubmitted={async () => {
+          await loadPlansAndUsage();
+          await onRefresh();
+        }}
       />
     </div>
   );

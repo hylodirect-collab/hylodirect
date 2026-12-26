@@ -18,32 +18,36 @@
 
 ## 2. `T-14` to `T-8` — Infrastructure, Security & Readiness
 
-- [ ] **(DEV)** Complete **Phase 1 Security Blockers** from [07-next-steps-feature-roadmap.md](./07-next-steps-feature-roadmap.md):
+> **Backend Hosting:** HyloDirect runs on **Firebase Blaze** while enforcing strict bounded Firestore reads (`limit(20)` + `startAfter`, `adminDb.getAll` batching) and zero unnecessary Cloud Functions.
+
+- [ ] **(DEV)** Complete remaining **Phase 1 Security Blockers** from [07-next-steps-feature-roadmap.md](./07-next-steps-feature-roadmap.md):
   - Onboarding server-side tax verification check, HMAC lead claim check, OTP draft bypass fix, live-store `pendingChanges` protection.
   - `set-role` silent `super_admin` escalation fix & phone overwrite protection.
   - `claim-token.server.ts` prod secret enforcement & `cron/subscriptions` fail-closed `CRON_SECRET`.
   - `orders/create` transactional coupon validation & `crypto.randomInt` pickup OTP.
   - `admin/orders` `CANCEL_AND_RESTORE` coupon rollback & `admin/offers` `DELETE` public projection cleanup.
   - Add `sharp` explicitly to `package.json`; align `public/manifest.json` `start_url` with `src/app/manifest.ts`.
-- [ ] **(DEV)** Verify **Vercel Production Environment Variables** (no test/dev values):
+- [ ] **(DEV)** Verify **Vercel Production Environment Variables** (no test/dev values; never expose payment/price keys via `NEXT_PUBLIC_*`):
   - `NEXT_PUBLIC_FIREBASE_*`, `NEXT_PUBLIC_FIREBASE_VAPID_KEY`, `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY`, `NEXT_PUBLIC_SITE_URL`.
   - `FIREBASE_SERVICE_ACCOUNT_JSON` (or triplet).
   - `CLOUDINARY_URL` (or `CLOUDINARY_CLOUD_NAME` / `API_KEY` / `API_SECRET`).
   - `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` (HTTP-referrer restricted) + `GOOGLE_MAPS_SERVER_API_KEY` (Places/Geocoding restricted).
+  - Business UPI (server-only fallback for Seller Dues/Plan proof & checkout): `HYLODIRECT_UPI_ID`, `HYLODIRECT_UPI_NAME` (alongside `platform_settings/global.payments`).
+  - Optional Online Price Comparison live feed: `PRICE_API_KEY` (server-only; falls back to zero-cost Amazon/Flipkart/Meesho search links when unset).
   - Unique random 32+ byte secrets: `CRON_SECRET`, `LEAD_CLAIM_SECRET`, `OBSERVABILITY_SALT`, `TAX_HASH_PEPPER`.
   - Break-glass: `ADMIN_RECOVERY_EMAIL` + `BOOTSTRAP_ADMIN_UID`.
 - [ ] **(DEV)** Verify DNS / SSL custom domain in Vercel + add production domain to **Firebase Auth → Authorized domains** and **reCAPTCHA Enterprise** allowed domains.
-- [ ] **(DEV)** Verify Firestore DB region in Firebase Console (expected `asia-south1`) and deploy rules & indexes:
+- [ ] **(DEV)** Verify Firestore DB region in Firebase Console (expected `asia-south1`), deploy hardened `firestore.rules` (`stores/{storeId}` `duesBalance` privacy, `tickets/{ticketId}` ownership/field validation, `seller_payments`/`seller_payment_utrs`/`admin_audit_logs` locks) & all `31` `firestore.indexes.json` indexes (incl. `seller_payments`), and verify via Rules emulator:
   ```bash
-  firebase deploy --only firestore:rules,firestore:indexes --project <PROJECT_ID>
+  firebase deploy --only firestore:rules,firestore:indexes --project hylodirect-ea078
   ```
-- [ ] **(DEV)** Configure Firestore **TTL Policies** (`expiresAt`, offset `0`) on: `order_idempotency`, `rate_limits`, `phone_otp_rate_limits`, `phone_verified_tokens`.
+- [ ] **(DEV)** Configure Firestore **TTL Policies** (`expiresAt`, offset `0`) on: `order_idempotency`, `rate_limits`, `phone_otp_rate_limits`, `phone_verified_tokens` (note `priceCache` uses 72h application TTL).
 - [ ] **(DEV)** Set **Google Cloud Billing Alerts** (50%, 80%, 100%) + **Vercel Spend Management Alerts**.
 - [ ] **(DEV)** Verify `npx tsc --noEmit && npm run lint && npm run build` pass cleanly on release branch.
 - [ ] **(DEV)** Run `node scripts/make-admin.mjs <founder-email>` for primary `super_admin` and configure secondary recovery email in **Admin Recovery Panel**.
 - [ ] **(OPS)** Verify NO test data (`isTestData: true`) exists in production Firestore!
-- [ ] **(OPS)** Confirm `platform_settings` & `cities/shiggaon`:
-  - `autoCancelMinutes: 20`, `systemDeliveryFee`, `platformFeeInr: 0`, `minProductsBeforeSubmission: 10`, `maxPendingDuesInr: 2500`.
+- [ ] **(OPS)** Confirm `platform_settings` & `cities/shiggaon` (+ `ranking_config/global`):
+  - `autoCancelMinutes: 20`, `systemDeliveryFee`, `platformFeeInr: 0`, `minProductsBeforeSubmission: 10`, `maxPendingDuesInr: 2500` (read dynamically from `platform_settings.storeSuspensionRules.maxPendingDuesInr`).
   - Support phone/email and policy pages (`/about`, `/help`, `/privacy`, `/refunds`, `/terms`).
   - Plans: `starter-free` (`isDefault: true`, ₹0, 50 SKUs) & `growth-pro` (₹199, 30d, 350 SKUs).
   - Referral rules: ₹25 customer coupon, ₹50 store dues credit + 7d extension, min order ₹149, max 10 rewards.
@@ -87,11 +91,13 @@ Run every scenario end-to-end on a real mobile phone (slow 4G tested too) and ti
 | 5 | **Coupon + Bundle Exclusion** | Apply active coupon (e.g., `WELCOME50`) on regular item (discount works); confirm combo bundle is excluded; test `Cancel` rolls coupon count back. | [ ] |
 | 6 | **20-Min Auto-Cancel** | Place order with short test SLA (or adjust `acceptDeadlineAt` on staging) → wait → run sweep / reload Orders → `AUTO_CANCELLED` (`SLA_TIMEOUT`), stock & coupon restored. | [ ] |
 | 7 | **Seller Nudge & Cancel Req** | Tap `Nudge Seller` (check 5-min cooldown `429`) → post-accept `Request Cancellation` → Seller `Accept` / `Decline`. | [ ] |
-| 8 | **Dues Ledger & Auto-Pause** | Confirm `DELIVERED`/`COMPLETED` appends `ledger_entries` (3% of pre-discount subtotal) and increments `duesBalance`; hitting threshold pauses store. | [ ] |
+| 8 | **Dues Ledger & Auto-Pause** | Confirm `DELIVERED`/`COMPLETED` appends `ledger_entries` (3% of pre-discount subtotal) and increments `duesBalance`; hitting `getPlatformSettings().storeSuspensionRules.maxPendingDuesInr` pauses store. | [ ] |
 | 9 | **Plan Expiry & Shelf Cap** | Hit `maxItems` cap on Starter Free (blocked); verify paid plan activation + `graceUntil = expiresAt + 3d`; trigger `GET /api/v1/cron/subscriptions` with `CRON_SECRET` (`401` without secret!). | [ ] |
 | 10 | **Store Change Diff & Preview** | Edit live approved store (e.g., tagline/hours) → confirm staged in `pendingChanges` while live store unchanged → check `/store/[id]?preview=1` blocks ordering → Admin approves diff → live updated. | [ ] |
-| 11 | **Referral Attribution** | Share `HYL...` link → new user places qualifying order `>= ₹149` → Confirm Received → referrer unlocks `REF...` ₹25 coupon (or ₹50 + 7d for store referrer). | [ ] |
-| 12 | **Cloudinary Upload & Push** | Upload store logo/SKU photo (returns Cloudinary WebP URL, not `503`); enable Web Push on Chrome Android & confirm order notification arrives. | [ ] |
+| 11 | **Referral Attribution & Wallet Offset** | Share `HYL...` link → new user places qualifying order `>= ₹149` → Confirm Received unlocks reward; test redeeming `referralCreditUsed` settles once at `ACCEPTED` (blocks concurrent double-spend) and refunds on `CANCELLED`/`REJECTED`/`AUTO_CANCELLED` before `COMPLETED`. | [ ] |
+| 12 | **Order Payment Verification (Run 1)** | Accept order → verify validated UPI link (`am` + `tn=<orderId>`); Buyer sets `MARKED_PAID` (+ optional 4-digit `utrLast4`; customer trying `VERIFIED` returns `403`); Store Owner/Admin confirms `VERIFIED` via `BrandedConfirmModal`; `CASH` only when `allowCashOnPickup` on self-pickup. | [ ] |
+| 13 | **Seller Dues/Plan UTR & Admin Queue (Run 2)** | Seller opens `Pay HyloDirect via UPI` (`tn=DUES-<storeId>`/`PLAN-<storeId>`), uploads 12-digit UTR (+ Cloudinary `/api/v1/media/upload` screenshot); confirm `400 INVALID_UTR`, `409 DUPLICATE_UTR`, `429` >5/hr; non-admin `403`; Admin approves (`BrandedConfirmModal`) → atomic `ledger_entries` credit + auto-unpause `< maxPendingDuesInr` or plan expiry extension. | [ ] |
+| 14 | **Price Compare, Barcode & Cloudinary Push** | Open PDP `ComparePriceTrigger` → `GET /api/compare-price` (`priceCache` 72h TTL); scan SKU via `BarcodeScannerModal` → `GET /api/v1/vendor/barcode`; upload photo (Cloudinary WebP URL) & verify FCM push. | [ ] |
 
 ---
 
@@ -128,7 +134,7 @@ Keep **Admin Home**, **Admin Orders**, **Firebase Usage**, and **Vercel Logs** o
 - **`T+1` (Next Morning, 30 min):** Review every Day-1 order, call first 5 customers and all active shopkeepers, fix urgent friction items (wrong prices, missing SKUs, closed-hours confusion).
 - **`T+3` (72-Hour Check):** Verify `GET /api/v1/cron/subscriptions` runs cleanly with `CRON_SECRET`; audit Firestore 72h reads/writes vs. budget; check first `ledger_entries` math manually.
 - **`T+7` (Week 1 Retro):** Export `7d` overview CSV; measure **repeat orders**, **Self-Pickup vs. Delivery split**, **voice search usage**, **referral shares**, and top 10 searched-but-missing items (add to `master_items`).
-- **`T+14` (Week 2 Ops Check):** Settle first batch of store dues; verify whether any store crossed 80% (`₹2,000`); publish 2–3 real **Seller Spotlight** posts; prioritize Phase 2 items (scheduled 5-min order sweep cron, Dues Settlement UI).
+- **`T+14` (Week 2 Ops Check):** Review `Admin → Pending Payments` queue & first batch of settled store dues; verify whether any store crossed 80% (`₹2,000`); publish 2–3 real **Seller Spotlight** posts; prioritize Phase 2 items (scheduled 5-min order sweep cron, commission rate setting).
 - **`T+30` (Pilot Graduation Gate):** Decide go/no-go for **Town #2** based on:
   - `>= 15` consistently active stores (`>= 90%` honoring hours)
   - `>= 85%` order completion rate & `< 10%` auto-cancel rate

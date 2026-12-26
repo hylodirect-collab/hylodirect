@@ -3,6 +3,7 @@ import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from 
 import { adminDb } from '@/lib/firebase/admin';
 import { evaluateAndAutoCancelStaleOrders } from '@/lib/orders/order-lifecycle.server';
 import { compareOrdersNewestFirst } from '@/lib/orders/order-queue';
+import { buildStoreUpiDeepLink } from '@/lib/payments/upi';
 
 export async function GET(req: NextRequest) {
   try {
@@ -38,10 +39,28 @@ export async function GET(req: NextRequest) {
       pageDocs.map((order) => ({ id: order.id, data: order.data() }))
     );
     const orders: Array<Record<string, unknown>> = pageDocs
-      .map((order) => ({
-        ...(updatedOrders.get(order.id) || order.data()),
-        id: order.id,
-      }))
+      .map((order) => {
+        const raw = updatedOrders.get(order.id) || order.data();
+        const status = String(raw.status || '');
+        const upiDeepLink = ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(
+          status
+        )
+          ? buildStoreUpiDeepLink({
+              upiId: typeof raw.storeUpiId === 'string' ? raw.storeUpiId : '',
+              storeName:
+                raw.storeName && typeof raw.storeName === 'object'
+                  ? String((raw.storeName as { en?: string }).en || '')
+                  : '',
+              payableAmount: Number(raw.grandTotal || 0),
+              orderId: order.id,
+            })
+          : null;
+        return {
+          ...raw,
+          id: order.id,
+          ...(upiDeepLink ? { upiDeepLink } : { upiDeepLink: null }),
+        };
+      })
       .sort(compareOrdersNewestFirst);
     return NextResponse.json({ orders, nextCursor, hasMore });
   } catch (error) {

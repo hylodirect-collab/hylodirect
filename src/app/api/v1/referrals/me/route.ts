@@ -71,6 +71,7 @@ export async function GET(req: NextRequest) {
     const userSnap = await adminDb.collection('users').doc(identity.uid).get();
     const earnedInr = Number(userSnap.get('referralEarnedInr') || 0);
     const rewardsGranted = Number(userSnap.get('referralRewardsGranted') || 0);
+    const walletBalance = Math.max(0, Number(userSnap.get('walletBalance') || 0));
 
     const nowMs = Date.now();
     const rewardCoupons = couponsSnap.docs
@@ -113,6 +114,7 @@ export async function GET(req: NextRequest) {
           qualifiedCount: Number(qualifiedAgg.data().count || 0),
           rewardsGranted,
           earnedInr,
+          walletBalance,
           earnedPlanDays,
           duesCreditedInr,
         },
@@ -124,6 +126,7 @@ export async function GET(req: NextRequest) {
           storeRewardInr: config.storeRewardInr,
           sellerPlanExtensionDays: config.sellerPlanExtensionDays,
           minOrderInr: config.minOrderInr,
+          maxPerOrderInr: config.maxPerOrderInr ?? 50,
           maxRewardsPerReferrer: config.maxRewardsPerReferrer,
         },
       },

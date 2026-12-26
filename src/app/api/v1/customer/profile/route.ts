@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity } from '@/lib/api/auth';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { getCachedReferralConfig } from '@/lib/platform/referrals.server';
 
 function failure(error: unknown) {
   if (error instanceof ApiAuthenticationError) {
@@ -16,7 +17,10 @@ function failure(error: unknown) {
 export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
-    const snapshot = await adminDb.collection('users').doc(identity.uid).get();
+    const [snapshot, referralConfig] = await Promise.all([
+      adminDb.collection('users').doc(identity.uid).get(),
+      getCachedReferralConfig(),
+    ]);
     const profile = snapshot.data() || {};
     return NextResponse.json({
       profile: {
@@ -25,6 +29,13 @@ export async function GET(req: NextRequest) {
         phone: typeof profile.phone === 'string' ? profile.phone : '',
         pincode: typeof profile.pincode === 'string' ? profile.pincode : '',
         defaultAddress: typeof profile.defaultAddress === 'string' ? profile.defaultAddress : '',
+        walletBalance: Math.max(0, Number(profile.walletBalance || 0)),
+        referralRules: {
+          isActive: referralConfig.isActive,
+          minOrderInr: Math.max(149, Number(referralConfig.minOrderInr ?? 149)),
+          maxPerOrderInr: Math.max(0, Number(referralConfig.maxPerOrderInr ?? 50)),
+          maxPercent: 20,
+        },
       },
     });
   } catch (error) {

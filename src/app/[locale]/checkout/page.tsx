@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
@@ -25,12 +25,13 @@ import {
   Store,
   Trash2,
   RotateCcw,
+  Wallet,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
 import { StoreProfile } from '@/types/catalog';
 import { LocalCartItem, LocalCartState } from '@/types/inventory';
-import { FulfillmentMode, type DeliveryLocation } from '@/types/order';
+import { FulfillmentMode, OrderPaymentMethod, type DeliveryLocation } from '@/types/order';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { formatCleanPackSize, formatReviewUnitLabel } from '@/lib/orders/order-queue';
 import { SmartBackButton } from '@/components/navigation/SmartBackButton';
@@ -194,6 +195,7 @@ async function reverseGeocodeDeliveryLocation(
 export default function CheckoutPage() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
+  const tPay = useTranslations('ordersPayment');
   const router = useRouter();
   const { user, ready: authReady, completeFirebaseSignIn, refreshSession } = useAuthSession();
 
@@ -245,6 +247,15 @@ export default function CheckoutPage() {
   const [addressMessage, setAddressMessage] = useState<string | null>(null);
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
   const [couponStatusNotice, setCouponStatusNotice] = useState<string | null>(null);
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [referralRules, setReferralRules] = useState({
+    isActive: true,
+    minOrderInr: 149,
+    maxPerOrderInr: 50,
+    maxPercent: 20,
+  });
+  const [applyReferralCredit, setApplyReferralCredit] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<OrderPaymentMethod>('UPI');
   const [liveStockMap, setLiveStockMap] = useState<Record<string, LiveItemStockEntry>>({});
   const [removedNotice, setRemovedNotice] = useState<{
     item: LocalCartItem;
@@ -430,7 +441,18 @@ export default function CheckoutPage() {
         ]);
         const [profileResult, addressResult] = await Promise.all([
           profileResponse.json() as Promise<{
-            profile?: { phone?: string; pincode?: string; defaultAddress?: string };
+            profile?: {
+              phone?: string;
+              pincode?: string;
+              defaultAddress?: string;
+              walletBalance?: number;
+              referralRules?: {
+                isActive?: boolean;
+                minOrderInr?: number;
+                maxPerOrderInr?: number;
+                maxPercent?: number;
+              };
+            };
             error?: string;
           }>,
           addressResponse.json() as Promise<{ addresses?: SavedAddress[]; error?: string }>,
@@ -439,6 +461,18 @@ export default function CheckoutPage() {
         if (!addressResponse.ok) throw new Error(addressResult.error || 'Could not load saved addresses.');
 
         if (!active) return;
+        if (typeof profileResult.profile?.walletBalance === 'number') {
+          setWalletBalance(Math.max(0, Math.floor(profileResult.profile.walletBalance)));
+        }
+        if (profileResult.profile?.referralRules) {
+          const rules = profileResult.profile.referralRules;
+          setReferralRules({
+            isActive: rules.isActive !== false,
+            minOrderInr: Math.max(149, Math.floor(Number(rules.minOrderInr ?? 149))),
+            maxPerOrderInr: Math.max(0, Math.floor(Number(rules.maxPerOrderInr ?? 50))),
+            maxPercent: Number(rules.maxPercent ?? 20),
+          });
+        }
         if (profileResult.profile?.phone) {
           setPhone((previous) => previous || profileResult.profile!.phone!);
           setDeliveryContactPhone((previous) => previous || profileResult.profile!.phone!);
@@ -807,8 +841,29 @@ export default function CheckoutPage() {
         )
       : 0;
   const totalCouponSavings = discountAmount + deliveryDiscountAmount;
-  const totalOrderSavings = totalCartSavings + totalCouponSavings;
-  const grandTotal = Math.max(0, subtotal - discountAmount + effectiveDeliveryFee + platformFeeInr);
+  const preReferralPayable = Math.max(
+    0,
+    subtotal - discountAmount + effectiveDeliveryFee + platformFeeInr
+  );
+  const maxRedeemableReferral =
+    referralRules.isActive && subtotal >= referralRules.minOrderInr
+      ? Math.max(
+          0,
+          Math.min(
+            walletBalance,
+            referralRules.maxPerOrderInr,
+            Math.floor(subtotal * (referralRules.maxPercent / 100)),
+            preReferralPayable
+          )
+        )
+      : 0;
+  const referralCreditUsed = applyReferralCredit ? maxRedeemableReferral : 0;
+  const effectivePaymentMethod: OrderPaymentMethod =
+    mode === 'SELF_PICKUP' && store?.allowCashOnPickup === true && paymentMethod === 'CASH'
+      ? 'CASH'
+      : 'UPI';
+  const totalOrderSavings = totalCartSavings + totalCouponSavings + referralCreditUsed;
+  const grandTotal = Math.max(0, preReferralPayable - referralCreditUsed);
 
   const freeDeliveryGap =
     store &&
@@ -956,6 +1011,8 @@ export default function CheckoutPage() {
         deliveryAddress: fullDeliveryAddress,
         pincode,
         couponCode: appliedCoupon?.valid ? appliedCoupon.code : null,
+        referralCreditUsed,
+        paymentMethod: effectivePaymentMethod,
       });
       if (idempotencyKeyRef.current?.fingerprint !== fingerprint) {
         idempotencyKeyRef.current = { fingerprint, key: crypto.randomUUID() };
@@ -980,6 +1037,8 @@ export default function CheckoutPage() {
           couponCode: appliedCoupon?.valid ? appliedCoupon.code : undefined,
           couponOfferId: appliedCoupon?.valid ? appliedCoupon.offerId : undefined,
           discountAmount,
+          referralCreditUsed,
+          paymentMethod: effectivePaymentMethod,
           items: cart.items.map((i) => ({
             storeItemId: i.storeItemId,
             qty: i.qty,
@@ -1805,6 +1864,81 @@ export default function CheckoutPage() {
               </div>
             </section>
 
+            {(walletBalance > 0 || (mode === 'SELF_PICKUP' && store?.allowCashOnPickup === true)) && (
+              <section className="space-y-2.5 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-[0_2px_12px_-10px_rgba(15,23,42,0.16)] sm:p-4">
+                {walletBalance > 0 && (
+                  <div className="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5">
+                    <div className="flex min-w-0 items-start gap-2">
+                      <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-slate-900">
+                          {tPay('useReferralCredit')}
+                        </p>
+                        <p className="mt-0.5 text-[11px] font-semibold text-slate-600">
+                          {tPay('walletBalanceLabel')}: {formatInr(walletBalance)} ·{' '}
+                          {tPay('maxRedeemable')}: {formatInr(maxRedeemableReferral)}
+                        </p>
+                        {subtotal < referralRules.minOrderInr && (
+                          <p className="mt-0.5 text-[11px] font-semibold text-amber-800">
+                            {tPay('minOrderForReferral', { minOrder: referralRules.minOrderInr })}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={applyReferralCredit && maxRedeemableReferral > 0}
+                      disabled={maxRedeemableReferral <= 0}
+                      onClick={() => setApplyReferralCredit((prev) => !prev)}
+                      className={`inline-flex min-h-[36px] shrink-0 items-center rounded-xl px-3 text-xs font-extrabold transition disabled:cursor-not-allowed disabled:opacity-45 ${
+                        applyReferralCredit && maxRedeemableReferral > 0
+                          ? 'bg-[#10B981] text-white'
+                          : 'border border-emerald-300 bg-white text-emerald-900 hover:bg-emerald-100/60'
+                      }`}
+                    >
+                      {applyReferralCredit && maxRedeemableReferral > 0
+                        ? isKn
+                          ? 'ಅನ್ವಯವಾಗಿದೆ'
+                          : 'Applied'
+                        : isKn
+                          ? 'ಬಳಸಿ'
+                          : 'Apply'}
+                    </button>
+                  </div>
+                )}
+
+                {mode === 'SELF_PICKUP' && store?.allowCashOnPickup === true && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-extrabold text-[#1E3A8A]">
+                      {isKn ? 'ಪಾವತಿ ವಿಧಾನ' : 'Payment Method'}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(
+                        [
+                          { id: 'UPI', label: tPay('payViaUpi') },
+                          { id: 'CASH', label: tPay('cashOnPickup') },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setPaymentMethod(opt.id)}
+                          className={`min-h-[40px] rounded-xl border px-3 text-xs font-bold transition ${
+                            effectivePaymentMethod === opt.id
+                              ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
+                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
             {/* Mobile Bill Summary + Prominent Total Savings (Soft Ice Blue #EEF4FF) */}
             {activeStep === 3 && (
               <GlowCard
@@ -1850,6 +1984,14 @@ export default function CheckoutPage() {
                       </span>
                       <span className="whitespace-nowrap font-extrabold tabular-nums">
                         {formatInr(-discountAmount)}
+                      </span>
+                    </div>
+                  )}
+                  {referralCreditUsed > 0 && (
+                    <div className="flex justify-between gap-2 font-semibold text-emerald-700">
+                      <span>{tPay('referralCreditApplied')}</span>
+                      <span className="whitespace-nowrap font-extrabold tabular-nums">
+                        {formatInr(-referralCreditUsed)}
                       </span>
                     </div>
                   )}
@@ -2001,6 +2143,14 @@ export default function CheckoutPage() {
                           : `On ${formatInr(appliedCoupon.eligibleSubtotal || 0)} items (${formatInr(appliedCoupon.excludedBundlesSubtotal)} combos excluded)`}
                       </p>
                     ) : null}
+                  </div>
+                )}
+                {referralCreditUsed > 0 && (
+                  <div className="flex justify-between gap-2 text-[#047857]">
+                    <span>{tPay('referralCreditApplied')}</span>
+                    <span className="whitespace-nowrap font-extrabold tabular-nums">
+                      {formatInr(-referralCreditUsed)}
+                    </span>
                   </div>
                 )}
                 <div className="flex justify-between gap-2 border-t border-slate-100 pt-2.5 text-base font-extrabold text-[#1E3A8A]">
