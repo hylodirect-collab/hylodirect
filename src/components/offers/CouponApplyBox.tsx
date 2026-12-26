@@ -340,9 +340,9 @@ export function CouponApplyBox({
 
         {/* Expanded Body */}
         {expanded && (
-          <div className="space-y-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/40 p-3.5">
+          <div className="space-y-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 p-3.5">
             {appliedCoupon?.valid && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/90 px-3 py-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/90 dark:bg-emerald-950/55 px-3 py-2 text-xs">
                 <span className="font-bold text-emerald-900 dark:text-emerald-200">
                   {isKn ? `ನೀವು ${formatInr(savedTotal)} ಉಳಿಸಿದ್ದೀರಿ` : `You're saving ${formatInr(savedTotal)} with ${appliedCoupon.code}`}
                 </span>
@@ -371,14 +371,14 @@ export function CouponApplyBox({
               <button
                 type="submit"
                 disabled={checking || !codeInput.trim()}
-                className="h-10 shrink-0 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] transition hover:bg-[#14295F] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                className="h-10 shrink-0 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] transition hover:bg-[#14295F] disabled:cursor-not-allowed disabled:bg-slate-200 dark:disabled:bg-slate-700 disabled:text-slate-500 dark:disabled:text-slate-400"
               >
                 {checking ? (isKn ? 'ಪರಿಶೀಲುತ್ತಿದೆ…' : 'Checking…') : isKn ? 'ಅನ್ವಯಿಸಿ' : 'Apply'}
               </button>
             </form>
 
             {errorMsg && (
-              <p role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300">
+              <p role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/55 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-200">
                 {errorMsg}
               </p>
             )}
@@ -398,10 +398,10 @@ export function CouponApplyBox({
                         key={coupon.campaignId}
                         className={`rounded-xl border p-2.5 transition ${
                           isApplied
-                            ? 'border-emerald-300 dark:border-emerald-700/60 bg-emerald-50/75'
+                            ? 'border-emerald-300 dark:border-emerald-700/60 bg-emerald-50/75 dark:bg-emerald-950/45'
                             : eligible
-                              ? 'border-dashed border-[#1E3A8A]/40 bg-white dark:bg-slate-900'
-                              : 'border-dashed border-slate-200 dark:border-slate-800 bg-slate-100/70 opacity-85'
+                              ? 'border-dashed border-[#1E3A8A]/40 dark:border-blue-600/50 bg-white dark:bg-slate-900'
+                              : 'border-dashed border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/55 opacity-85'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -410,8 +410,8 @@ export function CouponApplyBox({
                               <span
                                 className={`font-code-id rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
                                   eligible
-                                    ? 'bg-amber-50 dark:bg-amber-950/40 text-[#1E3A8A] dark:text-blue-300 ring-1 ring-amber-200'
-                                    : 'bg-slate-200/80 text-slate-600 dark:text-slate-300'
+                                    ? 'bg-amber-50 dark:bg-amber-950/40 text-[#1E3A8A] dark:text-blue-300 ring-1 ring-amber-200 dark:ring-amber-700/60'
+                                    : 'bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                                 }`}
                               >
                                 {coupon.code}

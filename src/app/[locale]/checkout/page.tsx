@@ -1695,7 +1695,7 @@ export default function CheckoutPage() {
 
             {/* Conditional OTP Verification ONLY When Account Phone Is NOT Verified */}
             {(!user || !isPhoneVerified || editingVerifiedPhone) && (
-              <div id="checkout-phone-verify" className="rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/45 p-3">
+              <div id="checkout-phone-verify" className="rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/45 dark:bg-blue-950/40 p-3">
                 <MobileOtpWidget
                   locale={locale}
                   mode={user ? 'link' : 'login'}
@@ -2052,13 +2052,13 @@ export default function CheckoutPage() {
             )}
 
             {/* Compact 2-Line Emerald Shopper Protection Strip */}
-            <div className="mt-1 flex items-start gap-2.5 rounded-2xl border border-emerald-200/90 bg-emerald-50/85 px-3.5 py-3 text-xs text-emerald-950 dark:text-emerald-200">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+            <div className="mt-1 flex items-start gap-2.5 rounded-2xl border border-emerald-200/90 dark:border-emerald-800/60 bg-emerald-50/85 dark:bg-emerald-950/60 px-3.5 py-3 text-xs text-emerald-950 dark:text-emerald-200">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981] dark:text-emerald-400" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="font-extrabold leading-tight">
                   {isKn ? 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ ಪಾವತಿಸಿ' : 'Pay After Store Accepts'}
                 </p>
-                <p className="mt-0.5 text-[11px] font-medium leading-snug text-emerald-900/90">
+                <p className="mt-0.5 text-[11px] font-medium leading-snug text-emerald-900/90 dark:text-emerald-100/90">
                   {isKn
                     ? `ಈಗ ಯಾವುದೇ ಪಾವತಿ ಇಲ್ಲ — ${autoCancelMinutes} ನಿಮಿಷದಲ್ಲಿ ಪ್ರತಿಕ್ರಿಯೆ ಇಲ್ಲದಿದ್ದರೆ ಸ್ವಯಂ ರದ್ದು.`
                     : `Zero payment now — auto-cancels in ${autoCancelMinutes} mins if no response.`}

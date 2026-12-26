@@ -337,9 +337,9 @@ export function CartPageClient() {
           </Link>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-emerald-100 bg-emerald-50/75 px-3 py-1.5 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-emerald-100 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-emerald-950/60 px-3 py-1.5 text-[11px]">
           <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-emerald-900 dark:text-emerald-200">
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#10B981] dark:text-emerald-400" aria-hidden="true" />
             <span className="truncate">
               {deliveryWaivedByCoupon
                 ? isKn
@@ -358,7 +358,7 @@ export function CartPageClient() {
                       : 'Free counter self-pickup available'}
             </span>
           </span>
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-100 dark:bg-emerald-900/45 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-300">
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-100 dark:bg-emerald-900/70 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-200">
             {isKn ? 'ಗುಪ್ತ ಶುಲ್ಕವಿಲ್ಲ' : 'No markups'}
           </span>
         </div>
@@ -472,7 +472,7 @@ export function CartPageClient() {
               return (
                 <li
                   key={item.storeItemId}
-                  className={`px-3 py-2.5 ${affectedOutOfStockIds.has(item.storeItemId) ? 'bg-rose-50/60' : ''}`}
+                  className={`px-3 py-2.5 ${affectedOutOfStockIds.has(item.storeItemId) ? 'bg-rose-50/60 dark:bg-rose-950/45' : ''}`}
                 >
                   <div className="flex items-start gap-2.5">
                     {productHref ? (

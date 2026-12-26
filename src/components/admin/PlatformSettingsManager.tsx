@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
+import { ThemeModeSwitch } from '@/components/ui/glass-controls';
 import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
 import { FormSkeleton } from '@/components/common/HyloSkeletons';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
@@ -327,6 +328,18 @@ export function PlatformSettingsManager({
           >
             <RefreshCw className="h-4 w-4" />
           </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 shadow-2xs">
+          <div className="min-w-0">
+            <p className="text-xs font-extrabold text-slate-950 dark:text-slate-50 sm:text-sm">
+              {locale === 'kn' ? 'ಪ್ರದರ್ಶನ ಮೋಡ್' : 'Display Mode'}
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {locale === 'kn' ? 'ಈ ಸಾಧನಕ್ಕೆ ಬೆಳಕು ಅಥವಾ ಗಾಢ ಥೀಮ್' : 'Light or Dark theme for this device'}
+            </p>
+          </div>
+          <ThemeModeSwitch locale={locale === 'kn' ? 'kn' : 'en'} variant="segmented" />
         </div>
 
         <div className="grid gap-2.5 sm:grid-cols-2">

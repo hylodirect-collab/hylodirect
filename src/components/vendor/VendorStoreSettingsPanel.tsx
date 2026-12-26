@@ -23,6 +23,7 @@ import {
 import { apiFetch } from '@/lib/api/client';
 import { useLocale } from 'next-intl';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { ThemeModeSwitch } from '@/components/ui/glass-controls';
 import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
@@ -1628,7 +1629,10 @@ export function VendorStoreSettingsPanel({
             {wizardStep === 5 && (
               <div className="space-y-4">
                 {renderPaymentsContent()}
-                <LanguageSwitcher />
+                <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3">
+                  <LanguageSwitcher />
+                  <ThemeModeSwitch locale={isKn ? 'kn' : 'en'} variant="segmented" />
+                </div>
                 <NotificationPreferencesPanel portal="store_owner" />
               </div>
             )}

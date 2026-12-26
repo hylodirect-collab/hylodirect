@@ -39,6 +39,7 @@ import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDrawer';
 import { NotificationPreferencesPanel } from '@/components/common/NotificationPreferencesPanel';
 import { SmartBackgroundSelector } from '@/components/common/SmartBackgroundSelector';
+import { ThemeModeSwitch } from '@/components/ui/glass-controls';
 import { VendorOperationalOverview } from '@/components/vendor/VendorOperationalOverview';
 import { VendorStoreSettingsPanel } from '@/components/vendor/VendorStoreSettingsPanel';
 import { SellerOnboardingWizard } from '@/components/vendor/SellerOnboardingWizard';
@@ -821,6 +822,12 @@ export default function VendorDashboardPage() {
                       {isKn ? 'ಭಾಷೆ' : 'App Language'}
                     </span>
                     <LanguageSwitcher />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3">
+                    <span className="text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      {isKn ? 'ಪ್ರದರ್ಶನ ಮೋಡ್' : 'Display Mode'}
+                    </span>
+                    <ThemeModeSwitch locale={locale} variant="segmented" />
                   </div>
                   <div className="px-4 py-3">
                     <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">

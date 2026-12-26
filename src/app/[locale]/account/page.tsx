@@ -28,6 +28,7 @@ import { CustomerReferralCard } from '@/components/customer/CustomerReferralCard
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { SmartBackgroundSelector } from '@/components/common/SmartBackgroundSelector';
+import { ThemeModeSwitch } from '@/components/ui/glass-controls';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
@@ -490,7 +491,18 @@ function CustomerAccountContent() {
                   )}
                 </button>
                 {themeOpen && (
-                  <div className="border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3">
+                  <div className="space-y-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3">
+                    <div className="hd-surface flex flex-wrap items-center justify-between gap-2.5 px-4 py-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-slate-950 dark:text-slate-50 sm:text-sm">
+                          {isKn ? 'ಪ್ರದರ್ಶನ ಮೋಡ್' : 'Display Mode'}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {isKn ? 'ಬೆಳಕು ಅಥವಾ ಗಾಢ ಥೀಮ್ ಆಯ್ಕೆಮಾಡಿ' : 'Choose Light or Dark appearance'}
+                        </p>
+                      </div>
+                      <ThemeModeSwitch locale={locale} variant="segmented" />
+                    </div>
                     <SmartBackgroundSelector portal="customer" locale={locale} />
                   </div>
                 )}

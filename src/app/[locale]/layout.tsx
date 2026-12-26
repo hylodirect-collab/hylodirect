@@ -41,7 +41,7 @@ export async function generateMetadata({
   };
 }
 
-const THEME_INIT_SCRIPT = `(function(){try{var k='hylodirect_theme';var s=window.localStorage.getItem(k);var d=s==='dark'||(!s&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;if(d){r.classList.add('dark');r.style.colorScheme='dark';}else{r.classList.remove('dark');r.style.colorScheme='light';}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var s=window.localStorage.getItem('hylodirect_theme');var d=s==='dark';var r=document.documentElement;if(d){r.classList.add('dark');r.style.colorScheme='dark';}else{r.classList.remove('dark');r.style.colorScheme='light';}}catch(e){}})();`;
 
 export default async function LocaleLayout({
   children,
