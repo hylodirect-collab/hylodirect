@@ -290,6 +290,17 @@
       "REFERRAL_CREDIT_UNAVAILABLE": "Referral credit is unavailable or exceeds the eligible limit.",
       "INVALID_UPI_QR_URL": "Shop UPI QR must be uploaded via HyloDirect media uploader."
     },
+    "orderEta": {
+      "estimatedDeliveryWindow": "Est. delivery {start} – {end}",
+      "estimatedPickupAt": "Ready for pickup ~{time}",
+      "readyInMins": "Ready in ~{mins} mins",
+      "arrivingInRange": "Arriving in {min}–{max} mins",
+      "arrivingSoon": "Arriving soon",
+      "readyShortly": "Ready shortly",
+      "kmAway": "~{km} km away",
+      "etaPreviewLabel": "Est. ETA",
+      "pickupEtaPreview": "Ready in ~{min}–{max} mins"
+    },
     "sellerUpiQr": {
       "label": "Upload Shop UPI QR (PhonePe / GPay / Paytm Business)",
       "hint": "A verified Business QR reduces payment declines on PhonePe/GPay.",

@@ -17,7 +17,7 @@ import {
   ShoppingBag,
   Trash2,
 } from 'lucide-react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { useCart } from '@/components/customer/CartProvider';
@@ -31,12 +31,44 @@ import {
   validateCheckoutState,
   type LiveItemStockEntry,
 } from '@/lib/orders/checkout-validation';
+import { useAuthSession } from '@/components/auth/AuthSessionProvider';
+import {
+  countOrderItems,
+  estimateOrderEta,
+  extractValidCoords,
+  type EtaCoordinates,
+} from '@/lib/logistics/eta';
 import { SmoothImage } from '@/components/common/SmoothImage';
 import type { StoreProfile } from '@/types/catalog';
 
 export function CartPageClient() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
+  const tEta = useTranslations('orderEta');
+  const { user } = useAuthSession();
+  const [cachedDeliveryCoords, setCachedDeliveryCoords] = useState<EtaCoordinates | null>(null);
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const raw = window.localStorage.getItem(
+          `hylodirect:last-checkout-address:${user?.uid || 'guest'}`
+        );
+        if (!raw) {
+          setCachedDeliveryCoords(null);
+          return;
+        }
+        const parsed = JSON.parse(raw) as { deliveryLocation?: unknown };
+        setCachedDeliveryCoords(extractValidCoords(parsed?.deliveryLocation));
+      } catch {
+        setCachedDeliveryCoords(null);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.uid]);
   const {
     cart,
     cartReady,
@@ -325,7 +357,23 @@ export function CartPageClient() {
                   {storeAvail?.isOpen === false ? (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed') : isKn ? 'ತೆರೆದಿದೆ' : 'Open'}
                 </span>
                 <span aria-hidden="true">•</span>
-                <span>~{storeMeta?.pickupPrepMinutes ?? 15}m</span>
+                {(() => {
+                  const cartEta = estimateOrderEta({
+                    fulfillmentType: 'DELIVERY',
+                    storeCoords: extractValidCoords(storeMeta?.place?.location),
+                    addressCoords: cachedDeliveryCoords,
+                    prepMinutes: storeMeta?.pickupPrepMinutes,
+                    itemCount: countOrderItems(cart?.items),
+                  });
+                  return (
+                    <span>
+                      {tEta('etaPreviewLabel')}: ~{cartEta.etaMinMinutes}–{cartEta.etaMaxMinutes}m
+                      {cartEta.etaSource === 'COORDS' && typeof cartEta.distanceKm === 'number'
+                        ? ` · ${tEta('kmAway', { km: cartEta.distanceKm.toFixed(1) })}`
+                        : ''}
+                    </span>
+                  );
+                })()}
               </p>
             </div>
           </div>

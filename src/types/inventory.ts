@@ -92,6 +92,7 @@ export interface PublicStoreSummary {
   addressLine: string;
   landmark: string;
   openingHours: string;
+  location?: { lat: number; lng: number } | null;
   itemCount?: number;
   maxDiscountPercent?: number;
   topCategoryIds?: string[];

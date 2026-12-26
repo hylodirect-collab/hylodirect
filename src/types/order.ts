@@ -135,6 +135,13 @@ export interface OrderRecord {
   rejectedAt?: string;
   rejectedBy?: string;
   acceptedAt?: string;
+  etaMinMinutes?: number;
+  etaMaxMinutes?: number;
+  estimatedReadyAt?: string;
+  estimatedDeliveryAt?: string;
+  estimatedDistanceKm?: number;
+  etaSource?: 'COORDS' | 'DEFAULT';
+  cityTimezone?: string;
   preparingAt?: string;
   readyForPickupAt?: string;
   outForDeliveryAt?: string;

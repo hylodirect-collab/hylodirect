@@ -3,10 +3,22 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity } from '@/lib/api/auth';
 import { getCallerAdminPermissions } from '@/lib/auth/admin-permissions.server';
-import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
+import {
+  CACHE_TAGS,
+  cityCatalogTag,
+  getCachedCities,
+  revalidateCacheTags,
+  storeTag,
+} from '@/lib/cache/firestore-cache.server';
 import { markCityCatalogSummaryDirty } from '@/lib/cache/catalog-summaries.server';
 import { CACHE_TAGS_P4 } from '@/lib/cache/phase4-cache.server';
 import { notifyOrderParticipants } from '@/lib/notifications/dispatcher.server';
+import {
+  countOrderItems,
+  DEFAULT_CITY_TIMEZONE,
+  estimateOrderEta,
+  extractValidCoords,
+} from '@/lib/logistics/eta';
 import {
   evaluateAndAutoCancelStaleOrders,
   postOrderDuesInTransaction,
@@ -24,6 +36,8 @@ import {
   sanitizeTrustedCloudinaryUrl,
 } from '@/lib/payments/upi';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
+import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
+import type { CityConfig } from '@/types/admin';
 import {
   applyReferralAttributionWritesInTransaction,
   finalizeReferralAttributionSideEffects,
@@ -167,6 +181,13 @@ export async function POST(req: NextRequest) {
     const mayCompleteReferral =
       effectiveAction === 'CONFIRM_RECEIVED' || effectiveAction === 'COMPLETE';
     const referralConfig = mayCompleteReferral ? await getCachedReferralConfig() : null;
+    const [acceptCities, acceptFulfillmentSettings] =
+      effectiveAction === 'ACCEPT'
+        ? await Promise.all([
+            getCachedCities().catch((): CityConfig[] => []),
+            getFulfillmentSettings().catch(() => null),
+          ])
+        : ([[] as CityConfig[], null] as const);
     let finalizedReferral: PreparedReferralAttribution | null = null;
 
     const result: { status: string; [key: string]: unknown } =
@@ -314,6 +335,27 @@ export async function POST(req: NextRequest) {
               payableAmount: Number(order.grandTotal || 0),
               referralCreditUsed: Number(order.referralCreditUsed || 0),
               referralOffsetApplied: Boolean(order.referralOffsetApplied),
+              ...(typeof order.etaMinMinutes === 'number'
+                ? { etaMinMinutes: order.etaMinMinutes }
+                : {}),
+              ...(typeof order.etaMaxMinutes === 'number'
+                ? { etaMaxMinutes: order.etaMaxMinutes }
+                : {}),
+              ...(typeof order.estimatedReadyAt === 'string'
+                ? { estimatedReadyAt: order.estimatedReadyAt }
+                : {}),
+              ...(typeof order.estimatedDeliveryAt === 'string'
+                ? { estimatedDeliveryAt: order.estimatedDeliveryAt }
+                : {}),
+              ...(typeof order.estimatedDistanceKm === 'number'
+                ? { estimatedDistanceKm: order.estimatedDistanceKm }
+                : {}),
+              ...(typeof order.etaSource === 'string'
+                ? { etaSource: order.etaSource }
+                : {}),
+              ...(typeof order.cityTimezone === 'string'
+                ? { cityTimezone: order.cityTimezone }
+                : {}),
               ...(qrUrl ? { upiQrImageUrl: qrUrl } : {}),
               ...(upiDeepLink ? { upiDeepLink } : {}),
               alreadyAccepted: true,
@@ -322,14 +364,26 @@ export async function POST(req: NextRequest) {
           if (order.status !== 'PENDING_ACCEPTANCE') {
             throw new Error('INVALID_STATE_FOR_ACCEPT');
           }
-          const [preparedStoreAcceptance, preparedReferralSettlement] = await Promise.all([
-            prepareStoreAcceptanceReadInTransaction(
-              tx,
-              String(order.storeId || ''),
-              Boolean(order.rankingAcceptanceTrackedAt)
-            ),
-            prepareReferralOffsetSettlementInTransaction(tx, orderRef, order),
-          ]);
+          const needsEtaSnapshot =
+            !order.etaSource && !order.estimatedReadyAt && !order.estimatedDeliveryAt;
+          const storeIdStr = String(order.storeId || '');
+          const [preparedStoreAcceptance, preparedReferralSettlement, fallbackStoreSnap] =
+            await Promise.all([
+              prepareStoreAcceptanceReadInTransaction(
+                tx,
+                storeIdStr,
+                Boolean(order.rankingAcceptanceTrackedAt)
+              ),
+              prepareReferralOffsetSettlementInTransaction(tx, orderRef, order),
+              Boolean(order.rankingAcceptanceTrackedAt) && needsEtaSnapshot && storeIdStr
+                ? tx.get(adminDb.collection('stores').doc(storeIdStr))
+                : Promise.resolve(null),
+            ]);
+          const storeData =
+            preparedStoreAcceptance?.storeData ||
+            (fallbackStoreSnap?.exists
+              ? (fallbackStoreSnap.data() as Record<string, unknown>)
+              : undefined);
           const acceptanceUpdated = applyStoreAcceptanceWriteInTransaction(
             tx,
             preparedStoreAcceptance,
@@ -357,6 +411,55 @@ export async function POST(req: NextRequest) {
             );
           const nextPaymentVerification =
             (order.paymentVerification as PaymentVerificationStatus | undefined) || 'UNPAID';
+
+          const orderCityId = String(order.cityId || '');
+          const matchedCity = acceptCities.find((c) => c.id === orderCityId);
+          const storeSchedule = storeData?.schedule as { timezone?: unknown } | undefined;
+          const resolvedCityTimezone =
+            (typeof order.cityTimezone === 'string' && order.cityTimezone.trim()) ||
+            (typeof matchedCity?.timezone === 'string' && matchedCity.timezone.trim()) ||
+            (typeof storeSchedule?.timezone === 'string' && storeSchedule.timezone.trim()) ||
+            DEFAULT_CITY_TIMEZONE;
+
+          const etaEstimate = needsEtaSnapshot
+            ? estimateOrderEta({
+                fulfillmentType: String(order.fulfillmentMode || 'DELIVERY'),
+                storeCoords: extractValidCoords(
+                  (storeData?.place as { location?: unknown } | undefined)?.location
+                ),
+                addressCoords: extractValidCoords(order.deliveryLocation),
+                prepMinutes:
+                  typeof storeData?.pickupPrepMinutes === 'number'
+                    ? storeData.pickupPrepMinutes
+                    : typeof order.pickupPrepMinutes === 'number'
+                      ? order.pickupPrepMinutes
+                      : undefined,
+                itemCount: countOrderItems(
+                  Array.isArray(order.items) ? (order.items as Array<{ qty?: number }>) : []
+                ),
+                acceptedAt: nowIso,
+                defaultPickupMins: acceptFulfillmentSettings?.defaultPickupPrepMinutes,
+              })
+            : null;
+
+          const etaPatch = etaEstimate
+            ? {
+                etaMinMinutes: etaEstimate.etaMinMinutes,
+                etaMaxMinutes: etaEstimate.etaMaxMinutes,
+                ...(etaEstimate.estimatedReadyAtIso
+                  ? { estimatedReadyAt: etaEstimate.estimatedReadyAtIso }
+                  : {}),
+                ...(etaEstimate.estimatedDeliveryAtIso
+                  ? { estimatedDeliveryAt: etaEstimate.estimatedDeliveryAtIso }
+                  : {}),
+                ...(typeof etaEstimate.distanceKm === 'number'
+                  ? { estimatedDistanceKm: etaEstimate.distanceKm }
+                  : {}),
+                etaSource: etaEstimate.etaSource,
+                cityTimezone: resolvedCityTimezone,
+              }
+            : {};
+
           tx.update(orderRef, {
             status: 'ACCEPTED',
             paymentStatus: 'UPI_REQUESTED',
@@ -364,6 +467,7 @@ export async function POST(req: NextRequest) {
             upiDeepLink: upiDeepLink || null,
             ...(storeQrUrl ? { storeUpiQrImageUrl: storeQrUrl } : {}),
             ...referralSettlement.orderPatch,
+            ...etaPatch,
             acceptedAt: nowIso,
             isLockedForEdit: true,
             isLockedForCancel: true,
@@ -377,6 +481,23 @@ export async function POST(req: NextRequest) {
             payableAmount: Number(order.grandTotal || 0),
             referralCreditUsed: Number(order.referralCreditUsed || 0),
             referralOffsetApplied: referralSettlement.applied || Boolean(order.referralOffsetApplied),
+            ...(etaEstimate
+              ? {
+                  etaMinMinutes: etaEstimate.etaMinMinutes,
+                  etaMaxMinutes: etaEstimate.etaMaxMinutes,
+                  ...(etaEstimate.estimatedReadyAtIso
+                    ? { estimatedReadyAt: etaEstimate.estimatedReadyAtIso }
+                    : {}),
+                  ...(etaEstimate.estimatedDeliveryAtIso
+                    ? { estimatedDeliveryAt: etaEstimate.estimatedDeliveryAtIso }
+                    : {}),
+                  ...(typeof etaEstimate.distanceKm === 'number'
+                    ? { estimatedDistanceKm: etaEstimate.distanceKm }
+                    : {}),
+                  etaSource: etaEstimate.etaSource,
+                  cityTimezone: resolvedCityTimezone,
+                }
+              : {}),
             ...(storeQrUrl ? { upiQrImageUrl: storeQrUrl } : {}),
             ...(upiDeepLink ? { upiDeepLink } : {}),
           };

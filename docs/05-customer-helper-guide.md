@@ -74,7 +74,8 @@ Open **Orders** in the bottom navigation bar. Orders are labeled with short sequ
 1. **Pending Acceptance (`Awaiting Acceptance`):** The shop checks stock and has **20 minutes** (default) to accept.
    - Want a gentle reminder? Tap **Nudge Seller** (available once every **5 minutes**).
    - Changed your mind? Tap **Cancel Order** directly while it is still pending.
-2. **Accepted (`Pay via UPI App` + Fallback Options):**
+2. **Accepted (`Pay via UPI App` + Fallback Options & Live ETA):**
+   - **Live Delivery / Pickup ETA:** Once accepted, your order card shows an estimated clock window (e.g., *Est. delivery 11:55 AM – 12:05 PM* or *Ready for pickup ~11:50 AM*) and live minutes remaining—calculated automatically from shop and delivery pin distance when available, or store defaults (and hidden on delivered, completed, or cancelled orders).
    - Tap the primary **`Pay via UPI App`** button to open PhonePe / GPay / Paytm pre-filled with the exact amount and a short clean order note (`Order #A01`).
    - If your UPI app declines the direct link, see the compact **"Other ways to pay"** box right beneath:
      - **Store UPI ID** with a one-tap **Copy UPI ID** button.

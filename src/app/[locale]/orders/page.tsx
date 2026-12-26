@@ -56,6 +56,8 @@ import { RichItemDetails } from '@/components/common/RichItemDetails';
 import { CodeText } from '@/components/common/CodeText';
 import { createSignInHref } from '@/lib/auth/return-to';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
+import { ACTIVE_ETA_STATUSES, OrderEtaBanner } from '@/components/orders/OrderEtaBanner';
 
 type OrderQuickFilter = 'all' | 'active' | 'pickup' | 'delivery' | 'cancelled' | 'completed';
 
@@ -155,6 +157,7 @@ export default function CustomerOrdersPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, ready } = useAuthSession();
+  const { getCityRule } = usePublicConfig();
   const { cart, addItem, clearActiveCart } = useCart();
   const placedOrderId = searchParams.get('placed') === '1' ? searchParams.get('orderId') : null;
 
@@ -174,6 +177,7 @@ export default function CustomerOrdersPage() {
   const [nudgeBusyOrderId, setNudgeBusyOrderId] = useState<string | null>(null);
   const [nudgeRetryAt, setNudgeRetryAt] = useState<Record<string, number>>({});
   const [clockNow, setClockNow] = useState(0);
+  const [etaNowMs, setEtaNowMs] = useState(0);
   const [confirmingReceiptId, setConfirmingReceiptId] = useState<string | null>(null);
   const [cancelRequestOrderId, setCancelRequestOrderId] = useState<string | null>(null);
   const [cancelRequestReason, setCancelRequestReason] = useState('');
@@ -191,6 +195,18 @@ export default function CustomerOrdersPage() {
   const [utrInputs, setUtrInputs] = useState<Record<string, string>>({});
   const [methodInputs, setMethodInputs] = useState<Record<string, OrderPaymentMethod>>({});
   const [markingPaidId, setMarkingPaidId] = useState<string | null>(null);
+
+  const hasActiveEtaOrders = useMemo(
+    () => orders.some((o) => ACTIVE_ETA_STATUSES.has(o.status)),
+    [orders]
+  );
+
+  useEffect(() => {
+    if (!hasActiveEtaOrders) return;
+    queueMicrotask(() => setEtaNowMs(Date.now()));
+    const timer = window.setInterval(() => setEtaNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [hasActiveEtaOrders]);
 
   useEffect(() => {
     if (!placedOrderId) return;
@@ -1058,6 +1074,15 @@ export default function CustomerOrdersPage() {
                           {ord.pincode ? ` · ${ord.pincode}` : ''}
                         </span>
                       </p>
+                    ) : null}
+
+                    {ACTIVE_ETA_STATUSES.has(ord.status) && !TERMINAL_PAYMENT_HIDE_STATUSES.has(ord.status) ? (
+                      <OrderEtaBanner
+                        order={ord}
+                        timezone={getCityRule(ord.cityId)?.timezone}
+                        nowMs={etaNowMs}
+                        compact
+                      />
                     ) : null}
 
                     {/* Compact Status Stepper (active/completed only) */}
@@ -1935,6 +1960,15 @@ export default function CustomerOrdersPage() {
                       ? ` · UTR ****${detailsOrderTarget.utrLast4}`
                       : ''}
                   </p>
+                )}
+                {ACTIVE_ETA_STATUSES.has(detailsOrderTarget.status) &&
+                  !TERMINAL_PAYMENT_HIDE_STATUSES.has(detailsOrderTarget.status) && (
+                  <OrderEtaBanner
+                    order={detailsOrderTarget}
+                    timezone={getCityRule(detailsOrderTarget.cityId)?.timezone}
+                    nowMs={etaNowMs}
+                    compact
+                  />
                 )}
                 {detailsOrderTarget.storeUpiId &&
                   ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(detailsOrderTarget.status) &&

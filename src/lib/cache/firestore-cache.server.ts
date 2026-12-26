@@ -11,6 +11,7 @@ import { deriveStoreApprovalStatus, getPlatformSettings } from '@/lib/platform/s
 import { resolveServerCategoryImage, resolveServerProductImage } from '@/lib/media/product-images.server';
 import { getConfiguredCloudinaryCloudName, sanitizeTrustedCloudinaryUrl } from '@/lib/payments/upi';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
+import { extractValidCoords } from '@/lib/logistics/eta';
 import type { CategoryConfig } from '@/types/admin';
 import type { CatalogSearchItem, PublicStoreSummary } from '@/types/inventory';
 import { tryNormalizeDisplayTemplate, tryNormalizeTemplateAccent } from '@/lib/store/display-templates';
@@ -391,6 +392,9 @@ export const getCachedPublicStoresByCity = unstable_cache(
         addressLine: data.place?.addressLine ?? '',
         landmark: data.place?.landmark ?? '',
         openingHours: data.place?.openingHours ?? '',
+        ...(extractValidCoords(data.place?.location)
+          ? { location: extractValidCoords(data.place?.location)! }
+          : {}),
         itemCount: 0,
         maxDiscountPercent: 0,
         topCategoryIds: [],

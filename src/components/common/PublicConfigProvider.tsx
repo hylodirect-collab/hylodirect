@@ -37,6 +37,7 @@ export interface PublicCityRule {
   systemDeliveryFee: number;
   autoCancelMinutes: number;
   isActive: boolean;
+  timezone?: string;
 }
 
 export interface PublicRuntimeConfig {
@@ -106,6 +107,7 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
       systemDeliveryFee: 25,
       autoCancelMinutes: 20,
       isActive: true,
+      timezone: 'Asia/Kolkata',
     },
   },
 };

@@ -290,6 +290,17 @@
     "REFERRAL_CREDIT_UNAVAILABLE": "ರೆಫರಲ್ ಕ್ರೆಡಿಟ್ ಲಭ್ಯವಿಲ್ಲ ಅಥವಾ ಅರ್ಹ ಮಿತಿಯನ್ನು ಮೀರಿದೆ.",
     "INVALID_UPI_QR_URL": "ಅಂಗಡಿ UPI QR ಅನ್ನು HyloDirect ಮೀಡಿಯಾ ಅಪ್‌ಲೋಡರ್ ಮೂಲಕವೇ ಅಪ್‌ಲೋಡ್ ಮಾಡಬೇಕು."
   },
+  "orderEta": {
+    "estimatedDeliveryWindow": "ಅಂದಾಜು ವಿತರಣೆ {start} – {end}",
+    "estimatedPickupAt": "ಪಿಕಪ್‌ಗೆ ಸಿದ್ಧ ~{time}",
+    "readyInMins": "~{mins} ನಿಮಿಷಗಳಲ್ಲಿ ಸಿದ್ಧ",
+    "arrivingInRange": "{min}–{max} ನಿಮಿಷಗಳಲ್ಲಿ ತಲುಪಲಿದೆ",
+    "arrivingSoon": "ಶೀಘ್ರದಲ್ಲೇ ತಲುಪಲಿದೆ",
+    "readyShortly": "ಶೀಘ್ರದಲ್ಲೇ ಸಿದ್ಧವಾಗಲಿದೆ",
+    "kmAway": "~{km} ಕಿ.ಮೀ ದೂರದಲ್ಲಿದೆ",
+    "etaPreviewLabel": "ಅಂದಾಜು ಸಮಯ",
+    "pickupEtaPreview": "~{min}–{max} ನಿಮಿಷಗಳಲ್ಲಿ ಸಿದ್ಧ"
+  },
   "sellerUpiQr": {
     "label": "ಅಂಗಡಿ UPI QR ಅಪ್‌ಲೋಡ್ ಮಾಡಿ (PhonePe / GPay / Paytm Business)",
     "hint": "ಪರಿಶೀಲಿತ Business QR ಬಳಸುವುದರಿಂದ PhonePe/GPay ನಲ್ಲಿ ಪಾವತಿ ತಿರಸ್ಕಾರಗಳು ಕಡಿಮೆಯಾಗುತ್ತವೆ.",

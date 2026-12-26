@@ -87,6 +87,7 @@ export async function GET(req: NextRequest) {
         systemDeliveryFee: number;
         autoCancelMinutes: number;
         isActive: boolean;
+        timezone: string;
       }
     > = {};
 
@@ -111,6 +112,10 @@ export async function GET(req: NextRequest) {
             ? Math.min(60, Math.max(5, Math.floor(parsedCancel)))
             : defaultPendingMinutes,
         isActive: data.isActive !== false,
+        timezone:
+          typeof data.timezone === 'string' && data.timezone.trim()
+            ? data.timezone.trim()
+            : 'Asia/Kolkata',
       };
     }
 

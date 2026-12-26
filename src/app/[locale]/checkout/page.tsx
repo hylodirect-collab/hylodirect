@@ -75,6 +75,11 @@ import { HyloCheckoutSkeleton } from '@/components/common/HyloSkeletons';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
 import { isValidIndianMobile, normalizeIndianMobile } from '@/lib/verification/indian-tax';
+import {
+  countOrderItems,
+  estimateOrderEta,
+  extractValidCoords,
+} from '@/lib/logistics/eta';
 
 interface CachedCheckoutAddress {
   address?: string;
@@ -1471,16 +1476,54 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {mode === 'SELF_PICKUP' && store && (
-            <section className="space-y-1.5 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/35 p-3 text-xs" aria-label={isKn ? 'ಪಿಕಪ್ ವಿವರಗಳು' : 'Pickup details'}>
-              <p className="font-extrabold text-emerald-950 dark:text-emerald-200">
-                {activeStoreName} · ~{store.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes}m ({getTodayPickupHours(store, locale)})
-              </p>
-              <p className="text-emerald-900/90">
-                {[store.place?.addressLine, store.place?.landmark].filter(Boolean).join(', ') || (isKn ? 'ಅಂಗಡಿ ಕೌಂಟರ್‌ನಲ್ಲಿ OTP ತೋರಿಸಿ ಪಡೆಯಿರಿ.' : 'Show 4-digit OTP at the store counter.')}
-              </p>
-            </section>
-          )}
+          {mode === 'SELF_PICKUP' && store && (() => {
+            const pickupEta = estimateOrderEta({
+              fulfillmentType: 'SELF_PICKUP',
+              storeCoords: extractValidCoords(store.place?.location),
+              addressCoords: extractValidCoords(deliveryLocation),
+              prepMinutes: store.pickupPrepMinutes,
+              itemCount: countOrderItems(cart?.items),
+              defaultPickupMins: fulfillmentSettings.defaultPickupPrepMinutes,
+            });
+            return (
+              <section className="space-y-1.5 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/35 p-3 text-xs" aria-label={isKn ? 'ಪಿಕಪ್ ವಿವರಗಳು' : 'Pickup details'}>
+                <p className="font-extrabold text-emerald-950 dark:text-emerald-200">
+                  {activeStoreName} · ~{pickupEta.etaMinMinutes}–{pickupEta.etaMaxMinutes}m ({getTodayPickupHours(store, locale)})
+                  {pickupEta.etaSource === 'COORDS' && typeof pickupEta.distanceKm === 'number'
+                    ? ` · ~${pickupEta.distanceKm.toFixed(1)} km`
+                    : ''}
+                </p>
+                <p className="text-emerald-900/90 dark:text-emerald-100/90">
+                  {[store.place?.addressLine, store.place?.landmark].filter(Boolean).join(', ') || (isKn ? 'ಅಂಗಡಿ ಕೌಂಟರ್‌ನಲ್ಲಿ OTP ತೋರಿಸಿ ಪಡೆಯಿರಿ.' : 'Show 4-digit OTP at the store counter.')}
+                </p>
+              </section>
+            );
+          })()}
+          {mode !== 'SELF_PICKUP' && store && (() => {
+            const deliveryEta = estimateOrderEta({
+              fulfillmentType: mode,
+              storeCoords: extractValidCoords(store.place?.location),
+              addressCoords: extractValidCoords(deliveryLocation),
+              prepMinutes: store.pickupPrepMinutes,
+              itemCount: countOrderItems(cart?.items),
+              defaultPickupMins: fulfillmentSettings.defaultPickupPrepMinutes,
+            });
+            return (
+              <section className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-200 dark:border-sky-800/70 bg-sky-50/80 dark:bg-sky-950/40 px-3 py-2 text-xs text-sky-950 dark:text-sky-100" aria-label={isKn ? 'ಅಂದಾಜು ವಿತರಣಾ ಸಮಯ' : 'Estimated delivery time'}>
+                <span className="inline-flex items-center gap-1.5 font-extrabold">
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-sky-700 dark:text-sky-300" aria-hidden="true" />
+                  {isKn
+                    ? `ಅಂದಾಜು ವಿತರಣೆ ~${deliveryEta.etaMinMinutes}–${deliveryEta.etaMaxMinutes} ನಿಮಿಷ`
+                    : `Est. delivery ~${deliveryEta.etaMinMinutes}–${deliveryEta.etaMaxMinutes} mins`}
+                </span>
+                {deliveryEta.etaSource === 'COORDS' && typeof deliveryEta.distanceKm === 'number' ? (
+                  <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-sky-200 dark:bg-slate-900/70 dark:text-slate-200 dark:ring-sky-800/70">
+                    {isKn ? `~${deliveryEta.distanceKm.toFixed(1)} ಕಿ.ಮೀ` : `~${deliveryEta.distanceKm.toFixed(1)} km away`}
+                  </span>
+                ) : null}
+              </section>
+            );
+          })()}
 
           {/* Step 2: ONLY TWO Clear Address Options (Select Existing w/ Edit icon OR + Add New Address modal) */}
           <div id="step-address" className="scroll-mt-24 space-y-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4">
@@ -1807,11 +1850,32 @@ export default function CheckoutPage() {
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p className="font-bold leading-snug text-slate-900 dark:text-slate-100">
-                    {mode === 'SELF_PICKUP'
-                      ? isKn
-                        ? `ಅಂಗಡಿಯಲ್ಲಿ ಪಿಕಪ್ · ~${Number(store?.pickupPrepMinutes ?? 15)} ನಿಮಿಷ`
-                        : `Pickup at store counter · Ready in ~${Number(store?.pickupPrepMinutes ?? 15)} mins`
-                      : `${fullDeliveryAddress || address.trim()} · ${pincode}`}
+                    {(() => {
+                      const step3Eta = estimateOrderEta({
+                        fulfillmentType: mode,
+                        storeCoords: extractValidCoords(store?.place?.location),
+                        addressCoords: extractValidCoords(deliveryLocation),
+                        prepMinutes: store?.pickupPrepMinutes,
+                        itemCount: countOrderItems(cart?.items),
+                        defaultPickupMins: fulfillmentSettings.defaultPickupPrepMinutes,
+                      });
+                      const kmBadge =
+                        step3Eta.etaSource === 'COORDS' && typeof step3Eta.distanceKm === 'number'
+                          ? isKn
+                            ? ` (~${step3Eta.distanceKm.toFixed(1)} ಕಿ.ಮೀ)`
+                            : ` (~${step3Eta.distanceKm.toFixed(1)} km)`
+                          : '';
+                      if (mode === 'SELF_PICKUP') {
+                        return isKn
+                          ? `ಅಂಗಡಿಯಲ್ಲಿ ಪಿಕಪ್ · ~${step3Eta.etaMinMinutes}–${step3Eta.etaMaxMinutes} ನಿಮಿಷ${kmBadge}`
+                          : `Pickup at store counter · Ready in ~${step3Eta.etaMinMinutes}–${step3Eta.etaMaxMinutes} mins${kmBadge}`;
+                      }
+                      return `${fullDeliveryAddress || address.trim()} · ${pincode} · ${
+                        isKn
+                          ? `ಅಂದಾಜು ~${step3Eta.etaMinMinutes}–${step3Eta.etaMaxMinutes} ನಿಮಿಷ${kmBadge}`
+                          : `Est. ~${step3Eta.etaMinMinutes}–${step3Eta.etaMaxMinutes} mins${kmBadge}`
+                      }`;
+                    })()}
                   </p>
                   <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                     {recipientName} · +91 {effectiveDeliveryContact || verifiedUserPhone}
