@@ -16,6 +16,7 @@ import {
   normalizeTemplateAccent,
 } from '@/lib/store/display-templates';
 import { normalizeStoreThemeConfig, sanitizeSafeImageUrl } from '@/lib/store/theme-guardrails';
+import { getConfiguredCloudinaryCloudName, isTrustedCloudinaryUrl } from '@/lib/payments/upi';
 import {
   computeNextScheduledOpenAt,
   evaluateStoreAvailability,
@@ -171,6 +172,28 @@ export async function PUT(req: NextRequest) {
       return { bankDetails: nextBank };
     })();
 
+    const cloudName = getConfiguredCloudinaryCloudName();
+    let upiQrPatch: { upiQrImageUrl?: string } = {};
+    if (body.upiQrImageUrl !== undefined) {
+      if (typeof body.upiQrImageUrl !== 'string') {
+        return NextResponse.json(
+          { error: 'Invalid UPI QR image URL.', code: 'INVALID_UPI_QR_URL' },
+          { status: 400 }
+        );
+      }
+      const cleanQr = body.upiQrImageUrl.trim();
+      if (cleanQr && !isTrustedCloudinaryUrl(cleanQr, cloudName)) {
+        return NextResponse.json(
+          {
+            error: 'Shop UPI QR must be uploaded through HyloDirect media uploader.',
+            code: 'INVALID_UPI_QR_URL',
+          },
+          { status: 400 }
+        );
+      }
+      upiQrPatch = { upiQrImageUrl: cleanQr };
+    }
+
     const logoUrlPatch =
       typeof body.logoUrl === 'string'
         ? { logoUrl: body.logoUrl.trim() ? sanitizeSafeImageUrl(body.logoUrl) : '' }
@@ -212,6 +235,7 @@ export async function PUT(req: NextRequest) {
       phoneNormalized: phone.replace(/\D/g, '').slice(-10),
       ownerPhone: phone.replace(/\D/g, '').slice(-10),
       upiId: upiId.slice(0, 100),
+      ...upiQrPatch,
       cityId,
       pincodes: [...new Set(pincodes)],
       hasOwnDelivery: body.hasOwnDelivery,

@@ -98,6 +98,7 @@ export interface PublicStoreSummary {
   storeCategory?: string;
   logoUrl?: string;
   bannerUrl?: string;
+  upiQrImageUrl?: string;
   accentHex?: string;
   activeBannerBadge?: string;
   averageRating?: number | null;

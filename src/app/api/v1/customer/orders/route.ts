@@ -3,7 +3,20 @@ import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from 
 import { adminDb } from '@/lib/firebase/admin';
 import { evaluateAndAutoCancelStaleOrders } from '@/lib/orders/order-lifecycle.server';
 import { compareOrdersNewestFirst } from '@/lib/orders/order-queue';
-import { buildStoreUpiDeepLink } from '@/lib/payments/upi';
+import {
+  buildStoreUpiDeepLink,
+  getConfiguredCloudinaryCloudName,
+  sanitizeTrustedCloudinaryUrl,
+} from '@/lib/payments/upi';
+
+const ACCEPTED_PAYMENT_VISIBLE_STATUSES = new Set([
+  'ACCEPTED',
+  'PREPARING',
+  'READY_FOR_PICKUP',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+  'COMPLETED',
+]);
 
 export async function GET(req: NextRequest) {
   try {
@@ -38,10 +51,41 @@ export async function GET(req: NextRequest) {
     const updatedOrders = await evaluateAndAutoCancelStaleOrders(
       pageDocs.map((order) => ({ id: order.id, data: order.data() }))
     );
+
+    const cloudName = getConfiguredCloudinaryCloudName();
+    const missingQrStoreIds = new Set<string>();
+    for (const order of pageDocs) {
+      const raw = updatedOrders.get(order.id) || order.data();
+      const status = String(raw.status || '');
+      const storeId = typeof raw.storeId === 'string' ? raw.storeId.trim() : '';
+      const hasOrderQr = Boolean(sanitizeTrustedCloudinaryUrl(raw.storeUpiQrImageUrl, cloudName));
+      if (storeId && !hasOrderQr && ACCEPTED_PAYMENT_VISIBLE_STATUSES.has(status)) {
+        missingQrStoreIds.add(storeId);
+      }
+    }
+
+    const storeQrById = new Map<string, string>();
+    if (missingQrStoreIds.size > 0) {
+      const storeRefs = [...missingQrStoreIds]
+        .slice(0, 30)
+        .map((sid) => adminDb.collection('stores').doc(sid));
+      const storeSnaps = await adminDb.getAll(...storeRefs);
+      for (const sSnap of storeSnaps) {
+        if (!sSnap.exists) continue;
+        const trustedQr = sanitizeTrustedCloudinaryUrl(sSnap.get('upiQrImageUrl'), cloudName);
+        if (trustedQr) {
+          storeQrById.set(sSnap.id, trustedQr);
+        }
+      }
+    }
+
     const orders: Array<Record<string, unknown>> = pageDocs
       .map((order) => {
         const raw = updatedOrders.get(order.id) || order.data();
         const status = String(raw.status || '');
+        const storeId = typeof raw.storeId === 'string' ? raw.storeId.trim() : '';
+        const orderNumber =
+          typeof raw.orderNumber === 'string' ? raw.orderNumber.trim() : undefined;
         const upiDeepLink = ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(
           status
         )
@@ -53,11 +97,17 @@ export async function GET(req: NextRequest) {
                   : '',
               payableAmount: Number(raw.grandTotal || 0),
               orderId: order.id,
+              orderNumber,
             })
           : null;
+        const safeQrUrl = ACCEPTED_PAYMENT_VISIBLE_STATUSES.has(status)
+          ? sanitizeTrustedCloudinaryUrl(raw.storeUpiQrImageUrl, cloudName) ||
+            (storeId ? storeQrById.get(storeId) : undefined)
+          : undefined;
         return {
           ...raw,
           id: order.id,
+          ...(safeQrUrl ? { storeUpiQrImageUrl: safeQrUrl } : { storeUpiQrImageUrl: undefined }),
           ...(upiDeepLink ? { upiDeepLink } : { upiDeepLink: null }),
         };
       })

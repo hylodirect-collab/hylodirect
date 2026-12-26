@@ -36,6 +36,7 @@ import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { GstinAssistanceDrawer } from '@/components/vendor/GstinAssistanceDrawer';
 import { GoogleMapsPlaceImporter, type ImportedGooglePlace } from '@/components/vendor/GoogleMapsPlaceImporter';
 import { MobileOtpWidget, type OtpVerifiedPayload } from '@/components/vendor/MobileOtpWidget';
+import { UpiQrUploadField } from '@/components/vendor/UpiQrUploadField';
 import { apiFetch } from '@/lib/api/client';
 import { clearClaimedLeadPrefill, getClaimedLeadPrefill } from '@/lib/leads/claim-client';
 import {
@@ -1750,6 +1751,14 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                     : 'Customers pay straight to this UPI ID once you accept their order — instant direct settlement.'}
                 </p>
               )}
+              <div className="mt-3">
+                <UpiQrUploadField
+                  value={storeSetup.upiQrImageUrl || ''}
+                  onChange={(upiQrImageUrl) =>
+                    setStoreSetup((prev) => ({ ...prev, upiQrImageUrl }))
+                  }
+                />
+              </div>
             </div>
 
             <div>

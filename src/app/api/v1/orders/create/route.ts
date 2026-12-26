@@ -19,6 +19,7 @@ import {
   getCachedReferralConfig,
 } from '@/lib/platform/referrals.server';
 import { FulfillmentMode, OrderLineItem, OrderPaymentMethod, OrderRecord } from '@/types/order';
+import { getConfiguredCloudinaryCloudName, sanitizeTrustedCloudinaryUrl } from '@/lib/payments/upi';
 import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
 import { isValidIndianMobile, normalizeIndianMobile } from '@/lib/verification/indian-tax';
 import type { BundleConstituent } from '@/types/phase4';
@@ -610,6 +611,14 @@ export async function POST(req: NextRequest) {
           }
         : {}),
       storeUpiId: String(storeData.upiId || ''),
+      ...(sanitizeTrustedCloudinaryUrl(storeData.upiQrImageUrl, getConfiguredCloudinaryCloudName())
+        ? {
+            storeUpiQrImageUrl: sanitizeTrustedCloudinaryUrl(
+              storeData.upiQrImageUrl,
+              getConfiguredCloudinaryCloudName()
+            )!,
+          }
+        : {}),
       cityId,
       fulfillmentMode: mode,
       items: lineItems,

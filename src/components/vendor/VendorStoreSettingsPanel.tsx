@@ -27,6 +27,7 @@ import { NotificationPreferencesPanel } from '@/components/common/NotificationPr
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
+import { UpiQrUploadField } from '@/components/vendor/UpiQrUploadField';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloActionLoader } from '@/components/common/HyloLoaders';
 import {
@@ -237,6 +238,7 @@ export function VendorStoreSettingsPanel({
           (src?.storeCategory ? src.storeCategory : 'Grocery & Kirana'),
         phone: src?.phone || '',
         upiId: src?.upiId || '',
+        upiQrImageUrl: src?.upiQrImageUrl || '',
         cityId: src?.cityId || 'shiggaon',
         pincodesRaw: (src?.pincodes && src.pincodes.length > 0 ? src.pincodes : ['581205']).join(', '),
         addressLine: src?.place?.addressLine || '',
@@ -305,6 +307,7 @@ export function VendorStoreSettingsPanel({
   const allowLeaveClickRef = useRef(false);
   const [phone, setPhone] = useState(initialSnap.phone);
   const [upiId, setUpiId] = useState(initialSnap.upiId);
+  const [upiQrImageUrl, setUpiQrImageUrl] = useState(initialSnap.upiQrImageUrl);
   const [cityId, setCityId] = useState(initialSnap.cityId);
   const [pincodesRaw, setPincodesRaw] = useState(initialSnap.pincodesRaw);
   const [addressLine, setAddressLine] = useState(initialSnap.addressLine);
@@ -393,6 +396,7 @@ export function VendorStoreSettingsPanel({
     setStoreCategory(snap.storeCategory);
     setPhone(snap.phone);
     setUpiId(snap.upiId);
+    setUpiQrImageUrl(snap.upiQrImageUrl);
     setCityId(snap.cityId);
     setPincodesRaw(snap.pincodesRaw);
     setAddressLine(snap.addressLine);
@@ -437,6 +441,7 @@ export function VendorStoreSettingsPanel({
         }
         if (typeof d.phone === 'string') setPhone(d.phone);
         if (typeof d.upiId === 'string') setUpiId(d.upiId);
+        if (typeof d.upiQrImageUrl === 'string') setUpiQrImageUrl(d.upiQrImageUrl);
         if (typeof d.cityId === 'string') setCityId(d.cityId);
         if (typeof d.pincodesRaw === 'string') setPincodesRaw(d.pincodesRaw);
         if (typeof d.addressLine === 'string') setAddressLine(d.addressLine);
@@ -489,6 +494,7 @@ export function VendorStoreSettingsPanel({
     storeCategory,
     phone,
     upiId,
+    upiQrImageUrl,
     cityId,
     pincodesRaw,
     addressLine,
@@ -609,6 +615,7 @@ export function VendorStoreSettingsPanel({
       storeCategory,
       phone: phone.trim(),
       upiId: upiId.trim(),
+      upiQrImageUrl: upiQrImageUrl.trim(),
       cityId,
       pincodes: pincodes.length > 0 ? pincodes : activeStore.pincodes,
       place: {
@@ -685,6 +692,7 @@ export function VendorStoreSettingsPanel({
           storeCategory,
           phone,
           upiId,
+          upiQrImageUrl,
           cityId,
           pincodesRaw,
           addressLine,
@@ -905,6 +913,9 @@ export function VendorStoreSettingsPanel({
         storeCategory,
         phone: phone.trim(),
         upiId: upiId.trim(),
+        ...(upiQrImageUrl.trim() || initialSnap.upiQrImageUrl
+          ? { upiQrImageUrl: upiQrImageUrl.trim() }
+          : {}),
         cityId,
         pincodes,
         place: {
@@ -1459,6 +1470,8 @@ export function VendorStoreSettingsPanel({
           className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
         />
       </div>
+
+      <UpiQrUploadField value={upiQrImageUrl} onChange={setUpiQrImageUrl} />
 
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
         <button

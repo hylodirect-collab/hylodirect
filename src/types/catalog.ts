@@ -100,6 +100,7 @@ export interface StoreProfile {
   name: BilingualText;
   phone: string;
   upiId: string;
+  upiQrImageUrl?: string;
   cityId: string;
   pincodes: string[];
   isOpen: boolean;

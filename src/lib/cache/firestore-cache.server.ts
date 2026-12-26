@@ -9,6 +9,7 @@ import {
 import { adminDb } from '@/lib/firebase/admin';
 import { deriveStoreApprovalStatus, getPlatformSettings } from '@/lib/platform/settings.server';
 import { resolveServerCategoryImage, resolveServerProductImage } from '@/lib/media/product-images.server';
+import { getConfiguredCloudinaryCloudName, sanitizeTrustedCloudinaryUrl } from '@/lib/payments/upi';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import type { CategoryConfig } from '@/types/admin';
 import type { CatalogSearchItem, PublicStoreSummary } from '@/types/inventory';
@@ -408,6 +409,14 @@ export const getCachedPublicStoresByCity = unstable_cache(
                 data.theme?.status === 'APPROVED'
               ? data.theme.coverBannerUrl
               : undefined,
+        ...(sanitizeTrustedCloudinaryUrl(data.upiQrImageUrl, getConfiguredCloudinaryCloudName())
+          ? {
+              upiQrImageUrl: sanitizeTrustedCloudinaryUrl(
+                data.upiQrImageUrl,
+                getConfiguredCloudinaryCloudName()
+              )!,
+            }
+          : {}),
         accentHex:
           typeof data.theme?.accentHex === 'string' && data.theme?.status === 'APPROVED'
             ? data.theme.accentHex

@@ -89,6 +89,7 @@ export interface OrderRecord {
   storePhone?: string;
   pickupPrepMinutes?: number;
   storeUpiId: string;
+  storeUpiQrImageUrl?: string;
   cityId: string;
   fulfillmentMode: FulfillmentMode;
   items: OrderLineItem[];

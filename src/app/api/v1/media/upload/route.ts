@@ -69,7 +69,6 @@ function sanitizeFolder(raw: FormDataEntryValue | null, preset: string): string 
 export async function POST(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
-    requireAnyRole(identity, ['vendor', 'admin']);
 
     const creds = resolveCloudinaryCredentials();
     if (!creds) {
@@ -84,12 +83,16 @@ export async function POST(req: NextRequest) {
 
     const settings = await getPlatformSettings();
     const formData = await req.formData();
-    const file = formData.get('file');
     const presetRaw = formData.get('preset');
     const preset =
       typeof presetRaw === 'string' && (presetRaw === 'banner' || presetRaw === 'category')
         ? presetRaw
         : 'product';
+    const folder = sanitizeFolder(formData.get('folder'), preset);
+    if (folder !== 'hylodirect/store-qr') {
+      requireAnyRole(identity, ['vendor', 'admin']);
+    }
+    const file = formData.get('file');
     if (!(file instanceof File)) {
       return NextResponse.json({ error: 'Please choose an image file to upload.' }, { status: 400 });
     }
@@ -140,7 +143,6 @@ export async function POST(req: NextRequest) {
 
     const detailMeta = await sharp(detailBuffer).metadata();
     const assetId = createHash('sha256').update(detailBuffer).digest('hex').slice(0, 28);
-    const folder = sanitizeFolder(formData.get('folder'), preset);
     const timestamp = String(Math.floor(Date.now() / 1000));
     const paramsToSign: Record<string, string> = {
       folder,

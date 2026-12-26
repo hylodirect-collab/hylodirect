@@ -15,6 +15,7 @@ import { notifyAdminsStoreEvent } from '@/lib/notifications/admin-alerts.server'
 import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
 import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
 import { getPhoneOtpVerificationSettings } from '@/lib/platform/verification-settings.server';
+import { getConfiguredCloudinaryCloudName, isTrustedCloudinaryUrl } from '@/lib/payments/upi';
 import { recordVerificationAudit } from '@/lib/verification/audit';
 import {
   evaluateNonGstEligibility,
@@ -303,10 +304,31 @@ export async function PUT(req: NextRequest) {
       );
       const minOrderValue = resolveAmount(s.minOrderValue, previous.minOrderValue);
 
+      const rawQrUrl = s.upiQrImageUrl;
+      let normalizedQrUrl: string | undefined;
+      if (typeof rawQrUrl === 'string') {
+        const cleanQr = rawQrUrl.trim();
+        if (cleanQr) {
+          if (!isTrustedCloudinaryUrl(cleanQr, getConfiguredCloudinaryCloudName())) {
+            throw new ApiAuthenticationError(
+              'Shop UPI QR must be uploaded via HyloDirect media uploader.',
+              400,
+              'INVALID_UPI_QR_URL'
+            );
+          }
+          normalizedQrUrl = cleanQr;
+        } else {
+          normalizedQrUrl = '';
+        }
+      } else if (typeof previous.upiQrImageUrl === 'string') {
+        normalizedQrUrl = previous.upiQrImageUrl;
+      }
+
       patch.storeSetup = {
         storeNameEn: String(s.storeNameEn || '').trim().slice(0, 100),
         storeNameKn: String(s.storeNameKn || '').trim().slice(0, 100),
         upiId: String(s.upiId || '').trim().slice(0, 100),
+        ...(normalizedQrUrl !== undefined ? { upiQrImageUrl: normalizedQrUrl } : {}),
         cityId: String(s.cityId || 'shiggaon').trim().slice(0, 60),
         pincode: String(s.pincode || '').replace(/\D/g, '').slice(0, 6),
         openingHours: String(s.openingHours ?? previous.openingHours ?? '').trim().slice(0, 1000),
@@ -449,6 +471,20 @@ export async function POST(req: NextRequest) {
     if (!storeSetup.upiId || !isValidUpiId(storeSetup.upiId)) {
       return NextResponse.json(
         { error: 'Please enter a valid UPI ID (e.g., mystore@okicici or 9845012345@ybl).', code: 'INVALID_UPI' },
+        { status: 400 }
+      );
+    }
+    const cleanSubmittedQrUrl =
+      typeof storeSetup.upiQrImageUrl === 'string' ? storeSetup.upiQrImageUrl.trim() : '';
+    if (
+      cleanSubmittedQrUrl &&
+      !isTrustedCloudinaryUrl(cleanSubmittedQrUrl, getConfiguredCloudinaryCloudName())
+    ) {
+      return NextResponse.json(
+        {
+          error: 'Shop UPI QR must be uploaded via HyloDirect media uploader.',
+          code: 'INVALID_UPI_QR_URL',
+        },
         { status: 400 }
       );
     }
@@ -879,6 +915,7 @@ export async function POST(req: NextRequest) {
           ownerPhone: verifiedPhone,
           phoneVerificationStatus: finalPhoneVerificationStatus,
           upiId: storeSetup.upiId.trim().slice(0, 100),
+          ...(cleanSubmittedQrUrl ? { upiQrImageUrl: cleanSubmittedQrUrl } : {}),
           cityId,
           pincodes: [cleanPincode],
           hasOwnDelivery,

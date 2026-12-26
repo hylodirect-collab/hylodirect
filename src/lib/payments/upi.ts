@@ -11,10 +11,10 @@ export function isValidTwelveDigitUtr(raw: unknown): raw is string {
 }
 
 /**
- * Validates that an optional payment screenshot URL came from our signed Cloudinary upload endpoint.
+ * Validates that an image URL came from our signed Cloudinary upload endpoint (`res.cloudinary.com/.../hylodirect/...`).
  * Rejects arbitrary external domains or non-HTTPS URLs.
  */
-export function isTrustedCloudinaryScreenshotUrl(
+export function isTrustedCloudinaryUrl(
   raw: unknown,
   configuredCloudName?: string
 ): raw is string {
@@ -40,6 +40,48 @@ export function isTrustedCloudinaryScreenshotUrl(
   }
 }
 
+export function sanitizeTrustedCloudinaryUrl(
+  raw: unknown,
+  configuredCloudName?: string
+): string | null {
+  if (!isTrustedCloudinaryUrl(raw, configuredCloudName)) return null;
+  return raw.trim();
+}
+
+export function getConfiguredCloudinaryCloudName(): string {
+  const direct = (process.env.CLOUDINARY_CLOUD_NAME || '').trim();
+  if (direct) return direct;
+  const cloudinaryUrl = (process.env.CLOUDINARY_URL || '').trim();
+  if (cloudinaryUrl.startsWith('cloudinary://')) {
+    try {
+      return (new URL(cloudinaryUrl).hostname || '').trim();
+    } catch {
+      return '';
+    }
+  }
+  return '';
+}
+
+export const isTrustedCloudinaryScreenshotUrl = isTrustedCloudinaryUrl;
+
+/**
+ * Formats a clean human-readable UPI transaction note (`tn=`) for customer orders:
+ * prefers `Order <shortOrderNumber>` (e.g. `Order HD-1042` / `Order A01`), falling back
+ * to the last 6 chars of the Firestore doc ID — never exposing the raw 20-char ID.
+ */
+export function formatStoreUpiPaymentNote(params: {
+  orderId: string;
+  orderNumber?: string | null;
+}): string {
+  const shortNo = typeof params.orderNumber === 'string' ? params.orderNumber.trim() : '';
+  if (shortNo) {
+    return `Order ${shortNo}`.slice(0, 80);
+  }
+  const cleanId = typeof params.orderId === 'string' ? params.orderId.trim() : '';
+  const fallbackRef = cleanId.slice(-6).toUpperCase();
+  return fallbackRef ? `Order ${fallbackRef}` : 'Order HyloDirect';
+}
+
 /**
  * Builds a validated direct UPI payment deep-link (`upi://pay?...`).
  * Returns null if the store UPI ID is invalid or payable amount is <= 0.
@@ -49,6 +91,7 @@ export function buildStoreUpiDeepLink(params: {
   storeName: string | null | undefined;
   payableAmount: number;
   orderId: string;
+  orderNumber?: string | null;
 }): string | null {
   const cleanUpi = typeof params.upiId === 'string' ? params.upiId.trim() : '';
   if (!cleanUpi || !isValidUpiId(cleanUpi)) {
@@ -61,7 +104,7 @@ export function buildStoreUpiDeepLink(params: {
   }
 
   const cleanOrderId = typeof params.orderId === 'string' ? params.orderId.trim() : '';
-  if (!cleanOrderId) {
+  if (!cleanOrderId && !params.orderNumber) {
     return null;
   }
 
@@ -71,7 +114,11 @@ export function buildStoreUpiDeepLink(params: {
       : 'HyloDirect Store';
 
   const formattedAmount = amount.toFixed(2);
-  return `upi://pay?pa=${cleanUpi}&pn=${encodeURIComponent(cleanStoreName)}&am=${formattedAmount}&cu=INR&tn=${encodeURIComponent(cleanOrderId)}`;
+  const cleanNote = formatStoreUpiPaymentNote({
+    orderId: cleanOrderId,
+    orderNumber: params.orderNumber,
+  });
+  return `upi://pay?pa=${cleanUpi}&pn=${encodeURIComponent(cleanStoreName)}&am=${formattedAmount}&cu=INR&tn=${encodeURIComponent(cleanNote)}`;
 }
 
 /**

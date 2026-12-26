@@ -12,6 +12,7 @@ import {
   storeBundlesTag,
 } from '@/lib/cache/phase4-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
+import { getConfiguredCloudinaryCloudName, sanitizeTrustedCloudinaryUrl } from '@/lib/payments/upi';
 import { tryNormalizeDisplayTemplate, tryNormalizeTemplateAccent } from '@/lib/store/display-templates';
 import { DEFAULT_STORE_THEME, getReadableForegroundHex, isValidHexColor } from '@/lib/store/theme-guardrails';
 import type { StoreProfile } from '@/types/catalog';
@@ -75,6 +76,14 @@ export function toPublicStoreProfile(
     name: (d.name as { en: string; kn: string }) || { en: 'Local Store', kn: 'ಸ್ಥಳೀಯ ಅಂಗಡಿ' },
     phone: String(d.phone || ''),
     upiId: String(d.upiId || ''),
+    ...(sanitizeTrustedCloudinaryUrl(d.upiQrImageUrl, getConfiguredCloudinaryCloudName())
+      ? {
+          upiQrImageUrl: sanitizeTrustedCloudinaryUrl(
+            d.upiQrImageUrl,
+            getConfiguredCloudinaryCloudName()
+          )!,
+        }
+      : {}),
     cityId: String(d.cityId || 'shiggaon'),
     pincodes: Array.isArray(d.pincodes) ? d.pincodes.filter((p): p is string => typeof p === 'string') : [],
     storeCategory: typeof d.storeCategory === 'string' ? d.storeCategory : undefined,

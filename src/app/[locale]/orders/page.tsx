@@ -49,6 +49,7 @@ import { getHyloMessage } from '@/lib/messages/catalog';
 import { HyloAsset } from '@/components/common/HyloBrandAssets';
 import { HyloOrderSkeleton } from '@/components/common/HyloSkeletons';
 import { CopyChip } from '@/components/ui/glass-controls';
+import { OrderPaymentFallbackCard } from '@/components/orders/OrderPaymentFallbackCard';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { RichItemDetails } from '@/components/common/RichItemDetails';
@@ -1167,14 +1168,13 @@ export default function CustomerOrdersPage() {
                             const selectedMethod: OrderPaymentMethod = canChooseCash
                               ? methodInputs[ord.id] || ord.paymentMethod || 'UPI'
                               : 'UPI';
-                            const directUpiLink =
-                              ord.upiDeepLink ||
-                              buildStoreUpiDeepLink({
-                                upiId: ord.storeUpiId || '',
-                                storeName: storeLabel,
-                                payableAmount: ord.grandTotal,
-                                orderId: ord.id,
-                              });
+                            const directUpiLink = buildStoreUpiDeepLink({
+                              upiId: ord.storeUpiId || '',
+                              storeName: storeLabel,
+                              payableAmount: ord.grandTotal,
+                              orderId: ord.id,
+                              orderNumber: ord.orderNumber,
+                            });
                             const canMarkPaid =
                               verificationStatus === 'UNPAID' &&
                               ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(
@@ -1182,7 +1182,7 @@ export default function CustomerOrdersPage() {
                               );
 
                             return (
-                              <div className="space-y-2.5 rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/5 px-3 py-2.5 text-xs text-[#1E3A8A]">
+                              <div className="space-y-3 rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/5 px-3 py-3 text-xs text-[#1E3A8A]">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <div className="flex min-w-0 items-center gap-2">
                                     <Wallet className="h-4 w-4 shrink-0 text-[#10B981]" />
@@ -1193,16 +1193,14 @@ export default function CustomerOrdersPage() {
                                           ? isKn
                                             ? (
                                                 <>
-                                                  {'ನೇರವಾಗಿ ಈ UPI ಗೆ '}
+                                                  {'ನೇರವಾಗಿ UPI ಮೂಲಕ '}
                                                   <strong>{formatInr(ord.grandTotal)}</strong>
-                                                  {' ಪಾವತಿಸಿ: '}
-                                                  <strong className="underline">{ord.storeUpiId}</strong>
+                                                  {' ಪಾವತಿಸಿ'}
                                                 </>
                                               )
                                             : (
                                                 <>
-                                                  Pay <strong>{formatInr(ord.grandTotal)}</strong> directly via UPI to{' '}
-                                                  <strong className="underline">{ord.storeUpiId}</strong>
+                                                  Pay <strong>{formatInr(ord.grandTotal)}</strong> directly via UPI
                                                 </>
                                               )
                                           : formatInr(ord.grandTotal)}
@@ -1240,22 +1238,29 @@ export default function CustomerOrdersPage() {
                                   </div>
                                 )}
 
-                                {ord.storeUpiId && (
-                                  <div className="flex flex-wrap items-center gap-2">
+                                {selectedMethod !== 'CASH' && (ord.storeUpiId || ord.storeUpiQrImageUrl) && (
+                                  <div className="space-y-2.5">
                                     {directUpiLink && (
                                       <a
                                         href={directUpiLink}
-                                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#10B981] px-3.5 text-xs font-extrabold text-white hover:bg-[#059669]"
+                                        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1E3A8A]/90"
                                       >
-                                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                                        {tPay('payViaUpiApp')} · {formatInr(ord.grandTotal)}
+                                        <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                        <span>
+                                          {tPay('payViaUpiApp')} · {formatInr(ord.grandTotal)}
+                                        </span>
                                       </a>
                                     )}
-                                    <CopyChip
-                                      value={ord.storeUpiId}
+                                    <p className="text-[11px] leading-relaxed text-slate-600">
+                                      {tPay('upiDeclineHint')}
+                                    </p>
+                                    <OrderPaymentFallbackCard
                                       locale={isKn ? 'kn' : 'en'}
-                                      label={isKn ? 'UPI ನಕಲಿಸಿ' : 'Copy UPI'}
-                                      className="min-h-11"
+                                      upiId={ord.storeUpiId || ''}
+                                      payableAmount={ord.grandTotal}
+                                      upiDeepLink={directUpiLink}
+                                      merchantQrImageUrl={ord.storeUpiQrImageUrl}
+                                      orderDisplayRef={getOrderDisplayNumber(ord)}
                                     />
                                   </div>
                                 )}

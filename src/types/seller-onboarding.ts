@@ -77,6 +77,7 @@ export interface SellerStoreSetupDraft {
   storeNameEn: string;
   storeNameKn: string;
   upiId: string;
+  upiQrImageUrl?: string;
   cityId: string;
   pincode: string;
   openingHours: string;

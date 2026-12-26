@@ -21,6 +21,7 @@ export interface StorePreviewDraft {
   storeCategory?: string;
   phone?: string;
   upiId?: string;
+  upiQrImageUrl?: string;
   cityId?: string;
   pincodes?: string[];
   place?: {
@@ -124,6 +125,7 @@ export function mergeStoreWithChanges(
     ...(typeof src.storeCategory === 'string' ? { storeCategory: src.storeCategory } : {}),
     ...(typeof src.phone === 'string' ? { phone: src.phone } : {}),
     ...(typeof src.upiId === 'string' ? { upiId: src.upiId } : {}),
+    ...(typeof src.upiQrImageUrl === 'string' ? { upiQrImageUrl: src.upiQrImageUrl } : {}),
     ...(typeof src.cityId === 'string' ? { cityId: src.cityId } : {}),
     ...(Array.isArray(src.pincodes)
       ? { pincodes: src.pincodes.filter((p): p is string => typeof p === 'string') }
@@ -418,6 +420,24 @@ export function buildPendingDiffEntries(
     }
   }
 
+  if ('upiQrImageUrl' in pendingChanges) {
+    const liveQr = typeof liveStore.upiQrImageUrl === 'string' ? liveStore.upiQrImageUrl.trim() : '';
+    const reqQr =
+      typeof pendingChanges.upiQrImageUrl === 'string' ? pendingChanges.upiQrImageUrl.trim() : '';
+    if (liveQr !== reqQr && (liveQr || reqQr)) {
+      entries.push({
+        key: 'upiQrImageUrl',
+        label: 'Shop UPI QR',
+        currentValue: liveQr ? 'Current QR' : 'No QR',
+        requestedValue: reqQr ? 'New QR uploaded' : 'Removed',
+        isImage: true,
+        imageKind: 'logo',
+        currentUrl: liveQr,
+        requestedUrl: reqQr,
+      });
+    }
+  }
+
   if ('displayTemplate' in pendingChanges) {
     pushIfChanged(
       'displayTemplate',
@@ -482,6 +502,7 @@ export function buildPendingDiffEntries(
     'pincodes',
     'place',
     'upiId',
+    'upiQrImageUrl',
     'hasOwnDelivery',
     'deliveryFee',
     'freeDeliveryMinCart',

@@ -17,7 +17,12 @@ import {
   prepareReferralOffsetRollbackInTransaction,
   prepareReferralOffsetSettlementInTransaction,
 } from '@/lib/orders/referral-offset.server';
-import { buildStoreUpiDeepLink, isValidUtrLast4 } from '@/lib/payments/upi';
+import {
+  buildStoreUpiDeepLink,
+  getConfiguredCloudinaryCloudName,
+  isValidUtrLast4,
+  sanitizeTrustedCloudinaryUrl,
+} from '@/lib/payments/upi';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import {
   applyReferralAttributionWritesInTransaction,
@@ -288,13 +293,20 @@ export async function POST(req: NextRequest) {
       switch (effectiveAction) {
         case 'ACCEPT': {
           if (!isVendorOwner) throw new Error('FORBIDDEN');
+          const cloudName = getConfiguredCloudinaryCloudName();
+          const orderNumber =
+            typeof order.orderNumber === 'string' && order.orderNumber.trim()
+              ? order.orderNumber.trim()
+              : undefined;
           if (order.status === 'ACCEPTED') {
             const upiDeepLink = buildStoreUpiDeepLink({
               upiId: String(order.storeUpiId || ''),
               storeName: String(order.storeName?.en || 'HyloDirect Store'),
               payableAmount: Number(order.grandTotal || 0),
               orderId: orderRef.id,
+              orderNumber,
             });
+            const qrUrl = sanitizeTrustedCloudinaryUrl(order.storeUpiQrImageUrl, cloudName);
             return {
               status: 'ACCEPTED',
               paymentStatus: String(order.paymentStatus || 'UPI_REQUESTED'),
@@ -302,6 +314,7 @@ export async function POST(req: NextRequest) {
               payableAmount: Number(order.grandTotal || 0),
               referralCreditUsed: Number(order.referralCreditUsed || 0),
               referralOffsetApplied: Boolean(order.referralOffsetApplied),
+              ...(qrUrl ? { upiQrImageUrl: qrUrl } : {}),
               ...(upiDeepLink ? { upiDeepLink } : {}),
               alreadyAccepted: true,
             };
@@ -334,7 +347,14 @@ export async function POST(req: NextRequest) {
             storeName: String(order.storeName?.en || 'HyloDirect Store'),
             payableAmount: Number(order.grandTotal || 0),
             orderId: orderRef.id,
+            orderNumber,
           });
+          const storeQrUrl =
+            sanitizeTrustedCloudinaryUrl(order.storeUpiQrImageUrl, cloudName) ||
+            sanitizeTrustedCloudinaryUrl(
+              preparedStoreAcceptance?.storeData?.upiQrImageUrl,
+              cloudName
+            );
           const nextPaymentVerification =
             (order.paymentVerification as PaymentVerificationStatus | undefined) || 'UNPAID';
           tx.update(orderRef, {
@@ -342,6 +362,7 @@ export async function POST(req: NextRequest) {
             paymentStatus: 'UPI_REQUESTED',
             ...(order.paymentVerification ? {} : { paymentVerification: 'UNPAID' }),
             upiDeepLink: upiDeepLink || null,
+            ...(storeQrUrl ? { storeUpiQrImageUrl: storeQrUrl } : {}),
             ...referralSettlement.orderPatch,
             acceptedAt: nowIso,
             isLockedForEdit: true,
@@ -356,6 +377,7 @@ export async function POST(req: NextRequest) {
             payableAmount: Number(order.grandTotal || 0),
             referralCreditUsed: Number(order.referralCreditUsed || 0),
             referralOffsetApplied: referralSettlement.applied || Boolean(order.referralOffsetApplied),
+            ...(storeQrUrl ? { upiQrImageUrl: storeQrUrl } : {}),
             ...(upiDeepLink ? { upiDeepLink } : {}),
           };
         }
