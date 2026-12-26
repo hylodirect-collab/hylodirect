@@ -80,8 +80,8 @@ Open **Orders** in the bottom navigation bar. Orders are labeled with short sequ
      - **Store UPI ID** with a one-tap **Copy UPI ID** button.
      - **Exact Payable Amount (`₹...`)** with a one-tap **Copy Amount** button.
      - **Payment QR Code** (shows the shop's verified Business QR if uploaded, or generates one from the order payment link) with a **Save QR** button so you can choose *"Upload from Gallery"* inside PhonePe/GPay on the same phone.
-   - After paying (or choosing **Cash on Pickup** where enabled), tap **`I've Paid`** (with optional last 4 digits of your UTR) so the shop can confirm receipt (**Verified**).
-   - You'll also see a sticky bar at the top with quick **Copy UPI** / **Pay Now** actions and a WhatsApp link to message the shop.
+   - After paying (or choosing **Cash on Pickup** where enabled), tap **`I've Paid`** (with optional last 4 digits of your UTR) so the shop can confirm receipt (**Verified**). The UPI payment/QR card hides automatically once payment is **Verified** or once the order is **Delivered**, **Completed**, or **Cancelled**.
+   - You'll also see a sticky bar at the top with quick **Copy UPI** / **Pay Now** actions and a WhatsApp link to message the shop (while payment is pending).
    - Editing or direct cancel is locked once the shop starts packing. Need to cancel? Tap **Request Cancellation** (1 request per order) — the shop can approve or decline it.
 3. **Self-Pickup Handover (4-Digit OTP):**
    - When the status turns **Ready for Pickup**, your **4-digit Pickup OTP** appears on the order card.

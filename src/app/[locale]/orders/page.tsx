@@ -60,6 +60,13 @@ import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
 type OrderQuickFilter = 'all' | 'active' | 'pickup' | 'delivery' | 'cancelled' | 'completed';
 
 const CANCELLED_STATUSES = new Set(['CANCELLED', 'AUTO_CANCELLED', 'REJECTED', 'EXPIRED']);
+const TERMINAL_PAYMENT_HIDE_STATUSES = new Set([
+  'DELIVERED',
+  'COMPLETED',
+  'CANCELLED',
+  'REJECTED',
+  'AUTO_CANCELLED',
+]);
 const ACTIVE_STATUSES = new Set([
   'PENDING_ACCEPTANCE',
   'ACCEPTED',
@@ -533,7 +540,12 @@ export default function CustomerOrdersPage() {
     }
   };
 
-  const pendingPayOrder = orders.find((o) => o.status === 'ACCEPTED' && Boolean(o.storeUpiId));
+  const pendingPayOrder = orders.find(
+    (o) =>
+      o.status === 'ACCEPTED' &&
+      o.paymentVerification !== 'VERIFIED' &&
+      Boolean(o.storeUpiId)
+  );
   const hasActiveOrders = useMemo(
     () => orders.some((o) => ACTIVE_STATUSES.has(o.status)),
     [orders]
@@ -1156,196 +1168,215 @@ export default function CustomerOrdersPage() {
                           </div>
                         )}
 
-                        {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED'].includes(
-                          ord.status
-                        ) &&
-                          (ord.storeUpiId ||
-                            (ord.fulfillmentMode === 'SELF_PICKUP' && ord.allowCashOnPickup) ||
-                            ord.paymentVerification) && (() => {
-                            const verificationStatus = ord.paymentVerification ?? 'UNPAID';
-                            const canChooseCash =
-                              ord.fulfillmentMode === 'SELF_PICKUP' && ord.allowCashOnPickup === true;
-                            const selectedMethod: OrderPaymentMethod = canChooseCash
-                              ? methodInputs[ord.id] || ord.paymentMethod || 'UPI'
-                              : 'UPI';
-                            const directUpiLink = buildStoreUpiDeepLink({
-                              upiId: ord.storeUpiId || '',
-                              storeName: storeLabel,
-                              payableAmount: ord.grandTotal,
-                              orderId: ord.id,
-                              orderNumber: ord.orderNumber,
-                            });
-                            const canMarkPaid =
-                              verificationStatus === 'UNPAID' &&
-                              ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(
-                                ord.status
-                              );
+                        {(() => {
+                          const canShowPaymentActionBox =
+                            ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(
+                              ord.status
+                            ) &&
+                            !TERMINAL_PAYMENT_HIDE_STATUSES.has(ord.status) &&
+                            ord.paymentVerification !== 'VERIFIED' &&
+                            Boolean(
+                              ord.storeUpiId ||
+                                ord.storeUpiQrImageUrl ||
+                                (ord.fulfillmentMode === 'SELF_PICKUP' && ord.allowCashOnPickup) ||
+                                ord.paymentVerification
+                            );
 
-                            return (
-                              <div className="space-y-3 rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/5 px-3 py-3 text-xs text-[#1E3A8A]">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <div className="flex min-w-0 items-center gap-2">
-                                    <Wallet className="h-4 w-4 shrink-0 text-[#10B981]" />
-                                    <span className="min-w-0 font-semibold">
-                                      {selectedMethod === 'CASH'
-                                        ? tPay('cashOnPickup')
-                                        : ord.storeUpiId
-                                          ? isKn
-                                            ? (
-                                                <>
-                                                  {'ನೇರವಾಗಿ UPI ಮೂಲಕ '}
-                                                  <strong>{formatInr(ord.grandTotal)}</strong>
-                                                  {' ಪಾವತಿಸಿ'}
-                                                </>
-                                              )
-                                            : (
-                                                <>
-                                                  Pay <strong>{formatInr(ord.grandTotal)}</strong> directly via UPI
-                                                </>
-                                              )
-                                          : formatInr(ord.grandTotal)}
+                          if (!canShowPaymentActionBox) {
+                            if (ord.paymentVerification === 'VERIFIED') {
+                              return (
+                                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-xs text-emerald-900">
+                                  <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold">
+                                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
+                                    <span className="truncate">
+                                      {tPay('paymentVerifiedBadge')}
+                                      {ord.utrLast4 ? ` · UTR ****${ord.utrLast4}` : ''}
                                     </span>
-                                  </div>
-                                  <span
-                                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
-                                      verificationStatus === 'VERIFIED'
-                                        ? 'bg-emerald-100 text-emerald-800'
-                                        : verificationStatus === 'MARKED_PAID'
-                                          ? 'bg-amber-100 text-amber-900'
-                                          : 'bg-slate-200/80 text-slate-800'
-                                    }`}
-                                  >
-                                    {verificationStatus === 'VERIFIED'
-                                      ? tPay('verified')
-                                      : verificationStatus === 'MARKED_PAID'
-                                        ? tPay('markedPaid')
-                                        : tPay('unpaid')}
+                                  </span>
+                                  <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                                    {tPay('verified')}
                                   </span>
                                 </div>
+                              );
+                            }
+                            return null;
+                          }
 
-                                {(ord.paymentMethod === 'CASH' || ord.utrLast4) && (
-                                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-700">
-                                    {ord.paymentMethod === 'CASH' && (
-                                      <span className="rounded-md bg-white px-2 py-0.5 border border-slate-200">
-                                        {tPay('cashOnPickup')}
+                          const verificationStatus = ord.paymentVerification ?? 'UNPAID';
+                          const canChooseCash =
+                            ord.fulfillmentMode === 'SELF_PICKUP' && ord.allowCashOnPickup === true;
+                          const selectedMethod: OrderPaymentMethod = canChooseCash
+                            ? methodInputs[ord.id] || ord.paymentMethod || 'UPI'
+                            : 'UPI';
+                          const directUpiLink = buildStoreUpiDeepLink({
+                            upiId: ord.storeUpiId || '',
+                            storeName: storeLabel,
+                            payableAmount: ord.grandTotal,
+                            orderId: ord.id,
+                            orderNumber: ord.orderNumber,
+                          });
+                          const canMarkPaid =
+                            verificationStatus === 'UNPAID' &&
+                            ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(
+                              ord.status
+                            );
+
+                          return (
+                            <div className="space-y-3 rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/5 px-3 py-3 text-xs text-[#1E3A8A]">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <Wallet className="h-4 w-4 shrink-0 text-[#10B981]" />
+                                  <span className="min-w-0 font-semibold">
+                                    {selectedMethod === 'CASH'
+                                      ? tPay('cashOnPickup')
+                                      : ord.storeUpiId
+                                        ? isKn
+                                          ? (
+                                              <>
+                                                {'ನೇರವಾಗಿ UPI ಮೂಲಕ '}
+                                                <strong>{formatInr(ord.grandTotal)}</strong>
+                                                {' ಪಾವತಿಸಿ'}
+                                              </>
+                                            )
+                                          : (
+                                              <>
+                                                Pay <strong>{formatInr(ord.grandTotal)}</strong> directly via UPI
+                                              </>
+                                            )
+                                        : formatInr(ord.grandTotal)}
+                                  </span>
+                                </div>
+                                <span
+                                  className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                                    verificationStatus === 'MARKED_PAID'
+                                      ? 'bg-amber-100 text-amber-900'
+                                      : 'bg-slate-200/80 text-slate-800'
+                                  }`}
+                                >
+                                  {verificationStatus === 'MARKED_PAID'
+                                    ? tPay('markedPaid')
+                                    : tPay('unpaid')}
+                                </span>
+                              </div>
+
+                              {(ord.paymentMethod === 'CASH' || ord.utrLast4) && (
+                                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-700">
+                                  {ord.paymentMethod === 'CASH' && (
+                                    <span className="rounded-md bg-white px-2 py-0.5 border border-slate-200">
+                                      {tPay('cashOnPickup')}
+                                    </span>
+                                  )}
+                                  {ord.utrLast4 && (
+                                    <span className="rounded-md bg-white px-2 py-0.5 border border-slate-200 font-code-id">
+                                      UTR: ****{ord.utrLast4}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+
+                              {selectedMethod !== 'CASH' && (ord.storeUpiId || ord.storeUpiQrImageUrl) && (
+                                <div className="space-y-2.5">
+                                  {directUpiLink && (
+                                    <a
+                                      href={directUpiLink}
+                                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1E3A8A]/90"
+                                    >
+                                      <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                      <span>
+                                        {tPay('payViaUpiApp')} · {formatInr(ord.grandTotal)}
                                       </span>
-                                    )}
-                                    {ord.utrLast4 && (
-                                      <span className="rounded-md bg-white px-2 py-0.5 border border-slate-200 font-code-id">
-                                        UTR: ****{ord.utrLast4}
-                                      </span>
-                                    )}
-                                  </div>
-                                )}
-
-                                {selectedMethod !== 'CASH' && (ord.storeUpiId || ord.storeUpiQrImageUrl) && (
-                                  <div className="space-y-2.5">
-                                    {directUpiLink && (
-                                      <a
-                                        href={directUpiLink}
-                                        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1E3A8A]/90"
-                                      >
-                                        <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                        <span>
-                                          {tPay('payViaUpiApp')} · {formatInr(ord.grandTotal)}
-                                        </span>
-                                      </a>
-                                    )}
-                                    <p className="text-[11px] leading-relaxed text-slate-600">
-                                      {tPay('upiDeclineHint')}
-                                    </p>
-                                    <OrderPaymentFallbackCard
-                                      locale={isKn ? 'kn' : 'en'}
-                                      upiId={ord.storeUpiId || ''}
-                                      payableAmount={ord.grandTotal}
-                                      upiDeepLink={directUpiLink}
-                                      merchantQrImageUrl={ord.storeUpiQrImageUrl}
-                                      orderDisplayRef={getOrderDisplayNumber(ord)}
-                                    />
-                                  </div>
-                                )}
-
-                                {verificationStatus === 'MARKED_PAID' && (
-                                  <p className="text-[11px] font-semibold text-amber-900">
-                                    {tPay('awaitingSellerVerification')}
+                                    </a>
+                                  )}
+                                  <p className="text-[11px] leading-relaxed text-slate-600">
+                                    {tPay('upiDeclineHint')}
                                   </p>
-                                )}
-                                {verificationStatus === 'VERIFIED' && (
-                                  <p className="text-[11px] font-semibold text-emerald-800">
-                                    {tPay('paymentVerifiedBadge')}
-                                  </p>
-                                )}
+                                  <OrderPaymentFallbackCard
+                                    locale={isKn ? 'kn' : 'en'}
+                                    upiId={ord.storeUpiId || ''}
+                                    payableAmount={ord.grandTotal}
+                                    upiDeepLink={directUpiLink}
+                                    merchantQrImageUrl={ord.storeUpiQrImageUrl}
+                                    orderDisplayRef={getOrderDisplayNumber(ord)}
+                                  />
+                                </div>
+                              )}
 
-                                {canMarkPaid && (
-                                  <div className="space-y-2 rounded-xl border border-slate-200/80 bg-white/90 p-2.5">
-                                    {canChooseCash && (
-                                      <div className="flex flex-wrap gap-2">
-                                        {(['UPI', 'CASH'] as const).map((methodOption) => {
-                                          const activeMethod = selectedMethod === methodOption;
-                                          return (
-                                            <button
-                                              key={methodOption}
-                                              type="button"
-                                              onClick={() =>
-                                                setMethodInputs((prev) => ({
-                                                  ...prev,
-                                                  [ord.id]: methodOption,
-                                                }))
-                                              }
-                                              className={`min-h-9 rounded-lg border px-3 text-[11px] font-extrabold transition ${
-                                                activeMethod
-                                                  ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                                                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                                              }`}
-                                            >
-                                              {methodOption === 'CASH' ? tPay('cashOnPickup') : tPay('payViaUpi')}
-                                            </button>
-                                          );
-                                        })}
-                                      </div>
-                                    )}
-                                    <div className="flex flex-wrap items-end gap-2">
-                                      {selectedMethod !== 'CASH' && (
-                                        <label className="min-w-[140px] flex-1">
-                                          <span className="mb-1 block text-[11px] font-semibold text-slate-600">
-                                            {tPay('utrLast4Label')}
-                                          </span>
-                                          <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            maxLength={4}
-                                            pattern="[0-9]{4}"
-                                            value={utrInputs[ord.id] || ''}
-                                            onChange={(event) =>
-                                              setUtrInputs((prev) => ({
+                              {verificationStatus === 'MARKED_PAID' && (
+                                <p className="text-[11px] font-semibold text-amber-900">
+                                  {tPay('awaitingSellerVerification')}
+                                </p>
+                              )}
+
+                              {canMarkPaid && (
+                                <div className="space-y-2 rounded-xl border border-slate-200/80 bg-white/90 p-2.5">
+                                  {canChooseCash && (
+                                    <div className="flex flex-wrap gap-2">
+                                      {(['UPI', 'CASH'] as const).map((methodOption) => {
+                                        const activeMethod = selectedMethod === methodOption;
+                                        return (
+                                          <button
+                                            key={methodOption}
+                                            type="button"
+                                            onClick={() =>
+                                              setMethodInputs((prev) => ({
                                                 ...prev,
-                                                [ord.id]: event.target.value.replace(/[^0-9]/g, '').slice(0, 4),
+                                                [ord.id]: methodOption,
                                               }))
                                             }
-                                            placeholder={tPay('utrLast4Placeholder')}
-                                            className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold tracking-widest text-slate-900 placeholder:tracking-normal focus:border-[#1E3A8A] focus:outline-none"
-                                          />
-                                        </label>
-                                      )}
-                                      <button
-                                        type="button"
-                                        disabled={markingPaidId === ord.id}
-                                        onClick={() => void handleMarkPaid(ord)}
-                                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-white hover:bg-[#1E3A8A]/90 disabled:opacity-60"
-                                      >
-                                        {markingPaidId === ord.id ? (
-                                          <HyloSpinner size="sm" label={null} />
-                                        ) : (
-                                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                        )}
-                                        {tPay('ivePaid')}
-                                      </button>
+                                            className={`min-h-9 rounded-lg border px-3 text-[11px] font-extrabold transition ${
+                                              activeMethod
+                                                ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                                            }`}
+                                          >
+                                            {methodOption === 'CASH' ? tPay('cashOnPickup') : tPay('payViaUpi')}
+                                          </button>
+                                        );
+                                      })}
                                     </div>
+                                  )}
+                                  <div className="flex flex-wrap items-end gap-2">
+                                    {selectedMethod !== 'CASH' && (
+                                      <label className="min-w-[140px] flex-1">
+                                        <span className="mb-1 block text-[11px] font-semibold text-slate-600">
+                                          {tPay('utrLast4Label')}
+                                        </span>
+                                        <input
+                                          type="text"
+                                          inputMode="numeric"
+                                          maxLength={4}
+                                          pattern="[0-9]{4}"
+                                          value={utrInputs[ord.id] || ''}
+                                          onChange={(event) =>
+                                            setUtrInputs((prev) => ({
+                                              ...prev,
+                                              [ord.id]: event.target.value.replace(/[^0-9]/g, '').slice(0, 4),
+                                            }))
+                                          }
+                                          placeholder={tPay('utrLast4Placeholder')}
+                                          className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold tracking-widest text-slate-900 placeholder:tracking-normal focus:border-[#1E3A8A] focus:outline-none"
+                                        />
+                                      </label>
+                                    )}
+                                    <button
+                                      type="button"
+                                      disabled={markingPaidId === ord.id}
+                                      onClick={() => void handleMarkPaid(ord)}
+                                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-white hover:bg-[#1E3A8A]/90 disabled:opacity-60"
+                                    >
+                                      {markingPaidId === ord.id ? (
+                                        <HyloSpinner size="sm" label={null} />
+                                      ) : (
+                                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                      )}
+                                      {tPay('ivePaid')}
+                                    </button>
                                   </div>
-                                )}
-                              </div>
-                            );
-                          })()}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
 
                         {ord.status === 'DELIVERED' && (
                           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3">
@@ -1905,7 +1936,10 @@ export default function CustomerOrdersPage() {
                       : ''}
                   </p>
                 )}
-                {detailsOrderTarget.storeUpiId && (
+                {detailsOrderTarget.storeUpiId &&
+                  ['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'].includes(detailsOrderTarget.status) &&
+                  !TERMINAL_PAYMENT_HIDE_STATUSES.has(detailsOrderTarget.status) &&
+                  detailsOrderTarget.paymentVerification !== 'VERIFIED' && (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p>
                       {isKn ? 'ಅಂಗಡಿ UPI ID:' : 'Store UPI ID:'}{' '}
