@@ -241,7 +241,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
             persistRecentSearch(queryText);
             setFocused(false);
           }}
-          className="relative flex h-11 items-center rounded-xl border border-slate-200/90 bg-slate-100/90 shadow-sm transition-colors focus-within:border-[#1E3A8A]/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1E3A8A]/10"
+          className="relative flex h-11 items-center rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-800/90 shadow-sm transition-colors focus-within:border-[#1E3A8A]/60 focus-within:bg-white dark:focus-within:bg-slate-900 focus-within:ring-2 focus-within:ring-[#1E3A8A]/10"
         >
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -260,7 +260,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
                 : 'Search stores or products...'
             }
             aria-label={isKn ? 'ಅಂಗಡಿಗಳು, ಹೋಟೆಲ್ ಅಥವಾ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search stores, hotels, items, or categories'}
-            className="h-full w-full min-w-0 border-0 bg-transparent py-1.5 pr-22 pl-10 text-sm text-slate-900 outline-none placeholder:text-ellipsis placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
+            className="h-full w-full min-w-0 border-0 bg-transparent py-1.5 pr-22 pl-10 text-sm text-slate-900 dark:text-slate-100 outline-none placeholder:text-ellipsis placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
           />
           {queryText && (
             <button
@@ -272,7 +272,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
                 resolvedInputRef.current?.focus();
               }}
               aria-label={isKn ? 'ಹುಡುಕಾಟ ಅಳಿಸಿ' : 'Clear search'}
-              className="absolute top-1/2 right-11 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 focus-visible:outline-2"
+              className="absolute top-1/2 right-11 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 hover:text-slate-800 dark:hover:text-slate-100 focus-visible:outline-2"
             >
               <X className="h-4 w-4" />
             </button>
@@ -292,7 +292,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
       </div>
 
       {showSuggestions && (
-        <div className="absolute inset-x-0 top-full z-40 mt-1.5 max-h-[72svh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl">
+        <div className="absolute inset-x-0 top-full z-40 mt-1.5 max-h-[72svh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-xl">
           {matchingStoreSuggestions.length > 0 && (
             <div className="mb-3">
               <p className="mb-1.5 text-xs font-extrabold tracking-wider text-slate-400 uppercase">
@@ -312,17 +312,17 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
                         persistRecentSearch(queryText);
                         setFocused(false);
                       }}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/75 px-2.5 py-2 transition hover:border-[#1E3A8A]/40 hover:bg-blue-50/50"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/70 px-2.5 py-2 transition hover:border-[#1E3A8A]/40 hover:bg-blue-50/50"
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1E3A8A]/10 text-[#1E3A8A]">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1E3A8A]/10 dark:bg-blue-500/15 text-[#1E3A8A] dark:text-blue-300">
                           <Store className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-xs font-extrabold text-slate-950">
+                          <span className="block truncate text-xs font-extrabold text-slate-950 dark:text-slate-50">
                             {sName}
                           </span>
-                          <span className="block truncate text-[11px] font-medium text-slate-500">
+                          <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
                             {st.storeCategory || st.addressLine || cityId}
                           </span>
                         </span>
@@ -330,8 +330,8 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
                       <span
                         className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
                           st.isOpen
-                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80'
-                            : 'bg-slate-200 text-slate-600'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-200/80 dark:ring-emerald-800/60'
+                            : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                         }`}
                       >
                         {st.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
@@ -363,18 +363,18 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
                         persistRecentSearch(label);
                         setFocused(false);
                       }}
-                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs hover:bg-slate-50"
+                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
-                      <span className="flex min-w-0 items-center gap-2 font-semibold text-slate-800">
+                      <span className="flex min-w-0 items-center gap-2 font-semibold text-slate-800 dark:text-slate-200">
                         <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                         <span className="truncate">{label}</span>
                         {shouldShowUnitLabel(label, item.unit) && (
-                          <span className="shrink-0 text-xs text-slate-500">
+                          <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
                             ({formatStandardUnit(item.unit)})
                           </span>
                         )}
                       </span>
-                      <span className="shrink-0 font-extrabold text-[#1E3A8A] tabular-nums">
+                      <span className="shrink-0 font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
                         ₹{item.sellingPrice}
                       </span>
                     </button>
@@ -394,7 +394,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
                 <button
                   type="button"
                   onClick={clearRecentSearches}
-                  className="text-xs font-bold text-slate-400 hover:text-slate-700"
+                  className="text-xs font-bold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   {isKn ? 'ತೆರವುಗೊಳಿಸಿ' : 'Clear'}
                 </button>
@@ -408,7 +408,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
                       onQueryChange(term);
                       setFocused(false);
                     }}
-                    className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 hover:border-[#1E3A8A] hover:text-[#1E3A8A]"
+                    className="rounded-full border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:border-[#1E3A8A] dark:hover:border-blue-400 hover:text-[#1E3A8A] dark:hover:text-blue-300"
                   >
                     {term}
                   </button>
@@ -421,7 +421,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
             <div className="mb-3">
               <div className="mb-1.5 flex items-center justify-between">
                 <span className="inline-flex items-center gap-1 text-xs font-extrabold tracking-wider text-slate-400 uppercase">
-                  <Eye className="h-3 w-3 text-[#1E3A8A]" />
+                  <Eye className="h-3 w-3 text-[#1E3A8A] dark:text-blue-300" />
                   {isKn ? 'ಇತ್ತೀಚೆಗೆ ನೋಡಿದ ಉತ್ಪನ್ನಗಳು' : 'Recently Viewed'}
                 </span>
                 <button
@@ -441,7 +441,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
                   return (
                     <div
                       key={`${entry.storeId}:${entry.itemId}`}
-                      className="group relative flex w-44 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2 transition hover:border-[#1E3A8A]/40 hover:bg-white"
+                      className="group relative flex w-44 shrink-0 items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-2 transition hover:border-[#1E3A8A]/40 hover:bg-white dark:hover:bg-slate-800"
                     >
                       <Link
                         href={href}
@@ -452,14 +452,14 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
                           src={imageUrl}
                           fallbackSrc={DEFAULT_PRODUCT_PLACEHOLDER}
                           alt={name}
-                          className="h-10 w-10 shrink-0 rounded-lg bg-white"
+                          className="h-10 w-10 shrink-0 rounded-lg bg-white dark:bg-slate-900"
                           imgClassName="object-contain p-0.5"
                         />
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-bold text-slate-800 group-hover:text-[#1E3A8A]">
+                          <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-[#1E3A8A] dark:group-hover:text-blue-300">
                             {name}
                           </p>
-                          <p className="text-xs font-extrabold text-[#1E3A8A] tabular-nums">
+                          <p className="text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
                             {sellingPrice !== null
                               ? `₹${sellingPrice}`
                               : isKn
@@ -510,7 +510,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
                       persistRecentSearch(term);
                       setFocused(false);
                     }}
-                    className="rounded-full border border-amber-200 bg-amber-50/70 px-3 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100"
+                    className="rounded-full border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/35 px-3 py-1 text-xs font-bold text-amber-900 dark:text-amber-200 hover:bg-amber-100"
                   >
                     {term}
                   </button>
@@ -522,7 +522,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
           {categories.length > 0 && (
             <div>
               <p className="mb-1.5 inline-flex items-center gap-1 text-xs font-extrabold tracking-wider text-slate-400 uppercase">
-                <Tag className="h-3 w-3 text-[#1E3A8A]" />
+                <Tag className="h-3 w-3 text-[#1E3A8A] dark:text-blue-300" />
                 {isKn ? 'ವರ್ಗಗಳಿಂದ ಹುಡುಕಿ' : 'Suggested Categories'}
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -534,7 +534,7 @@ export const StorefrontSearchBar = memo(function StorefrontSearchBar({
                       onSelectCategory(selectedCategory === cat.id ? '' : cat.id);
                       setFocused(false);
                     }}
-                    className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100"
+                    className="rounded-full bg-blue-50 dark:bg-blue-950/45 px-3 py-1 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-100"
                   >
                     {(isKn ? cat.name?.kn : cat.name?.en) || cat.name?.en}
                   </button>
@@ -605,10 +605,10 @@ export function StorefrontSearchResults({
   );
 
   return (
-    <section className="space-y-4 rounded-3xl border border-[#1E3A8A]/15 bg-white p-4 shadow-xs sm:p-5">
+    <section className="space-y-4 rounded-3xl border border-[#1E3A8A]/15 dark:border-blue-800/50 bg-white dark:bg-slate-900 p-4 shadow-xs sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-extrabold text-[#1E3A8A] sm:text-lg">
+          <h2 className="text-base font-extrabold text-[#1E3A8A] dark:text-blue-300 sm:text-lg">
             {isKn
               ? `"${queryText}" ಗಾಗಿ ಫಲಿತಾಂಶಗಳು (${filteredAndSortedHits.length})`
               : `Results for "${queryText}" (${filteredAndSortedHits.length})`}
@@ -617,7 +617,7 @@ export function StorefrontSearchResults({
         <button
           type="button"
           onClick={() => onQueryChange('')}
-          className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+          className="rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           {isKn ? 'ಹುಡುಕಾಟ ಮುಚ್ಚಿ' : 'Clear search'}
         </button>
@@ -625,7 +625,7 @@ export function StorefrontSearchResults({
 
       {/* Mobile-friendly Sort & Filter strip */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500">
+        <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 dark:text-slate-400">
           <ArrowUpDown className="h-3.5 w-3.5" />
           {isKn ? 'ವಿಂಗಡಿಸಿ:' : 'Sort:'}
         </span>
@@ -644,7 +644,7 @@ export function StorefrontSearchResults({
             className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
               sortBy === opt.id
                 ? 'bg-[#1E3A8A] text-white'
-                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                : 'border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
             }`}
           >
             {isKn ? opt.kn : opt.en}
@@ -657,7 +657,7 @@ export function StorefrontSearchResults({
           className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
             openStoresOnly
               ? 'bg-[#10B981] text-white'
-              : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
           }`}
         >
           {isKn ? 'ತೆರೆದಿರುವ ಅಂಗಡಿಗಳು ಮಾತ್ರ' : 'Open Stores Only'}
@@ -665,8 +665,8 @@ export function StorefrontSearchResults({
       </div>
 
       {matchingStores.length > 0 && (
-        <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+        <div className="space-y-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {isKn ? 'ಹೊಂದಾಣಿಕೆಯಾಗುವ ಮಳಿಗೆಗಳು' : 'Matching Stores & Hotels'}
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -674,19 +674,19 @@ export function StorefrontSearchResults({
               <Link
                 key={st.id}
                 href={`/${locale}/store/${encodeURIComponent(st.id)}`}
-                className="flex items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5 transition hover:border-[#1E3A8A]"
+                className="flex items-center justify-between gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 transition hover:border-[#1E3A8A] dark:hover:border-blue-400"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-extrabold text-slate-950">
+                  <p className="truncate text-xs font-extrabold text-slate-950 dark:text-slate-50">
                     {(isKn ? st.name.kn : st.name.en) || st.name.en}
                   </p>
-                  <p className="truncate text-xs text-slate-600">
+                  <p className="truncate text-xs text-slate-600 dark:text-slate-300">
                     {st.storeCategory || st.addressLine || cityId} · ~{st.pickupPrepMinutes ?? 15}m pickup
                   </p>
                 </div>
                 <span
                   className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold ${
-                    st.isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                    st.isOpen ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   {st.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
@@ -698,14 +698,14 @@ export function StorefrontSearchResults({
       )}
 
       {filteredAndSortedHits.length === 0 ? (
-        <div className="space-y-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-5">
+        <div className="space-y-4 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-5">
           <div className="text-center">
-            <p className="text-sm font-extrabold text-slate-900">
+            <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
               {isKn
                 ? `"${queryText}" ಗೆ ಹೊಂದಿಕೆಯಾಗುವ ಉತ್ಪನ್ನಗಳು ಸಿಗಲಿಲ್ಲ.`
                 : `No exact matches for "${queryText}"`}
             </p>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
               {isKn
                 ? 'ಈ ಜನಪ್ರಿಯ ಆಯ್ಕೆಗಳು ಅಥವಾ ವರ್ಗಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ:'
                 : 'Try clearing filters or explore these popular local picks instead:'}
@@ -720,7 +720,7 @@ export function StorefrontSearchResults({
                       onQueryChange('');
                       onSelectCategory(cat.id);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#1E3A8A] ring-1 ring-slate-200 hover:bg-blue-50"
+                    className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 ring-1 ring-slate-200 dark:ring-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/45"
                   >
                     <Sparkles className="h-3 w-3 text-[#F59E0B]" />
                     {(isKn ? cat.name?.kn : cat.name?.en) || cat.name?.en}

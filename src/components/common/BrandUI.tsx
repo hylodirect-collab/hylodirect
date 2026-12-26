@@ -15,11 +15,11 @@ const buttonStyles: Record<ButtonVariant, string> = {
   primary:
     'bg-[#1E3A8A] text-white hd-shadow-brand hover:bg-[#14295F] focus-visible:outline-[#F59E0B]',
   secondary:
-    'border border-[#1E3A8A]/15 bg-[#1E3A8A]/5 text-[#1E3A8A] hover:bg-[#1E3A8A]/10 focus-visible:outline-[#1E3A8A]',
+    'border border-[#1E3A8A]/15 dark:border-blue-800/50 bg-[#1E3A8A]/5 dark:bg-blue-500/10 text-[#1E3A8A] dark:text-blue-300 hover:bg-[#1E3A8A]/10 dark:hover:bg-blue-500/20 focus-visible:outline-[#1E3A8A]',
   quiet:
-    'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-[#1E3A8A]',
+    'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:outline-[#1E3A8A]',
   danger:
-    'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 focus-visible:outline-rose-500',
+    'border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 focus-visible:outline-rose-500',
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
@@ -76,7 +76,7 @@ export function SurfaceCard({
 }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`rounded-2xl border border-slate-200/85 bg-white p-3 shadow-2xs sm:p-3.5 ${className}`}
+      className={`rounded-2xl border border-slate-200/85 bg-white dark:bg-slate-900 p-3 shadow-2xs sm:p-3.5 ${className}`}
       {...props}
     />
   );
@@ -113,11 +113,11 @@ export function PageHeader({
           />
         )}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl">
+          <h1 className="truncate text-lg font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-xl">
             {title}
           </h1>
           {subtitle && (
-            <p className="truncate text-xs font-medium text-slate-600">{subtitle}</p>
+            <p className="truncate text-xs font-medium text-slate-600 dark:text-slate-300">{subtitle}</p>
           )}
         </div>
       </div>
@@ -147,17 +147,17 @@ export function StatTile({
 }: StatTileProps) {
   const toneBorder =
     tone === 'amber'
-      ? 'border-amber-200 bg-amber-50/40'
+      ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/30'
       : tone === 'emerald'
-        ? 'border-emerald-200 bg-emerald-50/35'
+        ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/35'
         : tone === 'rose'
-          ? 'border-rose-200 bg-rose-50/40'
-          : 'border-slate-200 bg-white';
+          ? 'border-rose-200 dark:border-rose-800/60 bg-rose-50/40'
+          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900';
 
   const body = (
     <>
       <div className="flex w-full items-center justify-between gap-1.5">
-        <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-600">
+        <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-600 dark:text-slate-300">
           {label}
         </span>
         <span className="flex shrink-0 items-center gap-1">
@@ -166,11 +166,11 @@ export function StatTile({
         </span>
       </div>
       <div className="mt-1.5">
-        <p className="text-xl font-extrabold leading-none text-slate-950 tabular-nums">
+        <p className="text-xl font-extrabold leading-none text-slate-950 dark:text-slate-50 tabular-nums">
           {value}
         </p>
         {subtext && (
-          <p className="mt-1 truncate text-xs font-medium text-slate-600">{subtext}</p>
+          <p className="mt-1 truncate text-xs font-medium text-slate-600 dark:text-slate-300">{subtext}</p>
         )}
       </div>
     </>
@@ -206,7 +206,7 @@ export function FilterToolbar({
 }) {
   return (
     <div
-      className={`space-y-2 rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-2xs backdrop-blur-sm sm:p-3 ${className}`}
+      className={`space-y-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 p-2.5 shadow-2xs backdrop-blur-sm sm:p-3 ${className}`}
     >
       {children}
     </div>
@@ -230,10 +230,10 @@ export function SectionHeading({
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         {eyebrow && <p className="hd-eyebrow">{eyebrow}</p>}
-        <h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">
+        <h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-2xl">
           {title}
         </h2>
-        {description && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">{description}</p>}
+        {description && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">{description}</p>}
       </div>
       {action}
     </div>

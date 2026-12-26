@@ -450,8 +450,8 @@ export default function ProductPage({
   if (!store || !item) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
-        <p className="text-sm font-semibold text-slate-700">{pageError || (isKn ? 'ಉತ್ಪನ್ನ ಕಂಡುಬಂದಿಲ್ಲ.' : 'Product not found.')}</p>
-        <Link href={`/${locale}`} className="text-sm font-bold text-[#1E3A8A] underline">{isKn ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to market'}</Link>
+        <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{pageError || (isKn ? 'ಉತ್ಪನ್ನ ಕಂಡುಬಂದಿಲ್ಲ.' : 'Product not found.')}</p>
+        <Link href={`/${locale}`} className="text-sm font-bold text-[#1E3A8A] dark:text-blue-300 underline">{isKn ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to market'}</Link>
       </div>
     );
   }
@@ -490,7 +490,7 @@ export default function ProductPage({
 
   return (
     <StickyContainer hasBottomBar className="hd-smart-bg min-h-screen">
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <SmartBackButton
             fallbackHref={productReturnPath}
@@ -517,8 +517,8 @@ export default function ProductPage({
       >
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-xs font-extrabold text-slate-900">{productName}</p>
-            <p className="text-xs font-bold text-[#1E3A8A] tabular-nums">
+            <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">{productName}</p>
+            <p className="text-xs font-bold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
               ₹{item.sellingPrice} · {item.unit} · {canOrder ? (isKn ? 'ಲಭ್ಯವಿದೆ' : 'In stock') : (isKn ? 'ಲಭ್ಯವಿಲ್ಲ' : 'Unavailable')}
             </p>
           </div>
@@ -569,29 +569,29 @@ export default function ProductPage({
       </StickyBar>
 
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6 sm:py-8">
-        {pageError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{pageError}</p>}
+        {pageError && <p role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/40 p-3 text-sm text-rose-700 dark:text-rose-300">{pageError}</p>}
 
         <section className="grid gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-          <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white">
-            <div className="aspect-square max-h-[520px] bg-slate-50 p-4">
+          <div className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div className="aspect-square max-h-[520px] bg-slate-50 dark:bg-slate-800/80 p-4">
               <HyloShimmerImage
                 src={resolveProductImage(item.imageUrl, 'detail')}
                 fallbackSrc={DEFAULT_PRODUCT_PLACEHOLDER}
                 alt={productName}
                 loading="eager"
-                className="h-full w-full rounded-2xl bg-white"
+                className="h-full w-full rounded-2xl bg-white dark:bg-slate-900"
                 imgClassName="object-contain p-4"
               />
             </div>
             <div className="absolute right-4 top-4 z-10 flex flex-col gap-2">
-              <WishlistButton itemId={item.id} locale={locale} className="h-10 w-10 border-slate-200/80 bg-white/95 shadow-sm" />
+              <WishlistButton itemId={item.id} locale={locale} className="h-10 w-10 border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 shadow-sm" />
               <ShareProductButton
                 productPath={`/${locale}/store/${encodeURIComponent(store.id)}/product/${encodeURIComponent(item.id)}`}
                 productName={productName}
                 unit={item.unit}
                 price={item.sellingPrice}
                 locale={locale}
-                className="h-10 w-10 border-slate-200/80 bg-white/95 shadow-sm"
+                className="h-10 w-10 border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 shadow-sm"
               />
             </div>
           </div>
@@ -599,16 +599,16 @@ export default function ProductPage({
           <div className="space-y-5">
             <div>
               <p className="hd-eyebrow">{storeName}</p>
-              <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{productName}</h1>
-              <p className="mt-1 text-sm text-slate-600">
+              <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-3xl">{productName}</h1>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                 {productName} · {item.unit}
               </p>
               <div className="mt-3 flex items-center gap-2 text-sm">
-                <span className="inline-flex items-center gap-1 font-bold text-amber-700">
+                <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300">
                   <Star className="h-4 w-4 fill-current" />
                   {reviews.length ? averageRating.toFixed(1) : 'New'}
                 </span>
-                <a href="#reviews" className="text-slate-500 underline">
+                <a href="#reviews" className="text-slate-500 dark:text-slate-400 underline">
                   {reviews.length ? `${reviews.length} ${isKn ? 'ವಿಮರ್ಶೆಗಳು' : 'reviews'}` : isKn ? 'ಇನ್ನೂ ವಿಮರ್ಶೆಗಳಿಲ್ಲ' : 'No reviews yet'}
                 </a>
               </div>
@@ -616,17 +616,17 @@ export default function ProductPage({
 
             <GlowCard variant="prominent" className="p-4">
               <div className="flex flex-wrap items-baseline gap-2">
-                <span className="text-2xl font-extrabold text-[#1E3A8A]">₹{item.sellingPrice}</span>
+                <span className="text-2xl font-extrabold text-[#1E3A8A] dark:text-blue-300">₹{item.sellingPrice}</span>
                 {item.mrp > item.sellingPrice && (
                   <>
                     <span className="text-sm text-slate-400 line-through">₹{item.mrp}</span>
-                    <span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700">
+                    <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                       Save ₹{item.mrp - item.sellingPrice}
                     </span>
                   </>
                 )}
               </div>
-              <p className={`mt-2 text-sm font-semibold ${canOrder ? 'text-emerald-700' : 'text-rose-700'}`}>
+              <p className={`mt-2 text-sm font-semibold ${canOrder ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
                 {canOrder
                   ? isKn
                     ? 'ಅಂಗಡಿಯಲ್ಲಿ ಲಭ್ಯವಿದೆ'
@@ -639,14 +639,14 @@ export default function ProductPage({
                       ? 'ಈಗ ಆರ್ಡರ್ ಮಾಡಲು ಲಭ್ಯವಿಲ್ಲ'
                       : 'Currently unavailable to order'}
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 {isKn ? 'ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರವೇ UPI ಪಾವತಿ.' : 'Pay by UPI only after the store accepts your order.'}
               </p>
             </GlowCard>
 
             {variants.length > 1 && (
               <section aria-label={isKn ? 'ಗಾತ್ರ ಆಯ್ಕೆಗಳು' : 'Product variants'}>
-                <h2 className="text-sm font-bold text-slate-900">{isKn ? 'ಗಾತ್ರ / ಆಯ್ಕೆ' : 'Size / option'}</h2>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">{isKn ? 'ಗಾತ್ರ / ಆಯ್ಕೆ' : 'Size / option'}</h2>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {variants.map((variant) => {
                     const label = (isKn ? variant.variantLabel?.kn : variant.variantLabel?.en) || variant.unit;
@@ -657,8 +657,8 @@ export default function ProductPage({
                         aria-current={variant.id === item.id ? 'true' : undefined}
                         className={`rounded-xl border px-3 py-2 text-sm font-bold ${
                           variant.id === item.id
-                            ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-[#1E3A8A]'
+                            ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-[#1E3A8A] dark:hover:border-blue-400'
                         }`}
                       >
                         {label}
@@ -667,7 +667,7 @@ export default function ProductPage({
                   })}
                 </div>
                 {item.variantOptions?.length ? (
-                  <p className="mt-2 text-xs text-slate-500">
+                  <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
                     {item.variantOptions
                       .map((option: VariantOption) => `${isKn ? option.name.kn : option.name.en}: ${option.value}`)
                       .join(' · ')}
@@ -676,30 +676,30 @@ export default function ProductPage({
               </section>
             )}
 
-            <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="flex items-start gap-2 text-sm text-slate-700">
-                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
+            <div className="space-y-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+              <p className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
+                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
                 <span>
                   {store.hasOwnDelivery
                     ? isKn ? `ಅಂಗಡಿ ಡೆಲಿವರಿ ₹${store.deliveryFee}${store.freeDeliveryMinCart ? ` · ₹${store.freeDeliveryMinCart} ಮೇಲ್ಪಟ್ಟರೆ ಉಚಿತ` : ''}` : `Store delivery ₹${store.deliveryFee}${store.freeDeliveryMinCart ? ` · free above ₹${store.freeDeliveryMinCart}` : ''}`
                     : isKn ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ಡೆಲಿವರಿ ಆಯ್ಕೆ ಲಭ್ಯ' : 'HyloDirect delivery option available'}
                 </span>
               </p>
-              <p className="flex items-start gap-2 text-sm text-slate-700">
+              <p className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
                 <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 <span>{isKn ? `ಉಚಿತ ಪಿಕಪ್ · ಸುಮಾರು ${store.pickupPrepMinutes} ನಿಮಿಷ` : `Free pickup · about ${store.pickupPrepMinutes} min`}</span>
               </p>
             </div>
 
             <div ref={heroActionRef} className="hidden space-y-3 sm:block">
-              <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2">
-                <span className="text-xs font-bold text-slate-700">{isKn ? 'ಪ್ರಮಾಣ' : 'Quantity'}</span>
+              <div className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{isKn ? 'ಪ್ರಮಾಣ' : 'Quantity'}</span>
                 <div className="inline-flex items-center gap-2">
                   <button
                     type="button"
                     aria-label="Decrease quantity"
                     onClick={() => setQtyToAdd((q) => Math.max(1, q - 1))}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-50"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     <Minus className="h-3.5 w-3.5" />
                   </button>
@@ -708,7 +708,7 @@ export default function ProductPage({
                     type="button"
                     aria-label="Increase quantity"
                     onClick={() => setQtyToAdd((q) => Math.min(maxStock, q + 1))}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-50"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
@@ -781,20 +781,20 @@ export default function ProductPage({
         <section id="reviews" className="space-y-4">
           <div>
             <p className="hd-eyebrow">{isKn ? 'ಗ್ರಾಹಕರ ಅಭಿಪ್ರಾಯ' : 'Customer feedback'}</p>
-            <h2 className="mt-1 text-xl font-extrabold text-slate-950">{isKn ? 'ವಿಮರ್ಶೆಗಳು' : 'Reviews'}</h2>
+            <h2 className="mt-1 text-xl font-extrabold text-slate-950 dark:text-slate-50">{isKn ? 'ವಿಮರ್ಶೆಗಳು' : 'Reviews'}</h2>
           </div>
-          {reviewError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{reviewError}</p>}
-          {reviewNotice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{reviewNotice}</p>}
+          {reviewError && <p role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/40 p-3 text-sm text-rose-700 dark:text-rose-300">{reviewError}</p>}
+          {reviewNotice && <p role="status" className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 p-3 text-sm text-emerald-800 dark:text-emerald-300">{reviewNotice}</p>}
 
           {user && canReview && reviewStatus !== 'pending' && reviewStatus !== 'approved' && (
             <form onSubmit={submitReview} className="hd-surface space-y-3 p-4 sm:p-5">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   {reviewStatus === 'rejected'
                     ? isKn ? 'ನಿಮ್ಮ ವಿಮರ್ಶೆಯನ್ನು ತಿದ್ದುಪಡಿ ಮಾಡಿ' : 'Update your review'
                     : isKn ? 'ನಿಮ್ಮ ವಿಮರ್ಶೆ ಬರೆಯಿರಿ' : 'Write a review'}
                 </h3>
-                <p className="mt-1 flex items-center gap-1.5 text-xs text-emerald-700">
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300">
                   <ShieldCheck className="h-4 w-4" />
                   {isKn ? 'ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್‌ನ ಪರಿಶೀಲಿತ ಗ್ರಾಹಕರಿಗೆ ಮಾತ್ರ' : 'Verified customers with a delivered order only'}
                 </p>
@@ -837,37 +837,37 @@ export default function ProductPage({
           )}
 
           {user && reviewStatus === 'pending' && (
-            <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <div className="flex items-center gap-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-900 dark:text-amber-200">
               <CheckCircle2 className="h-4 w-4" />
               {isKn ? 'ನಿಮ್ಮ ವಿಮರ್ಶೆ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ.' : 'Your review is awaiting moderation.'}
             </div>
           )}
           {!user && (
-            <p className="rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-600">
+            <p className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-sm text-slate-600 dark:text-slate-300">
               {isKn ? 'ಪೂರ್ಣಗೊಂಡ ಖರೀದಿಯ ನಂತರ ಸೈನ್ ಇನ್ ಮಾಡಿ ವಿಮರ್ಶೆ ಬರೆಯಿರಿ.' : 'Sign in after a delivered purchase to write a review.'}
             </p>
           )}
           {user && !canReview && !reviewStatus && (
-            <p className="rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-600">
+            <p className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-sm text-slate-600 dark:text-slate-300">
               {isKn ? 'ಈ ಉತ್ಪನ್ನವನ್ನು ತಲುಪಿಸಿದ ಆರ್ಡರ್‌ನಲ್ಲಿರುವ ಗ್ರಾಹಕರು ಮಾತ್ರ ವಿಮರ್ಶೆ ಬರೆಯಬಹುದು.' : 'A delivered order containing this item is required to leave a review.'}
             </p>
           )}
 
           {reviews.length === 0 ? (
-            <div className="hd-surface p-6 text-center text-sm text-slate-500">{isKn ? 'ಇನ್ನೂ ಅನುಮೋದಿತ ವಿಮರ್ಶೆಗಳಿಲ್ಲ.' : 'No approved reviews yet.'}</div>
+            <div className="hd-surface p-6 text-center text-sm text-slate-500 dark:text-slate-400">{isKn ? 'ಇನ್ನೂ ಅನುಮೋದಿತ ವಿಮರ್ಶೆಗಳಿಲ್ಲ.' : 'No approved reviews yet.'}</div>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
               {reviews.map((review) => (
                 <article key={review.id} className="hd-surface space-y-2 p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-slate-900">{review.reviewerLabel}</span>
-                    <span className="inline-flex items-center gap-1 text-sm font-bold text-amber-700">
+                    <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{review.reviewerLabel}</span>
+                    <span className="inline-flex items-center gap-1 text-sm font-bold text-amber-700 dark:text-amber-300">
                       <Star className="h-4 w-4 fill-current" />
                       {review.rating}/5
                     </span>
                   </div>
-                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{review.comment}</p>
-                  <p className="text-xs text-slate-500">{new Date(review.createdAt).toLocaleDateString(isKn ? 'kn-IN' : 'en-IN')}</p>
+                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700 dark:text-slate-300">{review.comment}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{new Date(review.createdAt).toLocaleDateString(isKn ? 'kn-IN' : 'en-IN')}</p>
                 </article>
               ))}
             </div>
@@ -880,7 +880,7 @@ export default function ProductPage({
               <p className="hd-eyebrow">
                 {isKn ? 'ಈ ಅಂಗಡಿಯಿಂದ ಇನ್ನಷ್ಟು' : 'Frequently Bought & Similar'}
               </p>
-              <h2 className="mt-1 text-lg font-extrabold text-slate-950">
+              <h2 className="mt-1 text-lg font-extrabold text-slate-950 dark:text-slate-50">
                 {isKn ? 'ನಿಮಗೆ ಇಷ್ಟವಾಗಬಹುದಾದ ಇತರ ಉತ್ಪನ್ನಗಳು' : 'You May Also Like'}
               </h2>
             </div>
@@ -895,13 +895,13 @@ export default function ProductPage({
                 return (
                   <article
                     key={rel.id}
-                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs transition hover:border-[#F59E0B]"
+                    className="flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs transition hover:border-[#F59E0B]"
                   >
                     <Link
                       href={`/${locale}/store/${encodeURIComponent(store.id)}/product/${encodeURIComponent(rel.id)}?returnTo=${encodeURIComponent(returnTo)}`}
                       className="block"
                     >
-                      <div className="relative flex aspect-[4/3] items-center justify-center rounded-xl bg-slate-50 p-2">
+                      <div className="relative flex aspect-[4/3] items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-800/80 p-2">
                         <img
                           src={rel.imageUrl || '/assets/placeholders/products/default-product.svg'}
                           alt={relName}
@@ -916,14 +916,14 @@ export default function ProductPage({
                           </span>
                         )}
                       </div>
-                      <h3 className="mt-2 line-clamp-2 text-xs font-extrabold text-slate-900">
+                      <h3 className="mt-2 line-clamp-2 text-xs font-extrabold text-slate-900 dark:text-slate-100">
                         {relName}
                       </h3>
-                      <p className="mt-0.5 text-xs text-slate-500">{rel.unit}</p>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{rel.unit}</p>
                     </Link>
 
-                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
-                      <span className="text-sm font-extrabold text-[#1E3A8A] tabular-nums">
+                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-2">
+                      <span className="text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
                         ₹{rel.sellingPrice}
                       </span>
                       <button
@@ -944,7 +944,7 @@ export default function ProductPage({
                             sellingPrice: rel.sellingPrice,
                           })
                         }
-                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1E3A8A]/8 px-2.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-[#1E3A8A] hover:text-[#F59E0B] disabled:opacity-45"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1E3A8A]/8 dark:bg-blue-500/15 px-2.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-[#1E3A8A] hover:text-[#F59E0B] disabled:opacity-45"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         {isKn ? 'ಸೇರಿಸಿ' : 'Add'}
@@ -967,13 +967,13 @@ export default function ProductPage({
       >
         <div className="space-y-2.5">
           {mobileTrayOpen && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2">
               <div className="inline-flex items-center gap-2">
                 <button
                   type="button"
                   aria-label="Decrease quantity"
                   onClick={() => setQtyToAdd((q) => Math.max(1, q - 1))}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
@@ -982,7 +982,7 @@ export default function ProductPage({
                   type="button"
                   aria-label="Increase quantity"
                   onClick={() => setQtyToAdd((q) => Math.min(maxStock, q + 1))}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -992,14 +992,14 @@ export default function ProductPage({
                 <button
                   type="button"
                   onClick={() => void handleShareProduct()}
-                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
                   <Share2 className="h-3.5 w-3.5" />
                   <span>{sharedOk ? 'Copied' : 'Share'}</span>
                 </button>
                 <Link
                   href={`/${locale}/store/${store.id}`}
-                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A]"
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300"
                 >
                   <Store className="h-3.5 w-3.5" />
                   <span>{isKn ? 'ಅಂಗಡಿ' : 'Store'}</span>
@@ -1009,7 +1009,7 @@ export default function ProductPage({
           )}
 
           {cartCount > 0 && (
-            <Link href={`/${locale}/cart`} className="flex min-h-9 items-center justify-center gap-2 rounded-xl border border-[#1E3A8A]/15 bg-[#1E3A8A]/5 text-xs font-extrabold text-[#1E3A8A]">
+            <Link href={`/${locale}/cart`} className="flex min-h-9 items-center justify-center gap-2 rounded-xl border border-[#1E3A8A]/15 dark:border-blue-800/50 bg-[#1E3A8A]/5 dark:bg-blue-500/10 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
               <ShoppingBag className="h-3.5 w-3.5" />
               {isKn ? `ಬುಟ್ಟಿಗೆ ಹೋಗಿ (${cartCount}) · ₹${cartTotal}` : `View cart (${cartCount}) · ₹${cartTotal}`}
             </Link>
@@ -1027,7 +1027,7 @@ export default function ProductPage({
               aria-expanded={mobileTrayOpen}
               aria-label={isKn ? 'ಹೆಚ್ಚಿನ ಆಯ್ಕೆಗಳು' : 'More quantity & share options'}
               onClick={() => setMobileTrayOpen((o) => !o)}
-              className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700"
+              className="flex h-11 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300"
             >
               {mobileTrayOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
             </button>

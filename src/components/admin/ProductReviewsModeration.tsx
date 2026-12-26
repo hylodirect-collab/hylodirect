@@ -82,15 +82,15 @@ export function ProductReviewsModeration() {
 
   return (
     <div className="space-y-4">
-      {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
-      {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+      {error && <p role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-sm text-rose-800 dark:text-rose-300">{error}</p>}
+      {notice && <p role="status" className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-sm text-emerald-800 dark:text-emerald-300">{notice}</p>}
       {loading ? (
         <TableSkeleton rows={4} />
       ) : reviews.length === 0 ? (
         <Surface className="p-8 text-center">
           <Check className="mx-auto h-8 w-8 text-emerald-600" />
-          <h2 className="mt-2 font-bold text-slate-900">All caught up</h2>
-          <p className="mt-1 text-sm text-slate-600">New verified-purchase reviews will appear here.</p>
+          <h2 className="mt-2 font-bold text-slate-900 dark:text-slate-100">All caught up</h2>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">New verified-purchase reviews will appear here.</p>
         </Surface>
       ) : (
         <div className="space-y-3">
@@ -98,17 +98,17 @@ export function ProductReviewsModeration() {
             <Surface key={review.id} className="space-y-3 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-bold text-slate-900">{review.productName}</p>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{review.productName}</p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     Submitted {new Date(review.createdAt).toLocaleDateString()}
                   </p>
                 </div>
-                <div className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-sm font-bold text-amber-800">
+                <div className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 px-3 py-1 text-sm font-bold text-amber-800 dark:text-amber-300">
                   <Star className="h-4 w-4 fill-current" />
                   {review.rating}/5
                 </div>
               </div>
-              <p className="whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3 text-sm leading-relaxed text-slate-700">
+              <p className="whitespace-pre-wrap break-words rounded-xl bg-slate-50 dark:bg-slate-800/80 p-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                 {review.comment}
               </p>
               <div className="flex justify-end gap-2">
@@ -116,7 +116,7 @@ export function ProductReviewsModeration() {
                   type="button"
                   disabled={busyId === review.id}
                   onClick={() => void moderate(review.id, 'rejected')}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-bold text-rose-700 disabled:opacity-50"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3.5 text-xs font-bold text-rose-700 dark:text-rose-300 disabled:opacity-50"
                 >
                   {busyId === review.id ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
                   Reject

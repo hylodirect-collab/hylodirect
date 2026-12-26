@@ -109,7 +109,7 @@ export function CustomerBottomDock({
 
   const itemClass = (active: boolean) =>
     `relative flex min-h-[54px] flex-col items-center justify-center py-1.5 text-center transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1E3A8A] ${
-      active ? 'text-[#1E3A8A]' : 'text-slate-500 hover:text-slate-900'
+      active ? 'text-[#1E3A8A] dark:text-blue-300' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
     }`;
 
   const indicatorClass = (active: boolean) =>
@@ -120,7 +120,7 @@ export function CustomerBottomDock({
   return (
     <nav
       aria-label={isKn ? 'ಗ್ರಾಹಕ ಸಂಚರಣೆ' : 'Customer navigation'}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_-12px_rgba(15,23,42,0.14)] backdrop-blur-md sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_-12px_rgba(15,23,42,0.14)] backdrop-blur-md sm:hidden"
     >
       <div className="mx-auto grid max-w-xl grid-cols-5">
         <Link

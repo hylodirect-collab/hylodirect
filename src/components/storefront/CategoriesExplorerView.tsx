@@ -232,26 +232,26 @@ export function CategoriesExplorerView({
     onlyInStock || onlyOpenStores || onlyDiscounted ? displayedItems.length : totalCount;
 
   return (
-    <div className="hd-smart-bg min-h-screen w-full max-w-full overflow-x-clip pb-28 text-slate-900 sm:pb-14">
+    <div className="hd-smart-bg min-h-screen w-full max-w-full overflow-x-clip pb-28 text-slate-900 dark:text-slate-100 sm:pb-14">
       {/* Slim Sticky Header + Collapsible Category Pills + Single Sort/Filter Action Row */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
         <div className="mx-auto flex h-12 max-w-6xl items-center justify-between gap-2 px-3 sm:h-14 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <Link
               href={`/${locale}`}
               prefetch
               aria-label={isKn ? 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Back to home'}
-              className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-100"
+              className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-100 dark:hover:bg-slate-700"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">{isKn ? 'ಮುಖಪುಟ' : 'Home'}</span>
             </Link>
-            <h1 className="truncate text-sm font-extrabold tracking-tight text-slate-950 sm:text-base">
+            <h1 className="truncate text-sm font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-base">
               {slug === 'all' ? (isKn ? 'ವರ್ಗಗಳು' : 'Categories') : activeTitle}
             </h1>
           </div>
 
-          <div className="relative hidden h-10 flex-1 items-center rounded-xl border border-slate-200/90 bg-slate-100/90 shadow-2xs transition-colors focus-within:border-[#1E3A8A]/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1E3A8A]/10 md:flex md:max-w-md">
+          <div className="relative hidden h-10 flex-1 items-center rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-800/90 shadow-2xs transition-colors focus-within:border-[#1E3A8A]/60 focus-within:bg-white dark:focus-within:bg-slate-900 focus-within:ring-2 focus-within:ring-[#1E3A8A]/10 md:flex md:max-w-md">
             <Search
               className="pointer-events-none ml-3 h-4 w-4 shrink-0 text-slate-400"
               aria-hidden="true"
@@ -262,14 +262,14 @@ export function CategoriesExplorerView({
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ...' : 'Search items across categories...'}
               aria-label={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search items across categories'}
-              className="h-full min-w-0 flex-1 border-0 bg-transparent pr-2 pl-2 text-xs font-medium text-slate-900 outline-none placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
+              className="h-full min-w-0 flex-1 border-0 bg-transparent pr-2 pl-2 text-xs font-medium text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
             />
             {searchInput && (
               <button
                 type="button"
                 aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
                 onClick={() => setSearchInput('')}
-                className="mr-1.5 shrink-0 rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                className="mr-1.5 shrink-0 rounded-full p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-800 dark:hover:text-slate-100"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -284,8 +284,8 @@ export function CategoriesExplorerView({
               aria-expanded={mobileSearchOpen}
               className={`hd-hit-expand inline-flex h-8 w-8 items-center justify-center rounded-full border transition md:hidden ${
                 mobileSearchOpen || searchInput
-                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
-                  : 'border-slate-200 bg-white text-slate-700'
+                  ? 'border-[#1E3A8A] dark:border-blue-400 bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300'
+                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
               }`}
             >
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
@@ -293,7 +293,7 @@ export function CategoriesExplorerView({
             <Link
               href={`/${locale}/stores`}
               prefetch
-              className="hidden min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 md:inline-flex"
+              className="hidden min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800 md:inline-flex"
             >
               <Store className="h-3.5 w-3.5 text-[#F59E0B]" />
               <span>{isKn ? 'ಅಂಗಡಿಗಳು' : 'All Stores'}</span>
@@ -315,7 +315,7 @@ export function CategoriesExplorerView({
         {/* Expandable Mobile Search Bar */}
         {(mobileSearchOpen || searchInput) && (
           <div className="mx-auto max-w-6xl px-3 pb-2 md:hidden">
-            <div className="flex h-11 w-full items-center rounded-xl border border-slate-200/90 bg-slate-100/90 shadow-sm transition-colors focus-within:border-[#1E3A8A]/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1E3A8A]/10">
+            <div className="flex h-11 w-full items-center rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-800/90 shadow-sm transition-colors focus-within:border-[#1E3A8A]/60 focus-within:bg-white dark:focus-within:bg-slate-900 focus-within:ring-2 focus-within:ring-[#1E3A8A]/10">
               <Search
                 className="pointer-events-none ml-3 h-4 w-4 shrink-0 text-slate-400"
                 aria-hidden="true"
@@ -327,14 +327,14 @@ export function CategoriesExplorerView({
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ...' : 'Search items across categories...'}
                 aria-label={isKn ? 'ವರ್ಗಗಳಲ್ಲಿ ಉತ್ಪನ್ನ ಹುಡುಕಿ' : 'Search items across categories'}
-                className="h-full min-w-0 flex-1 border-0 bg-transparent pr-2 pl-2 text-base font-medium text-slate-900 outline-none placeholder:text-slate-400 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 sm:text-xs"
+                className="h-full min-w-0 flex-1 border-0 bg-transparent pr-2 pl-2 text-base font-medium text-slate-900 dark:text-slate-100 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 sm:text-xs"
               />
               {searchInput && (
                 <button
                   type="button"
                   aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
                   onClick={() => setSearchInput('')}
-                  className="mr-1.5 shrink-0 rounded-full p-1.5 text-slate-500 hover:bg-slate-200"
+                  className="mr-1.5 shrink-0 rounded-full p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -344,7 +344,7 @@ export function CategoriesExplorerView({
         )}
 
         {/* Slim Horizontal Category Icon Pills (Mobile/Tablet) */}
-        <div className="border-t border-slate-100 bg-white lg:hidden">
+        <div className="border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 lg:hidden">
           <div className="mx-auto flex max-w-6xl gap-1.5 overflow-x-auto px-3 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
@@ -352,8 +352,8 @@ export function CategoriesExplorerView({
               aria-current={slug === 'all' ? 'page' : undefined}
               className={`hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-extrabold transition ${
                 slug === 'all'
-                  ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
-                  : 'border-slate-200 bg-slate-50 text-slate-700'
+                  ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-[#F59E0B]'
+                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300'
               }`}
             >
               <LayoutGrid className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -369,8 +369,8 @@ export function CategoriesExplorerView({
                   aria-current={active ? 'page' : undefined}
                   className={`hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-extrabold transition ${
                     active
-                      ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
-                      : 'border-slate-200 bg-white text-slate-700'
+                      ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-[#F59E0B]'
+                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
                   }`}
                 >
                   <span>{(isKn ? cat.name?.kn : cat.name?.en) || cat.name?.en}</span>
@@ -386,7 +386,7 @@ export function CategoriesExplorerView({
         </div>
 
         {/* Single Clean Action Row: Sort Pill + Filters Pill (w/ count badge) + Compact Result Count */}
-        <div className="border-t border-slate-100 bg-[#F8FAFC]/95">
+        <div className="border-t border-slate-100 dark:border-slate-800 bg-[#F8FAFC]/95">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:px-6">
             <div className="flex items-center gap-1.5">
               <button
@@ -394,11 +394,11 @@ export function CategoriesExplorerView({
                 onClick={() => setSortSheetOpen(true)}
                 className={`hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-extrabold transition ${
                   sort !== 'relevance'
-                    ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
-                    : 'border-slate-200 bg-white text-slate-800'
+                    ? 'border-[#1E3A8A] dark:border-blue-400 bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300'
+                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200'
                 }`}
               >
-                <ArrowUpDown className="h-3 w-3 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                <ArrowUpDown className="h-3 w-3 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
                 <span>{isKn ? sortLabels[sort].kn : sortLabels[sort].en}</span>
               </button>
 
@@ -407,12 +407,12 @@ export function CategoriesExplorerView({
                 onClick={() => setFilterSheetOpen(true)}
                 className={`hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-extrabold transition ${
                   activeFilterCount > 0
-                    ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                    : 'border-slate-200 bg-white text-slate-800'
+                    ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
+                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200'
                 }`}
               >
                 <SlidersHorizontal
-                  className={`h-3 w-3 shrink-0 ${activeFilterCount > 0 ? 'text-[#F59E0B]' : 'text-[#1E3A8A]'}`}
+                  className={`h-3 w-3 shrink-0 ${activeFilterCount > 0 ? 'text-[#F59E0B]' : 'text-[#1E3A8A] dark:text-blue-300'}`}
                   aria-hidden="true"
                 />
                 <span>{isKn ? 'ಫಿಲ್ಟರ್' : 'Filters'}</span>
@@ -431,7 +431,7 @@ export function CategoriesExplorerView({
                     setOnlyOpenStores(false);
                     setOnlyDiscounted(false);
                   }}
-                  className="whitespace-nowrap px-1.5 text-[11px] font-bold text-[#1E3A8A] hover:underline"
+                  className="whitespace-nowrap px-1.5 text-[11px] font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
                 >
                   {isKn ? 'ತೆರವು' : 'Clear'}
                 </button>
@@ -451,11 +451,11 @@ export function CategoriesExplorerView({
                       value: city.id,
                       label: (isKn ? city.name.kn : city.name.en) || city.name.en,
                     }))}
-                    className="h-8 rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-800"
+                    className="h-8 rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-[11px] font-bold text-slate-800 dark:text-slate-200"
                   />
                 </div>
               )}
-              <span className="shrink-0 whitespace-nowrap text-[11px] font-bold text-slate-500 tabular-nums">
+              <span className="shrink-0 whitespace-nowrap text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
                 {isKn
                   ? `${resultDisplayCount} ವಸ್ತುಗಳು`
                   : `${resultDisplayCount} ${resultDisplayCount === 1 ? 'item' : 'items'}`}
@@ -467,21 +467,21 @@ export function CategoriesExplorerView({
 
       <main className="mx-auto max-w-6xl space-y-2.5 px-2.5 pt-2 sm:px-6 sm:pt-3">
         {/* Desktop Breadcrumb Row */}
-        <nav aria-label="Breadcrumb" className="hidden items-center gap-1 text-[11px] font-semibold text-slate-500 lg:flex">
-          <Link href={`/${locale}`} className="hover:text-[#1E3A8A] hover:underline">
+        <nav aria-label="Breadcrumb" className="hidden items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 lg:flex">
+          <Link href={`/${locale}`} className="hover:text-[#1E3A8A] dark:hover:text-blue-300 hover:underline">
             {isKn ? 'ಮುಖಪುಟ' : 'Home'}
           </Link>
           <ChevronRight className="h-3 w-3" aria-hidden="true" />
           <Link
             href={`/${locale}/categories`}
-            className={slug === 'all' ? 'font-bold text-[#1E3A8A]' : 'hover:text-[#1E3A8A] hover:underline'}
+            className={slug === 'all' ? 'font-bold text-[#1E3A8A] dark:text-blue-300' : 'hover:text-[#1E3A8A] dark:hover:text-blue-300 hover:underline'}
           >
             {isKn ? 'ವರ್ಗಗಳು' : 'Categories'}
           </Link>
           {slug !== 'all' && (
             <>
               <ChevronRight className="h-3 w-3" aria-hidden="true" />
-              <span aria-current="page" className="truncate font-bold text-[#1E3A8A]">
+              <span aria-current="page" className="truncate font-bold text-[#1E3A8A] dark:text-blue-300">
                 {activeTitle}
               </span>
             </>
@@ -500,10 +500,10 @@ export function CategoriesExplorerView({
           >
             <GlowSection variant="subtle" className="max-h-[calc(100svh-7rem)] overflow-y-auto p-3">
               <div className="mb-2 flex items-center justify-between px-2">
-                <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {isKn ? 'ಎಲ್ಲಾ ವರ್ಗಗಳು' : 'Categories'}
                 </h2>
-                <span className="text-xs font-bold text-[#1E3A8A] tabular-nums">
+                <span className="text-xs font-bold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
                   {categories.length}
                 </span>
               </div>
@@ -515,8 +515,8 @@ export function CategoriesExplorerView({
                   aria-current={slug === 'all' ? 'page' : undefined}
                   className={`flex min-h-11 w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-bold transition ${
                     slug === 'all'
-                      ? 'border-[1.5px] border-[#1E3A8A] bg-blue-50/90 text-[#1E3A8A] shadow-[var(--glow-shadow-sm)]'
-                      : 'text-slate-700 hover:bg-slate-50'
+                      ? 'border-[1.5px] border-[#1E3A8A] dark:border-blue-400 bg-blue-50/90 text-[#1E3A8A] dark:text-blue-300 shadow-[var(--glow-shadow-sm)]'
+                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   <span className="inline-flex items-center gap-2.5">
@@ -538,8 +538,8 @@ export function CategoriesExplorerView({
                       aria-current={active ? 'page' : undefined}
                       className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold transition ${
                         active
-                          ? 'border-[1.5px] border-[#1E3A8A] bg-blue-50/90 text-[#1E3A8A] shadow-[var(--glow-shadow-sm)]'
-                          : 'text-slate-700 hover:bg-slate-50'
+                          ? 'border-[1.5px] border-[#1E3A8A] dark:border-blue-400 bg-blue-50/90 text-[#1E3A8A] dark:text-blue-300 shadow-[var(--glow-shadow-sm)]'
+                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
@@ -547,13 +547,13 @@ export function CategoriesExplorerView({
                           src={cat.imageUrl || DEFAULT_CATEGORY_PLACEHOLDER}
                           fallbackSrc={DEFAULT_CATEGORY_PLACEHOLDER}
                           alt={catName}
-                          className="h-8 w-8 shrink-0 rounded-lg border border-slate-100 bg-white"
+                          className="h-8 w-8 shrink-0 rounded-lg border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900"
                           imgClassName="object-contain p-1"
                         />
                         <span className="line-clamp-2">{catName}</span>
                       </span>
                       {typeof cat.itemCount === 'number' && (
-                        <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
+                        <span className="shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">
                           {cat.itemCount}
                         </span>
                       )}
@@ -571,7 +571,7 @@ export function CategoriesExplorerView({
             ) : errorMsg ? (
               <div
                 role="alert"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-5 text-sm text-rose-800 dark:text-rose-300"
               >
                 <div>
                   <p className="font-bold">{isKn ? 'ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ' : 'Could not load items'}</p>
@@ -580,7 +580,7 @@ export function CategoriesExplorerView({
                 <button
                   type="button"
                   onClick={() => void fetchCategoryPage(null, false)}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-bold text-rose-700 shadow-xs"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white dark:bg-slate-900 px-3.5 text-xs font-bold text-rose-700 dark:text-rose-300 shadow-xs"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   <span>{isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry'}</span>
@@ -588,10 +588,10 @@ export function CategoriesExplorerView({
               </div>
             ) : displayedItems.length === 0 ? (
               <GlowSection variant="subtle" className="p-8 text-center">
-                <p className="text-sm font-extrabold text-slate-800">
+                <p className="text-sm font-extrabold text-slate-800 dark:text-slate-200">
                   {isKn ? 'ಯಾವುದೇ ಉತ್ಪನ್ನಗಳು ಕಂಡುಬಂದಿಲ್ಲ' : 'No matching items found'}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {isKn
                     ? 'ಬೇರೆ ವರ್ಗ ಅಥವಾ ಹುಡುಕಾಟ ಪದವನ್ನು ಪ್ರಯತ್ನಿಸಿ.'
                     : 'Try clearing your filters, search, or choosing another category.'}
@@ -605,7 +605,7 @@ export function CategoriesExplorerView({
                         setOnlyOpenStores(false);
                         setOnlyDiscounted(false);
                       }}
-                      className="min-h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-[#1E3A8A]"
+                      className="min-h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300"
                     >
                       {isKn ? 'ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ' : 'Clear filters'}
                     </button>
@@ -614,7 +614,7 @@ export function CategoriesExplorerView({
                     <button
                       type="button"
                       onClick={() => setSearchInput('')}
-                      className="min-h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-[#1E3A8A]"
+                      className="min-h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300"
                     >
                       {isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
                     </button>
@@ -653,7 +653,7 @@ export function CategoriesExplorerView({
                       type="button"
                       disabled={loadingMore}
                       onClick={() => void fetchCategoryPage(nextCursor, true)}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1E3A8A]/25 bg-white px-5 py-2 text-xs font-extrabold text-[#1E3A8A] shadow-2xs transition hover:bg-blue-50 disabled:opacity-50"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1E3A8A]/25 dark:border-blue-700/55 bg-white dark:bg-slate-900 px-5 py-2 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 shadow-2xs transition hover:bg-blue-50 dark:hover:bg-blue-900/45 disabled:opacity-50"
                     >
                       {loadingMore
                         ? isKn
@@ -691,23 +691,23 @@ export function CategoriesExplorerView({
           onClick={() => setSortSheetOpen(false)}
         >
           <div
-            className="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl"
+            className="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-sm font-extrabold text-slate-950">
+              <h2 className="text-sm font-extrabold text-slate-950 dark:text-slate-50">
                 {isKn ? 'ವಿಂಗಡಿಸಿ' : 'Sort By'}
               </h2>
               <button
                 type="button"
                 aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
                 onClick={() => setSortSheetOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {(
                 [
                   { id: 'relevance', en: 'Popular & Relevant', kn: 'ಜನಪ್ರಿಯ ಮತ್ತು ಪ್ರಸ್ತುತ' },
@@ -725,8 +725,8 @@ export function CategoriesExplorerView({
                       setSort(opt.id);
                       setSortSheetOpen(false);
                     }}
-                    className={`flex min-h-[46px] w-full items-center justify-between px-2 text-left text-sm font-bold transition hover:bg-slate-50 ${
-                      selected ? 'text-[#1E3A8A]' : 'text-slate-700'
+                    className={`flex min-h-[46px] w-full items-center justify-between px-2 text-left text-sm font-bold transition hover:bg-slate-50 dark:hover:bg-slate-800 ${
+                      selected ? 'text-[#1E3A8A] dark:text-blue-300' : 'text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     <span>{isKn ? opt.kn : opt.en}</span>
@@ -749,18 +749,18 @@ export function CategoriesExplorerView({
           onClick={() => setFilterSheetOpen(false)}
         >
           <div
-            className="flex max-h-[82svh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+            className="flex max-h-[82svh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-              <h2 className="text-sm font-extrabold text-slate-950">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-4 py-3">
+              <h2 className="text-sm font-extrabold text-slate-950 dark:text-slate-50">
                 {isKn ? 'ಫಿಲ್ಟರ್‌ಗಳು' : 'Filters'}
               </h2>
               <button
                 type="button"
                 aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
                 onClick={() => setFilterSheetOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -769,7 +769,7 @@ export function CategoriesExplorerView({
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
               {/* Quick toggles */}
               <div className="space-y-2">
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {isKn ? 'ತ್ವರಿತ ಫಿಲ್ಟರ್‌ಗಳು' : 'Quick Filters'}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -779,8 +779,8 @@ export function CategoriesExplorerView({
                     onClick={() => setOnlyOpenStores((v) => !v)}
                     className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold transition ${
                       onlyOpenStores
-                        ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                        : 'border-slate-200 bg-white text-slate-700'
+                        ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
+                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     <span className="h-2 w-2 rounded-full bg-[#10B981]" />
@@ -792,8 +792,8 @@ export function CategoriesExplorerView({
                     onClick={() => setOnlyInStock((v) => !v)}
                     className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold transition ${
                       onlyInStock
-                        ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                        : 'border-slate-200 bg-white text-slate-700'
+                        ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
+                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -805,8 +805,8 @@ export function CategoriesExplorerView({
                     onClick={() => setOnlyDiscounted((v) => !v)}
                     className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold transition ${
                       onlyDiscounted
-                        ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                        : 'border-slate-200 bg-white text-slate-700'
+                        ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
+                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     <Tag className="h-3.5 w-3.5" aria-hidden="true" />
@@ -818,7 +818,7 @@ export function CategoriesExplorerView({
               {/* Town selector if multiple */}
               {citiesList.length > 1 && (
                 <div className="space-y-2">
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {isKn ? 'ಪಟ್ಟಣ' : 'Town'}
                   </p>
                   <BrandedSelectField
@@ -838,7 +838,7 @@ export function CategoriesExplorerView({
 
               {/* Categories Grid */}
               <div className="space-y-2">
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {isKn ? 'ವರ್ಗಗಳು' : 'Browse by Category'}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -851,15 +851,15 @@ export function CategoriesExplorerView({
                         onClick={() => navigateToCategory(cat.id)}
                         className={`flex min-h-[44px] items-center gap-2 rounded-xl border p-2 text-left text-xs font-bold ${
                           active
-                            ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
-                            : 'border-slate-200 bg-white text-slate-700'
+                            ? 'border-[#1E3A8A] dark:border-blue-400 bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         <HyloShimmerImage
                           src={cat.imageUrl || DEFAULT_CATEGORY_PLACEHOLDER}
                           fallbackSrc={DEFAULT_CATEGORY_PLACEHOLDER}
                           alt={(isKn ? cat.name?.kn : cat.name?.en) || cat.name?.en || ''}
-                          className="h-7 w-7 shrink-0 rounded-lg bg-slate-50"
+                          className="h-7 w-7 shrink-0 rounded-lg bg-slate-50 dark:bg-slate-800/80"
                           imgClassName="object-contain p-0.5"
                         />
                         <span className="line-clamp-2 flex-1">
@@ -872,7 +872,7 @@ export function CategoriesExplorerView({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+            <div className="flex items-center gap-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 onClick={() => {
@@ -881,7 +881,7 @@ export function CategoriesExplorerView({
                   setOnlyDiscounted(false);
                   if (slug !== 'all') navigateToCategory('all');
                 }}
-                className="min-h-[44px] flex-1 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700"
+                className="min-h-[44px] flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-300"
               >
                 {isKn ? 'ಎಲ್ಲವನ್ನೂ ತೆರವು' : 'Reset All'}
               </button>

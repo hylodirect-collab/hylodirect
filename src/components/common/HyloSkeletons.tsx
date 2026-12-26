@@ -36,7 +36,7 @@ export function HyloButtonSkeleton({ className = '' }: { className?: string }) {
 
 export function HyloCardSkeleton({ className = '' }: { className?: string }) {
   return (
-    <div aria-hidden="true" className={`rounded-2xl border border-slate-200 bg-white p-4 ${className}`}>
+    <div aria-hidden="true" className={`rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 ${className}`}>
       <HyloImageSkeleton className="mb-3 aspect-[4/3] w-full rounded-xl" />
       <HyloTextSkeleton width="w-3/4" className="mb-2" />
       <HyloTextSkeleton width="w-1/2" />
@@ -48,19 +48,19 @@ export function HyloBannerSkeleton({ className = '' }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`hd-skeleton-brand relative flex min-h-[164px] w-full flex-col justify-between overflow-hidden rounded-3xl border border-blue-100/80 p-5 sm:min-h-[184px] ${className}`}
+      className={`hd-skeleton-brand relative flex min-h-[164px] w-full flex-col justify-between overflow-hidden rounded-3xl border border-blue-100/80 dark:border-slate-800 p-5 sm:min-h-[184px] ${className}`}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1 space-y-2.5">
-          <div className="h-5 w-24 rounded-full bg-white/70" />
-          <div className="h-6 w-3/4 max-w-[260px] rounded-xl bg-white/70" />
-          <div className="h-4 w-2/3 max-w-[220px] rounded-lg bg-white/55" />
+          <div className="h-5 w-24 rounded-full bg-white/70 dark:bg-slate-900/70" />
+          <div className="h-6 w-3/4 max-w-[260px] rounded-xl bg-white/70 dark:bg-slate-900/70" />
+          <div className="h-4 w-2/3 max-w-[220px] rounded-lg bg-white/55 dark:bg-slate-800/60" />
         </div>
-        <div className="h-20 w-20 shrink-0 rounded-2xl bg-white/65 sm:h-24 sm:w-24" />
+        <div className="h-20 w-20 shrink-0 rounded-2xl bg-white/65 dark:bg-slate-800/70 sm:h-24 sm:w-24" />
       </div>
       <div className="mt-4 flex items-center justify-between gap-3">
-        <div className="h-7 w-28 rounded-xl bg-white/65" />
-        <div className="h-8 w-32 rounded-xl bg-white/75" />
+        <div className="h-7 w-28 rounded-xl bg-white/65 dark:bg-slate-800/70" />
+        <div className="h-8 w-32 rounded-xl bg-white/75 dark:bg-slate-900/75" />
       </div>
     </div>
   );
@@ -157,7 +157,7 @@ export function HyloCategorySkeleton({ count = 6 }: { count?: number }) {
 
 export function HyloProductCardSkeleton({ className = '' }: { className?: string }) {
   return (
-    <div aria-hidden="true" className={`rounded-2xl border border-slate-200 bg-white p-3 ${className}`}>
+    <div aria-hidden="true" className={`rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 ${className}`}>
       <HyloImageSkeleton className="mb-3 aspect-square w-full rounded-xl" />
       <HyloTextSkeleton width="w-4/5" className="mb-2" />
       <HyloTextSkeleton width="w-2/5" className="mb-3" />
@@ -216,7 +216,7 @@ export function HyloCartSkeleton() {
   return (
     <div aria-hidden="true" aria-busy="true" className="space-y-3">
       {[1, 2, 3].map((item) => (
-        <div key={item} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+        <div key={item} className="flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
           <HyloSkeleton className="h-16 w-16 shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1 space-y-2">
             <HyloTextSkeleton width="w-4/5" />
@@ -235,7 +235,7 @@ export function HyloCheckoutSkeleton() {
       <HyloTextSkeleton width="w-48" className="h-6" />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
             <HyloTextSkeleton width="w-36" className="mb-4" />
             <div className="grid gap-3 sm:grid-cols-2">
               <HyloSkeleton className="h-12 rounded-xl" />
@@ -245,12 +245,12 @@ export function HyloCheckoutSkeleton() {
               <HyloSkeleton className="h-12 rounded-xl" />
             </div>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
             <HyloTextSkeleton width="w-28" className="mb-3" />
             <HyloCartSkeleton />
           </div>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
           <HyloTextSkeleton width="w-32" className="mb-5" />
           <HyloTextSkeleton width="w-full" className="mb-3" />
           <HyloTextSkeleton width="w-3/4" className="mb-3" />
@@ -265,7 +265,7 @@ export function HyloCheckoutSkeleton() {
 export function HyloAccountSkeleton() {
   return (
     <div aria-hidden="true" aria-busy="true" className="space-y-5">
-      <div className="flex items-center gap-3 rounded-3xl border border-slate-200 bg-white p-5">
+      <div className="flex items-center gap-3 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
         <HyloSkeleton className="h-14 w-14 shrink-0 rounded-2xl" />
         <div className="min-w-0 flex-1 space-y-2">
           <HyloTextSkeleton width="w-24" />
@@ -274,7 +274,7 @@ export function HyloAccountSkeleton() {
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {Array.from({ length: 8 }).map((_, index) => (
-          <div key={index} className="h-32 rounded-2xl border border-slate-200 bg-white p-4">
+          <div key={index} className="h-32 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
             <HyloSkeleton className="h-10 w-10 rounded-xl" />
             <HyloTextSkeleton width="w-3/4" className="mt-4" />
             <HyloTextSkeleton width="w-1/2" className="mt-2" />
@@ -289,7 +289,7 @@ export function HyloOrderSkeleton({ count = 3 }: { count?: number }) {
   return (
     <div aria-hidden="true" aria-busy="true" className="space-y-3">
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div key={index} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1 space-y-2">
               <HyloTextSkeleton width="w-36" />
@@ -310,7 +310,7 @@ export function HyloOrderSkeleton({ count = 3 }: { count?: number }) {
 
 export function HyloProfileSkeleton() {
   return (
-    <div aria-hidden="true" aria-busy="true" className="rounded-2xl border border-slate-200 bg-white p-4">
+    <div aria-hidden="true" aria-busy="true" className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
       <div className="grid gap-3 sm:grid-cols-2">
         {Array.from({ length: 6 }).map((_, index) => (
           <HyloSkeleton key={index} className="h-12 rounded-xl" />
@@ -322,22 +322,22 @@ export function HyloProfileSkeleton() {
 
 export function HyloAdminSkeleton() {
   return (
-    <div aria-hidden="true" aria-busy="true" className="min-h-screen bg-[#F8FAFC] px-4 py-6">
+    <div aria-hidden="true" aria-busy="true" className="min-h-screen bg-[#F8FAFC] dark:bg-slate-950 px-4 py-6">
       <div className="mx-auto max-w-6xl space-y-5">
         <HyloSkeleton className="h-14 w-full rounded-2xl" />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {Array.from({ length: 8 }).map((_, index) => (
-            <div key={index} className="h-28 rounded-2xl border border-slate-200 bg-white p-4">
+            <div key={index} className="h-28 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
               <HyloSkeleton className="h-7 w-7 rounded-lg" />
               <HyloTextSkeleton width="w-3/4" className="mt-4" />
               <HyloTextSkeleton width="w-1/2" className="mt-2" />
             </div>
           ))}
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
           <HyloTextSkeleton width="w-40" className="mb-5" />
           {Array.from({ length: 5 }).map((_, index) => (
-            <div key={index} className="grid grid-cols-4 gap-3 border-t border-slate-100 py-4">
+            <div key={index} className="grid grid-cols-4 gap-3 border-t border-slate-100 dark:border-slate-800 py-4">
               <HyloTextSkeleton />
               <HyloTextSkeleton />
               <HyloTextSkeleton />
@@ -354,7 +354,7 @@ export function HyloWishlistSkeleton({ count = 4 }: { count?: number }) {
   return (
     <div aria-hidden="true" aria-busy="true" className="grid gap-3 sm:grid-cols-2">
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+        <div key={index} className="flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
           <HyloSkeleton className="h-16 w-16 shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1 space-y-2">
             <HyloTextSkeleton width="w-4/5" />
@@ -398,7 +398,7 @@ export function DashboardCardSkeleton({
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs"
         >
           <div className="flex items-center justify-between gap-2">
             <HyloShimmer className="h-8 w-8 rounded-xl" />
@@ -425,7 +425,7 @@ export function ProfileSkeleton({ className = '' }: { className?: string }) {
     <div
       aria-hidden="true"
       aria-busy="true"
-      className={`rounded-3xl border border-slate-200 bg-white p-5 ${className}`}
+      className={`rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 ${className}`}
     >
       <div className="flex items-center gap-3.5">
         <HyloShimmer className="h-14 w-14 shrink-0 rounded-2xl" />
@@ -470,7 +470,7 @@ export function ProductListSkeleton({
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5"
+          className="flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5"
         >
           <HyloShimmer className="h-14 w-14 shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1 space-y-2">
@@ -500,13 +500,13 @@ export function TableSkeleton({
     <div
       aria-hidden="true"
       aria-busy="true"
-      className={`overflow-hidden rounded-2xl border border-slate-200 bg-white ${className}`}
+      className={`overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${className}`}
     >
-      <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 px-4 py-3">
         <HyloShimmer className="h-4 w-36 rounded-md" />
         <HyloShimmer className="h-8 w-28 rounded-xl" brand={false} />
       </div>
-      <div className="divide-y divide-slate-100 p-4">
+      <div className="divide-y divide-slate-100 dark:divide-slate-800 p-4">
         {Array.from({ length: rows }).map((_, rIdx) => (
           <div
             key={rIdx}
@@ -538,7 +538,7 @@ export function FormSkeleton({
     <div
       aria-hidden="true"
       aria-busy="true"
-      className={`space-y-4 rounded-3xl border border-slate-200 bg-white p-5 ${className}`}
+      className={`space-y-4 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 ${className}`}
     >
       <div className="space-y-1.5">
         <HyloShimmer className="h-5 w-44 rounded-md" />
@@ -566,7 +566,7 @@ export function ChartSkeleton({ className = '' }: { className?: string }) {
     <div
       aria-hidden="true"
       aria-busy="true"
-      className={`rounded-2xl border border-slate-200 bg-white p-5 ${className}`}
+      className={`rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="space-y-1.5">

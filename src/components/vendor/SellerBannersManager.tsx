@@ -44,30 +44,30 @@ function fromIstLocalInput(localStr: string): string | null {
 function deriveStatusBadge(banner: SellerOfferBanner): { label: string; cls: string } {
   const now = Date.now();
   if (banner.status === 'ARCHIVED') {
-    return { label: 'ARCHIVED', cls: 'bg-slate-200 text-slate-700' };
+    return { label: 'ARCHIVED', cls: 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300' };
   }
   if (banner.status === 'REJECTED') {
-    return { label: 'REJECTED', cls: 'bg-rose-100 text-rose-800' };
+    return { label: 'REJECTED', cls: 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300' };
   }
   if (banner.status === 'CHANGES_REQUESTED') {
-    return { label: 'CHANGES REQUESTED', cls: 'bg-amber-100 text-amber-900' };
+    return { label: 'CHANGES REQUESTED', cls: 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200' };
   }
   if (banner.status === 'PENDING_REVIEW') {
-    return { label: 'PENDING REVIEW', cls: 'bg-indigo-100 text-indigo-800' };
+    return { label: 'PENDING REVIEW', cls: 'bg-indigo-100 text-indigo-800 dark:text-indigo-300' };
   }
   if (banner.status === 'DRAFT') {
-    return { label: 'DRAFT', cls: 'bg-slate-100 text-slate-700' };
+    return { label: 'DRAFT', cls: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300' };
   }
   if (banner.isPaused) {
-    return { label: 'PAUSED', cls: 'bg-amber-100 text-amber-900' };
+    return { label: 'PAUSED', cls: 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200' };
   }
   if (banner.endAt && Date.parse(banner.endAt) < now) {
-    return { label: 'EXPIRED', cls: 'bg-slate-200 text-slate-600' };
+    return { label: 'EXPIRED', cls: 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300' };
   }
   if (banner.startAt && Date.parse(banner.startAt) > now) {
     return { label: 'SCHEDULED', cls: 'bg-sky-100 text-sky-800' };
   }
-  return { label: 'LIVE', cls: 'bg-emerald-100 text-emerald-800' };
+  return { label: 'LIVE', cls: 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300' };
 }
 
 export function SellerBannersManager({ storeId, requireBannerApproval = true }: Props) {
@@ -235,13 +235,13 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
         <div>
           <div className="flex items-center gap-2">
-            <Megaphone className="h-4 w-4 text-[#1E3A8A]" />
-            <h3 className="text-base font-extrabold text-slate-900">Offer Banners & Campaigns</h3>
+            <Megaphone className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" />
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">Offer Banners & Campaigns</h3>
           </div>
-          <p className="mt-0.5 text-xs text-slate-600">
+          <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
             Schedule widescreen store offers (IST).{' '}
             {requireBannerApproval
               ? 'Submitted banners go through Admin review before appearing to shoppers.'
@@ -270,8 +270,8 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
         <div
           className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold ${
             feedback.kind === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-rose-200 bg-rose-50 text-rose-800'
+              ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
+              : 'border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300'
           }`}
         >
           {feedback.text}
@@ -279,12 +279,12 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
       )}
 
       {showEditor && (
-        <div className="space-y-4 rounded-2xl border border-[#1E3A8A]/20 bg-white p-4 shadow-sm">
+        <div className="space-y-4 rounded-2xl border border-[#1E3A8A]/20 dark:border-blue-700/50 bg-white dark:bg-slate-900 p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <h4 className="text-sm font-extrabold text-slate-900">
+            <h4 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
               {editingId ? 'Edit Offer Banner' : 'New Promotional Banner'}
             </h4>
-            <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-[#1E3A8A]">
+            <span className="rounded-full bg-blue-50 dark:bg-blue-950/45 px-2.5 py-0.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300">
               1280×512 WebP Auto-Optimized
             </span>
           </div>
@@ -302,47 +302,47 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">Headline *</label>
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Headline *</label>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={70}
                 placeholder="e.g., Weekend Fresh Grocery Carnival"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">Highlight Badge (optional)</label>
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Highlight Badge (optional)</label>
               <input
                 value={badgeText}
                 onChange={(e) => setBadgeText(e.target.value)}
                 maxLength={24}
                 placeholder="e.g., FLAT 15% OFF"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-bold text-slate-700">Offer Copy *</label>
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Offer Copy *</label>
               <input
                 value={offerCopy}
                 onChange={(e) => setOfferCopy(e.target.value)}
                 maxLength={140}
                 placeholder="e.g., Save on Sona Masoori rice, cooking oils & daily dairy combos"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">Promo / Coupon Code (optional)</label>
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Promo / Coupon Code (optional)</label>
               <input
                 value={promoCode}
                 onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                 maxLength={24}
                 placeholder="e.g., SAVE50"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono uppercase text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm font-mono uppercase text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">Click Destination</label>
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Click Destination</label>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <BrandedSelectField
                   value={destKind}
@@ -356,46 +356,46 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
                     { value: 'bundle', label: 'Combo / Bundle' },
                     { value: 'product', label: 'Product ID' },
                   ]}
-                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800"
+                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-bold text-slate-800 dark:text-slate-200"
                 />
                 {destKind !== 'store' && (
                   <input
                     value={destTargetId}
                     onChange={(e) => setDestTargetId(e.target.value)}
                     placeholder="Target ID / Category slug"
-                    className="min-w-0 flex-1 rounded-xl border border-slate-200 px-2.5 py-2 text-xs text-slate-900"
+                    className="min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-800 px-2.5 py-2 text-xs text-slate-900 dark:text-slate-100"
                   />
                 )}
               </div>
             </div>
             <div>
-              <label className="mb-1 flex items-center gap-1 text-xs font-bold text-slate-700">
-                <CalendarClock className="h-3.5 w-3.5 text-slate-500" />
+              <label className="mb-1 flex items-center gap-1 text-xs font-bold text-slate-700 dark:text-slate-300">
+                <CalendarClock className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                 Start Date & Time (IST, optional)
               </label>
               <input
                 type="datetime-local"
                 value={startIst}
                 onChange={(e) => setStartIst(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-100"
               />
             </div>
             <div>
-              <label className="mb-1 flex items-center gap-1 text-xs font-bold text-slate-700">
-                <CalendarClock className="h-3.5 w-3.5 text-slate-500" />
+              <label className="mb-1 flex items-center gap-1 text-xs font-bold text-slate-700 dark:text-slate-300">
+                <CalendarClock className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                 End Date & Time (IST, optional)
               </label>
               <input
                 type="datetime-local"
                 value={endIst}
                 onChange={(e) => setEndIst(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-100"
               />
             </div>
           </div>
 
           <div>
-            <p className="mb-1.5 text-xs font-bold text-slate-700">Placement Preferences</p>
+            <p className="mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">Placement Preferences</p>
             <div className="flex flex-wrap gap-2">
               {(
                 [
@@ -412,8 +412,8 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
                     onClick={() => togglePlacement(p.id)}
                     className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
                       active
-                        ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
-                        : 'border-slate-200 bg-white text-slate-600'
+                        ? 'border-[#1E3A8A] dark:border-blue-400 bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300'
+                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {p.label}
@@ -423,12 +423,12 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800 pt-3">
             <button
               type="button"
               disabled={saving}
               onClick={() => void handleSave('draft')}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
             >
               Save Draft
             </button>
@@ -448,14 +448,14 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
       {loading ? (
         <div className="space-y-3">
           {[1, 2].map((n) => (
-            <div key={n} className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-slate-100" />
+            <div key={n} className="h-28 animate-pulse rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800" />
           ))}
         </div>
       ) : banners.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+        <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-8 text-center">
           <Sparkles className="mx-auto h-7 w-7 text-slate-400" />
-          <p className="mt-2 text-sm font-bold text-slate-700">No offer banners yet</p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-2 text-sm font-bold text-slate-700 dark:text-slate-300">No offer banners yet</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Create your first festive deal, combo spotlight, or weekend offer banner.
           </p>
         </div>
@@ -466,13 +466,13 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
             return (
               <div
                 key={banner.id}
-                className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:flex-row sm:items-center"
+                className="flex flex-col gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs sm:flex-row sm:items-center"
               >
                 <div className="w-full shrink-0 sm:w-44">
                   <HyloShimmerImage
                     src={banner.imageUrl}
                     alt={banner.title}
-                    className="aspect-[5/2] w-full rounded-xl bg-slate-100"
+                    className="aspect-[5/2] w-full rounded-xl bg-slate-100 dark:bg-slate-800"
                     imgClassName="object-cover"
                   />
                 </div>
@@ -482,18 +482,18 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
                       {badge.label}
                     </span>
                     {banner.promoCode && (
-                      <span className="rounded-md bg-amber-50 px-2 py-0.5 font-mono text-xs font-bold text-amber-900">
+                      <span className="rounded-md bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 font-mono text-xs font-bold text-amber-900 dark:text-amber-200">
                         CODE: {banner.promoCode}
                       </span>
                     )}
-                    <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                       <Eye className="h-3 w-3" /> {banner.impressions || 0} views · {banner.clicks || 0} clicks
                     </span>
                   </div>
-                  <p className="truncate text-sm font-extrabold text-slate-900">{banner.title}</p>
-                  <p className="line-clamp-2 text-xs text-slate-600">{banner.offerCopy}</p>
+                  <p className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">{banner.title}</p>
+                  <p className="line-clamp-2 text-xs text-slate-600 dark:text-slate-300">{banner.offerCopy}</p>
                   {banner.moderationNote && (
-                    <p className="rounded-lg bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900">
+                    <p className="rounded-lg bg-amber-50 dark:bg-amber-950/40 px-2 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200">
                       Admin Note: {banner.moderationNote}
                     </p>
                   )}
@@ -502,7 +502,7 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
                   <button
                     type="button"
                     onClick={() => openEdit(banner)}
-                    className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    className="rounded-lg border border-slate-200 dark:border-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     Edit
                   </button>
@@ -519,7 +519,7 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
                     <button
                       type="button"
                       onClick={() => void runAction(banner.id, banner.isPaused ? 'RESUME' : 'PAUSE')}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300"
                     >
                       {banner.isPaused ? (
                         <>
@@ -535,7 +535,7 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
                   <button
                     type="button"
                     onClick={() => void runAction(banner.id, 'ARCHIVE')}
-                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800/60 px-2.5 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-900/35"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Archive
                   </button>
@@ -547,7 +547,7 @@ export function SellerBannersManager({ storeId, requireBannerApproval = true }: 
             <button
               type="button"
               onClick={() => void loadBanners(nextCursor)}
-              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-2.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               Load More Banners
             </button>

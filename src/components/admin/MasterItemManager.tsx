@@ -387,13 +387,13 @@ export function MasterItemManager({ onDataChanged }: Props) {
   return (
     <div className="space-y-4">
       {toast && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{toast}</span>
         </div>
       )}
       {errorMsg && (
-        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
+        <p role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-sm font-semibold text-rose-800 dark:text-rose-300">
           {errorMsg}
         </p>
       )}
@@ -410,7 +410,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
                 setSearchQuery(e.target.value);
               }}
               placeholder="Search items in English or Kannada (ನಂದಿನಿ, ಅಕ್ಕಿ)..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-3 pl-10 text-xs text-slate-900 shadow-2xs focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-2 pr-3 pl-10 text-xs text-slate-900 dark:text-slate-100 shadow-2xs focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
             />
           </div>
 
@@ -442,7 +442,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
               a.click();
               URL.revokeObjectURL(url);
             }}
-            className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             Export CSV
           </button>
@@ -472,22 +472,22 @@ export function MasterItemManager({ onDataChanged }: Props) {
           <form
             onSubmit={handleAddSku}
             style={editModalMaxHeight ? { maxHeight: `${editModalMaxHeight}px` } : undefined}
-            className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-lg sm:rounded-3xl"
+            className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 shadow-2xl sm:max-w-lg sm:rounded-3xl"
           >
             {/* Modal Header */}
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3">
               <div className="min-w-0">
-                <h3 id="add-master-sku-title" className="truncate text-sm font-extrabold text-[#1E3A8A]">
+                <h3 id="add-master-sku-title" className="truncate text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300">
                   Add New Master SKU
                 </h3>
-                <p className="truncate text-xs text-slate-500">Creates a shared catalog entry for sellers</p>
+                <p className="truncate text-xs text-slate-500 dark:text-slate-400">Creates a shared catalog entry for sellers</p>
               </div>
               <button
                 type="button"
                 disabled={savingNew}
                 onClick={() => setShowAddForm(false)}
                 aria-label="Close add SKU modal"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -505,14 +505,14 @@ export function MasterItemManager({ onDataChanged }: Props) {
                       ((it as unknown as { barcode?: string }).barcode || '').toLowerCase() ===
                       newBarcode.trim().toLowerCase()
                   ))) && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs font-semibold text-amber-800">
+                <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
                   Possible duplicate detected in Master Catalogue — verify before saving.
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+              <div className="grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
                 <div>
-                  <label htmlFor="add-sku-name-en" className="mb-1 block text-xs font-bold text-slate-700">
+                  <label htmlFor="add-sku-name-en" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                     Name (EN) *
                   </label>
                   <input
@@ -521,11 +521,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
                     value={newEn}
                     onChange={(e) => setNewEn(e.target.value)}
                     placeholder="e.g. Nandini Full Cream Milk"
-                    className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                   />
                 </div>
                 <div>
-                  <label htmlFor="add-sku-name-kn" className="mb-1 block text-xs font-bold text-slate-700">
+                  <label htmlFor="add-sku-name-kn" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                     Name (KN)
                   </label>
                   <input
@@ -533,12 +533,12 @@ export function MasterItemManager({ onDataChanged }: Props) {
                     value={newKn}
                     onChange={(e) => setNewKn(e.target.value)}
                     placeholder="e.g. ನಂದಿನಿ ಹಾಲು"
-                    className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label htmlFor="add-sku-pack" className="mb-1 block text-xs font-bold text-slate-700">
+                    <label htmlFor="add-sku-pack" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                       Pack Size
                     </label>
                     <input
@@ -546,11 +546,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
                       value={newPack}
                       onChange={(e) => setNewPack(e.target.value)}
                       placeholder="e.g. 500 ml, 1 kg"
-                      className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                      className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                     />
                   </div>
                   <div>
-                    <label htmlFor="add-sku-mrp" className="mb-1 block text-xs font-bold text-slate-700">
+                    <label htmlFor="add-sku-mrp" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                       MRP (₹)
                     </label>
                     <input
@@ -560,13 +560,13 @@ export function MasterItemManager({ onDataChanged }: Props) {
                       value={newPrice}
                       onChange={(e) => setNewPrice(e.target.value)}
                       placeholder="0"
-                      className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 tabular-nums focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                      className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-base text-slate-900 dark:text-slate-100 tabular-nums focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                     />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label htmlFor="add-sku-brand" className="mb-1 block text-xs font-bold text-slate-700">
+                    <label htmlFor="add-sku-brand" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                       Brand
                     </label>
                     <input
@@ -574,11 +574,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
                       value={newBrand}
                       onChange={(e) => setNewBrand(e.target.value)}
                       placeholder="e.g. Nandini"
-                      className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                      className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                     />
                   </div>
                   <div>
-                    <label htmlFor="add-sku-barcode" className="mb-1 block text-xs font-bold text-slate-700">
+                    <label htmlFor="add-sku-barcode" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                       Barcode (Optional)
                     </label>
                     <input
@@ -587,13 +587,13 @@ export function MasterItemManager({ onDataChanged }: Props) {
                       value={newBarcode}
                       onChange={(e) => setNewBarcode(normalizeBarcodeDigits(e.target.value))}
                       placeholder="e.g. 8901058851434"
-                      className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 font-mono text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                      className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-mono text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                     />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                    <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                       Category
                     </label>
                     <BrandedSelectField
@@ -607,11 +607,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
                         label: `${category.en}${category.kn ? ` (${category.kn})` : ''}`,
                         searchText: category.id,
                       }))}
-                      className="h-[38px] min-h-[38px] rounded-xl border border-slate-300 bg-white px-2.5 text-xs"
+                      className="h-[38px] min-h-[38px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs"
                     />
                   </div>
                   <div>
-                    <label htmlFor="add-sku-variant-group" className="mb-1 block text-xs font-bold text-slate-700">
+                    <label htmlFor="add-sku-variant-group" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                       Variant Group
                     </label>
                     <input
@@ -619,15 +619,15 @@ export function MasterItemManager({ onDataChanged }: Props) {
                       value={newVariantGroup}
                       onChange={(e) => setNewVariantGroup(e.target.value)}
                       placeholder="e.g. nandini-milk"
-                      className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                      className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+              <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
                 <div>
-                  <label htmlFor="add-sku-vlabel-en" className="mb-1 block text-xs font-bold text-slate-700">
+                  <label htmlFor="add-sku-vlabel-en" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                     Variant Label (EN)
                   </label>
                   <input
@@ -635,11 +635,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
                     value={newVariantLabelEn}
                     onChange={(e) => setNewVariantLabelEn(e.target.value)}
                     placeholder="e.g. 500 ml"
-                    className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                   />
                 </div>
                 <div>
-                  <label htmlFor="add-sku-vlabel-kn" className="mb-1 block text-xs font-bold text-slate-700">
+                  <label htmlFor="add-sku-vlabel-kn" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                     Variant Label (KN)
                   </label>
                   <input
@@ -647,11 +647,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
                     value={newVariantLabelKn}
                     onChange={(e) => setNewVariantLabelKn(e.target.value)}
                     placeholder="e.g. 500 ಮಿ.ಲೀ"
-                    className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                   />
                 </div>
                 <div>
-                  <label htmlFor="add-sku-code" className="mb-1 block text-xs font-bold text-slate-700">
+                  <label htmlFor="add-sku-code" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                     SKU Code (Optional)
                   </label>
                   <input
@@ -659,11 +659,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
                     value={newSystemSku}
                     onChange={(e) => setNewSystemSku(e.target.value)}
                     placeholder="e.g. HYLO-MILK-500"
-                    className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 font-mono text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-mono text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                   />
                 </div>
                 <div>
-                  <label htmlFor="add-sku-desc" className="mb-1 block text-xs font-bold text-slate-700">
+                  <label htmlFor="add-sku-desc" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                     Description (Optional)
                   </label>
                   <input
@@ -671,12 +671,12 @@ export function MasterItemManager({ onDataChanged }: Props) {
                     value={newDescription}
                     onChange={(e) => setNewDescription(e.target.value)}
                     placeholder="Short note"
-                    className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                   />
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-3">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
                 <ProductImageUploader
                   images={newImages}
                   onChange={setNewImages}
@@ -688,12 +688,12 @@ export function MasterItemManager({ onDataChanged }: Props) {
             </div>
 
             {/* Solid Opaque Sticky Footer */}
-            <div className="sticky bottom-0 z-10 flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+            <div className="sticky bottom-0 z-10 flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 disabled={savingNew}
                 onClick={() => setShowAddForm(false)}
-                className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Cancel
               </button>
@@ -722,7 +722,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
           className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
             selectedCategory === 'all'
               ? 'bg-[#1E3A8A] text-white'
-              : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
           }`}
         >
           All ({items.length})
@@ -738,7 +738,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
               selectedCategory === cat.id
                 ? 'bg-[#1E3A8A] text-white'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             {cat.en} ({getCategoryCount(categoryCounts, cat.id)})
@@ -748,8 +748,8 @@ export function MasterItemManager({ onDataChanged }: Props) {
 
       {/* Page Size Selector */}
       <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-0.5 text-xs shadow-2xs">
-          <span className="px-1.5 font-semibold text-slate-500">Show:</span>
+        <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-0.5 text-xs shadow-2xs">
+          <span className="px-1.5 font-semibold text-slate-500 dark:text-slate-400">Show:</span>
           {([10, 20, 50] as PageSize[]).map((size) => (
             <button
               key={size}
@@ -761,7 +761,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
               className={`min-w-[30px] rounded-lg px-2 py-1 font-bold tabular-nums transition ${
                 pageSize === size
                   ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                  : 'text-slate-600 hover:bg-slate-50'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               {size}
@@ -769,7 +769,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
           ))}
         </div>
 
-        <span className="text-xs font-medium text-slate-500 tabular-nums">
+        <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
           {filteredItems.length} matching SKUs
         </span>
       </div>
@@ -778,18 +778,18 @@ export function MasterItemManager({ onDataChanged }: Props) {
       {loading ? (
         <ProductListSkeleton count={5} />
       ) : errorMsg ? (
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-xs font-semibold text-rose-700">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-5 text-xs font-semibold text-rose-700 dark:text-rose-300">
           <span>{errorMsg}</span>
           <button
             type="button"
             onClick={() => void loadCatalog()}
-            className="rounded-lg bg-white px-3 py-1.5 font-bold text-rose-700 shadow-xs"
+            className="rounded-lg bg-white dark:bg-slate-900 px-3 py-1.5 font-bold text-rose-700 dark:text-rose-300 shadow-xs"
           >
             Retry
           </button>
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
           No SKUs match your search.
         </div>
       ) : (
@@ -806,7 +806,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
               return (
                 <div
                   key={item.id}
-                  className="space-y-1.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs"
+                  className="space-y-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs"
                 >
                   {/* Row 1: Thumbnail + Title + Inline Edit / Delete Icon Actions */}
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -815,23 +815,23 @@ export function MasterItemManager({ onDataChanged }: Props) {
                       <img
                         src={item.imageUrl}
                         alt={enName}
-                        className="h-11 w-11 shrink-0 rounded-xl border border-slate-100 bg-slate-50 object-contain p-1"
+                        className="h-11 w-11 shrink-0 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 object-contain p-1"
                       />
                     ) : (
                       <div
                         aria-label="No product image"
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50/70 text-[#1E3A8A]/70"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A]/70"
                       >
                         <Package className="h-5 w-5" aria-hidden="true" />
                       </div>
                     )}
 
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold leading-snug text-slate-900">
+                      <p className="truncate text-sm font-bold leading-snug text-slate-900 dark:text-slate-100">
                         {enName}
                       </p>
                       {knName && knName !== enName && (
-                        <p className="truncate text-xs font-medium text-slate-500">
+                        <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
                           {knName}
                         </p>
                       )}
@@ -844,7 +844,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
                         onClick={() => startEditing(item)}
                         aria-label={`Edit ${enName}`}
                         title="Edit SKU"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#1E3A8A] hover:bg-slate-50 disabled:opacity-45"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -854,7 +854,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
                         onClick={() => setDeletingTarget(item)}
                         aria-label={`Delete ${enName}`}
                         title="Delete SKU"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 disabled:opacity-45"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800/60 bg-white dark:bg-slate-900 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/35 disabled:opacity-45"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -862,16 +862,16 @@ export function MasterItemManager({ onDataChanged }: Props) {
                   </div>
 
                   {/* Row 2: Short Full-Width Metadata */}
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-[54px] text-xs text-slate-500 tabular-nums">
-                    <span className="font-semibold text-slate-700">{pack}</span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-[54px] text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">{pack}</span>
                     {cat && (
                       <span className="truncate">· {cat.en}</span>
                     )}
                     {typeof price === 'number' && price > 0 && (
-                      <span className="font-bold text-slate-800">· ₹{price}</span>
+                      <span className="font-bold text-slate-800 dark:text-slate-200">· ₹{price}</span>
                     )}
                     {item.barcode && (
-                      <span className="font-mono text-[11px] text-slate-500">· #{item.barcode}</span>
+                      <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">· #{item.barcode}</span>
                     )}
                   </div>
                 </div>
@@ -892,22 +892,22 @@ export function MasterItemManager({ onDataChanged }: Props) {
             >
               <div
                 style={editModalMaxHeight ? { maxHeight: `${editModalMaxHeight}px` } : undefined}
-                className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-lg sm:rounded-3xl"
+                className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 shadow-2xl sm:max-w-lg sm:rounded-3xl"
               >
                 {/* Modal Header */}
-                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3">
                   <div className="min-w-0">
-                    <h3 id="edit-master-sku-title" className="truncate text-sm font-extrabold text-[#1E3A8A]">
+                    <h3 id="edit-master-sku-title" className="truncate text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300">
                       Edit Master SKU
                     </h3>
-                    <p className="truncate text-xs text-slate-500">{editEn || editingId}</p>
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">{editEn || editingId}</p>
                   </div>
                   <button
                     type="button"
                     disabled={busyId === editingId}
                     onClick={() => setEditingId(null)}
                     aria-label="Close edit SKU modal"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -915,9 +915,9 @@ export function MasterItemManager({ onDataChanged }: Props) {
 
                 {/* Scrollable Labelled Form Body */}
                 <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5">
-                  <div className="grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+                  <div className="grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
                     <div>
-                      <label htmlFor="edit-sku-name-en" className="mb-1 block text-xs font-bold text-slate-700">
+                      <label htmlFor="edit-sku-name-en" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                         Name (EN) *
                       </label>
                       <input
@@ -925,11 +925,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
                         value={editEn}
                         onChange={(e) => setEditEn(e.target.value)}
                         placeholder="e.g. Nandini Full Cream Milk"
-                        className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                        className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                       />
                     </div>
                     <div>
-                      <label htmlFor="edit-sku-name-kn" className="mb-1 block text-xs font-bold text-slate-700">
+                      <label htmlFor="edit-sku-name-kn" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                         Name (KN)
                       </label>
                       <input
@@ -937,12 +937,12 @@ export function MasterItemManager({ onDataChanged }: Props) {
                         value={editKn}
                         onChange={(e) => setEditKn(e.target.value)}
                         placeholder="e.g. ನಂದಿನಿ ಹಾಲು"
-                        className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                        className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label htmlFor="edit-sku-pack" className="mb-1 block text-xs font-bold text-slate-700">
+                        <label htmlFor="edit-sku-pack" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                           Pack Size
                         </label>
                         <input
@@ -950,11 +950,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
                           value={editPack}
                           onChange={(e) => setEditPack(e.target.value)}
                           placeholder="e.g. 500 ml, 1 kg"
-                          className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                          className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                         />
                       </div>
                       <div>
-                        <label htmlFor="edit-sku-mrp" className="mb-1 block text-xs font-bold text-slate-700">
+                        <label htmlFor="edit-sku-mrp" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                           MRP (₹)
                         </label>
                         <input
@@ -964,13 +964,13 @@ export function MasterItemManager({ onDataChanged }: Props) {
                           value={editPrice}
                           onChange={(e) => setEditPrice(e.target.value)}
                           placeholder="0"
-                          className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 tabular-nums focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                          className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-base text-slate-900 dark:text-slate-100 tabular-nums focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                         />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label htmlFor="edit-sku-brand" className="mb-1 block text-xs font-bold text-slate-700">
+                        <label htmlFor="edit-sku-brand" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                           Brand
                         </label>
                         <input
@@ -978,11 +978,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
                           value={editBrand}
                           onChange={(e) => setEditBrand(e.target.value)}
                           placeholder="e.g. Nandini"
-                          className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                          className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-700">
+                        <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                           Category
                         </label>
                         <BrandedSelectField
@@ -996,13 +996,13 @@ export function MasterItemManager({ onDataChanged }: Props) {
                             label: `${category.en}${category.kn ? ` (${category.kn})` : ''}`,
                             searchText: category.id,
                           }))}
-                          className="h-[38px] min-h-[38px] rounded-xl border border-slate-300 bg-white px-2.5 text-xs"
+                          className="h-[38px] min-h-[38px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs"
                         />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label htmlFor="edit-sku-variant-group" className="mb-1 block text-xs font-bold text-slate-700">
+                        <label htmlFor="edit-sku-variant-group" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                           Variant Group
                         </label>
                         <input
@@ -1010,11 +1010,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
                           value={editVariantGroup}
                           onChange={(e) => setEditVariantGroup(e.target.value)}
                           placeholder="e.g. nandini-milk"
-                          className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                          className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                         />
                       </div>
                       <div>
-                        <label htmlFor="edit-sku-barcode" className="mb-1 block text-xs font-bold text-slate-700">
+                        <label htmlFor="edit-sku-barcode" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                           Barcode (Optional)
                         </label>
                         <input
@@ -1023,15 +1023,15 @@ export function MasterItemManager({ onDataChanged }: Props) {
                           value={editBarcode}
                           onChange={(e) => setEditBarcode(normalizeBarcodeDigits(e.target.value))}
                           placeholder="e.g. 8901058851434"
-                          className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 font-mono text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                          className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-mono text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                         />
                       </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+                  <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
                     <div>
-                      <label htmlFor="edit-sku-vlabel-en" className="mb-1 block text-xs font-bold text-slate-700">
+                      <label htmlFor="edit-sku-vlabel-en" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                         Variant Label (EN)
                       </label>
                       <input
@@ -1039,11 +1039,11 @@ export function MasterItemManager({ onDataChanged }: Props) {
                         value={editVariantLabelEn}
                         onChange={(e) => setEditVariantLabelEn(e.target.value)}
                         placeholder="e.g. 500 ml"
-                        className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                        className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                       />
                     </div>
                     <div>
-                      <label htmlFor="edit-sku-vlabel-kn" className="mb-1 block text-xs font-bold text-slate-700">
+                      <label htmlFor="edit-sku-vlabel-kn" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                         Variant Label (KN)
                       </label>
                       <input
@@ -1051,12 +1051,12 @@ export function MasterItemManager({ onDataChanged }: Props) {
                         value={editVariantLabelKn}
                         onChange={(e) => setEditVariantLabelKn(e.target.value)}
                         placeholder="e.g. 500 ಮಿ.ಲೀ"
-                        className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-2.5 text-base text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
+                        className="min-h-[38px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 sm:text-xs"
                       />
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 bg-white p-3">
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
                     <ProductImageUploader
                       images={editImages}
                       onChange={setEditImages}
@@ -1068,12 +1068,12 @@ export function MasterItemManager({ onDataChanged }: Props) {
                 </div>
 
                 {/* Solid Opaque Sticky Footer */}
-                <div className="sticky bottom-0 z-10 flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+                <div className="sticky bottom-0 z-10 flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
                   <button
                     type="button"
                     disabled={busyId === editingId}
                     onClick={() => setEditingId(null)}
-                    className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     Cancel
                   </button>

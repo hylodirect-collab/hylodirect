@@ -257,7 +257,7 @@ export function CouponApplyBox({
 
   return (
     <>
-      <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)]">
+      <div className="overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)]">
         {/* Collapsed-by-default Accordion Header Row */}
         <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
           <button
@@ -269,8 +269,8 @@ export function CouponApplyBox({
             <span
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
                 appliedCoupon?.valid
-                  ? 'bg-emerald-50 text-[#10B981]'
-                  : 'bg-blue-50 text-[#1E3A8A]'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-[#10B981]'
+                  : 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300'
               }`}
             >
               {appliedCoupon?.valid ? (
@@ -283,12 +283,12 @@ export function CouponApplyBox({
             <div className="min-w-0 flex-1">
               {appliedCoupon?.valid ? (
                 <>
-                  <p className="truncate text-xs font-extrabold text-emerald-900">
+                  <p className="truncate text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
                     {isKn ? 'ಅನ್ವಯಿಸಲಾಗಿದೆ:' : 'Applied:'}{' '}
                     <span className="font-code-id">{appliedCoupon.code}</span>{' '}
-                    <span className="text-emerald-700">({formatInr(-savedTotal)})</span>
+                    <span className="text-emerald-700 dark:text-emerald-300">({formatInr(-savedTotal)})</span>
                   </p>
-                  <p className="truncate text-[11px] font-medium text-emerald-700">
+                  <p className="truncate text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                     {appliedCoupon.excludedBundlesSubtotal && appliedCoupon.excludedBundlesSubtotal > 0
                       ? isKn
                         ? `ಕಾಂಬೊ ಹೊರತುಪಡಿಸಿ ${formatInr(appliedCoupon.eligibleSubtotal || 0)} ಸಾಮಾನುಗಳಿಗೆ`
@@ -298,10 +298,10 @@ export function CouponApplyBox({
                 </>
               ) : (
                 <>
-                  <p className="truncate text-xs font-extrabold text-slate-950">
+                  <p className="truncate text-xs font-extrabold text-slate-950 dark:text-slate-50">
                     {isKn ? 'ಕೂಪನ್ ಅನ್ವಯಿಸಿ' : 'Apply Coupon'}
                   </p>
-                  <p className="truncate text-[11px] font-medium text-slate-500">
+                  <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     {availableCoupons.length > 0
                       ? isKn
                         ? `${availableCoupons.length} ಲಭ್ಯ (${eligibleCount} ಅರ್ಹ)`
@@ -315,9 +315,9 @@ export function CouponApplyBox({
             </div>
 
             {expanded ? (
-              <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+              <ChevronUp className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             ) : (
-              <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+              <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             )}
           </button>
 
@@ -330,7 +330,7 @@ export function CouponApplyBox({
                 onClear();
               }}
               aria-label={isKn ? 'ಕೂಪನ್ ತೆಗೆದುಹಾಕಿ' : 'Remove coupon'}
-              className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-0.5 rounded-lg bg-rose-50 px-2 text-[11px] font-extrabold text-rose-700 hover:bg-rose-100"
+              className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-0.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 px-2 text-[11px] font-extrabold text-rose-700 dark:text-rose-300 hover:bg-rose-100"
             >
               <span>{isKn ? 'ತೆಗೆಯಿರಿ' : 'Remove'}</span>
               <X className="h-3 w-3" />
@@ -340,10 +340,10 @@ export function CouponApplyBox({
 
         {/* Expanded Body */}
         {expanded && (
-          <div className="space-y-3 border-t border-slate-100 bg-slate-50/40 p-3.5">
+          <div className="space-y-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/40 p-3.5">
             {appliedCoupon?.valid && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-2 text-xs">
-                <span className="font-bold text-emerald-900">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/90 px-3 py-2 text-xs">
+                <span className="font-bold text-emerald-900 dark:text-emerald-200">
                   {isKn ? `ನೀವು ${formatInr(savedTotal)} ಉಳಿಸಿದ್ದೀರಿ` : `You're saving ${formatInr(savedTotal)} with ${appliedCoupon.code}`}
                 </span>
                 <CopyChip
@@ -365,7 +365,7 @@ export function CouponApplyBox({
                     setErrorMsg(null);
                   }}
                   placeholder={isKn ? 'ಕೂಪನ್ ಕೋಡ್ ನಮೂದಿಸಿ' : 'Enter coupon code'}
-                  className="font-code-id h-10 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-8 text-base font-bold uppercase text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
+                  className="font-code-id h-10 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pr-3 pl-8 text-base font-bold uppercase text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
                 />
               </div>
               <button
@@ -378,14 +378,14 @@ export function CouponApplyBox({
             </form>
 
             {errorMsg && (
-              <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+              <p role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300">
                 {errorMsg}
               </p>
             )}
 
             {evaluatedCoupons.length > 0 && (
               <div className="space-y-2">
-                <p className="inline-flex items-center gap-1 text-[11px] font-extrabold tracking-wide text-slate-500 uppercase">
+                <p className="inline-flex items-center gap-1 text-[11px] font-extrabold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   <Sparkles className="h-3 w-3 text-[#F59E0B]" />
                   {isKn ? 'ಎಲ್ಲಾ ಕೂಪನ್‌ಗಳು' : 'Available & Upcoming Coupons'}
                 </p>
@@ -398,10 +398,10 @@ export function CouponApplyBox({
                         key={coupon.campaignId}
                         className={`rounded-xl border p-2.5 transition ${
                           isApplied
-                            ? 'border-emerald-300 bg-emerald-50/75'
+                            ? 'border-emerald-300 dark:border-emerald-700/60 bg-emerald-50/75'
                             : eligible
-                              ? 'border-dashed border-[#1E3A8A]/40 bg-white'
-                              : 'border-dashed border-slate-200 bg-slate-100/70 opacity-85'
+                              ? 'border-dashed border-[#1E3A8A]/40 bg-white dark:bg-slate-900'
+                              : 'border-dashed border-slate-200 dark:border-slate-800 bg-slate-100/70 opacity-85'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -410,15 +410,15 @@ export function CouponApplyBox({
                               <span
                                 className={`font-code-id rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
                                   eligible
-                                    ? 'bg-amber-50 text-[#1E3A8A] ring-1 ring-amber-200'
-                                    : 'bg-slate-200/80 text-slate-600'
+                                    ? 'bg-amber-50 dark:bg-amber-950/40 text-[#1E3A8A] dark:text-blue-300 ring-1 ring-amber-200'
+                                    : 'bg-slate-200/80 text-slate-600 dark:text-slate-300'
                                 }`}
                               >
                                 {coupon.code}
                               </span>
                               <span
                                 className={`text-xs font-extrabold ${
-                                  eligible ? 'text-slate-900' : 'text-slate-500'
+                                  eligible ? 'text-slate-900 dark:text-slate-100' : 'text-slate-500 dark:text-slate-400'
                                 }`}
                               >
                                 {coupon.title}
@@ -426,7 +426,7 @@ export function CouponApplyBox({
                             </div>
                             <p
                               className={`text-[11px] font-semibold ${
-                                eligible ? 'text-emerald-700' : 'text-amber-800'
+                                eligible ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-300'
                               }`}
                             >
                               {helperText}
@@ -435,7 +435,7 @@ export function CouponApplyBox({
 
                           <div className="flex shrink-0 flex-col items-end gap-1">
                             {isApplied ? (
-                              <span className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-100 px-2 text-[11px] font-extrabold text-emerald-800">
+                              <span className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/45 px-2 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300">
                                 <CheckCircle2 className="h-3 w-3" />
                                 {isKn ? 'ಸಕ್ರಿಯ' : 'Applied'}
                               </span>
@@ -447,7 +447,7 @@ export function CouponApplyBox({
                                 className={`hd-hit-expand h-7 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
                                   eligible
                                     ? 'bg-[#1E3A8A] text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-50'
-                                    : 'cursor-not-allowed bg-slate-200 text-slate-500'
+                                    : 'cursor-not-allowed bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
                                 }`}
                               >
                                 {isKn ? 'ಅನ್ವಯಿಸಿ' : 'Apply'}
@@ -457,7 +457,7 @@ export function CouponApplyBox({
                             <button
                               type="button"
                               onClick={() => setTermsCoupon(coupon)}
-                              className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#1E3A8A] underline-offset-2 hover:underline"
+                              className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#1E3A8A] dark:text-blue-300 underline-offset-2 hover:underline"
                             >
                               <FileText className="h-2.5 w-2.5" aria-hidden="true" />
                               <span>T&amp;C</span>
@@ -484,15 +484,15 @@ export function CouponApplyBox({
           onClick={() => setTermsCoupon(null)}
         >
           <div
-            className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl"
+            className="w-full max-w-sm rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div className="flex items-start justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
               <div className="min-w-0">
-                <p className="font-code-id text-xs font-extrabold text-[#1E3A8A]">
+                <p className="font-code-id text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                   {termsCoupon.code}
                 </p>
-                <h3 id="coupon-terms-title" className="text-sm font-extrabold text-slate-950">
+                <h3 id="coupon-terms-title" className="text-sm font-extrabold text-slate-950 dark:text-slate-50">
                   {isKn ? 'ನಿಯಮಗಳು ಮತ್ತು ಷರತ್ತುಗಳು' : 'Terms & Conditions'}
                 </h3>
               </div>
@@ -500,18 +500,18 @@ export function CouponApplyBox({
                 type="button"
                 aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
                 onClick={() => setTermsCoupon(null)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-3 space-y-2 text-xs text-slate-700">
+            <div className="mt-3 space-y-2 text-xs text-slate-700 dark:text-slate-300">
               {termsCoupon.terms ? (
                 <p className="leading-relaxed whitespace-pre-line">{termsCoupon.terms}</p>
               ) : null}
 
-              <ul className="list-disc space-y-1 pl-4 text-slate-600">
+              <ul className="list-disc space-y-1 pl-4 text-slate-600 dark:text-slate-300">
                 {termsCoupon.minOrderValue > 0 && (
                   <li>
                     {isKn

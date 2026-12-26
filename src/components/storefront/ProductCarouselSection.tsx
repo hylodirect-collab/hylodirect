@@ -51,11 +51,11 @@ export function ProductCarouselSection({
           {eyebrow && <p className="hd-eyebrow">{eyebrow}</p>}
           <div className="flex items-center gap-1.5">
             {icon}
-            <h2 className="truncate text-base font-extrabold tracking-tight text-slate-950 sm:text-lg">
+            <h2 className="truncate text-base font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-lg">
               {title}
             </h2>
           </div>
-          {subtitle && <p className="mt-0.5 truncate text-xs text-slate-500">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>}
         </div>
         {action}
       </div>

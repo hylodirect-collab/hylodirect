@@ -78,49 +78,49 @@ export const SETTINGS_SECTIONS_META: ReadonlyArray<{
     title: 'Business Rules, Security & Approvals',
     subtitle: '7-day auth session, min SKU rule, upload caps, fees & approval thresholds',
     icon: ShieldCheck,
-    iconCls: 'bg-blue-50 text-[#1E3A8A]',
+    iconCls: 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
   },
   {
     id: 'verification',
     title: 'Verification & OTP',
     subtitle: 'Phone OTP providers, DLT readiness, rate limits & checkout enforcement',
     icon: Smartphone,
-    iconCls: 'bg-violet-50 text-violet-800',
+    iconCls: 'bg-violet-50 dark:bg-violet-950/45 text-violet-800',
   },
   {
     id: 'fulfillment',
     title: 'Delivery & Fulfillment',
     subtitle: 'Runner delivery, store delivery, pickup, and default fees',
     icon: Truck,
-    iconCls: 'bg-emerald-50 text-emerald-800',
+    iconCls: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300',
   },
   {
     id: 'appearance',
     title: 'UI Appearance & Motion',
     subtitle: 'Launch splash animation, glow intensity, accents & backgrounds',
     icon: Sparkles,
-    iconCls: 'bg-amber-50 text-[#D97706]',
+    iconCls: 'bg-amber-50 dark:bg-amber-950/40 text-[#D97706]',
   },
   {
     id: 'notifications',
     title: 'Notification Templates',
     subtitle: 'Seller onboarding & SKU match notification titles + preview',
     icon: BellRing,
-    iconCls: 'bg-emerald-50 text-emerald-700',
+    iconCls: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300',
   },
   {
     id: 'policies',
     title: 'Policy & Support Copy',
     subtitle: 'Town-wide Terms, Privacy, Refund, About & Support contacts',
     icon: FileText,
-    iconCls: 'bg-indigo-50 text-indigo-700',
+    iconCls: 'bg-indigo-50 dark:bg-indigo-950/45 text-indigo-700',
   },
   {
     id: 'audit-log',
     title: 'Settings Audit Log',
     subtitle: 'Human-readable trail of every configuration update',
     icon: History,
-    iconCls: 'bg-slate-100 text-slate-700',
+    iconCls: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
   },
 ];
 
@@ -283,7 +283,7 @@ export function PlatformSettingsManager({
 
   if (errorMsg && !settings) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-5 text-xs font-semibold text-red-700">
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-200 dark:border-rose-800/60 bg-red-50 dark:bg-rose-950/40 p-5 text-xs font-semibold text-red-700 dark:text-rose-300">
         <span>{errorMsg}</span>
         <button
           type="button"
@@ -291,7 +291,7 @@ export function PlatformSettingsManager({
             setLoading(true);
             void loadSettings();
           }}
-          className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 font-bold text-red-700 shadow-xs"
+          className="inline-flex items-center gap-1 rounded-xl bg-white dark:bg-slate-900 px-3 py-1.5 font-bold text-red-700 dark:text-rose-300 shadow-xs"
         >
           <RefreshCw className="h-3.5 w-3.5" /> Retry
         </button>
@@ -305,13 +305,13 @@ export function PlatformSettingsManager({
   if (section === 'hub') {
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1E3A8A]">
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1E3A8A] dark:text-blue-300">
               <Sliders className="h-4 w-4 shrink-0" />
               <span className="truncate">Platform Configuration</span>
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Min {settings.minProductsBeforeSubmission} SKUs · Fee ₹{settings.platformFeeInr ?? 0} ·{' '}
               {canManageSettings ? 'Editable' : 'Read-only view'}
             </p>
@@ -323,7 +323,7 @@ export function PlatformSettingsManager({
               void loadSettings();
             }}
             aria-label="Refresh settings"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
@@ -336,7 +336,7 @@ export function PlatformSettingsManager({
               <Link
                 key={item.id}
                 href={`/${locale}/admin/settings/${item.id}`}
-                className="group flex min-h-[76px] items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
+                className="group flex min-h-[76px] items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span
@@ -345,14 +345,14 @@ export function PlatformSettingsManager({
                     <Icon className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-extrabold text-slate-950">
+                    <p className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50">
                       {item.id === 'verification'
                         ? verificationT('sectionTitle')
                         : item.id === 'fulfillment'
                           ? fulfillmentT('sectionTitle')
                           : item.title}
                     </p>
-                    <p className="line-clamp-1 text-xs text-slate-500">
+                    <p className="line-clamp-1 text-xs text-slate-500 dark:text-slate-400">
                       {item.id === 'verification'
                         ? verificationT('sectionSubtitle')
                         : item.id === 'fulfillment'
@@ -361,7 +361,7 @@ export function PlatformSettingsManager({
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A]" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A] dark:group-hover:text-blue-300" />
               </Link>
             );
           })}
@@ -395,16 +395,16 @@ export function PlatformSettingsManager({
 
   return (
     <StickyContainer hasBottomBar={isEditableSection && canManageSettings} className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
         <div className="min-w-0">
-          <h2 className="truncate text-base font-extrabold text-[#1E3A8A]">
+          <h2 className="truncate text-base font-extrabold text-[#1E3A8A] dark:text-blue-300">
             {section === 'verification'
               ? verificationT('sectionTitle')
               : section === 'fulfillment'
                 ? fulfillmentT('sectionTitle')
                 : activeSectionMeta?.title || 'Platform Settings'}
           </h2>
-          <p className="truncate text-xs text-slate-500">
+          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
             {section === 'verification'
               ? verificationT('sectionSubtitle')
               : section === 'fulfillment'
@@ -417,7 +417,7 @@ export function PlatformSettingsManager({
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               Reset Defaults
             </button>
@@ -429,7 +429,7 @@ export function PlatformSettingsManager({
               void loadSettings();
             }}
             aria-label="Refresh settings"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
@@ -437,18 +437,18 @@ export function PlatformSettingsManager({
       </div>
 
       {!canManageSettings && isEditableSection && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
+        <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-2.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
           Read-only access: Only Super Admin or Settings Admin can save platform configuration changes.
         </div>
       )}
 
       {feedback && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
+        <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
           {feedback}
         </div>
       )}
       {errorMsg && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+        <div className="rounded-xl border border-red-200 dark:border-rose-800/60 bg-red-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-red-700 dark:text-rose-300">
           {errorMsg}
         </div>
       )}
@@ -463,7 +463,7 @@ export function PlatformSettingsManager({
           <div className="hd-surface space-y-4 p-4 sm:p-5">
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800">
+                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                   Min Products (Default 10)
                 </label>
                 <input
@@ -478,11 +478,11 @@ export function PlatformSettingsManager({
                       minProductsBeforeSubmission: Math.max(1, Number(e.target.value || 10)),
                     })
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-[#1E3A8A]"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-bold text-[#1E3A8A] dark:text-blue-300"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800">
+                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                   Customer Platform Fee (INR)
                 </label>
                 <input
@@ -497,11 +497,11 @@ export function PlatformSettingsManager({
                       platformFeeInr: Math.max(0, Math.min(100, Number(e.target.value || 0))),
                     })
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-semibold"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800">
+                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                   Max Images / Product
                 </label>
                 <input
@@ -516,11 +516,11 @@ export function PlatformSettingsManager({
                       maxImagesPerProduct: Math.max(1, Number(e.target.value || 5)),
                     })
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800">
+                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                   Max Upload Size (MB)
                 </label>
                 <input
@@ -535,11 +535,11 @@ export function PlatformSettingsManager({
                       maxImageSizeMb: Math.max(1, Number(e.target.value || 5)),
                     })
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800">
+                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                   Trash Retention Window (Days)
                 </label>
                 <input
@@ -554,11 +554,11 @@ export function PlatformSettingsManager({
                       trashRetentionDays: Math.max(7, Math.min(365, Number(e.target.value || 30))),
                     })
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-semibold"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800">
+                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                   Security / Auth Session Duration (Days, 1–30)
                 </label>
                 <input
@@ -573,14 +573,14 @@ export function PlatformSettingsManager({
                       sessionDurationDays: Math.max(1, Math.min(30, Math.floor(Number(e.target.value || 7)))),
                     })
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-semibold"
                 />
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   Default 7 days. Cached in platform_settings with zero per-request session writes.
                 </p>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800">
+                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                   Auto-Suspend Pending Dues (INR)
                 </label>
                 <input
@@ -597,11 +597,11 @@ export function PlatformSettingsManager({
                       },
                     })
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800">
+                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                   Cancellation Review Threshold (Count)
                 </label>
                 <input
@@ -618,18 +618,18 @@ export function PlatformSettingsManager({
                       },
                     })
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
                 />
               </div>
             </div>
 
-            <div className="space-y-2 border-t border-slate-100 pt-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+            <div className="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
                 Customer No-Show Order Restriction
               </p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-800">
+                  <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                     No-show threshold (incidents)
                   </label>
                   <input
@@ -649,11 +649,11 @@ export function PlatformSettingsManager({
                         },
                       })
                     }
-                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-800">
+                  <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                     Rolling window (days)
                   </label>
                   <input
@@ -673,11 +673,11 @@ export function PlatformSettingsManager({
                         },
                       })
                     }
-                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-800">
+                  <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                     Ordering restriction (days)
                   </label>
                   <input
@@ -697,17 +697,17 @@ export function PlatformSettingsManager({
                         },
                       })
                     }
-                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
                   />
                 </div>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Defaults: 3 reports in 30 days trigger a 7-day ordering restriction. Dismissed reports are excluded.
               </p>
             </div>
 
-            <div className="space-y-2 border-t border-slate-100 pt-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+            <div className="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
                 Order Inactivity Timeouts
               </p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -721,7 +721,7 @@ export function PlatformSettingsManager({
                   ] as const
                 ).map(([key, label]) => (
                   <div key={key}>
-                    <label className="mb-1 block text-xs font-bold text-slate-800">{label}</label>
+                    <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">{label}</label>
                     <input
                       type="number"
                       min={0}
@@ -739,18 +739,18 @@ export function PlatformSettingsManager({
                           },
                         })
                       }
-                      className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                      className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
                     />
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Minutes of inactivity before automatic action. Set to 0 to disable; defaults are 20 minutes.
               </p>
             </div>
 
-            <div className="space-y-2 border-t border-slate-100 pt-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+            <div className="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
                 Approval &amp; Onboarding Gates
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -765,7 +765,7 @@ export function PlatformSettingsManager({
                 ).map(([key, label]) => (
                   <label
                     key={key}
-                    className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs font-medium text-slate-700"
+                    className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3 text-xs font-medium text-slate-700 dark:text-slate-300"
                   >
                     <input
                       type="checkbox"
@@ -785,7 +785,7 @@ export function PlatformSettingsManager({
         {section === 'verification' && verificationSettings && (
           <div className="hd-surface space-y-4 p-4 sm:p-5">
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold text-slate-900">
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
                 <input
                   type="checkbox"
                   disabled={!canManageSettings}
@@ -803,7 +803,7 @@ export function PlatformSettingsManager({
               </label>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800">
+                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                   {verificationT('provider')}
                 </label>
                 <BrandedSelectField
@@ -832,11 +832,11 @@ export function PlatformSettingsManager({
                     { value: 'wa_assisted', label: verificationT('providerWaAssisted') },
                     { value: 'none', label: verificationT('providerNone') },
                   ]}
-                  className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 focus:border-[#1E3A8A] focus:outline-hidden focus:ring-2 focus:ring-blue-200"
+                  className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-hidden focus:ring-2 focus:ring-blue-200"
                 />
               </div>
 
-              <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold text-slate-900 sm:col-span-2">
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-sm font-semibold text-slate-900 dark:text-slate-100 sm:col-span-2">
                 <input
                   type="checkbox"
                   disabled={
@@ -871,7 +871,7 @@ export function PlatformSettingsManager({
                 <div key={key}>
                   <label
                     htmlFor={`phone-otp-${key}`}
-                    className="mb-1 block text-xs font-bold text-slate-800"
+                    className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200"
                   >
                     {verificationT(labelKey)}
                   </label>
@@ -889,27 +889,27 @@ export function PlatformSettingsManager({
                         [key]: Number(e.target.value),
                       })
                     }
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 focus:border-[#1E3A8A] focus:outline-hidden focus:ring-2 focus:ring-blue-200"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-hidden focus:ring-2 focus:ring-blue-200"
                   />
                 </div>
               ))}
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <h3 className="text-sm font-extrabold text-slate-900">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3">
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
                 {verificationT('providerReadiness')}
               </h3>
               <div className="mt-2 space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
-                  <p className="font-extrabold text-slate-900">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs">
+                  <p className="font-extrabold text-slate-900 dark:text-slate-100">
                     {verificationT('providerFirebase')}
                   </p>
                   <div className="flex flex-wrap gap-x-3 gap-y-1">
                     <span
                       className={
                         providerReadiness?.firebase?.identityPlatformReady
-                          ? 'text-emerald-800'
-                          : 'text-rose-800'
+                          ? 'text-emerald-800 dark:text-emerald-300'
+                          : 'text-rose-800 dark:text-rose-300'
                       }
                     >
                       {verificationT('configured')}:{' '}
@@ -920,8 +920,8 @@ export function PlatformSettingsManager({
                     <span
                       className={
                         providerReadiness?.firebase?.configured
-                          ? 'text-emerald-800'
-                          : 'text-rose-800'
+                          ? 'text-emerald-800 dark:text-emerald-300'
+                          : 'text-rose-800 dark:text-rose-300'
                       }
                     >
                       {verificationT('dltConfigured')}:{' '}
@@ -935,10 +935,10 @@ export function PlatformSettingsManager({
                   return (
                     <div
                       key={dltProviderKey}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                      className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-extrabold text-slate-900">
+                        <p className="font-extrabold text-slate-900 dark:text-slate-100">
                           {verificationT(
                             dltProviderKey === 'msg91' ? 'providerMsg91' : 'providerFast2sms'
                           )}
@@ -946,25 +946,25 @@ export function PlatformSettingsManager({
                         <span
                           className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                             status?.ready
-                              ? 'bg-emerald-50 text-emerald-800'
-                              : 'bg-amber-50 text-amber-900'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
+                              : 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'
                           }`}
                         >
                           {verificationT(status?.ready ? 'ready' : 'notReady')}
                         </span>
                       </div>
                       <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
-                        <span className={status?.dltEntityIdConfigured ? 'text-emerald-800' : 'text-slate-600'}>
+                        <span className={status?.dltEntityIdConfigured ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}>
                           {status?.dltEntityIdConfigured ? '✓' : '○'} {verificationT('dltEntityChecklist')}
                         </span>
-                        <span className={status?.senderIdConfigured ? 'text-emerald-800' : 'text-slate-600'}>
+                        <span className={status?.senderIdConfigured ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}>
                           {status?.senderIdConfigured ? '✓' : '○'} {verificationT('dltSenderChecklist')}{' '}
                           ({status?.senderId || 'HYLODR'})
                         </span>
-                        <span className={status?.templateIdConfigured ? 'text-emerald-800' : 'text-slate-600'}>
+                        <span className={status?.templateIdConfigured ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}>
                           {status?.templateIdConfigured ? '✓' : '○'} {verificationT('dltTemplateChecklist')}
                         </span>
-                        <span className={status?.apiKeyConfigured ? 'text-emerald-800' : 'text-slate-600'}>
+                        <span className={status?.apiKeyConfigured ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}>
                           {status?.apiKeyConfigured ? '✓' : '○'} {verificationT('dltApiChecklist')}
                         </span>
                       </div>
@@ -975,27 +975,27 @@ export function PlatformSettingsManager({
             </div>
 
             {verificationProvider === 'firebase' && verificationSettings.phoneOtpEnabled && (
-              <p className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs leading-relaxed font-semibold text-amber-950">
+              <p className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/40 p-3 text-xs leading-relaxed font-semibold text-amber-950 dark:text-amber-200">
                 {verificationT('firebaseShortcodeNote')}
               </p>
             )}
 
             {showDltWarning && (
-              <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-950">
+              <p role="alert" className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs font-semibold text-amber-950 dark:text-amber-200">
                 {verificationT('dltWarning')}
               </p>
             )}
             {showMissingProviderWarning && (
-              <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-950">
+              <p role="alert" className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs font-semibold text-amber-950 dark:text-amber-200">
                 {verificationT('providerMissing')}
               </p>
             )}
             {verificationSettings.phoneOtpProvider === 'wa_assisted' && (
-              <p className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-950">
+              <p className="rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 p-3 text-xs font-semibold text-blue-950 dark:text-blue-200">
                 {verificationT('manualNote')}
               </p>
             )}
-            <p className="text-xs leading-relaxed text-slate-700">{verificationT('dltNote')}</p>
+            <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">{verificationT('dltNote')}</p>
           </div>
         )}
 
@@ -1011,7 +1011,7 @@ export function PlatformSettingsManager({
               ).map(([key, labelKey, Icon]) => (
                 <label
                   key={key}
-                  className="flex min-h-[48px] min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-xs font-bold text-slate-900"
+                  className="flex min-h-[48px] min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-xs font-bold text-slate-900 dark:text-slate-100"
                 >
                   <input
                     type="checkbox"
@@ -1022,7 +1022,7 @@ export function PlatformSettingsManager({
                     }
                     className="h-5 w-5 shrink-0 accent-[#1E3A8A]"
                   />
-                  <Icon className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                  <Icon className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
                   <span>{fulfillmentT(labelKey)}</span>
                 </label>
               ))}
@@ -1030,13 +1030,13 @@ export function PlatformSettingsManager({
             {!fulfillmentSettings.runnerEnabled &&
               !fulfillmentSettings.storeDeliveryEnabled &&
               !fulfillmentSettings.selfPickupEnabled && (
-                <p role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-900">
+                <p role="alert" className="rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs font-bold text-rose-900 dark:text-rose-200">
                   {fulfillmentT('atLeastOne')}
                 </p>
               )}
             <div className="grid min-w-0 grid-cols-2 gap-2">
               <div className="col-span-2">
-                <label htmlFor="runner-note" className="mb-1 block text-xs font-bold text-slate-800">
+                <label htmlFor="runner-note" className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                   {fulfillmentT('runnerNote')}
                 </label>
                 <textarea
@@ -1048,7 +1048,7 @@ export function PlatformSettingsManager({
                   onChange={(e) =>
                     setFulfillmentSettings({ ...fulfillmentSettings, runnerNote: e.target.value })
                   }
-                  className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                  className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
                 />
               </div>
               {(
@@ -1059,7 +1059,7 @@ export function PlatformSettingsManager({
                 ] as const
               ).map(([key, labelKey, min, max]) => (
                 <div key={key} className="min-w-0">
-                  <label htmlFor={`fulfillment-${key}`} className="mb-1 block text-xs font-bold text-slate-800">
+                  <label htmlFor={`fulfillment-${key}`} className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                     {fulfillmentT(labelKey)}
                   </label>
                   <input
@@ -1076,34 +1076,34 @@ export function PlatformSettingsManager({
                         [key]: Number(e.target.value),
                       })
                     }
-                    className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900"
+                    className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm font-semibold text-slate-900 dark:text-slate-100"
                   />
                 </div>
               ))}
             </div>
-            <p className="text-xs leading-relaxed text-slate-600">{fulfillmentT('help')}</p>
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">{fulfillmentT('help')}</p>
           </div>
         )}
 
         {/* SECTION 2: UI APPEARANCE & MOTION */}
         {section === 'appearance' && (
           <div className="hd-surface space-y-5 p-4 sm:p-5">
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+                <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
                   <Sparkles className="h-4 w-4 text-[#F59E0B]" /> App Launch Animation
                 </h3>
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent('hylo:replay-launch'))}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E3A8A]/20 bg-white px-3 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E3A8A]/20 dark:border-blue-700/50 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
                 >
                   <Play className="h-3.5 w-3.5" />
                   Replay
                 </button>
               </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800">
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
                   <input
                     type="checkbox"
                     disabled={!canManageSettings}
@@ -1124,7 +1124,7 @@ export function PlatformSettingsManager({
                   Enable Launch Splash
                 </label>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">Motion Mode</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Motion Mode</label>
                   <BrandedSelectField
                     disabled={!canManageSettings}
                     value={settings.launchAnimation?.mode || 'auto'}
@@ -1146,11 +1146,11 @@ export function PlatformSettingsManager({
                       { value: 'reduced', label: 'Reduced Fade Fallback' },
                       { value: 'instant', label: 'Instant Handoff (Skip)' },
                     ]}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">Min Duration (ms)</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Min Duration (ms)</label>
                   <input
                     type="number"
                     min={0}
@@ -1169,11 +1169,11 @@ export function PlatformSettingsManager({
                         },
                       })
                     }
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">Max Duration (ms)</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Max Duration (ms)</label>
                   <input
                     type="number"
                     min={800}
@@ -1192,7 +1192,7 @@ export function PlatformSettingsManager({
                         },
                       })
                     }
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold"
                   />
                 </div>
               </div>
@@ -1200,7 +1200,7 @@ export function PlatformSettingsManager({
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">Glow Intensity</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Glow Intensity</label>
                 <BrandedSelectField
                   disabled={!canManageSettings}
                   value={settings.uiAppearance?.glowIntensity || 'low'}
@@ -1223,11 +1223,11 @@ export function PlatformSettingsManager({
                     { value: 'low', label: 'Low (Subtle Brand Glow)' },
                     { value: 'medium', label: 'Medium (Prominent Highlight)' },
                   ]}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">Accent Palette Token</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Accent Palette Token</label>
                 <BrandedSelectField
                   disabled={!canManageSettings}
                   value={settings.uiAppearance?.accentToken || 'navy_amber'}
@@ -1251,11 +1251,11 @@ export function PlatformSettingsManager({
                     { value: 'indigo_sky', label: 'Indigo & Sky' },
                     { value: 'crimson_warm', label: 'Crimson & Warm' },
                   ]}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">Card Elevation</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Card Elevation</label>
                 <BrandedSelectField
                   disabled={!canManageSettings}
                   value={settings.uiAppearance?.cardElevation || 'soft'}
@@ -1278,11 +1278,11 @@ export function PlatformSettingsManager({
                     { value: 'soft', label: 'Soft Shadow (Default)' },
                     { value: 'elevated', label: 'Elevated Cards' },
                   ]}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                   Customer Smart Background
                 </label>
                 <BrandedSelectField
@@ -1307,11 +1307,11 @@ export function PlatformSettingsManager({
                     label: preset.label,
                   }))}
                   searchable
-                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                   Seller Console Background
                 </label>
                 <BrandedSelectField
@@ -1336,10 +1336,10 @@ export function PlatformSettingsManager({
                     label: preset.label,
                   }))}
                   searchable
-                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold"
                 />
               </div>
-              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800">
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200">
                 <input
                   type="checkbox"
                   disabled={!canManageSettings}
@@ -1364,12 +1364,12 @@ export function PlatformSettingsManager({
             </div>
 
             {/* Store Vertical -> Default Display Template Mapping */}
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-4">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
                   Store Type → Default Storefront Template
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-600">
+                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                   Stores without a custom Seller template or Admin override inherit these smart defaults automatically.
                 </p>
               </div>
@@ -1381,7 +1381,7 @@ export function PlatformSettingsManager({
                   );
                   return (
                     <div key={vKey}>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">
+                      <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                         {vertical.labelEn}
                       </label>
                       <BrandedSelectField
@@ -1401,7 +1401,7 @@ export function PlatformSettingsManager({
                           value: template.id,
                           label: template.labelEn,
                         }))}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold"
                       />
                     </div>
                   );
@@ -1425,7 +1425,7 @@ export function PlatformSettingsManager({
                 ] as const
               ).map(([tplKey, label]) => (
                 <div key={tplKey}>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">{label}</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">{label}</label>
                   <input
                     type="text"
                     disabled={!canManageSettings}
@@ -1439,20 +1439,20 @@ export function PlatformSettingsManager({
                         },
                       })
                     }
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium"
                   />
                 </div>
               ))}
             </div>
 
-            <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-xs">
-              <p className="text-xs font-extrabold uppercase tracking-wide text-[#1E3A8A]">
+            <div className="rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/60 dark:bg-blue-950/40 p-3 text-xs">
+              <p className="text-xs font-extrabold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
                 Compact Notification Preview
               </p>
-              <p className="mt-1 font-bold text-slate-900">
+              <p className="mt-1 font-bold text-slate-900 dark:text-slate-100">
                 {settings.notificationTemplates.storeApprovedTitle}
               </p>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-600 dark:text-slate-300">
                 Sent to Store Owners via Push &amp; In-App Inbox immediately when approved.
               </p>
             </div>
@@ -1463,7 +1463,7 @@ export function PlatformSettingsManager({
         {section === 'policies' && (
           <div className="hd-surface space-y-3 p-4 sm:p-5">
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 Global Footer Credit Copy (Default: Crafted with ❤️)
               </label>
               <input
@@ -1478,13 +1478,13 @@ export function PlatformSettingsManager({
                     footerCreditCopy: e.target.value,
                   })
                 }
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold"
               />
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">Support Phone</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Support Phone</label>
                 <input
                   type="text"
                   disabled={!canManageSettings}
@@ -1499,11 +1499,11 @@ export function PlatformSettingsManager({
                       },
                     })
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">Support Email</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Support Email</label>
                 <input
                   type="email"
                   disabled={!canManageSettings}
@@ -1518,7 +1518,7 @@ export function PlatformSettingsManager({
                       },
                     })
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
                 />
               </div>
               {(
@@ -1531,7 +1531,7 @@ export function PlatformSettingsManager({
                 ] as const
               ).map(([fieldKey, label]) => (
                 <div key={fieldKey} className={fieldKey === 'helpEn' ? 'sm:col-span-2' : ''}>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">{label}</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">{label}</label>
                   <textarea
                     rows={3}
                     disabled={!canManageSettings}
@@ -1545,7 +1545,7 @@ export function PlatformSettingsManager({
                         },
                       })
                     }
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
                   />
                 </div>
               ))}
@@ -1558,15 +1558,15 @@ export function PlatformSettingsManager({
       {section === 'audit-log' && (
         <div className="hd-surface space-y-3 p-4 sm:p-5">
           {auditLogs.length === 0 ? (
-            <p className="text-xs text-slate-500">No configuration changes recorded yet.</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">No configuration changes recorded yet.</p>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {auditLogs.slice(0, 25).map((log) => {
                 const diffs = formatSettingsAuditLog(log);
                 return (
                   <div key={log.id} className="space-y-1.5 py-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-extrabold text-[#1E3A8A]">
+                      <span className="font-extrabold text-[#1E3A8A] dark:text-blue-300">
                         {log.actorEmail || 'Admin'}
                       </span>
                       <span className="text-xs text-slate-400">
@@ -1575,11 +1575,11 @@ export function PlatformSettingsManager({
                     </div>
                     <div className="space-y-1">
                       {diffs.map((row, idx) => (
-                        <p key={`${log.id}_${idx}`} className="text-xs text-slate-700">
-                          <span className="font-semibold text-slate-900">{row.label}:</span>{' '}
-                          <span className="text-slate-500">{row.before}</span>{' '}
+                        <p key={`${log.id}_${idx}`} className="text-xs text-slate-700 dark:text-slate-300">
+                          <span className="font-semibold text-slate-900 dark:text-slate-100">{row.label}:</span>{' '}
+                          <span className="text-slate-500 dark:text-slate-400">{row.before}</span>{' '}
                           <span className="font-bold text-slate-400">→</span>{' '}
-                          <span className="font-bold text-emerald-700">{row.after}</span>
+                          <span className="font-bold text-emerald-700 dark:text-emerald-300">{row.after}</span>
                         </p>
                       ))}
                     </div>
@@ -1697,12 +1697,12 @@ export function PlatformSettingsManager({
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="text-xs">
               {isDirty ? (
-                <span className="inline-flex items-center gap-1.5 font-bold text-amber-800">
+                <span className="inline-flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
                   <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
                   Unsaved changes
                 </span>
               ) : (
-                <span className="font-semibold text-emerald-700">Synced with live platform</span>
+                <span className="font-semibold text-emerald-700 dark:text-emerald-300">Synced with live platform</span>
               )}
             </div>
             <div className="flex items-center gap-2">

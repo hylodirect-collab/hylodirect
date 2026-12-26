@@ -232,7 +232,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-slate-600 dark:text-slate-300">
             {isKn
               ? 'ಚೆಕ್‌ಔಟ್‌ನಲ್ಲಿ ತ್ವರಿತವಾಗಿ ಆಯ್ಕೆ ಮಾಡಲು ನಿಮ್ಮ ಡೆಲಿವರಿ ವಿಳಾಸಗಳನ್ನು ನಿರ್ವಹಿಸಿ.'
               : 'Manage saved delivery addresses for faster checkout.'}
@@ -247,12 +247,12 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
       </div>
 
       {error && (
-        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+        <p role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-rose-800 dark:text-rose-300">
           {error}
         </p>
       )}
       {notice && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{notice}</span>
         </div>
@@ -261,7 +261,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
       {formOpen && (
         <Surface className="p-4 sm:p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-[#1E3A8A]">
+            <h2 className="text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300">
               {editingId
                 ? isKn
                   ? 'ವಿಳಾಸ ತಿದ್ದುಪಡಿ ಮಾಡಿ'
@@ -277,7 +277,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
                 setEditingId(null);
               }}
               aria-label="Close form"
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200"
             >
               <X className="h-4 w-4" />
             </button>
@@ -285,7 +285,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
 
           <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-600">
+              <label className="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">
                 {isKn ? 'ವಿಳಾಸದ ಹೆಸರು' : 'Label (Home / Work)'}
               </label>
               <input
@@ -297,7 +297,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-600">
+              <label className="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">
                 {isKn ? 'ಸ್ವೀಕರಿಸುವವರ ಹೆಸರು' : 'Recipient Name'}
               </label>
               <input
@@ -309,7 +309,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-600">
+              <label className="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">
                 {isKn ? '10-ಅಂಕಿಯ ಮೊಬೈಲ್' : '10-Digit Mobile'}
               </label>
               <input
@@ -324,7 +324,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-600">
+              <label className="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">
                 {isKn ? 'ನಗರ' : 'City'}
               </label>
               <BrandedSelectField
@@ -349,13 +349,13 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
             </div>
             <div className="sm:col-span-2">
               <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                <label className="block text-xs font-bold text-slate-600">
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
                   {isKn ? 'ಮನೆ ಮತ್ತು ರಸ್ತೆ ವಿಳಾಸ' : 'House / Street Address'}
                 </label>
                 <button
                   type="button"
                   onClick={() => setMapOpen(true)}
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#1E3A8A]/25 bg-blue-50/70 px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#1E3A8A]/25 dark:border-blue-700/55 bg-blue-50/70 dark:bg-blue-950/40 px-3 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-100"
                 >
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
@@ -376,7 +376,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-600">
+              <label className="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">
                 {isKn ? 'ಹತ್ತಿರದ ಗುರುತು (ಐಚ್ಛಿಕ)' : 'Landmark (Optional)'}
               </label>
               <input
@@ -387,7 +387,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-600">
+              <label className="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">
                 {isKn ? 'ಪಿನ್‌ಕೋಡ್' : '6-Digit Pincode'}
               </label>
               <input
@@ -400,12 +400,12 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
                 className="hd-field w-full px-3 text-sm"
               />
             </div>
-            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 sm:col-span-2">
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 sm:col-span-2">
               <input
                 type="checkbox"
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-[#1E3A8A]"
+                className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-[#1E3A8A] dark:text-blue-300"
               />
               {isKn ? 'ಡೀಫಾಲ್ಟ್ ಡೆಲಿವರಿ ವಿಳಾಸವಾಗಿ ಹೊಂದಿಸಿ' : 'Set as default delivery address'}
             </label>
@@ -442,13 +442,13 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
         <HyloProfileSkeleton />
       ) : addresses.length === 0 ? (
         <Surface className="flex flex-col items-center p-8 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400">
             <MapPin className="h-6 w-6" />
           </div>
-          <h3 className="mt-3 text-sm font-extrabold text-slate-900">
+          <h3 className="mt-3 text-sm font-extrabold text-slate-900 dark:text-slate-100">
             {isKn ? 'ಇನ್ನೂ ಯಾವುದೇ ವಿಳಾಸಗಳನ್ನು ಉಳಿಸಿಲ್ಲ' : 'No saved addresses yet'}
           </h3>
-          <p className="mt-1 max-w-xs text-xs text-slate-500">
+          <p className="mt-1 max-w-xs text-xs text-slate-500 dark:text-slate-400">
             {isKn
               ? 'ಚೆಕ್‌ಔಟ್‌ನಲ್ಲಿ ವೇಗವಾಗಿ ಆರ್ಡರ್ ಮಾಡಲು ನಿಮ್ಮ ಮನೆ ಅಥವಾ ಅಂಗಡಿ ವಿಳಾಸವನ್ನು ಸೇರಿಸಿ.'
               : 'Add your home or delivery address for faster 1-tap checkout.'}
@@ -466,9 +466,9 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-extrabold text-slate-900">{address.label}</h3>
+                    <h3 className="font-extrabold text-slate-900 dark:text-slate-100">{address.label}</h3>
                     {address.isDefault && (
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+                      <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-200">
                         {isKn ? 'ಡೀಫಾಲ್ಟ್' : 'Default'}
                       </span>
                     )}
@@ -479,7 +479,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
                       aria-label={isKn ? 'ವಿಳಾಸ ತಿದ್ದುಪಡಿ' : 'Edit address'}
                       disabled={busyId === address.id}
                       onClick={() => openEditForm(address)}
-                      className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-[#1E3A8A]"
+                      className="rounded-lg p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-[#1E3A8A] dark:hover:text-blue-300"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -488,16 +488,16 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
                       aria-label={isKn ? 'ವಿಳಾಸ ಅಳಿಸಿ' : 'Delete address'}
                       disabled={busyId === address.id}
                       onClick={() => setDeleteTarget(address)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-700"
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-900/35 hover:text-rose-700"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
-                <p className="mt-1.5 text-xs font-bold text-slate-700">
+                <p className="mt-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
                   {address.recipientName} · {address.phone}
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                   {address.line1}
                   {address.landmark ? `, ${address.landmark}` : ''} · {address.pincode}
                 </p>
@@ -508,7 +508,7 @@ export function AddressManager({ locale }: { locale: 'en' | 'kn' }) {
                   type="button"
                   disabled={busyId === address.id}
                   onClick={() => void handleSetDefault(address.id)}
-                  className="mt-3 self-start rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/5 px-3 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/10 disabled:opacity-50"
+                  className="mt-3 self-start rounded-xl border border-[#1E3A8A]/20 dark:border-blue-700/50 bg-[#1E3A8A]/5 dark:bg-blue-500/10 px-3 py-1.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-[#1E3A8A]/10 dark:hover:bg-blue-500/20 disabled:opacity-50"
                 >
                   {isKn ? 'ಡೀಫಾಲ್ಟ್ ಮಾಡಿ' : 'Set as default'}
                 </button>

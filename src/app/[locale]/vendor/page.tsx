@@ -5,7 +5,7 @@ export default function VendorPortalPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#F5F7FB] text-xs font-semibold text-slate-500">
+        <div className="flex min-h-screen items-center justify-center bg-[#F5F7FB] text-xs font-semibold text-slate-500 dark:text-slate-400">
           Loading Seller Portal...
         </div>
       }

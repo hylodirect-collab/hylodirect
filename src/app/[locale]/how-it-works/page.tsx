@@ -51,19 +51,19 @@ export default function HowItWorksPage() {
 
   return (
     <div className="hd-smart-bg min-h-screen pb-24 sm:pb-12">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <Link
               href={`/${locale}`}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <ArrowLeft className="h-4 w-4" />
               <span className="hidden sm:inline">{isKn ? 'ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Market'}</span>
             </Link>
             <div className="flex items-center gap-2">
               <HyloDirectLogo className="h-8 w-8 shrink-0" />
-              <span className="text-sm font-extrabold text-[#1E3A8A] sm:text-base">
+              <span className="text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300 sm:text-base">
                 Hylo<span className="text-[#F59E0B]">Direct</span>
               </span>
             </div>
@@ -78,10 +78,10 @@ export default function HowItWorksPage() {
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             {isKn ? 'ಪಾರದರ್ಶಕ ಸ್ಥಳೀಯ ವಾಣಿಜ್ಯ' : 'Local Commerce, Simplified'}
           </GlowBadge>
-          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-3xl">
             {isKn ? 'HyloDirect ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ' : 'How HyloDirect Works'}
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-700">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-700 dark:text-slate-300">
             {isKn
               ? 'ನಿಮ್ಮ ಊರಿನ ವಿಶ್ವಾಸಾರ್ಹ ಕಿರಾಣಿ, ಬೇಕರಿ, ಮೆಡಿಕಲ್ ಮತ್ತು ದಿನಸಿ ಅಂಗಡಿಗಳಿಂದ ನೇರವಾಗಿ ಆರ್ಡರ್ ಮಾಡಿ — ಮುಂಗಡ ಪಾವತಿ ಅಪಾಯವಿಲ್ಲದೆ.'
               : 'Order directly from trusted neighbourhood stores in your town with zero hidden markups and zero advance-payment risk.'}
@@ -97,9 +97,9 @@ export default function HowItWorksPage() {
             </Link>
             <Link
               href={`/${locale}/categories`}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2.5 text-center text-xs font-extrabold text-slate-800 hover:bg-slate-50 sm:px-4 sm:text-xs"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-2.5 text-center text-xs font-extrabold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 sm:px-4 sm:text-xs"
             >
-              <LayoutGrid className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+              <LayoutGrid className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
               <span className="truncate">{isKn ? 'ವರ್ಗಗಳನ್ನು ನೋಡಿ' : 'Explore Categories'}</span>
             </Link>
           </div>
@@ -107,8 +107,8 @@ export default function HowItWorksPage() {
 
         <section aria-labelledby="for-shoppers-heading" className="space-y-3">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="h-5 w-5 text-[#1E3A8A]" aria-hidden="true" />
-            <h2 id="for-shoppers-heading" className="text-lg font-extrabold text-slate-950">
+            <ShoppingBag className="h-5 w-5 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+            <h2 id="for-shoppers-heading" className="text-lg font-extrabold text-slate-950 dark:text-slate-50">
               {isKn ? 'ಗ್ರಾಹಕರಿಗಾಗಿ — 3 ಸರಳ ಹಂತಗಳು' : 'For Customers — 3 Simple Steps'}
             </h2>
           </div>
@@ -124,10 +124,10 @@ export default function HowItWorksPage() {
                     </span>
                     <Icon className="h-5 w-5 text-[#10B981]" aria-hidden="true" />
                   </div>
-                  <h3 className="mt-3 text-sm font-extrabold text-slate-950">
+                  <h3 className="mt-3 text-sm font-extrabold text-slate-950 dark:text-slate-50">
                     {isKn ? st.titleKn : st.titleEn}
                   </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                     {isKn ? st.hintKn : st.hintEn}
                   </p>
                 </GlowCard>
@@ -140,13 +140,13 @@ export default function HowItWorksPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <BadgeCheck className="h-5 w-5 text-[#10B981]" aria-hidden="true" />
-              <h2 id="for-sellers-heading" className="text-lg font-extrabold text-slate-950">
+              <h2 id="for-sellers-heading" className="text-lg font-extrabold text-slate-950 dark:text-slate-50">
                 {isKn ? 'ಅಂಗಡಿ ಮಾಲೀಕರಿಗಾಗಿ' : 'For Store Owners'}
               </h2>
             </div>
             <Link
               href={`/${locale}/vendor/onboarding`}
-              className="inline-flex items-center gap-1 text-xs font-extrabold text-[#1E3A8A] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:underline"
             >
               <span>{isKn ? 'ನಿಮ್ಮ ಅಂಗಡಿ ನೋಂದಾಯಿಸಿ' : 'Start seller onboarding'}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -158,14 +158,14 @@ export default function HowItWorksPage() {
               <GlowCard key={st.step} variant="subtle" tone="emerald" className="p-5">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
-                  <span className="text-xs font-extrabold text-emerald-800">
+                  <span className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
                     {isKn ? `ಹಂತ ${st.step}` : `Step ${st.step}`}
                   </span>
                 </div>
-                <h3 className="mt-2.5 text-sm font-extrabold text-slate-950">
+                <h3 className="mt-2.5 text-sm font-extrabold text-slate-950 dark:text-slate-50">
                   {isKn ? st.titleKn : st.titleEn}
                 </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                   {isKn ? st.descKn : st.descEn}
                 </p>
               </GlowCard>

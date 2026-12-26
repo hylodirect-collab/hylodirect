@@ -159,13 +159,13 @@ export function GoogleMapsPlaceImporter({ onApply }: Props) {
 
   if (manualOnly) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-        <p className="text-sm font-bold text-slate-900">{t('manualModeTitle')}</p>
-        <p className="mt-1 text-xs text-slate-600">{t('manualModeDescription')}</p>
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-4">
+        <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{t('manualModeTitle')}</p>
+        <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{t('manualModeDescription')}</p>
         <button
           type="button"
           onClick={() => setManualOnly(false)}
-          className="mt-3 min-h-11 rounded-xl border border-[#1E3A8A] px-4 text-sm font-bold text-[#1E3A8A]"
+          className="mt-3 min-h-11 rounded-xl border border-[#1E3A8A] dark:border-blue-400 px-4 text-sm font-bold text-[#1E3A8A] dark:text-blue-300"
         >
           {t('tryImport')}
         </button>
@@ -174,13 +174,13 @@ export function GoogleMapsPlaceImporter({ onApply }: Props) {
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-blue-200 bg-blue-50/60 p-4" aria-labelledby="maps-import-title">
+    <section className="space-y-4 rounded-2xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/60 dark:bg-blue-950/40 p-4" aria-labelledby="maps-import-title">
       <div>
-        <h3 id="maps-import-title" className="flex items-center gap-2 text-sm font-extrabold text-[#1E3A8A]">
+        <h3 id="maps-import-title" className="flex items-center gap-2 text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300">
           <MapPin className="h-4 w-4" />
           {t('title')}
         </h3>
-        <p className="mt-1 text-xs leading-relaxed text-slate-700">{t('description')}</p>
+        <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">{t('description')}</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -191,7 +191,7 @@ export function GoogleMapsPlaceImporter({ onApply }: Props) {
             if (mapsUrl.trim()) void lookup({ mapsUrl: mapsUrl.trim() });
           }}
         >
-          <label htmlFor="maps-place-url" className="block text-xs font-bold text-slate-800">
+          <label htmlFor="maps-place-url" className="block text-xs font-bold text-slate-800 dark:text-slate-200">
             {t('mapsUrl')}
           </label>
           <input
@@ -200,7 +200,7 @@ export function GoogleMapsPlaceImporter({ onApply }: Props) {
             value={mapsUrl}
             onChange={(event) => setMapsUrl(event.target.value)}
             placeholder="https://maps.app.goo.gl/..."
-            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900"
+            className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm text-slate-900 dark:text-slate-100"
           />
           <button
             type="submit"
@@ -218,7 +218,7 @@ export function GoogleMapsPlaceImporter({ onApply }: Props) {
             if (query.trim()) void lookup({ query: query.trim() });
           }}
         >
-          <label htmlFor="maps-place-query" className="block text-xs font-bold text-slate-800">
+          <label htmlFor="maps-place-query" className="block text-xs font-bold text-slate-800 dark:text-slate-200">
             {t('shopName')}
           </label>
           <input
@@ -227,12 +227,12 @@ export function GoogleMapsPlaceImporter({ onApply }: Props) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('shopNamePlaceholder')}
-            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900"
+            className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm text-slate-900 dark:text-slate-100"
           />
           <button
             type="submit"
             disabled={busy || !query.trim()}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#1E3A8A] bg-white px-4 text-sm font-bold text-[#1E3A8A] disabled:opacity-50"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#1E3A8A] dark:border-blue-400 bg-white dark:bg-slate-900 px-4 text-sm font-bold text-[#1E3A8A] dark:text-blue-300 disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             {t('search')}
@@ -241,7 +241,7 @@ export function GoogleMapsPlaceImporter({ onApply }: Props) {
       </div>
 
       {errorCode && (
-        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+        <p role="alert" className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm font-semibold text-amber-900 dark:text-amber-200">
           {errorCode === 'DAILY_LIMIT_REACHED'
             ? t('rateLimited')
             : errorCode === 'PLACE_CLOSED'
@@ -260,34 +260,34 @@ export function GoogleMapsPlaceImporter({ onApply }: Props) {
 
       {matches.length > 0 && (
         <div className="space-y-2" aria-live="polite">
-          <p className="text-xs font-bold text-slate-800">{t('chooseMatch')}</p>
+          <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{t('chooseMatch')}</p>
           {matches.map((match) => (
             <button
               key={match.placeId}
               type="button"
               onClick={() => void lookup({ placeId: match.placeId })}
               disabled={busy}
-              className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left hover:border-[#1E3A8A] disabled:opacity-50"
+              className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-left hover:border-[#1E3A8A] dark:hover:border-blue-400 disabled:opacity-50"
             >
               <span className="min-w-0">
-                <span className="block truncate text-sm font-bold text-slate-900">{match.nameEn}</span>
-                <span className="mt-0.5 block text-xs text-slate-600">{match.formattedAddress}</span>
+                <span className="block truncate text-sm font-bold text-slate-900 dark:text-slate-100">{match.nameEn}</span>
+                <span className="mt-0.5 block text-xs text-slate-600 dark:text-slate-300">{match.formattedAddress}</span>
               </span>
-              <span className="shrink-0 text-xs font-bold text-[#1E3A8A]">{t('select')}</span>
+              <span className="shrink-0 text-xs font-bold text-[#1E3A8A] dark:text-blue-300">{t('select')}</span>
             </button>
           ))}
         </div>
       )}
 
       {place && (
-        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="flex items-start gap-2 text-xs text-slate-700">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+        <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+          <div className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
             <p>{t('reviewDescription')}</p>
           </div>
 
           {place.duplicate && (
-            <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+            <div role="status" className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-950 dark:text-amber-200">
               <p className="font-bold">{t('duplicateFound')}</p>
               <p className="mt-1 text-xs">{t('duplicateStatus', { status: place.duplicate.status.replace(/_/g, ' ').toLowerCase() })}</p>
               {place.duplicate.mapsUrl && (
@@ -314,18 +314,18 @@ export function GoogleMapsPlaceImporter({ onApply }: Props) {
             <Field label={t('openingHours')} value={place.openingHours} onChange={(value) => updatePlace('openingHours', value)} wide />
           </div>
 
-          <p className="text-xs font-semibold text-amber-800">{t('nameKnReview')}</p>
+          <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">{t('nameKnReview')}</p>
           {place.googleMapsUri && (
             <a
               href={place.googleMapsUri}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[#1E3A8A] underline"
+              className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 underline"
             >
               {t('openGoogleMaps')} <ExternalLink className="h-3 w-3" />
             </a>
           )}
-          <label className="flex min-h-11 items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-800">
+          <label className="flex min-h-11 items-start gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 p-3 text-xs text-slate-800 dark:text-slate-200">
             <input
               type="checkbox"
               checked={confirmed}
@@ -345,12 +345,12 @@ export function GoogleMapsPlaceImporter({ onApply }: Props) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-blue-200 pt-3">
-        <p className="text-xs text-slate-600">{t('manualFallback')}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-blue-200 dark:border-blue-800/60 pt-3">
+        <p className="text-xs text-slate-600 dark:text-slate-300">{t('manualFallback')}</p>
         <button
           type="button"
           onClick={() => setManualOnly(true)}
-          className="min-h-11 rounded-xl border border-slate-400 bg-white px-4 text-sm font-bold text-slate-800"
+          className="min-h-11 rounded-xl border border-slate-400 bg-white dark:bg-slate-900 px-4 text-sm font-bold text-slate-800 dark:text-slate-200"
         >
           {t('manualRegistration')}
         </button>
@@ -374,12 +374,12 @@ function Field({
 }) {
   return (
     <label className={wide ? 'sm:col-span-2' : undefined}>
-      <span className="mb-1 block text-xs font-bold text-slate-700">{label}</span>
+      <span className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">{label}</span>
       <input
         value={value}
         inputMode={inputMode}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900"
+        className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 text-sm text-slate-900 dark:text-slate-100"
       />
     </label>
   );

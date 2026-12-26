@@ -493,7 +493,7 @@ function CustomerAuthContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <Suspense fallback={null}>
         <LoginQuerySync onSync={handleQuerySync} />
       </Suspense>
@@ -513,11 +513,11 @@ function CustomerAuthContent() {
         </div>
       ) : null}
       {/* Compact Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-md items-center justify-between px-4 py-2.5">
           <Link href={`/${locale}`} className="flex items-center gap-2">
             <HyloDirectLogo className="h-8 w-8" />
-            <span className="text-base font-extrabold tracking-tight text-[#1E3A8A]">
+            <span className="text-base font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300">
               Hylo<span className="text-[#F59E0B]">Direct</span>
             </span>
           </Link>
@@ -528,16 +528,16 @@ function CustomerAuthContent() {
       <main className="mx-auto flex max-w-md flex-col justify-center px-3.5 py-4 sm:py-6">
         {/* Main Auth Card */}
         {postOtpPending ? (
-          <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6">
+          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-800">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" />
                 +91 {postOtpPending.verifiedPhone}
               </span>
-              <h1 className="pt-1 text-xl font-extrabold tracking-tight text-[#1E3A8A]">
+              <h1 className="pt-1 text-xl font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300">
                 {isKn ? 'HyloDirect ಶಿಗ್ಗಾಂವ್‌ಗೆ ಸ್ವಾಗತ!' : 'Welcome to HyloDirect Shiggaon!'}
               </h1>
-              <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">
                 {isKn
                   ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು ನಿಮ್ಮನ್ನು ಹೇಗೆ ಸಂಬೋಧಿಸಬೇಕು?'
                   : 'How should local stores address you?'}
@@ -547,7 +547,7 @@ function CustomerAuthContent() {
             {banner.type === 'error' && (
               <div
                 role="alert"
-                className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800"
+                className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2.5 text-xs font-semibold text-rose-800 dark:text-rose-300"
               >
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
                 <span>{banner.message}</span>
@@ -558,7 +558,7 @@ function CustomerAuthContent() {
               <div>
                 <label
                   htmlFor="post-otp-full-name"
-                  className="mb-1.5 block text-xs font-bold text-slate-700"
+                  className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
                   {isKn ? 'ಪೂರ್ಣ ಹೆಸರು *' : 'Full Name *'}
                 </label>
@@ -576,7 +576,7 @@ function CustomerAuthContent() {
                     if (banner.type === 'error') setBanner({ type: 'idle' });
                   }}
                   placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
-                  className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A]"
+                  className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A]"
                 />
               </div>
 
@@ -591,9 +591,9 @@ function CustomerAuthContent() {
             </form>
           </div>
         ) : (
-        <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6">
+        <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6">
           {/* 2-Tab Segmented Switcher */}
-          <div className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1">
+          <div className="grid grid-cols-2 rounded-2xl bg-slate-100 dark:bg-slate-800 p-1">
             <button
               type="button"
               onClick={() => {
@@ -604,7 +604,7 @@ function CustomerAuthContent() {
               className={`rounded-xl py-2.5 text-xs font-extrabold transition ${
                 mode === 'signin'
                   ? 'bg-[#1E3A8A] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               {isKn ? 'ಸೈನ್ ಇನ್' : 'Sign In'}
@@ -619,7 +619,7 @@ function CustomerAuthContent() {
               className={`rounded-xl py-2.5 text-xs font-extrabold transition ${
                 mode === 'signup'
                   ? 'bg-[#1E3A8A] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               {isKn ? 'ಹೊಸ ಖಾತೆ' : 'Create Account'}
@@ -630,7 +630,7 @@ function CustomerAuthContent() {
           {capturedRefCode && !isAdminRecoveryMode && (
             <div
               role="status"
-              className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-900"
+              className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 text-xs font-bold text-emerald-900 dark:text-emerald-200"
             >
               <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
               <span>
@@ -645,9 +645,9 @@ function CustomerAuthContent() {
           {isAdminRecoveryMode && (
             <div
               role="status"
-              className="mt-4 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-950"
+              className="mt-4 flex items-start gap-2 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2.5 text-xs font-semibold text-amber-950 dark:text-amber-200"
             >
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
               <span>
                 Admin Break-Glass Recovery Mode: sign in with your verified secondary recovery email or server-configured bootstrap account to restore Super Admin access.
               </span>
@@ -655,7 +655,7 @@ function CustomerAuthContent() {
           )}
 
           {/* Concise Shiggaon Context Subtitle */}
-          <p className="mt-3 text-center text-xs font-medium text-slate-600">
+          <p className="mt-3 text-center text-xs font-medium text-slate-600 dark:text-slate-300">
             {isProtectedRedirect && safeNext?.includes('/checkout')
               ? isKn
                 ? 'ನಿಮ್ಮ ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ — ಬುಟ್ಟಿಯ ಸಾಮಾನುಗಳು ಸುರಕ್ಷಿತವಾಗಿವೆ.'
@@ -667,14 +667,14 @@ function CustomerAuthContent() {
 
           {/* Mutually Exclusive Status Banner */}
           {banner.type === 'error' && (
-            <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800">
+            <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2.5 text-xs font-semibold text-rose-800 dark:text-rose-300">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <span>{banner.message}</span>
             </div>
           )}
 
           {banner.type === 'success' && (
-            <div role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800">
+            <div role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
               <span>{banner.message}</span>
             </div>
@@ -700,21 +700,21 @@ function CustomerAuthContent() {
               />
 
               <div className="flex items-center gap-3">
-                <span className="h-px flex-1 bg-slate-200" />
+                <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
                 <span className="text-xs font-medium text-slate-400">
                   {isKn ? 'ಅಥವಾ' : 'or'}
                 </span>
-                <span className="h-px flex-1 bg-slate-200" />
+                <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
               </div>
 
               <button
                 type="button"
                 disabled={googleBusy || busy}
                 onClick={handleGoogleAuth}
-                className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
+                className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-2xs transition hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
               >
                 {googleBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A] dark:text-blue-300" />
                 ) : (
                   <GoogleGIcon />
                 )}
@@ -723,14 +723,14 @@ function CustomerAuthContent() {
                 </span>
               </button>
 
-              <div className="border-t border-slate-100 pt-2.5 text-center">
+              <div className="border-t border-slate-100 dark:border-slate-800 pt-2.5 text-center">
                 <button
                   type="button"
                   onClick={() => {
                     setAuthChannel('email');
                     setBanner({ type: 'idle' });
                   }}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 hover:underline"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:underline"
                 >
                   <Mail className="h-3.5 w-3.5" />
                   <span>{isKn ? 'ಬದಲಿಗೆ ಇಮೇಲ್ ಬಳಸಿ' : 'Use Email instead'}</span>
@@ -740,8 +740,8 @@ function CustomerAuthContent() {
           ) : (
             <div className="mt-4 space-y-4">
               {!isAdminRecoveryMode && (
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
-                  <span className="font-semibold text-slate-600">
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">
                     {isKn ? 'ಇಮೇಲ್ & ಪಾಸ್‌ವರ್ಡ್' : 'Email & Password'}
                   </span>
                   <button
@@ -750,7 +750,7 @@ function CustomerAuthContent() {
                       setAuthChannel('otp');
                       setBanner({ type: 'idle' });
                     }}
-                    className="inline-flex min-h-9 items-center gap-1 font-extrabold text-[#1E3A8A] hover:underline"
+                    className="inline-flex min-h-9 items-center gap-1 font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:underline"
                   >
                     <Smartphone className="h-3.5 w-3.5 text-[#10B981]" />
                     <span>{isKn ? 'ಮೊಬೈಲ್ OTP ಬಳಸಿ' : 'Use Mobile OTP'}</span>
@@ -762,10 +762,10 @@ function CustomerAuthContent() {
                 type="button"
                 disabled={googleBusy || busy}
                 onClick={handleGoogleAuth}
-                className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
+                className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-2xs transition hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
               >
                 {googleBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A] dark:text-blue-300" />
                 ) : (
                   <GoogleGIcon />
                 )}
@@ -773,18 +773,18 @@ function CustomerAuthContent() {
               </button>
 
               <div className="flex items-center gap-3">
-                <span className="h-px flex-1 bg-slate-200" />
+                <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
                 <span className="text-xs font-medium text-slate-400">
                   {isKn ? 'ಅಥವಾ ಇಮೇಲ್‌ನೊಂದಿಗೆ' : 'or with email'}
                 </span>
-                <span className="h-px flex-1 bg-slate-200" />
+                <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
               </div>
 
               <form onSubmit={handleEmailSubmit} className="space-y-3">
                 {mode === 'signup' && (
                   <>
                     <div>
-                      <label htmlFor="email-signup-name" className="mb-1 block text-xs font-bold text-slate-700">
+                      <label htmlFor="email-signup-name" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                         {isKn ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full Name'}
                       </label>
                       <input
@@ -795,12 +795,12 @@ function CustomerAuthContent() {
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
-                        className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
+                        className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
                       />
                     </div>
 
                     <div>
-                      <label htmlFor="email-signup-phone" className="mb-1 block text-xs font-bold text-slate-700">
+                      <label htmlFor="email-signup-phone" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                         {isKn ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ, +91)' : 'Mobile Number (Optional, +91)'}
                       </label>
                       <input
@@ -812,14 +812,14 @@ function CustomerAuthContent() {
                         value={phone}
                         onChange={(e) => setPhone(normalizeIndianMobile(e.target.value))}
                         placeholder="9845012345"
-                        className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
+                        className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
                       />
                     </div>
                   </>
                 )}
 
                 <div>
-                  <label htmlFor="customer-email" className="mb-1 block text-xs font-bold text-slate-700">
+                  <label htmlFor="customer-email" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                     {isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email Address'}
                   </label>
                   <input
@@ -830,12 +830,12 @@ function CustomerAuthContent() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@example.com"
-                    className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
+                    className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="customer-password" className="mb-1 block text-xs font-bold text-slate-700">
+                  <label htmlFor="customer-password" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                     {isKn ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password'}
                   </label>
                   <div className="relative">
@@ -848,19 +848,19 @@ function CustomerAuthContent() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-11 pl-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
+                      className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 py-2.5 pr-11 pl-3.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700"
+                      className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                   {mode === 'signup' ? (
-                    <p className="mt-1 text-xs font-medium text-slate-500">
+                    <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                       {isKn ? 'ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು ಅಗತ್ಯ' : 'Minimum 6 characters required'}
                     </p>
                   ) : (
@@ -868,7 +868,7 @@ function CustomerAuthContent() {
                       <button
                         type="button"
                         onClick={handleForgotPassword}
-                        className="text-xs font-bold text-[#1E3A8A] hover:underline"
+                        className="text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
                       >
                         {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?' : 'Forgot password?'}
                       </button>
@@ -901,17 +901,17 @@ function CustomerAuthContent() {
         {/* Secondary Guest Option (Customer Portal Only) */}
         <section
           aria-label={isKn ? 'ಲಾಗಿನ್ ಇಲ್ಲದೆ ಮುಂದುವರಿಯಿರಿ' : 'Browse as a guest'}
-          className="mt-4 rounded-2xl border border-slate-200 bg-white/80 p-4 text-center shadow-2xs"
+          className="mt-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 p-4 text-center shadow-2xs"
         >
           <button
             type="button"
             onClick={handleContinueAsGuest}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-xs font-extrabold text-[#1E3A8A] transition hover:border-[#1E3A8A] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-4 py-2.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 transition hover:border-[#1E3A8A] dark:hover:border-blue-400 hover:bg-white dark:hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
           >
             <span>{isKn ? 'ಲಾಗಿನ್ ಇಲ್ಲದೆ ಮುಂದುವರಿಯಿರಿ' : 'Continue without login'}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600">
+          <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
             {isKn
               ? 'ಅತಿಥಿಯಾಗಿ ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ ಮತ್ತು ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ. ಆರ್ಡರ್ ಮಾಡಲು, ಆರ್ಡರ್ ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ಮತ್ತು ಇಚ್ಛಾಪಟ್ಟಿ ಸಿಂಕ್ ಮಾಡಲು ಸೈನ್ ಇನ್ ಅಗತ್ಯವಿದೆ.'
               : 'Browse local stores and add items to your cart right away. Sign in is only needed at checkout to place orders, track deliveries, and sync your wishlist.'}
@@ -922,17 +922,17 @@ function CustomerAuthContent() {
         <div className="mt-5 flex flex-col items-center gap-1.5 text-center">
           <Link
             href={`/${locale}/vendor`}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 transition hover:text-[#1E3A8A]"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300 transition hover:text-[#1E3A8A] dark:hover:text-blue-300"
           >
             <span>{isKn ? 'ಅಂಗಡಿ ಮಾಲೀಕರೇ? ' : 'Store Owner or Seller? '}</span>
-            <span className="font-bold text-[#1E3A8A]">
+            <span className="font-bold text-[#1E3A8A] dark:text-blue-300">
               {isKn ? 'ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್‌ಗೆ ಹೋಗಿ' : 'Open Seller Portal'}
             </span>
-            <ArrowRight className="h-3.5 w-3.5 text-[#1E3A8A]" />
+            <ArrowRight className="h-3.5 w-3.5 text-[#1E3A8A] dark:text-blue-300" />
           </Link>
           <Link
             href={`/${locale}/partner`}
-            className="text-xs font-medium text-slate-400 hover:text-[#1E3A8A]"
+            className="text-xs font-medium text-slate-400 hover:text-[#1E3A8A] dark:hover:text-blue-300"
           >
             {isKn ? 'ಪಾರ್ಟ್ನರ್ ಮಾಹಿತಿ ನೋಡಿ' : 'Learn about becoming a store partner'}
           </Link>

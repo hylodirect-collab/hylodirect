@@ -83,7 +83,7 @@ export function ShareBloom({ url, title, text, locale, className = '' }: ShareBl
         <span
           aria-hidden="true"
           className={`max-w-20 truncate text-xs font-semibold ${
-            status === 'error' ? 'text-rose-700' : 'text-emerald-800 dark:text-emerald-200'
+            status === 'error' ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-800 dark:text-emerald-200'
           }`}
         >
           {statusText}

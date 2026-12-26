@@ -51,7 +51,7 @@ export function RoleExperienceSwitcher({
       href: `/${locale}`,
       label: isKn ? 'ಶಾಪಿಂಗ್' : 'Switch to Shopping',
       icon: ShoppingBag,
-      cls: 'border-amber-200 bg-amber-50 text-[#1E3A8A] hover:bg-amber-100',
+      cls: 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-[#1E3A8A] dark:text-blue-300 hover:bg-amber-100',
     });
     items.push({
       key: 'account',
@@ -59,7 +59,7 @@ export function RoleExperienceSwitcher({
       href: `/${locale}/account`,
       label: isKn ? 'ಗ್ರಾಹಕ ಖಾತೆ' : 'Customer Account',
       icon: UserIcon,
-      cls: 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+      cls: 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800',
     });
   }
 
@@ -70,7 +70,7 @@ export function RoleExperienceSwitcher({
       href: `/${locale}/vendor/dashboard`,
       label: isKn ? 'ಅಂಗಡಿ ಕನ್ಸೋಲ್' : 'Store Console',
       icon: Store,
-      cls: 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100',
+      cls: 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100',
     });
   }
 
@@ -81,7 +81,7 @@ export function RoleExperienceSwitcher({
       href: `/${locale}/admin`,
       label: isKn ? 'ಅಡ್ಮಿನ್' : 'Admin Dashboard',
       icon: LayoutDashboard,
-      cls: 'border-[#1E3A8A]/25 bg-[#1E3A8A] text-white hover:bg-[#14295F]',
+      cls: 'border-[#1E3A8A]/25 dark:border-blue-700/55 bg-[#1E3A8A] text-white hover:bg-[#14295F]',
     });
   }
 
@@ -91,7 +91,7 @@ export function RoleExperienceSwitcher({
     return (
       <div
         aria-label={isKn ? 'ಅನುಭವ ಬದಲಿಸಿ' : 'Switch experience'}
-        className={`flex flex-col divide-y divide-slate-100 ${className}`}
+        className={`flex flex-col divide-y divide-slate-100 dark:divide-slate-800 ${className}`}
       >
         {items.map((item) => {
           const Icon = item.icon;
@@ -103,9 +103,9 @@ export function RoleExperienceSwitcher({
                 wsNav?.setActiveWorkspace(item.ws);
                 onNavigate?.();
               }}
-              className="flex min-h-[42px] items-center gap-2.5 px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-slate-50 hover:text-[#1E3A8A]"
+              className="flex min-h-[42px] items-center gap-2.5 px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 transition hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#1E3A8A] dark:hover:text-blue-300"
             >
-              <Icon className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+              <Icon className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
               <span className="truncate">{item.label}</span>
             </Link>
           );

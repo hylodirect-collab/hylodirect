@@ -420,7 +420,7 @@ export function PromotionalOffersCarousel({
               <div
                 aria-hidden="true"
                 className={`hd-banner-float-slow pointer-events-none absolute -bottom-10 left-12 h-24 w-24 rounded-full ${
-                  isLight ? 'bg-[#1E3A8A]/10' : 'bg-[#F59E0B]/15'
+                  isLight ? 'bg-[#1E3A8A]/10 dark:bg-blue-500/15' : 'bg-[#F59E0B]/15'
                 }`}
               />
               {/* Periodic Subtle Sheen Sweep */}
@@ -452,7 +452,7 @@ export function PromotionalOffersCarousel({
                               ? 'bg-rose-600 text-white'
                               : 'bg-white/20 text-amber-200 ring-1 ring-amber-300/40'
                             : isLight
-                              ? 'bg-white/55 text-[#1E3A8A]'
+                              ? 'bg-white/55 text-[#1E3A8A] dark:text-blue-300'
                               : 'bg-white/12 text-blue-100'
                         }`}
                       >
@@ -464,7 +464,7 @@ export function PromotionalOffersCarousel({
 
                   <h3
                     className={`mt-1.5 line-clamp-2 text-sm font-extrabold leading-tight sm:text-base ${
-                      isLight ? 'text-[#1E3A8A]' : 'text-white'
+                      isLight ? 'text-[#1E3A8A] dark:text-blue-300' : 'text-white'
                     }`}
                   >
                     {card.title}
@@ -501,7 +501,7 @@ export function PromotionalOffersCarousel({
                     onClick={(e) => handleCopyCoupon(e, card)}
                     className={`inline-flex items-center gap-1.5 rounded-xl border border-dashed px-2.5 py-1.5 text-xs font-extrabold tracking-wider transition ${
                       isLight
-                        ? 'border-[#1E3A8A]/50 bg-white/70 text-[#1E3A8A] hover:bg-white'
+                        ? 'border-[#1E3A8A]/50 bg-white/70 dark:bg-slate-900/70 text-[#1E3A8A] dark:text-blue-300 hover:bg-white dark:hover:bg-slate-800'
                         : 'border-white/50 bg-white/12 text-white hover:bg-white/20'
                     }`}
                   >
@@ -553,7 +553,7 @@ export function PromotionalOffersCarousel({
         </div>
       )}
       {ctaError && (
-        <div role="alert" className="mt-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">
+        <div role="alert" className="mt-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs font-bold text-rose-800 dark:text-rose-300">
           {ctaError}
         </div>
       )}

@@ -51,25 +51,25 @@ export function AdminWorkspaceDialog({
       onClick={dismiss}
     >
       <div
-        className="flex max-h-[88svh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#F8FAFC] shadow-xl"
+        className="flex max-h-[88svh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-4">
           <div>
             <h2
               id="admin-workspace-dialog-title"
-              className="text-base font-semibold tracking-tight text-slate-900"
+              className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100"
             >
               {title}
             </h2>
-            {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>}
           </div>
 
           <button
             type="button"
             onClick={dismiss}
             aria-label="Close workspace dialog"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 transition hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100"
           >
             <X className="h-4 w-4" />
           </button>

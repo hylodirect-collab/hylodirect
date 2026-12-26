@@ -54,7 +54,7 @@ export function SellerBottomDock({
       {showDesktop && (
         <nav
           aria-label={isKn ? 'ಮಾರಾಟಗಾರರ ನ್ಯಾವಿಗೇಷನ್' : 'Seller portal navigation'}
-          className="hidden grid-cols-4 gap-1 rounded-2xl border border-slate-200 bg-white p-1 lg:grid"
+          className="hidden grid-cols-4 gap-1 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 lg:grid"
         >
         {items.map((item) => {
           const Icon = item.icon;
@@ -68,7 +68,7 @@ export function SellerBottomDock({
               className={`relative flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 text-xs font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1E3A8A] ${
                 active
                   ? 'bg-[#1E3A8A] text-[#F59E0B]'
-                  : 'text-slate-700 hover:bg-slate-50 hover:text-[#1E3A8A]'
+                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#1E3A8A] dark:hover:text-blue-300'
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -89,7 +89,7 @@ export function SellerBottomDock({
         <nav
           aria-label={isKn ? 'ಮಾರಾಟಗಾರರ ಬಾಟಮ್ ಡಾಕ್' : 'Seller bottom navigation'}
           style={{ position: 'fixed', bottom: 0, left: 0, right: 0 }}
-          className="z-50 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_-12px_rgba(15,23,42,0.14)] lg:hidden"
+          className="z-50 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_-12px_rgba(15,23,42,0.14)] lg:hidden"
         >
           <div className="mx-auto grid max-w-2xl grid-cols-4">
             {items.map((item) => {
@@ -102,7 +102,7 @@ export function SellerBottomDock({
                   aria-current={active ? 'page' : undefined}
                   onClick={() => onSelectTab(item.id)}
                   className={`relative flex h-[54px] flex-col items-center justify-center py-1.5 text-center transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1E3A8A] ${
-                    active ? 'text-[#1E3A8A]' : 'text-slate-600 hover:text-slate-900'
+                    active ? 'text-[#1E3A8A] dark:text-blue-300' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
                 <span

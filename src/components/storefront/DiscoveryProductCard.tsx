@@ -303,13 +303,13 @@ export function DiscoveryProductCard({
 
   return (
     <article
-      className={`group relative flex h-full flex-col overflow-visible rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_-8px_rgba(15,23,42,0.16)] transition hover:border-[#1E3A8A]/35 hover:shadow-md ${
+      className={`group relative flex h-full flex-col overflow-visible rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.16)] transition hover:border-[#1E3A8A]/35 dark:hover:border-blue-700 hover:shadow-md ${
         layout === 'carousel' ? 'w-[172px] shrink-0 snap-start sm:w-[216px]' : 'w-full min-w-0'
       }`}
     >
       {/* Studio-Framed Image Stage + Single Discount/Status Badge + Circular Heart */}
       <div className="relative overflow-hidden rounded-t-2xl">
-        <Link href={productHref} className="block bg-slate-50/90">
+        <Link href={productHref} className="block bg-slate-50/90 dark:bg-slate-800/80">
           <div className="relative flex aspect-square w-full items-center justify-center p-2">
             <SmoothImage
               src={resolveProductImage(activeOffer.imageUrl, 'medium')}
@@ -367,7 +367,7 @@ export function DiscoveryProductCard({
               });
             }}
             aria-label={isKn ? 'ತ್ವರಿತ ವೀಕ್ಷಣೆ' : 'Quick preview'}
-            className="absolute right-2 bottom-2 hidden h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-xs transition hover:border-[#1E3A8A] hover:text-[#1E3A8A] sm:inline-flex sm:opacity-0 sm:group-hover:opacity-100"
+            className="absolute right-2 bottom-2 hidden h-9 w-9 items-center justify-center rounded-full border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-300 shadow-xs transition hover:border-[#1E3A8A] dark:hover:border-blue-400 hover:text-[#1E3A8A] dark:hover:text-blue-300 sm:inline-flex sm:opacity-0 sm:group-hover:opacity-100"
           >
             <Eye className="h-4 w-4" />
           </button>
@@ -377,7 +377,7 @@ export function DiscoveryProductCard({
           <WishlistButton
             itemId={activeOffer.storeItemId}
             locale={locale}
-            className="h-7 w-7 border-slate-200/80 bg-white/95 shadow-sm"
+            className="h-7 w-7 border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 shadow-sm"
           />
           <ShareProductButton
             productPath={`/${locale}/store/${encodeURIComponent(activeOffer.storeId)}/product/${encodeURIComponent(activeOffer.storeItemId)}`}
@@ -385,7 +385,7 @@ export function DiscoveryProductCard({
             unit={activeOffer.unit}
             price={activeOffer.sellingPrice}
             locale={locale}
-            className="h-7 w-7 border-slate-200/80 bg-white/95 shadow-sm"
+            className="h-7 w-7 border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 shadow-sm"
           />
         </div>
       </div>
@@ -398,7 +398,7 @@ export function DiscoveryProductCard({
             <span className="sr-only">{categoryName}</span>
             <h3
               title={displayName}
-              className={`line-clamp-2 font-extrabold leading-snug text-slate-950 group-hover:text-[#1E3A8A] ${
+              className={`line-clamp-2 font-extrabold leading-snug text-slate-950 dark:text-slate-50 group-hover:text-[#1E3A8A] dark:group-hover:text-blue-300 ${
                 compactGrid ? 'min-h-[1.85rem] text-[11px] sm:min-h-[2rem] sm:text-xs' : 'min-h-[2rem] text-xs sm:text-sm'
               }`}
             >
@@ -411,7 +411,7 @@ export function DiscoveryProductCard({
             <div className="min-w-0">
               <span
                 title={storeName}
-                className="inline-block max-w-full truncate rounded border border-slate-200/90 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-slate-600"
+                className="inline-block max-w-full truncate rounded border border-slate-200/90 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-slate-600 dark:text-slate-300"
               >
                 {storeName}
               </span>
@@ -432,25 +432,25 @@ export function DiscoveryProductCard({
                     e.stopPropagation();
                     setStoreSheetOpen((o) => !o);
                   }}
-                  className="flex w-full items-center justify-between gap-1 rounded-md bg-slate-50 px-1.5 py-0.5 text-left text-[10px] font-semibold text-slate-700 ring-1 ring-slate-200/80 transition hover:bg-blue-50/70 hover:text-[#1E3A8A] hover:ring-[#1E3A8A]/30 sm:px-2 sm:py-1 sm:text-[11px]"
+                  className="flex w-full items-center justify-between gap-1 rounded-md bg-slate-50 dark:bg-slate-800/80 px-1.5 py-0.5 text-left text-[10px] font-semibold text-slate-700 dark:text-slate-300 ring-1 ring-slate-200/80 dark:ring-slate-700 transition hover:bg-blue-50/70 dark:hover:bg-blue-900/45 hover:text-[#1E3A8A] dark:hover:text-blue-300 hover:ring-[#1E3A8A]/30 sm:px-2 sm:py-1 sm:text-[11px]"
                 >
                   <span className="inline-flex min-w-0 items-center gap-0.5 truncate">
-                    <Store className="h-2.5 w-2.5 shrink-0 text-[#1E3A8A] sm:h-3 sm:w-3" aria-hidden="true" />
+                    <Store className="h-2.5 w-2.5 shrink-0 text-[#1E3A8A] dark:text-blue-300 sm:h-3 sm:w-3" aria-hidden="true" />
                     <span className="truncate">{storeName}</span>
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-bold text-[#1E3A8A]">
+                  <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-bold text-[#1E3A8A] dark:text-blue-300">
                     +{offers.length - 1}
                     <ChevronDown className="h-2.5 w-2.5 sm:h-3 sm:w-3" aria-hidden="true" />
                   </span>
                 </button>
               ) : (
-                <div className="flex items-center justify-between gap-1 text-[10px] font-medium text-slate-600 sm:text-[11px]">
+                <div className="flex items-center justify-between gap-1 text-[10px] font-medium text-slate-600 dark:text-slate-300 sm:text-[11px]">
                   <span className="inline-flex min-w-0 items-center gap-0.5 truncate">
-                    <Store className="h-2.5 w-2.5 shrink-0 text-slate-500 sm:h-3 sm:w-3" aria-hidden="true" />
+                    <Store className="h-2.5 w-2.5 shrink-0 text-slate-500 dark:text-slate-400 sm:h-3 sm:w-3" aria-hidden="true" />
                     <span className="truncate">{storeName}</span>
                   </span>
                   {activeOffer.storeIsOpen ? (
-                    <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-emerald-700">
+                    <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-emerald-700 dark:text-emerald-300">
                       <Clock3 className="h-2.5 w-2.5" aria-hidden="true" />
                       {activeOffer.pickupPrepMinutes
                         ? `${activeOffer.pickupPrepMinutes}m`
@@ -483,16 +483,16 @@ export function DiscoveryProductCard({
                         e.preventDefault();
                         e.stopPropagation();
                       }}
-                      className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+                      className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl"
                     >
-                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 px-4 py-3">
                         <div className="min-w-0">
-                          <p className="text-[11px] font-extrabold tracking-wide text-slate-500 uppercase">
+                          <p className="text-[11px] font-extrabold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                             {isKn
                               ? `${offers.length} ಅಂಗಡಿಗಳಲ್ಲಿ ಲಭ್ಯ`
                               : `Available at ${offers.length} stores`}
                           </p>
-                          <p className="truncate text-sm font-extrabold text-slate-950">
+                          <p className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50">
                             {displayName}
                           </p>
                         </div>
@@ -500,7 +500,7 @@ export function DiscoveryProductCard({
                           type="button"
                           aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close store list'}
                           onClick={() => setStoreSheetOpen(false)}
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -521,13 +521,13 @@ export function DiscoveryProductCard({
                               }}
                               className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition ${
                                 selected
-                                  ? 'border-[#1E3A8A] bg-blue-50/75 text-[#1E3A8A]'
-                                  : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                                  ? 'border-[#1E3A8A] dark:border-blue-400 bg-blue-50/75 text-[#1E3A8A] dark:text-blue-300'
+                                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
                               }`}
                             >
                               <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm font-extrabold">{oName}</p>
-                                <p className="text-xs font-medium text-slate-500">
+                                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                                   {!offer.storeIsOpen
                                     ? isKn
                                       ? 'ಮುಚ್ಚಿದೆ'
@@ -540,11 +540,11 @@ export function DiscoveryProductCard({
                                 </p>
                               </div>
                               <div className="flex shrink-0 items-center gap-2">
-                                <span className="text-sm font-extrabold text-[#1E3A8A] tabular-nums">
+                                <span className="text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
                                   ₹{offer.sellingPrice}
                                 </span>
                                 {selected && (
-                                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-[#10B981]">
+                                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/45 text-[#10B981]">
                                     <Check className="h-3.5 w-3.5" strokeWidth={3} />
                                   </span>
                                 )}
@@ -592,8 +592,8 @@ export function DiscoveryProductCard({
                           compactGrid ? 'px-1.5 py-0.5 text-[10px] font-extrabold' : 'min-h-7 rounded-lg px-2 py-0.5 text-xs font-extrabold'
                         } ${
                           active
-                            ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#1E3A8A]/50'
+                            ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-[#F59E0B]'
+                            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:border-[#1E3A8A]/50 dark:hover:border-blue-600'
                         }`}
                       >
                         {label}
@@ -621,17 +621,17 @@ export function DiscoveryProductCard({
                       label: `${label} ${vPrice ? `· ₹${vPrice}` : ''}`,
                     };
                   })}
-                  className="min-h-7 rounded-lg border border-[#1E3A8A]/30 bg-blue-50/70 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A]"
+                  className="min-h-7 rounded-lg border border-[#1E3A8A]/30 dark:border-blue-700/60 bg-blue-50/70 dark:bg-blue-950/40 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300"
                 />
               )
             ) : showUnitPill ? (
-              <span className={compactGrid ? 'text-[10px] font-semibold text-slate-500' : 'rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700'}>
+              <span className={compactGrid ? 'text-[10px] font-semibold text-slate-500 dark:text-slate-400' : 'rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-bold text-slate-700 dark:text-slate-300'}>
                 {selectedUnitLabel}
               </span>
             ) : null}
 
             {hasSufficientReviews && (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-50 px-1.5 py-0.5 text-xs font-extrabold text-amber-900">
+              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 text-xs font-extrabold text-amber-900 dark:text-amber-200">
                 {item.averageRating!.toFixed(1)}
                 <Star className="h-2.5 w-2.5 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
                 ({item.reviewCount})
@@ -649,7 +649,7 @@ export function DiscoveryProductCard({
                   setBundleDetailsOpen((o) => !o);
                 }}
                 aria-expanded={bundleDetailsOpen}
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#1E3A8A] underline-offset-2 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 underline-offset-2 hover:underline"
               >
                 {bundleDetailsOpen
                   ? isKn
@@ -660,7 +660,7 @@ export function DiscoveryProductCard({
                     : `View ${item.bundleConstituents.length} included items`}
               </button>
               {bundleDetailsOpen && (
-                <ul className="mt-1 space-y-0.5 rounded-lg bg-slate-50 px-2 py-1.5 text-xs text-slate-700 ring-1 ring-slate-200/70">
+                <ul className="mt-1 space-y-0.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 px-2 py-1.5 text-xs text-slate-700 dark:text-slate-300 ring-1 ring-slate-200/70 dark:ring-slate-700">
                   {item.bundleConstituents.map((c) => (
                     <li key={c.storeItemId} className="truncate">
                       • {c.qtyPerBundle}× {(isKn ? c.name.kn : c.name.en) || c.name.en} ({c.unit})
@@ -673,10 +673,10 @@ export function DiscoveryProductCard({
         </div>
 
         {/* Anchored Single-Row Price + Compact Solid Navy Add / Stepper Footer */}
-        <div className={`mt-auto flex items-center justify-between gap-1 border-t border-slate-100 pt-1.5 ${compactGrid ? 'flex-wrap' : 'flex-wrap'}`}>
+        <div className={`mt-auto flex items-center justify-between gap-1 border-t border-slate-100 dark:border-slate-800 pt-1.5 ${compactGrid ? 'flex-wrap' : 'flex-wrap'}`}>
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0">
-              <span className={`whitespace-nowrap font-extrabold text-slate-950 tabular-nums ${compactGrid ? 'text-[11px] sm:text-xs' : 'text-xs sm:text-sm'}`}>
+              <span className={`whitespace-nowrap font-extrabold text-slate-950 dark:text-slate-50 tabular-nums ${compactGrid ? 'text-[11px] sm:text-xs' : 'text-xs sm:text-sm'}`}>
                 ₹{hasMultiStores && !manualStoreId && minOpenPrice < activeOffer.sellingPrice ? minOpenPrice : activeOffer.sellingPrice}
               </span>
               {activeOffer.mrp > activeOffer.sellingPrice && qty === 0 && (
@@ -689,8 +689,8 @@ export function DiscoveryProductCard({
               <span
                 className={`mt-0.5 inline-block whitespace-nowrap rounded px-1 py-0.5 text-[10px] font-bold leading-none tabular-nums ${
                   stockBadge.tone === 'critical'
-                    ? 'bg-rose-50 text-rose-700'
-                    : 'bg-amber-50 text-amber-800'
+                    ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300'
+                    : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
                 }`}
               >
                 {stockBadge.text}
@@ -699,14 +699,14 @@ export function DiscoveryProductCard({
           </div>
 
           {!activeOffer.storeIsOpen ? (
-            <span className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full bg-slate-100 px-2 text-[10px] font-bold text-slate-600">
+            <span className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full bg-slate-100 dark:bg-slate-800 px-2 text-[10px] font-bold text-slate-600 dark:text-slate-300">
               {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
             </span>
           ) : !activeOffer.inStock || activeOffer.stockQty === 0 ? (
             <button
               type="button"
               disabled
-              className="inline-flex h-7 shrink-0 cursor-not-allowed items-center whitespace-nowrap rounded-full bg-rose-50 px-2 text-[10px] font-bold text-rose-700 opacity-85"
+              className="inline-flex h-7 shrink-0 cursor-not-allowed items-center whitespace-nowrap rounded-full bg-rose-50 dark:bg-rose-950/40 px-2 text-[10px] font-bold text-rose-700 dark:text-rose-300 opacity-85"
             >
               {isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Sold out'}
             </button>

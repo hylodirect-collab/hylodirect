@@ -407,19 +407,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
           onClick={() => setPendingSwitchItem(null)}
         >
           <div
-            className="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-xl"
+            className="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-[#F59E0B]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-[#F59E0B]">
                   <ShoppingBag className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 id="switch-store-cart-title" className="text-sm font-extrabold text-slate-900">
+                  <h2 id="switch-store-cart-title" className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
                     {isKn ? 'ಬೇರೆ ಅಂಗಡಿಯಿಂದ ಬುಟ್ಟಿ ಪ್ರಾರಂಭಿಸುವಿರಾ?' : 'Replace items in cart?'}
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-600">
+                  <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                     {isKn
                       ? `ನಿಮ್ಮ ಬುಟ್ಟಿಯಲ್ಲಿ "${sanitizeCustomerDisplayLabel(cart.storeName.kn || cart.storeName.en, 'ಸ್ಥಳೀಯ ಅಂಗಡಿ')}" ಅಂಗಡಿಯ ಸಾಮಾನುಗಳಿವೆ.`
                       : `Your cart currently has items from "${sanitizeCustomerDisplayLabel(cart.storeName.en, 'Local store')}".`}
@@ -430,13 +430,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => setPendingSwitchItem(null)}
                 aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
-                className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="mt-3 text-xs leading-relaxed text-slate-600">
+            <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
               {isKn
                 ? `ಹೊಸದಾಗಿ "${sanitizeCustomerDisplayLabel(pendingSwitchItem.storeName.kn || pendingSwitchItem.storeName.en, 'ಸ್ಥಳೀಯ ಅಂಗಡಿ')}" ಅಂಗಡಿಯಿಂದ ಬುಟ್ಟಿ ಪ್ರಾರಂಭಿಸಲು ಹಳೆಯ ಬುಟ್ಟಿಯನ್ನು ತೆರವುಗೊಳಿಸಲಾಗುತ್ತದೆ.`
                 : `One store per order keeps delivery and direct UPI simple. Clear current cart and add from "${sanitizeCustomerDisplayLabel(pendingSwitchItem.storeName.en, 'Local store')}"?`}
@@ -446,7 +446,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setPendingSwitchItem(null)}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 {isKn ? 'ಇಲ್ಲ, ಹಳೆಯದೇ ಇರಲಿ' : 'Keep current cart'}
               </button>

@@ -72,12 +72,12 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
             </GlowBadge>
             <h2
               id="how-it-works-heading"
-              className="text-sm font-extrabold tracking-tight text-slate-950 sm:text-base"
+              className="text-sm font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-base"
             >
               {isKn ? 'HyloDirect ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?' : 'How HyloDirect Works'}
             </h2>
           </div>
-          <p className="text-xs text-slate-700">
+          <p className="text-xs text-slate-700 dark:text-slate-300">
             {isKn
               ? 'ಸ್ಥಳೀಯ ಮಳಿಗೆ ಹುಡುಕಿ → ಡೆಲಿವರಿ ಅಥವಾ ಪಿಕಪ್ ಆರಿಸಿ → ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ UPI ಪಾವತಿ.'
               : 'Pick a local shop or hotel → Choose delivery or free pickup → Pay UPI only after acceptance.'}
@@ -90,7 +90,7 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
             aria-expanded={expanded}
             aria-controls="how-it-works-steps"
             onClick={handleToggle}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 focus-visible:outline-2"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 transition hover:bg-slate-100 dark:hover:bg-slate-700 focus-visible:outline-2"
           >
             <span>{expanded ? (isKn ? 'ಕಡಿಮೆ ನೋಡಿ' : 'Hide steps') : isKn ? 'ಹಂತಗಳನ್ನು ನೋಡಿ' : 'See steps'}</span>
             {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -125,11 +125,11 @@ export function HowItWorksStrip({ locale, defaultExpanded = false }: HowItWorksS
                     {st.stepNumber}
                   </span>
                   <StepIcon className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
-                  <h3 className="text-xs font-extrabold text-slate-950">
+                  <h3 className="text-xs font-extrabold text-slate-950 dark:text-slate-50">
                     {isKn ? st.titleKn : st.titleEn}
                   </h3>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-slate-700">
+                <p className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                   {isKn ? st.hintKn : st.hintEn}
                 </p>
               </GlowCard>

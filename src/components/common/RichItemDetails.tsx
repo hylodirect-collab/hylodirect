@@ -53,12 +53,12 @@ export function RichItemDetails({
   const title = canNavigate ? (
     <Link
       href={href}
-      className="line-clamp-2 text-sm font-extrabold text-slate-950 hover:text-[#1E3A8A] hover:underline"
+      className="line-clamp-2 text-sm font-extrabold text-slate-950 dark:text-slate-50 hover:text-[#1E3A8A] dark:hover:text-blue-300 hover:underline"
     >
       {name}
     </Link>
   ) : (
-    <p className="line-clamp-2 text-sm font-extrabold text-slate-950">{name}</p>
+    <p className="line-clamp-2 text-sm font-extrabold text-slate-950 dark:text-slate-50">{name}</p>
   );
 
   return (
@@ -67,7 +67,7 @@ export function RichItemDetails({
         <Link
           href={href}
           aria-label={name}
-          className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+          className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80"
         >
           {imageUrl ? (
             <SmoothImage
@@ -84,7 +84,7 @@ export function RichItemDetails({
           )}
         </Link>
       ) : (
-        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80">
           {imageUrl ? (
             <SmoothImage
               src={imageUrl}
@@ -103,18 +103,18 @@ export function RichItemDetails({
 
       <div className="min-w-0 flex-1">
         {title}
-        <p className="mt-1 text-xs font-medium text-slate-600">
+        <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">
           {isCombo ? (isKn ? 'ಕಾಂಬೊ' : 'Combo') : unit || (isKn ? 'ಗಾತ್ರ ಲಭ್ಯವಿಲ್ಲ' : 'Unit unavailable')}
           {isCombo && bundleConstituents?.length ? ` · ${bundleConstituents.length} ${isKn ? 'ವಸ್ತುಗಳು' : 'items'}` : ''}
           {' · '}
           {isKn ? `ಪ್ರಮಾಣ ${qty}` : `Qty ${qty}`}
         </p>
         <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
-          <span className="text-sm font-extrabold text-[#1E3A8A] tabular-nums">₹{unitPrice} each</span>
+          <span className="text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">₹{unitPrice} each</span>
           {typeof mrp === 'number' && mrp > unitPrice && (
             <>
               <span className="text-xs text-slate-400 line-through tabular-nums">₹{mrp}</span>
-              <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-xs font-bold text-emerald-800">
+              <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
                 {isKn ? `₹${savings} ಉಳಿತಾಯ` : `Save ₹${savings}`}
               </span>
             </>
@@ -126,13 +126,13 @@ export function RichItemDetails({
               type="button"
               onClick={() => setExpanded((value) => !value)}
               aria-expanded={expanded}
-              className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[#1E3A8A]"
+              className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[#1E3A8A] dark:text-blue-300"
             >
               {expanded ? (isKn ? 'ಕಾಂಬೊ ಐಟಂಗಳನ್ನು ಮರೆಮಾಡಿ' : 'Hide combo items') : (isKn ? 'ಕಾಂಬೊ ಐಟಂಗಳನ್ನು ನೋಡಿ' : 'View combo items')}
               {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             </button>
             {expanded && (
-              <ul className="mt-1 space-y-1 rounded-xl bg-slate-50 p-2 text-xs text-slate-700">
+              <ul className="mt-1 space-y-1 rounded-xl bg-slate-50 dark:bg-slate-800/80 p-2 text-xs text-slate-700 dark:text-slate-300">
                 {bundleConstituents.map((item) => (
                   <li key={`${item.storeItemId}-${item.qtyPerBundle}`}>
                     {item.qtyPerBundle}× {(locale === 'kn' ? item.name.kn : item.name.en) || item.name.en} ({item.unit})
@@ -142,7 +142,7 @@ export function RichItemDetails({
             )}
           </div>
         )}
-        <p className="mt-1 text-sm font-extrabold text-slate-950 tabular-nums">
+        <p className="mt-1 text-sm font-extrabold text-slate-950 dark:text-slate-50 tabular-nums">
           {isKn ? 'ಮೊತ್ತ' : 'Line total'} ₹{lineTotal}
         </p>
       </div>

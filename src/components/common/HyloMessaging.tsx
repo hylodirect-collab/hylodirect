@@ -55,7 +55,7 @@ export function HyloLoader({
       <section className="hd-full-loader__card">
         <HyloLogoLoader message={message} size="lg" />
         {typeof progress === 'number' && (
-          <div className="mt-6 text-xs font-bold text-slate-500">
+          <div className="mt-6 text-xs font-bold text-slate-500 dark:text-slate-400">
             {progress}%
           </div>
         )}
@@ -67,10 +67,10 @@ export function HyloLoader({
 type StatusTone = 'success' | 'error' | 'warning' | 'info';
 
 const statusStyles: Record<StatusTone, string> = {
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-  error: 'border-rose-200 bg-rose-50 text-rose-800',
-  warning: 'border-amber-200 bg-amber-50 text-amber-900',
-  info: 'border-blue-200 bg-blue-50 text-[#1E3A8A]',
+  success: 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300',
+  error: 'border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300',
+  warning: 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200',
+  info: 'border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
 };
 
 export function HyloStatusMessage({
@@ -129,11 +129,11 @@ export function HyloEmptyState({
 }) {
   const message = getHyloMessage(operation, 'empty', locale);
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center">
-      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-[#1E3A8A]">
+    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-[#1E3A8A] dark:text-blue-300">
         <Info className="h-5 w-5" />
       </div>
-      <p className="mt-3 text-sm font-extrabold text-slate-900">{title || message}</p>
+      <p className="mt-3 text-sm font-extrabold text-slate-900 dark:text-slate-100">{title || message}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );

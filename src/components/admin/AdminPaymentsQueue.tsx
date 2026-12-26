@@ -133,16 +133,16 @@ export function AdminPaymentsQueue({ canReviewPayments, onDataChanged }: Props) 
 
   return (
     <div className="space-y-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 dark:bg-blue-500/15 text-[#1E3A8A] dark:text-blue-300">
             <Wallet className="h-4.5 w-4.5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-extrabold text-slate-950">
+            <h2 className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50">
               {t('pendingPayments')}
             </h2>
-            <p className="truncate text-xs text-slate-500">
+            <p className="truncate text-xs text-slate-500 dark:text-slate-400">
               Seller UPI UTR &amp; screenshot verifications
             </p>
           </div>
@@ -151,14 +151,14 @@ export function AdminPaymentsQueue({ canReviewPayments, onDataChanged }: Props) 
           type="button"
           onClick={() => void loadPayments(statusFilter, null, false)}
           disabled={loading}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-100 disabled:opacity-50"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+      <div className="grid grid-cols-4 gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 p-1">
         {(
           [
             { id: 'PENDING', label: t('statusPending') },
@@ -174,7 +174,7 @@ export function AdminPaymentsQueue({ canReviewPayments, onDataChanged }: Props) 
             className={`min-h-11 truncate rounded-lg px-2 text-xs font-extrabold transition ${
               statusFilter === tab.id
                 ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                : 'text-slate-700 hover:bg-white/70'
+                : 'text-slate-700 dark:text-slate-300 hover:bg-white/70'
             }`}
           >
             {tab.label}
@@ -185,7 +185,7 @@ export function AdminPaymentsQueue({ canReviewPayments, onDataChanged }: Props) 
       {!canReviewPayments && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900"
+          className="flex items-center gap-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs font-semibold text-amber-900 dark:text-amber-200"
         >
           <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Read-only role: Approve/Reject requires Settings or Store Ops permission.</span>
@@ -193,23 +193,23 @@ export function AdminPaymentsQueue({ canReviewPayments, onDataChanged }: Props) 
       )}
 
       {errorMsg && (
-        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">
+        <p role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-rose-700 dark:text-rose-300">
           {errorMsg}
         </p>
       )}
       {feedback && (
-        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800">
+        <p role="status" className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs font-bold text-emerald-800 dark:text-emerald-300">
           {feedback}
         </p>
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-10 text-xs font-semibold text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A]" />
+        <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-10 text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A] dark:text-blue-300" />
           <span>Loading payments queue...</span>
         </div>
       ) : payments.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-xs font-semibold text-slate-500">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
           {t('noPayments')}
         </div>
       ) : (
@@ -223,12 +223,12 @@ export function AdminPaymentsQueue({ canReviewPayments, onDataChanged }: Props) 
             return (
               <div
                 key={payment.id}
-                className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs"
+                className="space-y-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="truncate text-sm font-extrabold text-slate-950">
+                      <p className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50">
                         {payment.storeName || payment.storeId}
                       </p>
                       <StatusPill tone={payment.purpose === 'PLAN' ? 'brand' : 'info'}>
@@ -238,7 +238,7 @@ export function AdminPaymentsQueue({ canReviewPayments, onDataChanged }: Props) 
                         <StatusPill tone="danger">Paused for dues</StatusPill>
                       )}
                     </div>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                       {payment.storeCityId ? `${payment.storeCityId} · ` : ''}
                       {submittedLabel}
                       {typeof payment.storeDuesBalance === 'number'
@@ -248,7 +248,7 @@ export function AdminPaymentsQueue({ canReviewPayments, onDataChanged }: Props) 
                   </div>
 
                   <div className="shrink-0 text-right">
-                    <p className="text-base font-extrabold tabular-nums text-[#1E3A8A]">
+                    <p className="text-base font-extrabold tabular-nums text-[#1E3A8A] dark:text-blue-300">
                       {formatInr(payment.amount)}
                     </p>
                     <StatusPill
@@ -269,11 +269,11 @@ export function AdminPaymentsQueue({ canReviewPayments, onDataChanged }: Props) 
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs">
-                  <span className="font-semibold text-slate-600">UTR:</span>
-                  <CodeText className="font-bold text-slate-950">{payment.utr}</CodeText>
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">UTR:</span>
+                  <CodeText className="font-bold text-slate-950 dark:text-slate-50">{payment.utr}</CodeText>
                   {payment.planId && (
-                    <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-slate-700 border border-slate-200">
+                    <span className="rounded-md bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
                       Plan: {payment.planId}
                     </span>
                   )}
@@ -282,7 +282,7 @@ export function AdminPaymentsQueue({ canReviewPayments, onDataChanged }: Props) 
                       href={payment.screenshotUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-extrabold text-[#1E3A8A] hover:bg-blue-50"
+                      className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-[11px] font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
                     >
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
                       {t('viewScreenshot')}
@@ -291,7 +291,7 @@ export function AdminPaymentsQueue({ canReviewPayments, onDataChanged }: Props) 
                 </div>
 
                 {payment.status === 'REJECTED' && payment.rejectReason && (
-                  <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
+                  <p className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-800 dark:text-rose-300">
                     {t('rejectReason')}: {payment.rejectReason}
                   </p>
                 )}
@@ -311,7 +311,7 @@ export function AdminPaymentsQueue({ canReviewPayments, onDataChanged }: Props) 
                       type="button"
                       disabled={busy}
                       onClick={() => setRejectTarget(payment)}
-                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-4 text-xs font-extrabold text-rose-800 hover:bg-rose-100 disabled:opacity-50"
+                      className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-950/40 px-4 text-xs font-extrabold text-rose-800 dark:text-rose-300 hover:bg-rose-100 disabled:opacity-50"
                     >
                       <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{t('reject')}</span>
@@ -329,7 +329,7 @@ export function AdminPaymentsQueue({ canReviewPayments, onDataChanged }: Props) 
           type="button"
           disabled={loadingMore}
           onClick={() => void loadPayments(statusFilter, nextCursor, true)}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50 disabled:opacity-55"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-55"
         >
           {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           <span>{t('loadMore')}</span>

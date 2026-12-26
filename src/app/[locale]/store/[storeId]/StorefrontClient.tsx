@@ -36,7 +36,7 @@ import {
 } from '@/components/storefront/PersonalizedShelvesSection';
 import { StoreTemplateCatalogue } from '@/components/storefront/StoreTemplateCatalogue';
 import { StickyCartBar } from '@/components/storefront/StickyCartBar';
-import { LiveSearchPill, ShareBloom, ThemeModeSwitch } from '@/components/ui/glass-controls';
+import { LiveSearchPill, ShareBloom } from '@/components/ui/glass-controls';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import {
   hasActivePendingChanges,
@@ -454,9 +454,9 @@ export default function StorefrontPage({
   if (loading) {
     return (
       <div className="min-h-screen bg-[var(--hd-canvas)] pb-24" aria-busy="true">
-        <div className="border-b border-slate-200 bg-white">
+        <div className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
           <div className="mx-auto max-w-5xl px-4 py-4">
-            <div className="hd-skeleton h-14 rounded-2xl bg-slate-100" />
+            <div className="hd-skeleton h-14 rounded-2xl bg-slate-100 dark:bg-slate-800" />
           </div>
         </div>
         <main className="mx-auto max-w-5xl space-y-5 px-4 py-5">
@@ -485,11 +485,11 @@ export default function StorefrontPage({
 
     return (
       <div className="min-h-screen bg-[var(--hd-canvas)] pb-24">
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
           <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-4">
             <Link
               href={`/${locale}/stores`}
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-extrabold text-[#1E3A8A]"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>HyloDirect</span>
@@ -499,11 +499,11 @@ export default function StorefrontPage({
         </header>
 
         <main className="mx-auto flex max-w-md flex-col items-center justify-center px-4 py-12 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#1E3A8A]/10 dark:bg-blue-500/15 text-[#1E3A8A] dark:text-blue-300">
             <StoreIcon className="h-8 w-8" aria-hidden="true" />
           </div>
-          <h1 className="mt-4 text-lg font-extrabold text-slate-950">{unavailableTitle}</h1>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{unavailableCopy}</p>
+          <h1 className="mt-4 text-lg font-extrabold text-slate-950 dark:text-slate-50">{unavailableTitle}</h1>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{unavailableCopy}</p>
           <div className="mt-5 flex w-full max-w-xs gap-2">
             <Link
               href={`/${locale}/stores`}
@@ -513,7 +513,7 @@ export default function StorefrontPage({
             </Link>
             <Link
               href={`/${locale}`}
-              className="inline-flex min-h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 hover:bg-slate-50"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               {isKn ? 'ಮುಖಪುಟ' : 'Go Home'}
             </Link>
@@ -653,6 +653,12 @@ export default function StorefrontPage({
 
   return (
     <div
+      style={
+        {
+          '--hd-accent': themeAccent,
+          '--hd-soft-surface': themeSoftSurface,
+        } as React.CSSProperties
+      }
       className={`hd-smart-bg min-h-screen ${getStoreFontClass(activeTheme.fontPreset)} ${
         storeCartActive
           ? 'pb-[calc(6.25rem+env(safe-area-inset-bottom))]'
@@ -662,7 +668,7 @@ export default function StorefrontPage({
       {isAuthorizedPreview && (
         <div
           role="status"
-          className="border-b border-amber-300 bg-amber-100 px-3.5 py-2 text-xs font-extrabold text-amber-950"
+          className="border-b border-amber-300 dark:border-amber-700/60 bg-amber-100 dark:bg-amber-900/45 px-3.5 py-2 text-xs font-extrabold text-amber-950 dark:text-amber-200"
         >
           <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 sm:px-2.5">
             <span className="inline-flex items-center gap-1.5">
@@ -681,7 +687,7 @@ export default function StorefrontPage({
         </div>
       )}
       {/* Store Identity & Delivery Terms Header (Compact; scrolls away cleanly to maximize catalogue space) */}
-      <header className="border-b border-slate-100 bg-white">
+      <header className="border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div
           className="h-1 w-full"
           style={{ background: `linear-gradient(90deg, ${themeAccent}, ${themeAccent}55)` }}
@@ -691,14 +697,12 @@ export default function StorefrontPage({
           <div className="flex items-center justify-between gap-2">
             <Link
               href={`/${locale}`}
-              className="hd-hit-expand inline-flex h-9 items-center gap-1 whitespace-nowrap text-xs font-extrabold hover:underline"
-              style={{ color: themeAccent }}
+              className="hd-hit-expand hd-accent-text inline-flex h-9 items-center gap-1 whitespace-nowrap text-xs font-extrabold hover:underline"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" />
               {isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}
             </Link>
             <div className="flex shrink-0 items-center gap-1.5">
-              <ThemeModeSwitch locale={locale} />
               <LanguageSwitcher compact />
             </div>
           </div>
@@ -709,7 +713,7 @@ export default function StorefrontPage({
                 <img
                   src={themeLogo}
                   alt={storeDisplayName}
-                  className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-white object-cover shadow-2xs"
+                  className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 object-cover shadow-2xs"
                 />
               )}
               <div className="min-w-0 flex-1">
@@ -722,8 +726,8 @@ export default function StorefrontPage({
                   <span
                     className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold leading-tight ${
                       storeAvailability.isOpen
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-rose-100 text-rose-800'
+                        ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
+                        : 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300'
                     }`}
                   >
                     {storeAvailability.isOpen
@@ -735,10 +739,10 @@ export default function StorefrontPage({
                         : `Closed · ${storeAvailability.nextEventLabel || 'Opens soon'}`}
                   </span>
                 </div>
-                <h1 className="mt-0.5 truncate text-base font-extrabold leading-snug text-slate-950 sm:text-xl">
+                <h1 className="mt-0.5 truncate text-base font-extrabold leading-snug text-slate-950 dark:text-slate-50 sm:text-xl">
                   {storeDisplayName}
                 </h1>
-                <p className="truncate text-[11px] font-medium text-slate-600">
+                <p className="truncate text-[11px] font-medium text-slate-600 dark:text-slate-300">
                   {activeTheme.tagline || displayStore.place?.addressLine}
                 </p>
               </div>
@@ -757,7 +761,7 @@ export default function StorefrontPage({
           </div>
 
           {!storeAvailability.isOpen && (
-            <div className="flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800">
+            <div className="flex items-center gap-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 px-3 py-1.5 text-xs font-semibold text-rose-800 dark:text-rose-300">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>
                 {isKn
@@ -768,9 +772,9 @@ export default function StorefrontPage({
           )}
 
           {/* Single Compact Horizontal Metadata Rail */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs font-semibold whitespace-nowrap text-slate-700 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs font-semibold whitespace-nowrap text-slate-700 dark:text-slate-300 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {displayStore.hasOwnDelivery ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[#1E3A8A]">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-1 text-[#1E3A8A] dark:text-blue-300">
                 <Truck className="h-3.5 w-3.5" />
                 {displayStore.freeDeliveryMinCart > 0
                   ? isKn
@@ -781,19 +785,19 @@ export default function StorefrontPage({
                     : `Delivery ₹${displayStore.deliveryFee}`}
               </span>
             ) : (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-amber-900">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 px-2 py-1 text-amber-900 dark:text-amber-200">
                 <Truck className="h-3.5 w-3.5" />
                 {isKn ? 'ರನ್ನರ್ ಡೆಲಿವರಿ' : 'Runner Delivery'}
               </span>
             )}
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-emerald-800">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 text-emerald-800 dark:text-emerald-300">
               <ShoppingBag className="h-3.5 w-3.5" />
               {isKn
                 ? `ಉಚಿತ ಪಿಕಪ್ ~${displayStore.pickupPrepMinutes} ನಿ.`
                 : `~${displayStore.pickupPrepMinutes}m pickup`}
             </span>
             {displayStore.minOrderValue > 0 && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-slate-700">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-1 text-slate-700 dark:text-slate-300">
                 <Clock className="h-3.5 w-3.5" />
                 {isKn ? `ಕನಿಷ್ಠ ₹${displayStore.minOrderValue}` : `Min ₹${displayStore.minOrderValue}`}
               </span>
@@ -806,7 +810,7 @@ export default function StorefrontPage({
 
       {/* Sticky Search Bar + Category Pills (Stays pinned when store details collapse) */}
       <div
-        className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md shadow-2xs"
+        className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-2xs"
         style={{ borderBottomColor: `${themeAccent}33` }}
       >
         <div className="mx-auto max-w-4xl space-y-2 px-3.5 py-2 sm:px-6">
@@ -816,19 +820,19 @@ export default function StorefrontPage({
                 <Link
                   href={`/${locale}`}
                   aria-label={isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#1E3A8A] hover:bg-slate-200"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-200 dark:hover:bg-slate-700"
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </Link>
-                <span className="truncate text-xs font-extrabold text-slate-950">
+                <span className="truncate text-xs font-extrabold text-slate-950 dark:text-slate-50">
                   {storeDisplayName}
                 </span>
               </div>
               <span
                 className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-extrabold ${
                   storeAvailability.isOpen
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-rose-100 text-rose-800'
+                    ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
+                    : 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300'
                 }`}
               >
                 {storeAvailability.isOpen ? (isKn ? 'ತೆರೆದಿದೆ' : 'Open') : isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
@@ -861,7 +865,7 @@ export default function StorefrontPage({
                 }
               />
               {filterText.trim() && (
-                <p className="px-1 text-xs font-semibold text-slate-600" aria-live="polite">
+                <p className="px-1 text-xs font-semibold text-slate-600 dark:text-slate-300" aria-live="polite">
                   {isKn
                     ? `${menuGroups.length + visibleBundles.length} ಫಲಿತಾಂಶಗಳು “${filterText.trim()}” ಗಾಗಿ`
                     : `Showing ${menuGroups.length + visibleBundles.length} results for “${filterText.trim()}”`}
@@ -876,7 +880,7 @@ export default function StorefrontPage({
                 className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-extrabold transition ${
                   selectedCategoryId === 'all'
                     ? 'shadow-2xs'
-                    : 'border border-slate-200 bg-white text-slate-700'
+                    : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
                 }`}
                 style={
                   selectedCategoryId === 'all'
@@ -893,7 +897,7 @@ export default function StorefrontPage({
                   className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-extrabold transition ${
                     selectedCategoryId === '__bestsellers'
                       ? 'shadow-2xs'
-                      : 'border border-slate-200 bg-white text-slate-700'
+                      : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
                   }`}
                   style={
                     selectedCategoryId === '__bestsellers'
@@ -911,7 +915,7 @@ export default function StorefrontPage({
                   className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-extrabold transition ${
                     selectedCategoryId === '__combos'
                       ? 'shadow-2xs'
-                      : 'border border-slate-200 bg-white text-slate-700'
+                      : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
                   }`}
                   style={
                     selectedCategoryId === '__combos'
@@ -930,7 +934,7 @@ export default function StorefrontPage({
                   className={`min-h-[36px] shrink-0 rounded-full px-3 py-1 text-xs font-extrabold capitalize transition ${
                     selectedCategoryId === cid
                       ? 'shadow-2xs'
-                      : 'border border-slate-200 bg-white text-slate-700'
+                      : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
                   }`}
                   style={
                     selectedCategoryId === cid
@@ -949,12 +953,9 @@ export default function StorefrontPage({
       <main className="mx-auto max-w-4xl space-y-2.5 px-3 pt-2.5 pb-4 sm:p-5">
         {(activeTheme.story || activeTheme.highlightBadges.length > 0) && (
           <section
-            className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs"
-            style={
-              activeTheme.layoutTemplate === 'featured_hero'
-                ? { backgroundColor: activeTheme.softSurfaceHex || '#FFFFFF' }
-                : undefined
-            }
+            className={`overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs ${
+              activeTheme.layoutTemplate === 'featured_hero' ? 'hd-soft-surface' : ''
+            }`}
           >
             {(activeTheme.highlightBadges.length > 0 || activeTheme.story) && (
               <div className="space-y-1.5 p-2.5 sm:p-3">
@@ -972,7 +973,7 @@ export default function StorefrontPage({
                   </div>
                 )}
                 {activeTheme.story && (
-                  <p className="text-xs leading-relaxed text-slate-700">{activeTheme.story}</p>
+                  <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">{activeTheme.story}</p>
                 )}
               </div>
             )}
@@ -1000,13 +1001,13 @@ export default function StorefrontPage({
         )}
 
         {visibleBundles.length > 0 && (
-          <section className="space-y-2.5 rounded-2xl border border-amber-200/70 bg-[#FEF9EC] p-3 sm:rounded-3xl sm:p-4">
+          <section className="space-y-2.5 rounded-2xl border border-amber-200/70 dark:border-amber-800/60 bg-[#FEF9EC] dark:bg-amber-950/35 p-3 sm:rounded-3xl sm:p-4">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-1.5 text-base font-extrabold text-slate-950">
+              <h2 className="flex items-center gap-1.5 text-base font-extrabold text-slate-950 dark:text-slate-50">
                 <Sparkles className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
                 {isKn ? 'ವಿಶೇಷ ಕಾಂಬೊ & ಬಂಡಲ್‌ಗಳು' : 'Combos & Value Bundles'}
               </h2>
-              <span className="text-xs font-bold text-slate-500">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                 {visibleBundles.length === 1
                   ? isKn
                     ? '1 ಕಾಂಬೊ'
@@ -1016,7 +1017,7 @@ export default function StorefrontPage({
                     : `${visibleBundles.length} combos`}
               </span>
             </div>
-            <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs">
               {visibleBundles.map((bundle) => {
                 const bQty = getItemQty(bundle.id);
                 const stock = bundle.availableStock ?? 0;
@@ -1046,22 +1047,22 @@ export default function StorefrontPage({
                             : `Combo · ${bundle.constituents.length} ${bundle.constituents.length === 1 ? 'item' : 'items'}`}
                         </span>
                         {disc > 0 && (
-                          <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-extrabold text-emerald-700">
+                          <span className="rounded-md bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
                             {disc}% OFF
                           </span>
                         )}
                       </div>
 
-                      <h3 className="line-clamp-2 text-sm font-extrabold text-slate-950 sm:text-base">
+                      <h3 className="line-clamp-2 text-sm font-extrabold text-slate-950 dark:text-slate-50 sm:text-base">
                         {getBundleDisplayName(bundle.name)}
                       </h3>
 
                       {bundle.description && (
-                        <p className="line-clamp-2 text-xs text-slate-600">{bundle.description}</p>
+                        <p className="line-clamp-2 text-xs text-slate-600 dark:text-slate-300">{bundle.description}</p>
                       )}
 
                       <div className="flex items-baseline gap-2">
-                        <span className="text-base font-extrabold tabular-nums" style={{ color: themeAccent }}>
+                        <span className="hd-accent-text text-base font-extrabold tabular-nums">
                           ₹{bundle.bundlePrice}
                         </span>
                         {bundle.mrp > bundle.bundlePrice && (
@@ -1077,8 +1078,7 @@ export default function StorefrontPage({
                           onClick={() =>
                             setExpandedBundles((p) => ({ ...p, [bundle.id]: !p[bundle.id] }))
                           }
-                          className="text-xs font-bold underline-offset-2 hover:underline"
-                          style={{ color: themeAccent }}
+                          className="hd-accent-text text-xs font-bold underline-offset-2 hover:underline"
                         >
                           {expanded
                             ? isKn
@@ -1089,7 +1089,7 @@ export default function StorefrontPage({
                               : `Show ${bundle.constituents.length} included items`}
                         </button>
                         {expanded && (
-                          <ul className="mt-1.5 space-y-0.5 rounded-xl bg-slate-50 p-2 text-xs text-slate-700">
+                          <ul className="mt-1.5 space-y-0.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 p-2 text-xs text-slate-700 dark:text-slate-300">
                             {bundle.constituents.map((c) => (
                               <li key={c.storeItemId}>
                                 • {c.qtyPerBundle}× {getBundleDisplayName(c.name)} ({c.unit})
@@ -1104,11 +1104,11 @@ export default function StorefrontPage({
                       <HyloShimmerImage
                         src={bundle.imageUrl || themeCover || themeLogo || '/assets/placeholders/products/default-product.svg'}
                         alt={getBundleDisplayName(bundle.name)}
-                        className="h-24 w-24 rounded-2xl border border-slate-100 bg-slate-50"
+                        className="h-24 w-24 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80"
                         imgClassName={bundle.imageUrl ? 'object-contain p-1.5' : 'object-cover'}
                       />
                       {!canOrderBundle ? (
-                        <span className="w-full rounded-xl bg-slate-100 py-2 text-center text-xs font-bold text-slate-600">
+                        <span className="w-full rounded-xl bg-slate-100 dark:bg-slate-800 py-2 text-center text-xs font-bold text-slate-600 dark:text-slate-300">
                           {!storeAvailability.isOpen ? (isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed') : isKn ? 'ಸ್ಟಾಕ್ ಇಲ್ಲ' : 'Out of stock'}
                         </span>
                       ) : bQty === 0 ? (
@@ -1173,20 +1173,20 @@ export default function StorefrontPage({
 
         {/* Store-Type Aware Menu / Catalogue Section */}
         {menuGroups.length === 0 && visibleBundles.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+          <p className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
             {isKn ? 'ಈ ಅಂಗಡಿಯಲ್ಲಿ ಹೊಂದಿಕೆಯಾಗುವ ಉತ್ಪನ್ನಗಳಿಲ್ಲ.' : 'No items match your filter in this store.'}
           </p>
         ) : menuGroups.length > 0 && (
           <section aria-label={getStoreCatalogueHeading({ storeCategory: displayStore.storeCategory, name: displayStore.name, topCategoryIds: storeCategories }, locale)} className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-baseline gap-2 min-w-0">
-                <h2 className="truncate text-base font-extrabold text-slate-950">
+                <h2 className="truncate text-base font-extrabold text-slate-950 dark:text-slate-50">
                   {getStoreCatalogueHeading(
                     { storeCategory: displayStore.storeCategory, name: displayStore.name, topCategoryIds: storeCategories },
                     locale
                   )}
                 </h2>
-                <span className="shrink-0 text-xs font-bold text-slate-500 tabular-nums">
+                <span className="shrink-0 text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
                   ({menuGroups.length})
                 </span>
               </div>
@@ -1195,7 +1195,7 @@ export default function StorefrontPage({
               <div
                 role="group"
                 aria-label={isKn ? 'ಪಟ್ಟಿ ಅಥವಾ ಗ್ರಿಡ್ ನೋಟ' : 'Switch product view'}
-                className="inline-flex shrink-0 items-center rounded-xl border border-slate-200 bg-white p-0.5 shadow-2xs"
+                className="inline-flex shrink-0 items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-0.5 shadow-2xs"
               >
                 <button
                   type="button"
@@ -1209,7 +1209,7 @@ export default function StorefrontPage({
                   className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-extrabold transition ${
                     viewModeOverride === 'list'
                       ? 'shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-950'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-950'
                   }`}
                 >
                   <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1227,7 +1227,7 @@ export default function StorefrontPage({
                   className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-extrabold transition ${
                     viewModeOverride === 'grid'
                       ? 'shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-950'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-950'
                   }`}
                 >
                   <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1268,7 +1268,7 @@ export default function StorefrontPage({
                 type="button"
                 disabled={loadingMore}
                 onClick={() => void loadMoreItems()}
-                className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-white text-xs font-extrabold text-[#1E3A8A] shadow-2xs hover:bg-slate-50 disabled:opacity-50"
+                className="w-full min-h-[44px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
               >
                 {loadingMore
                   ? isKn
@@ -1288,7 +1288,7 @@ export default function StorefrontPage({
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-center text-xs font-extrabold text-amber-950 shadow-lg"
+          className="fixed inset-x-4 bottom-5 z-50 mx-auto max-w-sm rounded-2xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-4 py-2.5 text-center text-xs font-extrabold text-amber-950 dark:text-amber-200 shadow-lg"
         >
           {previewNotice}
         </div>

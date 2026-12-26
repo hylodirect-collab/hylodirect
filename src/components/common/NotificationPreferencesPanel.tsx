@@ -131,8 +131,8 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
 
   if (loading) {
     return (
-      <div className={`rounded-2xl border border-slate-200 bg-white p-5 ${className}`}>
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+      <div className={`rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 ${className}`}>
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading preferences...
         </div>
       </div>
@@ -144,16 +144,16 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
   const visibleCategories = NOTIFICATION_CATEGORY_CATALOG.filter((c) => c.portals.includes(portal));
 
   return (
-    <section className={`space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs ${className}`}>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+    <section className={`space-y-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xs ${className}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <Bell className="h-4 w-4 text-[#1E3A8A]" />
-            <h2 className="text-base font-extrabold text-[#1E3A8A]">
+            <Bell className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" />
+            <h2 className="text-base font-extrabold text-[#1E3A8A] dark:text-blue-300">
               {isKn ? 'ವೈಯಕ್ತಿಕ ಅಧಿಸೂಚನೆ ಆದ್ಯತೆಗಳು' : 'Personalized Notification Preferences'}
             </h2>
           </div>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             {isKn
               ? 'ನಿಮಗೆ ಬೇಕಾದ ಅಧಿಸೂಚನೆ ವಿಭಾಗಗಳು, ಚಾನೆಲ್‌ಗಳು ಮತ್ತು ಶಾಂತ ಸಮಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ.'
               : 'Control which updates reach you across Push, In-App, Email & SMS. Critical security/order alerts are always protected.'}
@@ -178,26 +178,26 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
       </div>
 
       {feedback && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{feedback}</span>
         </div>
       )}
 
       {errorMsg && (
-        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
+        <p role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-800 dark:text-rose-300">
           {errorMsg}
         </p>
       )}
 
       {/* Global Opt-Out & Channel Controls */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+        <label className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3 text-xs">
           <div>
-            <span className="block font-bold text-slate-900">
+            <span className="block font-bold text-slate-900 dark:text-slate-100">
               {isKn ? 'ಐಚ್ಛಿಕ ಅಧಿಸೂಚನೆಗಳನ್ನು ನಿಲ್ಲಿಸಿ (Opt-out)' : 'Global Optional Opt-Out'}
             </span>
-            <span className="mt-0.5 block text-xs text-slate-500">
+            <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
               Mute all promotional and non-critical alerts across channels.
             </span>
           </div>
@@ -205,15 +205,15 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
             type="checkbox"
             checked={prefs.globalOptOut}
             onChange={(e) => setPrefs({ ...prefs, globalOptOut: e.target.checked })}
-            className="mt-1 h-4 w-4 rounded border-slate-300"
+            className="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-700"
           />
         </label>
 
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-          <p className="mb-2 font-bold text-slate-900">Delivery Channels</p>
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3 text-xs">
+          <p className="mb-2 font-bold text-slate-900 dark:text-slate-100">Delivery Channels</p>
           <div className="flex flex-wrap gap-3">
             {(['push', 'inApp', 'email', 'sms'] as NotificationChannel[]).map((ch) => (
-              <label key={ch} className="inline-flex items-center gap-1.5 font-semibold text-slate-700 capitalize">
+              <label key={ch} className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300 capitalize">
                 <input
                   type="checkbox"
                   checked={prefs.channels[ch]}
@@ -223,7 +223,7 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
                       channels: { ...prefs.channels, [ch]: e.target.checked },
                     })
                   }
-                  className="h-3.5 w-3.5 rounded border-slate-300"
+                  className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-700"
                 />
                 {ch === 'inApp' ? 'In-App' : ch.toUpperCase()}
               </label>
@@ -233,10 +233,10 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
       </div>
 
       {/* Quiet Hours */}
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3.5 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="flex items-center gap-2 font-bold text-slate-900">
-            <Clock className="h-4 w-4 text-[#1E3A8A]" />
+          <label className="flex items-center gap-2 font-bold text-slate-900 dark:text-slate-100">
+            <Clock className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" />
             <span>Quiet Hours ({prefs.quietHours.timezone})</span>
             <input
               type="checkbox"
@@ -247,7 +247,7 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
                   quietHours: { ...prefs.quietHours, enabled: e.target.checked },
                 })
               }
-              className="h-4 w-4 rounded border-slate-300"
+              className="h-4 w-4 rounded border-slate-300 dark:border-slate-700"
             />
           </label>
           {prefs.quietHours.enabled && (
@@ -262,7 +262,7 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
                     quietHours: { ...prefs.quietHours, startTime: e.target.value },
                   })
                 }
-                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold"
+                className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-semibold"
               />
               <span>to</span>
               <input
@@ -275,19 +275,19 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
                     quietHours: { ...prefs.quietHours, endTime: e.target.value },
                   })
                 }
-                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold"
+                className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-semibold"
               />
             </div>
           )}
         </div>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           Non-urgent push alerts pause during quiet hours while still remaining visible inside your in-app inbox.
         </p>
       </div>
 
       {/* Category Toggles */}
       <div className="space-y-2">
-        <h3 className="text-xs font-extrabold tracking-wide text-slate-700 uppercase">
+        <h3 className="text-xs font-extrabold tracking-wide text-slate-700 dark:text-slate-300 uppercase">
           Categories
         </h3>
         <div className="grid gap-2.5 sm:grid-cols-2">
@@ -296,20 +296,20 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
             return (
               <label
                 key={cat.id}
-                className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-xs hover:bg-slate-50"
+                className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-xs hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-bold text-slate-900">
+                    <span className="font-bold text-slate-900 dark:text-slate-100">
                       {isKn ? cat.labelKn : cat.labelEn}
                     </span>
                     {cat.critical && (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-blue-50 px-1.5 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-blue-50 dark:bg-blue-950/45 px-1.5 py-0.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                         <ShieldCheck className="h-2.5 w-2.5" /> Critical
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     {isKn ? cat.descKn : cat.descEn}
                   </p>
                 </div>
@@ -326,7 +326,7 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
                       },
                     })
                   }
-                  className="mt-1 h-4 w-4 rounded border-slate-300"
+                  className="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-700"
                 />
               </label>
             );
@@ -334,7 +334,7 @@ export function NotificationPreferencesPanel({ portal, className = '' }: Notific
         </div>
       </div>
 
-      <div className="flex items-center justify-end border-t border-slate-100 pt-3">
+      <div className="flex items-center justify-end border-t border-slate-100 dark:border-slate-800 pt-3">
         <button
           type="button"
           disabled={saving}

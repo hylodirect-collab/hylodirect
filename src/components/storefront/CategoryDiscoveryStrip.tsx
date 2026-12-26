@@ -48,16 +48,16 @@ export function CategoryDiscoveryStrip({
     <GlowSection variant="subtle" aria-label={title} className="space-y-3 p-3.5 sm:p-4">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 className="text-base font-extrabold tracking-tight text-slate-950 sm:text-lg">
+          <h2 className="text-base font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-lg">
             {title}
           </h2>
-          {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
+          {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>}
         </div>
         {selectedCategory !== 'all' && (
           <button
             type="button"
             onClick={() => onSelectCategory('')}
-            className="text-xs font-bold text-[#1E3A8A] hover:underline"
+            className="text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
           >
             {isKn ? 'ಎಲ್ಲಾ ನೋಡಿ' : 'Show all'}
           </button>
@@ -73,15 +73,15 @@ export function CategoryDiscoveryStrip({
           <span
             className={`flex h-16 w-16 items-center justify-center rounded-2xl border transition sm:h-18 sm:w-18 ${
               selectedCategory === 'all'
-                ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B] shadow-sm ring-2 ring-[#1E3A8A]/20'
-                : 'border-slate-200 bg-white text-[#1E3A8A] group-hover:border-[#F59E0B]'
+                ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-[#F59E0B] shadow-sm ring-2 ring-[#1E3A8A]/20'
+                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-[#1E3A8A] dark:text-blue-300 group-hover:border-[#F59E0B]'
             }`}
           >
             <LayoutGrid className="h-6 w-6" />
           </span>
           <span
             className={`line-clamp-2 text-xs leading-tight ${
-              selectedCategory === 'all' ? 'font-extrabold text-[#1E3A8A]' : 'font-bold text-slate-700'
+              selectedCategory === 'all' ? 'font-extrabold text-[#1E3A8A] dark:text-blue-300' : 'font-bold text-slate-700 dark:text-slate-300'
             }`}
           >
             {isKn ? 'ಎಲ್ಲಾ' : 'All Items'}
@@ -101,10 +101,10 @@ export function CategoryDiscoveryStrip({
               className="group flex w-[74px] shrink-0 flex-col items-center gap-1.5 text-center sm:w-auto"
             >
               <div
-                className={`relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border bg-white p-1.5 transition sm:h-18 sm:w-18 ${
+                className={`relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border bg-white dark:bg-slate-900 p-1.5 transition sm:h-18 sm:w-18 ${
                   active
-                    ? 'border-[#1E3A8A] ring-2 ring-[#1E3A8A]/25 shadow-sm'
-                    : 'border-slate-200 group-hover:border-[#F59E0B] group-hover:shadow-2xs'
+                    ? 'border-[#1E3A8A] dark:border-blue-400 ring-2 ring-[#1E3A8A]/25 shadow-sm'
+                    : 'border-slate-200 dark:border-slate-800 group-hover:border-[#F59E0B] group-hover:shadow-2xs'
                 }`}
               >
                 <HyloShimmerImage
@@ -122,7 +122,7 @@ export function CategoryDiscoveryStrip({
               </div>
               <span
                 className={`line-clamp-2 text-xs leading-tight ${
-                  active ? 'font-extrabold text-[#1E3A8A]' : 'font-semibold text-slate-700'
+                  active ? 'font-extrabold text-[#1E3A8A] dark:text-blue-300' : 'font-semibold text-slate-700 dark:text-slate-300'
                 }`}
               >
                 {catName}

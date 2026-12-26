@@ -77,19 +77,19 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
+    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs">
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((v) => !v)}
-        className="flex min-h-[48px] w-full items-center justify-between gap-2 px-4 py-3 text-left transition hover:bg-slate-50 rounded-2xl"
+        className="flex min-h-[48px] w-full items-center justify-between gap-2 px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800 rounded-2xl"
       >
         <span className="flex min-w-0 items-center gap-2">
-          <Database className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
-          <span className="truncate text-xs font-extrabold text-slate-900">
+          <Database className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
+          <span className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
             QA / Developer Tools
           </span>
-          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+          <span className="shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">
             Non-Production
           </span>
         </span>
@@ -100,11 +100,11 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
       </button>
 
       {expanded && (
-        <div className="space-y-3 border-t border-slate-100 px-4 pt-3 pb-4">
-          <p className="text-xs text-slate-500">
+        <div className="space-y-3 border-t border-slate-100 dark:border-slate-800 px-4 pt-3 pb-4">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Seeds 6 Admin roles, 5 Customers, 15+ Store Owner lifecycle states (Draft, GST/Non-GST,
             Submitted, Review, Changes, Approved, Rejected, Suspended), Master SKUs, SKU Sync Queue,
-            Orders &amp; Notifications. See <code className="rounded bg-slate-100 px-1">docs/TEST_DATA_AND_REALTIME_SCENARIOS.md</code>.
+            Orders &amp; Notifications. See <code className="rounded bg-slate-100 dark:bg-slate-800 px-1">docs/TEST_DATA_AND_REALTIME_SCENARIOS.md</code>.
           </p>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -119,10 +119,10 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
                 { value: 'standard', label: 'Standard Preset' },
                 { value: 'large', label: 'Large Preset' },
               ]}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800"
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200"
             />
 
-            <label className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700">
+            <label className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
               <span>Min SKUs:</span>
               <input
                 type="number"
@@ -131,7 +131,7 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
                 value={minProducts}
                 onChange={(e) => setMinProducts(Math.max(1, Math.min(50, Number(e.target.value) || 10)))}
                 disabled={busy !== null}
-                className="w-11 bg-transparent text-center font-bold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                className="w-11 bg-transparent text-center font-bold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
               />
             </label>
 
@@ -180,7 +180,7 @@ export function TestDataSeederBar({ onSeeded }: TestDataSeederBarProps) {
           </div>
 
           {message && (
-            <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
+            <div className="flex items-start gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
               <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]" />
               <span className="break-words">{message}</span>
             </div>

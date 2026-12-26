@@ -164,7 +164,7 @@ function WishlistContent() {
 
   return (
     <div className="hd-smart-bg min-h-screen pb-40 sm:pb-28">
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
           <SmartBackButton
             fallbackHref={`/${locale}`}
@@ -176,15 +176,15 @@ function WishlistContent() {
 
       <main className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
         <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-500">
             <Heart className="h-5 w-5 fill-current" />
           </span>
           <div>
             <p className="hd-eyebrow">{isKn ? 'ನಿಮ್ಮ ಸಂಗ್ರಹ' : 'Your collection'}</p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-950">
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-slate-50">
               {isKn ? 'ಇಚ್ಛಾಪಟ್ಟಿ' : 'Wishlist'}
             </h1>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
               {isKn
                 ? 'ಖಾತೆ ಸೃಷ್ಟಿಸದೆ ಉಳಿಸಬಹುದು; ಸೈನ್ ಇನ್ ಮಾಡಿದಾಗ ಪಟ್ಟಿಯನ್ನು ನಿಮ್ಮೊಂದಿಗೆ ಸಿಂಕ್ ಮಾಡುತ್ತೇವೆ.'
                 : 'Save products without an account; we will sync them when you sign in.'}
@@ -192,11 +192,11 @@ function WishlistContent() {
           </div>
         </div>
 
-        {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+        {error && <p role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/40 p-3 text-sm text-rose-700 dark:text-rose-300">{error}</p>}
         {actionNotice && (
-          <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+          <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
             <span>{actionNotice}</span>
-            <Link href={`/${locale}/checkout`} className="font-extrabold text-[#1E3A8A] underline">
+            <Link href={`/${locale}/checkout`} className="font-extrabold text-[#1E3A8A] dark:text-blue-300 underline">
               {isKn ? 'ಬುಟ್ಟಿ ನೋಡಿ' : 'Go to Checkout'}
             </Link>
           </div>
@@ -206,10 +206,10 @@ function WishlistContent() {
         ) : products.length === 0 ? (
           <div className="hd-surface flex flex-col items-center px-6 py-12 text-center">
             <HyloAsset kind="empty-wishlist" alt={isKn ? 'ಇಚ್ಛಾಪಟ್ಟಿ ಖಾಲಿ' : 'Empty wishlist'} className="h-36 w-44" />
-            <h2 className="mt-3 text-lg font-bold text-slate-900">
+            <h2 className="mt-3 text-lg font-bold text-slate-900 dark:text-slate-100">
               {getHyloMessage('wishlist', 'empty', locale)}
             </h2>
-            <p className="mt-1 max-w-sm text-sm text-slate-600">
+            <p className="mt-1 max-w-sm text-sm text-slate-600 dark:text-slate-300">
               {isKn ? 'ನಿಮ್ಮ ಮೆಚ್ಚಿನವುಗಳನ್ನು ಕಂಡು ಹೃದಯ ಚಿಹ್ನೆಯನ್ನು ಒತ್ತಿ.' : 'Find a favourite and tap the heart to save it.'}
             </p>
             <Link href={`/${locale}`} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-sm font-bold text-white">
@@ -240,28 +240,28 @@ function WishlistContent() {
                       }}
                     />
                   ) : (
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-500">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-500 dark:text-slate-400">
                       {item?.unit || '—'}
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-sm font-bold text-slate-900">{displayName}</h2>
+                    <h2 className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">{displayName}</h2>
                     {item ? (
                       <>
-                        <p className="mt-0.5 text-xs text-slate-500">{item.unit}</p>
-                        <p className="mt-1 font-extrabold tabular-nums text-[#1E3A8A]">
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{item.unit}</p>
+                        <p className="mt-1 font-extrabold tabular-nums text-[#1E3A8A] dark:text-blue-300">
                           {formatInr(item.sellingPrice)}
                         </p>
                       </>
                     ) : (
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                         {isKn ? 'ಪಟ್ಟಿಯಿಂದ ತೆಗೆದುಹಾಕಿ' : 'Remove this item from your saved list.'}
                       </p>
                     )}
                     {item && (
                       <Link
                         href={`/${locale}/store/${item.storeId}`}
-                        className="mt-1 inline-block text-xs font-bold text-[#1E3A8A] underline"
+                        className="mt-1 inline-block text-xs font-bold text-[#1E3A8A] dark:text-blue-300 underline"
                       >
                         {isKn ? 'ಅಂಗಡಿಯಲ್ಲಿ ನೋಡಿ' : 'View in store'}
                       </Link>

@@ -264,12 +264,12 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
   };
 
   return (
-    <div className="space-y-3 rounded-3xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-5">
+    <div className="space-y-3 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs sm:p-5">
       <div className="flex items-center justify-between gap-2.5">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <Layers className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
-            <h3 className="truncate text-sm font-extrabold text-slate-900 sm:text-base">
+            <Layers className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+            <h3 className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100 sm:text-base">
               {showBuilder
                 ? editingId
                   ? 'Edit Bundle'
@@ -278,7 +278,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
             </h3>
           </div>
           {!showBuilder && (
-            <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
+            <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
               Bundle 2+ shelf items together. Stock auto-syncs &amp; deducts atomically.
             </p>
           )}
@@ -291,7 +291,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
               resetBuilder();
             }}
             aria-label="Close bundle builder"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-slate-100"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -314,8 +314,8 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
         <div
           className={`rounded-xl border px-3 py-2 text-xs font-bold ${
             feedback.kind === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-rose-200 bg-rose-50 text-rose-800'
+              ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
+              : 'border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300'
           }`}
         >
           {feedback.text}
@@ -325,19 +325,19 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
       {showBuilder && (
         <div className="space-y-2.5">
           {/* 1. Bundle Basics Card (Open by Default) */}
-          <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/50 p-2.5">
-            <label className="block text-[11px] font-bold text-slate-700">
+          <div className="space-y-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 p-2.5">
+            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
               Bundle Title (English) *
               <input
                 value={nameEn}
                 onChange={(e) => setNameEn(e.target.value)}
                 maxLength={80}
                 placeholder="e.g., Monthly Breakfast Value Combo"
-                className="hd-field mt-1 min-h-9 w-full px-3 text-sm text-slate-900 sm:text-xs"
+                className="hd-field mt-1 min-h-9 w-full px-3 text-sm text-slate-900 dark:text-slate-100 sm:text-xs"
               />
             </label>
             <div className="grid grid-cols-2 gap-2">
-              <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+              <label className="block min-w-0 text-[11px] font-bold text-slate-700 dark:text-slate-300">
                 Category
                 <BrandedSelectField
                   value={categoryId}
@@ -351,10 +351,10 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                     })),
                     { value: 'bundles', label: 'Combos & Value Kits' },
                   ]}
-                  className="mt-1 min-h-9 w-full py-1 text-xs font-bold text-slate-800"
+                  className="mt-1 min-h-9 w-full py-1 text-xs font-bold text-slate-800 dark:text-slate-200"
                 />
               </label>
-              <label className="block min-w-0 text-[11px] font-bold text-slate-700">
+              <label className="block min-w-0 text-[11px] font-bold text-slate-700 dark:text-slate-300">
                 Bundle Price (₹) *
                 <input
                   type="number"
@@ -367,23 +367,23 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                       ? `~₹${Math.round(totalConstituentSelling * 0.9)}`
                       : 'e.g., 249'
                   }
-                  className="hd-field mt-1 min-h-9 w-full px-2.5 text-sm font-bold text-[#1E3A8A] sm:text-xs"
+                  className="hd-field mt-1 min-h-9 w-full px-2.5 text-sm font-bold text-[#1E3A8A] dark:text-blue-300 sm:text-xs"
                 />
               </label>
             </div>
             {/* Compact inline summary strip */}
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] font-bold tabular-nums">
-              <span className="rounded-lg bg-slate-200/70 px-2 py-0.5 text-slate-700">
+              <span className="rounded-lg bg-slate-200/70 px-2 py-0.5 text-slate-700 dark:text-slate-300">
                 MRP: ₹{totalConstituentMrp}
               </span>
-              <span className="rounded-lg bg-emerald-50 px-2 py-0.5 text-emerald-800 ring-1 ring-emerald-200/70">
+              <span className="rounded-lg bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-emerald-800 dark:text-emerald-300 ring-1 ring-emerald-200/70">
                 Saves: ₹{estimatedSavings}
               </span>
               <span
                 className={`rounded-lg px-2 py-0.5 ${
                   derivedStock > 0
-                    ? 'bg-blue-50 text-[#1E3A8A] ring-1 ring-blue-200/70'
-                    : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/70'
+                    ? 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300 ring-1 ring-blue-200/70'
+                    : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 ring-1 ring-rose-200/70'
                 }`}
               >
                 Stock: {derivedStock}
@@ -392,11 +392,11 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
           </div>
 
           {/* 2. Included Items Card (Bounded Scrollable Shelf Picker) */}
-          <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-2.5">
+          <div className="space-y-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-extrabold text-slate-900">
+              <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
                 Included Items{' '}
-                <span className="font-bold text-slate-500">
+                <span className="font-bold text-slate-500 dark:text-slate-400">
                   ({selected.length}/12 · min 2)
                 </span>
               </p>
@@ -417,14 +417,14 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                 {selected.map(({ item, qtyPerBundle }) => (
                   <span
                     key={item.id}
-                    className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#1E3A8A]/25 bg-blue-50/70 py-0.5 pr-1 pl-2 text-[11px] font-bold text-[#1E3A8A]"
+                    className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#1E3A8A]/25 dark:border-blue-700/55 bg-blue-50/70 dark:bg-blue-950/40 py-0.5 pr-1 pl-2 text-[11px] font-bold text-[#1E3A8A] dark:text-blue-300"
                   >
                     <span className="max-w-[120px] truncate">{item.name.en}</span>
                     <button
                       type="button"
                       onClick={() => changeItemQty(item.id, -1)}
                       aria-label={`Decrease ${item.name.en} quantity`}
-                      className="flex h-4 w-4 items-center justify-center rounded-full bg-white text-[#1E3A8A] ring-1 ring-slate-200"
+                      className="flex h-4 w-4 items-center justify-center rounded-full bg-white dark:bg-slate-900 text-[#1E3A8A] dark:text-blue-300 ring-1 ring-slate-200 dark:ring-slate-700"
                     >
                       <Minus className="h-2.5 w-2.5" />
                     </button>
@@ -433,7 +433,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                       type="button"
                       onClick={() => changeItemQty(item.id, 1)}
                       aria-label={`Increase ${item.name.en} quantity`}
-                      className="flex h-4 w-4 items-center justify-center rounded-full bg-white text-[#1E3A8A] ring-1 ring-slate-200"
+                      className="flex h-4 w-4 items-center justify-center rounded-full bg-white dark:bg-slate-900 text-[#1E3A8A] dark:text-blue-300 ring-1 ring-slate-200 dark:ring-slate-700"
                     >
                       <Plus className="h-2.5 w-2.5" />
                     </button>
@@ -458,14 +458,14 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                 value={pickerQuery}
                 onChange={(e) => setPickerQuery(e.target.value)}
                 placeholder="Search shelf items..."
-                className="h-9 w-full rounded-xl border border-slate-200/90 bg-slate-100/90 pr-3 pl-8 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#1E3A8A]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10 sm:text-xs"
+                className="h-9 w-full rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-800/90 pr-3 pl-8 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors focus:border-[#1E3A8A]/60 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10 sm:text-xs"
               />
             </div>
 
             {/* Compact bounded scrollable shelf picker */}
-            <div className="max-h-[220px] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-100">
+            <div className="max-h-[220px] divide-y divide-slate-100 dark:divide-slate-800 overflow-y-auto rounded-xl border border-slate-100 dark:border-slate-800">
               {pagedPickerItems.length === 0 ? (
-                <p className="p-4 text-center text-xs text-slate-500">
+                <p className="p-4 text-center text-xs text-slate-500 dark:text-slate-400">
                   No matching shelf items found.
                 </p>
               ) : (
@@ -479,27 +479,27 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                       className={`flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition ${
                         isPicked
                           ? 'bg-blue-50/75'
-                          : 'bg-white hover:bg-slate-50'
+                          : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
                       <HyloShimmerImage
                         src={item.imageUrl}
                         alt={item.name.en}
-                        className="h-8 w-8 shrink-0 rounded-lg border border-slate-200 bg-slate-50"
+                        className="h-8 w-8 shrink-0 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80"
                         imgClassName="object-contain p-0.5"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-bold leading-tight text-slate-900">
+                        <p className="truncate text-xs font-bold leading-tight text-slate-900 dark:text-slate-100">
                           {item.name.en}
                         </p>
-                        <p className="truncate text-[10px] font-medium text-slate-500">
+                        <p className="truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">
                           {item.unit} · ₹{item.sellingPrice}
                         </p>
                       </div>
                       {isPicked ? (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
                       ) : (
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#1E3A8A]">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 text-[#1E3A8A] dark:text-blue-300">
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
                       )}
@@ -510,7 +510,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
             </div>
 
             {totalPickerPages > 1 && (
-              <div className="flex items-center justify-between pt-0.5 text-[11px] font-bold text-slate-600 tabular-nums">
+              <div className="flex items-center justify-between pt-0.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
                 <span>
                   Page {pickerPage} / {totalPickerPages}
                 </span>
@@ -519,7 +519,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                     type="button"
                     disabled={pickerPage <= 1}
                     onClick={() => setPickerPage((p) => Math.max(1, p - 1))}
-                    className="inline-flex h-7 items-center gap-0.5 rounded-lg border border-slate-200 bg-white px-2 disabled:opacity-40"
+                    className="inline-flex h-7 items-center gap-0.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 disabled:opacity-40"
                   >
                     <ChevronLeft className="h-3 w-3" />
                     <span>Prev</span>
@@ -539,35 +539,35 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
           </div>
 
           {/* 3. Collapsed Optional Details Accordion */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <button
               type="button"
               aria-expanded={optionalOpen}
               onClick={() => setOptionalOpen((v) => !v)}
-              className="flex min-h-[40px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
+              className="flex min-h-[40px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <span className="truncate">
                 Optional Details (Kannada Title, Description, Custom Image)
               </span>
               {optionalOpen ? (
-                <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+                <ChevronUp className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
               ) : (
-                <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+                <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
               )}
             </button>
             {optionalOpen && (
-              <div className="space-y-2.5 border-t border-slate-100 bg-slate-50/50 p-2.5">
-                <label className="block text-[11px] font-bold text-slate-700">
+              <div className="space-y-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 p-2.5">
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
                   Bundle Title (Kannada)
                   <input
                     value={nameKn}
                     onChange={(e) => setNameKn(e.target.value)}
                     maxLength={80}
                     placeholder="e.g., ಮಾಸಿಕ ಉಪಹಾರ ಕಾಂಬೋ"
-                    className="hd-field mt-1 min-h-9 w-full px-3 text-xs text-slate-900"
+                    className="hd-field mt-1 min-h-9 w-full px-3 text-xs text-slate-900 dark:text-slate-100"
                   />
                 </label>
-                <label className="block text-[11px] font-bold text-slate-700">
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
                   Description
                   <textarea
                     rows={2}
@@ -575,7 +575,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                     onChange={(e) => setDescription(e.target.value)}
                     maxLength={280}
                     placeholder="Short summary of what makes this kit great value..."
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none"
                   />
                 </label>
                 <ProductImageUploader
@@ -595,7 +595,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
               type="button"
               disabled={saving}
               onClick={() => void handleSave('draft')}
-              className="inline-flex min-h-[42px] flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex min-h-[42px] flex-1 items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-extrabold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
             >
               Save Draft
             </button>
@@ -619,12 +619,12 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
       />
 
       {loading ? (
-        <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
+        <div className="h-24 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
       ) : bundles.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
+        <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-6 text-center">
           <Package className="mx-auto h-6 w-6 text-slate-400" />
-          <p className="mt-1.5 text-xs font-bold text-slate-700">No combos or bundles yet</p>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">No combos or bundles yet</p>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             Increase average order value by bundling everyday staples together.
           </p>
         </div>
@@ -633,12 +633,12 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
           {bundles.map((b) => (
             <div
               key={b.id}
-              className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:flex-row sm:items-center"
+              className="flex flex-col gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:flex-row sm:items-center"
             >
               <HyloShimmerImage
                 src={b.imageUrl}
                 alt={b.name.en}
-                className="h-14 w-14 shrink-0 rounded-xl bg-slate-50"
+                className="h-14 w-14 shrink-0 rounded-xl bg-slate-50 dark:bg-slate-800/80"
                 imgClassName="object-contain p-1"
               />
               <div className="min-w-0 flex-1 space-y-1">
@@ -649,21 +649,21 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                       b.status === 'APPROVED' && b.isAvailable
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-amber-100 text-amber-900'
+                        ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
+                        : 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
                     }`}
                   >
                     {b.isAvailable ? b.status : 'PAUSED'}
                   </span>
-                  <span className="text-xs font-bold text-slate-600">
+                  <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                     Derived Stock: {b.availableStock ?? 0}
                   </span>
                 </div>
-                <p className="truncate text-sm font-extrabold text-slate-900">
+                <p className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">
                   {b.name.en} · ₹{b.bundlePrice}{' '}
                   <span className="text-xs font-medium text-slate-400 line-through">₹{b.mrp}</span>
                 </p>
-                <p className="truncate text-xs text-slate-600">
+                <p className="truncate text-xs text-slate-600 dark:text-slate-300">
                   Includes: {b.constituents.map((c) => `${c.qtyPerBundle}× ${c.name.en}`).join(', ')}
                 </p>
               </div>
@@ -671,14 +671,14 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                 <button
                   type="button"
                   onClick={() => openEditBundle(b)}
-                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700"
+                  className="rounded-lg border border-slate-200 dark:border-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
                   Edit
                 </button>
                 <button
                   type="button"
                   onClick={() => void runAction(b.id, b.isAvailable ? 'PAUSE' : 'RESUME')}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
                   {b.isAvailable ? (
                     <>
@@ -693,7 +693,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                 <button
                   type="button"
                   onClick={() => void runAction(b.id, 'DELETE')}
-                  className="rounded-lg border border-rose-200 px-2 py-1.5 text-xs font-bold text-rose-700"
+                  className="rounded-lg border border-rose-200 dark:border-rose-800/60 px-2 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300"
                 >
                   Delete
                 </button>

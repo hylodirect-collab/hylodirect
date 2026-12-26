@@ -391,17 +391,17 @@ export function ProductModerationAndSyncManager({
       <div
         role="region"
         aria-label="Product moderation and SKU sync controls"
-        className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-3.5"
+        className="space-y-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs sm:p-3.5"
       >
         {/* Row 1: Primary tabs (full-width scroll, zero collision) */}
-        <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto touch-pan-x border-b border-slate-100 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto touch-pan-x border-b border-slate-100 dark:border-slate-800 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
             onClick={() => setSubTab('sku_sync')}
             className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-extrabold transition ${
               subTab === 'sku_sync'
                 ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70'
             }`}
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -414,7 +414,7 @@ export function ProductModerationAndSyncManager({
             className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-extrabold transition ${
               subTab === 'products'
                 ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70'
             }`}
           >
             <PackageCheck className="h-3.5 w-3.5 shrink-0" />
@@ -427,7 +427,7 @@ export function ProductModerationAndSyncManager({
             className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-extrabold transition ${
               subTab === 'audit'
                 ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70'
             }`}
           >
             <History className="h-3.5 w-3.5 shrink-0" />
@@ -441,7 +441,7 @@ export function ProductModerationAndSyncManager({
             <div
               role="tablist"
               aria-label="Queue status"
-              className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-slate-100 p-0.5"
+              className="inline-flex shrink-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 p-0.5"
             >
               {(['PENDING', 'PROCESSED'] as const).map((st) => (
                 <button
@@ -453,7 +453,7 @@ export function ProductModerationAndSyncManager({
                   className={`min-h-[34px] whitespace-nowrap rounded-lg px-2 text-[11px] font-extrabold transition sm:px-2.5 sm:text-xs ${
                     activeFilterState === st
                       ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                      : 'text-slate-700 hover:text-slate-950'
+                      : 'text-slate-700 dark:text-slate-300 hover:text-slate-950'
                   }`}
                 >
                   {st === 'PENDING' ? 'Pending' : 'Approved'}
@@ -469,7 +469,7 @@ export function ProductModerationAndSyncManager({
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search SKU..."
               aria-label="Search product, store, or SKU"
-              className="h-[38px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 pr-2.5 pl-8 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
+              className="h-[38px] w-full min-w-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 pr-2.5 pl-8 text-base text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
             />
           </div>
 
@@ -479,7 +479,7 @@ export function ProductModerationAndSyncManager({
             onClick={() => void loadQueue(skuFilter, productFilter, {}, false, true)}
             aria-label="Refresh moderation queue"
             title="Refresh"
-            className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${loading || refreshing ? 'animate-spin' : ''}`} />
           </button>
@@ -487,12 +487,12 @@ export function ProductModerationAndSyncManager({
       </div>
 
       {feedback && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
+        <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
           {feedback}
         </div>
       )}
       {errorMsg && (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-red-200 dark:border-rose-800/60 bg-red-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-red-700 dark:text-rose-300">
           <span>{errorMsg}</span>
           <button
             type="button"
@@ -500,7 +500,7 @@ export function ProductModerationAndSyncManager({
               setLoading(true);
               void loadQueue(skuFilter, productFilter);
             }}
-            className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-red-700 shadow-xs"
+            className="rounded-lg bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-bold text-red-700 dark:text-rose-300 shadow-xs"
           >
             Retry
           </button>
@@ -512,11 +512,11 @@ export function ProductModerationAndSyncManager({
       ) : subTab === 'sku_sync' ? (
         <div className="space-y-3">
           {visibleSkus.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-8 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400">
                 <Sparkles className="h-5 w-5" />
               </div>
-              <p className="mt-2.5 text-sm font-extrabold text-slate-900">
+              <p className="mt-2.5 text-sm font-extrabold text-slate-900 dark:text-slate-100">
                 {skuFilter === 'PENDING'
                   ? 'No pending SKU submissions to review'
                   : 'No processed SKU submissions'}
@@ -526,7 +526,7 @@ export function ProductModerationAndSyncManager({
                 onClick={() =>
                   handleToggleQueueFilter(skuFilter === 'PENDING' ? 'PROCESSED' : 'PENDING')
                 }
-                className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
+                className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 {skuFilter === 'PENDING' ? 'View Approved / Processed' : 'Back to Pending Queue'}
               </button>
@@ -550,19 +550,19 @@ export function ProductModerationAndSyncManager({
                         <img
                           src={sub.imageUrl}
                           alt={sub.name?.en}
-                          className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 object-cover"
+                          className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 dark:border-slate-800 object-cover"
                         />
                       ) : (
                         <div
                           aria-label="No product image"
-                          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50/70 text-[#1E3A8A]/65"
+                          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A]/65"
                         >
                           <Package className="h-6 w-6" aria-hidden="true" />
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-extrabold text-slate-900">{sub.name?.en}</h3>
+                          <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">{sub.name?.en}</h3>
                           <GlowBadge
                             tone={
                               sub.status === 'PENDING_REVIEW'
@@ -576,8 +576,8 @@ export function ProductModerationAndSyncManager({
                             {sub.status.replace(/_/g, ' ')}
                           </GlowBadge>
                         </div>
-                        <p className="mt-1 text-xs text-slate-600">
-                          <span className="font-semibold text-slate-800">{sub.storeName}</span>
+                        <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">{sub.storeName}</span>
                           {sub.brand ? ` · ${sub.brand}` : ''}
                           {sub.unit ? ` · ${sub.unit}` : ''}
                           {sub.categoryId ? ` · ${sub.categoryId}` : ''}
@@ -585,7 +585,7 @@ export function ProductModerationAndSyncManager({
                         {(sub.sellerSku || sub.barcode || sub.canonicalSystemSku || sub.canonicalSku) && (
                           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
                             {sub.sellerSku && (
-                              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
+                              <span className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 dark:text-slate-400">
                                 {sub.sellerSku}
                               </span>
                             )}
@@ -607,10 +607,10 @@ export function ProductModerationAndSyncManager({
 
                   {/* Candidate Master Catalogue Matches */}
                   {isPending && (
-                    <div className="space-y-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div className="space-y-3 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3">
                       {sub.possibleMasterMatches && sub.possibleMasterMatches.length > 0 ? (
                         <div className="space-y-2">
-                          <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+                          <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
                             Suggested Master Matches
                           </p>
                           <div className="grid gap-2 sm:grid-cols-2">
@@ -620,13 +620,13 @@ export function ProductModerationAndSyncManager({
                                 type="button"
                                 disabled={busy}
                                 onClick={() => void handleSkuAction(sub, 'MATCH_EXISTING', cand.id)}
-                                className="flex w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2.5 text-left transition hover:border-[#1E3A8A] disabled:opacity-50"
+                                className="flex w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 text-left transition hover:border-[#1E3A8A] dark:hover:border-blue-400 disabled:opacity-50"
                               >
                                 <div className="min-w-0 flex-1">
-                                  <p className="truncate text-xs font-bold text-slate-900">
+                                  <p className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
                                     {cand.nameEn}
                                   </p>
-                                  <p className="truncate text-xs text-slate-500">
+                                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                                     {cand.brand ? `${cand.brand} • ` : ''}
                                     {cand.unit} • Score {cand.score}
                                   </p>
@@ -639,7 +639,7 @@ export function ProductModerationAndSyncManager({
                           </div>
                         </div>
                       ) : (
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                           No automatic Master match found. Match manually below or approve as a new Master SKU.
                         </p>
                       )}
@@ -659,13 +659,13 @@ export function ProductModerationAndSyncManager({
                               label: `${master.nameEn} (${master.unit || master.categoryId})`,
                               searchText: master.id,
                             }))}
-                            className="box-border min-h-[40px] w-full min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                            className="box-border min-h-[40px] w-full min-w-0 flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
                           />
                           <button
                             type="button"
                             disabled={busy || !manualMatchTarget[sub.id]}
                             onClick={() => void handleSkuAction(sub, 'MATCH_EXISTING')}
-                            className="min-h-[40px] shrink-0 rounded-xl border border-[#1E3A8A] bg-white px-3.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-50 disabled:opacity-40"
+                            className="min-h-[40px] shrink-0 rounded-xl border border-[#1E3A8A] dark:border-blue-400 bg-white dark:bg-slate-900 px-3.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45 disabled:opacity-40"
                           >
                             Link Master
                           </button>
@@ -677,7 +677,7 @@ export function ProductModerationAndSyncManager({
                             setNotesById((prev) => ({ ...prev, [sub.id]: e.target.value }))
                           }
                           placeholder="Review note / feedback to seller (required for reject)"
-                          className="box-border min-h-[40px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                          className="box-border min-h-[40px] w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs"
                         />
                       </div>
 
@@ -696,7 +696,7 @@ export function ProductModerationAndSyncManager({
                             type="button"
                             disabled={busy}
                             onClick={() => void handleSkuAction(sub, 'REQUEST_CHANGES')}
-                            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-extrabold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-3 text-xs font-extrabold text-amber-800 dark:text-amber-300 hover:bg-amber-100 disabled:opacity-50"
                           >
                             <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
                             <span>Request Changes</span>
@@ -706,7 +706,7 @@ export function ProductModerationAndSyncManager({
                           type="button"
                           disabled={busy}
                           onClick={() => void handleSkuAction(sub, 'REJECT')}
-                          className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                          className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-900/35 disabled:opacity-50"
                         >
                           <XCircle className="h-3.5 w-3.5 shrink-0" /> Reject SKU
                         </button>
@@ -721,8 +721,8 @@ export function ProductModerationAndSyncManager({
       ) : subTab === 'products' ? (
         <div className="space-y-3">
           {productFilter === 'PENDING' && selectedProductIds.length > 0 && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2">
-              <span className="text-xs font-extrabold text-[#1E3A8A]">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 px-3 py-2">
+              <span className="text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                 {selectedProductIds.length} selected
               </span>
               <button
@@ -736,11 +736,11 @@ export function ProductModerationAndSyncManager({
           )}
 
           {visibleProducts.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-8 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400">
                 <PackageCheck className="h-5 w-5" />
               </div>
-              <p className="mt-2.5 text-sm font-extrabold text-slate-900">
+              <p className="mt-2.5 text-sm font-extrabold text-slate-900 dark:text-slate-100">
                 {productFilter === 'PENDING'
                   ? 'No pending seller listings to review'
                   : 'No processed seller listings'}
@@ -750,7 +750,7 @@ export function ProductModerationAndSyncManager({
                 onClick={() =>
                   handleToggleQueueFilter(productFilter === 'PENDING' ? 'PROCESSED' : 'PENDING')
                 }
-                className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
+                className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 {productFilter === 'PENDING'
                   ? 'View Approved / Processed'
@@ -776,7 +776,7 @@ export function ProductModerationAndSyncManager({
                                 : prev.filter((x) => x !== item.id)
                             )
                           }
-                          className="mt-1 h-4 w-4 rounded border-slate-300"
+                          className="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-700"
                         />
                       )}
                       {item.imageUrl ? (
@@ -784,31 +784,31 @@ export function ProductModerationAndSyncManager({
                         <img
                           src={item.imageUrl}
                           alt={item.name?.en || item.id}
-                          className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 object-cover"
+                          className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 dark:border-slate-800 object-cover"
                         />
                       ) : (
                         <div
                           aria-label="No product image"
-                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50/70 text-[#1E3A8A]/65"
+                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A]/65"
                         >
                           <Package className="h-5 w-5" aria-hidden="true" />
                         </div>
                       )}
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-bold text-slate-900">
+                          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                             {item.name?.en || item.id}
                           </h3>
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
+                          <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-bold text-slate-700 dark:text-slate-300">
                             {item.status}
                           </span>
                           {item.isSellerCreated && (
-                            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#1E3A8A]">
+                            <span className="rounded-full bg-blue-50 dark:bg-blue-950/45 px-2 py-0.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300">
                               Seller SKU
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                           Store: <strong>{item.storeName}</strong> • ₹{item.sellingPrice ?? 0}
                           {item.mrp ? ` (MRP ₹${item.mrp})` : ''} • Stock: {item.stockQty ?? 0}
                         </p>
@@ -823,7 +823,7 @@ export function ProductModerationAndSyncManager({
                           setNotesById((prev) => ({ ...prev, [item.id]: e.target.value }))
                         }
                         placeholder="Note (optional / reject reason)"
-                        className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs"
+                        className="rounded-xl border border-slate-200 dark:border-slate-800 px-2.5 py-1.5 text-xs"
                       />
                       {item.status !== 'APPROVED' && (
                         <button
@@ -847,7 +847,7 @@ export function ProductModerationAndSyncManager({
                             notesById[item.id]
                           )
                         }
-                        className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 disabled:opacity-50"
+                        className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-1.5 text-xs font-bold text-amber-800 dark:text-amber-300 disabled:opacity-50"
                       >
                         Request Changes
                       </button>
@@ -857,7 +857,7 @@ export function ProductModerationAndSyncManager({
                         onClick={() =>
                           void handleModerateProducts([item.id], 'REJECT', notesById[item.id])
                         }
-                        className="rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 disabled:opacity-50"
+                        className="rounded-xl border border-rose-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300 disabled:opacity-50"
                       >
                         Reject
                       </button>
@@ -871,21 +871,21 @@ export function ProductModerationAndSyncManager({
         </div>
       ) : (
         <div className="hd-surface space-y-2 p-4">
-          <h3 className="text-sm font-bold text-[#1E3A8A]">SKU Synchronization Audit Trail</h3>
+          <h3 className="text-sm font-bold text-[#1E3A8A] dark:text-blue-300">SKU Synchronization Audit Trail</h3>
           {auditLogs.length === 0 ? (
-            <p className="py-6 text-center text-xs text-slate-500">
+            <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
               No SKU synchronization actions recorded yet.
             </p>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {auditLogs.map((log) => (
                 <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
                   <div>
-                    <p className="font-bold text-slate-800">
+                    <p className="font-bold text-slate-800 dark:text-slate-200">
                       {log.action} • Master {log.masterItemId || '—'}{' '}
                       {log.systemSku || log.canonicalSku ? `(${log.systemSku || log.canonicalSku})` : ''}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Actor: {log.actorEmail || 'Admin'} {log.note ? `• Note: ${log.note}` : ''}
                     </p>
                   </div>
@@ -903,7 +903,7 @@ export function ProductModerationAndSyncManager({
           type="button"
           disabled={loadingMore}
           onClick={() => void loadQueue(skuFilter, productFilter, { sku: nextSkuCursor }, true)}
-          className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] disabled:opacity-50"
+          className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 disabled:opacity-50"
         >
           {loadingMore ? 'Loading…' : 'Load More Submissions'}
         </button>
@@ -913,7 +913,7 @@ export function ProductModerationAndSyncManager({
           type="button"
           disabled={loadingMore}
           onClick={() => void loadQueue(skuFilter, productFilter, { product: nextProductCursor }, true)}
-          className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] disabled:opacity-50"
+          className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 disabled:opacity-50"
         >
           {loadingMore ? 'Loading…' : 'Load More Products'}
         </button>

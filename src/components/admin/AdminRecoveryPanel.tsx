@@ -135,22 +135,22 @@ export function AdminRecoveryPanel() {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs">
+    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs">
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((v) => !v)}
-        className="flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-2xl px-4 py-3 text-left transition hover:bg-slate-50"
+        className="flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-2xl px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800"
       >
         <span className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#1E3A8A]">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/40 text-[#1E3A8A] dark:text-blue-300">
             <KeyRound className="h-4 w-4" aria-hidden="true" />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-xs font-extrabold text-slate-950 sm:text-sm">
+            <span className="block truncate text-xs font-extrabold text-slate-950 dark:text-slate-50 sm:text-sm">
               Admin Recovery &amp; Access Transfer
             </span>
-            <span className="block truncate text-[11px] text-slate-500">
+            <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">
               Super Admin continuity &amp; break-glass contact
             </span>
           </span>
@@ -162,13 +162,13 @@ export function AdminRecoveryPanel() {
       </button>
 
       {expanded && (
-        <div className="space-y-4 border-t border-slate-100 p-4 sm:p-5">
+        <div className="space-y-4 border-t border-slate-100 dark:border-slate-800 p-4 sm:p-5">
           <div className="flex flex-wrap gap-1.5 text-xs font-bold">
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ${
                 envStatus.hasEnvRecoveryEmail
-                  ? 'bg-emerald-50 text-emerald-800'
-                  : 'bg-slate-100 text-slate-600'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5" />
@@ -177,8 +177,8 @@ export function AdminRecoveryPanel() {
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ${
                 envStatus.hasBootstrapAdminUid
-                  ? 'bg-emerald-50 text-emerald-800'
-                  : 'bg-slate-100 text-slate-600'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
               }`}
             >
               Bootstrap UID: {envStatus.hasBootstrapAdminUid ? 'Configured' : 'Unset'}
@@ -186,29 +186,29 @@ export function AdminRecoveryPanel() {
           </div>
 
       {feedback && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs font-bold text-emerald-800 dark:text-emerald-300">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           {feedback}
         </div>
       )}
       {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-700">
+        <div className="flex items-center gap-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs font-bold text-rose-700 dark:text-rose-300">
           <ShieldAlert className="h-4 w-4 shrink-0" />
           {error}
         </div>
       )}
 
       {loading ? (
-        <p className="text-xs text-slate-500">Loading recovery settings...</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Loading recovery settings...</p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {/* Secondary Verified Recovery Email/Phone */}
-          <form onSubmit={handleSaveRecovery} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-            <h4 className="text-xs font-extrabold uppercase tracking-wide text-[#1E3A8A]">
+          <form onSubmit={handleSaveRecovery} className="space-y-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/60 p-4">
+            <h4 className="text-xs font-extrabold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
               1. Secondary Verified Recovery Contact
             </h4>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 Secondary Recovery Email (Google / Verified Email)
               </label>
               <input
@@ -216,19 +216,19 @@ export function AdminRecoveryPanel() {
                 value={config.secondaryRecoveryEmail}
                 onChange={(e) => setConfig({ ...config, secondaryRecoveryEmail: e.target.value })}
                 placeholder="backup-owner@gmail.com"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold"
               />
               {config.secondaryRecoveryEmail && (
-                <p className="mt-1 text-xs font-bold text-slate-600">
+                <p className="mt-1 text-xs font-bold text-slate-600 dark:text-slate-300">
                   Verification:{' '}
-                  <span className={config.secondaryEmailVerified ? 'text-emerald-700' : 'text-amber-700'}>
+                  <span className={config.secondaryEmailVerified ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}>
                     {config.secondaryEmailVerified ? 'Verified for break-glass claim' : 'Pending verification'}
                   </span>
                 </p>
               )}
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 Emergency Backup Phone
               </label>
               <input
@@ -236,10 +236,10 @@ export function AdminRecoveryPanel() {
                 value={config.secondaryRecoveryPhone}
                 onChange={(e) => setConfig({ ...config, secondaryRecoveryPhone: e.target.value })}
                 placeholder="+91 9XXXXXXXXX"
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base font-semibold sm:text-xs"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-base font-semibold sm:text-xs"
               />
             </div>
-            <label className="flex cursor-pointer items-start gap-2.5 text-xs font-bold leading-relaxed text-slate-800">
+            <label className="flex cursor-pointer items-start gap-2.5 text-xs font-bold leading-relaxed text-slate-800 dark:text-slate-200">
               <input
                 type="checkbox"
                 checked={config.allowBreakGlassRecovery}
@@ -248,12 +248,12 @@ export function AdminRecoveryPanel() {
               />
               <span className="min-w-0">
                 Allow verified break-glass recovery via{' '}
-                <code className="inline-block rounded bg-white px-1.5 py-0.5 font-mono text-[11px] break-all text-[#1E3A8A]">
+                <code className="inline-block rounded bg-white dark:bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] break-all text-[#1E3A8A] dark:text-blue-300">
                   /login?recovery=admin
                 </code>
               </span>
             </label>
-            <label className="flex cursor-pointer items-start gap-2.5 text-xs font-semibold leading-relaxed text-slate-700">
+            <label className="flex cursor-pointer items-start gap-2.5 text-xs font-semibold leading-relaxed text-slate-700 dark:text-slate-300">
               <input
                 type="checkbox"
                 checked={confirmOwned}
@@ -274,16 +274,16 @@ export function AdminRecoveryPanel() {
           </form>
 
           {/* Super Admin Role Transfer / Backup Invite */}
-          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-            <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-[#1E3A8A]">
+          <div className="space-y-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/60 p-4">
+            <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
               <ArrowRightLeft className="h-3.5 w-3.5" />
               2. Super Admin Invite / Transfer Flow
             </h4>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               Grant Super Admin access to a verified backup email without losing access, or demote your current account afterward.
             </p>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 Recipient Verified Email
               </label>
               <input
@@ -291,11 +291,11 @@ export function AdminRecoveryPanel() {
                 value={transferEmail}
                 onChange={(e) => setTransferEmail(e.target.value)}
                 placeholder="new-admin@hylodirect.in"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 Current Account Action
               </label>
               <BrandedSelectField
@@ -307,27 +307,27 @@ export function AdminRecoveryPanel() {
                   { value: 'store_ops_admin', label: 'Transfer & switch me to Store Ops Admin' },
                   { value: 'analyst', label: 'Transfer & switch me to Read-Only Analyst' },
                 ]}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold"
               />
             </div>
             <button
               type="button"
               disabled={!transferEmail.trim()}
               onClick={() => setConfirmTransferOpen(true)}
-              className="min-h-[40px] rounded-xl border border-[#1E3A8A] bg-white px-4 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-50 disabled:opacity-45"
+              className="min-h-[40px] rounded-xl border border-[#1E3A8A] dark:border-blue-400 bg-white dark:bg-slate-900 px-4 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45 disabled:opacity-45"
             >
               Grant Super Admin Access
             </button>
 
             {auditLogs.length > 0 && (
-              <div className="mt-2 border-t border-slate-200 pt-2">
-                <p className="mb-1 text-xs font-extrabold uppercase text-slate-500">
+              <div className="mt-2 border-t border-slate-200 dark:border-slate-800 pt-2">
+                <p className="mb-1 text-xs font-extrabold uppercase text-slate-500 dark:text-slate-400">
                   Recent Recovery &amp; Transfer Audit
                 </p>
-                <ul className="space-y-1 text-xs text-slate-600">
+                <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
                   {auditLogs.slice(0, 4).map((l) => (
                     <li key={l.id} className="truncate">
-                      <span className="font-bold text-slate-800">{l.action}</span> · {l.targetEmail || '—'} ·{' '}
+                      <span className="font-bold text-slate-800 dark:text-slate-200">{l.action}</span> · {l.targetEmail || '—'} ·{' '}
                       {l.createdAt ? new Date(l.createdAt).toLocaleString() : ''}
                     </li>
                   ))}

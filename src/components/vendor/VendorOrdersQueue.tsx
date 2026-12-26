@@ -516,15 +516,15 @@ export function VendorOrdersQueue({
       <StickyBar
         position="inline-top"
         ariaLabel="Order filters and export"
-        className="space-y-2 !top-[3.375rem] !bg-white sm:!top-[3.75rem]"
+        className="space-y-2 !top-[3.375rem] !bg-white dark:!bg-slate-900 sm:!top-[3.75rem]"
       >
         {/* Row 1: Title + Refresh & Export buttons */}
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-extrabold text-[#1E3A8A]">
+            <h2 className="truncate text-base font-extrabold text-[#1E3A8A] dark:text-blue-300">
               {isKn ? `ಆರ್ಡರ್‌ಗಳು (${orders.length})` : `Store orders (${orders.length})`}
             </h2>
-            <p className="truncate text-xs text-slate-500">
+            <p className="truncate text-xs text-slate-500 dark:text-slate-400">
               {isKn
                 ? `${activeOrders.length} ಸಕ್ರಿಯ · ${completedOrders.length} ಪೂರ್ಣ`
                 : `${activeOrders.length} active · ${completedOrders.length} completed`}
@@ -535,7 +535,7 @@ export function VendorOrdersQueue({
               <button
                 type="button"
                 onClick={onOpenTickets}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-2.5 text-xs font-bold whitespace-nowrap text-[#1E3A8A] hover:bg-blue-100"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 px-2.5 text-xs font-bold whitespace-nowrap text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-100"
               >
                 <LifeBuoy className="h-3.5 w-3.5 shrink-0" />
                 <span>{isKn ? 'ಟಿಕೆಟ್' : 'Tickets'}</span>
@@ -545,7 +545,7 @@ export function VendorOrdersQueue({
               type="button"
               disabled={visibleOrders.length === 0}
               onClick={() => exportOrdersCsv()}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-45"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold whitespace-nowrap text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45"
             >
               <Download className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">Export CSV</span>
@@ -558,7 +558,7 @@ export function VendorOrdersQueue({
                 setLoading(true);
                 void loadOrders(true);
               }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold whitespace-nowrap text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold whitespace-nowrap text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <RefreshCw className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">{isKn ? 'ರಿಫ್ರೆಶ್' : 'Refresh'}</span>
@@ -580,7 +580,7 @@ export function VendorOrdersQueue({
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder={isKn ? 'ಗ್ರಾಹಕ, ಫೋನ್, ಆರ್ಡರ್ ID...' : 'Search customer, phone, ID...'}
                 aria-label={isKn ? 'ಆರ್ಡರ್ ಹುಡುಕಿ' : 'Search orders'}
-                className="min-h-[44px] w-full rounded-xl border border-slate-200/90 bg-slate-100/90 py-2 pl-9 pr-3 text-base text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#1E3A8A]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10 sm:text-xs"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-800/90 py-2 pl-9 pr-3 text-base text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors focus:border-[#1E3A8A]/60 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10 sm:text-xs"
               />
             </div>
             <div className="shrink-0">
@@ -601,7 +601,7 @@ export function VendorOrdersQueue({
                   { value: '7d', label: isKn ? '7 ದಿನಗಳು' : 'Last 7 days' },
                   { value: '30d', label: isKn ? '30 ದಿನಗಳು' : 'Last 30 days' },
                 ]}
-                className="!w-auto min-h-[44px] whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-700"
+                className="!w-auto min-h-[44px] whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-300"
               />
             </div>
           </div>
@@ -626,7 +626,7 @@ export function VendorOrdersQueue({
                   className={`hd-hit-expand inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-bold transition ${
                     orderFilter === filter
                       ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
-                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   <span>{label}</span>
@@ -636,7 +636,7 @@ export function VendorOrdersQueue({
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white to-transparent"
+              className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white dark:from-slate-900 to-transparent"
             />
           </div>
         </div>
@@ -648,7 +648,7 @@ export function VendorOrdersQueue({
         </p>
       )}
       {errorMsg && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-red-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-red-700 dark:text-rose-300">
           <span>{errorMsg}</span>
           <button
             type="button"
@@ -656,7 +656,7 @@ export function VendorOrdersQueue({
               setLoading(true);
               void loadOrders(true);
             }}
-            className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-red-700 shadow-xs"
+            className="rounded-lg bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-bold text-red-700 dark:text-rose-300 shadow-xs"
           >
             Retry
           </button>
@@ -666,8 +666,8 @@ export function VendorOrdersQueue({
       {loading ? (
         <HyloOrderSkeleton count={3} />
       ) : visibleOrders.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center">
-          <p className="text-sm font-semibold text-slate-600">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-8 text-center">
+          <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
             {orderFilter === 'active'
               ? isKn
                 ? 'ಈಗ ಯಾವುದೇ ಸಕ್ರಿಯ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.'
@@ -691,7 +691,7 @@ export function VendorOrdersQueue({
                 setLoading(true);
                 void loadOrders(true);
               }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isKn ? 'ರಿಫ್ರೆಶ್' : 'Refresh'}</span>
@@ -742,10 +742,10 @@ export function VendorOrdersQueue({
             return (
               <div
                 key={ord.id}
-                className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs"
+                className="space-y-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs"
               >
                 {busy && (
-                  <div role="status" aria-live="polite" className="flex items-center gap-2 text-xs font-semibold text-[#1E3A8A]">
+                  <div role="status" aria-live="polite" className="flex items-center gap-2 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300">
                     <HyloSpinner size="sm" label={null} />
                     <span>{isKn ? 'ಆರ್ಡರ್ ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ...' : 'Updating order...'}</span>
                   </div>
@@ -765,14 +765,14 @@ export function VendorOrdersQueue({
                               : prev.filter((id) => id !== ord.id)
                           )
                         }
-                        className="h-4.5 w-4.5 rounded border-slate-300 accent-[#1E3A8A]"
+                        className="h-4.5 w-4.5 rounded border-slate-300 dark:border-slate-700 accent-[#1E3A8A]"
                       />
                     </label>
                     <div className="min-w-0 pt-1">
-                      <p className="truncate text-sm font-extrabold text-slate-950">
+                      <p className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50">
                         #<CodeText>{shortNo}</CodeText> · {ord.customerName}
                       </p>
-                      <p className="mt-0.5 text-xs text-slate-500">
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                         {modeLabel} · {getPaymentStatusLabel(ord.paymentStatus, isKn)}
                         {ord.paymentMethod === 'CASH' ? ` · ${tPay('cashOnPickup')}` : ''}
                         {ord.utrLast4 ? ` · UTR ****${ord.utrLast4}` : ''}
@@ -806,14 +806,14 @@ export function VendorOrdersQueue({
 
                   <div className="shrink-0 text-right">
                     <StatusPill tone={getStatusTone(ord.status)}>{getStatusLabel(ord.status)}</StatusPill>
-                    <p className="mt-1 whitespace-nowrap text-sm font-extrabold text-slate-950 tabular-nums">
+                    <p className="mt-1 whitespace-nowrap text-sm font-extrabold text-slate-950 dark:text-slate-50 tabular-nums">
                       {formatInr(ord.grandTotal)}
                     </p>
                   </div>
                 </div>
 
                 {/* Compact Address + Map Link + Grouped Utility Icon Strip (Call, WhatsApp, Share) */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50/90 px-2.5 py-2 text-xs text-slate-700">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50/90 dark:bg-slate-800/80 px-2.5 py-2 text-xs text-slate-700 dark:text-slate-300">
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="min-w-0 break-words">
                       {fulfillmentAddress}
@@ -827,7 +827,7 @@ export function VendorOrdersQueue({
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={isKn ? 'ಗ್ರಾಹಕರ ಸ್ಥಳವನ್ನು ನಕ್ಷೆಯಲ್ಲಿ ತೆರೆಯಿರಿ' : 'Open customer location in Google Maps'}
-                        className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-blue-50 px-2 py-1 font-bold text-[#1E3A8A] hover:bg-blue-100"
+                        className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-blue-50 dark:bg-blue-950/45 px-2 py-1 font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-100"
                       >
                         <MapPin className="h-3.5 w-3.5" />
                         <span>{isKn ? 'ನಕ್ಷೆ' : 'Map'}</span>
@@ -840,7 +840,7 @@ export function VendorOrdersQueue({
                       href={`tel:${ord.customerPhone.replace(/[^\d+]/g, '')}`}
                       aria-label={isKn ? `${ord.customerName} ಗೆ ಕರೆ ಮಾಡಿ` : `Call ${ord.customerName}`}
                       title={isKn ? 'ಗ್ರಾಹಕರಿಗೆ ಕರೆ ಮಾಡಿ' : 'Call customer'}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#1E3A8A] hover:bg-slate-100"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-100 dark:hover:bg-slate-700"
                     >
                       <Phone className="h-4 w-4" aria-hidden="true" />
                     </a>
@@ -851,7 +851,7 @@ export function VendorOrdersQueue({
                         rel="noopener noreferrer"
                         aria-label={isKn ? `${ord.customerName} ಗೆ WhatsApp ಸಂದೇಶ` : `WhatsApp ${ord.customerName}`}
                         title={isKn ? 'WhatsApp ನಲ್ಲಿ ಸಂಪರ್ಕಿಸಿ' : 'Message on WhatsApp'}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100"
                       >
                         <MessageCircle className="h-4 w-4" aria-hidden="true" />
                       </a>
@@ -861,7 +861,7 @@ export function VendorOrdersQueue({
                       onClick={() => void handleShareOrder(ord)}
                       aria-label={isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ' : 'Share order details'}
                       title={isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ' : 'Share order details'}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
                     >
                       <Share2 className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -869,14 +869,14 @@ export function VendorOrdersQueue({
                 </div>
 
                 {/* Packing Items Checklist */}
-                <div className="rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-2.5 text-xs text-slate-700">
+                <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-2.5 text-xs text-slate-700 dark:text-slate-300">
                   <div className="flex items-center justify-between gap-2 pb-1.5">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1E3A8A] dark:text-blue-300">
                       {isKn ? 'ಪ್ಯಾಕಿಂಗ್ ಪಟ್ಟಿ' : 'Packing Checklist'} · {formatItemCount(itemCount, isKn ? 'kn' : 'en')}
                     </span>
                     <div className="flex items-center gap-2">
                       {packedCount > 0 && (
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 tabular-nums">
+                        <span className="rounded-full bg-emerald-100 dark:bg-emerald-900/45 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-300 tabular-nums">
                           {packedCount}/{itemCount} {isKn ? 'ಸಿದ್ಧ' : 'packed'}
                         </span>
                       )}
@@ -886,7 +886,7 @@ export function VendorOrdersQueue({
                           onClick={() =>
                             setExpandedItemsIds((prev) => ({ ...prev, [ord.id]: !itemsExpanded }))
                           }
-                          className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#1E3A8A]"
+                          className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#1E3A8A] dark:text-blue-300"
                         >
                           {itemsExpanded ? (isKn ? 'ಮುಚ್ಚಿ' : 'Hide') : (isKn ? 'ನೋಡಿ' : 'Show')}
                           {itemsExpanded ? (
@@ -899,7 +899,7 @@ export function VendorOrdersQueue({
                     </div>
                   </div>
                   {itemsExpanded && (
-                    <div className="divide-y divide-slate-200/70 rounded-lg border border-slate-200/80 bg-white">
+                    <div className="divide-y divide-slate-200/70 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
                       {ord.items?.map((i, idx) => {
                         const isPacked = Boolean(packedMap[idx]);
                         const packLabel = formatCleanPackSize(i.unit);
@@ -917,7 +917,7 @@ export function VendorOrdersQueue({
                               }))
                             }
                             className={`flex w-full items-start justify-between gap-2 px-2.5 py-2 text-left transition ${
-                              isPacked ? 'bg-emerald-50/60' : 'hover:bg-slate-50'
+                              isPacked ? 'bg-emerald-50/60 dark:bg-emerald-950/35' : 'hover:bg-slate-50 dark:hover:bg-slate-800'
                             }`}
                           >
                             <div className="flex min-w-0 flex-1 items-start gap-2">
@@ -926,30 +926,30 @@ export function VendorOrdersQueue({
                                 className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] font-extrabold ${
                                   isPacked
                                     ? 'border-[#10B981] bg-[#10B981] text-white'
-                                    : 'border-slate-300 bg-white text-transparent'
+                                    : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-transparent'
                                 }`}
                               >
                                 <Check className="h-3 w-3" strokeWidth={3} />
                               </span>
-                              <span className="inline-flex h-5 min-w-[26px] shrink-0 items-center justify-center rounded-md bg-[#1E3A8A]/10 px-1.5 text-[11px] font-extrabold text-[#1E3A8A] tabular-nums">
+                              <span className="inline-flex h-5 min-w-[26px] shrink-0 items-center justify-center rounded-md bg-[#1E3A8A]/10 dark:bg-blue-500/15 px-1.5 text-[11px] font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
                                 {i.qty}×
                               </span>
                               <div className="min-w-0 flex-1">
                                 <p
                                   className={`text-xs font-bold leading-snug break-words ${
-                                    isPacked ? 'text-slate-500 line-through' : 'text-slate-900'
+                                    isPacked ? 'text-slate-500 dark:text-slate-400 line-through' : 'text-slate-900 dark:text-slate-100'
                                   }`}
                                 >
                                   {i.name?.en}
                                 </p>
                                 {packLabel && (
-                                  <span className="mt-0.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                                  <span className="mt-0.5 inline-block rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
                                     {packLabel}
                                   </span>
                                 )}
                               </div>
                             </div>
-                            <span className="shrink-0 whitespace-nowrap pt-0.5 text-xs font-extrabold text-slate-950 tabular-nums">
+                            <span className="shrink-0 whitespace-nowrap pt-0.5 text-xs font-extrabold text-slate-950 dark:text-slate-50 tabular-nums">
                               {formatInr(i.lineTotal)}
                             </span>
                           </button>
@@ -960,12 +960,12 @@ export function VendorOrdersQueue({
                 </div>
 
                 {ord.cancellationRequested && (
-                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
-                  <p className="text-sm font-extrabold text-amber-950">
+                <div className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 p-3">
+                  <p className="text-sm font-extrabold text-amber-950 dark:text-amber-200">
                     Cancellation request · awaiting store decision
                   </p>
                   {ord.cancellationRequestReason && (
-                    <p className="mt-1 text-xs text-amber-900">
+                    <p className="mt-1 text-xs text-amber-900 dark:text-amber-200">
                       Customer reason: {ord.cancellationRequestReason}
                     </p>
                   )}
@@ -987,7 +987,7 @@ export function VendorOrdersQueue({
                       type="button"
                       disabled={busy}
                       onClick={() => runTransition(ord.id, 'DECLINE_CANCELLATION')}
-                      className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-slate-800 disabled:opacity-50"
+                      className="min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 text-xs font-extrabold text-slate-800 dark:text-slate-200 disabled:opacity-50"
                     >
                       Decline Request
                     </button>
@@ -1012,7 +1012,7 @@ export function VendorOrdersQueue({
                           setRejectionReason('');
                           setRejectTarget(ord);
                         }}
-                        className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3.5 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-red-200 dark:border-rose-800/60 bg-red-50 dark:bg-rose-950/40 px-3.5 text-xs font-bold text-red-700 dark:text-rose-300 hover:bg-red-100 disabled:opacity-50"
                       >
                         <X className="h-3.5 w-3.5" />
                         Reject Order
@@ -1049,7 +1049,7 @@ export function VendorOrdersQueue({
                     (ord.status === 'OUT_FOR_DELIVERY' && ord.fulfillmentMode !== 'SELF_PICKUP')) && (
                     <div className="flex flex-wrap items-center gap-2">
                       {ord.fulfillmentMode === 'SELF_PICKUP' && (
-                        <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5">
+                        <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5">
                           <KeyRound className="h-3.5 w-3.5 text-[#10B981]" />
                           <input
                             inputMode="numeric"
@@ -1097,7 +1097,7 @@ export function VendorOrdersQueue({
                                 : 'MARK_CUSTOMER_UNREACHABLE',
                           });
                         }}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 text-xs font-bold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-3.5 text-xs font-bold text-amber-950 dark:text-amber-200 hover:bg-amber-100 disabled:opacity-50"
                       >
                         <AlertTriangle className="h-3.5 w-3.5" />
                         {ord.fulfillmentMode === 'SELF_PICKUP'
@@ -1117,7 +1117,7 @@ export function VendorOrdersQueue({
                           type="button"
                           disabled={busy}
                           onClick={() => setVerifyPaymentTarget(ord)}
-                          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/40 px-3.5 text-xs font-extrabold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 disabled:opacity-50"
                         >
                           <ShieldCheck className="h-3.5 w-3.5" />
                           {tPay('confirmPaymentReceived')}
@@ -1137,7 +1137,7 @@ export function VendorOrdersQueue({
           type="button"
           disabled={loadingMoreOrders}
           onClick={() => void loadOrders(false, nextCursor, true)}
-          className="min-h-11 w-full rounded-xl border border-slate-300 bg-white text-xs font-extrabold text-[#1E3A8A] disabled:opacity-50"
+          className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 disabled:opacity-50"
         >
           {loadingMoreOrders
             ? (isKn ? 'ಲೋಡ್ ಆಗುತ್ತಿದೆ...' : 'Loading older orders...')
@@ -1188,10 +1188,10 @@ export function VendorOrdersQueue({
               event.preventDefault();
               void runTransition(noShowTarget.order.id, noShowTarget.action, noShowAttemptNote);
             }}
-            className="w-full max-w-md space-y-4 rounded-2xl bg-white p-5 shadow-2xl"
+            className="w-full max-w-md space-y-4 rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-2xl"
           >
             <div>
-              <h2 id="no-show-dialog-title" className="text-base font-extrabold text-slate-950">
+              <h2 id="no-show-dialog-title" className="text-base font-extrabold text-slate-950 dark:text-slate-50">
                 {noShowTarget.action === 'MARK_PICKUP_NO_SHOW'
                   ? isKn
                     ? 'ಪಿಕಪ್‌ಗೆ ಬರದಿರುವುದನ್ನು ವರದಿ ಮಾಡಿ'
@@ -1200,13 +1200,13 @@ export function VendorOrdersQueue({
                     ? 'ಗ್ರಾಹಕರನ್ನು ಸಂಪರ್ಕಿಸಲಾಗದಿರುವುದನ್ನು ವರದಿ ಮಾಡಿ'
                     : 'Report customer unreachable'}
               </h2>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                 {isKn
                   ? `ಆರ್ಡರ್ #${getOrderDisplayNumber(noShowTarget.order)} ಅನ್ನು ಬರದಿರುವಿಕೆ / ವಿವಾದ ಎಂದು ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಸಂಪರ್ಕ ಅಥವಾ ವಿತರಣೆಯ ಪ್ರಯತ್ನದ ವಿವರವನ್ನು ದಾಖಲಿಸಿ.`
                   : `Order #${getOrderDisplayNumber(noShowTarget.order)} will be marked No-Show / Disputed. Record an attempted contact or delivery detail.`}
               </p>
             </div>
-            <label className="block text-xs font-bold text-slate-800">
+            <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
               {isKn ? 'ಪ್ರಯತ್ನದ ಟಿಪ್ಪಣಿ (ಅಗತ್ಯ)' : 'Attempt note (required)'}
               <textarea
                 autoFocus
@@ -1221,11 +1221,11 @@ export function VendorOrdersQueue({
                     ? 'ಉದಾ: ಎರಡು ಬಾರಿ ಕರೆ ಮಾಡಿದೆ; ವಿತರಣಾ ವಿಳಾಸದಲ್ಲಿ ಉತ್ತರಿಸಲಿಲ್ಲ.'
                     : 'For example: Called twice; no answer at the delivery address.'
                 }
-                className="mt-1.5 w-full resize-y rounded-xl border border-slate-300 p-3 text-sm font-normal text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                className="mt-1.5 w-full resize-y rounded-xl border border-slate-300 dark:border-slate-700 p-3 text-sm font-normal text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
               />
             </label>
             {errorMsg && (
-              <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+              <p role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-rose-800 dark:text-rose-300">
                 {errorMsg}
               </p>
             )}
@@ -1237,7 +1237,7 @@ export function VendorOrdersQueue({
                   setNoShowTarget(null);
                   setNoShowAttemptNote('');
                 }}
-                className="min-h-11 rounded-xl border border-slate-300 px-4 text-xs font-bold text-slate-700 disabled:opacity-50"
+                className="min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 px-4 text-xs font-bold text-slate-700 dark:text-slate-300 disabled:opacity-50"
               >
                 {isKn ? 'ರದ್ದುಮಾಡಿ' : 'Cancel'}
               </button>
@@ -1281,7 +1281,7 @@ export function VendorOrdersQueue({
               value={rejectionReason}
               onChange={(event) => setRejectionReason(event.target.value)}
               placeholder="Rejection reason (optional)"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
             />
           </div>
         }

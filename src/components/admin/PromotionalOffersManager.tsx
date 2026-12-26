@@ -68,13 +68,13 @@ interface Props {
 }
 
 const STATUS_BADGES: Record<OfferStatus, string> = {
-  draft: 'bg-slate-100 text-slate-700',
-  pending_approval: 'bg-amber-100 text-amber-900',
-  scheduled: 'bg-indigo-100 text-indigo-800',
+  draft: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
+  pending_approval: 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200',
+  scheduled: 'bg-indigo-100 text-indigo-800 dark:text-indigo-300',
   live: 'bg-[#10B981] text-white',
-  paused: 'bg-rose-100 text-rose-800',
-  expired: 'bg-slate-200 text-slate-600',
-  archived: 'bg-slate-200 text-slate-500',
+  paused: 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300',
+  expired: 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300',
+  archived: 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400',
 };
 
 export function PromotionalOffersManager({
@@ -414,36 +414,36 @@ export function PromotionalOffersManager({
   return (
     <div className="space-y-3.5" onClick={() => openMenuOfferId && setOpenMenuOfferId(null)}>
       {toast && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{toast}</span>
         </div>
       )}
 
       {errorMsg && (
-        <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">
+        <div className="flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-xs font-semibold text-rose-800 dark:text-rose-300">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {/* Unified Smart & Intelligent Campaigns Hub Summary */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:p-4">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#F59E0B]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/40 text-[#F59E0B]">
               <Sparkles className="h-4.5 w-4.5" />
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <h2 className="truncate text-sm font-extrabold text-slate-950 sm:text-base">
+                <h2 className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50 sm:text-base">
                   Smart &amp; Intelligent Campaigns
                 </h2>
-                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#1E3A8A]">
+                <span className="rounded-full bg-blue-50 dark:bg-blue-950/45 px-2 py-0.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300">
                   {ADMIN_ROLE_LABELS[subRole]}
                 </span>
               </div>
-              <p className="truncate text-xs text-slate-500">
+              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                 {counts.topOffer
                   ? `Top: ${counts.topOffer.campaignName} (${counts.topOffer.status})`
                   : 'Create goal-based Customer & Store Owner campaigns'}
@@ -458,7 +458,7 @@ export function PromotionalOffersManager({
                 onClick={handleExportCsv}
                 aria-label="Export Campaigns CSV"
                 title="Export CSV"
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">CSV</span>
@@ -487,10 +487,10 @@ export function PromotionalOffersManager({
               setSubTab('campaigns');
               setStatusFilter('live');
             }}
-            className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3 py-2 text-left transition hover:bg-emerald-50"
+            className="rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/60 dark:bg-emerald-950/35 px-3 py-2 text-left transition hover:bg-emerald-50 dark:hover:bg-emerald-900/35"
           >
-            <span className="block text-xs font-extrabold uppercase text-emerald-800">Active</span>
-            <span className="text-lg font-extrabold text-emerald-950 tabular-nums">{counts.active}</span>
+            <span className="block text-xs font-extrabold uppercase text-emerald-800 dark:text-emerald-300">Active</span>
+            <span className="text-lg font-extrabold text-emerald-950 dark:text-emerald-200 tabular-nums">{counts.active}</span>
           </button>
           <button
             type="button"
@@ -500,7 +500,7 @@ export function PromotionalOffersManager({
             }}
             className="rounded-xl border border-indigo-200/80 bg-indigo-50/60 px-3 py-2 text-left transition hover:bg-indigo-50"
           >
-            <span className="block text-xs font-extrabold uppercase text-indigo-800">Scheduled</span>
+            <span className="block text-xs font-extrabold uppercase text-indigo-800 dark:text-indigo-300">Scheduled</span>
             <span className="text-lg font-extrabold text-indigo-950 tabular-nums">{counts.scheduled}</span>
           </button>
           <button
@@ -509,16 +509,16 @@ export function PromotionalOffersManager({
               setSubTab('campaigns');
               setStatusFilter('paused');
             }}
-            className="rounded-xl border border-amber-200/80 bg-amber-50/60 px-3 py-2 text-left transition hover:bg-amber-50"
+            className="rounded-xl border border-amber-200/80 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/35 px-3 py-2 text-left transition hover:bg-amber-50 dark:hover:bg-amber-900/35"
           >
-            <span className="block text-xs font-extrabold uppercase text-amber-900">Paused / Draft</span>
-            <span className="text-lg font-extrabold text-amber-950 tabular-nums">{counts.pausedOrDraft}</span>
+            <span className="block text-xs font-extrabold uppercase text-amber-900 dark:text-amber-200">Paused / Draft</span>
+            <span className="text-lg font-extrabold text-amber-950 dark:text-amber-200 tabular-nums">{counts.pausedOrDraft}</span>
           </button>
         </div>
 
         {totalGuardrailWarnings > 0 && (
-          <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-950">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+          <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs font-bold text-amber-950 dark:text-amber-200">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-300" />
             <span>
               {totalGuardrailWarnings} guardrail alert(s) detected across campaigns (schedule overlap, duplicates, or caps).
             </span>
@@ -527,7 +527,7 @@ export function PromotionalOffersManager({
       </div>
 
       {/* Compact Segmented View Control */}
-      <div className="grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+      <div className="grid grid-cols-4 gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 p-1">
         {(
           [
             { id: 'campaigns', label: `Campaigns (${offers.length})` },
@@ -543,7 +543,7 @@ export function PromotionalOffersManager({
             className={`min-h-[38px] rounded-lg px-2 text-xs font-extrabold transition ${
               subTab === t.id
                 ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
-                : 'text-slate-700 hover:bg-white/70'
+                : 'text-slate-700 dark:text-slate-300 hover:bg-white/70'
             }`}
           >
             {t.label}
@@ -561,14 +561,14 @@ export function PromotionalOffersManager({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search campaign, title, or coupon..."
-                className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white pr-9 pl-9 text-xs"
+                className="min-h-[40px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pr-9 pl-9 text-xs"
               />
               {searchQuery && (
                 <button
                   type="button"
                   aria-label="Clear search"
                   onClick={() => setSearchQuery('')}
-                  className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700"
+                  className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -587,7 +587,7 @@ export function PromotionalOffersManager({
                   { value: 'store_owner', label: 'Store Owner' },
                   { value: 'both', label: 'Shared (Both)' },
                 ]}
-                className="h-9 min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700"
+                className="h-9 min-h-[36px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-300"
               />
 
               <BrandedSelectField
@@ -602,7 +602,7 @@ export function PromotionalOffersManager({
                   { value: 'store_owner_landing_carousel', label: 'SO Carousel' },
                   { value: 'store_owner_dashboard_banner', label: 'SO Dashboard' },
                 ]}
-                className="h-9 min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700"
+                className="h-9 min-h-[36px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-300"
               />
 
               <BrandedSelectField
@@ -620,7 +620,7 @@ export function PromotionalOffersManager({
                   { value: 'expired', label: 'Expired' },
                   { value: 'archived', label: 'Archived' },
                 ]}
-                className="h-9 min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700"
+                className="h-9 min-h-[36px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-300"
               />
 
               <BrandedSelectField
@@ -635,7 +635,7 @@ export function PromotionalOffersManager({
                     label: ot.replace(/_/g, ' '),
                   })),
                 ]}
-                className="h-9 min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700"
+                className="h-9 min-h-[36px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-300"
               />
             </div>
           </StickyBar>
@@ -643,7 +643,7 @@ export function PromotionalOffersManager({
           {loading ? (
             <TableSkeleton rows={4} />
           ) : filteredOffers.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">
+            <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
               No campaigns match the active filters.
             </div>
           ) : (
@@ -663,7 +663,7 @@ export function PromotionalOffersManager({
                 return (
                   <div
                     key={offer.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
+                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-start gap-2.5">
@@ -680,10 +680,10 @@ export function PromotionalOffersManager({
                           className="mt-1 h-4 w-4 accent-[#1E3A8A]"
                         />
                         <div className="min-w-0">
-                          <h3 className="truncate text-sm font-bold text-slate-900">
+                          <h3 className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
                             {offer.copy?.title?.en || offer.campaignName}
                           </h3>
-                          <p className="truncate text-xs text-slate-500">
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                             {offer.audience.replace('_', ' ')} · {offer.offerType.replace(/_/g, ' ')} ·{' '}
                             {offer.copy?.subtitle?.en || offer.campaignName}
                           </p>
@@ -706,8 +706,8 @@ export function PromotionalOffersManager({
                             key={gw.code}
                             className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold ${
                               gw.severity === 'error'
-                                ? 'bg-rose-50 text-rose-800'
-                                : 'bg-amber-50 text-amber-900'
+                                ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300'
+                                : 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'
                             }`}
                           >
                             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -717,9 +717,9 @@ export function PromotionalOffersManager({
                       </div>
                     )}
 
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                       {offer.coupon?.code && (
-                        <span className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-2 py-0.5 font-extrabold text-[#1E3A8A]">
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2 py-0.5 font-extrabold text-[#1E3A8A] dark:text-blue-300">
                           <Tag className="h-3 w-3" />
                           <span className="font-code-id">{offer.coupon.code}</span>
                         </span>
@@ -733,13 +733,13 @@ export function PromotionalOffersManager({
 
                     {maxRed > 0 && (
                       <div className="mt-2.5">
-                        <div className="flex justify-between text-xs font-semibold text-slate-600">
+                        <div className="flex justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
                           <span>
                             {usedRed}/{maxRed} Redemptions
                           </span>
                           <span>{redPct}%</span>
                         </div>
-                        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                           <div
                             className="h-full origin-left rounded-full bg-[#1E3A8A] transition-transform duration-300"
                             style={{ transform: `scaleX(${redPct / 100})` }}
@@ -749,7 +749,7 @@ export function PromotionalOffersManager({
                     )}
 
                     {/* Compact Action Row: Primary Status Action + Overflow Menu */}
-                    <div className="relative mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                    <div className="relative mt-3 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-2.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {offer.status === 'pending_approval' && perms.canApproveAndPublish ? (
                           <button
@@ -766,7 +766,7 @@ export function PromotionalOffersManager({
                             onClick={() =>
                               handleStatusChange(offer, 'pending_approval', 'submit_for_approval')
                             }
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-900"
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-3 text-xs font-bold text-amber-900 dark:text-amber-200"
                           >
                             <Send className="h-3.5 w-3.5" />
                             Submit for Approval
@@ -775,7 +775,7 @@ export function PromotionalOffersManager({
                           <button
                             type="button"
                             onClick={() => handleStatusChange(offer, 'paused', 'pause')}
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-900 hover:bg-amber-100"
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-3 text-xs font-bold text-amber-900 dark:text-amber-200 hover:bg-amber-100"
                           >
                             <PauseCircle className="h-3.5 w-3.5" />
                             Pause
@@ -797,7 +797,7 @@ export function PromotionalOffersManager({
                             setPreviewOffer(offer);
                             setPreviewDevice('mobile');
                           }}
-                          className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
+                          className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           Preview
@@ -810,13 +810,13 @@ export function PromotionalOffersManager({
                           aria-label={`More actions for ${offer.campaignName}`}
                           aria-expanded={menuOpen}
                           onClick={() => setOpenMenuOfferId(menuOpen ? null : offer.id)}
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                         >
                           <MoreVertical className="h-4 w-4" />
                         </button>
 
                         {menuOpen && (
-                          <div className="absolute right-0 bottom-11 z-30 w-48 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1 shadow-xl">
+                          <div className="absolute right-0 bottom-11 z-30 w-48 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-1 shadow-xl">
                             {canEditThis && (
                               <button
                                 type="button"
@@ -825,9 +825,9 @@ export function PromotionalOffersManager({
                                   setEditingOffer(offer);
                                   setWizardOpen(true);
                                 }}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
                               >
-                                <Pencil className="h-3.5 w-3.5 text-slate-500" />
+                                <Pencil className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                                 Edit Campaign
                               </button>
                             )}
@@ -837,7 +837,7 @@ export function PromotionalOffersManager({
                                 onClick={() =>
                                   void handlePrioritize(offer, Number(offer.priority || 100) + 10)
                                 }
-                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-[#1E3A8A] hover:bg-slate-50"
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                               >
                                 <ArrowUp className="h-3.5 w-3.5" />
                                 Prioritize (+10)
@@ -850,9 +850,9 @@ export function PromotionalOffersManager({
                                   setOpenMenuOfferId(null);
                                   void handleDuplicate(offer);
                                 }}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
                               >
-                                <Copy className="h-3.5 w-3.5 text-slate-500" />
+                                <Copy className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                                 Duplicate Draft
                               </button>
                             )}
@@ -863,9 +863,9 @@ export function PromotionalOffersManager({
                                   setOpenMenuOfferId(null);
                                   void handleStatusChange(offer, 'archived', 'archive');
                                 }}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                               >
-                                <Archive className="h-3.5 w-3.5 text-slate-500" />
+                                <Archive className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                                 Archive
                               </button>
                             )}
@@ -876,7 +876,7 @@ export function PromotionalOffersManager({
                                   setOpenMenuOfferId(null);
                                   setDeleteOfferTarget(offer);
                                 }}
-                                className="flex w-full items-center gap-2 border-t border-slate-100 px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50"
+                                className="flex w-full items-center gap-2 border-t border-slate-100 dark:border-slate-800 px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/35"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                                 Move to Trash
@@ -896,23 +896,23 @@ export function PromotionalOffersManager({
 
       {/* CALENDAR VIEW */}
       {subTab === 'calendar' && (
-        <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="space-y-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
           <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-[#1E3A8A]" />
-            <h3 className="text-sm font-bold text-slate-900">Campaign Schedule Timeline (IST)</h3>
+            <Calendar className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" />
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Campaign Schedule Timeline (IST)</h3>
           </div>
           {offers.length === 0 ? (
-            <p className="text-xs text-slate-500">No scheduled campaigns yet.</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">No scheduled campaigns yet.</p>
           ) : (
             <div className="space-y-2">
               {offers.map((o) => (
                 <div
                   key={o.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3 text-xs"
                 >
                   <div>
-                    <p className="font-bold text-slate-900">{o.campaignName}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="font-bold text-slate-900 dark:text-slate-100">{o.campaignName}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       {o.schedule?.startAt?.slice(0, 10)} → {o.schedule?.endAt?.slice(0, 10)} •{' '}
                       <span className="capitalize">{o.audience.replace('_', ' ')}</span>
                     </p>
@@ -935,36 +935,36 @@ export function PromotionalOffersManager({
       {subTab === 'analytics' && (
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
-              <span className="text-xs font-medium text-slate-500">Impressions</span>
-              <p className="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Impressions</span>
+              <p className="mt-1 text-xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                 {totalAnalytics.impressions.toLocaleString()}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
-              <span className="text-xs font-medium text-slate-500">Clicks</span>
-              <p className="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Clicks</span>
+              <p className="mt-1 text-xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                 {totalAnalytics.clicks.toLocaleString()}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
-              <span className="text-xs font-medium text-slate-500">CTR</span>
-              <p className="mt-1 text-xl font-extrabold text-[#1E3A8A] tabular-nums">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">CTR</span>
+              <p className="mt-1 text-xl font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
                 {totalAnalytics.ctr}%
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
-              <span className="text-xs font-medium text-slate-500">Redemptions</span>
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Redemptions</span>
               <p className="mt-1 text-xl font-extrabold text-[#10B981] tabular-nums">
                 {totalAnalytics.redemptions.toLocaleString()}
               </p>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
             <div className="mb-3 flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-[#1E3A8A]" />
-              <h3 className="text-sm font-bold text-slate-900">Campaign Performance</h3>
+              <BarChart3 className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" />
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Campaign Performance</h3>
             </div>
             <div className="space-y-2">
               {offers.map((o) => {
@@ -974,10 +974,10 @@ export function PromotionalOffersManager({
                 return (
                   <div
                     key={o.id}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs"
                   >
-                    <span className="truncate font-bold text-slate-800">{o.campaignName}</span>
-                    <span className="shrink-0 font-semibold text-slate-600 tabular-nums">
+                    <span className="truncate font-bold text-slate-800 dark:text-slate-200">{o.campaignName}</span>
+                    <span className="shrink-0 font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                       {st.impressions} imp • {st.clicks} clk • {ctr}%
                     </span>
                   </div>
@@ -990,31 +990,31 @@ export function PromotionalOffersManager({
 
       {/* AUDIT LOG VIEW */}
       {subTab === 'audit' && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
           <div className="mb-3 flex items-center gap-2">
-            <History className="h-4 w-4 text-[#1E3A8A]" />
-            <h3 className="text-sm font-bold text-slate-900">Immutable Audit Log</h3>
+            <History className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" />
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Immutable Audit Log</h3>
           </div>
           {auditLogs.length === 0 ? (
-            <p className="text-xs text-slate-500">No audit events recorded yet.</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">No audit events recorded yet.</p>
           ) : (
             <div className="space-y-2.5">
               {auditLogs.slice(0, 50).map((log) => (
                 <div
                   key={log.id}
-                  className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs"
+                  className="rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3 text-xs"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1">
-                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#1E3A8A]">
+                    <span className="rounded-full bg-blue-50 dark:bg-blue-950/45 px-2 py-0.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300">
                       {ADMIN_ROLE_LABELS[log.actorRole] || log.actorRole}
                     </span>
                     <span className="text-xs text-slate-400">
                       {new Date(log.timestamp).toLocaleString()}
                     </span>
                   </div>
-                  <p className="mt-1 font-semibold text-slate-800">
+                  <p className="mt-1 font-semibold text-slate-800 dark:text-slate-200">
                     {log.actorEmail} —{' '}
-                    <span className="capitalize text-[#1E3A8A]">
+                    <span className="capitalize text-[#1E3A8A] dark:text-blue-300">
                       {log.action.replace(/_/g, ' ')}
                     </span>{' '}
                     &ldquo;{log.campaignName}&rdquo;
@@ -1070,27 +1070,27 @@ export function PromotionalOffersManager({
           onClick={() => setPreviewOffer(null)}
         >
           <div
-            className="flex max-h-[90svh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-slate-50 shadow-2xl"
+            className="flex max-h-[90svh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Sticky Modal Top Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3">
               <div>
-                <h3 className="text-sm font-extrabold text-[#1E3A8A]">
+                <h3 className="text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300">
                   Offer Card Live Preview · {previewOffer.campaignName}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Status: <strong className="capitalize">{previewOffer.status.replace('_', ' ')}</strong>
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex rounded-xl border border-slate-200 bg-slate-100 p-0.5">
+                <div className="flex rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 p-0.5">
                   <button
                     type="button"
                     onClick={() => setPreviewDevice('mobile')}
                     aria-label="Mobile view"
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
-                      previewDevice === 'mobile' ? 'bg-white text-[#1E3A8A] shadow-2xs' : 'text-slate-500'
+                      previewDevice === 'mobile' ? 'bg-white dark:bg-slate-900 text-[#1E3A8A] dark:text-blue-300 shadow-2xs' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     <Smartphone className="inline h-3.5 w-3.5" />
@@ -1100,7 +1100,7 @@ export function PromotionalOffersManager({
                     onClick={() => setPreviewDevice('tablet')}
                     aria-label="Tablet view"
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
-                      previewDevice === 'tablet' ? 'bg-white text-[#1E3A8A] shadow-2xs' : 'text-slate-500'
+                      previewDevice === 'tablet' ? 'bg-white dark:bg-slate-900 text-[#1E3A8A] dark:text-blue-300 shadow-2xs' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     <Tablet className="inline h-3.5 w-3.5" />
@@ -1110,7 +1110,7 @@ export function PromotionalOffersManager({
                     onClick={() => setPreviewDevice('desktop')}
                     aria-label="Desktop view"
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
-                      previewDevice === 'desktop' ? 'bg-white text-[#1E3A8A] shadow-2xs' : 'text-slate-500'
+                      previewDevice === 'desktop' ? 'bg-white dark:bg-slate-900 text-[#1E3A8A] dark:text-blue-300 shadow-2xs' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     <Monitor className="inline h-3.5 w-3.5" />
@@ -1119,7 +1119,7 @@ export function PromotionalOffersManager({
                 <button
                   type="button"
                   onClick={() => setPreviewOffer(null)}
-                  className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100"
+                  className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1152,7 +1152,7 @@ export function PromotionalOffersManager({
                   {previewOffer.copy?.subtitle?.en || ''}
                 </p>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <span className="inline-flex rounded-xl bg-white px-4 py-2 text-xs font-extrabold text-[#1E3A8A]">
+                  <span className="inline-flex rounded-xl bg-white dark:bg-slate-900 px-4 py-2 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                     {previewOffer.copy?.ctaLabel?.en || 'Explore Offer'}
                   </span>
                   {previewOffer.coupon?.code && (
@@ -1165,7 +1165,7 @@ export function PromotionalOffersManager({
             </div>
 
             {/* Sticky Modal Footer Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3">
               <StickyButton
                 variant="secondary"
                 success={previewLinkCopied}

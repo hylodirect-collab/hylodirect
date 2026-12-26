@@ -55,7 +55,7 @@ export function DealsAndOffersSection({
       variant="subtle"
       tone="amber"
       aria-label={title}
-      className="relative space-y-4 overflow-hidden bg-gradient-to-br from-[#1E3A8A]/6 via-amber-50/75 to-emerald-50/55 p-4 sm:p-5"
+      className="relative space-y-4 overflow-hidden bg-gradient-to-br from-[#1E3A8A]/6 dark:from-blue-950/50 via-amber-50/75 dark:via-amber-950/35 to-emerald-50/55 dark:to-emerald-950/35 p-4 sm:p-5"
     >
       <div
         aria-hidden="true"
@@ -63,14 +63,14 @@ export function DealsAndOffersSection({
       />
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B]/20 px-2.5 py-0.5 text-xs font-extrabold text-[#14295F] uppercase">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B]/20 px-2.5 py-0.5 text-xs font-extrabold text-[#14295F] dark:text-blue-200 uppercase">
             <Percent className="h-3 w-3" />
             {isKn ? 'ನೈಜ ಉಳಿತಾಯ' : 'Verified Savings'}
           </span>
-          <h2 className="mt-1.5 text-lg font-extrabold tracking-tight text-slate-950 sm:text-xl">
+          <h2 className="mt-1.5 text-lg font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-xl">
             {title}
           </h2>
-          {subtitle && <p className="text-xs text-slate-600">{subtitle}</p>}
+          {subtitle && <p className="text-xs text-slate-600 dark:text-slate-300">{subtitle}</p>}
         </div>
       </div>
 
@@ -81,32 +81,32 @@ export function DealsAndOffersSection({
             return (
               <div
                 key={offer.campaignId}
-                className="relative flex w-[260px] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-blue-100/90 bg-gradient-to-br from-white via-blue-50/35 to-amber-50/50 p-3.5 shadow-2xs sm:w-[290px]"
+                className="relative flex w-[260px] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-blue-100/90 bg-gradient-to-br from-white dark:from-slate-900 via-blue-50/35 dark:via-blue-950/30 to-amber-50/50 dark:to-amber-950/35 p-3.5 shadow-2xs sm:w-[290px]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/45 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                       <Sparkles className="h-2.5 w-2.5 text-[#F59E0B]" />
                       {offer.badge || (isKn ? 'ಆಫರ್' : 'Offer')}
                     </span>
                     {validity && (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
                         <CalendarClock className="h-3 w-3" />
                         {validity}
                       </span>
                     )}
                   </div>
-                  <p className="mt-2 line-clamp-1 text-sm font-extrabold text-slate-900">
+                  <p className="mt-2 line-clamp-1 text-sm font-extrabold text-slate-900 dark:text-slate-100">
                     {offer.title}
                   </p>
-                  <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">
+                  <p className="mt-0.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-300">
                     {offer.subtitle}
                   </p>
                 </div>
 
                 {offer.couponCode && (
-                  <div className="mt-3 flex items-center justify-between rounded-xl border border-dashed border-[#1E3A8A]/30 bg-slate-50 px-2.5 py-1.5">
-                    <span className="font-code-id inline-flex items-center gap-1 text-xs font-extrabold text-[#1E3A8A]">
+                  <div className="mt-3 flex items-center justify-between rounded-xl border border-dashed border-[#1E3A8A]/30 dark:border-blue-700/60 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5">
+                    <span className="font-code-id inline-flex items-center gap-1 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                       <Tag className="h-3 w-3 text-[#F59E0B]" />
                       {offer.couponCode}
                     </span>

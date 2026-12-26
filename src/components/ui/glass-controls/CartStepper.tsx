@@ -80,7 +80,7 @@ export function CartStepper({
         onClick={onDecrement}
         aria-label={decreaseLabel}
         style={{ color: accentColor }}
-        className="hd-hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A8A] disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-100 dark:hover:bg-white/10 motion-reduce:transition-none"
+        className="hd-hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition hover:bg-slate-100 dark:hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A8A] disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-100 dark:hover:bg-white/10 motion-reduce:transition-none"
       >
         <Minus className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
@@ -97,7 +97,7 @@ export function CartStepper({
         onClick={onIncrement}
         aria-label={increaseLabel}
         style={{ color: accentColor }}
-        className="hd-hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A8A] disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-100 dark:hover:bg-white/10 motion-reduce:transition-none"
+        className="hd-hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition hover:bg-slate-100 dark:hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A8A] disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-100 dark:hover:bg-white/10 motion-reduce:transition-none"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
       </button>

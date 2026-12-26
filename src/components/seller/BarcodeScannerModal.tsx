@@ -239,10 +239,10 @@ export function BarcodeScannerModal({ onClose, onResolved }: Props) {
     >
       <div
         style={maxHeightPx ? { maxHeight: `${maxHeightPx}px` } : undefined}
-        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-[#F8FAFC] shadow-2xl sm:max-w-md sm:rounded-3xl"
+        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 shadow-2xl sm:max-w-md sm:rounded-3xl"
       >
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A] text-[#F59E0B]">
               <ScanBarcode className="h-4 w-4" aria-hidden="true" />
@@ -250,11 +250,11 @@ export function BarcodeScannerModal({ onClose, onResolved }: Props) {
             <div className="min-w-0">
               <h3
                 id="barcode-scanner-modal-title"
-                className="text-sm font-extrabold leading-snug text-[#1E3A8A]"
+                className="text-sm font-extrabold leading-snug text-[#1E3A8A] dark:text-blue-300"
               >
                 {t('modalTitle')}
               </h3>
-              <p className="text-xs leading-snug text-slate-500">{t('modalSubtitle')}</p>
+              <p className="text-xs leading-snug text-slate-500 dark:text-slate-400">{t('modalSubtitle')}</p>
             </div>
           </div>
           <button
@@ -262,7 +262,7 @@ export function BarcodeScannerModal({ onClose, onResolved }: Props) {
             disabled={lookingUp}
             onClick={handleClose}
             aria-label={t('closeLabel')}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 disabled:opacity-40"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>
@@ -271,7 +271,7 @@ export function BarcodeScannerModal({ onClose, onResolved }: Props) {
         {/* Body */}
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           {/* Camera Viewport */}
-          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-950">
+          <div className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-950">
             <div
               id={readerElementId}
               ref={readerHostRef}
@@ -303,13 +303,13 @@ export function BarcodeScannerModal({ onClose, onResolved }: Props) {
           </div>
 
           {cameraStatus === 'scanning' && !lookingUp && (
-            <p className="text-center text-xs font-medium text-slate-600">{t('cameraHint')}</p>
+            <p className="text-center text-xs font-medium text-slate-600 dark:text-slate-300">{t('cameraHint')}</p>
           )}
 
           {errorMsg && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800"
+              className="flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2.5 text-xs font-semibold text-rose-800 dark:text-rose-300"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
               <span>{errorMsg}</span>
@@ -319,11 +319,11 @@ export function BarcodeScannerModal({ onClose, onResolved }: Props) {
           {/* Always-rendered manual fallback */}
           <form
             onSubmit={handleManualSubmit}
-            className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3"
+            className="space-y-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3"
           >
             <label
               htmlFor="manual-barcode-input"
-              className="block text-xs font-extrabold text-[#1E3A8A]"
+              className="block text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300"
             >
               {t('manualTitle')}
             </label>
@@ -339,7 +339,7 @@ export function BarcodeScannerModal({ onClose, onResolved }: Props) {
                   setManualBarcode(normalizeBarcode(e.target.value));
                 }}
                 placeholder={t('manualPlaceholder')}
-                className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 font-mono text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
+                className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 font-mono text-sm text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
               />
               <button
                 type="submit"

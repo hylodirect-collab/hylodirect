@@ -185,19 +185,19 @@ export function AdminOverviewPanel({
   return (
     <div className="min-w-0 space-y-4">
       {/* Clean 2-Row Executive Filter & Action Bar (zero clipping at 360px) */}
-      <div className="min-w-0 space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-4">
+      <div className="min-w-0 space-y-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs sm:p-4">
         <div className="min-w-0">
-          <h2 className="truncate text-sm font-extrabold text-[#1E3A8A] sm:text-base">
+          <h2 className="truncate text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300 sm:text-base">
             Platform Executive Overview
           </h2>
-          <p className="truncate text-xs text-slate-500">
+          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
             Live marketplace KPIs, pending queues, and GMV activity.
           </p>
         </div>
 
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           {/* Row 1: Date range segmented pills */}
-          <div className="grid shrink-0 grid-cols-4 rounded-xl border border-slate-200 bg-slate-50 p-0.5 sm:inline-flex">
+          <div className="grid shrink-0 grid-cols-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-0.5 sm:inline-flex">
             {(['7d', '30d', '90d', 'all'] as const).map((r) => (
               <button
                 key={r}
@@ -206,7 +206,7 @@ export function AdminOverviewPanel({
                 className={`min-h-[34px] whitespace-nowrap rounded-lg px-2.5 text-xs font-extrabold transition ${
                   range === r
                     ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                    : 'text-slate-600 hover:bg-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
                 }`}
               >
                 {r === 'all' ? 'All time' : r.toUpperCase()}
@@ -230,7 +230,7 @@ export function AdminOverviewPanel({
                     label: city.name?.en || city.id,
                   })),
                 ]}
-                className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
+                className="min-h-[38px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-slate-700 dark:text-slate-300"
               />
             </div>
 
@@ -252,7 +252,7 @@ export function AdminOverviewPanel({
                   a.click();
                   URL.revokeObjectURL(url);
                 }}
-                className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <Download className="h-4 w-4" />
               </button>
@@ -284,7 +284,7 @@ export function AdminOverviewPanel({
           </div>
         </div>
       ) : errorMsg || !metrics ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 dark:border-rose-800/60 bg-red-50 dark:bg-rose-950/40 p-5 text-sm text-red-700 dark:text-rose-300">
           <div>
             <p className="font-bold">Could not load dashboard metrics</p>
             <p className="mt-0.5 text-xs">{errorMsg || 'Unknown error.'}</p>
@@ -295,7 +295,7 @@ export function AdminOverviewPanel({
               setLoading(true);
               void loadOverview();
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-red-700 shadow-xs"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white dark:bg-slate-900 px-4 py-2 text-xs font-bold text-red-700 dark:text-rose-300 shadow-xs"
           >
             <RefreshCw className="h-3.5 w-3.5" /> Retry
           </button>
@@ -330,14 +330,14 @@ export function AdminOverviewPanel({
                 className="flex h-full w-full min-w-0 flex-col justify-between rounded-[inherit] p-3.5 text-left"
               >
                 <div className="flex min-w-0 items-center justify-between gap-1.5">
-                  <span className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                  <span className="text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Stores
                   </span>
                   <span
                     className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
                       metrics.pendingStores > 0 || (metrics.pendingStoreChangesCount ?? 0) > 0
-                        ? 'bg-amber-100 text-amber-900'
-                        : 'bg-slate-100 text-slate-600'
+                        ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {metrics.pendingStores > 0 || (metrics.pendingStoreChangesCount ?? 0) > 0
@@ -345,10 +345,10 @@ export function AdminOverviewPanel({
                       : '0 Pending'}
                   </span>
                 </div>
-                <p className="mt-1.5 text-2xl font-extrabold text-amber-700 tabular-nums">
+                <p className="mt-1.5 text-2xl font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">
                   {metrics.pendingStores + (metrics.pendingStoreChangesCount ?? 0)}
                 </p>
-                <p className="mt-1 truncate text-xs text-slate-600">
+                <p className="mt-1 truncate text-xs text-slate-600 dark:text-slate-300">
                   {(metrics.pendingStoreChangesCount ?? 0) > 0
                     ? `${metrics.pendingStoreChangesCount} change reqs · ${metrics.approvedStores} live`
                     : `${metrics.approvedStores} live · ${metrics.suspendedStores} paused`}
@@ -362,15 +362,15 @@ export function AdminOverviewPanel({
               className="hd-surface flex h-full min-w-0 flex-col justify-between p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
             >
               <div className="flex min-w-0 items-center justify-between gap-1">
-                <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Store Owners
                 </span>
-                <Store className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                <Store className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
               </div>
-              <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
+              <p className="mt-1.5 text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                 {metrics.totalSOs}
               </p>
-              <p className="mt-1 line-clamp-1 text-xs text-slate-600">
+              <p className="mt-1 line-clamp-1 text-xs text-slate-600 dark:text-slate-300">
                 {metrics.totalStores} stores
                 {(metrics.onboardingStores ?? 0) > 0
                   ? ` (${metrics.onboardingStores} onboarding)`
@@ -392,15 +392,15 @@ export function AdminOverviewPanel({
                 className="flex h-full w-full min-w-0 flex-col justify-between rounded-[inherit] p-3.5 text-left"
               >
                 <div className="flex min-w-0 items-center justify-between gap-1">
-                  <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                  <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     SKU Sync Queue
                   </span>
                   <ClipboardCheck className="h-4 w-4 shrink-0 text-[#10B981]" />
                 </div>
-                <p className="mt-1.5 text-2xl font-extrabold text-[#1E3A8A] tabular-nums">
+                <p className="mt-1.5 text-2xl font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
                   {metrics.pendingSkuSync}
                 </p>
-                <p className="mt-1 truncate text-xs text-slate-600">
+                <p className="mt-1 truncate text-xs text-slate-600 dark:text-slate-300">
                   +{metrics.productsPendingApproval} listing approvals
                 </p>
               </button>
@@ -412,15 +412,15 @@ export function AdminOverviewPanel({
               className="hd-surface flex h-full min-w-0 flex-col justify-between p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
             >
               <div className="flex min-w-0 items-center justify-between gap-1">
-                <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Master Catalogue
                 </span>
-                <Boxes className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                <Boxes className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
               </div>
-              <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
+              <p className="mt-1.5 text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                 {metrics.masterItemsCount}
               </p>
-              <p className="mt-1 truncate text-xs text-slate-600">
+              <p className="mt-1 truncate text-xs text-slate-600 dark:text-slate-300">
                 {metrics.activeStoreProducts} live store items
               </p>
             </button>
@@ -431,29 +431,29 @@ export function AdminOverviewPanel({
               className="hd-surface flex h-full min-w-0 flex-col justify-between p-3.5 text-left transition hover:border-[#1E3A8A]/40 hover:shadow-sm"
             >
               <div className="flex min-w-0 items-center justify-between gap-1">
-                <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Customers
                 </span>
-                <Users className="h-4 w-4 shrink-0 text-slate-600" />
+                <Users className="h-4 w-4 shrink-0 text-slate-600 dark:text-slate-300" />
               </div>
-              <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
+              <p className="mt-1.5 text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                 {metrics.totalCustomers}
               </p>
-              <p className="mt-1 truncate text-xs text-slate-600">
+              <p className="mt-1 truncate text-xs text-slate-600 dark:text-slate-300">
                 {metrics.flaggedUsers} flagged · {metrics.pendingReviewsCount} reviews
               </p>
             </button>
 
             <div className="hd-surface flex h-full min-w-0 flex-col justify-between p-3.5">
               <div className="flex min-w-0 items-center justify-between gap-1">
-                <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                <span className="truncate text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Orders ({range.toUpperCase()})
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-xs font-extrabold text-emerald-700">
+                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
                   <TrendingUp className="h-3 w-3" /> GMV
                 </span>
               </div>
-              <p className="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">
+              <p className="mt-1.5 text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                 {metrics.totalOrdersInRange}
               </p>
               <p className="mt-1 truncate text-xs font-bold text-[#059669] tabular-nums">
@@ -468,19 +468,19 @@ export function AdminOverviewPanel({
             <div className="hd-surface min-w-0 space-y-3 p-4 sm:p-5">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <h3 className="truncate text-sm font-bold text-[#1E3A8A]">
+                  <h3 className="truncate text-sm font-bold text-[#1E3A8A] dark:text-blue-300">
                     {chartMetric === 'orders'
                       ? `Orders (${range === 'all' ? 'All' : range})`
                       : `GMV (${range === 'all' ? 'All' : range})`}
                   </h3>
-                  <p className="truncate text-xs text-slate-500">
+                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                     {chartMetric === 'orders' ? 'Daily orders' : 'Daily revenue (₹)'} · {chartSeries.length} active {chartSeries.length === 1 ? 'day' : 'days'}
                   </p>
                 </div>
                 <div
                   role="tablist"
                   aria-label="Chart metric"
-                  className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-slate-100 p-0.5"
+                  className="inline-flex shrink-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 p-0.5"
                 >
                   <button
                     type="button"
@@ -490,7 +490,7 @@ export function AdminOverviewPanel({
                     className={`min-h-[30px] rounded-lg px-2.5 text-[11px] font-extrabold transition ${
                       chartMetric === 'orders'
                         ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                     }`}
                   >
                     Orders
@@ -503,7 +503,7 @@ export function AdminOverviewPanel({
                     className={`min-h-[30px] rounded-lg px-2.5 text-[11px] font-extrabold transition ${
                       chartMetric === 'revenue'
                         ? 'bg-[#10B981] text-white shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                     }`}
                   >
                     GMV
@@ -512,11 +512,11 @@ export function AdminOverviewPanel({
               </div>
 
               {chartSeries.length === 0 ? (
-                <div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-xs text-slate-500 dark:text-slate-400">
                   No orders recorded in this date range yet.
                 </div>
               ) : (
-                <div className="w-full min-w-0 overflow-x-auto touch-pan-x rounded-xl border border-slate-100 bg-slate-50/70 p-3">
+                <div className="w-full min-w-0 overflow-x-auto touch-pan-x rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3">
                   <div className="flex h-40 min-w-full w-max items-end gap-2 pr-1">
                     {chartSeries.map((pt) => {
                       const val = chartMetric === 'orders' ? pt.orders : pt.revenue;
@@ -534,7 +534,7 @@ export function AdminOverviewPanel({
                           title={`${pt.date}: ${pt.orders} orders · ₹${Math.round(pt.revenue)}`}
                           className="group flex min-w-[2.4rem] flex-1 flex-col items-center gap-1"
                         >
-                          <span className="whitespace-nowrap text-[11px] font-bold text-slate-600 tabular-nums">
+                          <span className="whitespace-nowrap text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
                             {displayVal}
                           </span>
                           <div className="flex h-24 w-full items-end">
@@ -547,7 +547,7 @@ export function AdminOverviewPanel({
                               }`}
                             />
                           </div>
-                          <span className="whitespace-nowrap text-[11px] font-semibold text-slate-500 tabular-nums">
+                          <span className="whitespace-nowrap text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                             {pt.date.slice(5)}
                           </span>
                         </div>
@@ -565,16 +565,16 @@ export function AdminOverviewPanel({
               className="min-w-0 space-y-3 p-4 sm:p-5"
             >
               <div className="flex items-center justify-between gap-2">
-                <h3 className="truncate text-sm font-bold text-[#1E3A8A]">Pending Admin Tasks & Activity</h3>
+                <h3 className="truncate text-sm font-bold text-[#1E3A8A] dark:text-blue-300">Pending Admin Tasks & Activity</h3>
                 <Activity className="h-4 w-4 shrink-0 text-slate-400" />
               </div>
 
               {totalPendingTasks === 0 ? (
-                <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-2.5 text-xs">
+                <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/90 px-3 py-2.5 text-xs">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
-                  <p className="min-w-0 font-bold text-emerald-900">
+                  <p className="min-w-0 font-bold text-emerald-900 dark:text-emerald-200">
                     All caught up
-                    <span className="ml-1.5 font-medium text-emerald-700">
+                    <span className="ml-1.5 font-medium text-emerald-700 dark:text-emerald-300">
                       · No pending store, SKU, or review tasks
                     </span>
                   </p>
@@ -590,12 +590,12 @@ export function AdminOverviewPanel({
                           : 'stores'
                       )
                     }
-                    className="flex h-full min-w-0 flex-col justify-between rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-left transition hover:bg-amber-50"
+                    className="flex h-full min-w-0 flex-col justify-between rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/35 p-3 text-left transition hover:bg-amber-50 dark:hover:bg-amber-900/35"
                   >
-                    <p className="break-words text-xs font-bold leading-snug text-amber-900">
+                    <p className="break-words text-xs font-bold leading-snug text-amber-900 dark:text-amber-200">
                       {pendingStoreTotal} Store Reviews
                     </p>
-                    <p className="mt-1 line-clamp-2 break-words text-xs leading-snug text-amber-700">
+                    <p className="mt-1 line-clamp-2 break-words text-xs leading-snug text-amber-700 dark:text-amber-300">
                       {(metrics.pendingStoreChangesCount ?? 0) > 0
                         ? `${metrics.pendingStoreChangesCount} change ${metrics.pendingStoreChangesCount === 1 ? 'req' : 'reqs'} · ${metrics.pendingStores} KYC`
                         : 'Inspect KYC & product lists'}
@@ -604,36 +604,36 @@ export function AdminOverviewPanel({
                   <button
                     type="button"
                     onClick={() => onSelectWorkspace('moderation')}
-                    className="flex h-full min-w-0 flex-col justify-between rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-left transition hover:bg-blue-50"
+                    className="flex h-full min-w-0 flex-col justify-between rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/40 p-3 text-left transition hover:bg-blue-50 dark:hover:bg-blue-900/45"
                   >
-                    <p className="break-words text-xs font-bold leading-snug text-[#1E3A8A]">
+                    <p className="break-words text-xs font-bold leading-snug text-[#1E3A8A] dark:text-blue-300">
                       {pendingModTotal} SKU &amp; Listing Tasks
                     </p>
-                    <p className="mt-1 line-clamp-2 break-words text-xs leading-snug text-blue-700">
+                    <p className="mt-1 line-clamp-2 break-words text-xs leading-snug text-blue-700 dark:text-blue-300">
                       Match Master SKUs or moderate
                     </p>
                   </button>
                   <button
                     type="button"
                     onClick={() => onSelectWorkspace('reviews')}
-                    className="flex h-full min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition hover:bg-slate-100"
+                    className="flex h-full min-w-0 flex-col justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3 text-left transition hover:bg-slate-100 dark:hover:bg-slate-700"
                   >
-                    <p className="break-words text-xs font-bold leading-snug text-slate-900">
+                    <p className="break-words text-xs font-bold leading-snug text-slate-900 dark:text-slate-100">
                       {metrics.pendingReviewsCount} Pending Reviews
                     </p>
-                    <p className="mt-1 line-clamp-2 break-words text-xs leading-snug text-slate-600">
+                    <p className="mt-1 line-clamp-2 break-words text-xs leading-snug text-slate-600 dark:text-slate-300">
                       Customer rating moderation
                     </p>
                   </button>
                 </div>
               )}
 
-              <div className="space-y-2 border-t border-slate-100 pt-3">
+              <div className="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-3">
                 <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
                   Recent Platform Events
                 </p>
                 {activities.length === 0 ? (
-                  <p className="text-xs text-slate-500">No recent activity yet.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">No recent activity yet.</p>
                 ) : (
                   <div className="space-y-1.5">
                     {activities.slice(0, 5).map((act) => {
@@ -645,21 +645,21 @@ export function AdminOverviewPanel({
                       return (
                         <div
                           key={act.id}
-                          className="flex min-w-0 items-center justify-between gap-2.5 rounded-lg bg-slate-50 px-3 py-2 text-xs"
+                          className="flex min-w-0 items-center justify-between gap-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                              <p className="truncate font-semibold text-slate-900">
+                              <p className="truncate font-semibold text-slate-900 dark:text-slate-100">
                                 {eventName}
                               </p>
                               {eventStatus && (
-                                <span className="shrink-0 rounded bg-slate-200/75 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-700">
+                                <span className="shrink-0 rounded bg-slate-200/75 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-700 dark:text-slate-300">
                                   {eventStatus}
                                 </span>
                               )}
                             </div>
                             {cleanSubtitle && (
-                              <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                              <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
                                 {cleanSubtitle}
                               </p>
                             )}

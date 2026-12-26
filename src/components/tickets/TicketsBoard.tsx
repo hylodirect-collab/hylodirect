@@ -28,10 +28,10 @@ interface TicketsBoardProps {
 }
 
 const STATUS_BADGE: Record<TicketStatus, { label: string; cls: string }> = {
-  OPEN: { label: 'Open', cls: 'bg-amber-100 text-amber-900' },
-  IN_PROGRESS: { label: 'In Progress', cls: 'bg-blue-100 text-[#1E3A8A]' },
-  RESOLVED: { label: 'Resolved', cls: 'bg-emerald-100 text-emerald-800' },
-  CLOSED: { label: 'Closed', cls: 'bg-slate-200 text-slate-700' },
+  OPEN: { label: 'Open', cls: 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200' },
+  IN_PROGRESS: { label: 'In Progress', cls: 'bg-blue-100 dark:bg-blue-900/50 text-[#1E3A8A] dark:text-blue-300' },
+  RESOLVED: { label: 'Resolved', cls: 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300' },
+  CLOSED: { label: 'Closed', cls: 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300' },
 };
 
 export function TicketsBoard({ portal, locale = 'en', compact = false }: TicketsBoardProps) {
@@ -163,30 +163,30 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
   return (
     <div className="space-y-2.5">
       {toast && (
-        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">
+        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{toast}</span>
         </div>
       )}
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">
+        <div role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs font-bold text-rose-800 dark:text-rose-300">
           {error}
         </div>
       )}
 
       <div
-        className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs ${
+        className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs ${
           compact
             ? 'h-[calc(100dvh-16rem-env(safe-area-inset-bottom))] min-h-[340px]'
             : 'h-[calc(100dvh-14.5rem-env(safe-area-inset-bottom))] min-h-[360px]'
         }`}
       >
         {/* Filter Header */}
-        <div className="shrink-0 space-y-2 border-b border-slate-100 p-2.5">
+        <div className="shrink-0 space-y-2 border-b border-slate-100 dark:border-slate-800 p-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <LifeBuoy className="h-4 w-4 text-[#1E3A8A]" aria-hidden="true" />
-              <h2 className="text-sm font-extrabold text-slate-950">
+              <LifeBuoy className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+              <h2 className="text-sm font-extrabold text-slate-950 dark:text-slate-50">
                 {portal === 'customer'
                   ? isKn ? 'ನನ್ನ ದೂರುಗಳು & ಟಿಕೆಟ್‌ಗಳು' : 'My Support Tickets'
                   : portal === 'seller'
@@ -197,7 +197,7 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
             <button
               type="button"
               onClick={() => void loadTickets()}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>{isKn ? 'ರಿಫ್ರೆಶ್' : 'Refresh'}</span>
@@ -219,7 +219,7 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
                   className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-extrabold transition ${
                     active
                       ? 'bg-[#1E3A8A] text-[#F59E0B]'
-                      : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                      : 'border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   <span>{tab.label}</span>
@@ -250,16 +250,16 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
           {loading ? (
             <div className="space-y-2">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-24 animate-pulse rounded-2xl bg-slate-100" />
+                <div key={i} className="h-24 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
               ))}
             </div>
           ) : paginated.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
+            <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-6 text-center">
               <LifeBuoy className="mx-auto h-7 w-7 text-slate-300" />
-              <p className="mt-2 text-sm font-bold text-slate-800">
+              <p className="mt-2 text-sm font-bold text-slate-800 dark:text-slate-200">
                 {isKn ? 'ಯಾವುದೇ ಟಿಕೆಟ್‌ಗಳಿಲ್ಲ' : 'No support tickets in this view'}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 {portal === 'customer'
                   ? isKn
                     ? 'ಆರ್ಡರ್ ಪುಟದಿಂದ "ಸಮಸ್ಯೆ ವರದಿ ಮಾಡಿ" ಬಳಸಿ ಟಿಕೆಟ್ ತೆರೆಯಿರಿ.'
@@ -275,7 +275,7 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
               return (
                 <div
                   key={t.id}
-                  className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs"
+                  className="space-y-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs"
                 >
                   <button
                     type="button"
@@ -285,20 +285,20 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-md bg-[#EEF4FF] px-1.5 py-0.5 font-mono text-[11px] font-extrabold text-[#1E3A8A]">
+                        <span className="rounded-md bg-[#EEF4FF] dark:bg-blue-950/45 px-1.5 py-0.5 font-mono text-[11px] font-extrabold text-[#1E3A8A] dark:text-blue-300">
                           {t.ticketNo}
                         </span>
-                        <span className="font-mono text-[11px] font-bold text-slate-600">
+                        <span className="font-mono text-[11px] font-bold text-slate-600 dark:text-slate-300">
                           Order #{t.shortOrderNo}
                         </span>
                         {t.priority === 'HIGH' && (
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-800">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-100 dark:bg-rose-900/45 px-2 py-0.5 text-[10px] font-extrabold text-rose-800 dark:text-rose-300">
                             <AlertTriangle className="h-2.5 w-2.5" /> HIGH
                           </span>
                         )}
                       </div>
-                      <p className="text-xs font-extrabold text-slate-950">{t.category}</p>
-                      <p className="line-clamp-1 text-[11px] text-slate-600">
+                      <p className="text-xs font-extrabold text-slate-950 dark:text-slate-50">{t.category}</p>
+                      <p className="line-clamp-1 text-[11px] text-slate-600 dark:text-slate-300">
                         <Store className="mr-1 inline h-3 w-3 text-slate-400" />
                         {t.storeName} · {t.customerName}
                       </p>
@@ -307,7 +307,7 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${badge.cls}`}>
                         {badge.label}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
                         <MessageSquare className="h-3 w-3" />
                         <span>{t.messages?.length || 1}</span>
                         {isOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -316,13 +316,13 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
                   </button>
 
                   {isOpen && (
-                    <div className="space-y-2.5 border-t border-slate-100 pt-2.5">
+                    <div className="space-y-2.5 border-t border-slate-100 dark:border-slate-800 pt-2.5">
                       {t.photoUrl && (
                         <a
                           href={t.photoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                          className="block overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={t.photoUrl} alt="Ticket attachment" className="max-h-40 w-full object-contain p-1" />
@@ -330,18 +330,18 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
                       )}
 
                       {/* Conversation Thread */}
-                      <div className="space-y-1.5 rounded-xl bg-slate-50 p-2.5">
+                      <div className="space-y-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 p-2.5">
                         {(t.messages || []).map((msg) => {
                           const roleCls =
                             msg.senderRole === 'admin'
                               ? 'bg-[#1E3A8A] text-[#F59E0B]'
                               : msg.senderRole === 'seller'
-                                ? 'bg-emerald-100 text-emerald-900'
-                                : 'bg-slate-200 text-slate-800';
+                                ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-900 dark:text-emerald-200'
+                                : 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200';
                           return (
-                            <div key={msg.id} className="rounded-xl border border-slate-200/70 bg-white p-2 text-xs">
+                            <div key={msg.id} className="rounded-xl border border-slate-200/70 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 text-xs">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="inline-flex items-center gap-1.5 font-extrabold text-slate-900">
+                                <span className="inline-flex items-center gap-1.5 font-extrabold text-slate-900 dark:text-slate-100">
                                   <span>{msg.senderName}</span>
                                   <span className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase ${roleCls}`}>
                                     {msg.senderRole}
@@ -354,14 +354,14 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
                                   })}
                                 </span>
                               </div>
-                              <p className="mt-1 whitespace-pre-wrap text-slate-700">{msg.text}</p>
+                              <p className="mt-1 whitespace-pre-wrap text-slate-700 dark:text-slate-300">{msg.text}</p>
                             </div>
                           );
                         })}
                       </div>
 
                       {t.resolutionNote && (
-                        <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-900">
+                        <p className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
                           Resolution: {t.resolutionNote}
                         </p>
                       )}
@@ -375,7 +375,7 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
                                 setReplyDrafts((prev) => ({ ...prev, [t.id]: e.target.value }))
                               }
                               placeholder={isKn ? 'ಪ್ರತ್ಯುತ್ತರ ಬರೆಯಿರಿ...' : 'Write a reply...'}
-                              className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none"
+                              className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none"
                             />
                             <button
                               type="button"
@@ -400,7 +400,7 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
                                     }))
                                   }
                                   placeholder="Optional resolution / internal note..."
-                                  className="min-h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900"
+                                  className="min-h-9 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 text-xs text-slate-900 dark:text-slate-100"
                                 />
                               )}
                               <div className="flex flex-wrap gap-1.5">
@@ -431,7 +431,7 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
                                     type="button"
                                     disabled={busyTicketId === t.id}
                                     onClick={() => void runTicketAction(t.id, 'ESCALATE')}
-                                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-extrabold text-amber-900 disabled:opacity-50"
+                                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-3 text-xs font-extrabold text-amber-900 dark:text-amber-200 disabled:opacity-50"
                                   >
                                     <ShieldAlert className="h-3.5 w-3.5" />
                                     <span>Escalate</span>
@@ -442,7 +442,7 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
                                     type="button"
                                     disabled={busyTicketId === t.id}
                                     onClick={() => void runTicketAction(t.id, 'CLOSE')}
-                                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-800 disabled:opacity-50"
+                                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-extrabold text-slate-800 dark:text-slate-200 disabled:opacity-50"
                                   >
                                     <Lock className="h-3.5 w-3.5" />
                                     <span>Close Ticket</span>
@@ -453,7 +453,7 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
                                     type="button"
                                     disabled={busyTicketId === t.id}
                                     onClick={() => void runTicketAction(t.id, 'REOPEN')}
-                                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-extrabold text-[#1E3A8A] disabled:opacity-50"
+                                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 px-3 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 disabled:opacity-50"
                                   >
                                     <span>Reopen</span>
                                   </button>
@@ -472,7 +472,7 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
         </div>
 
         {/* Pinned 10 / 20 / 50 Pagination Bar */}
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/90 px-2.5 py-2">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/80 px-2.5 py-2">
           <div className="flex items-center gap-1" role="group" aria-label="Tickets per page">
             {([10, 20, 50] as const).map((sz) => (
               <button
@@ -486,7 +486,7 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-extrabold tabular-nums transition ${
                   pageSize === sz
                     ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:border-[#1E3A8A]/40'
+                    : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-[#1E3A8A]/40'
                 }`}
               >
                 {sz}
@@ -494,7 +494,7 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
             ))}
           </div>
 
-          <span className="text-[11px] font-bold text-slate-600 tabular-nums">
+          <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
             {safePage} / {totalPages}
           </span>
 
@@ -503,7 +503,7 @@ export function TicketsBoard({ portal, locale = 'en', compact = false }: Tickets
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPageIndex((p) => Math.max(1, p - 1))}
-              className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 text-[11px] font-extrabold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               <span>Prev</span>

@@ -305,7 +305,7 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search deleted items, actor, ID..."
-                className="w-56 rounded-xl border border-slate-200/90 bg-slate-100/90 py-1.5 pr-3 pl-8 text-xs font-medium text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#1E3A8A]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10"
+                className="w-56 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-800/90 py-1.5 pr-3 pl-8 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors focus:border-[#1E3A8A]/60 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10"
               />
             </div>
 
@@ -324,7 +324,7 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
                   })),
               ]}
               searchable
-              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800"
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200"
             />
 
             <BrandedSelectField
@@ -337,7 +337,7 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
                 { value: '7d', label: 'Last 7 days' },
                 { value: '30d', label: 'Last 30 days' },
               ]}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800"
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200"
             />
           </div>
 
@@ -347,7 +347,7 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
                 type="button"
                 disabled={busy}
                 onClick={() => void handlePurgeExpired()}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <CalendarClock className="h-3.5 w-3.5" />
                 Purge Expired
@@ -356,7 +356,7 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
             <button
               type="button"
               onClick={() => void loadTrash()}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
@@ -366,23 +366,23 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
       </StickyBar>
 
       {feedback && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{feedback}</span>
         </div>
       )}
 
       {errorMsg && (
-        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-800">
+        <p role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-4 py-2.5 text-xs font-semibold text-rose-800 dark:text-rose-300">
           {errorMsg}
         </p>
       )}
 
       {filteredItems.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center">
           <Trash2 className="mx-auto h-8 w-8 text-slate-300" />
-          <p className="mt-2 text-sm font-bold text-slate-800">Recycle Bin is empty</p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-2 text-sm font-bold text-slate-800 dark:text-slate-200">Recycle Bin is empty</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Soft-deleted categories, Master SKUs, stores, and offers appear here cleanly for recovery before retention expiry.
           </p>
         </div>
@@ -395,7 +395,7 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
             return (
               <div
                 key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs"
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   <input
@@ -403,29 +403,29 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
                     checked={selectedIds.includes(item.id)}
                     onChange={() => toggleSelect(item.id)}
                     aria-label={`Select ${item.name}`}
-                    className="mt-1 h-4 w-4 rounded border-slate-300"
+                    className="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-700"
                   />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
+                      <span className="rounded-full bg-blue-50 dark:bg-blue-950/45 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                         {TYPE_LABELS[item.entityType] || item.entityType}
                       </span>
-                      <p className="text-sm font-extrabold text-slate-900">{item.name}</p>
+                      <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100">{item.name}</p>
                       {item.linkedCount > 0 && (
-                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800">
+                        <span className="rounded-full bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">
                           {item.linkedCount} linked record(s)
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-slate-600">
+                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                       Deleted by <strong>{item.deletedByEmail}</strong> on{' '}
                       {new Date(item.deletedAt).toLocaleString()} • Expires in{' '}
-                      <strong className={daysLeft <= 3 ? 'text-rose-700' : 'text-slate-800'}>
+                      <strong className={daysLeft <= 3 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-800 dark:text-slate-200'}>
                         {daysLeft} day(s)
                       </strong>
                     </p>
                     {item.deleteReason && (
-                      <p className="mt-0.5 text-xs text-slate-500">Reason: {item.deleteReason}</p>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Reason: {item.deleteReason}</p>
                     )}
                   </div>
                 </div>
@@ -434,7 +434,7 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
                   <button
                     type="button"
                     onClick={() => void handleOpenPreview(item)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     <Eye className="h-3.5 w-3.5" />
                     Preview
@@ -454,7 +454,7 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
                         setReassignCategoryId('');
                         setPermDeleteTarget(item);
                       }}
-                      className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                      className="inline-flex items-center gap-1 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100"
                     >
                       <ShieldAlert className="h-3.5 w-3.5" />
                       Delete Forever
@@ -530,8 +530,8 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
           description="Another active item with this name or slug already exists. Choose how to resolve safely:"
           confirmLabel="Apply Resolution & Restore"
         >
-          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-            <label className="flex items-center gap-2 font-semibold text-slate-800">
+          <div className="space-y-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3 text-xs">
+            <label className="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200">
               <input
                 type="radio"
                 checked={collisionPrompt.resolution === 'rename'}
@@ -544,11 +544,11 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
                 type="text"
                 value={collisionPrompt.newNameEn}
                 onChange={(e) => setCollisionPrompt({ ...collisionPrompt, newNameEn: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
               />
             )}
             {collisionPrompt.item.entityType === 'category' && (
-              <label className="flex items-center gap-2 font-semibold text-slate-800">
+              <label className="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200">
                 <input
                   type="radio"
                   checked={collisionPrompt.resolution === 'merge'}
@@ -557,7 +557,7 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
                 Merge linked products into existing &ldquo;{collisionPrompt.conflictName}&rdquo;
               </label>
             )}
-            <label className="flex items-center gap-2 font-semibold text-slate-800">
+            <label className="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200">
               <input
                 type="radio"
                 checked={collisionPrompt.resolution === 'overwrite'}
@@ -593,8 +593,8 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
         confirmLabel="Permanently Delete"
       >
         {permDeleteTarget?.entityType === 'category' && permDeleteTarget.linkedCount > 0 && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs">
-            <label className="mb-1 flex items-center gap-1.5 font-bold text-amber-900">
+          <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs">
+            <label className="mb-1 flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-200">
               <AlertTriangle className="h-3.5 w-3.5" />
               Reassign {permDeleteTarget.linkedCount} linked product(s) to:
             </label>
@@ -613,7 +613,7 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
                     label: `${category.name} (${category.id})`,
                   })),
               ]}
-              className="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900"
+              className="w-full rounded-lg border border-amber-300 dark:border-amber-700/60 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100"
             />
           </div>
         )}

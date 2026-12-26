@@ -361,6 +361,7 @@ All pages are prefixed with `/en/` or `/kn/`. `src/proxy.ts` enforces locale pre
 | `hashTaxIdentifier`, `validateGstin`, `validatePan`, `evaluateNonGstEligibility` | `src/lib/verification/indian-tax.ts` | Local regex + mod-36 GSTIN check digit + peppered SHA-256 dedupe hashes. |
 | `sanitizeDeliveryLocation`, `haversineDistanceKm`, `SHIGGAON_CENTER` | `src/lib/location/delivery-pin.ts` | Pin bounds validation, 6-decimal rounding, distance math. |
 | `HyloActionLoader` (+ `HyloLogoLoader`, `HyloVerificationStageLoader`, etc.) | `src/components/common/HyloLoaders.tsx` | Fullscreen `z-[130]` action overlay with dual-color ring used across checkout, orders, vendor, and admin mutations. |
+| `ThemeModeSwitch` + `LanguageSwitcher` + pre-paint script | `src/components/ui/glass-controls/ThemeModeSwitch.tsx`, `src/components/common/LanguageSwitcher.tsx`, `src/app/[locale]/layout.tsx`, `src/app/globals.css` | FOUC-free pre-paint dark-mode script respecting `prefers-color-scheme: dark` when unset, `hylodirect_theme` `localStorage` persistence synced across Customer/Seller/Admin routes, co-located moon/sun toggle beside `EN | ಕನ್ನಡ`, adaptive `--hd-accent` / `--hd-soft-surface` CSS tokens, preserved white QR quiet zones, and `dark:` utility coverage across light surfaces. |
 
 ---
 

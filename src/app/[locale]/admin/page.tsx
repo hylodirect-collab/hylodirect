@@ -283,7 +283,7 @@ export default function AdminDashboardPage() {
       title: 'Seller Leads',
       subtitle: 'Merchant discovery & claim links',
       icon: Store,
-      iconCls: 'bg-emerald-50 text-[#10B981]',
+      iconCls: 'bg-emerald-50 dark:bg-emerald-950/40 text-[#10B981]',
       allowed: permissions.canApproveStores || callerSubRole === 'analyst',
     },
     {
@@ -291,7 +291,7 @@ export default function AdminDashboardPage() {
       title: 'Users & Sub-Admins',
       subtitle: `${metrics.totalCustomers + metrics.totalSOs} accounts · Roles & access`,
       icon: Users,
-      iconCls: 'bg-blue-50 text-[#1E3A8A]',
+      iconCls: 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
       allowed: permissions.canManageUsers || callerSubRole === 'analyst',
     },
     {
@@ -299,7 +299,7 @@ export default function AdminDashboardPage() {
       title: 'Master Catalogue',
       subtitle: `${metrics.masterItemsCount} SKUs · Paginated library`,
       icon: BookOpen,
-      iconCls: 'bg-amber-50 text-amber-800',
+      iconCls: 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300',
       allowed: permissions.canManageMasterCatalog || callerSubRole === 'analyst',
     },
     {
@@ -307,7 +307,7 @@ export default function AdminDashboardPage() {
       title: 'Categories & Verticals',
       subtitle: `${metrics.categoriesCount} categories · Ordering & icons`,
       icon: LayoutGrid,
-      iconCls: 'bg-emerald-50 text-emerald-700',
+      iconCls: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300',
       allowed: permissions.canManageMasterCatalog || callerSubRole === 'analyst',
     },
     {
@@ -315,7 +315,7 @@ export default function AdminDashboardPage() {
       title: 'Platform Settings',
       subtitle: `Min ${metrics.minProductsBeforeSubmission ?? 10} SKUs · Approvals & fees`,
       icon: Sliders,
-      iconCls: 'bg-slate-100 text-slate-800',
+      iconCls: 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200',
       allowed: permissions.canManageSettings || callerSubRole === 'analyst',
     },
     {
@@ -323,7 +323,7 @@ export default function AdminDashboardPage() {
       title: 'Towns & Seeding',
       subtitle: `${metrics.activeCities}/${metrics.totalCities} towns active`,
       icon: MapPin,
-      iconCls: 'bg-sky-50 text-sky-700',
+      iconCls: 'bg-sky-50 dark:bg-sky-950/45 text-sky-700',
       allowed: permissions.canSeedTestData || permissions.canManageSettings,
     },
     {
@@ -331,7 +331,7 @@ export default function AdminDashboardPage() {
       title: 'Smart Campaigns',
       subtitle: `${metrics.liveOffers} live · ${metrics.scheduledOffers ?? 0} scheduled`,
       icon: Megaphone,
-      iconCls: 'bg-amber-50 text-[#D97706]',
+      iconCls: 'bg-amber-50 dark:bg-amber-950/40 text-[#D97706]',
       allowed: true,
     },
     {
@@ -339,7 +339,7 @@ export default function AdminDashboardPage() {
       title: 'Review Moderation',
       subtitle: `${metrics.pendingReviewsCount ?? 0} awaiting approval`,
       icon: MessageSquareText,
-      iconCls: 'bg-violet-50 text-violet-700',
+      iconCls: 'bg-violet-50 dark:bg-violet-950/45 text-violet-700',
       allowed: permissions.canModerateProducts || callerSubRole === 'analyst',
     },
     {
@@ -347,7 +347,7 @@ export default function AdminDashboardPage() {
       title: 'Plans & Payouts',
       subtitle: `${metrics.plansCount} seller plans & referrals`,
       icon: TrendingUp,
-      iconCls: 'bg-emerald-50 text-emerald-700',
+      iconCls: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300',
       allowed: permissions.canManageSettings || callerSubRole === 'analyst',
     },
     {
@@ -355,7 +355,7 @@ export default function AdminDashboardPage() {
       title: 'Pending Payments',
       subtitle: `${metrics.pendingSellerPaymentsCount ?? 0} awaiting UTR review`,
       icon: Wallet,
-      iconCls: 'bg-blue-50 text-[#1E3A8A]',
+      iconCls: 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
       allowed: permissions.canManageSettings || permissions.canApproveStores || callerSubRole === 'analyst',
     },
     {
@@ -363,7 +363,7 @@ export default function AdminDashboardPage() {
       title: 'Storefront Merch',
       subtitle: 'Verticals, store cards & layout',
       icon: Sparkles,
-      iconCls: 'bg-indigo-50 text-[#1E3A8A]',
+      iconCls: 'bg-indigo-50 dark:bg-indigo-950/45 text-[#1E3A8A] dark:text-blue-300',
       allowed: permissions.canManageSettings || callerSubRole === 'marketing_admin',
     },
     {
@@ -371,7 +371,7 @@ export default function AdminDashboardPage() {
       title: 'Push & Alerts',
       subtitle: 'FCM delivery & broadcast tools',
       icon: BellRing,
-      iconCls: 'bg-rose-50 text-rose-700',
+      iconCls: 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300',
       allowed: true,
     },
     {
@@ -379,7 +379,7 @@ export default function AdminDashboardPage() {
       title: 'Support Tickets',
       subtitle: 'Customer, seller & escalation queue',
       icon: LifeBuoy,
-      iconCls: 'bg-blue-50 text-[#1E3A8A]',
+      iconCls: 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
       allowed: permissions.canApproveStores || permissions.canManageSettings || callerSubRole === 'analyst',
     },
     {
@@ -387,7 +387,7 @@ export default function AdminDashboardPage() {
       title: 'Audit Logs',
       subtitle: 'Role, store & order trail',
       icon: History,
-      iconCls: 'bg-slate-100 text-slate-700',
+      iconCls: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
       allowed: true,
     },
     {
@@ -395,7 +395,7 @@ export default function AdminDashboardPage() {
       title: 'Trash / Recovery',
       subtitle: 'Restore soft-deleted records',
       icon: Trash2,
-      iconCls: 'bg-rose-50 text-rose-700',
+      iconCls: 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300',
       allowed: permissions.canRestoreTrash,
     },
   ];
@@ -406,22 +406,22 @@ export default function AdminDashboardPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[var(--hd-canvas)] text-slate-900">
+    <div className="min-h-screen w-full bg-[var(--hd-canvas)] text-slate-900 dark:text-slate-100">
       {/* Single Compact Sticky Admin Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <HyloDirectLogo className="h-8 w-8 shrink-0" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <h1 className="truncate text-sm font-extrabold text-[#1E3A8A]">
+                <h1 className="truncate text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300">
                   Hylo<span className="text-[#F59E0B]">Direct</span>
                 </h1>
-                <span className="shrink-0 rounded-full bg-[#1E3A8A]/10 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
+                <span className="shrink-0 rounded-full bg-[#1E3A8A]/10 dark:bg-blue-500/15 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                   {ADMIN_ROLE_LABELS[callerSubRole] || callerSubRole}
                 </span>
               </div>
-              <p className="hidden truncate text-xs font-medium text-slate-600 sm:block">
+              <p className="hidden truncate text-xs font-medium text-slate-600 dark:text-slate-300 sm:block">
                 Shiggaon Marketplace Operations
               </p>
             </div>
@@ -435,7 +435,7 @@ export default function AdminDashboardPage() {
               onClick={() => setAccountSheetOpen((v) => !v)}
               aria-expanded={accountSheetOpen}
               aria-label="Open profile & portal switcher menu"
-              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-100"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-100 dark:hover:bg-slate-700"
             >
               <UserCircle2 className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Menu</span>
@@ -452,23 +452,23 @@ export default function AdminDashboardPage() {
                 <div
                   role="menu"
                   aria-label="Admin Account & Portal Switcher"
-                  className="absolute top-12 right-0 z-40 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
+                  className="absolute top-12 right-0 z-40 w-64 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl"
                 >
-                  <div className="border-b border-slate-100 bg-slate-50/80 px-3.5 py-2.5">
+                  <div className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/75 px-3.5 py-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-xs font-extrabold text-slate-900">
+                      <span className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
                         {user?.email || 'Admin'}
                       </span>
                       <button
                         type="button"
                         onClick={() => setAccountSheetOpen(false)}
                         aria-label="Close account menu"
-                        className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                        className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:text-slate-200"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#1E3A8A]/10 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
+                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#1E3A8A]/10 dark:bg-blue-500/15 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                       <ClipboardCheck className="h-3 w-3" />
                       {ADMIN_ROLE_LABELS[callerSubRole] || callerSubRole}
                     </span>
@@ -481,14 +481,14 @@ export default function AdminDashboardPage() {
                     onNavigate={() => setAccountSheetOpen(false)}
                   />
 
-                  <div className="border-t border-slate-100 p-1.5">
+                  <div className="border-t border-slate-100 dark:border-slate-800 p-1.5">
                     <button
                       type="button"
                       onClick={() => {
                         setAccountSheetOpen(false);
                         setLogoutModalOpen(true);
                       }}
-                      className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-2.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
+                      className="flex min-h-[40px] w-full items-center gap-2 rounded-xl px-2.5 text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:hover:bg-rose-900/35"
                     >
                       <LogOut className="h-4 w-4 shrink-0" />
                       <span>Sign Out</span>
@@ -525,7 +525,7 @@ export default function AdminDashboardPage() {
         )}
 
         {metricsError && (
-          <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-700">
+          <p role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/40 p-3 text-sm font-semibold text-rose-700 dark:text-rose-300">
             {metricsError}
           </p>
         )}
@@ -543,20 +543,20 @@ export default function AdminDashboardPage() {
                       setStoresInitialFilter('NEEDS_REVIEW');
                       setActiveTab('stores');
                     }}
-                    className="flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-2xl border border-amber-300 border-l-4 border-l-amber-500 bg-amber-50/75 px-3.5 py-2.5 text-left transition hover:border-[#1E3A8A] hover:bg-amber-50"
+                    className="flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-2xl border border-amber-300 dark:border-amber-700/60 border-l-4 border-l-amber-500 bg-amber-50/75 px-3.5 py-2.5 text-left transition hover:border-[#1E3A8A] dark:hover:border-blue-400 hover:bg-amber-50 dark:hover:bg-amber-900/35"
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <span className="shrink-0 whitespace-nowrap rounded-lg bg-amber-500 px-2 py-1 text-[11px] font-extrabold leading-none text-slate-950">
                         NEW
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-xs font-extrabold text-slate-950 sm:text-sm">
+                        <span className="block truncate text-xs font-extrabold text-slate-950 dark:text-slate-50 sm:text-sm">
                           {metrics.pendingNewStoresSummary[0].nameEn}
                           {metrics.pendingNewStoresSummary.length > 1
                             ? ` (+${metrics.pendingNewStoresSummary.length - 1} more)`
                             : ''}
                         </span>
-                        <span className="block truncate text-[11px] font-semibold text-amber-900">
+                        <span className="block truncate text-[11px] font-semibold text-amber-900 dark:text-amber-200">
                           New store awaiting KYC, UPI &amp; catalogue review
                         </span>
                       </span>
@@ -575,13 +575,13 @@ export default function AdminDashboardPage() {
                       setStoresInitialFilter('CHANGES_REQUESTED');
                       setActiveTab('stores');
                     }}
-                    className="flex min-h-[48px] w-full items-center justify-between gap-2.5 rounded-2xl border border-orange-300 bg-orange-50/90 px-3.5 py-2 text-left shadow-2xs transition hover:border-[#1E3A8A]"
+                    className="flex min-h-[48px] w-full items-center justify-between gap-2.5 rounded-2xl border border-orange-300 bg-orange-50/90 px-3.5 py-2 text-left shadow-2xs transition hover:border-[#1E3A8A] dark:hover:border-blue-400"
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="rounded-lg bg-orange-200 px-2 py-0.5 text-[11px] font-extrabold uppercase text-orange-950">
                         Edit
                       </span>
-                      <span className="min-w-0 truncate text-xs font-extrabold text-slate-950">
+                      <span className="min-w-0 truncate text-xs font-extrabold text-slate-950 dark:text-slate-50">
                         Store profile/theme changes awaiting approval:{' '}
                         {metrics.pendingChangeStoresSummary[0].nameEn}
                         {metrics.pendingChangeStoresSummary.length > 1
@@ -589,7 +589,7 @@ export default function AdminDashboardPage() {
                           : ''}
                       </span>
                     </span>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-[#1E3A8A]">
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                       Review
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
@@ -602,12 +602,12 @@ export default function AdminDashboardPage() {
               metrics.pendingStores > 0 ||
               pendingStoreChangesTotal > 0 ||
               pendingOrdersTotal > 0) && (
-              <section className="rounded-2xl border border-amber-200 bg-amber-50/75 p-3.5 shadow-2xs">
+              <section className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/75 p-3.5 shadow-2xs">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-200">
                     Pending Action Queue
                   </p>
-                  <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-xs font-extrabold text-amber-950">
+                  <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-xs font-extrabold text-amber-950 dark:text-amber-200">
                     {metrics.pendingStores +
                       pendingStoreChangesTotal +
                       pendingApprovalsTotal +
@@ -623,7 +623,7 @@ export default function AdminDashboardPage() {
                         setStoresInitialFilter('CHANGES_REQUESTED');
                         setActiveTab('stores');
                       }}
-                      className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-orange-300 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 shadow-2xs hover:border-[#1E3A8A]"
+                      className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-orange-300 bg-white dark:bg-slate-900 px-3 py-2 text-left text-xs font-extrabold text-slate-900 dark:text-slate-100 shadow-2xs hover:border-[#1E3A8A] dark:hover:border-blue-400"
                     >
                       <span className="min-w-0 truncate">
                         <span className="mr-1.5 inline-block rounded bg-orange-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-orange-900">
@@ -632,7 +632,7 @@ export default function AdminDashboardPage() {
                         {pendingStoreChangesTotal} Store change{' '}
                         {pendingStoreChangesTotal === 1 ? 'request' : 'requests'} awaiting approval →
                       </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
                     </button>
                   )}
                   {metrics.pendingStores > 0 && (
@@ -642,32 +642,32 @@ export default function AdminDashboardPage() {
                         setStoresInitialFilter('NEEDS_REVIEW');
                         setActiveTab('stores');
                       }}
-                      className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
+                      className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-white dark:bg-slate-900 px-3 py-2 text-left text-xs font-extrabold text-slate-900 dark:text-slate-100 hover:border-[#1E3A8A] dark:hover:border-blue-400"
                     >
                       <span className="min-w-0 truncate">
-                        <span className="mr-1.5 inline-block rounded bg-rose-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-rose-800">
+                        <span className="mr-1.5 inline-block rounded bg-rose-100 dark:bg-rose-900/45 px-1.5 py-0.5 text-xs font-extrabold uppercase text-rose-800 dark:text-rose-300">
                           P1
                         </span>
                         {metrics.pendingStores}{' '}
                         {metrics.pendingStores === 1 ? 'Store' : 'Stores'} KYC approval
                       </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
                     </button>
                   )}
                   {pendingOrdersTotal > 0 && (
                     <button
                       type="button"
                       onClick={() => setActiveTab('orders')}
-                      className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
+                      className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-white dark:bg-slate-900 px-3 py-2 text-left text-xs font-extrabold text-slate-900 dark:text-slate-100 hover:border-[#1E3A8A] dark:hover:border-blue-400"
                     >
                       <span className="min-w-0 truncate">
-                        <span className="mr-1.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-amber-900">
+                        <span className="mr-1.5 inline-block rounded bg-amber-100 dark:bg-amber-900/45 px-1.5 py-0.5 text-xs font-extrabold uppercase text-amber-900 dark:text-amber-200">
                           Live
                         </span>
                         {pendingOrdersTotal}{' '}
                         {pendingOrdersTotal === 1 ? 'Order' : 'Orders'} awaiting accept
                       </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
                     </button>
                   )}
                   {pendingApprovalsTotal > 0 && (
@@ -683,15 +683,15 @@ export default function AdminDashboardPage() {
                         );
                         setActiveTab('approvals');
                       }}
-                      className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 text-left text-xs font-extrabold text-slate-900 hover:border-[#1E3A8A]"
+                      className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-white dark:bg-slate-900 px-3 py-2 text-left text-xs font-extrabold text-slate-900 dark:text-slate-100 hover:border-[#1E3A8A] dark:hover:border-blue-400"
                     >
                       <span className="min-w-0 truncate">
-                        <span className="mr-1.5 inline-block rounded bg-blue-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-[#1E3A8A]">
+                        <span className="mr-1.5 inline-block rounded bg-blue-100 dark:bg-blue-900/50 px-1.5 py-0.5 text-xs font-extrabold uppercase text-[#1E3A8A] dark:text-blue-300">
                           Queue
                         </span>
                         {pendingApprovalsTotal} Banner/SKU/Payment review
                       </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
                     </button>
                   )}
                 </div>
@@ -708,14 +708,14 @@ export default function AdminDashboardPage() {
         {/* 2. APPROVALS TAB: Offer Banners, Store Bundles, Themes, SKU Moderation & Seller Payments */}
         {activeTab === 'approvals' && (
           <div className="space-y-3">
-            <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 p-1">
               <button
                 type="button"
                 onClick={() => setApprovalsSubTab('promos')}
                 className={`min-h-[44px] truncate rounded-lg px-2 text-xs font-extrabold transition ${
                   approvalsSubTab === 'promos'
                     ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                    : 'text-slate-700 hover:bg-white/60'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/60'
                 }`}
               >
                 Offers
@@ -729,7 +729,7 @@ export default function AdminDashboardPage() {
                 className={`min-h-[44px] truncate rounded-lg px-2 text-xs font-extrabold transition ${
                   approvalsSubTab === 'skus'
                     ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                    : 'text-slate-700 hover:bg-white/60'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/60'
                 }`}
               >
                 Products
@@ -743,7 +743,7 @@ export default function AdminDashboardPage() {
                 className={`min-h-[44px] truncate rounded-lg px-2 text-xs font-extrabold transition ${
                   approvalsSubTab === 'payments'
                     ? 'bg-[#1E3A8A] text-white shadow-2xs'
-                    : 'text-slate-700 hover:bg-white/60'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/60'
                 }`}
               >
                 Payments
@@ -793,19 +793,19 @@ export default function AdminDashboardPage() {
         {activeTab === 'more' && (
           <div className="space-y-3">
             {moreSubView !== 'hub' && (
-              <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-1.5">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-1.5">
                 <button
                   type="button"
                   onClick={() => {
                     setCampaignWizardOpen(false);
                     setMoreSubView('hub');
                   }}
-                  className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-lg px-1 text-xs font-extrabold text-[#1E3A8A] hover:bg-slate-100 hover:underline"
+                  className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-lg px-1 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:underline"
                 >
                   <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">More Tools</span>
                 </button>
-                <span className="truncate text-xs font-bold text-slate-500">
+                <span className="truncate text-xs font-bold text-slate-500 dark:text-slate-400">
                   {moreTiles.find((tile) => tile.id === moreSubView)?.title || ''}
                 </span>
               </div>
@@ -827,7 +827,7 @@ export default function AdminDashboardPage() {
                           }
                           setMoreSubView(tile.id);
                         }}
-                        className="group flex min-h-[60px] min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-left transition hover:border-[#1E3A8A]/40 active:scale-[0.99]"
+                        className="group flex min-h-[60px] min-w-0 items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2.5 text-left transition hover:border-[#1E3A8A]/40 active:scale-[0.99]"
                       >
                         <span
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tile.iconCls}`}
@@ -835,14 +835,14 @@ export default function AdminDashboardPage() {
                           <TileIcon className="h-4.5 w-4.5" aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-extrabold leading-tight text-slate-950">
+                          <p className="truncate text-sm font-extrabold leading-tight text-slate-950 dark:text-slate-50">
                             {tile.title}
                           </p>
-                          <p className="mt-0.5 truncate text-xs font-medium text-slate-500">
+                          <p className="mt-0.5 truncate text-xs font-medium text-slate-500 dark:text-slate-400">
                             {tile.subtitle}
                           </p>
                         </div>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A]" aria-hidden="true" />
+                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A] dark:group-hover:text-blue-300" aria-hidden="true" />
                       </button>
                     );
                   })}

@@ -240,7 +240,7 @@ export function AdminOrdersManager({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs">
         <div className="relative min-w-[200px] flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -250,14 +250,14 @@ export function AdminOrdersManager({
               setSearchInput(e.target.value);
             }}
             placeholder="Search ID, store, or phone..."
-            className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-10 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+            className="min-h-[42px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 pr-10 pl-9 text-xs text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
           />
           {searchInput && (
             <button
               type="button"
               onClick={() => setSearchInput('')}
               aria-label="Clear search"
-              className="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500"
+              className="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 dark:text-slate-400"
             >
               <X className="h-4 w-4" />
             </button>
@@ -279,19 +279,19 @@ export function AdminOrdersManager({
         <button
           type="button"
           onClick={() => void loadOrders()}
-          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 px-3 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           <RefreshCw className="h-3.5 w-3.5" /> Refresh
         </button>
       </div>
 
       {toast && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-800">
+        <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-2.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
           {toast}
         </div>
       )}
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-800">
+        <div role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs font-bold text-rose-800 dark:text-rose-300">
           {error}
         </div>
       )}
@@ -299,13 +299,13 @@ export function AdminOrdersManager({
       {loading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100" />
+            <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+        <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center">
           <ClipboardList className="mx-auto h-7 w-7 text-slate-400" />
-          <p className="mt-2 text-sm font-bold text-slate-700">No matching orders</p>
+          <p className="mt-2 text-sm font-bold text-slate-700 dark:text-slate-300">No matching orders</p>
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -327,35 +327,35 @@ export function AdminOrdersManager({
             return (
               <div
                 key={ord.id}
-                className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
+                className="space-y-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs"
               >
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-xs font-extrabold text-[#1E3A8A]">
+                      <span className="font-mono text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                         #{getOrderDisplayNumber(ord)}
                       </span>
                       {isStuck && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-extrabold text-rose-800">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 dark:bg-rose-900/45 px-2 py-0.5 text-[11px] font-extrabold text-rose-800 dark:text-rose-300">
                           <AlertTriangle className="h-3 w-3" /> Past Deadline
                         </span>
                       )}
                     </div>
-                    <p className="flex items-center gap-1.5 text-sm font-extrabold text-slate-950">
-                      <Store className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
+                    <p className="flex items-center gap-1.5 text-sm font-extrabold text-slate-950 dark:text-slate-50">
+                      <Store className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
                       <span className="truncate">{ord.storeName?.en || ord.storeId}</span>
                     </p>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
                       {ord.customerName} ({ord.customerPhone}) · {ord.fulfillmentMode.replace(/_/g, ' ')}
                     </p>
                     {ord.deliveryAddress && ord.fulfillmentMode !== 'SELF_PICKUP' && (
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         {ord.deliveryAddress} ({ord.pincode})
                       </p>
                     )}
                     {ord.deliveryLocation && ord.fulfillmentMode !== 'SELF_PICKUP' && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-2.5 py-1.5 text-xs">
-                        <span className="inline-flex min-w-0 items-center gap-1 font-semibold text-slate-700">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 px-2.5 py-1.5 text-xs">
+                        <span className="inline-flex min-w-0 items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
                           <MapPin className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
                           <span className="truncate">
                             {ord.deliveryLocation.label ||
@@ -377,18 +377,18 @@ export function AdminOrdersManager({
                   </div>
 
                   <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
-                    <p className="whitespace-nowrap text-base font-extrabold text-[#1E3A8A] tabular-nums">
+                    <p className="whitespace-nowrap text-base font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
                       {formatInr(ord.grandTotal)}
                     </p>
                     <span
                       className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
                         ord.status === 'DELIVERED' || ord.status === 'COMPLETED'
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
                           : ord.status === 'PENDING_ACCEPTANCE' || ord.status === 'ACCEPTED' || ord.status === 'PREPARING'
-                            ? 'bg-amber-100 text-amber-900'
+                            ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
                             : ord.status === 'AUTO_CANCELLED' || ord.status === 'REJECTED' || ord.status === 'CANCELLED'
-                              ? 'bg-rose-100 text-rose-800'
-                              : 'bg-slate-100 text-slate-700'
+                              ? 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                       }`}
                     >
                       {cancelInfo
@@ -401,13 +401,13 @@ export function AdminOrdersManager({
                 </div>
 
                 {cancelInfo && (
-                  <p className="rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-1.5 text-xs font-semibold text-rose-900">
+                  <p className="rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-1.5 text-xs font-semibold text-rose-900 dark:text-rose-200">
                     Cancellation Reason: {cancelInfo.detail}
                   </p>
                 )}
 
                 {ord.status === 'NO_SHOW_DISPUTED' && (
-                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
+                  <p className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs font-semibold text-amber-950 dark:text-amber-200">
                     No-Show / Disputed · {ord.noShowType === 'PICKUP_NO_SHOW' ? 'Pickup no-show' : 'Customer unreachable'}
                     {ord.noShowAttemptNote ? ` · Attempt: ${ord.noShowAttemptNote}` : ''}
                     {ord.noShowReportedAt
@@ -417,16 +417,16 @@ export function AdminOrdersManager({
                 )}
 
                 {ord.adminDisputeNote && (
-                  <p className="rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">
+                  <p className="rounded-xl bg-amber-50 dark:bg-amber-950/40 px-3 py-1.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
                     Admin Note: {ord.adminDisputeNote}
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-2">
                   <button
                     type="button"
                     onClick={() => setExpandedOrderId(expanded ? null : ord.id)}
-                    className="inline-flex min-h-[36px] items-center gap-1 text-xs font-extrabold text-[#1E3A8A] hover:underline"
+                    className="inline-flex min-h-[36px] items-center gap-1 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:underline"
                   >
                     {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                     {expanded ? 'Hide Order Details' : `View Details (${formatItemCount(ord.items?.length || 0, 'en')})`}
@@ -439,7 +439,7 @@ export function AdminOrdersManager({
                         setCancelTarget(ord);
                         setCancelNote('');
                       }}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-extrabold text-rose-700 hover:bg-rose-100"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 text-xs font-extrabold text-rose-700 dark:text-rose-300 hover:bg-rose-100"
                     >
                       <ShieldAlert className="h-3.5 w-3.5" />
                       Cancel &amp; Restore Stock
@@ -448,27 +448,27 @@ export function AdminOrdersManager({
                 </div>
 
                 {expanded && (
-                  <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-                    <div className="grid gap-1 text-xs text-slate-600 sm:grid-cols-2">
+                  <div className="space-y-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3 text-xs">
+                    <div className="grid gap-1 text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-2">
                       <span>
-                        Placed: <strong className="text-slate-800">{ord.createdAt ? new Date(ord.createdAt).toLocaleString('en-IN') : '—'}</strong>
+                        Placed: <strong className="text-slate-800 dark:text-slate-200">{ord.createdAt ? new Date(ord.createdAt).toLocaleString('en-IN') : '—'}</strong>
                       </span>
                       <span>
-                        Accept Deadline: <strong className="text-slate-800">{ord.acceptDeadlineAt ? new Date(ord.acceptDeadlineAt).toLocaleString('en-IN') : '—'}</strong>
+                        Accept Deadline: <strong className="text-slate-800 dark:text-slate-200">{ord.acceptDeadlineAt ? new Date(ord.acceptDeadlineAt).toLocaleString('en-IN') : '—'}</strong>
                       </span>
                       {cancelInfo && (
-                        <span className="sm:col-span-2 text-rose-800">
+                        <span className="sm:col-span-2 text-rose-800 dark:text-rose-300">
                           Cancellation Detail: <strong>{cancelInfo.label}</strong> — {cancelInfo.detail}
                         </span>
                       )}
                     </div>
-                    <ul className="divide-y divide-slate-200/80 rounded-lg border border-slate-200 bg-white px-2.5">
+                    <ul className="divide-y divide-slate-200/80 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5">
                       {(ord.items || []).map((it, idx) => (
                         <li key={`${it.storeItemId}_${idx}`} className="flex items-center justify-between py-1.5 text-xs">
-                          <span className="font-semibold text-slate-800">
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">
                             {it.qty} × {it.name?.en || it.storeItemId} ({it.unit})
                           </span>
-                          <span className="whitespace-nowrap font-bold text-slate-900 tabular-nums">
+                          <span className="whitespace-nowrap font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                             {formatInr(it.lineTotal)}
                           </span>
                         </li>
@@ -521,7 +521,7 @@ export function AdminOrdersManager({
           value={cancelNote}
           onChange={(e) => setCancelNote(e.target.value)}
           placeholder="Optional escalation/resolution note..."
-          className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900"
+          className="mt-2 w-full rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-100"
         />
       </ConfirmModal>
     </div>

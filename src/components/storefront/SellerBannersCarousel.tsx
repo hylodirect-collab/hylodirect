@@ -70,7 +70,7 @@ export function SellerBannersCarousel({
       <section aria-label="Local store highlights" className="space-y-2.5">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
-          <h2 className="text-sm font-extrabold text-slate-900">
+          <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
             {locale === 'kn' ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿ ವಿಶೇಷ ಕೊಡುಗೆಗಳು' : 'Local Store Spotlights'}
           </h2>
         </div>
@@ -80,7 +80,7 @@ export function SellerBannersCarousel({
               key={b.id}
               href={buildBannerHref(b, locale)}
               onClick={() => trackClick(b.id)}
-              className="group relative block w-[82%] max-w-[360px] shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-2xs sm:w-[340px]"
+              className="group relative block w-[82%] max-w-[360px] shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-900 shadow-2xs sm:w-[340px]"
             >
               <HyloShimmerImage
                 src={b.imageUrl}
@@ -110,7 +110,7 @@ export function SellerBannersCarousel({
   }
 
   return (
-    <section aria-label="Store promotions" className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-sm">
+    <section aria-label="Store promotions" className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-900 shadow-sm">
       <Link
         href={buildBannerHref(active, locale)}
         onClick={() => trackClick(active.id)}
@@ -134,7 +134,7 @@ export function SellerBannersCarousel({
               </span>
             )}
             {active.promoCode && (
-              <span className="rounded-md bg-white/95 px-2 py-0.5 font-mono text-xs font-extrabold text-slate-900">
+              <span className="rounded-md bg-white/95 dark:bg-slate-900/95 px-2 py-0.5 font-mono text-xs font-extrabold text-slate-900 dark:text-slate-100">
                 CODE: {active.promoCode}
               </span>
             )}
@@ -152,7 +152,7 @@ export function SellerBannersCarousel({
             type="button"
             aria-label="Previous offer banner"
             onClick={() => setIndex((i) => (i - 1 + banners.length) % banners.length)}
-            className="absolute top-1/2 left-2 -translate-y-1/2 rounded-full bg-white/90 p-1.5 text-slate-900 shadow-sm hover:bg-white"
+            className="absolute top-1/2 left-2 -translate-y-1/2 rounded-full bg-white/90 dark:bg-slate-900/90 p-1.5 text-slate-900 dark:text-slate-100 shadow-sm hover:bg-white dark:hover:bg-slate-800"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -160,7 +160,7 @@ export function SellerBannersCarousel({
             type="button"
             aria-label="Next offer banner"
             onClick={() => setIndex((i) => (i + 1) % banners.length)}
-            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-white/90 p-1.5 text-slate-900 shadow-sm hover:bg-white"
+            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-white/90 dark:bg-slate-900/90 p-1.5 text-slate-900 dark:text-slate-100 shadow-sm hover:bg-white dark:hover:bg-slate-800"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -174,7 +174,7 @@ export function SellerBannersCarousel({
                 className={`h-1.5 w-5 origin-center rounded-full transition-[transform,opacity] ${
                   idx === activeIndex
                     ? 'scale-x-100 bg-[#F59E0B] opacity-100'
-                    : 'scale-x-[0.3] bg-white/60 opacity-70'
+                    : 'scale-x-[0.3] bg-white/60 dark:bg-slate-900/60 opacity-70'
                 }`}
               />
             ))}

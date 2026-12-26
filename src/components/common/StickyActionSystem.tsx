@@ -64,7 +64,7 @@ export function StickyBar({
       <div
         role="region"
         aria-label={ariaLabel}
-        className={`hd-sticky-surface hd-sticky-enter-top sticky top-2 z-[var(--hd-z-sticky-top)] rounded-2xl border border-slate-200/90 px-3.5 py-2.5 shadow-[0_10px_28px_-18px_rgba(15,23,42,0.35)] ${className}`}
+        className={`hd-sticky-surface hd-sticky-enter-top sticky top-2 z-[var(--hd-z-sticky-top)] rounded-2xl border border-slate-200/90 dark:border-slate-800 px-3.5 py-2.5 shadow-[0_10px_28px_-18px_rgba(15,23,42,0.35)] ${className}`}
       >
         {children}
       </div>
@@ -76,7 +76,7 @@ export function StickyBar({
       <div
         role="region"
         aria-label={ariaLabel}
-        className={`hd-sticky-surface hd-sticky-enter-top sticky top-0 z-[var(--hd-z-sticky-top)] border-b border-slate-200/90 shadow-xs ${className}`}
+        className={`hd-sticky-surface hd-sticky-enter-top sticky top-0 z-[var(--hd-z-sticky-top)] border-b border-slate-200/90 dark:border-slate-800 shadow-xs ${className}`}
       >
         <div className={`mx-auto ${maxWidthClass} px-3.5 py-2.5 sm:px-6`}>{children}</div>
       </div>
@@ -96,7 +96,7 @@ export function StickyBar({
       <div
         className={`hd-sticky-enter-bottom hd-safe-bottom pointer-events-auto mx-auto ${maxWidthClass} border-t px-4 pt-3 shadow-[0_-10px_30px_-14px_rgba(15,23,42,0.28)] sm:rounded-2xl sm:border sm:py-3 sm:shadow-xl ${
           solid
-            ? 'border-slate-200 bg-white'
+            ? 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
             : 'hd-sticky-surface border-slate-200/95'
         }`}
       >
@@ -224,7 +224,7 @@ const VARIANT_CLASSES: Record<StickyButtonVariant, string> = {
   primary:
     'bg-[#1E3A8A] text-white hover:bg-[#14295F] shadow-sm ring-1 ring-[#1E3A8A]/20',
   secondary:
-    'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 shadow-2xs',
+    'border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs',
   accent:
     'bg-[#F59E0B] text-[#172033] hover:bg-amber-400 shadow-sm font-extrabold',
   success:
@@ -232,7 +232,7 @@ const VARIANT_CLASSES: Record<StickyButtonVariant, string> = {
   danger:
     'bg-rose-600 text-white hover:bg-rose-700 shadow-sm',
   ghost:
-    'bg-slate-100/80 text-slate-700 hover:bg-slate-200/80',
+    'bg-slate-100/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200/80',
 };
 
 export function StickyButton({
@@ -363,7 +363,7 @@ export function StickyDropdown({
       {open && (
         <div
           role="menu"
-          className="absolute bottom-12 right-0 z-[var(--hd-z-modal-sticky)] min-w-44 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl"
+          className="absolute bottom-12 right-0 z-[var(--hd-z-modal-sticky)] min-w-44 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-1 shadow-xl"
         >
           {options.map((opt) => (
             <button
@@ -375,8 +375,8 @@ export function StickyDropdown({
                 setOpen(false);
                 opt.onSelect();
               }}
-              className={`flex min-h-11 w-full items-center px-3.5 py-2 text-left text-xs font-semibold transition hover:bg-slate-50 disabled:opacity-45 ${
-                opt.tone === 'danger' ? 'text-rose-600 hover:bg-rose-50' : 'text-slate-700'
+              className={`flex min-h-11 w-full items-center px-3.5 py-2 text-left text-xs font-semibold transition hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45 ${
+                opt.tone === 'danger' ? 'text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/35' : 'text-slate-700 dark:text-slate-300'
               }`}
             >
               {opt.label}
@@ -404,7 +404,7 @@ export function StickySummary({
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-sm font-extrabold text-slate-950 tabular-nums">
+        <span className="text-sm font-extrabold text-slate-950 dark:text-slate-50 tabular-nums">
           {primaryText}
         </span>
         {badge && (
@@ -414,7 +414,7 @@ export function StickySummary({
         )}
       </div>
       {secondaryText && (
-        <p className="truncate text-xs font-medium text-slate-500">
+        <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
           {secondaryText}
         </p>
       )}
@@ -437,8 +437,8 @@ export function StickyProgress({
   return (
     <div className="w-full space-y-1.5">
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="font-bold text-[#1E3A8A]">{label}</span>
-        <span className="font-extrabold text-slate-700 tabular-nums">
+        <span className="font-bold text-[#1E3A8A] dark:text-blue-300">{label}</span>
+        <span className="font-extrabold text-slate-700 dark:text-slate-300 tabular-nums">
           {currentStep && totalSteps ? `${currentStep}/${totalSteps} · ` : ''}
           {clamped}%
         </span>
@@ -449,7 +449,7 @@ export function StickyProgress({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label={label}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
       >
         <div
           className="h-full origin-left rounded-full bg-gradient-to-r from-[#1E3A8A] via-[#2563EB] to-[#F59E0B] transition-transform duration-300"
@@ -501,7 +501,7 @@ export function StickyBulkActionBar({
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Clear</span>

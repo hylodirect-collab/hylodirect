@@ -130,20 +130,20 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <CalendarClock className="h-4 w-4 text-[#1E3A8A]" aria-hidden="true" />
-            <h3 className="text-sm font-extrabold text-slate-950 sm:text-base">
+            <CalendarClock className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+            <h3 className="text-sm font-extrabold text-slate-950 dark:text-slate-50 sm:text-base">
               {isKn ? 'ವಾರದ ಅಂಗಡಿ ಸಮಯ' : 'Weekly Open & Close Schedule'}
             </h3>
             <GlowBadge tone="brand">IST · Asia/Kolkata</GlowBadge>
           </div>
-          <p className="mt-0.5 text-xs text-slate-600">
+          <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
             {isKn
               ? 'ಪ್ರತಿದಿನದ ತೆರೆಯುವ ಮತ್ತು ಮುಚ್ಚುವ ಸಮಯವನ್ನು ಹೊಂದಿಸಿ.'
               : 'Configure opening and closing hours for Monday–Sunday (IST).'}
           </p>
         </div>
 
-        <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-extrabold text-slate-900">
+        <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 text-xs font-extrabold text-slate-900 dark:text-slate-100">
           <input
             type="checkbox"
             checked={schedule.enabled}
@@ -158,13 +158,13 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
       </div>
 
       {/* Live Preview + Quick Apply Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/80 px-3 py-2 text-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
               livePreview.isOpen
-                ? 'bg-emerald-100 text-emerald-800'
-                : 'bg-rose-100 text-rose-800'
+                ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
+                : 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300'
             }`}
           >
             {livePreview.isOpen
@@ -175,7 +175,7 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
                 ? 'ಮುಚ್ಚಿದೆ'
                 : 'CLOSED'}
           </span>
-          <span className="font-semibold text-slate-700">{livePreview.nextEventLabel}</span>
+          <span className="font-semibold text-slate-700 dark:text-slate-300">{livePreview.nextEventLabel}</span>
         </div>
 
         {schedule.enabled && (
@@ -183,7 +183,7 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
             <button
               type="button"
               onClick={copyMondayToWeekdays}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
             >
               <Copy className="h-3 w-3" aria-hidden="true" />
               <span>{isKn ? 'ವಾರದ ದಿನಗಳು' : 'Apply weekdays'}</span>
@@ -191,7 +191,7 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
             <button
               type="button"
               onClick={copyMondayToAllDays}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
             >
               <Copy className="h-3 w-3" aria-hidden="true" />
               <span>{isKn ? 'ಎಲ್ಲಾ 7 ದಿನಗಳು' : 'Copy to all days'}</span>
@@ -201,12 +201,12 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
       </div>
 
       {errorMsg && (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+        <div role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-rose-800 dark:text-rose-300">
           {errorMsg}
         </div>
       )}
       {savedNotice && (
-        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800">
+        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs font-bold text-emerald-800 dark:text-emerald-300">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{savedNotice}</span>
         </div>
@@ -221,10 +221,10 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
           return (
             <div
               key={dayKey}
-              className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+              className="flex flex-col gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
             >
               <div className="flex items-center justify-between gap-2 sm:min-w-[8.25rem]">
-                <label className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-extrabold text-slate-900 sm:min-h-[44px]">
+                <label className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-slate-100 sm:min-h-[44px]">
                   <input
                     type="checkbox"
                     checked={day.enabled}
@@ -236,11 +236,11 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
                   <span className="hidden sm:inline">{label}</span>
                 </label>
                 {day.enabled ? (
-                  <span className="text-[11px] font-medium text-slate-500 sm:hidden">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 sm:hidden">
                     {formatScheduleTime(day.open, locale)} – {formatScheduleTime(day.close, locale)}
                   </span>
                 ) : (
-                  <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 sm:hidden">
+                  <span className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-600 dark:text-slate-300 sm:hidden">
                     {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
                   </span>
                 )}
@@ -254,7 +254,7 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
                     disabled={!schedule.enabled}
                     value={day.open}
                     onChange={(e) => updateDay(dayKey, { open: e.target.value })}
-                    className="min-h-[40px] w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-900 sm:w-auto sm:min-w-[110px]"
+                    className="min-h-[40px] w-full min-w-0 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2 text-sm font-bold text-slate-900 dark:text-slate-100 sm:w-auto sm:min-w-[110px]"
                   />
                   <span className="shrink-0 text-center font-bold text-slate-400">–</span>
                   <input
@@ -263,14 +263,14 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
                     disabled={!schedule.enabled}
                     value={day.close}
                     onChange={(e) => updateDay(dayKey, { close: e.target.value })}
-                    className="min-h-[40px] w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-900 sm:w-auto sm:min-w-[110px]"
+                    className="min-h-[40px] w-full min-w-0 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2 text-sm font-bold text-slate-900 dark:text-slate-100 sm:w-auto sm:min-w-[110px]"
                   />
-                  <span className="hidden shrink-0 text-xs font-medium text-slate-500 md:inline">
+                  <span className="hidden shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400 md:inline">
                     ({formatScheduleTime(day.open, locale)} – {formatScheduleTime(day.close, locale)})
                   </span>
                 </div>
               ) : (
-                <span className="hidden rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 sm:inline-block">
+                <span className="hidden rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-600 dark:text-slate-300 sm:inline-block">
                   {isKn ? 'ಮುಚ್ಚಿದೆ' : 'Closed'}
                 </span>
               )}
@@ -280,7 +280,7 @@ export function StoreScheduleEditor({ store, locale, onSaved }: StoreScheduleEdi
       </div>
 
       {/* Explicit Sticky Save Footer (solid white, pinned flush above bottom dock) */}
-      <div className="sticky bottom-[calc(3.4375rem+env(safe-area-inset-bottom))] z-30 -mx-3.5 -mb-3.5 flex justify-end rounded-b-2xl border-t border-slate-200 bg-white px-3.5 py-3 shadow-[0_-6px_18px_-12px_rgba(15,23,42,0.22)] sm:-mx-5 sm:-mb-5 sm:px-5 lg:static lg:mx-0 lg:mb-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+      <div className="sticky bottom-[calc(3.4375rem+env(safe-area-inset-bottom))] z-30 -mx-3.5 -mb-3.5 flex justify-end rounded-b-2xl border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-3 shadow-[0_-6px_18px_-12px_rgba(15,23,42,0.22)] sm:-mx-5 sm:-mb-5 sm:px-5 lg:static lg:mx-0 lg:mb-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
         <button
           type="button"
           disabled={saving}

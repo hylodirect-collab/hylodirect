@@ -39,12 +39,12 @@ interface LeadKpis {
 }
 
 const LEAD_STATUS_BADGE: Record<SellerLeadStatus, { label: string; cls: string }> = {
-  new: { label: 'New', cls: 'bg-blue-100 text-[#1E3A8A]' },
-  contacted: { label: 'Contacted', cls: 'bg-amber-100 text-amber-900' },
-  interested: { label: 'Interested', cls: 'bg-indigo-100 text-indigo-900' },
-  onboarding_started: { label: 'Onboarding Started', cls: 'bg-purple-100 text-purple-900' },
-  converted: { label: 'Converted', cls: 'bg-emerald-100 text-emerald-800' },
-  rejected: { label: 'Opted-Out / Rejected', cls: 'bg-rose-100 text-rose-800' },
+  new: { label: 'New', cls: 'bg-blue-100 dark:bg-blue-900/50 text-[#1E3A8A] dark:text-blue-300' },
+  contacted: { label: 'Contacted', cls: 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200' },
+  interested: { label: 'Interested', cls: 'bg-indigo-100 text-indigo-900 dark:text-indigo-200' },
+  onboarding_started: { label: 'Onboarding Started', cls: 'bg-purple-100 text-purple-900 dark:text-purple-200' },
+  converted: { label: 'Converted', cls: 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300' },
+  rejected: { label: 'Opted-Out / Rejected', cls: 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300' },
 };
 
 export function SellerLeadsManager({
@@ -336,12 +336,12 @@ export function SellerLeadsManager({
   return (
     <div className="space-y-3">
       {errorMsg && (
-        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+        <p role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-rose-800 dark:text-rose-300">
           {errorMsg}
         </p>
       )}
       {toast && (
-        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800">
+        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs font-bold text-emerald-800 dark:text-emerald-300">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{toast}</span>
         </div>
@@ -351,14 +351,14 @@ export function SellerLeadsManager({
       <div
         role="group"
         aria-label="Seller leads pipeline summary"
-        className="flex min-w-0 items-center gap-1 overflow-x-auto touch-pan-x rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-w-0 items-center gap-1 overflow-x-auto touch-pan-x rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1.5 shadow-2xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {(
           [
-            { key: 'new', label: 'New', count: kpis.newCount, activeCls: 'bg-[#1E3A8A] text-white', idleCls: 'text-slate-700 hover:bg-slate-100' },
-            { key: 'contacted', label: 'Contacted', count: kpis.contactedCount, activeCls: 'bg-amber-500 text-slate-950', idleCls: 'text-amber-900 hover:bg-amber-50' },
-            { key: 'onboarding_started', label: 'Onboard', count: kpis.onboardingStartedCount, activeCls: 'bg-[#1E3A8A] text-white', idleCls: 'text-slate-700 hover:bg-slate-100' },
-            { key: 'converted', label: 'Converted', count: kpis.convertedThisMonthCount, activeCls: 'bg-[#10B981] text-white', idleCls: 'text-emerald-800 hover:bg-emerald-50' },
+            { key: 'new', label: 'New', count: kpis.newCount, activeCls: 'bg-[#1E3A8A] text-white', idleCls: 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700' },
+            { key: 'contacted', label: 'Contacted', count: kpis.contactedCount, activeCls: 'bg-amber-500 text-slate-950', idleCls: 'text-amber-900 dark:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-900/35' },
+            { key: 'onboarding_started', label: 'Onboard', count: kpis.onboardingStartedCount, activeCls: 'bg-[#1E3A8A] text-white', idleCls: 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700' },
+            { key: 'converted', label: 'Converted', count: kpis.convertedThisMonthCount, activeCls: 'bg-[#10B981] text-white', idleCls: 'text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/35' },
           ] as const
         ).map((item, idx) => {
           const isActive = statusFilter === item.key;
@@ -382,7 +382,7 @@ export function SellerLeadsManager({
       </div>
 
       {/* Compact 2-Row Filter & Export Toolbar */}
-      <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+      <div className="space-y-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs">
         {/* Row 1: Search + Export CSV + Refresh */}
         <div className="flex min-w-0 items-center gap-1.5">
           <div className="relative min-w-0 flex-1">
@@ -393,7 +393,7 @@ export function SellerLeadsManager({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search shop, phone, area..."
               aria-label="Search seller leads"
-              className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200/90 bg-slate-100/90 pr-3 pl-9 text-base text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#1E3A8A]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10 sm:text-xs"
+              className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-800/90 pr-3 pl-9 text-base text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors focus:border-[#1E3A8A]/60 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/10 sm:text-xs"
             />
           </div>
           <button
@@ -401,7 +401,7 @@ export function SellerLeadsManager({
             onClick={handleExportCsv}
             aria-label="Export CSV"
             title="Export CSV"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#1E3A8A] hover:bg-slate-50 sm:w-auto sm:gap-1.5 sm:px-3"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800 sm:w-auto sm:gap-1.5 sm:px-3"
           >
             <Download className="h-4 w-4 shrink-0" />
             <span className="hidden text-xs font-extrabold sm:inline">CSV</span>
@@ -412,7 +412,7 @@ export function SellerLeadsManager({
             onClick={() => void loadLeads(null, false)}
             aria-label="Refresh leads"
             title="Refresh"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -432,8 +432,8 @@ export function SellerLeadsManager({
                 }}
                 className={`inline-flex min-h-[36px] shrink-0 snap-start items-center whitespace-nowrap rounded-xl border px-2.5 text-xs font-extrabold transition ${
                   !noWebsiteOnly && !highRatingOnly && !hasPhoneOnly && statusFilter === 'all'
-                    ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                 }`}
               >
                 All
@@ -443,8 +443,8 @@ export function SellerLeadsManager({
                 onClick={() => setNoWebsiteOnly((v) => !v)}
                 className={`inline-flex min-h-[36px] shrink-0 snap-start items-center whitespace-nowrap rounded-xl border px-2.5 text-xs font-bold transition ${
                   noWebsiteOnly
-                    ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                 }`}
               >
                 No Website
@@ -454,8 +454,8 @@ export function SellerLeadsManager({
                 onClick={() => setHighRatingOnly((v) => !v)}
                 className={`inline-flex min-h-[36px] shrink-0 snap-start items-center gap-1 whitespace-nowrap rounded-xl border px-2.5 text-xs font-bold transition ${
                   highRatingOnly
-                    ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                 }`}
               >
                 <Star className="h-3 w-3 shrink-0" />
@@ -466,8 +466,8 @@ export function SellerLeadsManager({
                 onClick={() => setHasPhoneOnly((v) => !v)}
                 className={`inline-flex min-h-[36px] shrink-0 snap-start items-center whitespace-nowrap rounded-xl border px-2.5 text-xs font-bold transition ${
                   hasPhoneOnly
-                    ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                 }`}
               >
                 Has Phone
@@ -475,7 +475,7 @@ export function SellerLeadsManager({
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 right-0 h-full w-6 bg-gradient-to-l from-white to-transparent"
+              className="pointer-events-none absolute top-0 right-0 h-full w-6 bg-gradient-to-l from-white dark:from-slate-900 to-transparent"
             />
           </div>
 
@@ -484,8 +484,8 @@ export function SellerLeadsManager({
             onClick={() => setFiltersOpen(true)}
             className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 text-xs font-extrabold transition ${
               activeAdvancedFilterCount > 0
-                ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
+                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
@@ -495,8 +495,8 @@ export function SellerLeadsManager({
 
         {/* Bulk Assign Bar */}
         {selectedIds.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/70 p-2.5 text-xs">
-            <span className="font-extrabold text-[#1E3A8A]">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/40 p-2.5 text-xs">
+            <span className="font-extrabold text-[#1E3A8A] dark:text-blue-300">
               {selectedIds.length} selected
             </span>
             <input
@@ -504,7 +504,7 @@ export function SellerLeadsManager({
               value={assignEmail}
               onChange={(e) => setAssignEmail(e.target.value)}
               placeholder="Assignee email..."
-              className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-base sm:text-xs"
+              className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-base sm:text-xs"
             />
             <button
               type="button"
@@ -522,14 +522,14 @@ export function SellerLeadsManager({
       {/* Leads List */}
       {loading ? (
         <div className="space-y-2.5">
-          <div className="h-32 animate-pulse rounded-2xl bg-white" />
-          <div className="h-32 animate-pulse rounded-2xl bg-white" />
+          <div className="h-32 animate-pulse rounded-2xl bg-white dark:bg-slate-900" />
+          <div className="h-32 animate-pulse rounded-2xl bg-white dark:bg-slate-900" />
         </div>
       ) : visibleLeads.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center">
+        <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center">
           <Store className="mx-auto h-8 w-8 text-slate-300" />
-          <p className="mt-2 text-sm font-extrabold text-slate-900">No seller leads found</p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-2 text-sm font-extrabold text-slate-900 dark:text-slate-100">No seller leads found</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Adjust active filters or import new leads with <code>tools/lead-scraper</code>.
           </p>
         </div>
@@ -552,8 +552,8 @@ export function SellerLeadsManager({
             return (
               <div
                 key={lead.id}
-                className={`space-y-2.5 rounded-2xl border bg-white p-3.5 shadow-2xs ${
-                  disabledOutreach ? 'border-rose-200 bg-rose-50/20 opacity-85' : 'border-slate-200'
+                className={`space-y-2.5 rounded-2xl border bg-white dark:bg-slate-900 p-3.5 shadow-2xs ${
+                  disabledOutreach ? 'border-rose-200 dark:border-rose-800/60 bg-rose-50/20 opacity-85' : 'border-slate-200 dark:border-slate-800'
                 }`}
               >
                 <div className="flex min-w-0 items-start justify-between gap-2">
@@ -576,20 +576,20 @@ export function SellerLeadsManager({
                     </label>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="line-clamp-2 text-sm font-extrabold text-slate-950">
+                        <h3 className="line-clamp-2 text-sm font-extrabold text-slate-950 dark:text-slate-50">
                           {lead.name}
                         </h3>
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${st.cls}`}>
                           {st.label}
                         </span>
                         {lead.isPriorityLead && (
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+                          <span className="rounded-full bg-amber-100 dark:bg-amber-900/45 px-2 py-0.5 text-[11px] font-bold text-amber-900 dark:text-amber-200">
                             Priority {lead.leadPriorityScore}
                           </span>
                         )}
                       </div>
 
-                      <p className="mt-1 text-xs font-semibold text-slate-700">
+                      <p className="mt-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
                         {verticalMeta?.labelEn || lead.vertical} · {lead.city} ({lead.pincode || '—'})
                         {lead.rating > 0 ? ` · ★ ${lead.rating.toFixed(1)} (${lead.reviewCount})` : ''}
                       </p>
@@ -603,7 +603,7 @@ export function SellerLeadsManager({
                               [lead.id]: !prev[lead.id],
                             }))
                           }
-                          className="mt-0.5 block w-full text-left text-xs text-slate-500 hover:text-slate-700"
+                          className="mt-0.5 block w-full text-left text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                         >
                           <span className={addressExpanded ? '' : 'line-clamp-2'}>
                             {lead.address}
@@ -620,14 +620,14 @@ export function SellerLeadsManager({
                         ) : (
                           <a
                             href={`tel:${lead.phoneE164}`}
-                            className="inline-flex min-h-[28px] items-center gap-1 font-mono font-bold text-[#1E3A8A] hover:underline"
+                            className="inline-flex min-h-[28px] items-center gap-1 font-mono font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
                           >
                             <Phone className="h-3 w-3 shrink-0" />
                             {lead.phoneE164}
                           </a>
                         )}
                         {lead.assignedToEmail && (
-                          <span className="truncate text-[11px] text-slate-500">
+                          <span className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                             · Assigned: {lead.assignedToEmail}
                           </span>
                         )}
@@ -637,7 +637,7 @@ export function SellerLeadsManager({
                             onClick={() => void copyLeadText(lead.convertedStoreId || '', 'Draft ID')}
                             title={`Copy draft ID: ${lead.convertedStoreId}`}
                             aria-label="Copy draft ID"
-                            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
+                            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100"
                           >
                             <span>Draft created</span>
                             <Copy className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -652,7 +652,7 @@ export function SellerLeadsManager({
                       target="_blank"
                       rel="noreferrer"
                       aria-label={`Open ${lead.name} on Google Maps`}
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
                       <ExternalLink className="h-4 w-4" />
                     </a>
@@ -660,7 +660,7 @@ export function SellerLeadsManager({
                 </div>
 
                 {/* Clean 1-Row Action Bar (1 Primary + Compact Icons + Overflow) */}
-                <div className="flex min-w-0 items-center gap-1.5 border-t border-slate-100 pt-2.5 text-xs">
+                <div className="flex min-w-0 items-center gap-1.5 border-t border-slate-100 dark:border-slate-800 pt-2.5 text-xs">
                   {canCreateDraft ? (
                     <button
                       type="button"
@@ -690,8 +690,8 @@ export function SellerLeadsManager({
                     title="Call"
                     className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
                       disabledOutreach
-                        ? 'pointer-events-none border-slate-200 bg-slate-100 text-slate-400'
-                        : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                        ? 'pointer-events-none border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 text-slate-400'
+                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     <Phone className="h-4 w-4" />
@@ -703,7 +703,7 @@ export function SellerLeadsManager({
                     onClick={() => void handleLeadMutation(lead, 'MARK_CONTACTED')}
                     aria-label={`Mark ${lead.name} contacted`}
                     title={lead.leadStatus === 'new' ? 'Mark Contacted' : 'Already Contacted'}
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-40"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
                   >
                     <Check className="h-4 w-4" />
                   </button>
@@ -714,7 +714,7 @@ export function SellerLeadsManager({
                     onClick={() => void handleGenerateClaim(lead, 'claim_link', 'en')}
                     aria-label={`Copy claim link for ${lead.name}`}
                     title="Copy Claim Link"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#1E3A8A]/25 bg-blue-50/70 text-[#1E3A8A] hover:bg-blue-100 disabled:opacity-40"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#1E3A8A]/25 dark:border-blue-700/55 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-100 disabled:opacity-40"
                   >
                     <Link2 className="h-4 w-4" />
                   </button>
@@ -725,7 +725,7 @@ export function SellerLeadsManager({
                     onClick={() => setOverflowLead(lead)}
                     aria-label={`More actions for ${lead.name}`}
                     title="More actions"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45"
                   >
                     <MoreVertical className="h-4 w-4" />
                   </button>
@@ -765,24 +765,24 @@ export function SellerLeadsManager({
         >
           <div
             style={filterSheetMaxHeight ? { maxHeight: `${filterSheetMaxHeight}px` } : undefined}
-            className="flex max-h-[85svh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl sm:max-w-md sm:rounded-3xl"
+            className="flex max-h-[85svh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl sm:max-w-md sm:rounded-3xl"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-              <h3 id="leads-filters-title" className="text-sm font-extrabold text-slate-950">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-4 py-3">
+              <h3 id="leads-filters-title" className="text-sm font-extrabold text-slate-950 dark:text-slate-50">
                 Filter Seller Leads
               </h3>
               <button
                 type="button"
                 onClick={() => setFiltersOpen(false)}
                 aria-label="Close lead filters"
-                className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">City</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">City</label>
                 <BrandedSelectField
                   title="Filter by city"
                   value={cityFilter}
@@ -792,7 +792,7 @@ export function SellerLeadsManager({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">Vertical</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Vertical</label>
                 <BrandedSelectField
                   title="Filter by vertical"
                   value={verticalFilter}
@@ -802,7 +802,7 @@ export function SellerLeadsManager({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">Lead Status</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Lead Status</label>
                 <BrandedSelectField
                   title="Filter by lead status"
                   value={statusFilter}
@@ -811,7 +811,7 @@ export function SellerLeadsManager({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">Pincode</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Pincode</label>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -819,11 +819,11 @@ export function SellerLeadsManager({
                   value={pincodeFilter}
                   onChange={(e) => setPincodeFilter(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="Pincode"
-                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base sm:text-xs"
+                  className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 text-base sm:text-xs"
                 />
               </div>
             </div>
-            <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+            <div className="flex items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 onClick={() => {
@@ -832,7 +832,7 @@ export function SellerLeadsManager({
                   setStatusFilter('all');
                   setPincodeFilter('');
                 }}
-                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                className="min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
               >
                 Reset
               </button>

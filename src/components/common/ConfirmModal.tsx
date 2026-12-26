@@ -161,10 +161,10 @@ export function ConfirmModal({
   };
 
   const badgeStyles: Record<ConfirmSeverity, string> = {
-    info: 'bg-blue-50 text-[#1E3A8A]',
-    warning: 'bg-amber-50 text-amber-700',
-    danger: 'bg-rose-50 text-rose-700',
-    irreversible: 'bg-red-100 text-red-700',
+    info: 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
+    warning: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300',
+    danger: 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300',
+    irreversible: 'bg-red-100 dark:bg-rose-900/45 text-red-700 dark:text-rose-300',
   };
 
   const confirmBtnStyles: Record<ConfirmSeverity, string> = {
@@ -197,19 +197,19 @@ export function ConfirmModal({
       <div
         ref={dialogRef}
         style={maxHeightPx ? { maxHeight: `${maxHeightPx}px` } : undefined}
-        className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl motion-reduce:animate-none"
+        className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl motion-reduce:animate-none"
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-5 pt-4 pb-3.5">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 px-5 pt-4 pb-3.5">
           <div className="flex items-start gap-3">
             <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${iconClassName || badgeStyles[severity]}`}>
               {icon || <Icon className="h-5 w-5" />}
             </div>
             <div className="min-w-0">
-              <h2 id={titleId} className="text-base font-extrabold leading-snug text-slate-950">
+              <h2 id={titleId} className="text-base font-extrabold leading-snug text-slate-950 dark:text-slate-50">
                 {title}
               </h2>
               {entityName && (
-                <p className="mt-1 inline-flex max-w-full items-center truncate rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">
+                <p className="mt-1 inline-flex max-w-full items-center truncate rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-bold text-slate-800 dark:text-slate-200">
                   {entityName}
                 </p>
               )}
@@ -221,21 +221,21 @@ export function ConfirmModal({
             disabled={combinedBusy}
             onClick={dismiss}
             aria-label="Close confirmation dialog"
-            className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div id={descId} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-4 text-xs text-slate-600">
-          <div className="leading-relaxed text-slate-700">{description}</div>
+        <div id={descId} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-4 text-xs text-slate-600 dark:text-slate-300">
+          <div className="leading-relaxed text-slate-700 dark:text-slate-300">{description}</div>
 
           {impactSummary && (
             <div
               className={`rounded-xl border px-3 py-2.5 text-xs font-semibold ${
                 severity === 'irreversible' || severity === 'danger'
-                  ? 'border-rose-200 bg-rose-50 text-rose-900'
-                  : 'border-amber-200 bg-amber-50 text-amber-900'
+                  ? 'border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200'
+                  : 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'
               }`}
             >
               {impactSummary}
@@ -243,24 +243,24 @@ export function ConfirmModal({
           )}
 
           {recoveryHint && (
-            <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
+            <div className="flex items-start gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
               <RotateCcw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]" />
               <span>{recoveryHint}</span>
             </div>
           )}
 
           {affectedItems && affectedItems.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80">
               <button
                 type="button"
                 onClick={() => setShowAffected((v) => !v)}
-                className="flex w-full items-center justify-between px-3 py-2 text-xs font-bold text-[#1E3A8A]"
+                className="flex w-full items-center justify-between px-3 py-2 text-xs font-bold text-[#1E3A8A] dark:text-blue-300"
               >
                 <span>View affected items ({affectedItems.length})</span>
                 {showAffected ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
               </button>
               {showAffected && (
-                <ul className="max-h-28 space-y-1 overflow-y-auto border-t border-slate-200 px-3 py-2 text-xs text-slate-700">
+                <ul className="max-h-28 space-y-1 overflow-y-auto border-t border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-700 dark:text-slate-300">
                   {affectedItems.map((item, idx) => (
                     <li key={idx} className="truncate">
                       • {item}
@@ -275,7 +275,7 @@ export function ConfirmModal({
 
           {showReasonInput && (
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 {reasonRequired ? 'Reason (required)' : 'Reason / Audit Note (optional)'}
               </label>
               <textarea
@@ -288,20 +288,20 @@ export function ConfirmModal({
                   }, 80);
                 }}
                 placeholder={reasonPlaceholder}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:border-[#1E3A8A] focus:bg-white sm:text-xs"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-base text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:bg-white dark:focus:bg-slate-900 sm:text-xs"
               />
             </div>
           )}
 
           {requireTwoStep && step === 2 && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-900">
+            <div className="rounded-xl border border-red-200 dark:border-rose-800/60 bg-red-50 dark:bg-rose-950/40 px-3 py-2 text-xs font-bold text-red-900 dark:text-rose-200">
               Final step: This action cannot be undone once confirmed.
             </div>
           )}
 
           {requiredTypedText && isStepTwoActive && (
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-800">
+              <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
                 {typedInputLabel || `Type "${requiredTypedText}" to confirm:`}
               </label>
               <input
@@ -315,18 +315,18 @@ export function ConfirmModal({
                 }}
                 placeholder={requiredTypedText}
                 autoComplete="off"
-                className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-semibold text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:border-red-600 sm:text-xs"
+                className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-base font-semibold text-slate-950 dark:text-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:border-red-600 sm:text-xs"
               />
             </div>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-5 py-3.5">
           <button
             type="button"
             disabled={combinedBusy}
             onClick={dismiss}
-            className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+            className="min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
           >
             {cancelLabel}
           </button>

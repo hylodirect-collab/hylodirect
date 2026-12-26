@@ -130,8 +130,8 @@ One-time phone verification stops fake orders and keeps local shops protected. O
 **Q: What happens if someone misses orders repeatedly?**  
 If an order is marked unreachable or pickup no-show **3 times within 30 days**, ordering is temporarily paused for **7 days** to protect local shops.
 
-**Q: Where do I update my saved addresses or notification settings?**  
-Open **Account → My Addresses** to manage map-pinned addresses, and **Account → Notifications** to pick which alerts you want (you can also pick your favorite light **App Theme** under **App Theme**).
+**Q: Where do I update my saved addresses, theme display, or notification settings?**  
+Tap the **sun/moon** button right beside **`EN | ಕನ್ನಡ`** in any top header to switch Light or Dark display anytime (defaults automatically to your phone's Light/Dark setting and remembers your choice across pages). Open **Account → My Addresses** to manage map-pinned addresses, **Account → Notifications** for alerts, and **App Theme** for background styles.
 
 **Q: Where do I get help with an order?**  
 Tap **`Raise Concern`** directly on the order card to create a support ticket (`T01`…) and view store/admin replies under **Account → My Tickets**. You can also use the **WhatsApp** link on an active order to talk to the shop, or visit **Account → Help & Support** for team contact details.

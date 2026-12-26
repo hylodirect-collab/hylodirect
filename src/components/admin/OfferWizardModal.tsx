@@ -601,21 +601,21 @@ export function OfferWizardModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex flex-col bg-[#F8FAFC] sm:items-center sm:justify-center sm:bg-slate-900/55 sm:p-4 sm:backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex flex-col bg-[#F8FAFC] dark:bg-slate-950 sm:items-center sm:justify-center sm:bg-slate-900/55 sm:p-4 sm:backdrop-blur-xs"
     >
-      <div className="flex h-full w-full flex-col overflow-hidden bg-[#F8FAFC] sm:max-h-[92svh] sm:max-w-xl sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-2xl">
+      <div className="flex h-full w-full flex-col overflow-hidden bg-[#F8FAFC] dark:bg-slate-950 sm:max-h-[92svh] sm:max-w-xl sm:rounded-3xl sm:border sm:border-slate-200 sm:shadow-2xl">
         {/* Top Bar */}
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={handleTopBack}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
               aria-label={step > 1 ? 'Previous step' : 'Close wizard'}
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <h2 className="truncate text-sm font-extrabold text-slate-900">
+            <h2 className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">
               {existingOffer ? 'Edit Campaign' : 'Create Campaign'}
             </h2>
           </div>
@@ -625,7 +625,7 @@ export function OfferWizardModal({
                 type="button"
                 onClick={() => setShowNotesSheet((v) => !v)}
                 aria-expanded={showNotesSheet}
-                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-extrabold text-amber-950 transition hover:bg-amber-200"
+                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/45 px-2.5 py-1 text-xs font-extrabold text-amber-950 dark:text-amber-200 transition hover:bg-amber-200"
               >
                 <span>
                   {validationIssues.length} validation note{validationIssues.length === 1 ? '' : 's'}
@@ -640,7 +640,7 @@ export function OfferWizardModal({
             <button
               type="button"
               onClick={handleAttemptClose}
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+              className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
               aria-label="Close"
             >
               <X className="h-4 w-4" />
@@ -650,15 +650,15 @@ export function OfferWizardModal({
 
         {/* Clickable Validation Notes Checklist Sheet */}
         {showNotesSheet && validationIssues.length > 0 && (
-          <div className="border-b border-amber-200 bg-amber-50 px-4 py-2.5">
+          <div className="border-b border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 px-4 py-2.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-extrabold text-amber-950">
+              <p className="text-xs font-extrabold text-amber-950 dark:text-amber-200">
                 Missing or invalid fields ({validationIssues.length}) — tap to jump
               </p>
               <button
                 type="button"
                 onClick={() => setShowNotesSheet(false)}
-                className="text-xs font-bold text-amber-900 underline"
+                className="text-xs font-bold text-amber-900 dark:text-amber-200 underline"
               >
                 Hide
               </button>
@@ -669,12 +669,12 @@ export function OfferWizardModal({
                   <button
                     type="button"
                     onClick={() => jumpToIssue(issue)}
-                    className="flex w-full items-center justify-between gap-2 rounded-lg bg-white/80 px-2.5 py-1.5 text-left text-xs font-semibold text-amber-950 ring-1 ring-amber-200 hover:bg-white"
+                    className="flex w-full items-center justify-between gap-2 rounded-lg bg-white/80 dark:bg-slate-900/80 px-2.5 py-1.5 text-left text-xs font-semibold text-amber-950 dark:text-amber-200 ring-1 ring-amber-200 hover:bg-white dark:hover:bg-slate-800"
                   >
                     <span>
-                      <strong className="text-[#1E3A8A]">Step {issue.step}:</strong> {issue.message}
+                      <strong className="text-[#1E3A8A] dark:text-blue-300">Step {issue.step}:</strong> {issue.message}
                     </span>
-                    <ArrowRight className="h-3 w-3 shrink-0 text-amber-800" />
+                    <ArrowRight className="h-3 w-3 shrink-0 text-amber-800 dark:text-amber-300" />
                   </button>
                 </li>
               ))}
@@ -683,7 +683,7 @@ export function OfferWizardModal({
         )}
 
         {/* 6-Step Progress Bar */}
-        <div className="border-b border-slate-200 bg-white px-3 py-2.5">
+        <div className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2.5">
           <div className="grid grid-cols-6 gap-1">
             {STEPS.map((s) => {
               const done = step > s.id;
@@ -701,14 +701,14 @@ export function OfferWizardModal({
                         ? 'bg-[#1E3A8A] text-white ring-2 ring-[#F59E0B]'
                         : done
                         ? 'bg-[#10B981] text-white'
-                        : 'bg-slate-100 text-slate-500'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {done ? <Check className="h-3 w-3" /> : s.id}
                   </span>
                   <span
                     className={`truncate text-xs font-bold ${
-                      active ? 'text-[#1E3A8A]' : 'text-slate-500'
+                      active ? 'text-[#1E3A8A] dark:text-blue-300' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {s.label}
@@ -722,7 +722,7 @@ export function OfferWizardModal({
         {/* Scrollable Body */}
         <div ref={bodyScrollRef} className="flex-1 space-y-4 overflow-y-auto p-4 pb-6">
           {draftSavedNotice && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
                 {draftSavedNotice}
@@ -731,32 +731,32 @@ export function OfferWizardModal({
                 type="button"
                 onClick={() => setDraftSavedNotice(null)}
                 aria-label="Dismiss saved notice"
-                className="text-emerald-700 hover:text-emerald-950"
+                className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-950"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
           )}
           {submitError && (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+            <div className="flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-rose-800 dark:text-rose-300">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <span>{submitError}</span>
             </div>
           )}
 
           {/* Live Mobile Carousel Preview */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs">
             <div className="mb-2 flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                <Eye className="h-3.5 w-3.5 text-[#1E3A8A]" />
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+                <Eye className="h-3.5 w-3.5 text-[#1E3A8A] dark:text-blue-300" />
                 Mobile Carousel Preview
               </span>
-              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-bold">
+              <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-0.5 text-xs font-bold">
                 <button
                   type="button"
                   onClick={() => setPreviewLocale('en')}
                   className={`rounded-md px-2 py-0.5 ${
-                    previewLocale === 'en' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
+                    previewLocale === 'en' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   EN
@@ -765,7 +765,7 @@ export function OfferWizardModal({
                   type="button"
                   onClick={() => setPreviewLocale('kn')}
                   className={`rounded-md px-2 py-0.5 ${
-                    previewLocale === 'kn' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
+                    previewLocale === 'kn' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   ಕನ್ನಡ
@@ -789,7 +789,7 @@ export function OfferWizardModal({
                   </span>
                   <h3
                     className={`mt-2 text-base font-extrabold leading-tight ${
-                      isAmberTheme ? 'text-[#1E3A8A]' : 'text-white'
+                      isAmberTheme ? 'text-[#1E3A8A] dark:text-blue-300' : 'text-white'
                     }`}
                   >
                     {previewTitle}
@@ -819,7 +819,7 @@ export function OfferWizardModal({
                   <div
                     className={`flex shrink-0 flex-col items-center justify-center rounded-xl border border-dashed px-2 text-center ${
                       isAmberTheme
-                        ? 'border-[#1E3A8A]/35 bg-white/40 text-[#1E3A8A]'
+                        ? 'border-[#1E3A8A]/35 bg-white/40 text-[#1E3A8A] dark:text-blue-300'
                         : 'border-white/35 bg-white/10 text-white/90'
                     } ${
                       aspectRatio === '4:3'
@@ -842,7 +842,7 @@ export function OfferWizardModal({
                   <span
                     className={`inline-flex items-center gap-1 rounded-lg border border-dashed px-2 py-0.5 text-xs font-extrabold ${
                       isAmberTheme
-                        ? 'border-[#1E3A8A]/50 bg-white/60 text-[#1E3A8A]'
+                        ? 'border-[#1E3A8A]/50 bg-white/60 dark:bg-slate-900/60 text-[#1E3A8A] dark:text-blue-300'
                         : 'border-white/50 bg-white/10 text-white'
                     }`}
                   >
@@ -866,18 +866,18 @@ export function OfferWizardModal({
 
           {/* STEP 1 */}
           {step === 1 && (
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-slate-900">1. Smart Goal Preset &amp; Placement</h3>
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-amber-900">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">1. Smart Goal Preset &amp; Placement</h3>
+                <span className="rounded-full bg-amber-100 dark:bg-amber-900/45 px-2 py-0.5 text-xs font-extrabold text-amber-900 dark:text-amber-200">
                   Auto-fills targeting &amp; CTA
                 </span>
               </div>
 
               {!isContentOnly && (
-                <div className="grid gap-2.5 rounded-xl border border-blue-200/80 bg-blue-50/50 p-3 sm:grid-cols-2">
+                <div className="grid gap-2.5 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/50 p-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#1E3A8A]">
+                    <label className="mb-1 block text-xs font-bold text-[#1E3A8A] dark:text-blue-300">
                       Campaign Goal Preset
                     </label>
                     <BrandedSelectField
@@ -892,11 +892,11 @@ export function OfferWizardModal({
                           label: preset.label,
                         })),
                       ]}
-                      className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-900"
+                      className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-slate-900 dark:text-slate-100"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#1E3A8A]">
+                    <label className="mb-1 block text-xs font-bold text-[#1E3A8A] dark:text-blue-300">
                       Store Vertical CTA Adaptation
                     </label>
                     <BrandedSelectField
@@ -911,14 +911,14 @@ export function OfferWizardModal({
                         { value: 'kirana_groceries', label: 'Kirana & Dairy (View Catalogue)' },
                         { value: 'pharmacy_health', label: 'Pharmacy & Health (View Medicines)' },
                       ]}
-                      className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-900 disabled:opacity-50"
+                      className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-slate-900 dark:text-slate-100 disabled:opacity-50"
                     />
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Target Audience
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -942,8 +942,8 @@ export function OfferWizardModal({
                         }}
                         className={`rounded-xl border px-2.5 py-2 text-xs font-bold capitalize transition disabled:opacity-40 ${
                           audience === aud
-                            ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                            : 'border-slate-200 bg-slate-50 text-slate-700'
+                            ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
+                            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         {aud.replace('_', ' ')}
@@ -954,7 +954,7 @@ export function OfferWizardModal({
               </div>
 
               <div id="wizard-placements">
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Placements *
                 </label>
                 <div
@@ -967,7 +967,7 @@ export function OfferWizardModal({
                   ).map((opt) => (
                     <label
                       key={opt.id}
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-800"
+                      className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200"
                     >
                       <input
                         type="checkbox"
@@ -986,13 +986,13 @@ export function OfferWizardModal({
 
           {/* STEP 2 */}
           {step === 2 && (
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-              <h3 className="text-sm font-bold text-slate-900">2. Bilingual Offer Details</h3>
+            <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">2. Bilingual Offer Details</h3>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="wizard-campaign-name"
-                    className="mb-1 block text-xs font-semibold text-slate-700"
+                    className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
                   >
                     Internal Campaign Name *
                   </label>
@@ -1004,7 +1004,7 @@ export function OfferWizardModal({
                     className={`w-full rounded-xl border px-3 py-2 text-xs ${
                       hasFieldError('campaignName')
                         ? 'border-rose-500 bg-rose-50/40'
-                        : 'border-slate-300'
+                        : 'border-slate-300 dark:border-slate-700'
                     }`}
                   />
                   {hasFieldError('campaignName') && (
@@ -1016,7 +1016,7 @@ export function OfferWizardModal({
                 <div>
                   <label
                     htmlFor="wizard-title-en"
-                    className="mb-1 block text-xs font-semibold text-slate-700"
+                    className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
                   >
                     Card Title (English) *
                   </label>
@@ -1028,7 +1028,7 @@ export function OfferWizardModal({
                     className={`w-full rounded-xl border px-3 py-2 text-xs ${
                       hasFieldError('titleEn')
                         ? 'border-rose-500 bg-rose-50/40'
-                        : 'border-slate-300'
+                        : 'border-slate-300 dark:border-slate-700'
                     }`}
                   />
                   {hasFieldError('titleEn') && (
@@ -1038,80 +1038,80 @@ export function OfferWizardModal({
                   )}
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Card Title (ಕನ್ನಡ)
                   </label>
                   <input
                     value={titleKn}
                     onChange={(e) => setTitleKn(e.target.value)}
                     placeholder="ಮೊದಲ ಆರ್ಡರ್‌ನಲ್ಲಿ ₹50 ರಿಯಾಯಿತಿ"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Subtitle (English)
                   </label>
                   <input
                     value={subtitleEn}
                     onChange={(e) => setSubtitleEn(e.target.value)}
                     placeholder="On your first order in Shiggaon"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Subtitle (ಕನ್ನಡ)
                   </label>
                   <input
                     value={subtitleKn}
                     onChange={(e) => setSubtitleKn(e.target.value)}
                     placeholder="ಶಿಗ್ಗಾಂವ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಮೊದಲ ಆರ್ಡರ್‌ಗೆ"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Badge (EN)
                   </label>
                   <input
                     value={badgeEn}
                     onChange={(e) => setBadgeEn(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Badge (ಕನ್ನಡ)
                   </label>
                   <input
                     value={badgeKn}
                     onChange={(e) => setBadgeKn(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     CTA Label (EN)
                   </label>
                   <input
                     value={ctaLabelEn}
                     onChange={(e) => setCtaLabelEn(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     CTA Label (ಕನ್ನಡ)
                   </label>
                   <input
                     value={ctaLabelKn}
                     onChange={(e) => setCtaLabelKn(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Offer Type
                   </label>
                   <BrandedSelectField
@@ -1122,22 +1122,22 @@ export function OfferWizardModal({
                     options={(audience === 'store_owner' ? SO_OFFER_TYPES : CUSTOMER_OFFER_TYPES).map(
                       (t) => ({ value: t.id, label: t.label })
                     )}
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Coupon Code (Optional)
                   </label>
                   <input
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                     placeholder="NEW50"
-                    className="font-code-id min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base uppercase sm:text-xs"
+                    className="font-code-id min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-base uppercase sm:text-xs"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Discount Type
                   </label>
                   <BrandedSelectField
@@ -1152,11 +1152,11 @@ export function OfferWizardModal({
                       { value: 'percent', label: 'Percentage % Off' },
                       { value: 'free_delivery', label: 'Free Delivery' },
                     ]}
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Discount Value
                   </label>
                   <input
@@ -1164,11 +1164,11 @@ export function OfferWizardModal({
                     min={0}
                     value={discountValue}
                     onChange={(e) => setDiscountValue(e.target.value)}
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-xs"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-base sm:text-xs"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     CTA Destination Type
                   </label>
                   <BrandedSelectField
@@ -1184,22 +1184,22 @@ export function OfferWizardModal({
                       { value: 'signup', label: 'Sign Up / Login' },
                       { value: 'external', label: 'External URL' },
                     ]}
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     CTA Destination Value
                   </label>
                   <input
                     value={ctaDestinationValue}
                     onChange={(e) => setCtaDestinationValue(e.target.value)}
                     placeholder="/ or /vendor or rice"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Theme Color
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1210,8 +1210,8 @@ export function OfferWizardModal({
                         onClick={() => setThemeColor(t.hex)}
                         className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold ${
                           themeColor === t.hex
-                            ? 'border-[#1E3A8A] ring-2 ring-[#F59E0B]'
-                            : 'border-slate-200'
+                            ? 'border-[#1E3A8A] dark:border-blue-400 ring-2 ring-[#F59E0B]'
+                            : 'border-slate-200 dark:border-slate-800'
                         }`}
                       >
                         <span
@@ -1224,14 +1224,14 @@ export function OfferWizardModal({
                   </div>
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Terms &amp; Conditions (Optional)
                   </label>
                   <input
                     value={termsEn}
                     onChange={(e) => setTermsEn(e.target.value)}
                     placeholder="Valid on orders above ₹250 in Shiggaon."
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
                   />
                 </div>
               </div>
@@ -1240,11 +1240,11 @@ export function OfferWizardModal({
 
           {/* STEP 3 */}
           {step === 3 && (
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-              <h3 className="text-sm font-bold text-slate-900">3. Creative &amp; Media</h3>
+            <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">3. Creative &amp; Media</h3>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Media Type
                   </label>
                   <BrandedSelectField
@@ -1257,11 +1257,11 @@ export function OfferWizardModal({
                       { value: 'gif', label: 'Lightweight GIF' },
                       { value: 'video_url', label: 'External Video URL' },
                     ]}
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Aspect Ratio
                   </label>
                   <BrandedSelectField
@@ -1277,13 +1277,13 @@ export function OfferWizardModal({
                       { value: '21:9', label: '21:9 (Slim Strip)' },
                       { value: '4:3', label: '4:3 (Square Accent)' },
                     ]}
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
                   />
                 </div>
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="wizard-media-url"
-                    className="mb-1 block text-xs font-semibold text-slate-700"
+                    className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
                   >
                     Creative URL (Cloudinary WebP / GIF)
                   </label>
@@ -1298,7 +1298,7 @@ export function OfferWizardModal({
                     className={`w-full rounded-xl border px-3 py-2 text-xs ${
                       hasFieldError('mediaUrl')
                         ? 'border-rose-500 bg-rose-50/40'
-                        : 'border-slate-300'
+                        : 'border-slate-300 dark:border-slate-700'
                     }`}
                   />
                   {hasFieldError('mediaUrl') && (
@@ -1310,7 +1310,7 @@ export function OfferWizardModal({
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="wizard-alt-text"
-                    className="mb-1 block text-xs font-semibold text-slate-700"
+                    className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
                   >
                     Alt Text (Mandatory) *
                   </label>
@@ -1322,7 +1322,7 @@ export function OfferWizardModal({
                     className={`w-full rounded-xl border px-3 py-2 text-xs ${
                       hasFieldError('altText')
                         ? 'border-rose-500 bg-rose-50/40'
-                        : 'border-slate-300'
+                        : 'border-slate-300 dark:border-slate-700'
                     }`}
                   />
                   {hasFieldError('altText') && (
@@ -1337,11 +1337,11 @@ export function OfferWizardModal({
 
           {/* STEP 4 */}
           {step === 4 && (
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-              <h3 className="text-sm font-bold text-slate-900">4. Targeting &amp; Eligibility</h3>
+            <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">4. Targeting &amp; Eligibility</h3>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     User Segment
                   </label>
                   <BrandedSelectField
@@ -1355,13 +1355,13 @@ export function OfferWizardModal({
                       { value: 'new', label: 'New Users Only' },
                       { value: 'existing', label: 'Existing Users' },
                     ]}
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs disabled:opacity-50"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs disabled:opacity-50"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="wizard-pincodes"
-                    className="mb-1 block text-xs font-semibold text-slate-700"
+                    className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
                   >
                     Pincodes (comma-separated)
                   </label>
@@ -1374,7 +1374,7 @@ export function OfferWizardModal({
                     className={`w-full rounded-xl border px-3 py-2 text-xs disabled:opacity-50 ${
                       hasFieldError('pincodes')
                         ? 'border-rose-500 bg-rose-50/40'
-                        : 'border-slate-300'
+                        : 'border-slate-300 dark:border-slate-700'
                     }`}
                   />
                   {hasFieldError('pincodes') && (
@@ -1384,7 +1384,7 @@ export function OfferWizardModal({
                   )}
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Min Order Value (₹)
                   </label>
                   <input
@@ -1393,11 +1393,11 @@ export function OfferWizardModal({
                     min={0}
                     value={minOrderValue}
                     onChange={(e) => setMinOrderValue(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs disabled:opacity-50"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Max Total Redemptions
                   </label>
                   <input
@@ -1406,11 +1406,11 @@ export function OfferWizardModal({
                     min={0}
                     value={maxRedemptions}
                     onChange={(e) => setMaxRedemptions(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs disabled:opacity-50"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Per-User Usage Limit
                   </label>
                   <input
@@ -1419,11 +1419,11 @@ export function OfferWizardModal({
                     min={1}
                     value={perUserLimit}
                     onChange={(e) => setPerUserLimit(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs disabled:opacity-50"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Daily Impression Cap / User
                   </label>
                   <input
@@ -1432,12 +1432,12 @@ export function OfferWizardModal({
                     min={0}
                     value={dailyImpressionCap}
                     onChange={(e) => setDailyImpressionCap(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs disabled:opacity-50"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
                 <input
                   type="checkbox"
                   disabled={isContentOnly}
@@ -1450,7 +1450,7 @@ export function OfferWizardModal({
 
               {audience !== 'customer' && (
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Store Owner Status Filter
                   </label>
                   <div className="flex flex-wrap gap-1.5">
@@ -1464,7 +1464,7 @@ export function OfferWizardModal({
                           className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
                             soStatuses.includes(st)
                               ? 'bg-[#1E3A8A] text-white'
-                              : 'border border-slate-200 bg-slate-50 text-slate-600'
+                              : 'border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300'
                           }`}
                         >
                           {st}
@@ -1479,13 +1479,13 @@ export function OfferWizardModal({
 
           {/* STEP 5 */}
           {step === 5 && (
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-              <h3 className="text-sm font-bold text-slate-900">
+            <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 5. Schedule &amp; Priority (Asia/Kolkata)
               </h3>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Start Date &amp; Time *
                   </label>
                   <input
@@ -1493,13 +1493,13 @@ export function OfferWizardModal({
                     type="datetime-local"
                     value={startAt}
                     onChange={(e) => setStartAt(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs disabled:opacity-50"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="wizard-end-at"
-                    className="mb-1 block text-xs font-semibold text-slate-700"
+                    className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
                   >
                     End Date &amp; Time *
                   </label>
@@ -1512,7 +1512,7 @@ export function OfferWizardModal({
                     className={`w-full rounded-xl border px-3 py-2 text-xs disabled:opacity-50 ${
                       hasFieldError('endAt')
                         ? 'border-rose-500 bg-rose-50/40'
-                        : 'border-slate-300'
+                        : 'border-slate-300 dark:border-slate-700'
                     }`}
                   />
                   {hasFieldError('endAt') && (
@@ -1522,7 +1522,7 @@ export function OfferWizardModal({
                   )}
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Priority (Higher appears first)
                   </label>
                   <input
@@ -1530,11 +1530,11 @@ export function OfferWizardModal({
                     type="number"
                     value={priority}
                     onChange={(e) => setPriority(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs disabled:opacity-50"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Display Order (Tie-breaker)
                   </label>
                   <input
@@ -1543,11 +1543,11 @@ export function OfferWizardModal({
                     min={1}
                     value={displayOrder}
                     onChange={(e) => setDisplayOrder(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs disabled:opacity-50"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs disabled:opacity-50"
                   />
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
                 <input
                   type="checkbox"
                   disabled={isContentOnly}
@@ -1562,11 +1562,11 @@ export function OfferWizardModal({
 
           {/* STEP 6 */}
           {step === 6 && (
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-              <h3 className="text-sm font-bold text-slate-900">6. Review &amp; Publish</h3>
+            <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">6. Review &amp; Publish</h3>
 
               {warnings.length > 0 ? (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-900 dark:text-amber-200">
                   <p className="font-bold">Please resolve before submitting:</p>
                   <ul className="mt-1 list-disc pl-4">
                     {warnings.map((w) => (
@@ -1575,16 +1575,16 @@ export function OfferWizardModal({
                   </ul>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+                <div className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
                   All validations passed. Ready to submit or publish.
                 </div>
               )}
 
               {overlapWarnings.length > 0 && (
-                <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-3 text-xs text-amber-950">
+                <div className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/90 p-3 text-xs text-amber-950 dark:text-amber-200">
                   <p className="flex items-center gap-1.5 font-extrabold">
-                    <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />
+                    <AlertTriangle className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300" />
                     Guardrail Advisory (Non-blocking):
                   </p>
                   <ul className="mt-1 list-disc pl-4 text-xs">
@@ -1595,24 +1595,24 @@ export function OfferWizardModal({
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 p-3 text-xs">
                 <div>
-                  <span className="text-slate-500">Audience:</span>{' '}
-                  <span className="font-bold capitalize text-slate-900">
+                  <span className="text-slate-500 dark:text-slate-400">Audience:</span>{' '}
+                  <span className="font-bold capitalize text-slate-900 dark:text-slate-100">
                     {audience.replace('_', ' ')}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500">Priority:</span>{' '}
-                  <span className="font-bold text-slate-900">{priority}</span>
+                  <span className="text-slate-500 dark:text-slate-400">Priority:</span>{' '}
+                  <span className="font-bold text-slate-900 dark:text-slate-100">{priority}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500">Coupon:</span>{' '}
-                  <span className="font-code-id font-bold text-slate-900">{couponCode || 'None'}</span>
+                  <span className="text-slate-500 dark:text-slate-400">Coupon:</span>{' '}
+                  <span className="font-code-id font-bold text-slate-900 dark:text-slate-100">{couponCode || 'None'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500">Pincodes:</span>{' '}
-                  <span className="font-bold text-slate-900">{pincodesRaw || '581205'}</span>
+                  <span className="text-slate-500 dark:text-slate-400">Pincodes:</span>{' '}
+                  <span className="font-bold text-slate-900 dark:text-slate-100">{pincodesRaw || '581205'}</span>
                 </div>
               </div>
             </div>
@@ -1620,7 +1620,7 @@ export function OfferWizardModal({
         </div>
 
         {/* Sticky Footer Actions: Back · Save Draft · Next / Publish */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <button
             type="button"
             disabled={step === 1 || saving}
@@ -1629,7 +1629,7 @@ export function OfferWizardModal({
               setStep((s) => Math.max(1, s - 1));
               bodyScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back</span>
@@ -1640,9 +1640,9 @@ export function OfferWizardModal({
               type="button"
               disabled={saving}
               onClick={() => handleSubmit('draft', false)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
             >
-              <Save className="h-3.5 w-3.5 text-slate-500" />
+              <Save className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
               <span>{saving ? 'Saving...' : 'Save Draft'}</span>
             </button>
 
@@ -1662,7 +1662,7 @@ export function OfferWizardModal({
                     type="button"
                     disabled={saving || warnings.length > 0}
                     onClick={() => handleSubmit('pending_approval', true)}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-40"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs font-bold text-amber-900 dark:text-amber-200 disabled:opacity-40"
                   >
                     <Send className="h-3.5 w-3.5" />
                     <span>{saving ? 'Saving...' : 'Submit'}</span>
@@ -1693,11 +1693,11 @@ export function OfferWizardModal({
           aria-labelledby="unsaved-wizard-title"
           className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
-            <h3 id="unsaved-wizard-title" className="text-sm font-extrabold text-slate-900">
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xl">
+            <h3 id="unsaved-wizard-title" className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
               Unsaved campaign changes
             </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
               Save your progress as a draft (stays hidden from customers) or discard changes before closing.
             </p>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
@@ -1705,7 +1705,7 @@ export function OfferWizardModal({
                 type="button"
                 disabled={saving}
                 onClick={() => setShowUnsavedModal(false)}
-                className="min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                className="min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Cancel
               </button>
@@ -1716,7 +1716,7 @@ export function OfferWizardModal({
                   setShowUnsavedModal(false);
                   onClose();
                 }}
-                className="min-h-11 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                className="min-h-11 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3.5 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100"
               >
                 Discard
               </button>

@@ -150,7 +150,7 @@ export default function AccountSectionPage() {
 
   return (
     <div className="hd-smart-bg min-h-screen pb-24">
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
           <SmartBackButton
             label={isKn ? 'ಹಿಂದಕ್ಕೆ' : 'Back'}
@@ -165,7 +165,7 @@ export default function AccountSectionPage() {
             <p className="hd-eyebrow">
               {isPolicySection ? (isKn ? 'ಮಾಹಿತಿ & ನೀತಿಗಳು' : 'Info & Policies') : isKn ? 'ಖಾತೆ' : 'Account'}
             </p>
-            <h1 className="mt-1 text-2xl font-extrabold text-slate-950">{title}</h1>
+            <h1 className="mt-1 text-2xl font-extrabold text-slate-950 dark:text-slate-50">{title}</h1>
           </div>
           {section === 'recently-viewed' && recentItems.length > 0 && (
             <button
@@ -174,7 +174,7 @@ export default function AccountSectionPage() {
                 clearRecentlyViewed(uid);
                 setRecentItems([]);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100"
             >
               <Trash2 className="h-3.5 w-3.5" />
               {isKn ? 'ಎಲ್ಲಾ ಅಳಿಸಿ' : 'Clear all'}
@@ -184,9 +184,9 @@ export default function AccountSectionPage() {
 
         {section === 'recently-viewed' ? (
           recentItems.length === 0 ? (
-            <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 text-center">
+            <div className="mt-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center">
               <Clock3 className="mx-auto h-8 w-8 text-slate-300" />
-              <p className="mt-3 font-bold text-slate-800">{isKn ? 'ಇನ್ನೂ ನೋಡಿದ ಉತ್ಪನ್ನಗಳಿಲ್ಲ.' : 'No recently viewed products yet.'}</p>
+              <p className="mt-3 font-bold text-slate-800 dark:text-slate-200">{isKn ? 'ಇನ್ನೂ ನೋಡಿದ ಉತ್ಪನ್ನಗಳಿಲ್ಲ.' : 'No recently viewed products yet.'}</p>
               <Link href={`/${locale}`} className="mt-4 inline-flex rounded-xl bg-[#F59E0B] px-4 py-2.5 text-sm font-bold text-[#1E3A8A]">
                 {isKn ? 'ಖರೀದಿ ಪ್ರಾರಂಭಿಸಿ' : 'Start shopping'}
               </Link>
@@ -201,7 +201,7 @@ export default function AccountSectionPage() {
                 return (
                   <div
                     key={`${item.storeId}:${item.itemId}`}
-                    className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs"
+                    className="flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs"
                   >
                     <Link
                       href={`/${locale}/store/${encodeURIComponent(item.storeId)}/product/${encodeURIComponent(item.itemId)}`}
@@ -211,21 +211,21 @@ export default function AccountSectionPage() {
                         src={item.imageUrl}
                         fallbackSrc="/assets/placeholders/products/default-product.svg"
                         alt={label}
-                        className="h-14 w-14 shrink-0 rounded-xl bg-slate-50"
+                        className="h-14 w-14 shrink-0 rounded-xl bg-slate-50 dark:bg-slate-800/80"
                         imgClassName="object-contain p-1"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-slate-900">{label}</p>
+                        <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">{label}</p>
                         <div className="mt-0.5 flex items-center gap-2 text-xs">
                           {typeof item.sellingPrice === 'number' && (
-                            <span className="font-extrabold text-[#1E3A8A] tabular-nums">
+                            <span className="font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
                               ₹{item.sellingPrice}
                             </span>
                           )}
-                          {item.unit && <span className="text-slate-500">{item.unit}</span>}
+                          {item.unit && <span className="text-slate-500 dark:text-slate-400">{item.unit}</span>}
                         </div>
                       </div>
-                      <ExternalLink className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                      <ExternalLink className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
                     </Link>
                     <button
                       type="button"
@@ -236,7 +236,7 @@ export default function AccountSectionPage() {
                           prev.filter((x) => !(x.storeId === item.storeId && x.itemId === item.itemId))
                         );
                       }}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-900/35 hover:text-rose-600"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -250,8 +250,8 @@ export default function AccountSectionPage() {
             {user ? (
               <NotificationPreferencesPanel portal="customer" />
             ) : (
-              <div className="rounded-2xl border border-slate-200 bg-white p-6">
-                <p className="text-sm font-bold text-slate-900">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
+                <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   {isKn ? 'ಅಧಿಸೂಚನೆ ಆದ್ಯತೆಗಳನ್ನು ನಿರ್ವಹಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in to manage notification preferences'}
                 </p>
                 <Link
@@ -268,8 +268,8 @@ export default function AccountSectionPage() {
             {user ? (
               <TicketsBoard portal="customer" locale={locale} compact />
             ) : (
-              <div className="rounded-2xl border border-slate-200 bg-white p-6">
-                <p className="text-sm font-bold text-slate-900">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
+                <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   {isKn
                     ? 'ನಿಮ್ಮ ಬೆಂಬಲ ಟಿಕೆಟ್‌ಗಳನ್ನು ನೋಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ'
                     : 'Sign in to view and reply to your support tickets'}
@@ -286,18 +286,18 @@ export default function AccountSectionPage() {
         ) : isPolicySection ? (
           <PolicySupportView section={section} locale={locale} />
         ) : (
-          <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="mt-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
             {unavailable && (
               <>
-                <p className="text-sm font-bold text-slate-900">
+                <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   {isKn ? 'ಈ ವೈಶಿಷ್ಟ್ಯವನ್ನು ಸದ್ಯಕ್ಕೆ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ.' : 'This feature is coming soon.'}
                 </p>
-                <p className="mt-2 text-sm text-slate-600">
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
                   {isKn
                     ? 'ನಿಮ್ಮ ಖಾತೆಯ ಈ ವಿಭಾಗವನ್ನು ನಮ್ಮ ತಂಡ ಶೀಘ್ರದಲ್ಲಿಯೇ ಸಕ್ರಿಯಗೊಳಿಸುತ್ತದೆ.'
                     : 'The Hylodirect team is preparing this account section.'}
                 </p>
-                <Link href={`/${locale}/account`} className="mt-5 inline-flex rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-[#1E3A8A]">
+                <Link href={`/${locale}/account`} className="mt-5 inline-flex rounded-xl border border-slate-200 dark:border-slate-800 px-4 py-2.5 text-sm font-bold text-[#1E3A8A] dark:text-blue-300">
                   {isKn ? 'ಖಾತೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to account'}
                 </Link>
               </>

@@ -44,11 +44,11 @@ export function HyloLogoLoader({
         <HyloDirectLogo className="block h-full w-full" />
       </span>
       <div className="relative z-10 space-y-1">
-        <p className={`text-sm font-extrabold tracking-tight ${tone === 'dark' ? 'text-white' : 'text-[#1E3A8A]'}`}>
+        <p className={`text-sm font-extrabold tracking-tight ${tone === 'dark' ? 'text-white' : 'text-[#1E3A8A] dark:text-blue-300'}`}>
           Hylo<span className="text-[#F59E0B]">Direct</span>
         </p>
         {message && (
-          <p className={`text-sm ${tone === 'dark' ? 'text-blue-100' : 'text-slate-600'}`}>
+          <p className={`text-sm ${tone === 'dark' ? 'text-blue-100' : 'text-slate-600 dark:text-slate-300'}`}>
             {message}
           </p>
         )}
@@ -144,7 +144,7 @@ export function HyloProgressBar({
       {progress !== null && (
         <span
           aria-hidden="true"
-          className={`min-w-9 text-right text-xs font-bold tabular-nums ${tone === 'dark' ? 'text-white' : 'text-[#1E3A8A]'}`}
+          className={`min-w-9 text-right text-xs font-bold tabular-nums ${tone === 'dark' ? 'text-white' : 'text-[#1E3A8A] dark:text-blue-300'}`}
         >
           {progress}%
         </span>
@@ -309,7 +309,7 @@ export function HyloVerificationStageLoader({
         role="status"
         aria-live="polite"
         aria-busy="true"
-        className="flex flex-col items-center justify-center rounded-2xl border border-[#1E3A8A]/12 bg-white/95 px-5 py-7 text-center shadow-xs"
+        className="flex flex-col items-center justify-center rounded-2xl border border-[#1E3A8A]/12 bg-white/95 dark:bg-slate-900/95 px-5 py-7 text-center shadow-xs"
       >
         <HyloLogoLoader message={message} size="md" />
         <HyloProgressBar
@@ -321,7 +321,7 @@ export function HyloVerificationStageLoader({
           <button
             type="button"
             onClick={onCancelSlow}
-            className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl px-3 text-xs font-bold text-[#1E3A8A] underline hover:bg-slate-50"
+            className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl px-3 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 underline hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             {cancelLabel}
           </button>
@@ -343,7 +343,7 @@ export function HyloVerificationStageLoader({
           <button
             type="button"
             onClick={onCancelSlow}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-[#1E3A8A] shadow-md hover:bg-slate-50"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 shadow-md hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             {cancelLabel}
           </button>
@@ -376,11 +376,11 @@ export function HyloActionLoader({
       aria-label={message}
       className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/45 px-5 backdrop-blur-[3px]"
     >
-      <div className="flex w-full max-w-[300px] flex-col items-center rounded-3xl border border-[#1E3A8A]/15 bg-white px-6 py-6 text-center shadow-[0_24px_60px_-20px_rgba(30,58,138,0.45)]">
+      <div className="flex w-full max-w-[300px] flex-col items-center rounded-3xl border border-[#1E3A8A]/15 dark:border-blue-800/50 bg-white dark:bg-slate-900 px-6 py-6 text-center shadow-[0_24px_60px_-20px_rgba(30,58,138,0.45)]">
         <div className="relative flex h-16 w-16 items-center justify-center">
           <span
             aria-hidden="true"
-            className="absolute inset-0 rounded-full border-[3px] border-[#1E3A8A]/15 border-t-[#F59E0B] border-r-[#1E3A8A] animate-spin motion-reduce:animate-none"
+            className="absolute inset-0 rounded-full border-[3px] border-[#1E3A8A]/15 dark:border-blue-800/50 border-t-[#F59E0B] border-r-[#1E3A8A] animate-spin motion-reduce:animate-none"
           />
           <span
             aria-hidden="true"
@@ -388,14 +388,14 @@ export function HyloActionLoader({
           />
           <HyloDirectLogo className="relative h-9 w-9" />
         </div>
-        <p className="mt-4 text-xs font-extrabold tracking-tight text-[#1E3A8A]">
+        <p className="mt-4 text-xs font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300">
           Hylo<span className="text-[#F59E0B]">Direct</span>
         </p>
-        <p className="mt-1.5 text-sm font-bold leading-snug text-slate-900">
+        <p className="mt-1.5 text-sm font-bold leading-snug text-slate-900 dark:text-slate-100">
           {message}
         </p>
         {submessage && (
-          <p className="mt-1 text-xs leading-relaxed text-slate-500">
+          <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
             {submessage}
           </p>
         )}

@@ -744,20 +744,20 @@ export function DeliveryMapPickerModal({
     >
       <div
         style={maxHeightPx ? { height: `${maxHeightPx}px` } : undefined}
-        className="flex h-[100dvh] w-full max-w-lg flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[90svh] sm:rounded-3xl sm:border sm:border-slate-200"
+        className="flex h-[100dvh] w-full max-w-lg flex-col overflow-hidden bg-white dark:bg-slate-900 shadow-2xl sm:h-auto sm:max-h-[90svh] sm:rounded-3xl sm:border sm:border-slate-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top-Anchored Modal Header */}
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 dark:bg-blue-500/15 text-[#1E3A8A] dark:text-blue-300">
               <MapPin className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h3 id="delivery-map-modal-title" className="truncate text-sm font-extrabold text-slate-950">
+              <h3 id="delivery-map-modal-title" className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50">
                 {isKn ? 'ಡೆಲಿವರಿ ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ' : 'Select Delivery Location'}
               </h3>
-              <p className="truncate text-xs text-slate-500">
+              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                 {isKn
                   ? 'ನಕ್ಷೆಯನ್ನು ಸರಿಸಿ ಮಾರ್ಕರ್ ಅನ್ನು ನಿಮ್ಮ ಮನೆ ಬಾಗಿಲಿಗೆ ಇರಿಸಿ'
                   : 'Move the map to place the marker at your doorstep'}
@@ -768,7 +768,7 @@ export function DeliveryMapPickerModal({
             type="button"
             onClick={onClose}
             aria-label="Close map picker"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
           >
             <X className="h-4 w-4" />
           </button>
@@ -800,7 +800,7 @@ export function DeliveryMapPickerModal({
                       : 'Search locality, street or landmark...'
                   }
                   aria-label="Search locality or landmark"
-                  className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-9 text-base text-slate-900 focus:border-[#1E3A8A] focus:bg-white focus:outline-none sm:text-xs"
+                  className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 pr-3 pl-9 text-base text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:bg-white dark:focus:bg-slate-900 focus:outline-none sm:text-xs"
                 />
               </div>
               <button
@@ -818,18 +818,18 @@ export function DeliveryMapPickerModal({
             </div>
 
             {searchMatches.length > 0 && (
-              <div className="space-y-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">
+              <div className="space-y-1 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-lg">
                 {searchMatches.map((match) => (
                   <button
                     key={match.id}
                     type="button"
                     onClick={() => void handleSelectMatch(match)}
-                    className="flex min-h-[44px] w-full items-start gap-2 rounded-xl bg-slate-50/70 px-2.5 py-2 text-left text-xs hover:bg-blue-50"
+                    className="flex min-h-[44px] w-full items-start gap-2 rounded-xl bg-slate-50/70 dark:bg-slate-800/70 px-2.5 py-2 text-left text-xs hover:bg-blue-50 dark:hover:bg-blue-900/45"
                   >
-                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
+                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-extrabold text-slate-900">{match.name}</span>
-                      <span className="block truncate text-[11px] text-slate-500">{match.subtitle}</span>
+                      <span className="block truncate font-extrabold text-slate-900 dark:text-slate-100">{match.name}</span>
+                      <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">{match.subtitle}</span>
                     </span>
                   </button>
                 ))}
@@ -838,20 +838,20 @@ export function DeliveryMapPickerModal({
           </div>
 
           {/* Interactive Google Maps Viewport with Fixed Center Pin Overlay */}
-          <div className="relative h-[240px] w-full shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 sm:h-[280px]">
+          <div className="relative h-[240px] w-full shrink-0 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 sm:h-[280px]">
             <div ref={mapContainerRef} className="hd-allow-pinch h-full w-full" />
 
             {mapState === 'loading' && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-50/90 text-xs font-bold text-[#1E3A8A]">
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-50/90 dark:bg-slate-800/80 text-xs font-bold text-[#1E3A8A] dark:text-blue-300">
                 <Loader2 className="h-5 w-5 animate-spin" />
                 <span>{isKn ? 'ಗೂಗಲ್ ನಕ್ಷೆ ಲೋಡ್ ಆಗುತ್ತಿದೆ…' : 'Loading Google Maps…'}</span>
               </div>
             )}
 
             {(mapState === 'missing_key' || mapState === 'error') && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-50 px-5 text-center">
-                <MapPin className="h-7 w-7 text-[#1E3A8A]" aria-hidden="true" />
-                <p className="text-xs font-extrabold text-slate-900">
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-50 dark:bg-slate-800/80 px-5 text-center">
+                <MapPin className="h-7 w-7 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+                <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
                   {mapState === 'missing_key'
                     ? isKn
                       ? 'Google Maps JS ಕೀ ಇನ್ನೂ ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾಗಿಲ್ಲ'
@@ -860,7 +860,7 @@ export function DeliveryMapPickerModal({
                       ? 'Google Maps ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ'
                       : 'Could not load Google Maps right now'}
                 </p>
-                <p className="max-w-xs text-[11px] leading-relaxed text-slate-600">
+                <p className="max-w-xs text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
                   {mapState === 'missing_key'
                     ? 'Add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY (HTTP-referrer restricted) to render live streets. Search, GPS, and address entry still work below.'
                     : isKn
@@ -900,7 +900,7 @@ export function DeliveryMapPickerModal({
                 type="button"
                 onClick={() => setLayerMode((m) => (m === 'roadmap' ? 'hybrid' : 'roadmap'))}
                 aria-label="Toggle Roadmap or Satellite layer"
-                className="absolute top-2.5 left-2.5 z-30 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white/95 px-3 text-xs font-extrabold text-[#1E3A8A] shadow-md backdrop-blur-xs hover:bg-white"
+                className="absolute top-2.5 left-2.5 z-30 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-3 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 shadow-md backdrop-blur-xs hover:bg-white dark:hover:bg-slate-800"
               >
                 <Layers className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
@@ -921,7 +921,7 @@ export function DeliveryMapPickerModal({
                     const cur = mapRef.current?.getZoom() ?? 15;
                     mapRef.current?.setZoom(Math.min(20, cur + 1));
                   }}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white/95 text-slate-800 shadow-md backdrop-blur-xs hover:bg-white"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 text-slate-800 dark:text-slate-200 shadow-md backdrop-blur-xs hover:bg-white dark:hover:bg-slate-800"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -932,7 +932,7 @@ export function DeliveryMapPickerModal({
                     const cur = mapRef.current?.getZoom() ?? 15;
                     mapRef.current?.setZoom(Math.max(4, cur - 1));
                   }}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white/95 text-slate-800 shadow-md backdrop-blur-xs hover:bg-white"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 text-slate-800 dark:text-slate-200 shadow-md backdrop-blur-xs hover:bg-white dark:hover:bg-slate-800"
                 >
                   <Minus className="h-4 w-4" />
                 </button>
@@ -944,7 +944,7 @@ export function DeliveryMapPickerModal({
               type="button"
               disabled={locating}
               onClick={() => requestCurrentGps(false)}
-              className="absolute right-2.5 bottom-2.5 z-30 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1E3A8A]/20 bg-white/95 px-3 text-xs font-extrabold text-[#1E3A8A] shadow-md backdrop-blur-xs hover:bg-white disabled:opacity-60"
+              className="absolute right-2.5 bottom-2.5 z-30 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1E3A8A]/20 dark:border-blue-700/50 bg-white/95 dark:bg-slate-900/95 px-3 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 shadow-md backdrop-blur-xs hover:bg-white dark:hover:bg-slate-800 disabled:opacity-60"
             >
               {locating ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -960,19 +960,19 @@ export function DeliveryMapPickerModal({
           </div>
 
           {/* Coordinates + Attribution Row */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-            <span className="inline-flex items-center gap-1 font-mono font-bold text-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1 font-mono font-bold text-slate-800 dark:text-slate-200">
               <Navigation className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
               {formatCoordinates(coords)}
-              {reverseBusy && <Loader2 className="ml-1 h-3 w-3 animate-spin text-[#1E3A8A]" />}
+              {reverseBusy && <Loader2 className="ml-1 h-3 w-3 animate-spin text-[#1E3A8A] dark:text-blue-300" />}
             </span>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
               {mapState === 'ready' ? 'Google Maps & Places' : 'GPS / Places Lookup'}
             </span>
           </div>
 
           {statusHint && (
-            <p className="rounded-xl bg-blue-50/80 px-3 py-2 text-xs font-semibold text-[#1E3A8A]">
+            <p className="rounded-xl bg-blue-50/80 dark:bg-blue-950/45 px-3 py-2 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300">
               {statusHint}
             </p>
           )}
@@ -980,9 +980,9 @@ export function DeliveryMapPickerModal({
           {isOutsideTownBoundary && (
             <div
               role="status"
-              className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950"
+              className="flex items-start gap-2 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs font-semibold text-amber-950 dark:text-amber-200"
             >
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
               <span>
                 {isKn
                   ? `ಈ ಪಿನ್ (${townDistanceKm.toFixed(1)} ಕಿ.ಮೀ ದೂರ) ಅಥವಾ ಪಿನ್‌ಕೋಡ್ ಸಕ್ರಿಯ ಸೇವಾ ವಲಯದ (${activePincodes.join(', ')}) ಹೊರಗಿರಬಹುದು.`
@@ -992,9 +992,9 @@ export function DeliveryMapPickerModal({
           )}
 
           {/* Structured Address Sheet Below Map */}
-          <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+          <div className="space-y-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <label className="min-w-0 text-xs font-bold text-slate-700">
+              <label className="min-w-0 text-xs font-bold text-slate-700 dark:text-slate-300">
                 <span className="mb-1 block">{isKn ? 'ಮನೆ / ಅಂಗಡಿ ಸಂಖ್ಯೆ' : 'House / Shop No.'}</span>
                 <input
                   type="text"
@@ -1002,11 +1002,11 @@ export function DeliveryMapPickerModal({
                   value={houseOrShopNo}
                   onChange={(e) => setHouseOrShopNo(e.target.value)}
                   placeholder={isKn ? 'ಉದಾ: #14, ನೆಲ ಮಹಡಿ' : 'e.g. #14, Ground Floor'}
-                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 sm:text-xs"
+                  className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-base text-slate-900 dark:text-slate-100 sm:text-xs"
                 />
               </label>
 
-              <label className="min-w-0 text-xs font-bold text-slate-700">
+              <label className="min-w-0 text-xs font-bold text-slate-700 dark:text-slate-300">
                 <span className="mb-1 block">{isKn ? 'ಪಿನ್‌ಕೋಡ್' : 'Pincode'}</span>
                 <input
                   type="text"
@@ -1015,12 +1015,12 @@ export function DeliveryMapPickerModal({
                   value={pinCodeInput}
                   onChange={(e) => setPinCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="581205"
-                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-base font-bold text-slate-900 sm:text-xs"
+                  className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-base font-bold text-slate-900 dark:text-slate-100 sm:text-xs"
                 />
               </label>
             </div>
 
-            <label className="block min-w-0 text-xs font-bold text-slate-700">
+            <label className="block min-w-0 text-xs font-bold text-slate-700 dark:text-slate-300">
               <span className="mb-1 block">{isKn ? 'ರಸ್ತೆ / ಪ್ರದೇಶ' : 'Street / Area'}</span>
               <input
                 type="text"
@@ -1032,11 +1032,11 @@ export function DeliveryMapPickerModal({
                     ? 'ಪಿನ್ ಚಲಿಸಿದಾಗ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತುಂಬುತ್ತದೆ'
                     : 'Auto-filled on pin move, or enter street/area'
                 }
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 sm:text-xs"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-base text-slate-900 dark:text-slate-100 sm:text-xs"
               />
             </label>
 
-            <label className="block min-w-0 text-xs font-bold text-slate-700">
+            <label className="block min-w-0 text-xs font-bold text-slate-700 dark:text-slate-300">
               <span className="mb-1 block">{isKn ? 'ಹತ್ತಿರದ ಗುರುತು (Landmark)' : 'Landmark (Optional)'}</span>
               <input
                 type="text"
@@ -1048,13 +1048,13 @@ export function DeliveryMapPickerModal({
                     ? 'ಉದಾ: ದೇವಸ್ಥಾನದ ಎದುರು, ನೀಲಿ ಗೇಟ್'
                     : 'e.g. Opposite bus stand, blue gate'
                 }
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 sm:text-xs"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-base text-slate-900 dark:text-slate-100 sm:text-xs"
               />
             </label>
 
             {/* Home / Work / Shop Chips */}
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              <span className="mr-1 text-xs font-bold text-slate-600">
+              <span className="mr-1 text-xs font-bold text-slate-600 dark:text-slate-300">
                 {isKn ? 'ಲಗತ್ತಿಸಿ:' : 'Save as:'}
               </span>
               {(['Home', 'Work', 'Shop'] as const).map((chip) => (
@@ -1064,8 +1064,8 @@ export function DeliveryMapPickerModal({
                   onClick={() => setLabelChip(chip)}
                   className={`min-h-[44px] rounded-xl border px-3.5 text-xs font-extrabold transition ${
                     labelChip === chip
-                      ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                      ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-[#F59E0B]'
+                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   {chip === 'Home'
@@ -1080,11 +1080,11 @@ export function DeliveryMapPickerModal({
         </div>
 
         {/* Sticky Footer */}
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-100"
+            className="min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
           >
             {isKn ? 'ರದ್ದು' : 'Cancel'}
           </button>

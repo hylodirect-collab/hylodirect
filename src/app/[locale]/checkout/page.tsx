@@ -757,9 +757,9 @@ export default function CheckoutPage() {
 
   if (!cart || cart.items.length === 0) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 dark:bg-slate-950 p-6 text-center">
         {removedNotice && (
-          <div className="flex w-full max-w-md items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-left text-xs font-semibold text-emerald-900 shadow-sm">
+          <div className="flex w-full max-w-md items-center justify-between gap-3 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-left text-xs font-semibold text-emerald-900 dark:text-emerald-200 shadow-sm">
             <span>{isKn ? 'ನಿಮ್ಮ ಬುಟ್ಟಿಯಿಂದ ವಸ್ತುವನ್ನು ತೆಗೆಯಲಾಗಿದೆ.' : 'Item removed from your cart.'}</span>
             <button
               type="button"
@@ -772,7 +772,7 @@ export default function CheckoutPage() {
           </div>
         )}
         <HyloAsset kind="empty-cart" alt={isKn ? 'ಖಾಲಿ ಬುಟ್ಟಿ' : 'Empty cart'} className="h-44 w-56" />
-        <p className="text-base font-bold text-[#1E3A8A]">
+        <p className="text-base font-bold text-[#1E3A8A] dark:text-blue-300">
           {getHyloMessage('cart', 'empty', locale)}
         </p>
         <Link
@@ -1226,15 +1226,15 @@ export default function CheckoutPage() {
   };
 
   return (
-    <StickyContainer hasBottomBar className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#F8FAFC] pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-12">
+    <StickyContainer hasBottomBar className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#F8FAFC] dark:bg-slate-950 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-12">
       {/* Subpage Header: ← Back | Checkout | EN | ಕನ್ನಡ */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3.5 sm:px-6">
           <SmartBackButton
             fallbackHref={`/${locale}/store/${cart.storeId}`}
             label={isKn ? 'ಹಿಂದಕ್ಕೆ' : 'Back'}
           />
-          <span className="truncate text-sm font-extrabold text-slate-950">
+          <span className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50">
             {isKn ? 'ಚೆಕ್‌ಔಟ್' : 'Checkout'}
           </span>
           <LanguageSwitcher compact />
@@ -1242,14 +1242,14 @@ export default function CheckoutPage() {
       </header>
 
       {/* 3-Step Horizontal Stepper (1. Cart & Coupons → 2. Delivery & Address → 3. Review & Confirm) */}
-      <div className="border-b border-slate-200/80 bg-white px-3.5 py-2.5 sm:px-6">
+      <div className="border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 sm:px-6">
         <div className="mx-auto max-w-md">
           <div className="grid grid-cols-[auto_1fr_auto_1fr_auto] items-center gap-1.5">
             <Link href={`/${locale}/cart`} className="flex flex-col items-center gap-0.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1E3A8A] text-white">
                 <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
               </span>
-              <span className="whitespace-nowrap text-[10px] font-bold text-[#1E3A8A]">
+              <span className="whitespace-nowrap text-[10px] font-bold text-[#1E3A8A] dark:text-blue-300">
                 {isKn ? '1. ಬುಟ್ಟಿ & ಕೂಪನ್' : '1. Cart & Coupons'}
               </span>
             </Link>
@@ -1263,16 +1263,16 @@ export default function CheckoutPage() {
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${
                   activeStep >= 3
                     ? 'bg-[#1E3A8A] text-white'
-                    : 'border-2 border-[#F59E0B] bg-amber-50 text-[#1E3A8A]'
+                    : 'border-2 border-[#F59E0B] bg-amber-50 dark:bg-amber-950/40 text-[#1E3A8A] dark:text-blue-300'
                 }`}
               >
                 {activeStep >= 3 ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : '2'}
               </span>
-              <span className={`whitespace-nowrap text-[10px] ${activeStep === 2 ? 'font-extrabold text-[#1E3A8A]' : 'font-bold text-[#1E3A8A]'}`}>
+              <span className={`whitespace-nowrap text-[10px] ${activeStep === 2 ? 'font-extrabold text-[#1E3A8A] dark:text-blue-300' : 'font-bold text-[#1E3A8A] dark:text-blue-300'}`}>
                 {isKn ? '2. ಡೆಲಿವರಿ' : '2. Delivery'}
               </span>
             </button>
-            <div className={`h-0.5 rounded-full ${activeStep >= 3 ? 'bg-[#F59E0B]' : 'bg-slate-200'}`} />
+            <div className={`h-0.5 rounded-full ${activeStep >= 3 ? 'bg-[#F59E0B]' : 'bg-slate-200 dark:bg-slate-700'}`} />
             <button
               type="button"
               disabled={!canAdvanceToReview}
@@ -1285,13 +1285,13 @@ export default function CheckoutPage() {
               <span
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${
                   activeStep >= 3
-                    ? 'border-2 border-[#F59E0B] bg-amber-50 text-[#1E3A8A]'
-                    : 'border border-slate-300 bg-slate-50 text-slate-400'
+                    ? 'border-2 border-[#F59E0B] bg-amber-50 dark:bg-amber-950/40 text-[#1E3A8A] dark:text-blue-300'
+                    : 'border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-400'
                 }`}
               >
                 3
               </span>
-              <span className={`whitespace-nowrap text-[10px] ${activeStep >= 3 ? 'font-extrabold text-[#1E3A8A]' : 'font-semibold text-slate-400'}`}>
+              <span className={`whitespace-nowrap text-[10px] ${activeStep >= 3 ? 'font-extrabold text-[#1E3A8A] dark:text-blue-300' : 'font-semibold text-slate-400'}`}>
                 {isKn ? '3. ದೃಢೀಕರಣ' : '3. Review'}
               </span>
             </button>
@@ -1331,7 +1331,7 @@ export default function CheckoutPage() {
 
         {/* Compact Checkout Header (Step 2 & Step 3) */}
         <div className="mb-2.5 flex items-baseline justify-between gap-2">
-          <h1 className="text-lg font-extrabold text-[#1E3A8A]">
+          <h1 className="text-lg font-extrabold text-[#1E3A8A] dark:text-blue-300">
             {activeStep === 3
               ? isKn
                 ? 'ಪರಿಶೀಲಿಸಿ & ದೃಢೀಕರಿಸಿ'
@@ -1340,7 +1340,7 @@ export default function CheckoutPage() {
                 ? 'ಡೆಲಿವರಿ & ವಿಳಾಸ'
                 : 'Delivery & Address'}
           </h1>
-          <span className="shrink-0 text-[11px] font-bold text-slate-500">
+          <span className="shrink-0 text-[11px] font-bold text-slate-500 dark:text-slate-400">
             {isKn ? `ಹಂತ ${activeStep} / 3` : `Step ${activeStep} of 3`}
           </span>
         </div>
@@ -1365,22 +1365,22 @@ export default function CheckoutPage() {
           </div>
         ) : couponStatusNotice &&
           !(effectiveDeliveryFee > 0 && /already free|ಈಗಾಗಲೇ ಉಚಿತ/i.test(couponStatusNotice)) ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+          <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
             {couponStatusNotice}
           </div>
         ) : null}
 
         <form id="checkout-order-form" noValidate onSubmit={handlePlaceOrder} className="space-y-2.5">
           {/* Step 2: Compact Fulfillment Toggle + Single Location Card + Contact & Address (Soft Ice-Blue Container) */}
-          <div className={activeStep === 2 ? 'space-y-2.5 rounded-2xl border border-blue-200/70 bg-[#EEF4FF] p-2.5 sm:rounded-3xl sm:p-3.5' : 'hidden'}>
-          <div id="step-fulfillment" className="scroll-mt-24 space-y-2 rounded-2xl border border-slate-200 bg-white p-3">
+          <div className={activeStep === 2 ? 'space-y-2.5 rounded-2xl border border-blue-200/70 dark:border-blue-800/60 bg-[#EEF4FF] dark:bg-blue-950/45 p-2.5 sm:rounded-3xl sm:p-3.5' : 'hidden'}>
+          <div id="step-fulfillment" className="scroll-mt-24 space-y-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
             <div className="grid grid-cols-2 gap-2">
               {store?.hasOwnDelivery && fulfillmentSettings.storeDeliveryEnabled && (
                 <label
                   className={`flex cursor-pointer items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 transition ${
                     mode === 'STORE_DELIVERY'
-                      ? 'border-[#1E3A8A] bg-[#1E3A8A]/5'
-                      : 'border-slate-200'
+                      ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A]/5 dark:bg-blue-500/10'
+                      : 'border-slate-200 dark:border-slate-800'
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-1.5">
@@ -1391,12 +1391,12 @@ export default function CheckoutPage() {
                       onChange={() => setMode('STORE_DELIVERY')}
                       className="h-3.5 w-3.5 shrink-0 accent-[#1E3A8A]"
                     />
-                    <Truck className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
-                    <span className="truncate text-xs font-extrabold text-slate-900">
+                    <Truck className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
+                    <span className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
                       {isKn ? 'ಡೆಲಿವರಿ' : 'Delivery'}
                     </span>
                   </div>
-                  <span className="shrink-0 text-[10px] font-extrabold text-emerald-700">
+                  <span className="shrink-0 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
                     {computedDeliveryFee === 0
                       ? isKn ? 'ಉಚಿತ' : 'FREE'
                       : formatInr(computedDeliveryFee)}
@@ -1409,7 +1409,7 @@ export default function CheckoutPage() {
                 className={`flex cursor-pointer items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2.5 transition ${
                   mode === 'SELF_PICKUP'
                     ? 'border-[#10B981] bg-[#10B981]/5'
-                    : 'border-slate-200'
+                    : 'border-slate-200 dark:border-slate-800'
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-1.5">
@@ -1421,7 +1421,7 @@ export default function CheckoutPage() {
                     className="h-3.5 w-3.5 shrink-0 accent-[#10B981]"
                   />
                   <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
-                  <span className="truncate text-xs font-extrabold text-slate-900">
+                  <span className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
                     {isKn ? 'ಪಿಕಪ್' : 'Pickup'}
                   </span>
                 </div>
@@ -1436,7 +1436,7 @@ export default function CheckoutPage() {
                 className={`col-span-2 flex cursor-pointer items-center justify-between rounded-xl border px-2.5 py-2 transition ${
                   mode === 'SYSTEM_DELIVERY'
                     ? 'border-[#F59E0B] bg-[#F59E0B]/10'
-                    : 'border-slate-200'
+                    : 'border-slate-200 dark:border-slate-800'
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -1448,11 +1448,11 @@ export default function CheckoutPage() {
                     className="h-3.5 w-3.5 shrink-0 accent-[#F59E0B]"
                   />
                   <Truck className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
-                  <span className="text-xs font-extrabold text-slate-900">
+                  <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
                     {isKn ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ಡೆಲಿವರಿ' : 'HyloDirect Delivery'}
                   </span>
                 </div>
-                <span className="whitespace-nowrap text-[11px] font-extrabold tabular-nums text-[#1E3A8A]">
+                <span className="whitespace-nowrap text-[11px] font-extrabold tabular-nums text-[#1E3A8A] dark:text-blue-300">
                   {formatInr(systemDeliveryFee)}
                 </span>
               </label>
@@ -1462,7 +1462,7 @@ export default function CheckoutPage() {
                 !isFulfillmentModeEnabled('SYSTEM_DELIVERY', store, fulfillmentSettings) &&
                 !isFulfillmentModeEnabled('SELF_PICKUP', store, fulfillmentSettings)
               ) && (
-                <p role="status" className="col-span-2 rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs font-semibold text-amber-950">
+                <p role="status" className="col-span-2 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs font-semibold text-amber-950 dark:text-amber-200">
                   {isKn
                     ? 'ಈ ಅಂಗಡಿಗೆ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿರುವ ಪೂರೈಕೆ ವಿಧಾನವಿಲ್ಲ.'
                     : 'This store currently has no enabled fulfillment mode.'}
@@ -1472,8 +1472,8 @@ export default function CheckoutPage() {
           </div>
 
           {mode === 'SELF_PICKUP' && store && (
-            <section className="space-y-1.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs" aria-label={isKn ? 'ಪಿಕಪ್ ವಿವರಗಳು' : 'Pickup details'}>
-              <p className="font-extrabold text-emerald-950">
+            <section className="space-y-1.5 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/35 p-3 text-xs" aria-label={isKn ? 'ಪಿಕಪ್ ವಿವರಗಳು' : 'Pickup details'}>
+              <p className="font-extrabold text-emerald-950 dark:text-emerald-200">
                 {activeStoreName} · ~{store.pickupPrepMinutes ?? fulfillmentSettings.defaultPickupPrepMinutes}m ({getTodayPickupHours(store, locale)})
               </p>
               <p className="text-emerald-900/90">
@@ -1483,7 +1483,7 @@ export default function CheckoutPage() {
           )}
 
           {/* Step 2: ONLY TWO Clear Address Options (Select Existing w/ Edit icon OR + Add New Address modal) */}
-          <div id="step-address" className="scroll-mt-24 space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+          <div id="step-address" className="scroll-mt-24 space-y-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4">
             {mode !== 'SELF_PICKUP' && (
               <div className="space-y-2">
                 {user && savedAddresses.length > 0 && (
@@ -1515,20 +1515,20 @@ export default function CheckoutPage() {
                     setEditingAddressId(null);
                     setMapModalOpen(true);
                   }}
-                  className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#1E3A8A]/40 bg-blue-50/60 px-3 text-xs font-extrabold text-[#1E3A8A] transition hover:bg-blue-50"
+                  className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#1E3A8A]/40 bg-blue-50/60 dark:bg-blue-950/40 px-3 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 transition hover:bg-blue-50 dark:hover:bg-blue-900/45"
                 >
                   <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{isKn ? 'ಹೊಸ ವಿಳಾಸ ಸೇರಿಸಿ' : 'Add New Address'}</span>
                 </button>
 
                 {address.trim().length >= 3 && (
-                  <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-slate-50/60">
+                  <div className="overflow-hidden rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/60">
                     <div className="flex items-center justify-between gap-2 px-3 py-2">
                       <button
                         type="button"
                         aria-expanded={addressSummaryExpanded}
                         onClick={() => setAddressSummaryExpanded((prev) => !prev)}
-                        className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs font-extrabold text-slate-900"
+                        className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs font-extrabold text-slate-900 dark:text-slate-100"
                       >
                         <MapPin className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
                         <span className="truncate">
@@ -1544,7 +1544,7 @@ export default function CheckoutPage() {
                             setEditingAddressId(selectedAddressId || null);
                             setMapModalOpen(true);
                           }}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#1E3A8A] hover:bg-blue-50"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
                         >
                           <Pencil className="h-3 w-3" aria-hidden="true" />
                         </button>
@@ -1552,7 +1552,7 @@ export default function CheckoutPage() {
                           type="button"
                           aria-expanded={addressSummaryExpanded}
                           onClick={() => setAddressSummaryExpanded((prev) => !prev)}
-                          className="inline-flex h-7 items-center gap-0.5 rounded-lg px-1.5 text-[11px] font-extrabold text-[#1E3A8A] hover:bg-slate-200/60"
+                          className="inline-flex h-7 items-center gap-0.5 rounded-lg px-1.5 text-[11px] font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-200/60"
                         >
                           <span>{addressSummaryExpanded ? (isKn ? 'ಮುಚ್ಚಿ' : 'Hide') : isKn ? 'ನೋಡಿ' : 'View'}</span>
                           {addressSummaryExpanded ? (
@@ -1565,42 +1565,42 @@ export default function CheckoutPage() {
                     </div>
 
                     {addressSummaryExpanded && (
-                      <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-slate-200/75 bg-white px-3 py-2.5 text-[11px]">
+                      <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-slate-200/75 bg-white dark:bg-slate-900 px-3 py-2.5 text-[11px]">
                         <div className="col-span-2">
-                          <dt className="font-semibold text-slate-500">
+                          <dt className="font-semibold text-slate-500 dark:text-slate-400">
                             {isKn ? 'ಮನೆ / ಬೀದಿ' : 'House / Street'}
                           </dt>
-                          <dd className="font-bold text-slate-900">{address}</dd>
+                          <dd className="font-bold text-slate-900 dark:text-slate-100">{address}</dd>
                         </div>
                         {landmark.trim() && (
                           <div>
-                            <dt className="font-semibold text-slate-500">
+                            <dt className="font-semibold text-slate-500 dark:text-slate-400">
                               {isKn ? 'ಹತ್ತಿರದ ಗುರುತು' : 'Landmark'}
                             </dt>
-                            <dd className="font-bold text-slate-900">{landmark}</dd>
+                            <dd className="font-bold text-slate-900 dark:text-slate-100">{landmark}</dd>
                           </div>
                         )}
                         <div>
-                          <dt className="font-semibold text-slate-500">
+                          <dt className="font-semibold text-slate-500 dark:text-slate-400">
                             {isKn ? 'ಪ್ರದೇಶ & ಪಿನ್‌ಕೋಡ್' : 'Area & Pincode'}
                           </dt>
-                          <dd className="font-bold text-slate-900 tabular-nums">
+                          <dd className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                             {activeCityLabel} · {pincode}
                           </dd>
                         </div>
                         <div>
-                          <dt className="font-semibold text-slate-500">
+                          <dt className="font-semibold text-slate-500 dark:text-slate-400">
                             {isKn ? 'ಸ್ವೀಕರಿಸುವವರು' : 'Recipient'}
                           </dt>
-                          <dd className="truncate font-bold text-slate-900">
+                          <dd className="truncate font-bold text-slate-900 dark:text-slate-100">
                             {recipientName || (isKn ? 'ಗ್ರಾಹಕ' : 'Customer')}
                           </dd>
                         </div>
                         <div>
-                          <dt className="font-semibold text-slate-500">
+                          <dt className="font-semibold text-slate-500 dark:text-slate-400">
                             {isKn ? 'ಸಂಪರ್ಕ ನಂಬರ್' : 'Contact Number'}
                           </dt>
-                          <dd className="font-bold text-slate-900 tabular-nums">
+                          <dd className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                             {effectiveDeliveryContact ? `+91 ${effectiveDeliveryContact}` : '—'}
                           </dd>
                         </div>
@@ -1616,7 +1616,7 @@ export default function CheckoutPage() {
               <button
                 type="button"
                 onClick={() => setShowRecipientOverride(true)}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1E3A8A] hover:underline"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
               >
                 <Pencil className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>
@@ -1629,13 +1629,13 @@ export default function CheckoutPage() {
             <div className="space-y-2">
               {mode !== 'SELF_PICKUP' && address.trim().length >= 3 && (
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-extrabold text-slate-700">
+                  <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300">
                     {isKn ? 'ಸ್ವೀಕರಿಸುವವರು & ಸಂಪರ್ಕ' : 'Order Recipient & Contact'}
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowRecipientOverride(false)}
-                    className="text-[11px] font-bold text-[#1E3A8A] hover:underline"
+                    className="text-[11px] font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
                   >
                     {isKn ? 'ಮುಚ್ಚಿ' : 'Hide'}
                   </button>
@@ -1644,7 +1644,7 @@ export default function CheckoutPage() {
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {mode !== 'SELF_PICKUP' && (
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                  <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
                     {isKn ? 'ಸ್ವೀಕರಿಸುವವರ ಹೆಸರು *' : 'Recipient name *'}
                   </label>
                   <input
@@ -1661,13 +1661,13 @@ export default function CheckoutPage() {
               )}
 
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-300">
                   {mode === 'SELF_PICKUP'
                     ? isKn ? 'ಪಿಕಪ್ ಸಂಪರ್ಕ ನಂಬರ್' : 'Pickup Contact Number'
                     : isKn ? 'ಡೆಲಿವರಿ ಸಂಪರ್ಕ ನಂಬರ್' : 'Delivery Contact Number'}
                 </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs font-bold text-slate-500">
+                  <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs font-bold text-slate-500 dark:text-slate-400">
                     +91
                   </span>
                   <input
@@ -1683,7 +1683,7 @@ export default function CheckoutPage() {
                     className="hd-field h-10 w-full pl-11 pr-3 text-xs font-bold tabular-nums"
                   />
                 </div>
-                <p className="mt-0.5 text-[10px] font-medium text-slate-500">
+                <p className="mt-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
                   {isKn
                     ? 'ಈ ಆರ್ಡರ್‌ಗೆ ಮಾತ್ರ — ನಿಮ್ಮ ಖಾತೆ ಫೋನ್ ಬದಲಾಗುವುದಿಲ್ಲ.'
                     : 'Saved for this order only — never overwrites your account phone.'}
@@ -1695,7 +1695,7 @@ export default function CheckoutPage() {
 
             {/* Conditional OTP Verification ONLY When Account Phone Is NOT Verified */}
             {(!user || !isPhoneVerified || editingVerifiedPhone) && (
-              <div id="checkout-phone-verify" className="rounded-xl border border-blue-200 bg-blue-50/45 p-3">
+              <div id="checkout-phone-verify" className="rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/45 p-3">
                 <MobileOtpWidget
                   locale={locale}
                   mode={user ? 'link' : 'login'}
@@ -1740,40 +1740,40 @@ export default function CheckoutPage() {
             )}
 
             {addressMessage && (
-              <p role="status" className="text-[11px] font-medium text-slate-600">
+              <p role="status" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
                 {addressMessage}
               </p>
             )}
           </div>
 
           {error && activeStep === 2 && (
-            <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+            <p role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300">
               {error}
             </p>
           )}
           </div>
 
           {configSyncNotice && (
-            <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-950">
+            <div role="status" className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-4 py-2.5 text-xs font-semibold text-amber-950 dark:text-amber-200">
               {configSyncNotice}
             </div>
           )}
 
           {/* Step 3: Sleek Unified Review & Confirm Summary */}
           <div className={activeStep === 3 ? 'min-w-0 w-full max-w-full space-y-3' : 'hidden'}>
-            <section className="box-border w-full max-w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_4px_18px_-12px_rgba(15,23,42,0.16)]">
+            <section className="box-border w-full max-w-full overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_4px_18px_-12px_rgba(15,23,42,0.16)]">
               {/* Unified Store + Fulfillment Header Row */}
-              <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3.5 py-3 sm:px-4">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 px-3.5 py-3 sm:px-4">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/8 text-[#1E3A8A]">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/8 dark:bg-blue-500/15 text-[#1E3A8A] dark:text-blue-300">
                     <Store className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1 text-sm font-extrabold leading-tight text-slate-950">
+                    <p className="flex items-center gap-1 text-sm font-extrabold leading-tight text-slate-950 dark:text-slate-50">
                       <span className="truncate">{activeStoreName}</span>
                       <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
                     </p>
-                    <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-[#1E3A8A]">
+                    <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-[#1E3A8A] dark:text-blue-300">
                       {mode === 'SELF_PICKUP' ? (
                         <>
                           <ShoppingBag className="h-2.5 w-2.5" aria-hidden="true" />
@@ -1795,7 +1795,7 @@ export default function CheckoutPage() {
                 <button
                   type="button"
                   onClick={() => setActiveStep(2)}
-                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-extrabold text-[#1E3A8A] hover:bg-blue-50"
+                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2.5 text-[11px] font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
                 >
                   <Pencil className="h-3 w-3" aria-hidden="true" />
                   <span>{isKn ? 'ಬದಲಿಸಿ' : 'Edit'}</span>
@@ -1803,24 +1803,24 @@ export default function CheckoutPage() {
               </div>
 
               {/* Single Clean Address / Pickup & Contact Row */}
-              <div className="flex items-start gap-2.5 border-b border-slate-100 bg-slate-50/60 px-3.5 py-2.5 text-xs sm:px-4">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+              <div className="flex items-start gap-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/60 px-3.5 py-2.5 text-xs sm:px-4">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="font-bold leading-snug text-slate-900">
+                  <p className="font-bold leading-snug text-slate-900 dark:text-slate-100">
                     {mode === 'SELF_PICKUP'
                       ? isKn
                         ? `ಅಂಗಡಿಯಲ್ಲಿ ಪಿಕಪ್ · ~${Number(store?.pickupPrepMinutes ?? 15)} ನಿಮಿಷ`
                         : `Pickup at store counter · Ready in ~${Number(store?.pickupPrepMinutes ?? 15)} mins`
                       : `${fullDeliveryAddress || address.trim()} · ${pincode}`}
                   </p>
-                  <p className="text-[11px] font-semibold text-slate-600 tabular-nums">
+                  <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                     {recipientName} · +91 {effectiveDeliveryContact || verifiedUserPhone}
                   </p>
                 </div>
               </div>
 
               {/* Clean Itemized List */}
-              <div className="divide-y divide-slate-100 px-3.5 py-1 sm:px-4">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 px-3.5 py-1 sm:px-4">
                 {cart.items.map((item) => {
                   const unitLabel = formatCleanPackSize(formatReviewUnitLabel(item.unit) || item.unit);
                   const lineMrp = (item.mrp || item.sellingPrice) * item.qty;
@@ -1833,25 +1833,25 @@ export default function CheckoutPage() {
                           <img
                             src={item.imageUrl}
                             alt=""
-                            className="h-9 w-9 shrink-0 rounded-lg border border-slate-200/80 bg-slate-50 object-contain p-0.5"
+                            className="h-9 w-9 shrink-0 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 object-contain p-0.5"
                           />
                         ) : null}
-                        <span className="inline-flex h-6 min-w-[26px] shrink-0 items-center justify-center rounded-md bg-[#1E3A8A]/10 px-1.5 text-[11px] font-extrabold text-[#1E3A8A] tabular-nums">
+                        <span className="inline-flex h-6 min-w-[26px] shrink-0 items-center justify-center rounded-md bg-[#1E3A8A]/10 dark:bg-blue-500/15 px-1.5 text-[11px] font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
                           {item.qty}×
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-bold text-slate-900">
+                          <p className="truncate font-bold text-slate-900 dark:text-slate-100">
                             {sanitizeCustomerDisplayLabel((isKn ? item.name.kn : item.name.en) || item.name.en, 'Product')}
                           </p>
                           {unitLabel ? (
-                            <span className="mt-0.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                            <span className="mt-0.5 inline-block rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
                               {unitLabel}
                             </span>
                           ) : null}
                         </div>
                       </div>
                       <div className="shrink-0 text-right tabular-nums">
-                        <span className="font-extrabold text-slate-950">{formatInr(linePrice)}</span>
+                        <span className="font-extrabold text-slate-950 dark:text-slate-50">{formatInr(linePrice)}</span>
                         {lineMrp > linePrice && (
                           <span className="ml-1.5 text-[10px] font-medium text-slate-400 line-through">
                             {formatInr(lineMrp)}
@@ -1865,21 +1865,21 @@ export default function CheckoutPage() {
             </section>
 
             {(walletBalance > 0 || (mode === 'SELF_PICKUP' && store?.allowCashOnPickup === true)) && (
-              <section className="space-y-2.5 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-[0_2px_12px_-10px_rgba(15,23,42,0.16)] sm:p-4">
+              <section className="space-y-2.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_2px_12px_-10px_rgba(15,23,42,0.16)] sm:p-4">
                 {walletBalance > 0 && (
-                  <div className="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5">
+                  <div className="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/35 px-3 py-2.5">
                     <div className="flex min-w-0 items-start gap-2">
                       <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
                       <div className="min-w-0">
-                        <p className="text-xs font-extrabold text-slate-900">
+                        <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
                           {tPay('useReferralCredit')}
                         </p>
-                        <p className="mt-0.5 text-[11px] font-semibold text-slate-600">
+                        <p className="mt-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                           {tPay('walletBalanceLabel')}: {formatInr(walletBalance)} ·{' '}
                           {tPay('maxRedeemable')}: {formatInr(maxRedeemableReferral)}
                         </p>
                         {subtotal < referralRules.minOrderInr && (
-                          <p className="mt-0.5 text-[11px] font-semibold text-amber-800">
+                          <p className="mt-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                             {tPay('minOrderForReferral', { minOrder: referralRules.minOrderInr })}
                           </p>
                         )}
@@ -1894,7 +1894,7 @@ export default function CheckoutPage() {
                       className={`inline-flex min-h-[36px] shrink-0 items-center rounded-xl px-3 text-xs font-extrabold transition disabled:cursor-not-allowed disabled:opacity-45 ${
                         applyReferralCredit && maxRedeemableReferral > 0
                           ? 'bg-[#10B981] text-white'
-                          : 'border border-emerald-300 bg-white text-emerald-900 hover:bg-emerald-100/60'
+                          : 'border border-emerald-300 dark:border-emerald-700/60 bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/45'
                       }`}
                     >
                       {applyReferralCredit && maxRedeemableReferral > 0
@@ -1910,7 +1910,7 @@ export default function CheckoutPage() {
 
                 {mode === 'SELF_PICKUP' && store?.allowCashOnPickup === true && (
                   <div className="space-y-1.5">
-                    <p className="text-xs font-extrabold text-[#1E3A8A]">
+                    <p className="text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                       {isKn ? 'ಪಾವತಿ ವಿಧಾನ' : 'Payment Method'}
                     </p>
                     <div className="grid grid-cols-2 gap-2">
@@ -1926,8 +1926,8 @@ export default function CheckoutPage() {
                           onClick={() => setPaymentMethod(opt.id)}
                           className={`min-h-[40px] rounded-xl border px-3 text-xs font-bold transition ${
                             effectivePaymentMethod === opt.id
-                              ? 'border-[#1E3A8A] bg-[#1E3A8A] text-[#F59E0B]'
-                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                              ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-[#F59E0B]'
+                              : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                           }`}
                         >
                           {opt.label}
@@ -1947,7 +1947,7 @@ export default function CheckoutPage() {
                 className="scroll-mt-24 space-y-2.5 !border-[#1E3A8A]/15 !bg-[#EEF4FF] p-3.5 sm:p-4 lg:hidden"
               >
                 {totalOrderSavings > 0 && (
-                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800 shadow-2xs">
+                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 text-xs font-extrabold text-emerald-800 dark:text-emerald-300 shadow-2xs">
                     <span aria-hidden="true">🎉</span>
                     <span>
                       {isKn
@@ -1958,18 +1958,18 @@ export default function CheckoutPage() {
                 )}
 
                 <div className="space-y-1.5 pt-0.5 text-xs">
-                  <div className="flex justify-between gap-2 text-slate-600">
+                  <div className="flex justify-between gap-2 text-slate-600 dark:text-slate-300">
                     <span>
                       {totalCartSavings > 0
                         ? isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ (MRP)' : 'Items total (MRP)'
                         : isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ' : 'Items total'}
                     </span>
-                    <span className="whitespace-nowrap font-bold tabular-nums text-slate-900">
+                    <span className="whitespace-nowrap font-bold tabular-nums text-slate-900 dark:text-slate-100">
                       {formatInr(subtotal + totalCartSavings)}
                     </span>
                   </div>
                   {totalCartSavings > 0 && (
-                    <div className="flex justify-between gap-2 font-semibold text-emerald-700">
+                    <div className="flex justify-between gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
                       <span>{isKn ? 'ವಸ್ತುಗಳ ರಿಯಾಯಿತಿ' : 'Item discount'}</span>
                       <span className="whitespace-nowrap font-extrabold tabular-nums">
                         {formatInr(-totalCartSavings)}
@@ -1977,7 +1977,7 @@ export default function CheckoutPage() {
                     </div>
                   )}
                   {discountAmount > 0 && (
-                    <div className="flex justify-between gap-2 font-semibold text-emerald-700">
+                    <div className="flex justify-between gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
                       <span>
                         {isKn ? 'ಕೂಪನ್ ರಿಯಾಯಿತಿ' : 'Coupon discount'}{' '}
                         <span className="font-code-id font-extrabold">({appliedCoupon?.code})</span>
@@ -1988,14 +1988,14 @@ export default function CheckoutPage() {
                     </div>
                   )}
                   {referralCreditUsed > 0 && (
-                    <div className="flex justify-between gap-2 font-semibold text-emerald-700">
+                    <div className="flex justify-between gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
                       <span>{tPay('referralCreditApplied')}</span>
                       <span className="whitespace-nowrap font-extrabold tabular-nums">
                         {formatInr(-referralCreditUsed)}
                       </span>
                     </div>
                   )}
-                  <div className="flex justify-between gap-2 text-slate-600">
+                  <div className="flex justify-between gap-2 text-slate-600 dark:text-slate-300">
                     <span>{isKn ? 'ಡೆಲಿವರಿ ಶುಲ್ಕ' : 'Delivery Fee'}</span>
                     <span className="whitespace-nowrap font-bold tabular-nums">
                       {deliveryDiscountAmount > 0 ? (
@@ -2003,30 +2003,30 @@ export default function CheckoutPage() {
                           <span className="mr-1.5 text-slate-400 line-through">
                             {formatInr(computedDeliveryFee)}
                           </span>
-                          <span className="font-extrabold text-emerald-700">
+                          <span className="font-extrabold text-emerald-700 dark:text-emerald-300">
                             {isKn ? 'ಉಚಿತ' : 'FREE'}
                           </span>
                         </>
                       ) : effectiveDeliveryFee === 0 ? (
-                        <span className="font-extrabold text-emerald-700">
+                        <span className="font-extrabold text-emerald-700 dark:text-emerald-300">
                           {isKn ? 'ಉಚಿತ' : 'FREE'}
                         </span>
                       ) : (
-                        <span className="text-slate-900">{formatInr(effectiveDeliveryFee)}</span>
+                        <span className="text-slate-900 dark:text-slate-100">{formatInr(effectiveDeliveryFee)}</span>
                       )}
                     </span>
                   </div>
                   {platformFeeInr > 0 && (
-                    <div className="flex justify-between gap-2 text-slate-600">
+                    <div className="flex justify-between gap-2 text-slate-600 dark:text-slate-300">
                       <span>{isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಶುಲ್ಕ' : 'Platform Fee'}</span>
-                      <span className="whitespace-nowrap font-bold tabular-nums text-slate-900">
+                      <span className="whitespace-nowrap font-bold tabular-nums text-slate-900 dark:text-slate-100">
                         {formatInr(platformFeeInr)}
                       </span>
                     </div>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-[#1E3A8A]/15 pt-2.5 text-base font-extrabold text-[#1E3A8A]">
+                <div className="flex items-center justify-between gap-2 border-t border-[#1E3A8A]/15 dark:border-blue-800/50 pt-2.5 text-base font-extrabold text-[#1E3A8A] dark:text-blue-300">
                   <span>{isKn ? 'ಒಟ್ಟು ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ' : 'Total Payable'}</span>
                   <span className="whitespace-nowrap text-lg tabular-nums">{formatInr(grandTotal)}</span>
                 </div>
@@ -2042,7 +2042,7 @@ export default function CheckoutPage() {
                 ) : error ? (
                   <div
                     role="alert"
-                    className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs font-semibold text-rose-800"
+                    className="flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-2.5 text-xs font-semibold text-rose-800 dark:text-rose-300"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
                     <span>{error}</span>
@@ -2052,7 +2052,7 @@ export default function CheckoutPage() {
             )}
 
             {/* Compact 2-Line Emerald Shopper Protection Strip */}
-            <div className="mt-1 flex items-start gap-2.5 rounded-2xl border border-emerald-200/90 bg-emerald-50/85 px-3.5 py-3 text-xs text-emerald-950">
+            <div className="mt-1 flex items-start gap-2.5 rounded-2xl border border-emerald-200/90 bg-emerald-50/85 px-3.5 py-3 text-xs text-emerald-950 dark:text-emerald-200">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="font-extrabold leading-tight">
@@ -2071,43 +2071,43 @@ export default function CheckoutPage() {
 
           <StickySidebar topOffsetClass="lg:top-20" className="hidden lg:block">
             <GlowCard variant="prominent" className="space-y-4 p-5">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-sm font-extrabold text-[#1E3A8A]">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h2 className="text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300">
                   {isKn ? 'ಆರ್ಡರ್ ಸಾರಾಂಶ' : 'Order Summary'}
                 </h2>
-                <span className="whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
+                <span className="whitespace-nowrap rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:text-slate-300">
                   {formatItemCount(totalCount, locale)}
                 </span>
               </div>
 
               <div className="space-y-2 text-xs">
-                <div className="flex justify-between gap-2 text-slate-600">
+                <div className="flex justify-between gap-2 text-slate-600 dark:text-slate-300">
                   <span>
                     {totalCartSavings > 0
                       ? isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ (MRP)' : 'Items total (MRP)'
                       : isKn ? 'ಸಾಮಾನುಗಳ ಮೊತ್ತ' : 'Items total'}
                   </span>
-                  <span className="whitespace-nowrap font-bold tabular-nums text-slate-900">
+                  <span className="whitespace-nowrap font-bold tabular-nums text-slate-900 dark:text-slate-100">
                     {formatInr(subtotal + totalCartSavings)}
                   </span>
                 </div>
                 {totalCartSavings > 0 && (
-                  <div className="flex justify-between gap-2 font-semibold text-emerald-700">
+                  <div className="flex justify-between gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
                     <span>{isKn ? 'ವಸ್ತುಗಳ ರಿಯಾಯಿತಿ' : 'Item discount'}</span>
                     <span className="whitespace-nowrap font-extrabold tabular-nums">
                       {formatInr(-totalCartSavings)}
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between gap-2 text-slate-600">
+                <div className="flex justify-between gap-2 text-slate-600 dark:text-slate-300">
                   <span>{isKn ? 'ಡೆಲಿವರಿ ಶುಲ್ಕ' : 'Delivery Fee'}</span>
-                  <span className="whitespace-nowrap font-bold tabular-nums text-slate-900">
+                  <span className="whitespace-nowrap font-bold tabular-nums text-slate-900 dark:text-slate-100">
                     {deliveryDiscountAmount > 0 ? (
                       <>
                         <span className="mr-1.5 text-slate-400 line-through">
                           {formatInr(computedDeliveryFee)}
                         </span>
-                        <span className="font-extrabold text-emerald-700">
+                        <span className="font-extrabold text-emerald-700 dark:text-emerald-300">
                           {isKn
                             ? `ಉಚಿತ (${formatInr(deliveryDiscountAmount)} ಉಳಿತಾಯ)`
                             : `FREE (Saved ${formatInr(deliveryDiscountAmount)})`}
@@ -2121,23 +2121,23 @@ export default function CheckoutPage() {
                   </span>
                 </div>
                 {platformFeeInr > 0 && (
-                  <div className="flex justify-between gap-2 text-slate-600">
+                  <div className="flex justify-between gap-2 text-slate-600 dark:text-slate-300">
                     <span>{isKn ? 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಶುಲ್ಕ' : 'Platform Fee'}</span>
-                    <span className="whitespace-nowrap font-bold tabular-nums text-slate-900">
+                    <span className="whitespace-nowrap font-bold tabular-nums text-slate-900 dark:text-slate-100">
                       {formatInr(platformFeeInr)}
                     </span>
                   </div>
                 )}
                 {discountAmount > 0 && (
                   <div className="space-y-0.5">
-                    <div className="flex justify-between gap-2 text-[#047857]">
+                    <div className="flex justify-between gap-2 text-[#047857] dark:text-emerald-300">
                       <span>{appliedCoupon?.code || 'Discount'}</span>
                       <span className="whitespace-nowrap font-extrabold tabular-nums">
                         {formatInr(-discountAmount)}
                       </span>
                     </div>
                     {appliedCoupon?.excludedBundlesSubtotal && appliedCoupon.excludedBundlesSubtotal > 0 ? (
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         {isKn
                           ? `${formatInr(appliedCoupon.eligibleSubtotal || 0)} ಸಾಮಾನುಗಳಿಗೆ ಮಾತ್ರ (ಕಾಂಬೊ ${formatInr(appliedCoupon.excludedBundlesSubtotal)} ಹೊರತುಪಡಿಸಿ)`
                           : `On ${formatInr(appliedCoupon.eligibleSubtotal || 0)} items (${formatInr(appliedCoupon.excludedBundlesSubtotal)} combos excluded)`}
@@ -2146,19 +2146,19 @@ export default function CheckoutPage() {
                   </div>
                 )}
                 {referralCreditUsed > 0 && (
-                  <div className="flex justify-between gap-2 text-[#047857]">
+                  <div className="flex justify-between gap-2 text-[#047857] dark:text-emerald-300">
                     <span>{tPay('referralCreditApplied')}</span>
                     <span className="whitespace-nowrap font-extrabold tabular-nums">
                       {formatInr(-referralCreditUsed)}
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between gap-2 border-t border-slate-100 pt-2.5 text-base font-extrabold text-[#1E3A8A]">
+                <div className="flex justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-2.5 text-base font-extrabold text-[#1E3A8A] dark:text-blue-300">
                   <span>{isKn ? 'ಒಟ್ಟು ಮೊತ್ತ' : 'Grand Total'}</span>
                   <span className="whitespace-nowrap tabular-nums">{formatInr(grandTotal)}</span>
                 </div>
                 {totalOrderSavings > 0 && (
-                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200/90 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-extrabold text-emerald-800">
+                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200/90 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1.5 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300">
                     <span aria-hidden="true">🎉</span>
                     <span>
                       {isKn
@@ -2179,7 +2179,7 @@ export default function CheckoutPage() {
               ) : error ? (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs font-semibold text-rose-800"
+                  className="flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-2.5 text-xs font-semibold text-rose-800 dark:text-rose-300"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
                   <span>{error}</span>
@@ -2236,7 +2236,7 @@ export default function CheckoutPage() {
 
               <Link
                 href={`/${locale}/store/${cart.storeId}`}
-                className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50"
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 {isKn ? 'ಖರೀದಿ ಮುಂದುವರಿಸಿ' : 'Continue Shopping'}
               </Link>
@@ -2254,10 +2254,10 @@ export default function CheckoutPage() {
       >
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-sm font-extrabold text-[#1E3A8A] tabular-nums">
+            <p className="truncate text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
               {formatInr(grandTotal)}
             </p>
-            <p className="truncate text-[11px] font-semibold text-slate-500">
+            <p className="truncate text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               {formatItemCount(totalCount, locale)}
             </p>
           </div>
@@ -2265,7 +2265,7 @@ export default function CheckoutPage() {
             {activeStep === 2 ? (
               <Link
                 href={`/${locale}/cart`}
-                className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
+                className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-extrabold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{isKn ? 'ಹಿಂದೆ' : 'Back'}</span>
@@ -2274,7 +2274,7 @@ export default function CheckoutPage() {
               <button
                 type="button"
                 onClick={() => setActiveStep(2)}
-                className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
+                className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-extrabold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{isKn ? 'ಹಿಂದೆ' : 'Back'}</span>

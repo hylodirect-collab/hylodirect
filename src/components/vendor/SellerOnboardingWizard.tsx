@@ -865,7 +865,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
     return (
       <div className="space-y-3">
         <FormSkeleton fields={4} />
-        <p className="text-center text-xs font-semibold text-slate-600">
+        <p className="text-center text-xs font-semibold text-slate-600 dark:text-slate-300">
           {isKn ? 'ನಿಮ್ಮ ಉಳಿಸಿದ ನೋಂದಣಿ ವಿವರಗಳನ್ನು ತರುತ್ತಿದ್ದೇವೆ...' : 'Restoring your saved onboarding progress...'}
         </p>
       </div>
@@ -875,15 +875,15 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
   if (completedWelcome) {
     return (
       <div className="hd-surface space-y-4 p-6 text-center sm:p-8">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-[#10B981]">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/45 text-[#10B981]">
           <CheckCircle2 className="h-8 w-8" />
         </div>
-        <h2 className="text-xl font-extrabold text-[#1E3A8A]">
+        <h2 className="text-xl font-extrabold text-[#1E3A8A] dark:text-blue-300">
           {isKn
             ? `ಸ್ವಾಗತ, ${completedWelcome.storeName}!`
             : `Welcome to HyloDirect, ${completedWelcome.storeName}!`}
         </h2>
-        <p className="mx-auto max-w-md text-xs leading-relaxed text-slate-600">
+        <p className="mx-auto max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-300">
           {isKn
             ? 'ನಿಮ್ಮ ಅಂಗಡಿ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ! ಮುಂದಿನ ಹಂತಕ್ಕಾಗಿ ಮಾರಾಟಗಾರರ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಕರೆದೊಯ್ಯುತ್ತಿದ್ದೇವೆ: ಮಾಸ್ಟರ್ ಕ್ಯಾಟಲಾಗ್‌ನಿಂದ ಉತ್ಪನ್ನಗಳನ್ನು ಸೇರಿಸಿ ಅಥವಾ ಹೊಸ SKU ರಚಿಸಿ, ನಂತರ ಅನುಮೋದನೆಗೆ ಸಲ್ಲಿಸಿ.'
             : 'Your store profile is saved! Opening your Seller Portal checklist so you can add products from the Master Catalogue or create custom SKUs and submit your store for Admin approval.'}
@@ -906,24 +906,24 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-xs font-extrabold text-[#1E3A8A] sm:text-sm">
+              <span className="truncate text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 sm:text-sm">
                 {isKn
                   ? `ಹಂತ ${phase} / 4 · ${phaseLabels[phase - 1]}`
                   : `Phase ${phase} of 4 · ${phaseLabels[phase - 1]}`}
               </span>
-              <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700 tabular-nums">
+              <span className="shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-bold text-slate-700 dark:text-slate-300 tabular-nums">
                 {phase}/4 · {Math.round((phase / 4) * 100)}%
               </span>
             </div>
 
             <div className="flex items-center gap-2 text-xs">
               {verifiedPhone && (
-                <span className="hidden items-center gap-1 font-semibold text-emerald-700 sm:inline-flex">
+                <span className="hidden items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-300 sm:inline-flex">
                   <BadgeCheck className="h-3.5 w-3.5 text-[#10B981]" />
                   +91 {maskMobile(verifiedPhone)}
                 </span>
               )}
-              <span className="inline-flex items-center gap-1 text-slate-500">
+              <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
                 {savingDraft ? (
                   <>
                     <Clock3 className="h-3 w-3 animate-spin" />
@@ -950,7 +950,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             aria-valuenow={Math.round((phase / 4) * 100)}
             aria-valuemin={0}
             aria-valuemax={100}
-            className="h-2 w-full overflow-hidden rounded-full bg-slate-200"
+            className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
           >
             <div
               className="h-full origin-left rounded-full bg-gradient-to-r from-[#1E3A8A] to-[#F59E0B] transition-transform duration-300"
@@ -983,7 +983,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                         ? 'bg-[#1E3A8A] text-[#F59E0B]'
                         : isDone
                           ? 'bg-[#10B981] text-white'
-                          : 'bg-slate-200 text-slate-600'
+                          : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {isDone ? '✓' : phaseNum}
@@ -991,9 +991,9 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                   <span
                     className={`truncate text-xs font-bold ${
                       isCurrent
-                        ? 'text-[#1E3A8A]'
+                        ? 'text-[#1E3A8A] dark:text-blue-300'
                         : isDone
-                          ? 'text-emerald-700'
+                          ? 'text-emerald-700 dark:text-emerald-300'
                           : 'text-slate-400'
                     }`}
                   >
@@ -1009,7 +1009,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
       {errorMsg && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800"
+          className="flex items-start gap-2 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-xs font-semibold text-rose-800 dark:text-rose-300"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
           <span>{errorMsg}</span>
@@ -1017,7 +1017,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
       )}
 
       {noticeMsg && (
-        <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+        <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{noticeMsg}</span>
         </div>
@@ -1028,10 +1028,10 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
         <div className="hd-surface space-y-4 p-5 sm:p-6">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h3 className="text-base font-extrabold text-slate-900">
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                 {isKn ? 'ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ದೃಢೀಕರಿಸಿ' : 'Verify Your Mobile Number'}
               </h3>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                 {isKn
                   ? 'ನೀವು ಮುಂದುವರಿಯುವ ಮೊದಲು ಒಮ್ಮೆ ಮಾತ್ರ OTP ಮೂಲಕ ಪರಿಶೀಲಿಸಿ.'
                   : 'Quick one-time OTP verification so you can manage orders seamlessly.'}
@@ -1040,7 +1040,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             <button
               type="button"
               onClick={() => setShowWhyMobile((prev) => !prev)}
-              className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-200"
+              className="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
             >
               <HelpCircle className="h-3.5 w-3.5 text-[#F59E0B]" />
               {isKn ? 'ಏಕೆ?' : 'Why?'}
@@ -1048,7 +1048,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
           </div>
 
           {showWhyMobile && (
-            <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-xs leading-relaxed text-[#1E3A8A]">
+            <div className="rounded-xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 p-3 text-xs leading-relaxed text-[#1E3A8A] dark:text-blue-300">
               {isKn
                 ? 'ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯು ನಕಲಿ ಅಂಗಡಿಗಳನ್ನು ತಡೆಯುತ್ತದೆ, ಆರ್ಡರ್ ಎಚ್ಚರಿಕೆಗಳನ್ನು ಕಳುಹಿಸುತ್ತದೆ ಮತ್ತು ಮುಂದೆ OTP ಮೂಲಕ ತ್ವರಿತ ಲಾಗಿನ್ ನೀಡುತ್ತದೆ.'
                 : 'Your mobile number protects your store from duplicate listings, receives instant customer order alerts, and enables 1-tap OTP login later.'}
@@ -1071,24 +1071,24 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
       {phase === 2 && (
         <div className="hd-surface space-y-4 p-4 sm:p-6">
           <div>
-            <h3 className="text-base font-extrabold text-slate-900">
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
               {isKn ? 'ವ್ಯಾಪಾರ ಮತ್ತು ತೆರಿಗೆ ಗುರುತು' : 'Business & Tax Verification'}
             </h3>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
               {isKn
                 ? 'GSTIN ಇದ್ದರೆ ವಿವರಗಳು ಸ್ವಯಂ-ಭರ್ತಿಯಾಗುತ್ತವೆ. ಇಲ್ಲದಿದ್ದರೆ PAN ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ.'
                 : 'Have a GSTIN? Details auto-fill instantly. Eligible small stores can continue with PAN.'}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1">
+          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 p-1">
             <button
               type="button"
               onClick={() => void handleSelectRegistrationType('gst_registered')}
               className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-extrabold transition ${
                 effectiveRegType === 'gst_registered'
                   ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-xs'
-                  : 'text-slate-700 hover:text-slate-950'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-slate-950'
               }`}
             >
               <Building2 className="h-3.5 w-3.5 shrink-0" />
@@ -1100,7 +1100,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-extrabold transition ${
                 effectiveRegType === 'non_gst'
                   ? 'bg-[#10B981] text-white shadow-xs'
-                  : 'text-slate-700 hover:text-slate-950'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-slate-950'
               }`}
             >
               <FileCheck2 className="h-3.5 w-3.5 shrink-0" />
@@ -1114,10 +1114,10 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
       {phase === 2 && effectiveRegType === 'gst_registered' && (
         <div className="hd-surface space-y-4 p-5 sm:p-6">
           <div>
-            <h3 className="text-base font-extrabold text-slate-900">
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
               {isKn ? 'ನಿಮ್ಮ GSTIN ಪರಿಶೀಲಿಸಿ' : 'Verify Your GSTIN'}
             </h3>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
               {isKn
                 ? 'ಕೇವಲ ಒಂದು ಸಂಖ್ಯೆ — ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಮಾಹಿತಿಯನ್ನು ನಾವು ಪಡೆಯುತ್ತೇವೆ.'
                 : 'Just one input — we validate and retrieve your business details for confirmation.'}
@@ -1125,7 +1125,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="gstin-input" className="block text-xs font-bold text-slate-700">
+            <label htmlFor="gstin-input" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
               {isKn ? '15-ಅಂಕಿಯ GSTIN ಸಂಖ್ಯೆ' : '15-Character GSTIN Number'}
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -1139,7 +1139,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                   setErrorMsg(null);
                 }}
                 placeholder="29ABCDE1234F1Z5"
-                className="flex-1 rounded-xl border border-slate-300 px-3.5 py-3 font-mono text-sm font-extrabold uppercase tracking-wider text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
+                className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-3 font-mono text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
               />
               <button
                 type="button"
@@ -1165,7 +1165,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                       : `Valid checksum · ${gstFormatHint.stateName} · ${gstFormatHint.constitution}`}
                   </span>
                 ) : (
-                  <span className="text-amber-700">
+                  <span className="text-amber-700 dark:text-amber-300">
                     {gstFormatHint.errorCode === 'LENGTH'
                       ? isKn
                         ? `${gstinInput.length}/15 ಅಕ್ಷರಗಳು`
@@ -1185,7 +1185,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             <button
               type="button"
               onClick={() => setAssistOpen(true)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1E3A8A]/25 bg-white px-4 py-2.5 text-xs font-extrabold text-[#1E3A8A] shadow-2xs transition hover:border-[#1E3A8A] hover:bg-blue-50 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#1E3A8A]/25 dark:border-blue-700/55 bg-white dark:bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 shadow-2xs transition hover:border-[#1E3A8A] dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/45 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
             >
               <HelpCircle className="h-4 w-4 shrink-0 text-[#F59E0B]" aria-hidden="true" />
               <span className="underline decoration-[#1E3A8A]/40 underline-offset-2">
@@ -1198,19 +1198,19 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
           </div>
 
           {gstData && (
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+            <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/75 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 text-[#10B981]" />
-                  <span className="text-xs font-extrabold text-slate-900">
+                  <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
                     {isKn ? 'GST ವ್ಯಾಪಾರ ದೃಢೀಕರಣ ಕಾರ್ಡ್' : 'Business Confirmation Card'}
                   </span>
                 </div>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
                     gstData.verificationStatus === 'VERIFIED'
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-amber-100 text-amber-900'
+                      ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
+                      : 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
                   }`}
                 >
                   {gstData.verificationStatus === 'VERIFIED'
@@ -1224,77 +1224,77 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               </div>
 
               {gstData.notice && (
-                <p className="rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-xs leading-relaxed text-[#1E3A8A]">
+                <p className="rounded-xl border border-blue-100 dark:border-blue-900/60 bg-blue-50 dark:bg-blue-950/45 px-3 py-2 text-xs leading-relaxed text-[#1E3A8A] dark:text-blue-300">
                   {gstData.notice}
                 </p>
               )}
 
               <div className="grid gap-2.5 sm:grid-cols-2">
-                <div className="rounded-xl bg-white p-2.5 ring-1 ring-slate-200/80">
-                  <span className="block text-xs font-bold text-slate-500 uppercase">
+                <div className="rounded-xl bg-white dark:bg-slate-900 p-2.5 ring-1 ring-slate-200/80 dark:ring-slate-700">
+                  <span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">
                     {isKn ? 'ರಾಜ್ಯ' : 'State'}
                   </span>
-                  <span className="text-xs font-bold text-slate-900">
+                  <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
                     {gstData.stateName} ({gstData.stateCode})
                   </span>
                 </div>
-                <div className="rounded-xl bg-white p-2.5 ring-1 ring-slate-200/80">
-                  <span className="block text-xs font-bold text-slate-500 uppercase">
+                <div className="rounded-xl bg-white dark:bg-slate-900 p-2.5 ring-1 ring-slate-200/80 dark:ring-slate-700">
+                  <span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">
                     {isKn ? 'ವ್ಯಾಪಾರ ರಚನೆ' : 'Business Constitution'}
                   </span>
-                  <span className="text-xs font-bold text-slate-900">{gstData.constitution}</span>
+                  <span className="text-xs font-bold text-slate-900 dark:text-slate-100">{gstData.constitution}</span>
                 </div>
               </div>
 
               {gstData.verificationStatus === 'VERIFIED' ? (
-                <div className="space-y-2 rounded-xl bg-white p-3 ring-1 ring-emerald-200">
+                <div className="space-y-2 rounded-xl bg-white dark:bg-slate-900 p-3 ring-1 ring-emerald-200">
                   <div>
-                    <span className="block text-xs font-bold text-slate-500 uppercase">
+                    <span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">
                       {isKn ? 'ಕಾನೂನುಬದ್ಧ ವ್ಯಾಪಾರದ ಹೆಸರು' : 'Legal Business Name'}
                     </span>
-                    <span className="text-sm font-extrabold text-slate-900">{gstData.legalName}</span>
+                    <span className="text-sm font-extrabold text-slate-900 dark:text-slate-100">{gstData.legalName}</span>
                   </div>
                   {gstData.tradeName && (
                     <div>
-                      <span className="block text-xs font-bold text-slate-500 uppercase">
+                      <span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">
                         {isKn ? 'ವ್ಯಾಪಾರದ ಹೆಸರು (Trade Name)' : 'Trade Name'}
                       </span>
-                      <span className="text-xs font-bold text-slate-800">{gstData.tradeName}</span>
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">{gstData.tradeName}</span>
                     </div>
                   )}
                   <div>
-                    <span className="block text-xs font-bold text-slate-500 uppercase">
+                    <span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">
                       {isKn ? 'ನೋಂದಾಯಿತ ವಿಳಾಸ' : 'Registered Business Address'}
                     </span>
-                    <span className="text-xs text-slate-700">{gstData.registeredAddress}</span>
+                    <span className="text-xs text-slate-700 dark:text-slate-300">{gstData.registeredAddress}</span>
                   </div>
                 </div>
               ) : (
                 <div className="space-y-2.5">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                    <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                       {isKn ? 'ಕಾನೂನುಬದ್ಧ ವ್ಯಾಪಾರದ ಹೆಸರು' : 'Legal Business Name (as on GST Certificate)'}
                     </label>
                     <input
                       value={gstData.legalName}
                       onChange={(e) => setGstData({ ...gstData, legalName: e.target.value })}
                       placeholder={isKn ? 'ಉದಾ: ಶ್ರೀ ಸಿದ್ಧಾರ್ಥ ಕಿರಾಣಿ ಸ್ಟೋರ್' : 'e.g. Sri Siddharth Enterprises'}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                    <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                       {isKn ? 'ವ್ಯಾಪಾರದ ಹೆಸರು (Trade Name)' : 'Trade Name (optional if same)'}
                     </label>
                     <input
                       value={gstData.tradeName}
                       onChange={(e) => setGstData({ ...gstData, tradeName: e.target.value })}
                       placeholder={isKn ? 'ಗ್ರಾಹಕರಿಗೆ ಕಾಣಿಸುವ ಹೆಸರು' : 'Storefront / trade name'}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                    <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                       {isKn ? 'ನೋಂದಾಯಿತ ವ್ಯಾಪಾರ ವಿಳಾಸ' : 'Registered Business Address'}
                     </label>
                     <textarea
@@ -1308,7 +1308,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                         })
                       }
                       placeholder={isKn ? 'ರಸ್ತೆ, ಪ್ರದೇಶ, ನಗರ, ಪಿನ್‌ಕೋಡ್' : 'Street, Area, City, Pincode'}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
                     />
                   </div>
                 </div>
@@ -1322,10 +1322,10 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
       {phase === 2 && effectiveRegType === 'non_gst' && (
         <div className="hd-surface space-y-4 p-5 sm:p-6">
           <div>
-            <h3 className="text-base font-extrabold text-slate-900">
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
               {isKn ? 'PAN ಪರಿಶೀಲನೆ ಮತ್ತು GST ಅರ್ಹತೆ' : 'PAN Verification & GST Eligibility'}
             </h3>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
               {isKn
                 ? 'ನಾವು PAN ಮೂಲಕ ನಿಮ್ಮ ಗುರುತನ್ನು ಪರಿಶೀಲಿಸುತ್ತೇವೆ ಮತ್ತು GST ನಿಯಮದ ಅರ್ಹತೆಯನ್ನು ಖಚಿತಪಡಿಸುತ್ತೇವೆ.'
                 : 'We verify your PAN identity and confirm whether your business qualifies without GST.'}
@@ -1333,7 +1333,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="pan-input" className="block text-xs font-bold text-slate-700">
+            <label htmlFor="pan-input" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
               {isKn ? '10-ಅಂಕಿಯ PAN ಸಂಖ್ಯೆ' : '10-Character PAN Number'}
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -1347,7 +1347,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                   setErrorMsg(null);
                 }}
                 placeholder="ABCDE1234F"
-                className="flex-1 rounded-xl border border-slate-300 px-3.5 py-3 font-mono text-sm font-extrabold uppercase tracking-wider text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
+                className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-3 font-mono text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
               />
               <button
                 type="button"
@@ -1364,7 +1364,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             </div>
 
             {panFormatHint && (
-              <p className={`text-xs font-semibold ${panFormatHint.valid ? 'text-[#10B981]' : 'text-amber-700'}`}>
+              <p className={`text-xs font-semibold ${panFormatHint.valid ? 'text-[#10B981]' : 'text-amber-700 dark:text-amber-300'}`}>
                 {panFormatHint.valid
                   ? isKn
                     ? `ಮಾನ್ಯ PAN · ${panFormatHint.entityType}`
@@ -1377,14 +1377,14 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
           </div>
 
           {panData?.notice && (
-            <p className="rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-xs leading-relaxed text-[#1E3A8A]">
+            <p className="rounded-xl border border-blue-100 dark:border-blue-900/60 bg-blue-50 dark:bg-blue-950/45 px-3 py-2 text-xs leading-relaxed text-[#1E3A8A] dark:text-blue-300">
               {panData.notice}
             </p>
           )}
 
-          <div className="space-y-3 border-t border-slate-100 pt-3">
+          <div className="space-y-3 border-t border-slate-100 dark:border-slate-800 pt-3">
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 {isKn ? 'ವ್ಯಾಪಾರ / ಮಾಲೀಕರ ಹೆಸರು (PAN ನಲ್ಲಿರುವಂತೆ)' : 'Business / Individual Name (as per PAN)'}
               </label>
               <input
@@ -1392,12 +1392,12 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 readOnly={panData?.verificationStatus === 'VERIFIED' && Boolean(panData.registeredName)}
                 onChange={(e) => setRegisteredName(e.target.value)}
                 placeholder={isKn ? 'PAN ಕಾರ್ಡ್‌ನಲ್ಲಿರುವ ಪೂರ್ಣ ಹೆಸರು' : 'Full name as printed on PAN card'}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 read-only:bg-emerald-50/40 read-only:font-bold"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 read-only:bg-emerald-50/40 read-only:font-bold"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-700">
+              <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 {isKn ? 'ವ್ಯಾಪಾರದ ಪ್ರಕಾರ' : 'Business Type'}
               </label>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -1408,8 +1408,8 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                     onClick={() => setBusinessType(bt.id)}
                     className={`rounded-xl border px-3 py-2 text-left text-xs font-bold transition ${
                       businessType === bt.id
-                        ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        ? 'border-[#1E3A8A] dark:border-blue-400 bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300'
+                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     {isKn ? bt.kn : bt.en}
@@ -1420,18 +1420,18 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
 
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                   {isKn ? 'ಅಂಗಡಿ / ವ್ಯಾಪಾರದ ವಿಳಾಸ' : 'Business / Shop Address'}
                 </label>
                 <input
                   value={businessAddress}
                   onChange={(e) => setBusinessAddress(e.target.value)}
                   placeholder={isKn ? 'ಮುಖ್ಯ ರಸ್ತೆ, ಮಾರುಕಟ್ಟೆ, ಶಿಗ್ಗಾಂವ್' : 'Main Market Road, Shiggaon'}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">
+                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                   {isKn ? 'ಪಿನ್‌ಕೋಡ್' : 'Pincode'}
                 </label>
                 <input
@@ -1441,19 +1441,19 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                   value={panPincode}
                   onChange={(e) => setPanPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="581205"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-900"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-slate-100"
                 />
               </div>
             </div>
 
             {/* GST Eligibility Quick Check */}
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h4 className="text-xs font-extrabold text-slate-900">
+                  <h4 className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
                     {isKn ? 'ತ್ವರಿತ GST ಅರ್ಹತಾ ಪರಿಶೀಲನೆ' : 'Quick GST Exemption Check'}
                   </h4>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
                     {isKn
                       ? 'ಭಾರತೀಯ GST ನಿಯಮಗಳಿಗೆ ಅನುಸಾರವಾಗಿರಲು 3 ಸರಳ ಪ್ರಶ್ನೆಗಳು.'
                       : '3 simple questions to keep your store compliant with Indian GST rules.'}
@@ -1462,7 +1462,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 <button
                   type="button"
                   onClick={() => setShowWhyTax((p) => !p)}
-                  className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-slate-700 ring-1 ring-slate-200"
+                  className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 ring-1 ring-slate-200 dark:ring-slate-700"
                 >
                   <HelpCircle className="h-3 w-3 text-[#F59E0B]" />
                   {isKn ? 'ಏಕೆ?' : 'Why?'}
@@ -1470,7 +1470,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               </div>
 
               {showWhyTax && (
-                <p className="rounded-xl bg-white p-2.5 text-xs leading-relaxed text-slate-600 ring-1 ring-slate-200">
+                <p className="rounded-xl bg-white dark:bg-slate-900 p-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300 ring-1 ring-slate-200 dark:ring-slate-700">
                   {isKn
                     ? 'GST ಇಲ್ಲದಿರುವುದರಿಂದಲೇ ವಿನಾಯಿತಿ ಸಿಗುವುದಿಲ್ಲ — ವಾರ್ಷಿಕ ವಹಿವಾಟು ಮತ್ತು ಅಂತರ-ರಾಜ್ಯ ಪೂರೈಕೆಗೆ ಅನುಗುಣವಾಗಿ ಅರ್ಹತೆ ನಿರ್ಧರಿಸಲಾಗುತ್ತದೆ.'
                     : 'Not having a GSTIN does not automatically make a business GST-exempt. Thresholds (generally ₹40L goods / ₹20L services) and intra-state rules apply.'}
@@ -1478,7 +1478,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               )}
 
               <div>
-                <p className="mb-1.5 text-xs font-bold text-slate-700">
+                <p className="mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
                   {isKn ? '1. ನಿಮ್ಮ ವಾರ್ಷಿಕ ವಹಿವಾಟು (Turnover)?' : '1. Estimated annual business turnover?'}
                 </p>
                 <div className="grid gap-1.5 sm:grid-cols-3">
@@ -1493,8 +1493,8 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                       onClick={() => setEligibility({ ...eligibility, turnoverBand: opt.id })}
                       className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
                         eligibility.turnoverBand === opt.id
-                          ? 'border-[#1E3A8A] bg-white text-[#1E3A8A] shadow-2xs'
-                          : 'border-slate-200 bg-white/70 text-slate-600'
+                          ? 'border-[#1E3A8A] dark:border-blue-400 bg-white dark:bg-slate-900 text-[#1E3A8A] dark:text-blue-300 shadow-2xs'
+                          : 'border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       {isKn ? opt.kn : opt.en}
@@ -1504,7 +1504,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               </div>
 
               <div>
-                <p className="mb-1.5 text-xs font-bold text-slate-700">
+                <p className="mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
                   {isKn ? '2. ನೀವು ಎಲ್ಲಿ ಮಾರಾಟ ಮಾಡುತ್ತೀರಿ?' : '2. Where do you sell & ship orders?'}
                 </p>
                 <div className="grid gap-1.5 sm:grid-cols-3">
@@ -1519,8 +1519,8 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                       onClick={() => setEligibility({ ...eligibility, supplyScope: opt.id })}
                       className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
                         eligibility.supplyScope === opt.id
-                          ? 'border-[#1E3A8A] bg-white text-[#1E3A8A] shadow-2xs'
-                          : 'border-slate-200 bg-white/70 text-slate-600'
+                          ? 'border-[#1E3A8A] dark:border-blue-400 bg-white dark:bg-slate-900 text-[#1E3A8A] dark:text-blue-300 shadow-2xs'
+                          : 'border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       {isKn ? opt.kn : opt.en}
@@ -1529,14 +1529,14 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 </div>
               </div>
 
-              <label className="flex items-start gap-2.5 rounded-xl bg-white p-3 text-xs text-slate-700 ring-1 ring-slate-200">
+              <label className="flex items-start gap-2.5 rounded-xl bg-white dark:bg-slate-900 p-3 text-xs text-slate-700 dark:text-slate-300 ring-1 ring-slate-200 dark:ring-slate-700">
                 <input
                   type="checkbox"
                   checked={eligibility.notCompulsoryCategory}
                   onChange={(e) =>
                     setEligibility({ ...eligibility, notCompulsoryCategory: e.target.checked })
                   }
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1E3A8A]"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-[#1E3A8A] dark:text-blue-300"
                 />
                 <span>
                   {isKn
@@ -1546,7 +1546,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               </label>
 
               {currentEligibilityOutcome === 'GST_REQUIRED' ? (
-                <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                <div className="space-y-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-800 dark:text-rose-300">
                   <div className="flex items-start gap-2 font-bold">
                     <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
                     <span>
@@ -1567,7 +1567,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                   </button>
                 </div>
               ) : currentEligibilityOutcome === 'NEEDS_REVIEW' ? (
-                <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+                <div className="flex items-start gap-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs font-semibold text-amber-900 dark:text-amber-200">
                   <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />
                   <span>
                     {isKn
@@ -1576,7 +1576,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                   </span>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+                <div className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
                   <span>
                     {isKn
@@ -1587,14 +1587,14 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               )}
 
               {currentEligibilityOutcome !== 'GST_REQUIRED' && (
-                <label className="flex items-start gap-2.5 rounded-xl bg-white p-3 text-xs font-semibold text-slate-800 ring-1 ring-slate-200">
+                <label className="flex items-start gap-2.5 rounded-xl bg-white dark:bg-slate-900 p-3 text-xs font-semibold text-slate-800 dark:text-slate-200 ring-1 ring-slate-200 dark:ring-slate-700">
                   <input
                     type="checkbox"
                     checked={eligibility.declarationAccepted}
                     onChange={(e) =>
                       setEligibility({ ...eligibility, declarationAccepted: e.target.checked })
                     }
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#10B981]"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-[#10B981]"
                   />
                   <span>
                     {isKn
@@ -1612,10 +1612,10 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
       {phase === 3 && (
         <div className="hd-surface space-y-4 p-5 sm:p-6">
           <div>
-            <h3 className="text-base font-extrabold text-slate-900">
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
               {isKn ? 'ಅಂಗಡಿ ಮತ್ತು ಪಾವತಿ ವಿವರಗಳು' : 'Store Essentials & Payout UPI'}
             </h3>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
               {isKn
                 ? 'ಅಂಗಡಿಯ ಹೆಸರು, UPI, ವಿಳಾಸ ಮತ್ತು ಡೆಲಿವರಿ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ. ಸ್ಥಳವನ್ನು ನಕ್ಷೆಯಲ್ಲಿ ದೃಢೀಕರಿಸಿ.'
                 : 'Enter your store name, UPI and delivery choices. Confirm the location on the map; logo, banner and bank details can be added later.'}
@@ -1626,31 +1626,31 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 {isKn ? 'ಅಂಗಡಿಯ ಹೆಸರು (English)' : 'Store Display Name (English)'}
               </label>
               <input
                 value={storeSetup.storeNameEn}
                 onChange={(e) => setStoreSetup({ ...storeSetup, storeNameEn: e.target.value })}
                 placeholder="e.g. Siddharth Kirana Store"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 {isKn ? 'ಅಂಗಡಿಯ ಹೆಸರು (ಕನ್ನಡ - ಐಚ್ಛಿಕ)' : 'Store Name in Kannada (Optional)'}
               </label>
               <input
                 value={storeSetup.storeNameKn}
                 onChange={(e) => setStoreSetup({ ...storeSetup, storeNameKn: e.target.value })}
                 placeholder={isKn ? 'ಉದಾ: ಸಿದ್ಧಾರ್ಥ್ ಕಿರಾಣಿ ಅಂಗಡಿ' : 'Auto-uses English name if left blank'}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 {isKn ? 'ಅಂಗಡಿಯ ವಿಳಾಸ' : 'Store Address'}
               </label>
               <input
@@ -1663,12 +1663,12 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                   })
                 }
                 autoComplete="street-address"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 {isKn ? 'ವ್ಯಾಪಾರದ ಫೋನ್ (ಐಚ್ಛಿಕ)' : 'Business Phone (Optional)'}
               </label>
               <input
@@ -1676,28 +1676,28 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 value={storeSetup.placePhone || ''}
                 onChange={(e) => setStoreSetup({ ...storeSetup, placePhone: e.target.value })}
                 autoComplete="tel"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 {isKn ? 'ಅಂಗಡಿಯ ತೆರೆಯುವ ಸಮಯ' : 'Store Opening Hours'}
               </label>
               <input
                 value={storeSetup.openingHours}
                 onChange={(e) => setStoreSetup({ ...storeSetup, openingHours: e.target.value })}
                 placeholder={isKn ? 'ಉದಾ: ಬೆಳಿಗ್ಗೆ 9 - ರಾತ್ರಿ 9' : 'e.g. 9:00 AM - 9:00 PM'}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <p className="mb-1 text-xs font-bold text-slate-700">
+              <p className="mb-1 text-xs font-bold text-slate-700 dark:text-slate-300">
                 {isKn ? 'ಅಂಗಡಿಯ ನಿಖರ ಸ್ಥಳ' : 'Exact Store Location'}
               </p>
               {storeSetup.location ? (
-                <p className="mb-2 text-xs text-slate-600">
+                <p className="mb-2 text-xs text-slate-600 dark:text-slate-300">
                   {storeSetup.location.lat.toFixed(5)}, {storeSetup.location.lng.toFixed(5)}
                   {' • '}
                   {storeSetup.locationConfirmed
@@ -1709,7 +1709,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                       : 'confirmation required on map'}
                 </p>
               ) : (
-                <p className="mb-2 text-xs text-slate-600">
+                <p className="mb-2 text-xs text-slate-600 dark:text-slate-300">
                   {isKn
                     ? 'OSM ನಕ್ಷೆಯಲ್ಲಿ ಅಂಗಡಿಯ ಸ್ಥಳವನ್ನು ಪಿನ್ ಮಾಡಿ.'
                     : 'Pin the store on the OpenStreetMap fallback map.'}
@@ -1718,7 +1718,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               <button
                 type="button"
                 onClick={() => setMapPickerOpen(true)}
-                className="min-h-11 rounded-xl border border-[#1E3A8A] bg-white px-4 text-sm font-bold text-[#1E3A8A]"
+                className="min-h-11 rounded-xl border border-[#1E3A8A] dark:border-blue-400 bg-white dark:bg-slate-900 px-4 text-sm font-bold text-[#1E3A8A] dark:text-blue-300"
               >
                 {isKn ? 'ನಕ್ಷೆಯಲ್ಲಿ ಸ್ಥಳ ಪಿನ್ ಮಾಡಿ' : 'Pin or confirm on map'}
               </button>
@@ -1726,13 +1726,13 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
 
             <div className="sm:col-span-2">
               <div className="mb-1 flex items-center justify-between">
-                <label className="text-xs font-bold text-slate-700">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                   {isKn ? 'ನೇರ ಪಾವತಿಗೆ ಅಂಗಡಿ UPI ID' : 'Store UPI ID for Direct Customer Payments'}
                 </label>
                 <button
                   type="button"
                   onClick={() => setShowWhyUpi((p) => !p)}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#1E3A8A] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
                 >
                   <HelpCircle className="h-3 w-3 text-[#F59E0B]" />
                   {isKn ? 'ಏಕೆ?' : 'Why we ask?'}
@@ -1742,10 +1742,10 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 value={storeSetup.upiId}
                 onChange={(e) => setStoreSetup({ ...storeSetup, upiId: e.target.value.trim() })}
                 placeholder="shopname@ybl or 9845012345@okicici"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
               />
               {showWhyUpi && (
-                <p className="mt-1.5 rounded-xl bg-blue-50 px-3 py-2 text-xs text-[#1E3A8A]">
+                <p className="mt-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/45 px-3 py-2 text-xs text-[#1E3A8A] dark:text-blue-300">
                   {isKn
                     ? 'ನೀವು ಆರ್ಡರ್ ಒಪ್ಪಿಕೊಂಡ ನಂತರ ಗ್ರಾಹಕರು ನೇರವಾಗಿ ಈ UPI ID ಗೆ ಪಾವತಿಸುತ್ತಾರೆ — ಮಧ್ಯವರ್ತಿ ವಿಳಂಬವಿಲ್ಲ.'
                     : 'Customers pay straight to this UPI ID once you accept their order — instant direct settlement.'}
@@ -1762,7 +1762,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 {isKn ? 'ನಗರ' : 'City'}
               </label>
               <BrandedSelectField
@@ -1778,12 +1778,12 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                         label: `${city.name?.en || city.id}${city.name?.kn ? ` (${city.name.kn})` : ''}`,
                       }))
                 }
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
+              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                 {isKn ? 'ಡೆಲಿವರಿ ಪಿನ್‌ಕೋಡ್' : 'Delivery Pincode'}
               </label>
               <div className="relative">
@@ -1801,14 +1801,14 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                     })
                   }
                   placeholder="581205"
-                  className="w-full rounded-xl border border-slate-300 py-2.5 pr-3.5 pl-9 text-sm font-bold text-slate-900"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 py-2.5 pr-3.5 pl-9 text-sm font-bold text-slate-900 dark:text-slate-100"
                 />
               </div>
             </div>
           </div>
 
-          <div className="space-y-2.5 rounded-2xl bg-slate-50 p-3.5">
-            <p className="text-xs font-extrabold text-[#1E3A8A]">
+          <div className="space-y-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 p-3.5">
+            <p className="text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
               {isKn ? 'ಆರ್ಡರ್‌ಗಳನ್ನು ಹೇಗೆ ಪೂರೈಸುತ್ತೀರಿ?' : 'How will you fulfill orders?'}
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -1819,16 +1819,16 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 aria-pressed={storeSetup.hasOwnDelivery === true}
                 className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
                   storeSetup.hasOwnDelivery === true
-                    ? 'border-[#1E3A8A] bg-white shadow-2xs'
-                    : 'border-slate-200 bg-transparent text-slate-600'
+                    ? 'border-[#1E3A8A] dark:border-blue-400 bg-white dark:bg-slate-900 shadow-2xs'
+                    : 'border-slate-200 dark:border-slate-800 bg-transparent text-slate-600 dark:text-slate-300'
                 } disabled:cursor-not-allowed disabled:opacity-50`}
               >
-                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
                 <div>
-                  <p className="text-xs font-bold text-slate-900">
+                  <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
                     {isKn ? 'ಅಂಗಡಿ ಡೆಲಿವರಿ + ಸೆಲ್ಫ್-ಪಿಕಪ್' : 'Store Delivery + Self-Pickup'}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {isKn
                       ? 'ನಿಮ್ಮ ಸಿಬ್ಬಂದಿಯಿಂದ ಡೆಲಿವರಿ ಮಾಡಿ ಮತ್ತು ಡೆಲಿವರಿ ಶುಲ್ಕವನ್ನು ಉಳಿಸಿಕೊಳ್ಳಿ.'
                       : 'Deliver with your staff and keep 100% of delivery fees.'}
@@ -1843,18 +1843,18 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 aria-pressed={storeSetup.hasOwnDelivery === false}
                 className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
                   storeSetup.hasOwnDelivery === false
-                    ? 'border-[#10B981] bg-white shadow-2xs'
-                    : 'border-slate-200 bg-transparent text-slate-600'
+                    ? 'border-[#10B981] bg-white dark:bg-slate-900 shadow-2xs'
+                    : 'border-slate-200 dark:border-slate-800 bg-transparent text-slate-600 dark:text-slate-300'
                 } disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
                 <div>
-                  <p className="text-xs font-bold text-slate-900">
+                  <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
                     {fulfillmentSettings.runnerEnabled
                       ? (isKn ? 'ಸೆಲ್ಫ್-ಪಿಕಪ್ + ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್' : 'Self-Pickup + HyloDirect Runner')
                       : (isKn ? 'ಸೆಲ್ಫ್-ಪಿಕಪ್ ಮಾತ್ರ' : 'Self-Pickup Only')}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {isKn
                       ? (fulfillmentSettings.runnerEnabled
                           ? 'ಕೌಂಟರ್ ಪಿಕಪ್ ಅಥವಾ ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್ ಮೂಲಕ ಡೆಲಿವರಿ.'
@@ -1867,7 +1867,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               </button>
             </div>
             {!fulfillmentSettings.runnerEnabled && (
-              <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs font-semibold text-amber-900">
+              <p role="status" className="rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
                 {isKn
                   ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿಲ್ಲ; ಬೆಂಬಲಿತ ಅಂಗಡಿ ಡೆಲಿವರಿ ಅಥವಾ ಪಿಕಪ್‌ಗಾಗಿ ನೋಂದಣಿ ಮುಂದುವರಿಸಬಹುದು.'
                   : 'HyloDirect Runner is currently unavailable. You can continue onboarding for supported store delivery or pickup.'}
@@ -1899,10 +1899,10 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
       {phase === 4 && (
         <div className="hd-surface space-y-4 p-5 sm:p-6">
           <div>
-            <h3 className="text-base font-extrabold text-slate-900">
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
               {isKn ? 'ಪರಿಶೀಲಿಸಿ & ಲೈವ್ ಮಾಡಿ' : 'Review & Launch Your Store'}
             </h3>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
               {isKn
                 ? 'ಯಾವುದೇ ವಿವರ ತಪ್ಪಾಗಿದ್ದರೆ ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ ತಿದ್ದುಪಡಿ ಮಾಡಿ.'
                 : 'Check your details below — tap Edit on any section if you need to adjust something.'}
@@ -1911,9 +1911,9 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
 
           <div className="space-y-3">
             {/* Identity Summary */}
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-[#1E3A8A]">
+                <span className="text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                   {isKn ? 'ಮಾಲೀಕರ ಗುರುತು & ಸಂಪರ್ಕ' : 'Account & Verified Contact'}
                 </span>
                 <span className="inline-flex items-center gap-1 text-xs font-bold text-[#10B981]">
@@ -1921,7 +1921,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                   {isKn ? 'ಮೊಬೈಲ್ ಪರಿಶೀಲಿತ' : 'Mobile Verified'}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-slate-700">
+              <p className="mt-1.5 text-xs text-slate-700 dark:text-slate-300">
                 <strong>+91 {verifiedPhone}</strong>
                 {ownerName ? ` • ${ownerName}` : ''}
                 {ownerEmail ? ` • ${ownerEmail}` : ''}
@@ -1929,9 +1929,9 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             </div>
 
             {/* Tax Summary */}
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-[#1E3A8A]">
+                <span className="text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                   {registrationType === 'gst_registered'
                     ? isKn
                       ? 'GST ನೋಂದಾಯಿತ ವ್ಯಾಪಾರ'
@@ -1943,14 +1943,14 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 <button
                   type="button"
                   onClick={() => setStep(3)}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#1E3A8A] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
                 >
                   <Edit3 className="h-3 w-3" />
                   {isKn ? 'ತಿದ್ದುಪಡಿ' : 'Edit'}
                 </button>
               </div>
               {registrationType === 'gst_registered' && gstData ? (
-                <div className="mt-1.5 space-y-0.5 text-xs text-slate-700">
+                <div className="mt-1.5 space-y-0.5 text-xs text-slate-700 dark:text-slate-300">
                   <p>
                     GSTIN: <strong className="font-mono">{gstData.gstin}</strong> ({gstData.stateName})
                   </p>
@@ -1960,18 +1960,18 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                       ? ` (${gstData.tradeName})`
                       : ''}
                   </p>
-                  <p className="text-slate-500">{gstData.registeredAddress}</p>
+                  <p className="text-slate-500 dark:text-slate-400">{gstData.registeredAddress}</p>
                 </div>
               ) : (
-                <div className="mt-1.5 space-y-0.5 text-xs text-slate-700">
+                <div className="mt-1.5 space-y-0.5 text-xs text-slate-700 dark:text-slate-300">
                   <p>
                     PAN: <strong className="font-mono">{normalizePan(panInput)}</strong> •{' '}
                     {registeredName}
                   </p>
-                  <p className="text-slate-500">
+                  <p className="text-slate-500 dark:text-slate-400">
                     {businessAddress} ({panPincode})
                   </p>
-                  <p className="text-xs font-semibold text-amber-800">
+                  <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                     {currentEligibilityOutcome === 'NEEDS_REVIEW'
                       ? isKn
                         ? 'GST ಅರ್ಹತೆ: ವಿಮರ್ಶೆಗೆ ಬಾಕಿ'
@@ -1985,26 +1985,26 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             </div>
 
             {/* Storefront Summary */}
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-4">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1E3A8A]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                   <Store className="h-3.5 w-3.5" />
                   {isKn ? 'ಅಂಗಡಿ ಮತ್ತು ಪಾವತಿ' : 'Storefront & Payout'}
                 </span>
                 <button
                   type="button"
                   onClick={() => setStep(4)}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#1E3A8A] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
                 >
                   <Edit3 className="h-3 w-3" />
                   {isKn ? 'ತಿದ್ದುಪಡಿ' : 'Edit'}
                 </button>
               </div>
-              <div className="mt-1.5 space-y-0.5 text-xs text-slate-700">
+              <div className="mt-1.5 space-y-0.5 text-xs text-slate-700 dark:text-slate-300">
                 <p>
                   <strong>{storeSetup.storeNameEn}</strong> • UPI: <strong className="font-code-id">{storeSetup.upiId}</strong>
                 </p>
-                <p className="text-slate-500">
+                <p className="text-slate-500 dark:text-slate-400">
                   {storeSetup.cityId} ({storeSetup.pincode}) •{' '}
                   {storeSetup.hasOwnDelivery
                     ? isKn
@@ -2022,8 +2022,8 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#1E3A8A]/15 bg-[#1E3A8A]/[0.03] p-4 text-xs leading-relaxed text-slate-700">
-            <p className="font-bold text-[#1E3A8A]">
+          <div className="rounded-2xl border border-[#1E3A8A]/15 dark:border-blue-800/50 bg-[#1E3A8A]/[0.03] p-4 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+            <p className="font-bold text-[#1E3A8A] dark:text-blue-300">
               {isKn
                 ? 'ಮುಂದೆ ಏನಾಗುತ್ತದೆ? (ಪ್ರಗತಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಉಳಿಯುತ್ತದೆ)'
                 : 'What happens next? (Your progress is saved automatically)'}
@@ -2167,7 +2167,7 @@ function ManualAmountField({
 }) {
   return (
     <label>
-      <span className="mb-1 block text-xs font-bold text-slate-700">{label}</span>
+      <span className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">{label}</span>
       <input
         type="number"
         min="0"
@@ -2178,7 +2178,7 @@ function ManualAmountField({
           const raw = event.target.value;
           onChange(raw === '' ? undefined : Number(raw));
         }}
-        className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-900"
+        className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 text-sm text-slate-900 dark:text-slate-100"
       />
     </label>
   );

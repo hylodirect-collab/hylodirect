@@ -200,8 +200,8 @@ export function ProductImageUploader({
       {!compactStrip && (
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-bold text-slate-800">{label}</p>
-          <p className="text-xs text-slate-500">{helperText}</p>
+          <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{label}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{helperText}</p>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <button
@@ -211,9 +211,9 @@ export function ProductImageUploader({
               setReplaceIndex(null);
               cameraInputRef.current?.click();
             }}
-            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-45 sm:hidden"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45 sm:hidden"
           >
-            <Camera className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A]" />
+            <Camera className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
             <span>Camera</span>
           </button>
           <button
@@ -223,7 +223,7 @@ export function ProductImageUploader({
               setReplaceIndex(null);
               fileInputRef.current?.click();
             }}
-            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#1E3A8A]/25 bg-[#1E3A8A]/5 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-[#1E3A8A]/10 disabled:opacity-45"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#1E3A8A]/25 dark:border-blue-700/55 bg-[#1E3A8A]/5 dark:bg-blue-500/10 px-3 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-[#1E3A8A]/10 dark:hover:bg-blue-500/20 disabled:opacity-45"
           >
             <ImagePlus className="h-3.5 w-3.5 shrink-0" />
             <span>
@@ -262,7 +262,7 @@ export function ProductImageUploader({
       />
 
       {validationError && (
-        <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+        <p role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300">
           {validationError}
         </p>
       )}
@@ -275,8 +275,8 @@ export function ProductImageUploader({
               key={u.tempId}
               className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs ${
                 u.status === 'error'
-                  ? 'border-rose-200 bg-rose-50 text-rose-800'
-                  : 'border-blue-200 bg-blue-50/70 text-[#1E3A8A]'
+                  ? 'border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300'
+                  : 'border-blue-200 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A] dark:text-blue-300'
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -291,7 +291,7 @@ export function ProductImageUploader({
                   {u.status === 'error' ? u.error : u.progressText}
                 </p>
                 {u.status === 'uploading' && (
-                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-blue-100">
+                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-blue-100 dark:bg-blue-900/50">
                     <div className="h-full w-2/3 animate-pulse rounded-full bg-[#1E3A8A]" />
                   </div>
                 )}
@@ -319,7 +319,7 @@ export function ProductImageUploader({
       {compactStrip ? (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold text-slate-700">
+            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
               {label} <span className="font-normal text-slate-400">({images.length}/{maxImages})</span>
             </span>
             <span className="text-[10px] font-medium text-slate-400">WebP • Max {maxSizeMb}MB</span>
@@ -328,8 +328,8 @@ export function ProductImageUploader({
             {images.map((url, idx) => (
               <div
                 key={`${url}-${idx}`}
-                className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border bg-slate-50 ${
-                  idx === 0 ? 'border-[#1E3A8A] ring-2 ring-[#1E3A8A]/15' : 'border-slate-200'
+                className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border bg-slate-50 dark:bg-slate-800/80 ${
+                  idx === 0 ? 'border-[#1E3A8A] dark:border-blue-400 ring-2 ring-[#1E3A8A]/15' : 'border-slate-200 dark:border-slate-800'
                 }`}
               >
                 <HyloShimmerImage
@@ -374,7 +374,7 @@ export function ProductImageUploader({
                     setReplaceIndex(null);
                     cameraInputRef.current?.click();
                   }}
-                  className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 text-[11px] font-bold text-[#1E3A8A] transition hover:border-[#1E3A8A] hover:bg-blue-50/40 sm:hidden"
+                  className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 text-[11px] font-bold text-[#1E3A8A] dark:text-blue-300 transition hover:border-[#1E3A8A] dark:hover:border-blue-400 hover:bg-blue-50/40 sm:hidden"
                 >
                   <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>+ Camera</span>
@@ -385,7 +385,7 @@ export function ProductImageUploader({
                     setReplaceIndex(null);
                     fileInputRef.current?.click();
                   }}
-                  className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-dashed border-[#1E3A8A]/40 bg-blue-50/40 px-3 text-[11px] font-bold text-[#1E3A8A] transition hover:bg-blue-50"
+                  className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-dashed border-[#1E3A8A]/40 bg-blue-50/40 px-3 text-[11px] font-bold text-[#1E3A8A] dark:text-blue-300 transition hover:bg-blue-50 dark:hover:bg-blue-900/45"
                 >
                   <ImagePlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>+ Photo</span>
@@ -398,11 +398,11 @@ export function ProductImageUploader({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="flex w-full flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center transition hover:border-[#1E3A8A]/40 hover:bg-blue-50/30"
+          className="flex w-full flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 px-4 py-6 text-center transition hover:border-[#1E3A8A]/40 hover:bg-blue-50/30"
         >
-          <Upload className="h-5 w-5 text-[#1E3A8A]" />
-          <span className="text-xs font-bold text-slate-700">Tap to choose photo or take picture</span>
-          <span className="text-xs text-slate-500">WebP, JPG, PNG or AVIF • Up to {maxSizeMb} MB</span>
+          <Upload className="h-5 w-5 text-[#1E3A8A] dark:text-blue-300" />
+          <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Tap to choose photo or take picture</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">WebP, JPG, PNG or AVIF • Up to {maxSizeMb} MB</span>
         </button>
       ) : (
         <div
@@ -415,16 +415,16 @@ export function ProductImageUploader({
           {images.map((url, idx) => (
             <div
               key={`${url}-${idx}`}
-              className={`group relative overflow-hidden rounded-2xl border bg-white p-2 shadow-2xs ${
+              className={`group relative overflow-hidden rounded-2xl border bg-white dark:bg-slate-900 p-2 shadow-2xs ${
                 compactSingle && uploadPreset !== 'banner' ? 'max-w-[168px]' : ''
               } ${
-                idx === 0 ? 'border-[#1E3A8A] ring-2 ring-[#1E3A8A]/15' : 'border-slate-200'
+                idx === 0 ? 'border-[#1E3A8A] dark:border-blue-400 ring-2 ring-[#1E3A8A]/15' : 'border-slate-200 dark:border-slate-800'
               }`}
             >
               <HyloShimmerImage
                 src={url}
                 alt={`Product image ${idx + 1}`}
-                className={`${aspectClassName || (uploadPreset === 'banner' ? 'aspect-[5/2]' : 'aspect-square')} w-full rounded-xl bg-slate-50`}
+                className={`${aspectClassName || (uploadPreset === 'banner' ? 'aspect-[5/2]' : 'aspect-square')} w-full rounded-xl bg-slate-50 dark:bg-slate-800/80`}
                 imgClassName={uploadPreset === 'banner' ? 'object-cover' : 'object-contain p-1'}
               />
               {idx === 0 && !compactSingle && (
@@ -439,12 +439,12 @@ export function ProductImageUploader({
                     type="button"
                     onClick={() => makePrimary(idx)}
                     title="Set as primary image"
-                    className="rounded-lg bg-slate-100 px-1.5 py-1 text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-[#1E3A8A]"
+                    className="rounded-lg bg-slate-100 dark:bg-slate-800 px-1.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-900/45 hover:text-[#1E3A8A] dark:hover:text-blue-300"
                   >
                     Primary
                   </button>
                 ) : (
-                  <span className="inline-flex shrink-0 items-center gap-1 px-1 text-[11px] font-semibold text-emerald-700">
+                  <span className="inline-flex shrink-0 items-center gap-1 px-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                     <CheckCircle2 className="h-3 w-3 shrink-0" />
                     <span>WebP</span>
                   </span>
@@ -455,7 +455,7 @@ export function ProductImageUploader({
                       type="button"
                       onClick={() => moveImage(idx, -1)}
                       aria-label="Move left"
-                      className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+                      className="rounded-lg p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
                     >
                       <ArrowLeft className="h-3 w-3" />
                     </button>
@@ -465,7 +465,7 @@ export function ProductImageUploader({
                       type="button"
                       onClick={() => moveImage(idx, 1)}
                       aria-label="Move right"
-                      className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+                      className="rounded-lg p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
                     >
                       <ArrowRight className="h-3 w-3" />
                     </button>
@@ -477,7 +477,7 @@ export function ProductImageUploader({
                       fileInputRef.current?.click();
                     }}
                     title="Replace"
-                    className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-[#1E3A8A]"
+                    className="rounded-lg p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-[#1E3A8A] dark:hover:text-blue-300"
                   >
                     <RefreshCw className="h-3 w-3" />
                   </button>
@@ -485,7 +485,7 @@ export function ProductImageUploader({
                     type="button"
                     onClick={() => onChange(images.filter((_, i) => i !== idx))}
                     title="Remove"
-                    className="rounded-lg p-1 text-rose-500 hover:bg-rose-50"
+                    className="rounded-lg p-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/35"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -503,14 +503,14 @@ export function ProductImageUploader({
           aria-modal="true"
           className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-sm space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-xl">
+          <div className="w-full max-w-sm space-y-4 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xl">
             <div className="flex items-center justify-between">
-              <h3 className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[#1E3A8A]">
+              <h3 className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300">
                 <Crop className="h-4 w-4 text-[#F59E0B]" />
                 Optimize & Upload Photo
               </h3>
             </div>
-            <div className="flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+            <div className="flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={URL.createObjectURL(cropDraft.file)}
@@ -519,7 +519,7 @@ export function ProductImageUploader({
                 className="h-full w-full object-contain transition-transform"
               />
             </div>
-            <label className="block space-y-1 text-xs font-semibold text-slate-700">
+            <label className="block space-y-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
               <span>Center Crop Zoom ({cropDraft.zoom.toFixed(1)}x)</span>
               <input
                 type="range"
@@ -537,7 +537,7 @@ export function ProductImageUploader({
               <button
                 type="button"
                 onClick={() => setCropDraft(null)}
-                className="rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-600"
+                className="rounded-xl border border-slate-200 dark:border-slate-800 py-2 text-xs font-bold text-slate-600 dark:text-slate-300"
               >
                 Cancel
               </button>
@@ -548,7 +548,7 @@ export function ProductImageUploader({
                   setCropDraft(null);
                   await runUpload(draft.file, draft.replaceIdx);
                 }}
-                className="rounded-xl border border-slate-200 bg-slate-50 py-2 text-xs font-bold text-slate-800"
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 py-2 text-xs font-bold text-slate-800 dark:text-slate-200"
               >
                 Original
               </button>

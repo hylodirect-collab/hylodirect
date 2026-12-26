@@ -233,12 +233,12 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
   return (
     <div className="space-y-3.5 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-8">
       {error && (
-        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">
+        <p role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-rose-700 dark:text-rose-300">
           {error}
         </p>
       )}
       {toast && (
-        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-800">
+        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs font-bold text-emerald-800 dark:text-emerald-300">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{toast}</span>
         </div>
@@ -246,11 +246,11 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
 
       {/* Compact Dismissible Partner Perk Strip (so plans sit immediately above the fold) */}
       {!perkDismissed && (
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-amber-50/70 px-3 py-2 text-xs">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-gradient-to-r from-amber-50 dark:from-amber-950/40 via-white dark:via-slate-900 to-amber-50/70 dark:to-amber-950/35 px-3 py-2 text-xs">
           <div className="flex min-w-0 items-center gap-2">
             <Sparkles className="h-4 w-4 shrink-0 text-[#F59E0B]" aria-hidden="true" />
-            <p className="min-w-0 truncate font-bold text-slate-800">
-              <span className="text-[#1E3A8A]">Partner Perk:</span> 0% extra promo fee for first 30 days on local upgrades
+            <p className="min-w-0 truncate font-bold text-slate-800 dark:text-slate-200">
+              <span className="text-[#1E3A8A] dark:text-blue-300">Partner Perk:</span> 0% extra promo fee for first 30 days on local upgrades
             </p>
           </div>
           <button
@@ -264,7 +264,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                 // ignore
               }
             }}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-amber-100"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:bg-amber-100"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -272,7 +272,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
       )}
 
       {/* Active Plan Card with Subtle Shimmer Sweep & Full Lifecycle Dates */}
-      <div className="hd-plan-shimmer space-y-3 rounded-2xl border border-[#1E3A8A]/25 bg-gradient-to-br from-white via-blue-50/40 to-amber-50/35 p-4 shadow-[0_10px_28px_-16px_rgba(30,58,138,0.4)]">
+      <div className="hd-plan-shimmer space-y-3 rounded-2xl border border-[#1E3A8A]/25 dark:border-blue-700/55 bg-gradient-to-br from-white dark:from-slate-900 via-blue-50/40 dark:via-blue-950/35 to-amber-50/35 dark:to-amber-950/30 p-4 shadow-[0_10px_28px_-16px_rgba(30,58,138,0.4)]">
         <div className="relative z-10 flex flex-wrap items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A] text-[#F59E0B] shadow-sm">
@@ -280,14 +280,14 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <h2 className="truncate text-sm font-extrabold text-slate-950">{activePlanName}</h2>
+                <h2 className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50">{activePlanName}</h2>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
                     isExpired
-                      ? 'bg-rose-100 text-rose-800'
+                      ? 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300'
                       : inGrace
-                        ? 'bg-amber-100 text-amber-900'
-                        : 'bg-emerald-100 text-emerald-800'
+                        ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
+                        : 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
                   }`}
                 >
                   {isExpired
@@ -297,7 +297,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                       : isKn ? 'ಪ್ರಸ್ತುತ ಯೋಜನೆ' : 'Active'}
                 </span>
               </div>
-              <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+              <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 {formattedExpiry
                   ? `${isKn ? 'ಮಾನ್ಯತೆ:' : 'Valid until'} ${expiryLabel}`
                   : isKn
@@ -316,8 +316,8 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
                   daysLeft <= 7
-                    ? 'bg-amber-100 text-amber-900'
-                    : 'bg-emerald-50 text-emerald-800'
+                    ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
+                    : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
                 }`}
               >
                 <Clock className="h-2.5 w-2.5" aria-hidden="true" />
@@ -331,28 +331,28 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
 
         {/* Activated On / Expires On Metadata Strip */}
         {(startsAtIso || expiresAtIso) && (
-          <div className="relative z-10 space-y-1.5 rounded-xl border border-[#1E3A8A]/10 bg-white/85 p-2.5">
+          <div className="relative z-10 space-y-1.5 rounded-xl border border-[#1E3A8A]/10 bg-white/85 dark:bg-slate-900/85 p-2.5">
             <div className="grid grid-cols-2 gap-2 text-[11px]">
               <div className="min-w-0">
-                <p className="flex items-center gap-1 font-semibold text-slate-500">
-                  <CalendarDays className="h-3 w-3 text-[#1E3A8A]" aria-hidden="true" />
+                <p className="flex items-center gap-1 font-semibold text-slate-500 dark:text-slate-400">
+                  <CalendarDays className="h-3 w-3 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
                   <span>{isKn ? 'ಸಕ್ರಿಯಗೊಂಡ ದಿನಾಂಕ' : 'Activated On'}</span>
                 </p>
-                <p className="mt-0.5 truncate font-extrabold text-slate-900 tabular-nums">
+                <p className="mt-0.5 truncate font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                   {activatedLabel}
                 </p>
               </div>
               <div className="min-w-0 text-right">
-                <p className="font-semibold text-slate-500">
+                <p className="font-semibold text-slate-500 dark:text-slate-400">
                   {isKn ? 'ಮುಕ್ತಾಯ ದಿನಾಂಕ' : 'Expires On'}
                 </p>
-                <p className="mt-0.5 truncate font-extrabold text-slate-900 tabular-nums">
+                <p className="mt-0.5 truncate font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                   {expiryLabel}
                 </p>
               </div>
             </div>
             {daysLeft !== null && (
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                 <div
                   className={`h-full rounded-full transition-all ${
                     daysLeft <= 7 ? 'bg-[#F59E0B]' : 'bg-[#1E3A8A]'
@@ -366,13 +366,13 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
 
         {/* Shelf Capacity Progress Bar */}
         <div className="relative z-10 space-y-1">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
             <span>{isKn ? 'ಶೆಲ್ಫ್ ಉತ್ಪನ್ನ ಬಳಕೆ' : 'Shelf capacity used'}</span>
-            <span className="tabular-nums text-[#1E3A8A]">
+            <span className="tabular-nums text-[#1E3A8A] dark:text-blue-300">
               {usedItemsCount !== null ? `${usedCount} / ${maxItems} items` : `Max ${maxItems} items`}
             </span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-white/90 ring-1 ring-slate-200/70">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-white/90 dark:bg-slate-900/90 ring-1 ring-slate-200/70 dark:ring-slate-700">
             <div
               className={`h-full rounded-full transition-all ${
                 usagePct >= 90 ? 'bg-amber-500' : 'bg-[#10B981]'
@@ -384,16 +384,16 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
       </div>
 
       {/* Platform Dues & Direct UPI UTR Submission Card */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1E3A8A]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300">
             <Wallet className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-xs font-extrabold text-slate-950">
+            <p className="truncate text-xs font-extrabold text-slate-950 dark:text-slate-50">
               {tPay('purposeDues')}: {formatInr(Number(store.duesBalance || 0))}
             </p>
-            <p className="truncate text-[11px] font-medium text-slate-500">
+            <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
               {store.isPausedForDues
                 ? isKn
                   ? 'ಬಾಕಿ ಮಿತಿ ಮೀರಿದೆ — ಪಾವತಿ ಪುರಾವೆ ಸಲ್ಲಿಸಿ'
@@ -420,8 +420,8 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
       {/* Plan Comparison Cards with Progressive Budget-Scaled Glow */}
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="h-44 animate-pulse rounded-2xl bg-white" />
-          <div className="h-44 animate-pulse rounded-2xl bg-white" />
+          <div className="h-44 animate-pulse rounded-2xl bg-white dark:bg-slate-900" />
+          <div className="h-44 animate-pulse rounded-2xl bg-white dark:bg-slate-900" />
         </div>
       ) : (
         <div className="grid gap-3.5 sm:grid-cols-2">
@@ -441,27 +441,27 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                   ];
 
             const tierGlowCls = isFreeTier
-              ? 'border-slate-200 shadow-2xs'
+              ? 'border-slate-200 dark:border-slate-800 shadow-2xs'
               : isPremiumTier
-                ? 'hd-plan-glow-premium border-amber-400/80 bg-gradient-to-br from-white via-amber-50/35 to-indigo-50/40'
-                : 'hd-plan-glow-mid border-[#1E3A8A]/35 bg-gradient-to-br from-white to-blue-50/30';
+                ? 'hd-plan-glow-premium border-amber-400/80 bg-gradient-to-br from-white dark:from-slate-900 via-amber-50/35 dark:via-amber-950/30 to-indigo-50/40 dark:to-indigo-950/35'
+                : 'hd-plan-glow-mid border-[#1E3A8A]/35 bg-gradient-to-br from-white dark:from-slate-900 to-blue-50/30 dark:to-blue-950/30';
 
             return (
               <div
                 key={p.id}
-                className={`relative flex flex-col justify-between gap-3 rounded-2xl border bg-white p-4 transition ${tierGlowCls} ${
+                className={`relative flex flex-col justify-between gap-3 rounded-2xl border bg-white dark:bg-slate-900 p-4 transition ${tierGlowCls} ${
                   isCurrent ? 'ring-2 ring-[#1E3A8A]/30' : ''
                 }`}
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-extrabold text-slate-950">
+                      <p className="text-sm font-extrabold text-slate-950 dark:text-slate-50">
                         {isKn ? p.nameKn || p.nameEn : p.nameEn}
                       </p>
-                      <p className="mt-0.5 text-lg font-extrabold text-[#1E3A8A] tabular-nums">
+                      <p className="mt-0.5 text-lg font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
                         {isFreeTier ? 'FREE' : `₹${price}`}{' '}
-                        <span className="text-xs font-semibold text-slate-500">
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                           / {p.durationDays}d
                         </span>
                       </p>
@@ -479,7 +479,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                         </span>
                       )}
                       {!isCurrent && isMidTier && (
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                        <span className="rounded-full bg-amber-100 dark:bg-amber-900/45 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 dark:text-amber-200">
                           Popular
                         </span>
                       )}
@@ -487,10 +487,10 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                   </div>
 
                   {p.descriptionEn && (
-                    <p className="text-xs text-slate-600">{p.descriptionEn}</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300">{p.descriptionEn}</p>
                   )}
 
-                  <ul className="space-y-1.5 border-t border-slate-100 pt-2 text-xs text-slate-700">
+                  <ul className="space-y-1.5 border-t border-slate-100 dark:border-slate-800 pt-2 text-xs text-slate-700 dark:text-slate-300">
                     {features.map((feat) => (
                       <li key={feat} className="flex items-start gap-1.5">
                         <CheckCircle2
@@ -509,12 +509,12 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                   onClick={() => setConfirmPlan(p)}
                   className={`min-h-[44px] w-full rounded-xl px-4 text-xs font-extrabold transition disabled:opacity-50 ${
                     isCurrent
-                      ? 'border border-[#1E3A8A] bg-blue-50 text-[#1E3A8A] hover:bg-blue-100'
+                      ? 'border border-[#1E3A8A] dark:border-blue-400 bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-100'
                       : isPremiumTier
                         ? 'bg-gradient-to-r from-[#1E3A8A] to-indigo-800 text-[#F59E0B] shadow-md hover:brightness-105'
                         : isMidTier
                           ? 'bg-[#F59E0B] text-[#14295F] shadow-sm hover:bg-[#F59E0B]/90'
-                          : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                          : 'border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   {activatingId === p.id
@@ -540,7 +540,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                         planName: isKn ? p.nameKn || p.nameEn : p.nameEn,
                       })
                     }
-                    className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#10B981]/40 bg-emerald-50/70 px-3 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100/70"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#10B981]/40 bg-emerald-50/70 dark:bg-emerald-950/35 px-3 text-xs font-extrabold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100/70"
                   >
                     <Wallet className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
                     <span className="truncate">{tPay('payHyloViaUpi')}</span>
@@ -553,15 +553,15 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
       )}
 
       {/* WhatsApp Referral Link Card (Clean clearance above 4-tab bottom dock) */}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+      <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <Share2 className="h-4.5 w-4.5 shrink-0 text-[#10B981]" aria-hidden="true" />
             <div className="min-w-0">
-              <h3 className="text-sm font-extrabold text-[#1E3A8A]">
+              <h3 className="text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300">
                 {isKn ? 'WhatsApp ನಲ್ಲಿ ಗ್ರಾಹಕರು & ಅಂಗಡಿಗಳನ್ನು ಆಹ್ವಾನಿಸಿ' : 'Refer Customers & Stores on WhatsApp'}
               </h3>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-600 dark:text-slate-300">
                 {referralData?.rules
                   ? isKn
                     ? `ಪ್ರತಿ ಅರ್ಹ ಆರ್ಡರ್ / ಅಂಗಡಿ ಅನುಮೋದನೆಗೆ ₹${referralData.rules.storeRewardInr} ಬಾಕಿ ಕ್ರೆಡಿಟ್ + ${referralData.rules.sellerPlanExtensionDays} ದಿನಗಳ ಯೋಜನೆ ವಿಸ್ತರಣೆ.`
@@ -582,7 +582,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                 }
               }}
               aria-label="Copy referral code"
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[#1E3A8A]/20 bg-blue-50/70 px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[#1E3A8A]/20 dark:border-blue-700/50 bg-blue-50/70 dark:bg-blue-950/40 px-3 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-100"
             >
               <span className="font-mono">{referralCode}</span>
               {copiedCode ? (
@@ -596,22 +596,22 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
 
         {/* Bounded Referral Status Summary */}
         {referralData && (
-          <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 text-center text-xs">
+          <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/75 p-2.5 text-center text-xs">
             <div>
-              <p className="font-semibold text-slate-500">{isKn ? 'ಆಹ್ವಾನಿತ' : 'Invited'}</p>
-              <p className="mt-0.5 text-sm font-extrabold text-slate-950 tabular-nums">
+              <p className="font-semibold text-slate-500 dark:text-slate-400">{isKn ? 'ಆಹ್ವಾನಿತ' : 'Invited'}</p>
+              <p className="mt-0.5 text-sm font-extrabold text-slate-950 dark:text-slate-50 tabular-nums">
                 {referralData.summary.invitedCount}
               </p>
             </div>
             <div>
-              <p className="font-semibold text-slate-500">{isKn ? 'ಅರ್ಹ' : 'Qualified'}</p>
-              <p className="mt-0.5 text-sm font-extrabold text-emerald-700 tabular-nums">
+              <p className="font-semibold text-slate-500 dark:text-slate-400">{isKn ? 'ಅರ್ಹ' : 'Qualified'}</p>
+              <p className="mt-0.5 text-sm font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">
                 {referralData.summary.qualifiedCount}
               </p>
             </div>
             <div>
-              <p className="font-semibold text-slate-500">{isKn ? 'ಗಳಿಸಿದ' : 'Earned'}</p>
-              <p className="mt-0.5 text-sm font-extrabold text-[#1E3A8A] tabular-nums">
+              <p className="font-semibold text-slate-500 dark:text-slate-400">{isKn ? 'ಗಳಿಸಿದ' : 'Earned'}</p>
+              <p className="mt-0.5 text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
                 {referralData.summary.earnedPlanDays > 0
                   ? `${referralData.summary.earnedPlanDays}d`
                   : `₹${referralData.summary.earnedInr}`}
@@ -627,7 +627,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                 readOnly
                 aria-label="Referral share URL"
                 value={shareUrl}
-                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base text-slate-700 sm:text-xs"
+                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-base text-slate-700 dark:text-slate-300 sm:text-xs"
               />
               <button
                 type="button"
@@ -640,7 +640,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
                   }
                 }}
                 aria-label="Copy referral link"
-                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 {copiedUrl ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
               </button>
@@ -656,13 +656,13 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
             </a>
           </div>
         ) : (
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             <Users className="h-4 w-4" aria-hidden="true" />
             <span>Generating your unique store referral link…</span>
           </div>
         )}
 
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           {isKn
             ? 'ಮೊದಲ ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್ / ಅಂಗಡಿ ಅನುಮೋದನೆಯ ನಂತರ ಬಹುಮಾನ ಸಿಗುತ್ತದೆ · ಸ್ವಯಂ-ರೇಫರಲ್ ಅನುಮತಿಸಲಾಗುವುದಿಲ್ಲ.'
             : 'Reward credited after first completed order or store approval · Self-referral not eligible.'}

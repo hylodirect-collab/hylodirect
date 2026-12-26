@@ -364,22 +364,22 @@ export function UserManagementManager({ onDataChanged }: Props) {
 
   return (
     <div className="space-y-3.5">
-      {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+      {error && <p role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/40 p-3 text-sm text-rose-700 dark:text-rose-300">{error}</p>}
       {toast && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{toast}</span>
         </div>
       )}
 
       {/* Compact Header Toolbar + Summary */}
-      <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+      <div className="space-y-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="text-sm font-extrabold text-slate-950 sm:text-base">
+            <h2 className="text-sm font-extrabold text-slate-950 dark:text-slate-50 sm:text-base">
               Users &amp; Sub-Admins
             </h2>
-            <p className="mt-0.5 flex flex-wrap gap-x-1.5 text-xs text-slate-600 tabular-nums">
+            <p className="mt-0.5 flex flex-wrap gap-x-1.5 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
               <span>{liveCustomersCount} Cust</span>
               <span>· {storeOwnersCount} SO</span>
               <span>· {adminUsersCount} Admin</span>
@@ -413,7 +413,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
               }}
               aria-label="Export Users CSV"
               title="Export CSV"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-45"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45"
             >
               <Download className="h-4 w-4" />
             </button>
@@ -434,9 +434,9 @@ export function UserManagementManager({ onDataChanged }: Props) {
       {provisionOpen && canManageUsers && (
         <form
           onSubmit={handleProvisionAccount}
-          className="space-y-3.5 rounded-2xl border border-[#1E3A8A]/25 bg-white p-4 shadow-sm"
+          className="space-y-3.5 rounded-2xl border border-[#1E3A8A]/25 dark:border-blue-700/55 bg-white dark:bg-slate-900 p-4 shadow-sm"
         >
-          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-slate-100 p-1">
+          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 p-1">
             {(
               [
                 { id: 'customer', label: 'Customer' },
@@ -451,7 +451,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                 className={`min-h-[40px] rounded-lg text-xs font-extrabold transition ${
                   provisionType === t.id
                     ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
-                    : 'text-slate-700'
+                    : 'text-slate-700 dark:text-slate-300'
                 }`}
               >
                 {t.label}
@@ -465,7 +465,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
               value={provName}
               onChange={(e) => setProvName(e.target.value)}
               placeholder="Full Name *"
-              className="min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
+              className="min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-800 px-3 text-xs text-slate-900 dark:text-slate-100"
             />
             <input
               required
@@ -473,20 +473,20 @@ export function UserManagementManager({ onDataChanged }: Props) {
               value={provEmail}
               onChange={(e) => setProvEmail(e.target.value)}
               placeholder="Email Address *"
-              className="min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
+              className="min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-800 px-3 text-xs text-slate-900 dark:text-slate-100"
             />
             <input
               value={provPhone}
               onChange={(e) => setProvPhone(e.target.value)}
               placeholder="10-digit Mobile (+91 optional)"
-              className="min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
+              className="min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-800 px-3 text-xs text-slate-900 dark:text-slate-100"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
                 value={provCityId}
                 onChange={(e) => setProvCityId(e.target.value)}
                 placeholder="Town (shiggaon)"
-                className="min-h-[42px] rounded-xl border border-slate-200 px-3 text-xs text-slate-900"
+                className="min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-800 px-3 text-xs text-slate-900 dark:text-slate-100"
               />
               <BrandedSelectField
                 value={provStatus}
@@ -497,14 +497,14 @@ export function UserManagementManager({ onDataChanged }: Props) {
                   { value: 'active', label: 'Active' },
                   { value: 'flagged', label: 'Flagged' },
                 ]}
-                className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800"
+                className="min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-slate-800 dark:text-slate-200"
               />
             </div>
           </div>
 
           {provisionType === 'subadmin' && (
-            <div className="space-y-1.5 rounded-xl border border-blue-200 bg-blue-50/50 p-3">
-              <label className="block text-xs font-extrabold text-[#1E3A8A]">
+            <div className="space-y-1.5 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/50 p-3">
+              <label className="block text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                 Scoped Sub-Admin Permission Role
               </label>
               <BrandedSelectField
@@ -521,23 +521,23 @@ export function UserManagementManager({ onDataChanged }: Props) {
                   { value: 'marketing_admin', label: 'Marketing Admin (Offers Drafts)' },
                   { value: 'analyst', label: 'Analyst (Read-Only Oversight)' },
                 ]}
-                className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900"
+                className="min-h-[42px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-slate-900 dark:text-slate-100"
               />
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-600 dark:text-slate-300">
                 Sub-Admins cannot alter Super Admin accounts or access permissions outside their scope.
               </p>
             </div>
           )}
 
           {provisionType === 'vendor' && (
-            <div className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50/40 p-3">
-              <p className="text-xs font-extrabold text-amber-900">Linked Store Profile</p>
+            <div className="space-y-2.5 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/30 p-3">
+              <p className="text-xs font-extrabold text-amber-900 dark:text-amber-200">Linked Store Profile</p>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <input
                   value={provStoreName}
                   onChange={(e) => setProvStoreName(e.target.value)}
                   placeholder="Store / Hotel Name (e.g. Sri Annapoorna Tiffins)"
-                  className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900"
+                  className="min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs text-slate-900 dark:text-slate-100"
                 />
                 <BrandedSelectField
                   value={provStoreVertical}
@@ -553,22 +553,22 @@ export function UserManagementManager({ onDataChanged }: Props) {
                     { value: 'Stationery & Books', label: 'Stationery & Books' },
                     { value: 'Home & Kitchen', label: 'Home & General' },
                   ]}
-                  className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
+                  className="min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-slate-800 dark:text-slate-200"
                 />
                 <input
                   value={provStoreAddress}
                   onChange={(e) => setProvStoreAddress(e.target.value)}
                   placeholder="Shop Address in Town"
-                  className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900"
+                  className="min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs text-slate-900 dark:text-slate-100"
                 />
                 <input
                   value={provStoreUpi}
                   onChange={(e) => setProvStoreUpi(e.target.value)}
                   placeholder="Store UPI ID (e.g. shop@ybl)"
-                  className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900"
+                  className="min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs text-slate-900 dark:text-slate-100"
                 />
               </div>
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
                 <input
                   type="checkbox"
                   checked={provAutoApproveStore}
@@ -584,7 +584,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
             <button
               type="button"
               onClick={() => setProvisionOpen(false)}
-              className="min-h-[40px] rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-600"
+              className="min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-800 px-4 text-xs font-bold text-slate-600 dark:text-slate-300"
             >
               Cancel
             </button>
@@ -608,14 +608,14 @@ export function UserManagementManager({ onDataChanged }: Props) {
               value={searchQuery}
               onChange={(e) => updateSearchQuery(e.target.value)}
               placeholder="Search name, phone, email, or UID..."
-              className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white pr-9 pl-9 text-xs text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+              className="min-h-[42px] w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pr-9 pl-9 text-xs text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
             />
             {searchQuery && (
               <button
                 type="button"
                 aria-label="Clear user search"
                 onClick={() => updateSearchQuery('')}
-                className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700"
+                className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -639,7 +639,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                 },
                 { value: 'flagged', label: `Flagged (${flaggedCount})` },
               ]}
-              className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800"
+              className="min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold text-slate-800 dark:text-slate-200"
             />
           </div>
         </div>
@@ -649,7 +649,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
       {loading ? (
         <TableSkeleton rows={5} />
       ) : filteredUsers.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
           No users match your filter.
         </div>
       ) : (
@@ -669,8 +669,8 @@ export function UserManagementManager({ onDataChanged }: Props) {
               return (
                 <div
                   key={u.id}
-                  className={`rounded-2xl border bg-white p-3.5 shadow-2xs transition ${
-                    u.isFlagged ? 'border-rose-300 bg-rose-50/15' : 'border-slate-200'
+                  className={`rounded-2xl border bg-white dark:bg-slate-900 p-3.5 shadow-2xs transition ${
+                    u.isFlagged ? 'border-rose-300 bg-rose-50/15' : 'border-slate-200 dark:border-slate-800'
                   }`}
                 >
                   {isEditing ? (
@@ -680,17 +680,17 @@ export function UserManagementManager({ onDataChanged }: Props) {
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
                           placeholder="Full name"
-                          className="min-w-0 rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                          className="min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs"
                         />
                         <input
                           value={editPhone}
                           onChange={(e) => setEditPhone(e.target.value)}
                           placeholder="Phone number"
-                          className="min-w-0 rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                          className="min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs"
                         />
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                        <span className="text-xs font-bold text-slate-600">Assigned roles:</span>
+                      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2">
+                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Assigned roles:</span>
                         {(
                           [
                             ['customer', 'Customer'],
@@ -701,7 +701,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                         ).map(([roleKey, roleTitle]) => (
                           <label
                             key={roleKey}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800"
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-800 dark:text-slate-200"
                           >
                             <input
                               type="checkbox"
@@ -723,7 +723,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                               value: key,
                               label: ADMIN_ROLE_LABELS[key],
                             }))}
-                            className="ml-auto rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-[#1E3A8A]"
+                            className="ml-auto rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-bold text-[#1E3A8A] dark:text-blue-300"
                           />
                         )}
                       </div>
@@ -740,7 +740,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                         <button
                           type="button"
                           onClick={() => setEditingUserId(null)}
-                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600"
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
                         >
                           <X className="h-3.5 w-3.5" />
                           Cancel
@@ -754,21 +754,21 @@ export function UserManagementManager({ onDataChanged }: Props) {
                         <div className="flex min-w-0 flex-1 items-center gap-2">
                           <span
                             aria-hidden="true"
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A]/10 text-[11px] font-extrabold text-[#1E3A8A]"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A]/10 dark:bg-blue-500/15 text-[11px] font-extrabold text-[#1E3A8A] dark:text-blue-300"
                           >
                             {((u.name || u.email || 'U').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('') || 'U').toUpperCase()}
                           </span>
                           <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                            <p className="truncate text-sm font-extrabold leading-snug text-slate-950">
+                            <p className="truncate text-sm font-extrabold leading-snug text-slate-950 dark:text-slate-50">
                               {u.name || u.email || u.phone || u.id}
                             </p>
                             {u.isFlagged ? (
-                              <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200">
+                              <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-rose-50 dark:bg-rose-950/40 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300 ring-1 ring-rose-200">
                                 <ShieldAlert className="h-2.5 w-2.5" />
                                 Flagged
                               </span>
                             ) : (
-                              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                                 <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                                 Active
                               </span>
@@ -784,7 +784,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             type="button"
                             disabled={isBusy}
                             onClick={() => startEditingUser(u)}
-                            className="hd-hit-expand inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-[#1E3A8A] hover:bg-slate-50 disabled:opacity-50"
+                            className="hd-hit-expand inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-[11px] font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
                           >
                             <Pencil className="h-3 w-3 shrink-0" />
                             <span>Edit</span>
@@ -795,7 +795,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                             disabled={isBusy}
                             aria-label={`More actions for ${u.name || u.email || u.id}`}
                             onClick={() => setOverflowUser(u)}
-                            className="hd-hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                            className="hd-hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
                           >
                             <MoreVertical className="h-4 w-4" />
                           </button>
@@ -803,7 +803,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                       </div>
 
                       {/* Row 2: Full-Width Details (Role pills + Phone + Email + UID pill — zero dead space) */}
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-600">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
                         {userRoles.map((r) => (
                           <span
                             key={r}
@@ -811,10 +811,10 @@ export function UserManagementManager({ onDataChanged }: Props) {
                               r === 'admin'
                                 ? 'bg-[#1E3A8A] text-[#F59E0B]'
                                 : r === 'vendor'
-                                  ? 'bg-amber-100 text-amber-900'
+                                  ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
                                   : r === 'runner'
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : 'bg-blue-50 text-[#1E3A8A]'
+                                    ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
+                                    : 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300'
                             }`}
                           >
                             {r === 'vendor'
@@ -828,7 +828,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                                   : 'Customer'}
                           </span>
                         ))}
-                        {u.phone && <span className="font-semibold text-slate-800 tabular-nums">{u.phone}</span>}
+                        {u.phone && <span className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">{u.phone}</span>}
                         {(u.email || u.id) && (
                           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                             {u.email && <span className="min-w-0 max-w-full truncate">{u.email}</span>}
@@ -839,7 +839,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                                 setToast(`Copied UID: ${u.id}`);
                               }}
                               title="Tap to copy full UID"
-                              className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 hover:bg-slate-200"
+                              className="shrink-0 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
                             >
                               {u.id.slice(0, 8)}…
                             </button>
@@ -848,18 +848,18 @@ export function UserManagementManager({ onDataChanged }: Props) {
                       </div>
 
                       {u.isFlagged && u.flagReason && (
-                        <p className="text-[11px] font-medium text-rose-700">
+                        <p className="text-[11px] font-medium text-rose-700 dark:text-rose-300">
                           {u.flagReason}
                         </p>
                       )}
 
                       {isFlagging && (
-                        <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5">
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/35 p-2.5">
                           <input
                             value={flagReasonInput}
                             onChange={(e) => setFlagReasonInput(e.target.value)}
                             placeholder="Reason for flagging user..."
-                            className="min-h-[44px] min-w-[180px] flex-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-base text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
+                            className="min-h-[44px] min-w-[180px] flex-1 rounded-lg border border-amber-300 dark:border-amber-700/60 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-base text-slate-900 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:text-xs"
                           />
                           <button
                             type="button"
@@ -872,7 +872,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                           <button
                             type="button"
                             onClick={() => setFlaggingUserId(null)}
-                            className="min-h-[44px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600"
+                            className="min-h-[44px] rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-slate-600 dark:text-slate-300"
                           >
                             Cancel
                           </button>
@@ -896,14 +896,14 @@ export function UserManagementManager({ onDataChanged }: Props) {
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl"
+                className="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pb-[env(safe-area-inset-bottom)] shadow-2xl"
               >
-                <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-4 py-3">
+                <div className="flex items-start justify-between gap-2 border-b border-slate-100 dark:border-slate-800 px-4 py-3">
                   <div className="min-w-0">
-                    <h3 className="truncate text-sm font-extrabold text-slate-950">
+                    <h3 className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50">
                       {overflowUser.name || overflowUser.email || 'Account Actions'}
                     </h3>
-                    <p className="truncate text-xs text-slate-500">
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                       {overflowUser.email || overflowUser.phone || overflowUser.id}
                     </p>
                   </div>
@@ -911,7 +911,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                     type="button"
                     aria-label="Close actions"
                     onClick={() => setOverflowUser(null)}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -925,16 +925,16 @@ export function UserManagementManager({ onDataChanged }: Props) {
                       setOverflowUser(null);
                       openFlagPrompt(target);
                     }}
-                    className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-left transition hover:border-amber-300 hover:bg-amber-50/50"
+                    className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-left transition hover:border-amber-300 hover:bg-amber-50/50"
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600">
                       <Flag className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-extrabold text-slate-950">
+                      <p className="text-sm font-extrabold text-slate-950 dark:text-slate-50">
                         {overflowUser.isFlagged ? 'Unflag Account' : 'Flag Account'}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         {overflowUser.isFlagged ? 'Restore normal standing' : 'Mark account for review'}
                       </p>
                     </div>
@@ -949,13 +949,13 @@ export function UserManagementManager({ onDataChanged }: Props) {
                         setFlaggingUserId(null);
                         setDeletingUserId(target.id);
                       }}
-                      className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/50 px-3.5 py-2.5 text-left transition hover:bg-rose-50"
+                      className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/50 px-3.5 py-2.5 text-left transition hover:bg-rose-50 dark:hover:bg-rose-900/35"
                     >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 dark:bg-rose-900/45 text-rose-600">
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-extrabold text-rose-800">Delete Account</p>
+                        <p className="text-sm font-extrabold text-rose-800 dark:text-rose-300">Delete Account</p>
                         <p className="text-xs text-rose-600/90">
                           Revoke sessions &amp; remove from Auth &amp; Firestore
                         </p>

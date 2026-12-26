@@ -111,7 +111,7 @@ export function ShareProductButton({
         type="button"
         aria-label={label}
         onClick={(e) => void handleShare(e)}
-        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-slate-600 shadow-xs backdrop-blur-xs transition hover:border-[#1E3A8A]/40 hover:text-[#1E3A8A] active:scale-95 ${className}`}
+        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 text-slate-600 dark:text-slate-300 shadow-xs backdrop-blur-xs transition hover:border-[#1E3A8A]/40 hover:text-[#1E3A8A] dark:hover:text-blue-300 active:scale-95 ${className}`}
       >
         {copied ? (
           <Check className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
@@ -128,7 +128,7 @@ export function ShareProductButton({
             aria-live="polite"
             className="pointer-events-none fixed inset-x-0 top-14 z-[100] flex justify-center px-4"
           >
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-[#1E3A8A] px-3.5 py-2 text-xs font-extrabold text-white shadow-lg">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-800/60 bg-[#1E3A8A] px-3.5 py-2 text-xs font-extrabold text-white shadow-lg">
               <Check className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
               <span>{toastMsg}</span>
             </span>

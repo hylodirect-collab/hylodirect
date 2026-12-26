@@ -117,25 +117,25 @@ export function CategoriesManager() {
   return (
     <div className="space-y-6">
       {toast && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>{toast}</span>
         </div>
       )}
       <form
         onSubmit={handleSaveCategory}
-        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5"
+        className="space-y-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5"
       >
         <div>
-          <h2 className="text-base font-bold text-[#1E3A8A]">Add Store / Product Category</h2>
-          <p className="text-xs text-slate-600">
+          <h2 className="text-base font-bold text-[#1E3A8A] dark:text-blue-300">Add Store / Product Category</h2>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
             Images are automatically resized to max 600x600px and compressed to WebP under 80 KB before upload.
           </p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label htmlFor="category-name-en" className="mb-1 block text-xs font-bold text-slate-700">
+            <label htmlFor="category-name-en" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
               Category (English) *
             </label>
             <input
@@ -144,11 +144,11 @@ export function CategoriesManager() {
               value={nameEn}
               onChange={(e) => setNameEn(e.target.value)}
               placeholder="e.g. Groceries & Kirana"
-              className="min-h-[40px] w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className="min-h-[40px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label htmlFor="category-name-kn" className="mb-1 block text-xs font-bold text-slate-700">
+            <label htmlFor="category-name-kn" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
               Category (Kannada) *
             </label>
             <input
@@ -157,11 +157,11 @@ export function CategoriesManager() {
               value={nameKn}
               onChange={(e) => setNameKn(e.target.value)}
               placeholder="e.g. ದಿನಸಿ ಮತ್ತು ಕಿರಾಣಿ"
-              className="min-h-[40px] w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              className="min-h-[40px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label htmlFor="category-sort-order" className="mb-1 block text-xs font-bold text-slate-700">
+            <label htmlFor="category-sort-order" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
               Sort Order *
             </label>
             <input
@@ -172,13 +172,13 @@ export function CategoriesManager() {
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value)}
               placeholder="1, 2, 3..."
-              className="min-h-[40px] w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums"
+              className="min-h-[40px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm tabular-nums"
             />
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#1E3A8A]/30 bg-[#1E3A8A]/5 px-4 py-2 text-xs font-semibold text-[#1E3A8A] hover:bg-[#1E3A8A]/10">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#1E3A8A]/30 dark:border-blue-700/60 bg-[#1E3A8A]/5 dark:bg-blue-500/10 px-4 py-2 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 hover:bg-[#1E3A8A]/10 dark:hover:bg-blue-500/20">
             <Upload className="h-4 w-4" />
             {uploading ? 'Compressing & Uploading...' : 'Upload Category Image (Auto WebP < 80KB)'}
             <input
@@ -202,11 +202,11 @@ export function CategoriesManager() {
           <img
             src={imageUrl}
             alt="Category preview"
-            className="h-16 w-16 rounded-xl border border-slate-200 object-cover"
+            className="h-16 w-16 rounded-xl border border-slate-200 dark:border-slate-800 object-cover"
           />
         )}
 
-        {error && <p className="rounded-lg bg-red-50 p-2.5 text-xs text-red-600">{error}</p>}
+        {error && <p className="rounded-lg bg-red-50 dark:bg-rose-950/40 p-2.5 text-xs text-red-600">{error}</p>}
 
         <button
           type="submit"
@@ -231,7 +231,7 @@ export function CategoriesManager() {
                 return categories.slice(start, start + pageSize).map((cat) => (
                   <div
                     key={cat.id}
-                    className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-3"
+                    className="flex items-center justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       {cat.imageUrl ? (
@@ -239,16 +239,16 @@ export function CategoriesManager() {
                         <img
                           src={cat.imageUrl}
                           alt={cat.name?.en}
-                          className="h-11 w-11 shrink-0 rounded-xl border border-slate-100 object-cover"
+                          className="h-11 w-11 shrink-0 rounded-xl border border-slate-100 dark:border-slate-800 object-cover"
                         />
                       ) : (
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-400">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-400">
                           #{cat.sortOrder}
                         </div>
                       )}
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-slate-900">{cat.name?.en}</p>
-                        <p className="truncate text-xs text-slate-600">{cat.name?.kn}</p>
+                        <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">{cat.name?.en}</p>
+                        <p className="truncate text-xs text-slate-600 dark:text-slate-300">{cat.name?.kn}</p>
                       </div>
                     </div>
                     <button

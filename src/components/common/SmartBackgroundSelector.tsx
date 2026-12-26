@@ -46,14 +46,14 @@ export function SmartBackgroundSelector({
     <div className="hd-surface space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 dark:bg-blue-500/15 text-[#1E3A8A] dark:text-blue-300">
             <Palette className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h3 className="text-xs font-extrabold text-slate-950 sm:text-sm">
+            <h3 className="text-xs font-extrabold text-slate-950 dark:text-slate-50 sm:text-sm">
               {isKn ? 'ಸ್ಮಾರ್ಟ್ ಹಿನ್ನೆಲೆ ಶೈಲಿ' : 'Smart Background Theme'}
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {hasOverride
                 ? isKn
                   ? 'ಈ ಸಾಧನದಲ್ಲಿ ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಆಯ್ಕೆ ಉಳಿಸಲಾಗಿದೆ'
@@ -71,7 +71,7 @@ export function SmartBackgroundSelector({
             onClick={() =>
               portal === 'customer' ? setCustomerBgOverride(null) : setSellerBgOverride(null)
             }
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-slate-100"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-100 dark:hover:bg-slate-700"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>{isKn ? 'ಡೀಫಾಲ್ಟ್ ಮರುಹೊಂದಿಸಿ' : 'Use Default'}</span>
@@ -96,14 +96,14 @@ export function SmartBackgroundSelector({
               aria-pressed={isSelected}
               className={`group flex min-h-[54px] items-center gap-2.5 rounded-xl border p-2 text-left transition ${
                 isSelected
-                  ? 'border-[#1E3A8A] bg-blue-50/60 ring-2 ring-[#1E3A8A]/20'
-                  : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                  ? 'border-[#1E3A8A] dark:border-blue-400 bg-blue-50/60 dark:bg-blue-950/40 ring-2 ring-[#1E3A8A]/20'
+                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               <span
                 aria-hidden="true"
                 style={{ background: preset.swatchGradient }}
-                className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200/90 shadow-2xs"
+                className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200/90 dark:border-slate-800 shadow-2xs"
               >
                 {isSelected && (
                   <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#1E3A8A] text-white">
@@ -112,10 +112,10 @@ export function SmartBackgroundSelector({
                 )}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-extrabold text-slate-900">
+                <span className="block truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
                   {isKn ? preset.labelKn : preset.label}
                 </span>
-                <span className="block truncate text-xs text-slate-500">
+                <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
                   {preset.id === (portal === 'customer' ? adminCustomerDefault : adminSellerDefault)
                     ? isKn
                       ? 'ಡೀಫಾಲ್ಟ್'

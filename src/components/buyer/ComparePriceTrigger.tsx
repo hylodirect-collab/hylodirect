@@ -53,13 +53,13 @@ export function ComparePriceTrigger({
       <button
         type="button"
         onClick={handleOpen}
-        className={`flex w-full items-center justify-between gap-2 rounded-2xl border border-[#1E3A8A]/20 bg-white px-4 py-2.5 text-left shadow-2xs transition hover:border-[#F59E0B] hover:bg-amber-50/40 ${className}`}
+        className={`flex w-full items-center justify-between gap-2 rounded-2xl border border-[#1E3A8A]/20 dark:border-blue-700/50 bg-white dark:bg-slate-900 px-4 py-2.5 text-left shadow-2xs transition hover:border-[#F59E0B] hover:bg-amber-50/40 dark:hover:bg-amber-900/35 ${className}`}
       >
-        <span className="inline-flex min-w-0 items-center gap-2 text-xs font-extrabold text-[#1E3A8A] sm:text-sm">
+        <span className="inline-flex min-w-0 items-center gap-2 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 sm:text-sm">
           <Scale className="h-4 w-4 shrink-0 text-[#F59E0B]" />
           <span className="truncate">{t('triggerLabel')}</span>
         </span>
-        <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600">
+        <span className="shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
           {t('triggerBadge')}
         </span>
       </button>

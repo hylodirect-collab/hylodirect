@@ -134,12 +134,12 @@ function AccordionSectionCard({
   return (
     <section
       id={`section-${id}`}
-      className={`overflow-hidden rounded-2xl border bg-white shadow-2xs transition ${
+      className={`overflow-hidden rounded-2xl border bg-white dark:bg-slate-900 shadow-2xs transition ${
         errorText
           ? 'border-rose-300 ring-1 ring-rose-200'
           : expanded
             ? 'border-[#1E3A8A]/35'
-            : 'border-slate-200'
+            : 'border-slate-200 dark:border-slate-800'
       }`}
     >
       <button
@@ -147,39 +147,39 @@ function AccordionSectionCard({
         aria-expanded={expanded}
         aria-controls={`section-panel-${id}`}
         onClick={onToggle}
-        className="flex min-h-[56px] w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1E3A8A]"
+        className="flex min-h-[56px] w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/70 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1E3A8A]"
       >
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <span
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
               errorText
-                ? 'bg-rose-50 text-rose-700'
+                ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300'
                 : expanded
                   ? 'bg-[#1E3A8A] text-[#F59E0B]'
-                  : 'bg-slate-100 text-[#1E3A8A]'
+                  : 'bg-slate-100 dark:bg-slate-800 text-[#1E3A8A] dark:text-blue-300'
             }`}
           >
             {icon}
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-extrabold text-slate-950 sm:text-sm">
+              <span className="text-xs font-extrabold text-slate-950 dark:text-slate-50 sm:text-sm">
                 {index}. {title}
               </span>
               {errorText && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-extrabold text-rose-800">
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 dark:bg-rose-900/45 px-2 py-0.5 text-[11px] font-extrabold text-rose-800 dark:text-rose-300">
                   <AlertCircle className="h-3 w-3" aria-hidden="true" />
                   Fix required
                 </span>
               )}
             </div>
-            <p className="mt-0.5 truncate text-xs font-medium text-slate-500">
+            <p className="mt-0.5 truncate text-xs font-medium text-slate-500 dark:text-slate-400">
               {errorText || summary}
             </p>
           </div>
         </div>
         {expanded ? (
-          <ChevronUp className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+          <ChevronUp className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
         ) : (
           <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
         )}
@@ -188,7 +188,7 @@ function AccordionSectionCard({
       {expanded && (
         <div
           id={`section-panel-${id}`}
-          className="space-y-3 border-t border-slate-100 px-3.5 py-3.5 sm:px-4"
+          className="space-y-3 border-t border-slate-100 dark:border-slate-800 px-3.5 py-3.5 sm:px-4"
         >
           {children}
         </div>
@@ -1072,7 +1072,7 @@ export function VendorStoreSettingsPanel({
   // Reusable Section Content Blocks (rendered in Accordions when store exists, or Steps in Wizard)
   const renderBrandingContent = () => (
     <div className="space-y-3.5">
-      <div className="rounded-xl border border-slate-200/90 bg-slate-50/50 p-3">
+      <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 p-3">
         <ProductImageUploader
           images={logoUrls}
           onChange={setLogoUrls}
@@ -1084,14 +1084,14 @@ export function VendorStoreSettingsPanel({
       </div>
 
       {/* Theme Accent Swatches & Dropdown */}
-      <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/75 p-3">
+      <div className="space-y-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/70 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-extrabold text-slate-800">
+          <span className="text-xs font-extrabold text-slate-800 dark:text-slate-200">
             {isKn ? 'ಥೀಮ್ ಬಣ್ಣ (Theme Accent)' : 'Theme Accent (WCAG AA)'}
           </span>
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
-              contrastPass ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
+              contrastPass ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
             }`}
           >
             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
@@ -1101,7 +1101,7 @@ export function VendorStoreSettingsPanel({
 
         <div className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700">
+            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
               {isKn ? 'ಬ್ರ್ಯಾಂಡ್ ಥೀಮ್' : 'Theme Preset'}
             </label>
             <BrandedSelectField
@@ -1114,12 +1114,12 @@ export function VendorStoreSettingsPanel({
                 label: isKn ? p.labelKn : p.label,
                 swatchHex: p.accentHex,
               }))}
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-bold"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700">
+            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
               {isKn ? 'ಟೆಂಪ್ಲೇಟ್ ವಿನ್ಯಾಸ' : 'Template Override'}
             </label>
             <BrandedSelectField
@@ -1131,13 +1131,13 @@ export function VendorStoreSettingsPanel({
                 label: isKn ? tpl.labelKn : tpl.labelEn,
               }))}
               searchable
-              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-bold"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-bold text-slate-700">
+          <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
             {isKn ? 'ಅಂಗಡಿ ಟ್ಯಾಗ್‌ಲೈನ್ (ಐಚ್ಛಿಕ)' : 'Store Tagline (Optional)'}
           </label>
           <input
@@ -1145,13 +1145,13 @@ export function VendorStoreSettingsPanel({
             maxLength={80}
             onChange={(e) => setTagline(e.target.value)}
             placeholder="e.g. Fresh groceries delivered across Shiggaon"
-            className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs"
+            className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-base sm:text-xs"
           />
         </div>
       </div>
 
       {/* Compact Live Theme & Logo Preview */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+      <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs">
         <div
           className="h-3 w-full"
           style={{
@@ -1164,7 +1164,7 @@ export function VendorStoreSettingsPanel({
               <img
                 src={logoUrls[0]}
                 alt={nameEn || 'Store logo'}
-                className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 bg-white object-cover"
+                className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 object-cover"
               />
             ) : (
               <span
@@ -1175,10 +1175,10 @@ export function VendorStoreSettingsPanel({
               </span>
             )}
             <div className="min-w-0">
-              <p className="truncate text-xs font-extrabold text-slate-950">
+              <p className="truncate text-xs font-extrabold text-slate-950 dark:text-slate-50">
                 {nameEn.trim() || activeStore?.name?.en || 'Your Store Name'}
               </p>
-              <p className="truncate text-[11px] text-slate-500">
+              <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                 {tagline.trim() || selectedTemplateMeta.labelEn}
               </p>
             </div>
@@ -1203,7 +1203,7 @@ export function VendorStoreSettingsPanel({
   const renderIdentityContent = () => (
     <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
       <div>
-        <label className="mb-1 block text-xs font-bold text-slate-700">
+        <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
           {isKn ? 'ಅಂಗಡಿ ಹೆಸರು (ಇಂಗ್ಲಿಷ್) *' : 'Shop Name (English) *'}
         </label>
         <input
@@ -1212,22 +1212,22 @@ export function VendorStoreSettingsPanel({
           value={nameEn}
           onChange={(e) => setNameEn(e.target.value)}
           placeholder="e.g. Siddharth Kirana Store"
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
+          className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-base sm:text-sm"
         />
       </div>
       <div>
-        <label className="mb-1 block text-xs font-bold text-slate-700">
+        <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
           {isKn ? 'ಅಂಗಡಿ ಹೆಸರು (ಕನ್ನಡ)' : 'Shop Name (Kannada)'}
         </label>
         <input
           value={nameKn}
           onChange={(e) => setNameKn(e.target.value)}
           placeholder="ಕನ್ನಡ ಹೆಸರು (ಐಚ್ಛಿಕ)"
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
+          className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-base sm:text-sm"
         />
       </div>
       <div className="min-[360px]:col-span-2">
-        <label className="mb-1 flex items-center gap-1 text-xs font-bold text-slate-700">
+        <label className="mb-1 flex items-center gap-1 text-xs font-bold text-slate-700 dark:text-slate-300">
           <Building2 className="h-3.5 w-3.5" /> {isKn ? 'ಅಂಗಡಿ ವರ್ಗ *' : 'Store Category *'}
         </label>
         <BrandedSelectField
@@ -1239,11 +1239,11 @@ export function VendorStoreSettingsPanel({
             label: category,
           }))}
           searchable
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold sm:text-sm"
+          className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold sm:text-sm"
         />
       </div>
       <div>
-        <label className="mb-1 block text-xs font-bold text-slate-700">
+        <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
           {isKn ? 'WhatsApp / ಮೊಬೈಲ್ ಸಂಖ್ಯೆ *' : 'WhatsApp / Mobile *'}
         </label>
         <input
@@ -1254,11 +1254,11 @@ export function VendorStoreSettingsPanel({
           value={phone}
           onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
           placeholder="10-digit mobile"
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
+          className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-base sm:text-sm"
         />
       </div>
       <div>
-        <label className="mb-1 block text-xs font-bold text-slate-700">
+        <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
           {isKn ? 'ಕಾರ್ಯನಿರ್ವಹಿಸುವ ನಗರ *' : 'Operating City *'}
         </label>
         <BrandedSelectField
@@ -1274,7 +1274,7 @@ export function VendorStoreSettingsPanel({
                 }))
           }
           searchable
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold sm:text-sm"
+          className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold sm:text-sm"
         />
         {activeCityObj && (
           <span className="sr-only">{activeCityObj.name?.en}</span>
@@ -1286,7 +1286,7 @@ export function VendorStoreSettingsPanel({
   const renderLocationContent = () => (
     <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
       <div>
-        <label className="mb-1 block text-xs font-bold text-slate-700">
+        <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
           {isKn ? 'ಡೆಲಿವರಿ ಪಿನ್‌ಕೋಡ್‌ಗಳು *' : 'Delivery Pincodes *'}
         </label>
         <input
@@ -1295,22 +1295,22 @@ export function VendorStoreSettingsPanel({
           value={pincodesRaw}
           onChange={(e) => setPincodesRaw(e.target.value)}
           placeholder="581205, 581206"
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
+          className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-base sm:text-sm"
         />
       </div>
       <div>
-        <label className="mb-1 block text-xs font-bold text-slate-700">
+        <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
           {isKn ? 'ತೆರೆಯುವ ಸಮಯ' : 'Opening Hours'}
         </label>
         <input
           value={openingHours}
           onChange={(e) => setOpeningHours(e.target.value)}
           placeholder="07:30 AM - 09:30 PM"
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
+          className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-base sm:text-sm"
         />
       </div>
       <div className="min-[360px]:col-span-2">
-        <label className="mb-1 block text-xs font-bold text-slate-700">
+        <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
           {isKn ? 'ಅಂಗಡಿ ಬೀದಿ ವಿಳಾಸ *' : 'Shop Street Address *'}
         </label>
         <input
@@ -1319,38 +1319,38 @@ export function VendorStoreSettingsPanel({
           value={addressLine}
           onChange={(e) => setAddressLine(e.target.value)}
           placeholder="e.g. Main Market Road, Shiggaon"
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
+          className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-base sm:text-sm"
         />
       </div>
       <div>
-        <label className="mb-1 block text-xs font-bold text-slate-700">
+        <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
           {isKn ? 'ಹತ್ತಿರದ ಗುರುತು (ಐಚ್ಛಿಕ)' : 'Landmark (Optional)'}
         </label>
         <input
           value={landmark}
           onChange={(e) => setLandmark(e.target.value)}
           placeholder="Near Bus Stand"
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
+          className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-base sm:text-sm"
         />
       </div>
       <div>
-        <label className="mb-1 block text-xs font-bold text-slate-700">
+        <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
           {isKn ? 'Google Maps ಲಿಂಕ್' : 'Google Maps Link'}
         </label>
         <input
           value={googleMapsUrl}
           onChange={(e) => setGoogleMapsUrl(e.target.value)}
           placeholder="Maps URL"
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
+          className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-base sm:text-sm"
         />
       </div>
     </div>
   );
 
   const renderFulfillmentContent = () => (
-    <div className="space-y-3 rounded-xl bg-slate-50 p-3">
+    <div className="space-y-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 p-3">
       {!fulfillmentSettings.runnerEnabled && (
-        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs font-semibold text-amber-900">
+        <p role="status" className="rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
           {isKn
             ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ರನ್ನರ್ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿಲ್ಲ. ಗ್ರಾಹಕರು ಅಂಗಡಿ-ಡೆಲಿವರಿ ಅಥವಾ ಸೆಲ್ಫ್-ಪಿಕಪ್ ಆಯ್ಕೆಮಾಡಬಹುದು.'
             : 'HyloDirect Runner is currently unavailable. Customers can choose supported store delivery or self-pickup only.'}
@@ -1363,14 +1363,14 @@ export function VendorStoreSettingsPanel({
           onClick={() => setHasOwnDelivery(true)}
           className={`flex min-h-[44px] items-start gap-2 rounded-xl border p-2.5 text-left transition ${
             hasOwnDelivery
-              ? 'border-[#1E3A8A] bg-white shadow-xs'
-              : 'border-slate-200 bg-transparent text-slate-600'
+              ? 'border-[#1E3A8A] dark:border-blue-400 bg-white dark:bg-slate-900 shadow-xs'
+              : 'border-slate-200 dark:border-slate-800 bg-transparent text-slate-600 dark:text-slate-300'
           }`}
         >
-          <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
+          <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
           <div>
-            <p className="text-xs font-bold text-slate-900">Store Delivery + Pickup</p>
-            <p className="text-[11px] text-slate-500">Own staff · Keep 100% delivery fee</p>
+            <p className="text-xs font-bold text-slate-900 dark:text-slate-100">Store Delivery + Pickup</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Own staff · Keep 100% delivery fee</p>
           </div>
         </button>
 
@@ -1379,16 +1379,16 @@ export function VendorStoreSettingsPanel({
           onClick={() => setHasOwnDelivery(false)}
           className={`flex min-h-[44px] items-start gap-2 rounded-xl border p-2.5 text-left transition ${
             !hasOwnDelivery
-              ? 'border-[#10B981] bg-white shadow-xs'
-              : 'border-slate-200 bg-transparent text-slate-600'
+              ? 'border-[#10B981] bg-white dark:bg-slate-900 shadow-xs'
+              : 'border-slate-200 dark:border-slate-800 bg-transparent text-slate-600 dark:text-slate-300'
           }`}
         >
           <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
           <div>
-            <p className="text-xs font-bold text-slate-900">
+            <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
               {fulfillmentSettings.runnerEnabled ? 'Pickup + Runner' : 'Self-Pickup Only'}
             </p>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               {fulfillmentSettings.runnerEnabled
                 ? 'Counter pickup or Hylo runner'
                 : 'Shoppers collect at counter'}
@@ -1399,20 +1399,20 @@ export function VendorStoreSettingsPanel({
 
       <div className="grid grid-cols-1 gap-2.5 pt-1 min-[360px]:grid-cols-2">
         <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">Min Order (INR)</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Min Order (INR)</label>
           <input
             type="number"
             min={0}
             value={minOrderValue}
             onChange={(e) => setMinOrderValue(e.target.value)}
-            className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-base sm:text-sm"
+            className="min-h-[44px] w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-base sm:text-sm"
           />
         </div>
 
         {hasOwnDelivery && (
           <>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Delivery Fee (INR)
               </label>
               <input
@@ -1420,11 +1420,11 @@ export function VendorStoreSettingsPanel({
                 min={0}
                 value={deliveryFee}
                 onChange={(e) => setDeliveryFee(e.target.value)}
-                className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-base sm:text-sm"
+                className="min-h-[44px] w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-base sm:text-sm"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Free Delivery Above (INR)
               </label>
               <input
@@ -1432,14 +1432,14 @@ export function VendorStoreSettingsPanel({
                 min={0}
                 value={freeDeliveryMinCart}
                 onChange={(e) => setFreeDeliveryMinCart(e.target.value)}
-                className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-base sm:text-sm"
+                className="min-h-[44px] w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-base sm:text-sm"
               />
             </div>
           </>
         )}
 
         <div>
-          <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-slate-700">
+          <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
             <Clock className="h-3 w-3" /> Pickup Prep (mins)
           </label>
           <input
@@ -1448,7 +1448,7 @@ export function VendorStoreSettingsPanel({
             max={60}
             value={pickupPrepMinutes}
             onChange={(e) => setPickupPrepMinutes(e.target.value)}
-            className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-base sm:text-sm"
+            className="min-h-[44px] w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-base sm:text-sm"
           />
         </div>
       </div>
@@ -1458,7 +1458,7 @@ export function VendorStoreSettingsPanel({
   const renderPaymentsContent = () => (
     <div className="space-y-3">
       <div>
-        <label className="mb-1 block text-xs font-bold text-slate-700">
+        <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
           {isKn ? 'ಅಂಗಡಿ UPI ID *' : 'Shop UPI ID *'}
         </label>
         <input
@@ -1467,13 +1467,13 @@ export function VendorStoreSettingsPanel({
           value={upiId}
           onChange={(e) => setUpiId(e.target.value)}
           placeholder="e.g. shop@ybl"
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm"
+          className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-base sm:text-sm"
         />
       </div>
 
       <UpiQrUploadField value={upiQrImageUrl} onChange={setUpiQrImageUrl} />
 
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3">
         <button
           type="button"
           onClick={() => setShowOptionalBank((v) => !v)}
@@ -1481,12 +1481,12 @@ export function VendorStoreSettingsPanel({
           className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left"
         >
           <div className="flex min-w-0 items-center gap-2">
-            <Landmark className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+            <Landmark className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
             <div className="min-w-0">
-              <p className="truncate text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">
+              <p className="truncate text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
                 {isKn ? 'ಬ್ಯಾಂಕ್ ವಿವರಗಳು (ಐಚ್ಛಿಕ)' : 'Bank Settlement Details (Optional)'}
               </p>
-              <p className="truncate text-[11px] text-slate-500">
+              <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                 {bankAccountNumber.trim()
                   ? `Masked ${bankAccountNumber.slice(-4)} · ${bankIfsc || 'IFSC'}`
                   : isKn
@@ -1496,9 +1496,9 @@ export function VendorStoreSettingsPanel({
             </div>
           </div>
           {showOptionalBank ? (
-            <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" />
+            <ChevronUp className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
           ) : (
-            <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
           )}
         </button>
 
@@ -1508,25 +1508,25 @@ export function VendorStoreSettingsPanel({
               value={bankHolderName}
               onChange={(e) => setBankHolderName(e.target.value)}
               placeholder="Account Holder Name"
-              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm"
+              className="min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-base sm:text-sm"
             />
             <input
               value={bankAccountNumber}
               onChange={(e) => setBankAccountNumber(e.target.value)}
               placeholder="Account Number"
-              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm"
+              className="min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-base sm:text-sm"
             />
             <input
               value={bankIfsc}
               onChange={(e) => setBankIfsc(e.target.value.toUpperCase())}
               placeholder="IFSC (e.g. SBIN0001234)"
-              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-base uppercase sm:text-sm"
+              className="min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-base uppercase sm:text-sm"
             />
             <input
               value={bankName}
               onChange={(e) => setBankName(e.target.value)}
               placeholder="Bank Name"
-              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm"
+              className="min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-base sm:text-sm"
             />
           </div>
         )}
@@ -1553,8 +1553,8 @@ export function VendorStoreSettingsPanel({
               role="status"
               className={`rounded-2xl border px-3.5 py-2.5 text-xs font-semibold ${
                 activeStore?.pendingChangesMeta?.status === 'changes_requested'
-                  ? 'border-orange-300 bg-orange-50 text-orange-950'
-                  : 'border-amber-200 bg-amber-50 text-amber-950'
+                  ? 'border-orange-300 bg-orange-50 dark:bg-orange-950/40 text-orange-950'
+                  : 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200'
               }`}
             >
               <p>
@@ -1569,7 +1569,7 @@ export function VendorStoreSettingsPanel({
                       : 'Your latest changes are pending Admin approval. You can keep editing—new changes merge into your pending request.'}
               </p>
               {activeStore?.pendingChangesMeta?.adminNote && (
-                <p className="mt-1.5 rounded-lg bg-white/80 px-2.5 py-1.5 text-xs font-bold text-orange-900">
+                <p className="mt-1.5 rounded-lg bg-white/80 dark:bg-slate-900/80 px-2.5 py-1.5 text-xs font-bold text-orange-900">
                   {isKn ? 'Admin ಟಿಪ್ಪಣಿ: ' : 'Admin note: '}
                   {activeStore.pendingChangesMeta.adminNote}
                 </p>
@@ -1589,12 +1589,12 @@ export function VendorStoreSettingsPanel({
             </div>
           )}
           {errorMsg && (
-            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+            <div role="alert" className="rounded-xl border border-red-200 dark:border-rose-800/60 bg-red-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-red-700 dark:text-rose-300">
               {errorMsg}
             </div>
           )}
           {!hasPendingApproval && successMsg && (
-            <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
+            <div role="status" className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
               {successMsg}
             </div>
           )}
@@ -1602,7 +1602,7 @@ export function VendorStoreSettingsPanel({
 
         {isWizard ? (
           <div className="hd-surface space-y-4 p-4 sm:p-5">
-            <div className="space-y-2 border-b border-slate-100 pb-3">
+            <div className="space-y-2 border-b border-slate-100 dark:border-slate-800 pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-[200px] flex-1">
                   <StickyProgress
@@ -1613,7 +1613,7 @@ export function VendorStoreSettingsPanel({
                   />
                 </div>
                 {draftSavedAt && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
                     <CheckCircle2 className="h-3 w-3 text-[#10B981]" />
                     {isKn ? `ಉಳಿಸಲಾಗಿದೆ ${draftSavedAt}` : `Draft saved ${draftSavedAt}`}
                   </span>
@@ -1746,19 +1746,19 @@ export function VendorStoreSettingsPanel({
           <div className="flex min-w-0 flex-col gap-2">
             <div className="flex min-w-0 items-center justify-between gap-2 text-xs">
               {isDirty ? (
-                <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-bold text-amber-800">
+                <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-bold text-amber-800 dark:text-amber-300">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-[#F59E0B]" />
                   <span className="truncate">{isKn ? 'ಉಳಿಸದ ಬದಲಾವಣೆಗಳಿವೆ' : 'Unsaved changes'}</span>
                 </span>
               ) : hasPendingApproval ? (
-                <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-bold text-amber-900">
+                <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-bold text-amber-900 dark:text-amber-200">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" />
                   <span className="truncate">
                     {isKn ? 'ಸಿಂಕ್ ಆಗಿದೆ · Admin ಅನುಮೋದನೆ ಬಾಕಿ' : 'Synced · Pending Admin Approval'}
                   </span>
                 </span>
               ) : (
-                <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-semibold text-emerald-700">
+                <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-semibold text-emerald-700 dark:text-emerald-300">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-[#10B981]" />
                   <span className="truncate">
                     {isKn ? 'ಲೈವ್ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ನೊಂದಿಗೆ ಸಿಂಕ್ ಆಗಿದೆ' : 'Synced with live platform'}
@@ -1782,7 +1782,7 @@ export function VendorStoreSettingsPanel({
                   type="button"
                   data-preview-trigger="true"
                   onClick={handlePreviewStore}
-                  className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] sm:flex-initial sm:px-3.5"
+                  className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] sm:flex-initial sm:px-3.5"
                 >
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span className="sm:hidden">{isKn ? 'ನೋಡಿ' : 'Preview'}</span>

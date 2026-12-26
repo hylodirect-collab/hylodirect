@@ -52,22 +52,22 @@ export function CustomerReferralCard({ locale }: { locale: 'en' | 'kn' }) {
     return (
       <div
         aria-hidden="true"
-        className="min-h-[168px] space-y-3 rounded-2xl border border-[#F59E0B]/25 bg-gradient-to-br from-amber-50/50 via-white to-amber-50/20 p-4 shadow-[0_2px_12px_-8px_rgba(245,158,11,0.18)] animate-pulse"
+        className="min-h-[168px] space-y-3 rounded-2xl border border-[#F59E0B]/25 bg-gradient-to-br from-amber-50/50 dark:from-amber-950/35 via-white dark:via-slate-900 to-amber-50/20 dark:to-amber-950/20 p-4 shadow-[0_2px_12px_-8px_rgba(245,158,11,0.18)] animate-pulse"
       >
         <div className="flex items-start gap-2.5">
           <div className="h-9 w-9 shrink-0 rounded-xl bg-amber-100/80" />
           <div className="min-w-0 flex-1 space-y-2 pt-0.5">
             <div className="h-4 w-48 max-w-full rounded-md bg-slate-200/80" />
-            <div className="h-3 w-56 max-w-full rounded-md bg-slate-100" />
+            <div className="h-3 w-56 max-w-full rounded-md bg-slate-100 dark:bg-slate-800" />
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <div className="h-10 w-28 rounded-xl bg-slate-100" />
+          <div className="h-10 w-28 rounded-xl bg-slate-100 dark:bg-slate-800" />
           <div className="h-10 w-32 rounded-xl bg-emerald-100/70" />
         </div>
         <div className="flex items-center gap-2">
-          <div className="h-5 w-16 rounded-full bg-slate-100" />
-          <div className="h-5 w-16 rounded-full bg-emerald-50" />
+          <div className="h-5 w-16 rounded-full bg-slate-100 dark:bg-slate-800" />
+          <div className="h-5 w-16 rounded-full bg-emerald-50 dark:bg-emerald-950/40" />
         </div>
       </div>
     );
@@ -102,18 +102,18 @@ export function CustomerReferralCard({ locale }: { locale: 'en' | 'kn' }) {
   };
 
   return (
-    <section className="space-y-3 rounded-2xl border border-[#F59E0B]/40 bg-gradient-to-br from-amber-50/75 via-white to-amber-50/35 p-4 shadow-[0_2px_12px_-8px_rgba(245,158,11,0.28)]">
+    <section className="space-y-3 rounded-2xl border border-[#F59E0B]/40 bg-gradient-to-br from-amber-50/75 dark:from-amber-950/40 via-white dark:via-slate-900 to-amber-50/35 dark:to-amber-950/30 p-4 shadow-[0_2px_12px_-8px_rgba(245,158,11,0.28)]">
       <div className="flex items-start gap-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-900/45 text-amber-700 dark:text-amber-300">
           <Gift className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-extrabold text-slate-950">
+          <h2 className="text-sm font-extrabold text-slate-950 dark:text-slate-50">
             {isKn
               ? `ಸ್ನೇಹಿತರನ್ನು ಆಹ್ವಾನಿಸಿ & ${formatInr(customerReward)} ಗಳಿಸಿ`
               : `Refer Friends & Earn ${formatInr(customerReward)}`}
           </h2>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-slate-600 dark:text-slate-300">
             {isKn
               ? `ಅವರ ಮೊದಲ ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್ ಮೇಲೆ (${formatInr(minOrder)}+)`
               : `On their first completed order (${formatInr(minOrder)}+)`}
@@ -126,13 +126,13 @@ export function CustomerReferralCard({ locale }: { locale: 'en' | 'kn' }) {
           type="button"
           onClick={() => copyValue(code, 'code')}
           aria-label={isKn ? 'ರೇಫರಲ್ ಕೋಡ್ ನಕಲಿಸಿ' : 'Copy referral code'}
-          className="inline-flex h-10 items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-900 transition hover:border-[#1E3A8A]/50"
+          className="inline-flex h-10 items-center gap-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-extrabold text-slate-900 dark:text-slate-100 transition hover:border-[#1E3A8A]/50 dark:hover:border-blue-600"
         >
           <span className="font-code-id tracking-wider">{code}</span>
           {copiedType === 'code' ? (
             <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
           ) : (
-            <Copy className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+            <Copy className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
           )}
         </button>
 
@@ -147,20 +147,20 @@ export function CustomerReferralCard({ locale }: { locale: 'en' | 'kn' }) {
         </a>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-slate-600">
-        <span className="rounded-full bg-white/90 px-2.5 py-0.5 ring-1 ring-slate-200/80 tabular-nums">
+      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+        <span className="rounded-full bg-white/90 dark:bg-slate-900/90 px-2.5 py-0.5 ring-1 ring-slate-200/80 dark:ring-slate-700 tabular-nums">
           {invitedCount} {isKn ? 'ಆಹ್ವಾನಿತ' : 'Invited'}
         </span>
         <span aria-hidden="true" className="text-slate-300">•</span>
-        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-emerald-800 ring-1 ring-emerald-200/80 tabular-nums">
+        <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-emerald-800 dark:text-emerald-300 ring-1 ring-emerald-200/80 dark:ring-emerald-800/60 tabular-nums">
           {qualifiedCount} {isKn ? 'ಅರ್ಹ' : 'Qualified'}
         </span>
       </div>
 
       {coupons.length > 0 && (
-        <div className="space-y-1.5 rounded-xl border border-emerald-200 bg-emerald-50/75 p-2.5">
-          <p className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-950">
-            <Tag className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+        <div className="space-y-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/75 p-2.5">
+          <p className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-950 dark:text-emerald-200">
+            <Tag className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
             <span>
               {isKn ? 'ನಿಮ್ಮ ಸಕ್ರಿಯ ರೇಫರಲ್ ಕೂಪನ್‌ಗಳು' : 'Unlocked Referral Coupons'}
             </span>
@@ -171,14 +171,14 @@ export function CustomerReferralCard({ locale }: { locale: 'en' | 'kn' }) {
                 key={c.code}
                 type="button"
                 onClick={() => copyValue(c.code, c.code)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-2.5 text-xs font-extrabold text-emerald-900"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700/60 bg-white dark:bg-slate-900 px-2.5 text-xs font-extrabold text-emerald-900 dark:text-emerald-200"
               >
                 <span className="font-code-id">{c.code}</span>
-                <span className="text-emerald-700">· {formatInr(c.discountValue)} off</span>
+                <span className="text-emerald-700 dark:text-emerald-300">· {formatInr(c.discountValue)} off</span>
                 {copiedType === c.code ? (
                   <Check className="h-3.5 w-3.5 text-emerald-600" />
                 ) : (
-                  <Copy className="h-3 w-3 text-slate-500" />
+                  <Copy className="h-3 w-3 text-slate-500 dark:text-slate-400" />
                 )}
               </button>
             ))}

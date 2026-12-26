@@ -291,16 +291,16 @@ export default function VendorDashboardPage() {
   }
 
   return (
-    <div className="hd-seller-smart-bg min-h-screen w-full max-w-full overflow-x-clip text-slate-900">
+    <div className="hd-seller-smart-bg min-h-screen w-full max-w-full overflow-x-clip text-slate-900 dark:text-slate-100">
       {/* Clean Mobile-First Header with Persistent Bilingual Switch */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
+      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
             <HyloDirectLogo className="h-7 w-7 shrink-0 sm:h-9 sm:w-9" />
             <div className="min-w-0 flex-1">
               <h1
                 title={store ? store.name?.en : 'Register Your Store on HyloDirect'}
-                className="line-clamp-1 text-[13px] font-extrabold leading-tight text-slate-950 sm:text-base"
+                className="line-clamp-1 text-[13px] font-extrabold leading-tight text-slate-950 dark:text-slate-50 sm:text-base"
               >
                 {store
                   ? (isKn ? store.name?.kn : store.name?.en) || store.name?.en
@@ -308,7 +308,7 @@ export default function VendorDashboardPage() {
                     ? 'HyloDirect ನಲ್ಲಿ ಅಂಗಡಿ ನೋಂದಾಯಿಸಿ'
                     : 'Register Your Store on HyloDirect'}
               </h1>
-              <p className="truncate text-[10px] font-medium text-slate-600 sm:text-[11px]">
+              <p className="truncate text-[10px] font-medium text-slate-600 dark:text-slate-300 sm:text-[11px]">
                 {isKn ? 'ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್' : 'Store Partner Portal'}
               </p>
             </div>
@@ -365,7 +365,7 @@ export default function VendorDashboardPage() {
         {toast && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3 text-xs font-bold text-emerald-900"
+            className="flex items-center gap-2 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3 text-xs font-bold text-emerald-900 dark:text-emerald-200"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
             <span>{toast}</span>
@@ -374,7 +374,7 @@ export default function VendorDashboardPage() {
         {errorMsg && (
           <div
             role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-800"
+            className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-sm font-semibold text-rose-800 dark:text-rose-300"
           >
             {errorMsg}
           </div>
@@ -411,7 +411,7 @@ export default function VendorDashboardPage() {
             {activeTab === 'settings' && storeSubView === 'availability' && (!store.isApproved || store.isPausedForDues) && (
               <div className="space-y-2">
                 {!store.isApproved && (
-                  <div className="rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/15 p-3 text-xs text-[#1E3A8A]">
+                  <div className="rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/15 p-3 text-xs text-[#1E3A8A] dark:text-blue-300">
                     <strong>{isKn ? 'ಪರಿಶೀಲನೆ ಬಾಕಿಯಿದೆ:' : 'Verification pending:'}</strong>{' '}
                     {isKn
                       ? 'ನಿಮ್ಮ ಅಂಗಡಿ ವಿವರಗಳನ್ನು ಕಳುಹಿಸಲಾಗಿದೆ. ಆಡಳಿತ ಅನುಮೋದಿಸಿದ ನಂತರ ಗ್ರಾಹಕರು ಆರ್ಡರ್ ಮಾಡಬಹುದು.'
@@ -419,7 +419,7 @@ export default function VendorDashboardPage() {
                   </div>
                 )}
                 {store.isPausedForDues && (
-                  <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+                  <div role="alert" className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-rose-800 dark:text-rose-300">
                     <strong>Storefront paused:</strong> Pending platform dues must be settled with HyloDirect Admin before customers can place new orders.
                   </div>
                 )}
@@ -474,7 +474,7 @@ export default function VendorDashboardPage() {
                 setStoreSubView('hub');
               }}
               title={isKn ? 'ಯೋಜನೆ ಮತ್ತು ರೇಫರಲ್' : 'Plans & Billing'}
-              className="border-b border-slate-200/80 pb-2"
+              className="border-b border-slate-200/80 dark:border-slate-800 pb-2"
             />
             <VendorPlanAndReferralCard
               store={store}
@@ -512,7 +512,7 @@ export default function VendorDashboardPage() {
                             ? 'ಖಾತೆ & ಭಾಷೆ'
                             : 'Settings & Language'
                 }
-                className="border-b border-slate-200/80 pb-2"
+                className="border-b border-slate-200/80 dark:border-slate-800 pb-2"
               />
             )}
 
@@ -535,7 +535,7 @@ export default function VendorDashboardPage() {
                         <img
                           src={store.logoUrl}
                           alt={store.name?.en || 'Store logo'}
-                          className="h-12 w-12 shrink-0 rounded-full border-2 border-[#F59E0B] bg-white object-cover shadow-inner"
+                          className="h-12 w-12 shrink-0 rounded-full border-2 border-[#F59E0B] bg-white dark:bg-slate-900 object-cover shadow-inner"
                         />
                       ) : (
                         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-extrabold text-white ring-2 ring-[#F59E0B] shadow-inner">
@@ -580,17 +580,17 @@ export default function VendorDashboardPage() {
                 </section>
 
                 {/* Grouped Store Tools Card (divide-y) */}
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-2xs">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800 shadow-2xs">
                   {[
                     {
                       id: 'availability',
                       title: isKn ? 'ಲಭ್ಯತೆ & ಸಮಯ' : 'Availability & Hours',
                       subtitle: availability.isOpen ? 'Open for Orders' : 'Closed',
                       badgeCls: availability.isOpen
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-rose-100 text-rose-800',
+                        ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
+                        : 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300',
                       icon: Power,
-                      iconCls: 'bg-emerald-50 text-emerald-700',
+                      iconCls: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300',
                       onClick: () => setStoreSubView('availability'),
                     },
                     {
@@ -600,7 +600,7 @@ export default function VendorDashboardPage() {
                         ? 'ಲೋಗೋ, ಥೀಮ್, ವಿಳಾಸ & UPI'
                         : 'Branding, theme, address & UPI',
                       icon: Store,
-                      iconCls: 'bg-blue-50 text-[#1E3A8A]',
+                      iconCls: 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
                       onClick: () => {
                         setProfileInitialSection(undefined);
                         setStoreSubView('profile');
@@ -611,7 +611,7 @@ export default function VendorDashboardPage() {
                       title: isKn ? 'ದಾಸ್ತಾನು & ಕಾಂಬೊ' : 'Catalogue & SKUs',
                       subtitle: isKn ? 'ದಾಸ್ತಾನು ತೆರೆಯಿರಿ' : 'Shelf, Master & Combos',
                       icon: Boxes,
-                      iconCls: 'bg-amber-50 text-amber-800',
+                      iconCls: 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300',
                       onClick: () => setActiveTab('inventory'),
                     },
                     {
@@ -619,7 +619,7 @@ export default function VendorDashboardPage() {
                       title: isKn ? 'ಆಫರ್ ಬ್ಯಾನರ್‌ಗಳು' : 'Offers & Promos',
                       subtitle: isKn ? 'ಪ್ರಚಾರ ಬ್ಯಾನರ್‌ಗಳು' : 'Store banners & codes',
                       icon: Megaphone,
-                      iconCls: 'bg-amber-50 text-[#D97706]',
+                      iconCls: 'bg-amber-50 dark:bg-amber-950/40 text-[#D97706]',
                       onClick: () => setStoreSubView('banners'),
                     },
                     {
@@ -627,7 +627,7 @@ export default function VendorDashboardPage() {
                       title: isKn ? 'ಯೋಜನೆ & ಬಿಲ್ಲಿಂಗ್' : 'Plans & Billing',
                       subtitle: isKn ? 'ರೇಫರಲ್ & ಯೋಜನೆ' : 'Growth & referrals',
                       icon: BadgePercent,
-                      iconCls: 'bg-emerald-50 text-emerald-700',
+                      iconCls: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300',
                       onClick: () => setActiveTab('plan'),
                     },
                     {
@@ -635,7 +635,7 @@ export default function VendorDashboardPage() {
                       title: isKn ? 'ಅಂಗಡಿ ವಿಶ್ಲೇಷಣೆ' : 'Store Analytics',
                       subtitle: isKn ? 'ಮಾರಾಟ & ಆರ್ಡರ್' : 'KPIs & sales summary',
                       icon: BarChart3,
-                      iconCls: 'bg-sky-50 text-sky-700',
+                      iconCls: 'bg-sky-50 dark:bg-sky-950/45 text-sky-700',
                       onClick: () => setActiveTab('overview'),
                     },
                     {
@@ -643,7 +643,7 @@ export default function VendorDashboardPage() {
                       title: isKn ? 'ಬೆಂಬಲ ಟಿಕೆಟ್‌ಗಳು' : 'Support Tickets',
                       subtitle: isKn ? 'ಆರ್ಡರ್ ದೂರು & ಉತ್ತರ' : 'Customer issues & replies',
                       icon: LifeBuoy,
-                      iconCls: 'bg-rose-50 text-rose-700',
+                      iconCls: 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300',
                       onClick: () => setStoreSubView('tickets'),
                     },
                     {
@@ -651,7 +651,7 @@ export default function VendorDashboardPage() {
                       title: isKn ? 'ಸೆಟ್ಟಿಂಗ್ & ಭಾಷೆ' : 'Settings & Language',
                       subtitle: isKn ? 'ಎಚ್ಚರಿಕೆ, ಭಾಷೆ, ನಿರ್ಗಮಿಸಿ' : 'Alerts, EN/ಕನ್ನಡ, Exit',
                       icon: Settings,
-                      iconCls: 'bg-slate-100 text-slate-700',
+                      iconCls: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
                       onClick: () => setStoreSubView('account'),
                     },
                   ].map((tile) => {
@@ -661,7 +661,7 @@ export default function VendorDashboardPage() {
                         key={tile.id}
                         type="button"
                         onClick={tile.onClick}
-                        className="group flex min-h-[56px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition hover:bg-slate-50/80 active:bg-slate-100/70"
+                        className="group flex min-h-[56px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition hover:bg-slate-50/80 dark:hover:bg-slate-800/80 active:bg-slate-100/70 dark:active:bg-slate-800"
                       >
                         <span
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tile.iconCls}`}
@@ -669,7 +669,7 @@ export default function VendorDashboardPage() {
                           <TileIcon className="h-4.5 w-4.5" aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-extrabold leading-tight text-slate-950">
+                          <p className="truncate text-sm font-extrabold leading-tight text-slate-950 dark:text-slate-50">
                             {tile.title}
                           </p>
                           {tile.badgeCls ? (
@@ -679,12 +679,12 @@ export default function VendorDashboardPage() {
                               {tile.subtitle}
                             </span>
                           ) : (
-                            <p className="mt-0.5 truncate text-xs font-medium text-slate-500">
+                            <p className="mt-0.5 truncate text-xs font-medium text-slate-500 dark:text-slate-400">
                               {tile.subtitle}
                             </p>
                           )}
                         </div>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A]" aria-hidden="true" />
+                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#1E3A8A] dark:group-hover:text-blue-300" aria-hidden="true" />
                       </button>
                     );
                   })}
@@ -692,16 +692,16 @@ export default function VendorDashboardPage() {
 
                 {/* Account, Role Switching, Support & Sign Out (Grouped divide-y) */}
                 <section className="space-y-1.5">
-                  <h3 className="px-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                  <h3 className="px-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {isKn ? 'ಖಾತೆ & ಬೆಂಬಲ' : 'Account & Support'}
                   </h3>
-                  <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-2xs">
+                  <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800 shadow-2xs">
                     <Link
                       href={`/${locale}`}
-                      className="flex min-h-[48px] items-center justify-between px-3.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                      className="flex min-h-[48px] items-center justify-between px-3.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
                       <span className="inline-flex items-center gap-2.5">
-                        <ShoppingBag className="h-4 w-4 text-[#1E3A8A]" />
+                        <ShoppingBag className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" />
                         {isKn ? 'ಗ್ರಾಹಕ ಅಪ್ಲಿಕೇಶನ್‌ಗೆ ಬದಲಿಸಿ' : 'Switch to Customer'}
                       </span>
                       <ChevronRight className="h-4 w-4 text-slate-400" />
@@ -710,22 +710,22 @@ export default function VendorDashboardPage() {
                     {user?.experiences?.admin && (
                       <Link
                         href={`/${locale}/admin`}
-                        className="flex min-h-[48px] items-center justify-between px-3.5 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50/60"
+                        className="flex min-h-[48px] items-center justify-between px-3.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50/60"
                       >
                         <span className="inline-flex items-center gap-2.5">
                           <Shield className="h-4 w-4" />
                           {isKn ? 'ಆಡಳಿತ ಕನ್ಸೋಲ್ ತೆರೆಯಿರಿ' : 'Admin Dashboard'}
                         </span>
-                        <ChevronRight className="h-4 w-4 text-[#1E3A8A]/70" />
+                        <ChevronRight className="h-4 w-4 text-[#1E3A8A]/70 dark:text-blue-300/80" />
                       </Link>
                     )}
 
                     <Link
                       href={`/${locale}/help`}
-                      className="flex min-h-[48px] items-center justify-between px-3.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                      className="flex min-h-[48px] items-center justify-between px-3.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
                       <span className="inline-flex items-center gap-2.5">
-                        <HelpCircle className="h-4 w-4 text-emerald-700" />
+                        <HelpCircle className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
                         {isKn ? 'ಸಹಾಯ ಮತ್ತು ಬೆಂಬಲ' : 'Help & Support'}
                       </span>
                       <ChevronRight className="h-4 w-4 text-slate-400" />
@@ -734,7 +734,7 @@ export default function VendorDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setLogoutModalOpen(true)}
-                      className="flex min-h-[48px] w-full items-center justify-between px-3.5 text-xs font-extrabold text-rose-700 hover:bg-rose-50/80"
+                      className="flex min-h-[48px] w-full items-center justify-between px-3.5 text-xs font-extrabold text-rose-700 dark:text-rose-300 hover:bg-rose-50/80"
                     >
                       <span className="inline-flex items-center gap-2.5">
                         <LogOut className="h-4 w-4" />
@@ -815,15 +815,15 @@ export default function VendorDashboardPage() {
 
             {store && storeSubView === 'account' && (
               <div className="space-y-3.5">
-                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 shadow-2xs">
+                <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800 shadow-2xs">
                   <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3">
-                    <span className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                    <span className="text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                       {isKn ? 'ಭಾಷೆ' : 'App Language'}
                     </span>
                     <LanguageSwitcher />
                   </div>
                   <div className="px-4 py-3">
-                    <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">
+                    <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                       {isKn ? 'ಪಾತ್ರ ಬದಲಿಸಿ' : 'Switch Workspace'}
                     </p>
                     <RoleExperienceSwitcher currentExperience="storeOwner" locale={locale} />
@@ -831,19 +831,19 @@ export default function VendorDashboardPage() {
                   {store?.isApproved && (
                     <Link
                       href={`/${locale}/store/${store.id}`}
-                      className="flex min-h-[48px] items-center justify-between px-4 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50/50"
+                      className="flex min-h-[48px] items-center justify-between px-4 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50/50"
                     >
                       <span className="inline-flex items-center gap-2">
                         <ExternalLink className="h-4 w-4" />
                         <span>{isKn ? 'ಗ್ರಾಹಕರ ಅಂಗಡಿ ನೋಡಿ' : 'View Live Storefront'}</span>
                       </span>
-                      <ChevronRight className="h-4 w-4 text-[#1E3A8A]/70" />
+                      <ChevronRight className="h-4 w-4 text-[#1E3A8A]/70 dark:text-blue-300/80" />
                     </Link>
                   )}
                   <button
                     type="button"
                     onClick={() => setLogoutModalOpen(true)}
-                    className="flex min-h-[48px] w-full items-center justify-between px-4 text-xs font-extrabold text-rose-700 hover:bg-rose-50/70"
+                    className="flex min-h-[48px] w-full items-center justify-between px-4 text-xs font-extrabold text-rose-700 dark:text-rose-300 hover:bg-rose-50/70"
                   >
                     <span className="inline-flex items-center gap-2">
                       <LogOut className="h-4 w-4" />
@@ -889,8 +889,8 @@ export default function VendorDashboardPage() {
         icon={availability.isOpen ? <CalendarClock className="h-5 w-5" /> : <Store className="h-5 w-5" />}
         iconClassName={
           availability.isOpen
-            ? 'bg-emerald-50 text-emerald-700'
-            : 'bg-blue-50 text-[#1E3A8A]'
+            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+            : 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300'
         }
         title={
           availability.isOpen
@@ -899,7 +899,7 @@ export default function VendorDashboardPage() {
         }
         description={
           <div className="space-y-2.5 text-left text-xs">
-            <p className="font-semibold text-slate-700">
+            <p className="font-semibold text-slate-700 dark:text-slate-300">
               {availability.isOpen
                 ? isKn
                   ? 'ಪ್ರಸ್ತುತ ತೆರೆದಿದೆ. ಮುಚ್ಚಿದರೆ ಹೊಸ ಆರ್ಡರ್‌ಗಳನ್ನು ತಾತ್ಕಾಲಿಕವಾಗಿ ನಿಲ್ಲಿಸಲಾಗುತ್ತದೆ.'
@@ -909,7 +909,7 @@ export default function VendorDashboardPage() {
                   : 'Currently CLOSED. Opening allows customers to place new orders.'}
             </p>
             {availability.nextEventLabel && (
-              <p className="text-slate-500">{availability.nextEventLabel}</p>
+              <p className="text-slate-500 dark:text-slate-400">{availability.nextEventLabel}</p>
             )}
             {!availability.isOpen && null}
             {availability.isOpen && (
@@ -917,11 +917,11 @@ export default function VendorDashboardPage() {
                 value={closedNote}
                 onChange={(e) => setClosedNote(e.target.value)}
                 placeholder="Optional note when closed (e.g. Opens at 4:30 PM)"
-                className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 sm:text-xs"
+                className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-base text-slate-900 dark:text-slate-100 sm:text-xs"
               />
             )}
             {store?.schedule?.enabled && (
-              <label className="flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+              <label className="flex cursor-pointer items-center gap-2 font-semibold text-slate-700 dark:text-slate-300">
                 <input
                   type="checkbox"
                   checked={autoResumeNextOpen}
@@ -943,7 +943,7 @@ export default function VendorDashboardPage() {
                   setActiveTab('settings');
                   setStoreSubView('availability');
                 }}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 font-bold text-[#1E3A8A] hover:bg-slate-100"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-100 dark:hover:bg-slate-700"
               >
                 <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{isKn ? 'ವಾರದ ಸಮಯ (Hours)' : 'Edit Weekly Hours'}</span>
@@ -956,7 +956,7 @@ export default function VendorDashboardPage() {
                     await handleResumeSchedule();
                     setAvailabilityConfirmOpen(false);
                   }}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
                 >
                   <span>{isKn ? 'ವೇಳಾಪಟ್ಟಿ ಅನುಸರಿಸಿ' : 'Resume Schedule'}</span>
                 </button>

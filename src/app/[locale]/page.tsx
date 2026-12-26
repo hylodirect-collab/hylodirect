@@ -49,7 +49,7 @@ export default async function CustomerMarketHomePage({
   const initialOffers = offersRes.status === 'fulfilled' ? offersRes.value : [];
 
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F5F7FB]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#F5F7FB] dark:bg-slate-950" />}>
       <HomeStorefrontClient initialBundle={initialBundle} initialOffers={initialOffers} />
     </Suspense>
   );

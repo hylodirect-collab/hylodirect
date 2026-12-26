@@ -166,10 +166,10 @@ export function GlowBadge({
 }: GlowBadgeProps) {
   const toneStyles =
     tone === 'amber'
-      ? 'border-amber-400/70 bg-amber-100/90 text-[#78350F]'
+      ? 'border-amber-400/70 bg-amber-100/90 text-[#78350F] dark:border-amber-500/50 dark:bg-amber-950/55 dark:text-amber-200'
       : tone === 'emerald'
-        ? 'border-emerald-500/60 bg-emerald-100/90 text-[#065F46]'
-        : 'border-blue-400/60 bg-blue-100/85 text-[#1E3A8A]';
+        ? 'border-emerald-500/60 bg-emerald-100/90 text-[#065F46] dark:border-emerald-500/50 dark:bg-emerald-950/55 dark:text-emerald-200'
+        : 'border-blue-400/60 bg-blue-100/85 text-[#1E3A8A] dark:border-blue-500/50 dark:bg-blue-950/55 dark:text-blue-300';
 
   return (
     <span

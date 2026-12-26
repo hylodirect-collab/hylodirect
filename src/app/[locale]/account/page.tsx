@@ -55,12 +55,12 @@ function getInitials(name?: string | null, email?: string | null): string {
 
 function AccountPageSkeleton() {
   return (
-    <div className="min-h-[100svh] bg-[#F8FAFC] pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
-      <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+    <div className="min-h-[100svh] bg-[#F8FAFC] dark:bg-slate-950 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+      <header className="sticky top-0 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-3.5 sm:px-6">
-          <div className="h-5 w-16 animate-pulse rounded-md bg-slate-200" />
-          <div className="h-5 w-20 animate-pulse rounded-md bg-slate-200" />
-          <div className="h-8 w-16 animate-pulse rounded-full bg-slate-100" />
+          <div className="h-5 w-16 animate-pulse rounded-md bg-slate-200 dark:bg-slate-700" />
+          <div className="h-5 w-20 animate-pulse rounded-md bg-slate-200 dark:bg-slate-700" />
+          <div className="h-8 w-16 animate-pulse rounded-full bg-slate-100 dark:bg-slate-800" />
         </div>
       </header>
 
@@ -80,21 +80,21 @@ function AccountPageSkeleton() {
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="h-16 animate-pulse rounded-2xl border border-slate-200/90 bg-white p-3"
+              className="h-16 animate-pulse rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-3"
             />
           ))}
         </div>
 
-        <div className="min-h-[168px] animate-pulse rounded-2xl border border-[#F59E0B]/25 bg-white p-4" />
+        <div className="min-h-[168px] animate-pulse rounded-2xl border border-[#F59E0B]/25 bg-white dark:bg-slate-900 p-4" />
 
-        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white">
+        <div className="overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
           {Array.from({ length: 5 }).map((_, i) => (
             <div
               key={i}
-              className="flex min-h-[50px] items-center gap-3 border-b border-slate-100 px-3.5 py-2.5 last:border-b-0"
+              className="flex min-h-[50px] items-center gap-3 border-b border-slate-100 dark:border-slate-800 px-3.5 py-2.5 last:border-b-0"
             >
-              <div className="h-4 w-4 rounded bg-slate-200" />
-              <div className="h-4 w-32 animate-pulse rounded bg-slate-100" />
+              <div className="h-4 w-4 rounded bg-slate-200 dark:bg-slate-700" />
+              <div className="h-4 w-32 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
             </div>
           ))}
         </div>
@@ -166,7 +166,7 @@ function CustomerAccountContent() {
             label: isKn ? 'ಮಾರುಕಟ್ಟೆ' : 'Storefront',
             sub: isKn ? 'ಸ್ಥಳೀಯ ಖರೀದಿ' : 'Shop local',
             icon: ShoppingBag,
-            tone: 'bg-amber-50 text-[#D97706]',
+            tone: 'bg-amber-50 dark:bg-amber-950/40 text-[#D97706] dark:text-amber-300',
           },
         ]
       : []),
@@ -178,7 +178,7 @@ function CustomerAccountContent() {
             label: isKn ? 'ಅಂಗಡಿ ಕನ್ಸೋಲ್' : 'Store Console',
             sub: isKn ? 'ಅಂಗಡಿ ನಿರ್ವಹಣೆ' : 'Manage store',
             icon: Store,
-            tone: 'bg-emerald-50 text-[#059669]',
+            tone: 'bg-emerald-50 dark:bg-emerald-950/40 text-[#059669] dark:text-emerald-300',
           },
         ]
       : []),
@@ -190,7 +190,7 @@ function CustomerAccountContent() {
             label: isKn ? 'ಅಡ್ಮಿನ್' : 'Admin',
             sub: isKn ? 'ಕನ್ಸೋಲ್' : 'Console',
             icon: LayoutGrid,
-            tone: 'bg-blue-50 text-[#1E3A8A]',
+            tone: 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
           },
         ]
       : []),
@@ -203,14 +203,14 @@ function CustomerAccountContent() {
           label: isKn ? 'ನನ್ನ ಆರ್ಡರ್‌ಗಳು' : 'My Orders',
           sub: isKn ? 'ಆರ್ಡರ್ ಟ್ರ್ಯಾಕ್ ಮಾಡಿ' : 'Track orders',
           icon: ReceiptText,
-          tone: 'bg-emerald-50 text-[#059669]',
+          tone: 'bg-emerald-50 dark:bg-emerald-950/40 text-[#059669] dark:text-emerald-300',
         },
         {
           href: `/${locale}/cart`,
           label: isKn ? 'ನನ್ನ ಬುಟ್ಟಿ' : 'My Cart',
           sub: cartCount > 0 ? formatItemCount(cartCount, locale) : isKn ? 'ಖಾಲಿಯಾಗಿದೆ' : 'Empty cart',
           icon: ShoppingBag,
-          tone: 'bg-amber-50 text-[#D97706]',
+          tone: 'bg-amber-50 dark:bg-amber-950/40 text-[#D97706] dark:text-amber-300',
         },
         {
           href: `/${locale}/wishlist?from=account`,
@@ -224,14 +224,14 @@ function CustomerAccountContent() {
                 ? 'ಉಳಿಸಿದವು'
                 : 'Saved items',
           icon: Heart,
-          tone: 'bg-rose-50 text-rose-500',
+          tone: 'bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-300',
         },
         {
           href: `/${locale}/account/recently-viewed`,
           label: isKn ? 'ಇತ್ತೀಚೆಗೆ ನೋಡಿದವು' : 'Recently Viewed',
           sub: isKn ? 'ಇತಿಹಾಸ' : 'History',
           icon: Clock3,
-          tone: 'bg-blue-50 text-[#1E3A8A]',
+          tone: 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
         },
       ]
     : [];
@@ -244,9 +244,9 @@ function CustomerAccountContent() {
   }
 
   return (
-    <div className="min-h-[100svh] bg-[#F8FAFC] pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+    <div className="min-h-[100svh] bg-[#F8FAFC] dark:bg-slate-950 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
       {/* Subpage Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-3.5 sm:px-6">
           <SmartBackButton
             fallbackHref={
@@ -270,7 +270,7 @@ function CustomerAccountContent() {
                     : 'Console'
             }
           />
-          <span className="truncate text-sm font-extrabold text-slate-950">
+          <span className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50">
             {isKn ? 'ಖಾತೆ' : 'Account'}
           </span>
           <LanguageSwitcher compact />
@@ -281,7 +281,7 @@ function CustomerAccountContent() {
         {deniedWorkspace && (
           <div
             role="alert"
-            className="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800"
+            className="flex items-center gap-2.5 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-rose-800 dark:text-rose-300"
           >
             <ShieldAlert className="h-4 w-4 shrink-0 text-rose-600" />
             <span>
@@ -339,7 +339,7 @@ function CustomerAccountContent() {
         </section>
 
         {error && (
-          <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs font-semibold text-rose-700">
+          <p role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-rose-700 dark:text-rose-300">
             {error}
           </p>
         )}
@@ -347,7 +347,7 @@ function CustomerAccountContent() {
         {/* Your Workspaces (3-tile horizontal row, role-gated) */}
         {workspaceTiles.length > 0 && (
           <section className="space-y-2">
-            <h2 className="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+            <h2 className="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {isKn ? 'ನಿಮ್ಮ ಕಾರ್ಯಕ್ಷೇತ್ರಗಳು' : 'Your Workspaces'}
             </h2>
             <div
@@ -366,16 +366,16 @@ function CustomerAccountContent() {
                     key={tile.label}
                     href={tile.href}
                     onClick={() => wsNav?.setActiveWorkspace(tile.ws)}
-                    className="hd-press-card flex min-w-0 flex-col items-start gap-2 rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)] transition hover:border-[#1E3A8A]/40 sm:flex-row sm:items-center sm:p-3"
+                    className="hd-press-card flex min-w-0 flex-col items-start gap-2 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)] transition hover:border-[#1E3A8A]/40 sm:flex-row sm:items-center sm:p-3"
                   >
                     <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${tile.tone}`}>
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-extrabold text-slate-950">
+                      <p className="truncate text-xs font-extrabold text-slate-950 dark:text-slate-50">
                         {tile.label}
                       </p>
-                      <p className="truncate text-[10px] font-medium text-slate-500">
+                      <p className="truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">
                         {tile.sub}
                       </p>
                     </div>
@@ -389,7 +389,7 @@ function CustomerAccountContent() {
         {/* Shopping & Activity (2×2 compact grid) */}
         {activityTiles.length > 0 && (
           <section className="space-y-2">
-            <h2 className="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+            <h2 className="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {isKn ? 'ಶಾಪಿಂಗ್ & ಚಟುವಟಿಕೆ' : 'Shopping & Activity'}
             </h2>
             <div className="grid grid-cols-2 gap-2">
@@ -399,16 +399,16 @@ function CustomerAccountContent() {
                   <Link
                     key={tile.label}
                     href={tile.href}
-                    className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-200/90 bg-white p-3 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)] transition hover:border-[#1E3A8A]/40 active:scale-[0.98]"
+                    className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)] transition hover:border-[#1E3A8A]/40 active:scale-[0.98]"
                   >
                     <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tile.tone}`}>
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-extrabold text-slate-950 sm:text-sm">
+                      <p className="truncate text-xs font-extrabold text-slate-950 dark:text-slate-50 sm:text-sm">
                         {tile.label}
                       </p>
-                      <p className="truncate text-[11px] font-medium text-slate-500 tabular-nums">
+                      <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
                         {tile.sub}
                       </p>
                     </div>
@@ -424,17 +424,17 @@ function CustomerAccountContent() {
 
         {/* Grouped divide-y Account Settings Card */}
         <section className="space-y-2">
-          <h2 className="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+          <h2 className="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {isKn ? 'ಖಾತೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು' : 'Account Settings'}
           </h2>
-          <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)]">
-            <div className="divide-y divide-slate-100">
+          <div className="overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)]">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
               <Link
                 href={`/${locale}/account/settings`}
-                className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50"
+                className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50 dark:hover:bg-slate-800"
               >
-                <UserIcon className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
-                <span className="min-w-0 flex-1 text-sm font-bold text-slate-900">
+                <UserIcon className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                <span className="min-w-0 flex-1 text-sm font-bold text-slate-900 dark:text-slate-100">
                   {isKn ? 'ನನ್ನ ಪ್ರೊಫೈಲ್' : 'My Profile'}
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
@@ -443,14 +443,14 @@ function CustomerAccountContent() {
               {experiences.customer && (
                 <Link
                   href={`/${locale}/account/addresses`}
-                  className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50"
+                  className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50 dark:hover:bg-slate-800"
                 >
-                  <MapPin className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 text-sm font-bold text-slate-900">
+                  <MapPin className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 text-sm font-bold text-slate-900 dark:text-slate-100">
                     {isKn ? 'ನನ್ನ ವಿಳಾಸಗಳು' : 'My Addresses'}
                   </span>
                   {addressCount !== null && (
-                    <span className="whitespace-nowrap text-xs font-semibold text-slate-500 tabular-nums">
+                    <span className="whitespace-nowrap text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                       {isKn ? `${addressCount} ಉಳಿಸಲಾಗಿದೆ` : `${addressCount} saved`}
                     </span>
                   )}
@@ -460,10 +460,10 @@ function CustomerAccountContent() {
 
               <Link
                 href={`/${locale}/account/notifications`}
-                className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50"
+                className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50 dark:hover:bg-slate-800"
               >
-                <Bell className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
-                <span className="min-w-0 flex-1 text-sm font-bold text-slate-900">
+                <Bell className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                <span className="min-w-0 flex-1 text-sm font-bold text-slate-900 dark:text-slate-100">
                   {isKn ? 'ಅಧಿಸೂಚನೆಗಳು' : 'Notifications'}
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
@@ -474,13 +474,13 @@ function CustomerAccountContent() {
                   type="button"
                   aria-expanded={themeOpen}
                   onClick={() => setThemeOpen((prev) => !prev)}
-                  className="flex min-h-[50px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition hover:bg-slate-50"
+                  className="flex min-h-[50px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800"
                 >
-                  <Palette className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 text-sm font-bold text-slate-900">
+                  <Palette className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 text-sm font-bold text-slate-900 dark:text-slate-100">
                     {isKn ? 'ಅಪ್ಲಿಕೇಶನ್ ಥೀಮ್' : 'App Theme'}
                   </span>
-                  <span className="whitespace-nowrap text-xs font-semibold text-slate-500">
+                  <span className="whitespace-nowrap text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {isKn ? activeThemePreset.labelKn : activeThemePreset.label}
                   </span>
                   {themeOpen ? (
@@ -490,7 +490,7 @@ function CustomerAccountContent() {
                   )}
                 </button>
                 {themeOpen && (
-                  <div className="border-t border-slate-100 bg-slate-50/70 p-3">
+                  <div className="border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3">
                     <SmartBackgroundSelector portal="customer" locale={locale} />
                   </div>
                 )}
@@ -498,10 +498,10 @@ function CustomerAccountContent() {
 
               <Link
                 href={`/${locale}/account/tickets`}
-                className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50"
+                className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50 dark:hover:bg-slate-800"
               >
-                <LifeBuoy className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
-                <span className="min-w-0 flex-1 text-sm font-bold text-slate-900">
+                <LifeBuoy className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+                <span className="min-w-0 flex-1 text-sm font-bold text-slate-900 dark:text-slate-100">
                   {isKn ? 'ನನ್ನ ದೂರು ಟಿಕೆಟ್‌ಗಳು' : 'My Tickets'}
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
@@ -509,10 +509,10 @@ function CustomerAccountContent() {
 
               <Link
                 href={`/${locale}/account/help`}
-                className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50"
+                className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50 dark:hover:bg-slate-800"
               >
-                <HelpCircle className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
-                <span className="min-w-0 flex-1 text-sm font-bold text-slate-900">
+                <HelpCircle className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                <span className="min-w-0 flex-1 text-sm font-bold text-slate-900 dark:text-slate-100">
                   {isKn ? 'ಸಹಾಯ & ಬೆಂಬಲ' : 'Help & Support'}
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
@@ -525,7 +525,7 @@ function CustomerAccountContent() {
         <button
           type="button"
           onClick={() => setLogoutConfirmOpen(true)}
-          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50/70 px-4 text-sm font-extrabold text-rose-700 transition hover:bg-rose-100/80 active:scale-[0.99]"
+          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/70 px-4 text-sm font-extrabold text-rose-700 dark:text-rose-300 transition hover:bg-rose-100/80 active:scale-[0.99]"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
           <span>{isKn ? 'ಸೈನ್ ಔಟ್' : 'Sign Out'}</span>

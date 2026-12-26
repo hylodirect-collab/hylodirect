@@ -158,14 +158,14 @@ export function BrandedSelectionSheet({
           }}
           placeholder={searchPlaceholder}
           aria-label={searchPlaceholder}
-          className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pr-11 pl-9 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:text-sm"
+          className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pr-11 pl-9 text-base text-slate-900 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:text-sm"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery('')}
             aria-label="Clear search"
-            className="absolute top-1/2 right-0 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white"
+            className="absolute top-1/2 right-0 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 dark:hover:text-white"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -215,7 +215,7 @@ export function BrandedSelectionSheet({
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -251,7 +251,7 @@ export function BrandedSelectionSheet({
                   className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-45 ${
                     selected
                       ? 'border-[#1E3A8A] bg-blue-50/75 dark:border-[#F59E0B] dark:bg-blue-950/40'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 dark:hover:bg-slate-800/70'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 dark:hover:bg-slate-800/70'
                   }`}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -266,7 +266,7 @@ export function BrandedSelectionSheet({
                       <img
                         src={opt.logoUrl}
                         alt=""
-                        className="h-9 w-9 shrink-0 rounded-xl border border-slate-200 bg-white object-cover dark:border-slate-700"
+                        className="h-9 w-9 shrink-0 rounded-xl border border-slate-200 bg-white dark:bg-slate-900 object-cover dark:border-slate-700"
                       />
                     ) : opt.icon ? (
                       <span

@@ -41,6 +41,8 @@ export async function generateMetadata({
   };
 }
 
+const THEME_INIT_SCRIPT = `(function(){try{var k='hylodirect_theme';var s=window.localStorage.getItem(k);var d=s==='dark'||(!s&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;if(d){r.classList.add('dark');r.style.colorScheme='dark';}else{r.classList.remove('dark');r.style.colorScheme='light';}}catch(e){}})();`;
+
 export default async function LocaleLayout({
   children,
   params,
@@ -52,8 +54,11 @@ export default async function LocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale}>
-      <body className="bg-slate-50 text-slate-900 antialiased">
+    <html lang={locale} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-50">
         <NextIntlClientProvider messages={messages}>
           <ViewportZoomGuard />
           <BackNavigationProvider>

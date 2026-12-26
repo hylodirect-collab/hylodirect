@@ -370,7 +370,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F7FB] text-slate-900">
+    <div className="min-h-screen bg-[#F5F7FB] text-slate-900 dark:text-slate-100">
       {verifyStage ? (
         <HyloVerificationStageLoader
           variant="fullscreen"
@@ -387,15 +387,15 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
         </div>
       ) : null}
 
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-xs">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3">
           <Link href={`/${locale}/partner`} className="flex items-center gap-2.5">
             <HyloDirectLogo className="h-9 w-9" />
             <div>
-              <span className="block text-base font-extrabold tracking-tight text-[#1E3A8A]">
+              <span className="block text-base font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300">
                 Hylo<span className="text-[#F59E0B]">Direct</span>
               </span>
-              <span className="block text-xs font-bold text-slate-500">
+              <span className="block text-xs font-bold text-slate-500 dark:text-slate-400">
                 {isKn ? 'ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್ & ಆನ್‌ಬೋರ್ಡಿಂಗ್' : 'Seller Portal & Store Onboarding'}
               </span>
             </div>
@@ -407,7 +407,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">{isKn ? 'ಹೊರಬನ್ನಿ' : 'Sign Out'}</span>
@@ -427,13 +427,13 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
           />
         ) : user && showOnboardingWizard ? (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#1E3A8A]/15 bg-white px-4 py-3 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#1E3A8A]/15 dark:border-blue-800/50 bg-white dark:bg-slate-900 px-4 py-3 shadow-2xs">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E3A8A]/10 dark:bg-blue-500/15 text-[#1E3A8A] dark:text-blue-300">
                   <Store className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-extrabold text-slate-900">
+                  <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
                     {newSellerReadyCard
                       ? isKn
                         ? 'ಹೊಸ ಮಾರಾಟಗಾರರಾಗಿ ನೋಂದಾಯಿಸಿ'
@@ -442,7 +442,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         ? 'ನಿಮ್ಮ ಅಂಗಡಿ ನೋಂದಣಿ'
                         : 'Complete Your Store Registration'}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {user.displayName || user.email || (user.phone ? `+91 ${user.phone}` : '')}
                   </p>
                 </div>
@@ -450,7 +450,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
               {user.role === 'vendor' && (
                 <Link
                   href={`/${locale}/vendor/dashboard`}
-                  className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50"
+                  className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
                 >
                   {isKn ? 'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್' : 'Dashboard'}
                   <ArrowRight className="h-3 w-3" />
@@ -459,7 +459,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
             </div>
 
             {banner.type === 'info' && (
-              <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+              <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
                 <span>{banner.message}</span>
               </div>
@@ -470,14 +470,14 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
         ) : (
           <div className="space-y-5">
             <div className="text-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-extrabold text-[#1E3A8A] ring-1 ring-blue-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/45 px-3 py-1 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 ring-1 ring-blue-200">
                 <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />
                 {isKn ? 'ತ್ವರಿತ ಮತ್ತು ಸುರಕ್ಷಿತ ಮಾರಾಟಗಾರರ ಪ್ರವೇಶ' : 'Fast, Hassle-Free Seller Access'}
               </span>
-              <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+              <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-3xl">
                 {isKn ? 'HyloDirect ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್' : 'HyloDirect Seller Portal'}
               </h1>
-              <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
+              <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">
                 {isKn
                   ? 'ಮೊಬೈಲ್ OTP ಮೂಲಕ ತಕ್ಷಣ ಲಾಗಿನ್ ಆಗಿ ಅಥವಾ Store Owner ಖಾತೆಯನ್ನು ರಚಿಸಿ.'
                   : 'Sign in with your mobile number in seconds, or continue with your Store Owner email or Google account.'}
@@ -488,9 +488,9 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
             {claimedStoreName && (
               <div
                 role="status"
-                className="flex items-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-bold text-[#1E3A8A]"
+                className="flex items-center gap-2 rounded-2xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 px-3.5 py-2.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300"
               >
-                <Store className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                <Store className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
                 <span>
                   {isKn
                     ? `ಅಂಗಡಿ ಕ್ಲೈಮ್ ಸಿದ್ಧವಾಗಿದೆ: ${claimedStoreName} — ವಿವರಗಳನ್ನು ಮೊದಲೇ ಭರ್ತಿ ಮಾಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ.`
@@ -501,7 +501,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
             {capturedRefCode && (
               <div
                 role="status"
-                className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-900"
+                className="flex items-center gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-2.5 text-xs font-bold text-emerald-900 dark:text-emerald-200"
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
                 <span>
@@ -512,7 +512,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
               </div>
             )}
             <div className="hd-surface p-5 sm:p-6">
-              <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1">
+              <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 p-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -522,7 +522,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                   className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-extrabold transition ${
                     entryTab === 'seller'
                       ? 'bg-[#1E3A8A] text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
                   <Smartphone className="h-3.5 w-3.5" />
@@ -537,7 +537,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                   className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-extrabold transition ${
                     entryTab === 'owner'
                       ? 'bg-[#1E3A8A] text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
                   <Mail className="h-3.5 w-3.5" />
@@ -548,7 +548,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
               {banner.type === 'error' && (
                 <div
                   role="alert"
-                  className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800"
+                  className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2.5 text-xs font-semibold text-rose-800 dark:text-rose-300"
                 >
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
                   <span>{banner.message}</span>
@@ -556,7 +556,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
               )}
 
               {banner.type === 'info' && (
-                <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800">
+                <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
                   <span>{banner.message}</span>
                 </div>
@@ -582,8 +582,8 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                     onVerified={handleOtpLoginSuccess}
                   />
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
-                    <span className="text-slate-500">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-3 text-xs">
+                    <span className="text-slate-500 dark:text-slate-400">
                       {isKn ? 'ಹೊಸ ಮಾರಾಟಗಾರರೇ?' : 'New to selling on HyloDirect?'}
                     </span>
                     <button
@@ -592,7 +592,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         setEntryTab('owner');
                         setOwnerMode('signup');
                       }}
-                      className="font-bold text-[#1E3A8A] hover:underline"
+                      className="font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
                     >
                       {isKn ? 'ಅಥವಾ Store Owner ಖಾತೆ ತೆರೆಯಿರಿ →' : 'Or register with Email / Google →'}
                     </button>
@@ -601,7 +601,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
               ) : (
                 <div className="mt-5 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-extrabold text-slate-900">
+                    <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
                       {ownerMode === 'signup'
                         ? isKn
                           ? 'Store Owner ಖಾತೆ ತೆರೆಯಿರಿ'
@@ -616,7 +616,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         setOwnerMode(ownerMode === 'signup' ? 'signin' : 'signup');
                         setBanner({ type: 'idle' });
                       }}
-                      className="text-xs font-bold text-[#1E3A8A] hover:underline"
+                      className="text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
                     >
                       {ownerMode === 'signup'
                         ? isKn
@@ -633,10 +633,10 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                     type="button"
                     disabled={googleBusy || busy}
                     onClick={() => void handleGoogleOwnerAuth()}
-                    className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs font-extrabold text-slate-800 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
+                    className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-xs font-extrabold text-slate-800 dark:text-slate-200 shadow-2xs transition hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
                   >
                     {googleBusy ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A]" />
+                      <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A] dark:text-blue-300" />
                     ) : (
                       <GoogleGIcon />
                     )}
@@ -646,17 +646,17 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                   </button>
 
                   <div className="flex items-center gap-3">
-                    <span className="h-px flex-1 bg-slate-200" />
+                    <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
                     <span className="text-xs font-medium text-slate-400">
                       {isKn ? 'ಅಥವಾ ಇಮೇಲ್‌ನೊಂದಿಗೆ' : 'or continue with email'}
                     </span>
-                    <span className="h-px flex-1 bg-slate-200" />
+                    <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
                   </div>
 
                   <form onSubmit={handleEmailOwnerSubmit} className="space-y-3">
                     {ownerMode === 'signup' && (
                       <div>
-                        <label htmlFor="so-fullname" className="mb-1 block text-xs font-bold text-slate-700">
+                        <label htmlFor="so-fullname" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                           {isKn ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full Name'}
                         </label>
                         <input
@@ -667,13 +667,13 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
                           placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು' : 'Your full name'}
-                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                         />
                       </div>
                     )}
 
                     <div>
-                      <label htmlFor="so-email" className="mb-1 block text-xs font-bold text-slate-700">
+                      <label htmlFor="so-email" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                         {isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email Address'}
                       </label>
                       <input
@@ -684,12 +684,12 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="owner@store.com"
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                       />
                     </div>
 
                     <div>
-                      <label htmlFor="so-password" className="mb-1 block text-xs font-bold text-slate-700">
+                      <label htmlFor="so-password" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
                         {isKn ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password'}
                       </label>
                       <div className="relative">
@@ -702,13 +702,13 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="••••••••"
-                          className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-10 pl-3.5 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 py-2.5 pr-10 pl-3.5 text-sm text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword((prev) => !prev)}
                           aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          className="absolute top-2.5 right-2.5 rounded-lg p-1 text-slate-400 hover:text-slate-700"
+                          className="absolute top-2.5 right-2.5 rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                         >
                           {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
@@ -718,7 +718,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                           <button
                             type="button"
                             onClick={() => void handleForgotPassword()}
-                            className="text-xs font-bold text-[#1E3A8A] hover:underline"
+                            className="text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
                           >
                             {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?' : 'Forgot password?'}
                           </button>
@@ -750,7 +750,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
             <div className="text-center">
               <Link
                 href={`/${locale}/login`}
-                className="text-xs font-semibold text-slate-500 hover:text-[#1E3A8A]"
+                className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-[#1E3A8A] dark:hover:text-blue-300"
               >
                 {isKn ? 'ಗ್ರಾಹಕರಾಗಿ ಶಾಪಿಂಗ್ ಮಾಡಲು ಬಯಸುವಿರಾ? ಇಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ →' : 'Shopping as a customer? Sign in here →'}
               </Link>

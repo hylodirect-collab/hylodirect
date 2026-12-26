@@ -704,7 +704,7 @@ export default function CustomerOrdersPage() {
       hasBottomBar={false}
       className="hd-smart-bg min-h-screen pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-20"
     >
-      <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-2 px-3.5 sm:px-4">
           <SmartBackButton
             fallbackHref={`/${locale}`}
@@ -712,7 +712,7 @@ export default function CustomerOrdersPage() {
           />
           <Link href={`/${locale}`} className="flex items-center gap-1.5">
             <HyloDirectLogo className="h-6 w-6 shrink-0" />
-            <span className="text-sm font-extrabold tracking-tight text-[#1E3A8A]">
+            <span className="text-sm font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300">
               Hylo<span className="text-[#F59E0B]">Direct</span>
             </span>
           </Link>
@@ -723,7 +723,7 @@ export default function CustomerOrdersPage() {
       {pendingPayOrder && (
         <StickyBar position="top" maxWidthClass="max-w-4xl" ariaLabel="Pending UPI Payment">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2 text-xs font-bold text-[#1E3A8A]">
+            <div className="flex min-w-0 items-center gap-2 text-xs font-bold text-[#1E3A8A] dark:text-blue-300">
               <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" />
               <span className="truncate">
                 {isKn
@@ -748,14 +748,14 @@ export default function CustomerOrdersPage() {
       )}
 
       <main className="mx-auto max-w-4xl space-y-3.5 p-3.5 sm:p-6">
-        {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+        {error && <p role="alert" className="rounded-xl bg-rose-50 dark:bg-rose-950/40 p-3 text-sm text-rose-700 dark:text-rose-300">{error}</p>}
         {reorderNotice && (
           <p
             role={reorderNotice.tone === 'error' ? 'alert' : 'status'}
             className={`rounded-xl border px-3 py-2 text-xs font-bold ${
               reorderNotice.tone === 'error'
-                ? 'border-rose-200 bg-rose-50 text-rose-800'
-                : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                ? 'border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300'
+                : 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
             }`}
           >
             {reorderNotice.text}
@@ -765,13 +765,13 @@ export default function CustomerOrdersPage() {
           <section
             role="status"
             aria-live="polite"
-            className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 shadow-xs sm:p-4"
+            className="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3.5 shadow-xs sm:p-4"
           >
             <div className="flex items-start justify-between gap-2.5">
               <div className="flex min-w-0 items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-300" />
                 <div className="min-w-0">
-                  <h2 className="text-sm font-extrabold text-emerald-900">
+                  <h2 className="text-sm font-extrabold text-emerald-900 dark:text-emerald-200">
                     {isKn ? 'ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗಿದೆ!' : 'Order placed successfully'}
                   </h2>
                   <p className="mt-0.5 text-xs text-emerald-900/85">
@@ -787,7 +787,7 @@ export default function CustomerOrdersPage() {
                         setCopiedRef(true);
                         window.setTimeout(() => setCopiedRef(false), 1800);
                       }}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100/60"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-300 dark:border-emerald-700/60 bg-white dark:bg-slate-900 px-3 text-xs font-extrabold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/45"
                     >
                       {copiedRef ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Copy className="h-3.5 w-3.5" />}
                       <span className="font-mono">
@@ -820,10 +820,10 @@ export default function CustomerOrdersPage() {
           </section>
         )}
         <div>
-          <h1 className="text-xl font-extrabold text-[#1E3A8A]">
+          <h1 className="text-xl font-extrabold text-[#1E3A8A] dark:text-blue-300">
             {isKn ? '\u0CA8\u0CA8\u0CCD\u0CA8 \u0C86\u0CB0\u0CCD\u0CA1\u0CB0\u0CCD\u200C\u0C97\u0CB3\u0CC1' : 'My Orders'}
           </h1>
-          <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-slate-600">
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
             <span>
               {isKn
@@ -836,7 +836,7 @@ export default function CustomerOrdersPage() {
         {loading ? (
           <HyloOrderSkeleton count={4} />
         ) : orders.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
             <HyloAsset kind="empty-orders" alt={isKn ? 'ಆರ್ಡರ್‌ಗಳಿಲ್ಲ' : 'No orders'} className="mx-auto h-32 w-44" />
             {getHyloMessage('order', 'empty', locale)}
             <Link
@@ -876,13 +876,13 @@ export default function CustomerOrdersPage() {
                     className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold transition ${
                       selected
                         ? 'bg-[#1E3A8A] text-[#F59E0B] shadow-2xs'
-                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     <span>{isKn ? chip.labelKn : chip.labelEn}</span>
                     <span
                       className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
-                        selected ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'
+                        selected ? 'bg-white/15 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       {count}
@@ -893,8 +893,8 @@ export default function CustomerOrdersPage() {
             </div>
 
             {filteredOrders.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-7 text-center">
-                <p className="text-sm font-bold text-slate-800">
+              <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-7 text-center">
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
                   {activeFilter === 'active'
                     ? isKn
                       ? 'ಪ್ರಸ್ತುತ ಸಕ್ರಿಯ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.'
@@ -903,7 +903,7 @@ export default function CustomerOrdersPage() {
                     ? 'ಈ ಫಿಲ್ಟರ್‌ಗೆ ಹೊಂದಿಕೆಯಾಗುವ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.'
                     : 'No loaded orders match this filter.'}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {activeFilter === 'active'
                     ? isKn
                       ? 'ಹಳೆಯ ಅಥವಾ ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್‌ಗಳನ್ನು ವೀಕ್ಷಿಸಿ, ಅಥವಾ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ.'
@@ -925,7 +925,7 @@ export default function CustomerOrdersPage() {
                   {activeFilter === 'active' && (
                     <Link
                       href={`/${locale}/stores`}
-                      className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-[#1E3A8A]"
+                      className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300"
                     >
                       {isKn ? 'ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'Browse Stores'}
                     </Link>
@@ -964,23 +964,23 @@ export default function CustomerOrdersPage() {
                         : progressSteps.length;
                 const statusBadgeCls = cancelled
                   ? ord.status === 'AUTO_CANCELLED'
-                    ? 'bg-amber-100 text-amber-900'
-                    : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/80'
+                    ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
+                    : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 ring-1 ring-rose-200/80'
                   : ord.status === 'DELIVERED' || ord.status === 'COMPLETED'
-                    ? 'bg-emerald-100 text-emerald-800'
+                    ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
                     : ord.status === 'NO_SHOW_DISPUTED'
-                      ? 'bg-amber-100 text-amber-900'
-                    : 'bg-[#1E3A8A]/10 text-[#1E3A8A]';
+                      ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
+                    : 'bg-[#1E3A8A]/10 dark:bg-blue-500/15 text-[#1E3A8A] dark:text-blue-300';
                 return (
                   <div
                     key={ord.id}
                     id={`order-${ord.id}`}
-                    className="scroll-mt-24 space-y-2.5 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)] sm:p-4"
+                    className="scroll-mt-24 space-y-2.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)] sm:p-4"
                   >
                     {/* Redesign 1 Order Card Header */}
                     <div className="space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-extrabold leading-snug text-slate-950">
+                        <p className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-extrabold leading-snug text-slate-950 dark:text-slate-50">
                           <Store className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                           <span className="truncate">{storeLabel}</span>
                           <BadgeCheck className="h-4 w-4 shrink-0 text-[#10B981]" aria-label={isKn ? 'ಪರಿಶೀಲಿತ ಅಂಗಡಿ' : 'Verified store'} />
@@ -996,12 +996,12 @@ export default function CustomerOrdersPage() {
                             value={getOrderDisplayNumber(ord)}
                             locale={isKn ? 'kn' : 'en'}
                             label={`#${getOrderDisplayNumber(ord)}`}
-                            className="!min-h-7 h-7 rounded-md border-slate-200 bg-slate-50 px-2 font-code-id text-[11px]"
+                            className="!min-h-7 h-7 rounded-md border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2 font-code-id text-[11px]"
                           />
                           {ticketsByOrderId[ord.id] && (
                             <Link
                               href={`/${locale}/account/tickets`}
-                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[11px] font-bold text-[#1E3A8A] hover:bg-blue-100"
+                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 px-1.5 py-0.5 text-[11px] font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-100"
                             >
                               <LifeBuoy className="h-3 w-3 shrink-0" aria-hidden="true" />
                               <span>{ticketsByOrderId[ord.id].ticketNo}</span>
@@ -1017,11 +1017,11 @@ export default function CustomerOrdersPage() {
                               </span>
                             </Link>
                           )}
-                          <span className={`shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-bold ${isPickup ? 'bg-emerald-50 text-emerald-800' : 'bg-blue-50 text-[#1E3A8A]'}`}>
+                          <span className={`shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-bold ${isPickup ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300' : 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300'}`}>
                             {isPickup ? (isKn ? 'ಪಿಕಪ್' : 'Pickup') : isKn ? 'ಡೆಲಿವರಿ' : 'Delivery'}
                           </span>
                           {ord.couponCode && (
-                            <span className="shrink-0 whitespace-nowrap rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                            <span className="shrink-0 whitespace-nowrap rounded-md bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
                               <CodeText>{ord.couponCode}</CodeText>{' '}
                               {ord.deliveryDiscountAmount && !(ord.discountAmount)
                                 ? isKn ? '· ಉಚಿತ' : '· Free'
@@ -1029,12 +1029,12 @@ export default function CustomerOrdersPage() {
                             </span>
                           )}
                           {(ord.referralCreditUsed || 0) > 0 && (
-                            <span className="shrink-0 whitespace-nowrap rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-bold text-amber-900">
+                            <span className="shrink-0 whitespace-nowrap rounded-md bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 text-[11px] font-bold text-amber-900 dark:text-amber-200">
                               {tPay('referralCreditApplied')} · {formatInr(-(ord.referralCreditUsed || 0))}
                             </span>
                           )}
                         </div>
-                        <span className="shrink-0 whitespace-nowrap text-base font-extrabold tabular-nums text-slate-950">
+                        <span className="shrink-0 whitespace-nowrap text-base font-extrabold tabular-nums text-slate-950 dark:text-slate-50">
                           {formatInr(ord.grandTotal)}
                         </span>
                       </div>
@@ -1042,7 +1042,7 @@ export default function CustomerOrdersPage() {
 
                     {/* 1-Line Address / Pickup Row */}
                     {isPickup ? (
-                      <p className="flex items-center gap-1.5 truncate text-xs font-medium text-slate-600">
+                      <p className="flex items-center gap-1.5 truncate text-xs font-medium text-slate-600 dark:text-slate-300">
                         <User className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
                         <span className="truncate">
                           {[isKn ? 'ಪಿಕಪ್' : 'Pickup', ord.customerName, ord.deliveryContactPhone || ord.customerPhone]
@@ -1051,7 +1051,7 @@ export default function CustomerOrdersPage() {
                         </span>
                       </p>
                     ) : ord.deliveryAddress ? (
-                      <p className="flex items-center gap-1.5 truncate text-xs font-medium text-slate-600">
+                      <p className="flex items-center gap-1.5 truncate text-xs font-medium text-slate-600 dark:text-slate-300">
                         <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
                         <span className="truncate">
                           {ord.deliveryAddress}
@@ -1072,10 +1072,10 @@ export default function CustomerOrdersPage() {
                       >
                         {progressSteps.map((step, index) => (
                           <div key={`${ord.id}-step-${index}`} className="min-w-0">
-                            <div className={`h-1.5 rounded-full ${index < progressStep ? 'bg-[#10B981]' : 'bg-slate-200'}`} />
+                            <div className={`h-1.5 rounded-full ${index < progressStep ? 'bg-[#10B981]' : 'bg-slate-200 dark:bg-slate-700'}`} />
                             <p
                               className={`mt-1 text-center text-[9.5px] font-semibold leading-tight break-words sm:text-xs ${
-                                index < progressStep ? 'text-emerald-800' : 'text-slate-400'
+                                index < progressStep ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-400'
                               }`}
                             >
                               {step}
@@ -1087,7 +1087,7 @@ export default function CustomerOrdersPage() {
 
                     {/* Notice Strip for Disputed / Cancelled / Auto-Cancelled */}
                     {ord.status === 'NO_SHOW_DISPUTED' && (
-                      <div className="space-y-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                      <div className="space-y-1 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs text-amber-950 dark:text-amber-200">
                         <p className="font-extrabold">
                           {isKn ? 'ಆರ್ಡರ್ ವಿವಾದ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ' : 'Order marked No-Show / Disputed'}
                         </p>
@@ -1105,11 +1105,11 @@ export default function CustomerOrdersPage() {
                         <div
                           className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
                             ord.status === 'AUTO_CANCELLED'
-                              ? 'border-amber-200 bg-amber-50/85 text-amber-950'
-                              : 'border-rose-200 bg-rose-50/75 text-rose-900'
+                              ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50/85 text-amber-950 dark:text-amber-200'
+                              : 'border-rose-200 dark:border-rose-800/60 bg-rose-50/75 text-rose-900 dark:text-rose-200'
                           }`}
                         >
-                          <Ban className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${ord.status === 'AUTO_CANCELLED' ? 'text-amber-700' : 'text-rose-600'}`} />
+                          <Ban className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${ord.status === 'AUTO_CANCELLED' ? 'text-amber-700 dark:text-amber-300' : 'text-rose-600'}`} />
                           <span>
                             {reasonText
                               ? isKn
@@ -1125,7 +1125,7 @@ export default function CustomerOrdersPage() {
                       <>
                         {ord.status === 'PENDING_ACCEPTANCE' && (
                           <div className="space-y-2">
-                            <p className="flex items-center gap-1.5 rounded-xl bg-[#F59E0B]/15 px-3 py-2 text-xs text-[#1E3A8A]">
+                            <p className="flex items-center gap-1.5 rounded-xl bg-[#F59E0B]/15 px-3 py-2 text-xs text-[#1E3A8A] dark:text-blue-300">
                               <Clock className="h-3.5 w-3.5 shrink-0" />
                               <span>
                                 {isKn ? (
@@ -1158,7 +1158,7 @@ export default function CustomerOrdersPage() {
                                 <button
                                   type="button"
                                   onClick={() => setCancelOrderTarget(ord)}
-                                  className="min-h-[40px] flex-1 whitespace-nowrap rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                                  className="min-h-[40px] flex-1 whitespace-nowrap rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100"
                                 >
                                   {isKn ? 'ಆರ್ಡರ್ ರದ್ದುಮಾಡಿ' : 'Cancel Order'}
                                 </button>
@@ -1185,15 +1185,15 @@ export default function CustomerOrdersPage() {
                           if (!canShowPaymentActionBox) {
                             if (ord.paymentVerification === 'VERIFIED') {
                               return (
-                                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-xs text-emerald-900">
+                                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/80 dark:bg-emerald-950/40 px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200">
                                   <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold">
-                                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
+                                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
                                     <span className="truncate">
                                       {tPay('paymentVerifiedBadge')}
                                       {ord.utrLast4 ? ` · UTR ****${ord.utrLast4}` : ''}
                                     </span>
                                   </span>
-                                  <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                                  <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900/45 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300">
                                     {tPay('verified')}
                                   </span>
                                 </div>
@@ -1222,7 +1222,7 @@ export default function CustomerOrdersPage() {
                             );
 
                           return (
-                            <div className="space-y-3 rounded-xl border border-[#1E3A8A]/20 bg-[#1E3A8A]/5 px-3 py-3 text-xs text-[#1E3A8A]">
+                            <div className="space-y-3 rounded-xl border border-[#1E3A8A]/20 dark:border-blue-700/50 bg-[#1E3A8A]/5 dark:bg-blue-500/10 px-3 py-3 text-xs text-[#1E3A8A] dark:text-blue-300">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex min-w-0 items-center gap-2">
                                   <Wallet className="h-4 w-4 shrink-0 text-[#10B981]" />
@@ -1249,8 +1249,8 @@ export default function CustomerOrdersPage() {
                                 <span
                                   className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
                                     verificationStatus === 'MARKED_PAID'
-                                      ? 'bg-amber-100 text-amber-900'
-                                      : 'bg-slate-200/80 text-slate-800'
+                                      ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200'
+                                      : 'bg-slate-200/80 text-slate-800 dark:text-slate-200'
                                   }`}
                                 >
                                   {verificationStatus === 'MARKED_PAID'
@@ -1260,14 +1260,14 @@ export default function CustomerOrdersPage() {
                               </div>
 
                               {(ord.paymentMethod === 'CASH' || ord.utrLast4) && (
-                                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-700">
+                                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                                   {ord.paymentMethod === 'CASH' && (
-                                    <span className="rounded-md bg-white px-2 py-0.5 border border-slate-200">
+                                    <span className="rounded-md bg-white dark:bg-slate-900 px-2 py-0.5 border border-slate-200 dark:border-slate-800">
                                       {tPay('cashOnPickup')}
                                     </span>
                                   )}
                                   {ord.utrLast4 && (
-                                    <span className="rounded-md bg-white px-2 py-0.5 border border-slate-200 font-code-id">
+                                    <span className="rounded-md bg-white dark:bg-slate-900 px-2 py-0.5 border border-slate-200 dark:border-slate-800 font-code-id">
                                       UTR: ****{ord.utrLast4}
                                     </span>
                                   )}
@@ -1287,7 +1287,7 @@ export default function CustomerOrdersPage() {
                                       </span>
                                     </a>
                                   )}
-                                  <p className="text-[11px] leading-relaxed text-slate-600">
+                                  <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
                                     {tPay('upiDeclineHint')}
                                   </p>
                                   <OrderPaymentFallbackCard
@@ -1302,13 +1302,13 @@ export default function CustomerOrdersPage() {
                               )}
 
                               {verificationStatus === 'MARKED_PAID' && (
-                                <p className="text-[11px] font-semibold text-amber-900">
+                                <p className="text-[11px] font-semibold text-amber-900 dark:text-amber-200">
                                   {tPay('awaitingSellerVerification')}
                                 </p>
                               )}
 
                               {canMarkPaid && (
-                                <div className="space-y-2 rounded-xl border border-slate-200/80 bg-white/90 p-2.5">
+                                <div className="space-y-2 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 p-2.5">
                                   {canChooseCash && (
                                     <div className="flex flex-wrap gap-2">
                                       {(['UPI', 'CASH'] as const).map((methodOption) => {
@@ -1325,8 +1325,8 @@ export default function CustomerOrdersPage() {
                                             }
                                             className={`min-h-9 rounded-lg border px-3 text-[11px] font-extrabold transition ${
                                               activeMethod
-                                                ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                                                ? 'border-[#1E3A8A] dark:border-blue-400 bg-[#1E3A8A] text-white'
+                                                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                                             }`}
                                           >
                                             {methodOption === 'CASH' ? tPay('cashOnPickup') : tPay('payViaUpi')}
@@ -1338,7 +1338,7 @@ export default function CustomerOrdersPage() {
                                   <div className="flex flex-wrap items-end gap-2">
                                     {selectedMethod !== 'CASH' && (
                                       <label className="min-w-[140px] flex-1">
-                                        <span className="mb-1 block text-[11px] font-semibold text-slate-600">
+                                        <span className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                                           {tPay('utrLast4Label')}
                                         </span>
                                         <input
@@ -1354,7 +1354,7 @@ export default function CustomerOrdersPage() {
                                             }))
                                           }
                                           placeholder={tPay('utrLast4Placeholder')}
-                                          className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold tracking-widest text-slate-900 placeholder:tracking-normal focus:border-[#1E3A8A] focus:outline-none"
+                                          className="min-h-11 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-bold tracking-widest text-slate-900 dark:text-slate-100 placeholder:tracking-normal focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none"
                                         />
                                       </label>
                                     )}
@@ -1379,9 +1379,9 @@ export default function CustomerOrdersPage() {
                         })()}
 
                         {ord.status === 'DELIVERED' && (
-                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-3">
                             <div className="min-w-0 flex-1">
-                              <p className="text-xs font-bold text-emerald-950">
+                              <p className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                                 {isKn
                                   ? 'ಆರ್ಡರ್ ತಲುಪಿಸಲಾಗಿದೆ. ಸ್ವೀಕರಿಸಿದ ನಂತರ ದೃಢೀಕರಿಸಿ.'
                                   : 'Order delivered. Confirm receipt to complete & unlock rewards.'}
@@ -1402,8 +1402,8 @@ export default function CustomerOrdersPage() {
                         )}
 
                         {ord.status === 'COMPLETED' && (
-                          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-2">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/90 px-3 py-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
                               <CheckCircle2 className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
                               {isKn ? 'ತಲುಪಿಸಲಾಗಿದೆ & ಪೂರ್ಣಗೊಂಡಿದೆ' : 'Delivered'}
                             </span>
@@ -1417,7 +1417,7 @@ export default function CustomerOrdersPage() {
 
                         {(ord.status === 'DELIVERED' || ord.status === 'COMPLETED') && (
                           ord.rating ? (
-                            <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2.5">
+                            <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/35 px-3 py-2.5">
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-1">
                                   {[1, 2, 3, 4, 5].map((star) => (
@@ -1431,22 +1431,22 @@ export default function CustomerOrdersPage() {
                                       aria-hidden="true"
                                     />
                                   ))}
-                                  <span className="ml-1 text-xs font-extrabold text-slate-900">
+                                  <span className="ml-1 text-xs font-extrabold text-slate-900 dark:text-slate-100">
                                     {ord.rating.stars}/5
                                   </span>
                                 </div>
-                                <span className="text-[11px] font-bold text-amber-900">
+                                <span className="text-[11px] font-bold text-amber-900 dark:text-amber-200">
                                   {isKn ? 'ನಿಮ್ಮ ರೇಟಿಂಗ್' : 'Rated'}
                                 </span>
                               </div>
                               {ord.rating.comment && (
-                                <p className="mt-1 text-xs text-slate-700">&ldquo;{ord.rating.comment}&rdquo;</p>
+                                <p className="mt-1 text-xs text-slate-700 dark:text-slate-300">&ldquo;{ord.rating.comment}&rdquo;</p>
                               )}
                             </div>
                           ) : (
-                            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                            <div className="space-y-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs font-extrabold text-slate-900">
+                                <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
                                   {isKn ? 'ಈ ಆರ್ಡರ್‌ಗೆ ರೇಟಿಂಗ್ ನೀಡಿ' : 'Rate this order'}
                                 </span>
                                 <div className="flex items-center gap-1" role="group" aria-label={isKn ? 'ನಕ್ಷತ್ರ ರೇಟಿಂಗ್' : 'Star rating'}>
@@ -1460,7 +1460,7 @@ export default function CustomerOrdersPage() {
                                         onClick={() =>
                                           setRatingDraftStars((prev) => ({ ...prev, [ord.id]: star }))
                                         }
-                                        className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-amber-50"
+                                        className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/35"
                                       >
                                         <Star
                                           className={`h-5 w-5 transition ${
@@ -1486,7 +1486,7 @@ export default function CustomerOrdersPage() {
                                       }))
                                     }
                                     placeholder={isKn ? 'ಚಿಕ್ಕ ವಿಮರ್ಶೆ ಬರೆಯಿರಿ (ಐಚ್ಛಿಕ)...' : 'Add a short note (optional)...'}
-                                    className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none"
+                                    className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none"
                                   />
                                   <button
                                     type="button"
@@ -1507,8 +1507,8 @@ export default function CustomerOrdersPage() {
                         {['ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'NO_SHOW_DISPUTED'].includes(
                           ord.status
                         ) && (
-                          <section className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                            <p className="text-xs text-slate-600">
+                          <section className="space-y-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3">
+                            <p className="text-xs text-slate-600 dark:text-slate-300">
                               {isKn
                                 ? 'ಒಪ್ಪಿಗೆಯ ನಂತರ ಐಟಂ ಬದಲಾವಣೆಗಳನ್ನು ಲಾಕ್ ಮಾಡಲಾಗಿದೆ. ಬದಲಾವಣೆ ಅಥವಾ ಸಮಯಕ್ಕಾಗಿ ಅಂಗಡಿಯನ್ನು ನೆನಪಿಸಿ ಅಥವಾ ಕರೆ ಮಾಡಿ.'
                                 : 'Item edits are locked after acceptance. Nudge or call the store about substitutions or timing.'}
@@ -1522,7 +1522,7 @@ export default function CustomerOrdersPage() {
                                 <>
                                   <a
                                     href={`tel:${storePhone}`}
-                                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-800"
+                                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                                   >
                                     <Phone className="h-4 w-4" aria-hidden="true" />
                                     {isKn ? 'ಕರೆ' : 'Call'}
@@ -1532,7 +1532,7 @@ export default function CustomerOrdersPage() {
                                       href={`https://wa.me/${normalizedWhatsappPhone}?text=${encodeURIComponent(`Order #${getOrderDisplayNumber(ord)}: `)}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border border-emerald-300 bg-white px-3.5 text-xs font-bold text-emerald-900"
+                                      className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border border-emerald-300 dark:border-emerald-700/60 bg-white dark:bg-slate-900 px-3.5 text-xs font-bold text-emerald-900 dark:text-emerald-200"
                                     >
                                       WhatsApp
                                     </a>
@@ -1541,7 +1541,7 @@ export default function CustomerOrdersPage() {
                               )}
                             </div>
                             {ord.status !== 'NO_SHOW_DISPUTED' && (ord.cancellationRequested ? (
-                              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">
+                              <p className="rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs font-bold text-amber-900 dark:text-amber-200">
                                 {isKn
                                   ? 'ರದ್ದತಿ ವಿನಂತಿಸಲಾಗಿದೆ · ಅಂಗಡಿಯ ಅನುಮೋದನೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ'
                                   : 'Cancellation Requested · Awaiting Store Approval'}
@@ -1549,7 +1549,7 @@ export default function CustomerOrdersPage() {
                             ) : (
                               <>
                                 {(ord.cancellationRejected || ord.cancellationDeclined) && (
-                                  <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
+                                  <p className="rounded-lg border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-800 dark:text-rose-300">
                                     {isKn ? 'ಅಂಗಡಿಯು ರದ್ದತಿ ವಿನಂತಿಯನ್ನು ನಿರಾಕರಿಸಿದೆ.' : 'Store declined cancellation request'}
                                     {ord.cancellationRejectionNote ? ` · ${ord.cancellationRejectionNote}` : ''}
                                     {isKn
@@ -1567,7 +1567,7 @@ export default function CustomerOrdersPage() {
                                   >
                                     <label
                                       htmlFor={`cancel-reason-${ord.id}`}
-                                      className="block text-xs font-semibold text-slate-700"
+                                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                                     >
                                       {isKn ? 'ಕಾರಣ (ಐಚ್ಛಿಕ)' : 'Reason (optional)'}
                                     </label>
@@ -1577,7 +1577,7 @@ export default function CustomerOrdersPage() {
                                       rows={2}
                                       value={cancelRequestReason}
                                       onChange={(event) => setCancelRequestReason(event.target.value)}
-                                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+                                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
                                     />
                                     <div className="flex flex-wrap gap-2">
                                       <button
@@ -1595,7 +1595,7 @@ export default function CustomerOrdersPage() {
                                           setCancelRequestOrderId(null);
                                           setCancelRequestReason('');
                                         }}
-                                        className="min-h-11 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-700"
+                                        className="min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 text-xs font-bold text-slate-700 dark:text-slate-300"
                                       >
                                         {isKn ? 'ರದ್ದುಮಾಡಿ' : 'Keep Order'}
                                       </button>
@@ -1605,7 +1605,7 @@ export default function CustomerOrdersPage() {
                                   <button
                                     type="button"
                                     onClick={() => setCancelRequestOrderId(ord.id)}
-                                    className="min-h-11 rounded-xl border border-rose-200 bg-white px-3.5 text-xs font-bold text-rose-800"
+                                    className="min-h-11 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-white dark:bg-slate-900 px-3.5 text-xs font-bold text-rose-800 dark:text-rose-300"
                                   >
                                     {isKn ? 'ರದ್ದತಿಗೆ ವಿನಂತಿಸಿ' : 'Request Cancellation'}
                                   </button>
@@ -1618,7 +1618,7 @@ export default function CustomerOrdersPage() {
                         {ord.fulfillmentMode === 'SELF_PICKUP' &&
                           ord.pickupCode &&
                           ACTIVE_STATUSES.has(ord.status) && (
-                          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200/70 bg-[#10B981]/10 px-3 py-2 text-xs font-bold text-emerald-900">
+                          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200/70 bg-[#10B981]/10 px-3 py-2 text-xs font-bold text-emerald-900 dark:text-emerald-200">
                             <span className="inline-flex min-w-0 items-center gap-1.5">
                               <KeyRound className="h-4 w-4 shrink-0 text-[#10B981]" />
                               <span className="truncate">
@@ -1639,7 +1639,7 @@ export default function CustomerOrdersPage() {
 
                         {ACTIVE_STATUSES.has(ord.status) &&
                           (ord.isLockedForEdit || ord.isLockedForCancel) && (
-                          <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                          <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                             <Lock className="h-3.5 w-3.5" />
                             <span>
                               {isKn
@@ -1652,11 +1652,11 @@ export default function CustomerOrdersPage() {
                     )}
 
                     {/* Bottom Row: View Details (X items) › + Raise Concern + Reorder */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-2">
                       <button
                         type="button"
                         onClick={() => setDetailsOrderTarget(ord)}
-                        className="hd-hit-expand inline-flex h-8 items-center gap-0.5 whitespace-nowrap text-xs font-extrabold text-slate-900 hover:text-[#1E3A8A]"
+                        className="hd-hit-expand inline-flex h-8 items-center gap-0.5 whitespace-nowrap text-xs font-extrabold text-slate-900 dark:text-slate-100 hover:text-[#1E3A8A] dark:hover:text-blue-300"
                       >
                         <span>
                           {isKn
@@ -1670,9 +1670,9 @@ export default function CustomerOrdersPage() {
                         <button
                           type="button"
                           onClick={() => setConcernOrder(ord)}
-                          className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
+                          className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700"
                         >
-                          <LifeBuoy className="h-3.5 w-3.5 text-[#1E3A8A]" aria-hidden="true" />
+                          <LifeBuoy className="h-3.5 w-3.5 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
                           <span>{isKn ? 'ದೂರು ನೀಡಿ' : 'Raise Concern'}</span>
                         </button>
 
@@ -1681,7 +1681,7 @@ export default function CustomerOrdersPage() {
                             type="button"
                             disabled={reorderingId === ord.id}
                             onClick={() => void handleReorder(ord)}
-                            className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#1E3A8A]/35 bg-white px-2.5 text-xs font-extrabold text-[#1E3A8A] transition hover:bg-blue-50 disabled:opacity-50"
+                            className="hd-hit-expand inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#1E3A8A]/35 bg-white dark:bg-slate-900 px-2.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 transition hover:bg-blue-50 dark:hover:bg-blue-900/45 disabled:opacity-50"
                           >
                             <RotateCcw className={`h-3.5 w-3.5 ${reorderingId === ord.id ? 'animate-spin' : ''}`} aria-hidden="true" />
                             <span>{isKn ? 'ಮರು-ಆರ್ಡರ್' : 'Reorder'}</span>
@@ -1699,7 +1699,7 @@ export default function CustomerOrdersPage() {
                 type="button"
                 disabled={loadingMore}
                 onClick={() => void handleLoadMoreOrders()}
-                className="min-h-[44px] w-full rounded-2xl border border-slate-200 bg-white text-xs font-extrabold text-[#1E3A8A] shadow-2xs hover:bg-slate-50 disabled:opacity-50"
+                className="min-h-[44px] w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
               >
                 {loadingMore
                   ? isKn
@@ -1822,28 +1822,28 @@ export default function CustomerOrdersPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="order-details-title"
-            className="w-full max-w-xl overflow-y-auto rounded-t-2xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-h-[85dvh] sm:rounded-2xl"
+            className="w-full max-w-xl overflow-y-auto rounded-t-2xl bg-white dark:bg-slate-900 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-h-[85dvh] sm:rounded-2xl"
           >
-            <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3">
+            <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3">
               <div>
-                <h2 id="order-details-title" className="text-base font-extrabold text-slate-950">
+                <h2 id="order-details-title" className="text-base font-extrabold text-slate-950 dark:text-slate-50">
                   {isKn ? 'ಆರ್ಡರ್ ವಿವರಗಳು' : 'Order Details'}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   #<CodeText>{getOrderDisplayNumber(detailsOrderTarget)}</CodeText> · {formatItemCount(detailsOrderTarget.items.length, locale)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setDetailsOrderTarget(null)}
-                className="min-h-11 rounded-xl border border-slate-300 px-3 text-xs font-bold text-slate-700"
+                className="min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 px-3 text-xs font-bold text-slate-700 dark:text-slate-300"
               >
                 {isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
               </button>
             </div>
 
             <div className="mt-4 space-y-4">
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800">
                 {detailsOrderTarget.items.map((item, index) => {
                   const name = sanitizeCustomerDisplayLabel(
                     (isKn ? item.name?.kn : item.name?.en) || item.name?.en,
@@ -1873,7 +1873,7 @@ export default function CustomerOrdersPage() {
                 })}
               </div>
 
-              <div className="space-y-1.5 rounded-xl bg-slate-50 p-3 text-xs">
+              <div className="space-y-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 p-3 text-xs">
                 <div className="flex justify-between gap-3">
                   <span>{isKn ? 'ಐಟಂ ಮೊತ್ತ' : 'Item total'}</span>
                   <strong className="whitespace-nowrap tabular-nums">{formatInr(detailsOrderTarget.itemsSubtotal)}</strong>
@@ -1893,25 +1893,25 @@ export default function CustomerOrdersPage() {
                   <strong className="whitespace-nowrap tabular-nums">{formatInr(detailsOrderTarget.platformFee || 0)}</strong>
                 </div>
                 {detailsOrderTarget.couponCode && (detailsOrderTarget.discountAmount || 0) > 0 && (
-                  <div className="flex justify-between gap-3 text-emerald-800">
+                  <div className="flex justify-between gap-3 text-emerald-800 dark:text-emerald-300">
                     <span><CodeText>{detailsOrderTarget.couponCode}</CodeText></span>
                     <strong className="whitespace-nowrap tabular-nums">{formatInr(-(detailsOrderTarget.discountAmount || 0))}</strong>
                   </div>
                 )}
                 {(detailsOrderTarget.referralCreditUsed || 0) > 0 && (
-                  <div className="flex justify-between gap-3 text-amber-800">
+                  <div className="flex justify-between gap-3 text-amber-800 dark:text-amber-300">
                     <span>{tPay('referralCreditApplied')}</span>
                     <strong className="whitespace-nowrap tabular-nums">{formatInr(-(detailsOrderTarget.referralCreditUsed || 0))}</strong>
                   </div>
                 )}
-                <div className="flex justify-between gap-3 border-t border-slate-200 pt-2 text-sm">
+                <div className="flex justify-between gap-3 border-t border-slate-200 dark:border-slate-800 pt-2 text-sm">
                   <span className="font-extrabold">{isKn ? 'ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ' : 'Total payable'}</span>
                   <strong className="whitespace-nowrap tabular-nums">{formatInr(detailsOrderTarget.grandTotal)}</strong>
                 </div>
               </div>
 
-              <div className="space-y-1 rounded-xl border border-slate-200 p-3 text-xs text-slate-700">
-                <p className="font-extrabold text-slate-900">
+              <div className="space-y-1 rounded-xl border border-slate-200 dark:border-slate-800 p-3 text-xs text-slate-700 dark:text-slate-300">
+                <p className="font-extrabold text-slate-900 dark:text-slate-100">
                   {isKn ? 'ಪಾವತಿ' : 'Payment'}: {detailsOrderTarget.paymentStatus === 'PAID_CONFIRMED'
                     ? detailsOrderTarget.status === 'COMPLETED'
                       ? (isKn ? 'ಪಾವತಿಸಲಾಗಿದೆ · ಪೂರ್ಣಗೊಂಡಿದೆ' : 'Paid · Completed')
@@ -1960,7 +1960,7 @@ export default function CustomerOrdersPage() {
                 </p>
               </div>
 
-              <div className="space-y-1 text-xs text-slate-600">
+              <div className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
                 {[
                   { label: 'Placed', value: detailsOrderTarget.createdAt },
                   { label: 'Accepted', value: detailsOrderTarget.acceptedAt },
@@ -1979,7 +1979,7 @@ export default function CustomerOrdersPage() {
                 )}
               </div>
               {(detailsOrderTarget.cancellationReason || detailsOrderTarget.rejectionReason) && (
-                <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+                <p className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-900 dark:text-rose-200">
                   <strong>
                     {detailsOrderTarget.status === 'REJECTED'
                       ? (isKn ? 'ಅಂಗಡಿ ನಿರಾಕರಿಸಿದೆ:' : 'Rejected by Store:')

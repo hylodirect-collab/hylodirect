@@ -229,12 +229,12 @@ export function PolicySupportView({
   if (!ready) {
     return (
       <div className="mt-6 space-y-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2.5">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2.5">
           <HyloSkeleton className="h-4 w-56 rounded-md" />
           <HyloSkeleton className="h-3 w-full rounded-md" />
           <HyloSkeleton className="h-3 w-4/5 rounded-md" />
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2.5">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2.5">
           <HyloSkeleton className="h-4 w-44 rounded-md" />
           <HyloSkeleton className="h-3 w-full rounded-md" />
           <HyloSkeleton className="h-3 w-5/6 rounded-md" />
@@ -249,11 +249,11 @@ export function PolicySupportView({
     ) : section === 'refund' ? (
       <RefreshCcw className="h-5 w-5 text-[#F59E0B]" />
     ) : section === 'about' ? (
-      <Store className="h-5 w-5 text-[#1E3A8A]" />
+      <Store className="h-5 w-5 text-[#1E3A8A] dark:text-blue-300" />
     ) : section === 'help' || section === 'contact' || section === 'faq' ? (
-      <HelpCircle className="h-5 w-5 text-[#1E3A8A]" />
+      <HelpCircle className="h-5 w-5 text-[#1E3A8A] dark:text-blue-300" />
     ) : (
-      <FileText className="h-5 w-5 text-[#1E3A8A]" />
+      <FileText className="h-5 w-5 text-[#1E3A8A] dark:text-blue-300" />
     );
 
   const supportEmail = overrides?.supportEmail?.trim() || 'support@hylodirect.in';
@@ -261,21 +261,21 @@ export function PolicySupportView({
 
   return (
     <div className="mt-6 space-y-4">
-      <div className="flex items-start gap-3 rounded-2xl border border-[#1E3A8A]/15 bg-white p-5 shadow-2xs">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-50">
+      <div className="flex items-start gap-3 rounded-2xl border border-[#1E3A8A]/15 dark:border-blue-800/50 bg-white dark:bg-slate-900 p-5 shadow-2xs">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-800/80">
           {icon}
         </div>
-        <p className="text-sm font-medium leading-relaxed text-slate-700">
+        <p className="text-sm font-medium leading-relaxed text-slate-700 dark:text-slate-300">
           {isKn ? entry.subtitleKn : entry.subtitleEn}
         </p>
       </div>
 
       {adminNote && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/75 p-5">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
+        <div className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/75 p-5">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-200">
             {isKn ? 'ಸ್ಥಳೀಯ ಪ್ರಕಟಣೆ / ನವೀಕರಣ' : 'Official Platform Notice'}
           </p>
-          <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-900">
+          <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-900 dark:text-slate-100">
             {adminNote}
           </p>
         </div>
@@ -285,12 +285,12 @@ export function PolicySupportView({
         {entry.blocks.map((block) => (
           <section
             key={block.headingEn}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs"
+            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xs"
           >
-            <h2 className="text-sm font-extrabold text-slate-950">
+            <h2 className="text-sm font-extrabold text-slate-950 dark:text-slate-50">
               {isKn ? block.headingKn : block.headingEn}
             </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
               {isKn ? block.bodyKn : block.bodyEn}
             </p>
           </section>
@@ -298,14 +298,14 @@ export function PolicySupportView({
       </div>
 
       {/* Direct Support Contact Channels */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-        <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xs">
+        <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A] dark:text-blue-300">
           {isKn ? 'ಸಹಾಯ ಮತ್ತು ಸಂಪರ್ಕ' : 'Need More Help?'}
         </h2>
         <div className="mt-3 flex flex-wrap gap-2.5">
           <a
             href={`mailto:${supportEmail}`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
           >
             <Mail className="h-4 w-4" />
             {supportEmail}
@@ -313,7 +313,7 @@ export function PolicySupportView({
           {supportPhone && (
             <a
               href={`tel:${supportPhone.replace(/\s+/g, '')}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
             >
               <Phone className="h-4 w-4" />
               {supportPhone}
@@ -331,7 +331,7 @@ export function PolicySupportView({
         {/* Cross-navigation between policy & support pages */}
         <nav
           aria-label={isKn ? 'ನೀತಿ ಪುಟಗಳು' : 'Policy & support pages'}
-          className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3.5 text-xs font-semibold text-slate-600"
+          className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 dark:border-slate-800 pt-3.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
         >
           {(
             [
@@ -348,8 +348,8 @@ export function PolicySupportView({
               href={`/${locale}/${slug === 'refund' ? 'refunds' : slug === 'faq' ? 'help' : slug}`}
               className={`rounded-lg px-2.5 py-1.5 transition ${
                 section === slug
-                  ? 'bg-[#1E3A8A]/10 font-bold text-[#1E3A8A]'
-                  : 'hover:bg-slate-100 hover:text-[#1E3A8A]'
+                  ? 'bg-[#1E3A8A]/10 dark:bg-blue-500/15 font-bold text-[#1E3A8A] dark:text-blue-300'
+                  : 'hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-[#1E3A8A] dark:hover:text-blue-300'
               }`}
             >
               {label}

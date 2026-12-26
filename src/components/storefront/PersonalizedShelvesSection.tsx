@@ -189,7 +189,7 @@ function ShelfProductTile({
       : null;
 
   return (
-    <article className="group flex w-[156px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-[var(--hd-surface)] shadow-2xs transition hover:border-[var(--hd-navy)]/40 motion-reduce:transition-none min-[375px]:w-[168px] sm:w-[188px]">
+    <article className="group flex w-[156px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-[var(--hd-surface)] shadow-2xs transition hover:border-[var(--hd-navy)]/40 dark:hover:border-blue-700 motion-reduce:transition-none min-[375px]:w-[168px] sm:w-[188px]">
       <Link
         href={productHref}
         onClick={() => {
@@ -198,7 +198,7 @@ function ShelfProductTile({
             // Allow normal navigation; quick preview stays on dedicated trigger
           }
         }}
-        className="relative block bg-slate-50/90 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--hd-navy)]"
+        className="relative block bg-slate-50/90 dark:bg-slate-800/80 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--hd-navy)]"
       >
         <div className="relative flex aspect-square w-full items-center justify-center p-2.5">
           <SmoothImage
@@ -211,7 +211,7 @@ function ShelfProductTile({
         </div>
 
         {shelfKind === 'newInTown' ? (
-          <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-0.5 whitespace-nowrap rounded-md bg-[var(--hd-saffron)] px-1.5 py-0.5 text-[10px] font-extrabold leading-tight text-[var(--hd-navy-deep)] shadow-2xs">
+          <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-0.5 whitespace-nowrap rounded-md bg-[var(--hd-saffron)] px-1.5 py-0.5 text-[10px] font-extrabold leading-tight text-[var(--hd-navy-deep)] dark:text-blue-200 shadow-2xs">
             <Sparkles className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
             {t('newBadge')}
           </span>
@@ -235,20 +235,20 @@ function ShelfProductTile({
         >
           <h3
             title={displayName}
-            className="line-clamp-2 min-h-[2.25rem] text-xs font-extrabold leading-snug text-slate-950 group-hover:text-[var(--hd-navy)] sm:text-sm"
+            className="line-clamp-2 min-h-[2.25rem] text-xs font-extrabold leading-snug text-slate-950 dark:text-slate-50 group-hover:text-[var(--hd-navy)] dark:group-hover:text-blue-300 sm:text-sm"
           >
             {displayName}
           </h3>
         </Link>
 
         {!hideStoreLabel && (
-          <div className="flex min-w-0 items-center justify-between gap-1 text-[11px] font-semibold text-slate-600">
+          <div className="flex min-w-0 items-center justify-between gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
             <span className="inline-flex min-w-0 items-center gap-1 truncate">
-              <Store className="h-3 w-3 shrink-0 text-[var(--hd-navy)]" aria-hidden="true" />
+              <Store className="h-3 w-3 shrink-0 text-[var(--hd-navy)] dark:text-blue-300" aria-hidden="true" />
               <span className="truncate">{storeName}</span>
             </span>
             {typeof item.pickupPrepMinutes === 'number' && item.pickupPrepMinutes > 0 && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[10px] font-bold text-emerald-800">
+              <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
                 <Clock3 className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                 {t('prepBadge', { mins: item.pickupPrepMinutes })}
               </span>
@@ -258,33 +258,33 @@ function ShelfProductTile({
 
         <div className="flex min-h-[1.375rem] items-center gap-1.5">
           {showUnit ? (
-            <span className="max-w-full truncate whitespace-nowrap rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700">
+            <span className="max-w-full truncate whitespace-nowrap rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[11px] font-bold text-slate-700 dark:text-slate-300">
               {unitLabel}
             </span>
           ) : null}
         </div>
 
-        <div className="mt-auto space-y-2 border-t border-slate-100 pt-2">
+        <div className="mt-auto space-y-2 border-t border-slate-100 dark:border-slate-800 pt-2">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0">
-            <span className="whitespace-nowrap text-sm font-extrabold text-slate-950 tabular-nums">
+            <span className="whitespace-nowrap text-sm font-extrabold text-slate-950 dark:text-slate-50 tabular-nums">
               ₹{item.sellingPrice}
             </span>
             {item.mrp > item.sellingPrice && (
-              <span className="whitespace-nowrap text-[11px] font-medium text-slate-500 line-through tabular-nums">
+              <span className="whitespace-nowrap text-[11px] font-medium text-slate-500 dark:text-slate-400 line-through tabular-nums">
                 ₹{item.mrp}
               </span>
             )}
           </div>
 
           {!item.storeIsOpen ? (
-            <span className="inline-flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-xl bg-slate-100 px-2 text-xs font-bold text-slate-700">
+            <span className="inline-flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-xl bg-slate-100 dark:bg-slate-800 px-2 text-xs font-bold text-slate-700 dark:text-slate-300">
               {t('closed')}
             </span>
           ) : !item.inStock || item.stockQty === 0 ? (
             <button
               type="button"
               disabled
-              className="inline-flex min-h-[44px] w-full cursor-not-allowed items-center justify-center whitespace-nowrap rounded-xl bg-rose-50 px-2 text-xs font-bold text-rose-800 opacity-90"
+              className="inline-flex min-h-[44px] w-full cursor-not-allowed items-center justify-center whitespace-nowrap rounded-xl bg-rose-50 dark:bg-rose-950/40 px-2 text-xs font-bold text-rose-800 dark:text-rose-300 opacity-90"
             >
               {t('soldOut')}
             </button>
@@ -372,8 +372,8 @@ export function PersonalizedShelvesSection({
       eyebrow: t('buyAgainEyebrow'),
       title: t('buyAgainTitle'),
       subtitle: t('buyAgainSubtitle'),
-      icon: <RotateCcw className="h-4 w-4 shrink-0 text-[var(--hd-navy)]" aria-hidden="true" />,
-      surfaceCls: 'border-blue-200/80 bg-[#EFF6FF]/75',
+      icon: <RotateCcw className="h-4 w-4 shrink-0 text-[var(--hd-navy)] dark:text-blue-300" aria-hidden="true" />,
+      surfaceCls: 'border-blue-200/80 dark:border-blue-800/60 bg-[#EFF6FF]/75 dark:bg-blue-950/40',
       seeAllHref: `/${locale}/orders`,
     },
     {
@@ -382,8 +382,8 @@ export function PersonalizedShelvesSection({
       eyebrow: t('popularInTownEyebrow'),
       title: t('popularInTownTitle', { town: townLabel }),
       subtitle: t('popularInTownSubtitle', { town: townLabel }),
-      icon: <Flame className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />,
-      surfaceCls: 'border-amber-200/80 bg-[#FFFBEB]/85',
+      icon: <Flame className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />,
+      surfaceCls: 'border-amber-200/80 dark:border-amber-800/60 bg-[#FFFBEB]/85 dark:bg-amber-950/35',
       seeAllHref: `/${locale}/categories`,
     },
     {
@@ -392,8 +392,8 @@ export function PersonalizedShelvesSection({
       eyebrow: t('fastAcceptanceEyebrow'),
       title: t('fastAcceptanceTitle'),
       subtitle: t('fastAcceptanceSubtitle'),
-      icon: <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />,
-      surfaceCls: 'border-emerald-200/80 bg-[#ECFDF5]/80',
+      icon: <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />,
+      surfaceCls: 'border-emerald-200/80 dark:border-emerald-800/60 bg-[#ECFDF5]/80 dark:bg-emerald-950/35',
       seeAllHref: `/${locale}/stores`,
     },
     {
@@ -402,8 +402,8 @@ export function PersonalizedShelvesSection({
       eyebrow: t('newInTownEyebrow'),
       title: t('newInTownTitle'),
       subtitle: t('newInTownSubtitle', { town: townLabel }),
-      icon: <Sparkles className="h-4 w-4 shrink-0 text-[var(--hd-navy)]" aria-hidden="true" />,
-      surfaceCls: 'border-slate-200/90 bg-white',
+      icon: <Sparkles className="h-4 w-4 shrink-0 text-[var(--hd-navy)] dark:text-blue-300" aria-hidden="true" />,
+      surfaceCls: 'border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900',
       seeAllHref: `/${locale}/categories`,
     },
   ];
@@ -421,16 +421,16 @@ export function PersonalizedShelvesSection({
         >
           <div className="mb-2.5 flex items-end justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-extrabold tracking-wide text-[var(--hd-navy)] uppercase">
+              <p className="text-[11px] font-extrabold tracking-wide text-[var(--hd-navy)] dark:text-blue-300 uppercase">
                 {shelf.eyebrow}
               </p>
               <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
                 {shelf.icon}
-                <h2 className="truncate text-base font-extrabold tracking-tight text-slate-950 sm:text-lg">
+                <h2 className="truncate text-base font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-lg">
                   {shelf.title}
                 </h2>
               </div>
-              <p className="mt-0.5 truncate text-xs font-medium text-slate-700">
+              <p className="mt-0.5 truncate text-xs font-medium text-slate-700 dark:text-slate-300">
                 {shelf.subtitle}
               </p>
             </div>
@@ -438,7 +438,7 @@ export function PersonalizedShelvesSection({
             <Link
               href={shelf.seeAllHref}
               prefetch
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2 text-xs font-extrabold text-[var(--hd-navy)] transition hover:bg-white/80 hover:underline motion-reduce:transition-none"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2 text-xs font-extrabold text-[var(--hd-navy)] dark:text-blue-300 transition hover:bg-white/80 dark:hover:bg-slate-800/80 hover:underline motion-reduce:transition-none"
             >
               <span>{t('seeAll')}</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
