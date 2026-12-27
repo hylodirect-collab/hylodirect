@@ -518,3 +518,4 @@ firebase deploy --only firestore:rules,firestore:indexes --project hylodirect-ea
   - `public/manifest.json` (`"/"`) vs. `src/app/manifest.ts` (`"/en/"`) `start_url` mismatch.
   - `/account/settings` renders notification preferences instead of a profile editor.
   - `logger.server.ts` redaction regex misses `phoneNumber`, `ownerPhone`, `verifiedPhone`, `secondaryRecoveryEmail`, `assignedToEmail`, `reviewedByEmail`.
+- **Dark-Mode Audit (2026-12-27):** Completed app-wide dark-mode surface and contrast audit across `src/app/` and `src/components/` covering hardcoded light hexes (`!bg-[#EEF4FF]`, `bg-[#F5F7FB]`, `bg-[#F8FAFC]`), light gradients, pastel status/alert/badge banners, Checkout Step 3 `GlowCard` Order Summary and savings pill, and light-banner text mismatches (Light Mode 100% unchanged).

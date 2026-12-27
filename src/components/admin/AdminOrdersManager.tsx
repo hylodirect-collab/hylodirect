@@ -401,7 +401,7 @@ export function AdminOrdersManager({
                 </div>
 
                 {cancelInfo && (
-                  <p className="rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-1.5 text-xs font-semibold text-rose-900 dark:text-rose-200">
+                  <p className="rounded-xl border border-rose-200/80 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/55 px-3 py-1.5 text-xs font-semibold text-rose-900 dark:text-rose-200">
                     Cancellation Reason: {cancelInfo.detail}
                   </p>
                 )}

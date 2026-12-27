@@ -819,7 +819,7 @@ export function OfferWizardModal({
                   <div
                     className={`flex shrink-0 flex-col items-center justify-center rounded-xl border border-dashed px-2 text-center ${
                       isAmberTheme
-                        ? 'border-[#1E3A8A]/35 bg-white/40 text-[#1E3A8A] dark:text-blue-300'
+                        ? 'border-[#1E3A8A]/35 bg-white/40 text-[#1E3A8A]'
                         : 'border-white/35 bg-white/10 text-white/90'
                     } ${
                       aspectRatio === '4:3'
@@ -875,7 +875,7 @@ export function OfferWizardModal({
               </div>
 
               {!isContentOnly && (
-                <div className="grid gap-2.5 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/50 p-3 sm:grid-cols-2">
+                <div className="grid gap-2.5 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/50 dark:bg-blue-950/50 p-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-bold text-[#1E3A8A] dark:text-blue-300">
                       Campaign Goal Preset
@@ -1003,7 +1003,7 @@ export function OfferWizardModal({
                     placeholder="e.g. Shiggaon New User ₹50 Off"
                     className={`w-full rounded-xl border px-3 py-2 text-xs ${
                       hasFieldError('campaignName')
-                        ? 'border-rose-500 bg-rose-50/40'
+                        ? 'border-rose-500 bg-rose-50/40 dark:bg-rose-950/45'
                         : 'border-slate-300 dark:border-slate-700'
                     }`}
                   />
@@ -1027,7 +1027,7 @@ export function OfferWizardModal({
                     placeholder="Flat ₹50 OFF"
                     className={`w-full rounded-xl border px-3 py-2 text-xs ${
                       hasFieldError('titleEn')
-                        ? 'border-rose-500 bg-rose-50/40'
+                        ? 'border-rose-500 bg-rose-50/40 dark:bg-rose-950/45'
                         : 'border-slate-300 dark:border-slate-700'
                     }`}
                   />
@@ -1297,7 +1297,7 @@ export function OfferWizardModal({
                     placeholder="https://res.cloudinary.com/... (optional)"
                     className={`w-full rounded-xl border px-3 py-2 text-xs ${
                       hasFieldError('mediaUrl')
-                        ? 'border-rose-500 bg-rose-50/40'
+                        ? 'border-rose-500 bg-rose-50/40 dark:bg-rose-950/45'
                         : 'border-slate-300 dark:border-slate-700'
                     }`}
                   />
@@ -1321,7 +1321,7 @@ export function OfferWizardModal({
                     placeholder="Flat ₹50 off on your first order in Shiggaon"
                     className={`w-full rounded-xl border px-3 py-2 text-xs ${
                       hasFieldError('altText')
-                        ? 'border-rose-500 bg-rose-50/40'
+                        ? 'border-rose-500 bg-rose-50/40 dark:bg-rose-950/45'
                         : 'border-slate-300 dark:border-slate-700'
                     }`}
                   />
@@ -1373,7 +1373,7 @@ export function OfferWizardModal({
                     placeholder="581205"
                     className={`w-full rounded-xl border px-3 py-2 text-xs disabled:opacity-50 ${
                       hasFieldError('pincodes')
-                        ? 'border-rose-500 bg-rose-50/40'
+                        ? 'border-rose-500 bg-rose-50/40 dark:bg-rose-950/45'
                         : 'border-slate-300 dark:border-slate-700'
                     }`}
                   />
@@ -1511,7 +1511,7 @@ export function OfferWizardModal({
                     onChange={(e) => setEndAt(e.target.value)}
                     className={`w-full rounded-xl border px-3 py-2 text-xs disabled:opacity-50 ${
                       hasFieldError('endAt')
-                        ? 'border-rose-500 bg-rose-50/40'
+                        ? 'border-rose-500 bg-rose-50/40 dark:bg-rose-950/45'
                         : 'border-slate-300 dark:border-slate-700'
                     }`}
                   />
@@ -1582,7 +1582,7 @@ export function OfferWizardModal({
               )}
 
               {overlapWarnings.length > 0 && (
-                <div className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/90 p-3 text-xs text-amber-950 dark:text-amber-200">
+                <div className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/55 p-3 text-xs text-amber-950 dark:text-amber-200">
                   <p className="flex items-center gap-1.5 font-extrabold">
                     <AlertTriangle className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300" />
                     Guardrail Advisory (Non-blocking):

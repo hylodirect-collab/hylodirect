@@ -323,7 +323,7 @@ export function StoreThemeEditor({ storeId, storeNameEn, initialTheme, onThemeUp
           </div>
 
           {/* Store-Level Presentation Template & Accent Picker (Compact Dropdown + Swatches) */}
-          <div className="space-y-3 rounded-2xl border border-[#1E3A8A]/20 dark:border-blue-700/50 bg-blue-50/40 p-3.5">
+          <div className="space-y-3 rounded-2xl border border-[#1E3A8A]/20 dark:border-blue-700/50 bg-blue-50/40 dark:bg-blue-950/40 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">

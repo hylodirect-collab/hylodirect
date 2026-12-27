@@ -1046,7 +1046,7 @@ export function MobileOtpWidget({
                         isActiveSlot
                           ? 'border-[#1E3A8A] dark:border-blue-400 bg-white dark:bg-slate-900 text-slate-950 dark:text-slate-50 ring-2 ring-[#1E3A8A]/20'
                           : char
-                            ? 'border-[#1E3A8A]/65 bg-blue-50/45 text-slate-950 dark:text-slate-50'
+                            ? 'border-[#1E3A8A]/65 dark:border-blue-500/60 bg-blue-50/45 dark:bg-blue-950/50 text-slate-950 dark:text-slate-50'
                             : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-400'
                       }`}
                     >

@@ -570,7 +570,7 @@ export function AdminOverviewPanel({
               </div>
 
               {totalPendingTasks === 0 ? (
-                <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/90 px-3 py-2.5 text-xs">
+                <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/90 dark:bg-emerald-950/55 px-3 py-2.5 text-xs">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
                   <p className="min-w-0 font-bold text-emerald-900 dark:text-emerald-200">
                     All caught up

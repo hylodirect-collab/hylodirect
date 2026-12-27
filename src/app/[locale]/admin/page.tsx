@@ -543,7 +543,7 @@ export default function AdminDashboardPage() {
                       setStoresInitialFilter('NEEDS_REVIEW');
                       setActiveTab('stores');
                     }}
-                    className="flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-2xl border border-amber-300 dark:border-amber-700/60 border-l-4 border-l-amber-500 bg-amber-50/75 px-3.5 py-2.5 text-left transition hover:border-[#1E3A8A] dark:hover:border-blue-400 hover:bg-amber-50 dark:hover:bg-amber-900/35"
+                    className="flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-2xl border border-amber-300 dark:border-amber-700/60 border-l-4 border-l-amber-500 bg-amber-50/75 dark:bg-amber-950/50 px-3.5 py-2.5 text-left transition hover:border-[#1E3A8A] dark:hover:border-blue-400 hover:bg-amber-50 dark:hover:bg-amber-900/35"
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <span className="shrink-0 whitespace-nowrap rounded-lg bg-amber-500 px-2 py-1 text-[11px] font-extrabold leading-none text-slate-950">
@@ -575,7 +575,7 @@ export default function AdminDashboardPage() {
                       setStoresInitialFilter('CHANGES_REQUESTED');
                       setActiveTab('stores');
                     }}
-                    className="flex min-h-[48px] w-full items-center justify-between gap-2.5 rounded-2xl border border-orange-300 bg-orange-50/90 px-3.5 py-2 text-left shadow-2xs transition hover:border-[#1E3A8A] dark:hover:border-blue-400"
+                    className="flex min-h-[48px] w-full items-center justify-between gap-2.5 rounded-2xl border border-orange-300 dark:border-orange-700/60 bg-orange-50/90 dark:bg-orange-950/55 px-3.5 py-2 text-left shadow-2xs transition hover:border-[#1E3A8A] dark:hover:border-blue-400"
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="rounded-lg bg-orange-200 px-2 py-0.5 text-[11px] font-extrabold uppercase text-orange-950">
@@ -602,7 +602,7 @@ export default function AdminDashboardPage() {
               metrics.pendingStores > 0 ||
               pendingStoreChangesTotal > 0 ||
               pendingOrdersTotal > 0) && (
-              <section className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/75 p-3.5 shadow-2xs">
+              <section className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/75 dark:bg-amber-950/50 p-3.5 shadow-2xs">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-200">
                     Pending Action Queue
@@ -626,7 +626,7 @@ export default function AdminDashboardPage() {
                       className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-orange-300 bg-white dark:bg-slate-900 px-3 py-2 text-left text-xs font-extrabold text-slate-900 dark:text-slate-100 shadow-2xs hover:border-[#1E3A8A] dark:hover:border-blue-400"
                     >
                       <span className="min-w-0 truncate">
-                        <span className="mr-1.5 inline-block rounded bg-orange-100 px-1.5 py-0.5 text-xs font-extrabold uppercase text-orange-900">
+                        <span className="mr-1.5 inline-block rounded bg-orange-100 dark:bg-orange-950/70 px-1.5 py-0.5 text-xs font-extrabold uppercase text-orange-900 dark:text-orange-200">
                           Edit
                         </span>
                         {pendingStoreChangesTotal} Store change{' '}

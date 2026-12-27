@@ -386,7 +386,7 @@ export function CategoriesExplorerView({
         </div>
 
         {/* Single Clean Action Row: Sort Pill + Filters Pill (w/ count badge) + Compact Result Count */}
-        <div className="border-t border-slate-100 dark:border-slate-800 bg-[#F8FAFC]/95">
+        <div className="border-t border-slate-100 dark:border-slate-800 bg-[#F8FAFC]/95 dark:bg-slate-900/95">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:px-6">
             <div className="flex items-center gap-1.5">
               <button
@@ -515,7 +515,7 @@ export function CategoriesExplorerView({
                   aria-current={slug === 'all' ? 'page' : undefined}
                   className={`flex min-h-11 w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-bold transition ${
                     slug === 'all'
-                      ? 'border-[1.5px] border-[#1E3A8A] dark:border-blue-400 bg-blue-50/90 text-[#1E3A8A] dark:text-blue-300 shadow-[var(--glow-shadow-sm)]'
+                      ? 'border-[1.5px] border-[#1E3A8A] dark:border-blue-400 bg-blue-50/90 dark:bg-blue-950/60 text-[#1E3A8A] dark:text-blue-200 shadow-[var(--glow-shadow-sm)]'
                       : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -538,7 +538,7 @@ export function CategoriesExplorerView({
                       aria-current={active ? 'page' : undefined}
                       className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold transition ${
                         active
-                          ? 'border-[1.5px] border-[#1E3A8A] dark:border-blue-400 bg-blue-50/90 text-[#1E3A8A] dark:text-blue-300 shadow-[var(--glow-shadow-sm)]'
+                          ? 'border-[1.5px] border-[#1E3A8A] dark:border-blue-400 bg-blue-50/90 dark:bg-blue-950/60 text-[#1E3A8A] dark:text-blue-200 shadow-[var(--glow-shadow-sm)]'
                           : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >

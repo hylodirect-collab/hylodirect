@@ -2217,7 +2217,7 @@ export function VendorInventoryManager({
 
           {/* Live Duplicate / Master Match Suggestion Banner */}
           {suggestions.length > 0 && (
-            <div className="space-y-2 rounded-2xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/75 p-3.5">
+            <div className="space-y-2 rounded-2xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/75 dark:bg-amber-950/50 p-3.5">
               <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-900 dark:text-amber-200">
                 <AlertTriangle className="h-4 w-4 text-[#F59E0B]" />
                 Similar products already exist in Master Catalogue

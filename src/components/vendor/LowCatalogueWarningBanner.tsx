@@ -32,7 +32,7 @@ export function LowCatalogueWarningBanner({
   return (
     <div
       role="status"
-      className="flex w-full min-w-0 max-w-full flex-col gap-2 rounded-2xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/90 p-3 text-xs text-amber-950 dark:text-amber-200 shadow-2xs sm:flex-row sm:items-center sm:justify-between"
+      className="flex w-full min-w-0 max-w-full flex-col gap-2 rounded-2xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/55 p-3 text-xs text-amber-950 dark:text-amber-200 shadow-2xs sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex min-w-0 flex-1 items-start gap-2">
         <AlertTriangle

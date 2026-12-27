@@ -478,7 +478,7 @@ export function BundleBuilderModalOrPanel({ storeItems, categories, onChanged }:
                       onClick={() => toggleItem(item)}
                       className={`flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition ${
                         isPicked
-                          ? 'bg-blue-50/75'
+                          ? 'bg-blue-50/75 dark:bg-blue-950/50'
                           : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >

@@ -161,7 +161,7 @@ export function StoreDirectoryCard({
 
       {/* Horizontally Scrollable Popular Items Strip (Outside <Link>, allows vertical pan-y!) */}
       {showThumbs.length > 0 && (
-        <div className="border-t border-slate-100 dark:border-slate-800 bg-slate-50/55 px-3 pt-2 pb-2.5">
+        <div className="border-t border-slate-100 dark:border-slate-800 bg-slate-50/55 dark:bg-slate-800/50 px-3 pt-2 pb-2.5">
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               {isKn ? 'ಜನಪ್ರಿಯ ಉತ್ಪನ್ನಗಳು' : 'Popular Items'}

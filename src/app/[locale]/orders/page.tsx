@@ -1130,8 +1130,8 @@ export default function CustomerOrdersPage() {
                         <div
                           className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
                             ord.status === 'AUTO_CANCELLED'
-                              ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50/85 text-amber-950 dark:text-amber-200'
-                              : 'border-rose-200 dark:border-rose-800/60 bg-rose-50/75 text-rose-900 dark:text-rose-200'
+                              ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50/85 dark:bg-amber-950/55 text-amber-950 dark:text-amber-200'
+                              : 'border-rose-200 dark:border-rose-800/60 bg-rose-50/75 dark:bg-rose-950/55 text-rose-900 dark:text-rose-200'
                           }`}
                         >
                           <Ban className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${ord.status === 'AUTO_CANCELLED' ? 'text-amber-700 dark:text-amber-300' : 'text-rose-600'}`} />
@@ -1427,7 +1427,7 @@ export default function CustomerOrdersPage() {
                         )}
 
                         {ord.status === 'COMPLETED' && (
-                          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/90 px-3 py-2">
+                          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/90 dark:bg-emerald-950/55 px-3 py-2">
                             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-900 dark:text-emerald-200">
                               <CheckCircle2 className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
                               {isKn ? 'ತಲುಪಿಸಲಾಗಿದೆ & ಪೂರ್ಣಗೊಂಡಿದೆ' : 'Delivered'}

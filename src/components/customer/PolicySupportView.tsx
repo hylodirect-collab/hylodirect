@@ -271,7 +271,7 @@ export function PolicySupportView({
       </div>
 
       {adminNote && (
-        <div className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/75 p-5">
+        <div className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/75 dark:bg-amber-950/50 p-5">
           <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-200">
             {isKn ? 'ಸ್ಥಳೀಯ ಪ್ರಕಟಣೆ / ನವೀಕರಣ' : 'Official Platform Notice'}
           </p>

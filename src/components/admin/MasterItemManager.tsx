@@ -820,7 +820,7 @@ export function MasterItemManager({ onDataChanged }: Props) {
                     ) : (
                       <div
                         aria-label="No product image"
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A]/70"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A]/70 dark:text-blue-300"
                       >
                         <Package className="h-5 w-5" aria-hidden="true" />
                       </div>

@@ -370,7 +370,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F7FB] text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen bg-[#F5F7FB] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       {verifyStage ? (
         <HyloVerificationStageLoader
           variant="fullscreen"

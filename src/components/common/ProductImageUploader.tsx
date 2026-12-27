@@ -385,7 +385,7 @@ export function ProductImageUploader({
                     setReplaceIndex(null);
                     fileInputRef.current?.click();
                   }}
-                  className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-dashed border-[#1E3A8A]/40 bg-blue-50/40 px-3 text-[11px] font-bold text-[#1E3A8A] dark:text-blue-300 transition hover:bg-blue-50 dark:hover:bg-blue-900/45"
+                  className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-dashed border-[#1E3A8A]/40 bg-blue-50/40 dark:bg-blue-950/45 px-3 text-[11px] font-bold text-[#1E3A8A] dark:text-blue-200 transition hover:bg-blue-50 dark:hover:bg-blue-900/45"
                 >
                   <ImagePlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>+ Photo</span>

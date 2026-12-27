@@ -521,7 +521,7 @@ export function DiscoveryProductCard({
                               }}
                               className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition ${
                                 selected
-                                  ? 'border-[#1E3A8A] dark:border-blue-400 bg-blue-50/75 text-[#1E3A8A] dark:text-blue-300'
+                                  ? 'border-[#1E3A8A] dark:border-blue-400 bg-blue-50/75 dark:bg-blue-950/60 text-[#1E3A8A] dark:text-blue-200'
                                   : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
                               }`}
                             >

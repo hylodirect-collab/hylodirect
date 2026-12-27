@@ -149,9 +149,9 @@ export function StatTile({
     tone === 'amber'
       ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/30'
       : tone === 'emerald'
-        ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/35'
+        ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/35 dark:bg-emerald-950/45'
         : tone === 'rose'
-          ? 'border-rose-200 dark:border-rose-800/60 bg-rose-50/40'
+          ? 'border-rose-200 dark:border-rose-800/60 bg-rose-50/40 dark:bg-rose-950/45'
           : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900';
 
   const body = (

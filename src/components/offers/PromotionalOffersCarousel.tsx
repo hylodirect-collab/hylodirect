@@ -452,7 +452,7 @@ export function PromotionalOffersCarousel({
                               ? 'bg-rose-600 text-white'
                               : 'bg-white/20 text-amber-200 ring-1 ring-amber-300/40'
                             : isLight
-                              ? 'bg-white/55 text-[#1E3A8A] dark:text-blue-300'
+                              ? 'bg-white/55 text-[#1E3A8A]'
                               : 'bg-white/12 text-blue-100'
                         }`}
                       >

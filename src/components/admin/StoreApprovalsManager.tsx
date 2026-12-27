@@ -804,7 +804,7 @@ export function StoreApprovalsManager({
         <GlowSection
           variant="prominent"
           tone="amber"
-          className="flex flex-wrap items-center justify-between gap-3 bg-amber-50/55 p-3.5 sm:p-4"
+          className="flex flex-wrap items-center justify-between gap-3 bg-amber-50/55 dark:bg-amber-950/45 p-3.5 sm:p-4"
         >
           <div className="flex flex-wrap items-center gap-2.5">
             <GlowBadge tone="amber" prominent>
@@ -947,7 +947,7 @@ export function StoreApprovalsManager({
                         {store.name?.en || store.id}
                       </h3>
                       {storeHasPendingEdits ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-100 px-1.5 py-0.5 text-[10px] font-extrabold text-orange-900 ring-1 ring-orange-300">
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-100 dark:bg-orange-950/65 px-1.5 py-0.5 text-[10px] font-extrabold text-orange-900 dark:text-orange-200 ring-1 ring-orange-300 dark:ring-orange-700/60">
                           <Clock className="h-2.5 w-2.5 shrink-0" />
                           {store.pendingChangesMeta?.status === 'changes_requested'
                             ? 'Changes Req.'
@@ -1059,7 +1059,7 @@ export function StoreApprovalsManager({
                         return (
                           <div className="space-y-4">
                             {detHasPending && det.pendingChanges && (
-                              <div className="space-y-3 rounded-2xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/85 p-3.5 sm:p-4">
+                              <div className="space-y-3 rounded-2xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/85 dark:bg-amber-950/50 p-3.5 sm:p-4">
                                 <div className="min-w-0">
                                   <div className="flex flex-wrap items-center gap-2">
                                     <p className="text-xs font-extrabold uppercase tracking-wide text-amber-950 dark:text-amber-200">
@@ -1347,7 +1347,7 @@ export function StoreApprovalsManager({
                                               ) : (
                                                 <div
                                                   aria-label="No product image"
-                                                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A]/65"
+                                                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A]/65 dark:text-blue-300"
                                                 >
                                                   <Package className="h-4 w-4" aria-hidden="true" />
                                                 </div>
@@ -1827,7 +1827,7 @@ export function StoreApprovalsManager({
                       ) : (
                         <div
                           aria-label="No product image"
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A]/65"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A]/65 dark:text-blue-300"
                         >
                           <Package className="h-4 w-4" aria-hidden="true" />
                         </div>

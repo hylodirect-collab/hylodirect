@@ -555,7 +555,7 @@ export function ProductModerationAndSyncManager({
                       ) : (
                         <div
                           aria-label="No product image"
-                          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A]/65"
+                          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A]/65 dark:text-blue-300"
                         >
                           <Package className="h-6 w-6" aria-hidden="true" />
                         </div>
@@ -789,7 +789,7 @@ export function ProductModerationAndSyncManager({
                       ) : (
                         <div
                           aria-label="No product image"
-                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A]/65"
+                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 text-[#1E3A8A]/65 dark:text-blue-300"
                         >
                           <Package className="h-5 w-5" aria-hidden="true" />
                         </div>

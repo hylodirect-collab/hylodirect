@@ -293,7 +293,7 @@ export function StoreTemplateCatalogue({
       <div className="space-y-3">
         {template === 'combo_shelf' && hasOwnDelivery && freeDeliveryMinCart > 0 && (
           <div
-            className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/75 px-3.5 py-2.5 text-xs font-bold text-emerald-950 dark:text-emerald-200"
+            className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-emerald-950/55 px-3.5 py-2.5 text-xs font-bold text-emerald-950 dark:text-emerald-200"
             role="status"
           >
             <span className="inline-flex items-center gap-1.5">
@@ -604,7 +604,7 @@ export function StoreTemplateCatalogue({
   return (
     <div className="space-y-3">
       {template === 'combo_shelf' && hasOwnDelivery && freeDeliveryMinCart > 0 && (
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/75 px-3.5 py-2.5 text-xs font-bold text-emerald-950 dark:text-emerald-200">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-emerald-950/55 px-3.5 py-2.5 text-xs font-bold text-emerald-950 dark:text-emerald-200">
           <span>
             {cartSubtotal < freeDeliveryMinCart
               ? isKn

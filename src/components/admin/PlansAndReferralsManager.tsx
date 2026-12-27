@@ -369,7 +369,7 @@ export function PlansAndReferralsManager() {
               <div
                 key={p.id}
                 className={`space-y-2.5 rounded-2xl border p-3.5 ${
-                  p.isActive ? 'border-slate-200 dark:border-slate-800 bg-slate-50/45' : 'border-slate-200 dark:border-slate-800 bg-slate-100/70 opacity-75'
+                  p.isActive ? 'border-slate-200 dark:border-slate-800 bg-slate-50/45 dark:bg-slate-800/45' : 'border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/70 opacity-75'
                 }`}
               >
                 {/* Full-width plan identity + price/limits */}
@@ -462,7 +462,7 @@ export function PlansAndReferralsManager() {
         {editingForm && (
           <form
             onSubmit={handleSavePlanForm}
-            className="space-y-3 rounded-2xl border-2 border-[#1E3A8A]/25 dark:border-blue-700/55 bg-blue-50/35 p-4"
+            className="space-y-3 rounded-2xl border-2 border-[#1E3A8A]/25 dark:border-blue-700/55 bg-blue-50/35 dark:bg-blue-950/40 p-4"
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300">

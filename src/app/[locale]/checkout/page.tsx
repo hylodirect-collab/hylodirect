@@ -2008,10 +2008,10 @@ export default function CheckoutPage() {
               <GlowCard
                 id="step-summary"
                 variant="prominent"
-                className="scroll-mt-24 space-y-2.5 !border-[#1E3A8A]/15 !bg-[#EEF4FF] p-3.5 sm:p-4 lg:hidden"
+                className="scroll-mt-24 space-y-2.5 !border-[#1E3A8A]/15 !bg-[#EEF4FF] dark:!border-slate-700/90 dark:!bg-slate-900 p-3.5 sm:p-4 lg:hidden"
               >
                 {totalOrderSavings > 0 && (
-                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 text-xs font-extrabold text-emerald-800 dark:text-emerald-300 shadow-2xs">
+                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-2 text-xs font-extrabold text-emerald-800 dark:text-emerald-200 shadow-2xs">
                     <span aria-hidden="true">🎉</span>
                     <span>
                       {isKn
@@ -2090,9 +2090,9 @@ export default function CheckoutPage() {
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-[#1E3A8A]/15 dark:border-blue-800/50 pt-2.5 text-base font-extrabold text-[#1E3A8A] dark:text-blue-300">
+                <div className="flex items-center justify-between gap-2 border-t border-[#1E3A8A]/15 dark:border-slate-700 pt-2.5 text-base font-extrabold text-[#1E3A8A] dark:text-blue-200">
                   <span>{isKn ? 'ಒಟ್ಟು ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ' : 'Total Payable'}</span>
-                  <span className="whitespace-nowrap text-lg tabular-nums">{formatInr(grandTotal)}</span>
+                  <span className="whitespace-nowrap text-lg tabular-nums dark:text-white">{formatInr(grandTotal)}</span>
                 </div>
 
                 {checkoutValidation.firstBlocker ? (
@@ -2134,7 +2134,7 @@ export default function CheckoutPage() {
           </div>
 
           <StickySidebar topOffsetClass="lg:top-20" className="hidden lg:block">
-            <GlowCard variant="prominent" className="space-y-4 p-5">
+            <GlowCard variant="prominent" className="space-y-4 p-5 dark:border-slate-700/90 dark:bg-slate-900">
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                 <h2 className="text-sm font-extrabold text-[#1E3A8A] dark:text-blue-300">
                   {isKn ? 'ಆರ್ಡರ್ ಸಾರಾಂಶ' : 'Order Summary'}
@@ -2222,7 +2222,7 @@ export default function CheckoutPage() {
                   <span className="whitespace-nowrap tabular-nums">{formatInr(grandTotal)}</span>
                 </div>
                 {totalOrderSavings > 0 && (
-                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200/90 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1.5 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300">
+                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200/90 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1.5 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-200">
                     <span aria-hidden="true">🎉</span>
                     <span>
                       {isKn

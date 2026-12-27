@@ -503,7 +503,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
           </div>
 
           {provisionType === 'subadmin' && (
-            <div className="space-y-1.5 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/50 p-3">
+            <div className="space-y-1.5 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/50 dark:bg-blue-950/50 p-3">
               <label className="block text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
                 Scoped Sub-Admin Permission Role
               </label>
@@ -670,7 +670,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                 <div
                   key={u.id}
                   className={`rounded-2xl border bg-white dark:bg-slate-900 p-3.5 shadow-2xs transition ${
-                    u.isFlagged ? 'border-rose-300 bg-rose-50/15' : 'border-slate-200 dark:border-slate-800'
+                    u.isFlagged ? 'border-rose-300 dark:border-rose-700/60 bg-rose-50/15 dark:bg-rose-950/35' : 'border-slate-200 dark:border-slate-800'
                   }`}
                 >
                   {isEditing ? (
@@ -949,7 +949,7 @@ export function UserManagementManager({ onDataChanged }: Props) {
                         setFlaggingUserId(null);
                         setDeletingUserId(target.id);
                       }}
-                      className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/50 px-3.5 py-2.5 text-left transition hover:bg-rose-50 dark:hover:bg-rose-900/35"
+                      className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/50 dark:bg-rose-950/45 px-3.5 py-2.5 text-left transition hover:bg-rose-50 dark:hover:bg-rose-900/35"
                     >
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 dark:bg-rose-900/45 text-rose-600">
                         <Trash2 className="h-4 w-4" aria-hidden="true" />

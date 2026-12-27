@@ -390,7 +390,7 @@ export function VendorOperationalOverview({
       ) : resolvedApprovalStatus === 'SUBMITTED' || resolvedApprovalStatus === 'UNDER_REVIEW' ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-950 dark:text-amber-200 shadow-2xs"
+          className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/55 px-3.5 py-2.5 text-xs text-amber-950 dark:text-amber-200 shadow-2xs"
         >
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-1.5 font-extrabold">
@@ -559,7 +559,7 @@ export function VendorOperationalOverview({
       )}
 
       {incomingPendingOrders.length > 0 && (
-        <section className="space-y-2 rounded-2xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/90 p-3 shadow-sm">
+        <section className="space-y-2 rounded-2xl border border-amber-300 dark:border-amber-700/60 bg-amber-50/90 dark:bg-amber-950/55 p-3 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-amber-950 dark:text-amber-200">
               <span className="h-2 w-2 rounded-full bg-rose-600 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
@@ -739,7 +739,7 @@ export function VendorOperationalOverview({
         <button
           type="button"
           onClick={openDuesBreakdown}
-          className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-2xl border border-emerald-200/90 bg-emerald-50/45 px-3.5 py-2 text-left text-xs transition hover:bg-emerald-50 dark:hover:bg-emerald-900/35"
+          className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-2xl border border-emerald-200/90 dark:border-emerald-800/60 bg-emerald-50/45 dark:bg-emerald-950/45 px-3.5 py-2 text-left text-xs transition hover:bg-emerald-50 dark:hover:bg-emerald-900/35"
         >
           <span className="flex min-w-0 items-center gap-2 font-extrabold text-slate-900 dark:text-slate-100">
             <Wallet className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />

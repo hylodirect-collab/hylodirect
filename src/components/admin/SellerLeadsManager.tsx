@@ -41,8 +41,8 @@ interface LeadKpis {
 const LEAD_STATUS_BADGE: Record<SellerLeadStatus, { label: string; cls: string }> = {
   new: { label: 'New', cls: 'bg-blue-100 dark:bg-blue-900/50 text-[#1E3A8A] dark:text-blue-300' },
   contacted: { label: 'Contacted', cls: 'bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200' },
-  interested: { label: 'Interested', cls: 'bg-indigo-100 text-indigo-900 dark:text-indigo-200' },
-  onboarding_started: { label: 'Onboarding Started', cls: 'bg-purple-100 text-purple-900 dark:text-purple-200' },
+  interested: { label: 'Interested', cls: 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200' },
+  onboarding_started: { label: 'Onboarding Started', cls: 'bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200' },
   converted: { label: 'Converted', cls: 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300' },
   rejected: { label: 'Opted-Out / Rejected', cls: 'bg-rose-100 dark:bg-rose-900/45 text-rose-800 dark:text-rose-300' },
 };
@@ -553,7 +553,7 @@ export function SellerLeadsManager({
               <div
                 key={lead.id}
                 className={`space-y-2.5 rounded-2xl border bg-white dark:bg-slate-900 p-3.5 shadow-2xs ${
-                  disabledOutreach ? 'border-rose-200 dark:border-rose-800/60 bg-rose-50/20 opacity-85' : 'border-slate-200 dark:border-slate-800'
+                  disabledOutreach ? 'border-rose-200 dark:border-rose-800/60 bg-rose-50/20 dark:bg-rose-950/35 opacity-85' : 'border-slate-200 dark:border-slate-800'
                 }`}
               >
                 <div className="flex min-w-0 items-start justify-between gap-2">

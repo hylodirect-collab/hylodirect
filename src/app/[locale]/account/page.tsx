@@ -537,7 +537,7 @@ function CustomerAccountContent() {
         <button
           type="button"
           onClick={() => setLogoutConfirmOpen(true)}
-          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/70 px-4 text-sm font-extrabold text-rose-700 dark:text-rose-300 transition hover:bg-rose-100/80 active:scale-[0.99]"
+          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/50 px-4 text-sm font-extrabold text-rose-700 dark:text-rose-300 transition hover:bg-rose-100/80 dark:hover:bg-rose-900/50 active:scale-[0.99]"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
           <span>{isKn ? 'ಸೈನ್ ಔಟ್' : 'Sign Out'}</span>
