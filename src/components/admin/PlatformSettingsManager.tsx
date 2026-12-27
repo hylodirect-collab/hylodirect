@@ -47,6 +47,7 @@ import {
   DEFAULT_PRICE_COMPARE_MARKETPLACES,
   normalizePriceCompareMarketplaces,
 } from '@/lib/priceCompare/marketplaces';
+import { PlanFeaturesMatrixCard } from '@/components/admin/PlanFeaturesMatrixCard';
 import {
   DEFAULT_FULFILLMENT_SETTINGS,
   DEFAULT_PHONE_OTP_SETTINGS,
@@ -841,6 +842,8 @@ export function PlatformSettingsManager({
                 ))}
               </div>
             </div>
+
+            <PlanFeaturesMatrixCard canManageSettings={canManageSettings} />
           </div>
         )}
 

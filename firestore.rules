@@ -330,6 +330,30 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /plan_config/{docId} {
+      function isValidPlanConfig(id, data) {
+        return data is map &&
+          data.keys().size() > 0 &&
+          data.keys().size() <= 30 &&
+          (
+            id != 'features' ||
+            (
+              hasOnlyAllowedFields(data, ['features', 'updatedAt', 'updatedByUid', 'updatedByEmail']) &&
+              hasRequiredFields(data, ['features']) &&
+              data.features is map &&
+              data.features.keys().size() <= 30 &&
+              (!('updatedAt' in data) || isValidTicketTimestamp(data.updatedAt)) &&
+              (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128)) &&
+              (!('updatedByEmail' in data) || (data.updatedByEmail is string && data.updatedByEmail.size() <= 254))
+            )
+          );
+      }
+
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && isValidPlanConfig(docId, request.resource.data);
+      allow delete: if false;
+    }
+
     match /seller_onboarding/{uid} {
       allow read, write: if false;
     }

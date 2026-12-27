@@ -401,5 +401,19 @@
       "signInToView": "Sign in to view",
       "signInToManage": "Sign in to manage",
       "signInForNotif": "Sign in to manage notification preferences"
+    },
+    "planFeatures": {
+      "tierFree": "Free",
+      "tierPro": "Pro",
+      "tierUltra": "Ultra",
+      "matrixTitle": "Plans & Feature Matrix (FREE / PRO / ULTRA)",
+      "matrixSubtitle": "Control feature kill-switches, minimum plan tiers, and optional monthly quotas (-1 = unlimited). All live pilot features default to FREE.",
+      "colFeature": "Feature",
+      "colEnabled": "Enabled",
+      "colMinPlan": "Min Plan",
+      "saveChanges": "Save Changes",
+      "saving": "Saving...",
+      "saveSuccess": "Plan feature matrix saved and cache revalidated.",
+      "saveError": "Could not save plan feature matrix."
     }
   }

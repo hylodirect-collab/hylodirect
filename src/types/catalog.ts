@@ -165,6 +165,10 @@ export interface StoreProfile {
   productReviewCount?: number;
   reviewCount?: number;
   subscriptionPlanId?: string;
+  planTier?: 'FREE' | 'PRO' | 'ULTRA';
+  planOverride?: 'FREE' | 'PRO' | 'ULTRA' | null;
+  planOverrideUntil?: string | number | null;
+  foundingSeller?: boolean;
   snapshotLimits?: ActiveSubscriptionSnapshot;
   kycSummary?: StoreKycSummary;
   place: StorePlaceMetadata;
