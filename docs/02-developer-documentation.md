@@ -519,3 +519,13 @@ firebase deploy --only firestore:rules,firestore:indexes --project hylodirect-ea
   - `/account/settings` renders notification preferences instead of a profile editor.
   - `logger.server.ts` redaction regex misses `phoneNumber`, `ownerPhone`, `verifiedPhone`, `secondaryRecoveryEmail`, `assignedToEmail`, `reviewedByEmail`.
 - **Dark-Mode Audit (2026-12-27):** Completed app-wide dark-mode surface and contrast audit across `src/app/` and `src/components/` covering hardcoded light hexes (`!bg-[#EEF4FF]`, `bg-[#F5F7FB]`, `bg-[#F8FAFC]`), light gradients, pastel status/alert/badge banners, Checkout Step 3 `GlowCard` Order Summary and savings pill, and light-banner text mismatches (Light Mode 100% unchanged).
+
+### Local SKU Image Pipeline (`CR-03` / `US-10` — Phase 1, Zero Prod Writes)
+
+Resumable Python CLI in [scripts/catalog-images/pipeline.py](../scripts/catalog-images/pipeline.py) (`requests`, `pillow`, `rembg` pinned in [requirements.txt](../scripts/catalog-images/requirements.txt)) for preparing clean studio images locally before Phase 2 Cloudinary upload (`hylodirect/master-catalog/{masterItemId}/`):
+
+- **Subcommands:**
+  - `fetch --input <export.json> [--limit N] [--resume]` — Skips `res.cloudinary.com` items; queries **Open Food Facts → Open Beauty Facts → Open Products Facts** (exact GS1 barcode first, then `brand + name + pack size` fallback) with timeout/retry/backoff; saves Slot 1 (`image_front_url`) → `raw/{id}_front.*` and Slot 2 (`image_ingredients_url`/`image_nutrition_url`) → `raw/{id}_back.*`; rejects `< 400px` wide images; writes unmatched/low-res SKUs to `not_found.csv`.
+  - `studio [--limit N] [--resume]` — Slot 1 hero runs `rembg` → transparent backup in `cutouts/{id}_front.png` → auto-trim → **76% scale** centered on **`1000×1000` `#F7F7F5`** + blurred elliptical contact shadow → `studio/{id}_1_hero.webp` (`quality=86`). Slot 2 back label skips background removal → conservative border trim → padded onto `1000×1000` `#F7F7F5` → `studio/{id}_2_back.webp` (`quality=86`).
+  - `review [--batch-size 50]` — Generates static HTML contact sheets (`review/batch_01.html`, etc.) with Before / Studio After / Name / Barcode / Pack Size / Source API, persistent approve/reject checkboxes, and one-click **`Export approved.json`**.
+- **Local Folder Layout (all gitignored):** `scripts/catalog-images/{raw,cutouts,studio,review}/`, `manifest.json`, `approved.json`, `not_found.csv`.

@@ -1,0 +1,5 @@
+# HyloDirect Phase 1 local SKU image pipeline (fetch + studio + review)
+# Zero production Firestore or Cloudinary writes.
+requests>=2.32.3,<3
+pillow>=11.0.0,<13
+rembg>=2.0.59,<3

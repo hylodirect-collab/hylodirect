@@ -74,6 +74,15 @@ test-results/
 dist/
 .turbo/
 
+# local catalog SKU image pipeline generated assets
+scripts/catalog-images/raw/
+scripts/catalog-images/cutouts/
+scripts/catalog-images/studio/
+scripts/catalog-images/review/
+scripts/catalog-images/manifest.json
+scripts/catalog-images/approved.json
+scripts/catalog-images/not_found.csv
+
 # additional credentials & keys
 *.key
 *.p12
