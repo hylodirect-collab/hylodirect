@@ -689,33 +689,43 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
           </div>
         ) : (
           <div className="space-y-4 lg:space-y-5">
-            {/* Launch Offer Banner: Open to All Shiggaon Sellers */}
+            {/* Launch Offer Banner with 3px Trailing Running Gradient Border (Comet-Tail Beam) */}
             <section
               aria-label={t('foundingPill')}
-              className="hd-plan-shimmer relative flex flex-col gap-2.5 overflow-hidden rounded-2xl border border-amber-400/80 bg-gradient-to-r from-[#1E3A8A] via-[#1D4ED8] to-[#92400E] px-3.5 py-3 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5"
+              className="relative overflow-hidden rounded-2xl bg-amber-200/70 p-[3px] shadow-sm dark:bg-amber-500/20"
             >
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#F59E0B] px-2.5 py-0.5 text-[11px] font-medium text-slate-900 shadow-2xs">
-                    <Flame className="h-3 w-3 shrink-0 motion-safe:animate-pulse" aria-hidden="true" />
-                    <span>{t('fomoBannerBadge')}</span>
-                  </span>
-                  <span className="text-[11px] font-medium text-amber-100">
-                    {t('fomoBannerSub')}
-                  </span>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-1/2 aspect-square w-[160%] min-w-[700px] -translate-x-1/2 -translate-y-1/2 animate-[border-run_3.2s_linear_infinite] motion-reduce:animate-none"
+                style={{
+                  background:
+                    'conic-gradient(from 0deg, transparent 0deg 215deg, #F59E0B 260deg, #F97316 305deg, #2563EB 340deg, #FEF08A 358deg, #FEF08A 360deg)',
+                }}
+              />
+              <div className="relative z-10 flex flex-col gap-2.5 rounded-[13px] bg-white px-3.5 py-3 text-slate-900 dark:bg-slate-800 dark:text-slate-200 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+                      <Flame className="h-3 w-3 shrink-0 motion-safe:animate-pulse" aria-hidden="true" />
+                      <span>{t('fomoBannerBadge')}</span>
+                    </span>
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                      {t('fomoBannerSub')}
+                    </span>
+                  </div>
+                  <p className="text-sm font-semibold leading-snug tracking-tight text-slate-900 dark:text-slate-200 sm:text-base">
+                    {t('foundingPill')}
+                  </p>
                 </div>
-                <p className="text-sm font-semibold leading-snug tracking-tight text-white sm:text-base">
-                  {t('foundingPill')}
-                </p>
+                <button
+                  type="button"
+                  onClick={scrollToRegisterForm}
+                  className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-xs font-medium text-white shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] sm:w-auto dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400"
+                >
+                  <span>{t('fomoBannerCta')}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={scrollToRegisterForm}
-                className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#F59E0B] px-4 text-xs font-medium text-slate-900 shadow-xs transition hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto"
-              >
-                <span>{t('fomoBannerCta')}</span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              </button>
             </section>
 
             {/* Above-the-fold Split: Hero Branding Card + Auth Card */}
