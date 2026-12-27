@@ -21,8 +21,8 @@ Verified from `package.json`:
 | Search | `minisearch` | `^7.2.0` | Client-side full-text index on cached city catalog bundle. |
 | Client Cache | `idb` | `^8.0.4` | IndexedDB city catalog cache (`hylodirect-catalog-cache`). |
 | QR Generation | `qrcode` | `^1.5.4` | Generates dynamic fallback UPI QR Data URLs when `stores.upiQrImageUrl` is absent (`@types/qrcode` in `devDependencies`). |
-| Maps (unused pkg) | `leaflet` / `@types/leaflet` | `^1.9.4` / `^1.9.23` | **Unused at runtime** (zero imports in `src/`); Google Maps JS API + OSM Nominatim fallback used instead. |
-| Image Processing | `sharp` *(missing from `package.json`!)* | Transitive | Imported in `src/app/api/v1/media/upload/route.ts` and `scripts/manage-product-images.mjs` — **add explicitly to `dependencies`**. |
+| Maps (removed) | ~~`leaflet` / `@types/leaflet`~~ | Removed | Removed unused dependency (zero imports in `src/`); Google Maps JS API + OSM Nominatim fallback used instead. |
+| Image Processing | `sharp` | `^0.35.6` | Declared explicitly in `package.json` `dependencies` (used in `src/app/api/v1/media/upload/route.ts` and `scripts/manage-product-images.mjs`). |
 | Node Engine | `node` | `>=22.12.0` | Required by `package.json`. |
 | Linting | `eslint` / `eslint-config-next` | `^10` / `16.5.1` | Run via `npm run lint`. |
 

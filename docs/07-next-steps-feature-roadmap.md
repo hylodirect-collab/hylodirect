@@ -6,7 +6,9 @@
 
 ## Phase 1: Launch Blockers, Security Hardening & Pilot Reliability (Do Before Live Traffic)
 
-### 1.1 Harden Seller Onboarding & Auth Security
+### 1.1 Harden Seller Onboarding & Auth Security *(Partially Implemented — 2026-12-27)*
+- **Shipped (`BUG-06`, `BUG-07`, `BUG-08`):** `claim-token.server.ts` fails closed without `LEAD_CLAIM_SECRET` (hardcoded fallback removed); `seller/onboarding` ignores client-supplied tax `verificationStatus`/`verificationSource` & enforces `verifyLeadClaimToken` on `claimedLeadId`; `auth/set-role` removes silent `adminRole = 'super_admin'` default & protects `phoneVerified`; `cron/subscriptions` fails closed (`500` when unset, `401` with `timingSafeEqual`).
+- **Remaining:** Forward signed `exp`/`sig` from `SellerOnboardingWizard.tsx`, block `allowFallbackPhone` when OTP enabled & approved-store overwrites via `onboarding POST`, `reconcile-phone` ordering + rate limit, `TAX_HASH_PEPPER` prod warning, and expired-plan query beyond `searchBoostWeight > 1`.
 - **Goal:** Close the verified high-severity security gaps in onboarding, role assignment, lead claims, and cron authentication.
 - **Exact Files / Collections Touched:**
   - `src/app/api/v1/seller/onboarding/route.ts`
@@ -27,7 +29,8 @@
 - **Effort:** **M** | **Dependencies:** Set `CRON_SECRET`, `LEAD_CLAIM_SECRET`, `TAX_HASH_PEPPER` in Vercel env.
 - **Acceptance Criteria:** Unverified client payloads cannot forge `VERIFIED` tax status, claim leads without HMAC token, overwrite approved stores, escalate to `super_admin`, or invoke cron without bearer token.
 
-### 1.2 Atomic Coupon Integrity & Admin Order Cancel Fix
+### 1.2 Atomic Coupon Integrity & Admin Order Cancel Fix *(Implemented — 2026-12-27)*
+- **Shipped (`BUG-09`):** `orders/create` uses `crypto.randomInt(1000, 10000)` for pickup OTP and re-validates `restrictedToUid`, `pincodes`, `storeCategoryIds`, `minOrderValue`, and `newUserOnly` inside the Firestore transaction; `admin/orders` `CANCEL_AND_RESTORE` calls `prepareCouponRollbackReadsInTransaction`/`applyCouponRollbackWritesInTransaction`; `admin/offers` `DELETE` removes `public_promotional_offers/{offerId}`.
 - **Goal:** Prevent double coupon redemption races and keep redemption stats accurate on admin cancels.
 - **Exact Files / Collections Touched:**
   - `src/app/api/v1/orders/create/route.ts`
@@ -46,7 +49,9 @@
 - **Status (2026-12):** Shipped via `seller_payments` + `seller_payment_utrs` (12-digit UTR validation, global `409 DUPLICATE_UTR` guard, 5/hr/store rate limit, Cloudinary `/api/v1/media/upload` screenshots), server-only Business UPI helper (`HYLODIRECT_UPI_ID` / `HYLODIRECT_UPI_NAME`), Seller UI (`SellerPaymentProofSheet.tsx` → `POST /api/v1/vendor/payments`), and Admin queue (`AdminPaymentsQueue.tsx` → `/api/v1/admin/payments` with `BrandedConfirmModal`, cursor pagination `limit(20)`, atomic `ledger_entries` credit, dynamic `maxPendingDuesInr` auto-unpause, `admin_audit_logs`, and seller notifications).
 - **Related Shipped Hardening:** Pre-launch `firestore.rules` hardening completed in repo for `seller_payments`/`seller_payment_utrs`/`admin_audit_logs` locks, `stores/{storeId}` owner/admin-only client reads (+ `toPublicStoreProfile` `duesBalance` redaction), and `tickets/{ticketId}` ownership/field validation (pending `firebase deploy --only firestore:rules,firestore:indexes` & Rules emulator verification).
 
-### 1.4 Sub-Admin `GET` RBAC, Redaction, Dependency & Quick Bug Fixes
+### 1.4 Sub-Admin `GET` RBAC, Redaction, Dependency & Quick Bug Fixes *(Partially Implemented — 2026-12-27)*
+- **Shipped (`BUG-10`, `CR-10`):** Added module-level `GET` RBAC guards across `admin/{leads,orders,stores,data,notifications,merchandising,moderation,phase4,referrals}`, neutralized CSV formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`) in `admin/leads`, declared `sharp` (`^0.35.6`) in `package.json`, removed unused `leaflet`/`@types/leaflet`, and aligned `public/manifest.json` `start_url` to `/en/`.
+- **Remaining:** `admin/notifications` `critical: true` restriction, `storefront/banners` + phone/claim-lead rate limits, `partner/claim-lead` `403` catch handling, `customer/reviews` optional auth, `logger.server.ts` PII redaction, `/account/settings` profile editor, `bulk_import` `isDeleted` filter, and `sessionDurationDays` cap alignment.
 - **Goal:** Close read-access exposure, fix misleading UI links, and clean up `package.json`.
 - **Exact Files Touched:**
   - `package.json` (add `sharp` explicitly; remove unused `leaflet` / `@types/leaflet` or replace CSS selectors)
