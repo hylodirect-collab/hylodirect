@@ -222,8 +222,8 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
   const referralCode = referralData?.code || '';
   const shareUrl = referralCode
     ? typeof window !== 'undefined'
-      ? `${window.location.origin}/${locale}/partner?ref=${encodeURIComponent(referralCode)}`
-      : `/${locale}/partner?ref=${encodeURIComponent(referralCode)}`
+      ? `${window.location.origin}/${locale}/vendor?ref=${encodeURIComponent(referralCode)}`
+      : `/${locale}/vendor?ref=${encodeURIComponent(referralCode)}`
     : '';
 
   const whatsappText = encodeURIComponent(

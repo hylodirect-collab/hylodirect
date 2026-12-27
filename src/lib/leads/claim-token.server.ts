@@ -61,7 +61,7 @@ export function buildLeadClaimUrl(params: {
     placeId: params.placeId,
     exp,
   });
-  const url = new URL(`/${params.locale}/partner`, params.origin);
+  const url = new URL(`/${params.locale}/vendor`, params.origin);
   url.searchParams.set('leadId', params.leadId);
   if (params.placeId) url.searchParams.set('placeId', params.placeId);
   url.searchParams.set('exp', String(exp));

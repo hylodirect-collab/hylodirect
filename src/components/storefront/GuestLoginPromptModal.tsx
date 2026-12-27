@@ -15,6 +15,10 @@ import {
 } from 'lucide-react';
 import { useAppLaunch } from '@/components/common/AppLaunchOrchestrator';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import {
+  isLanguagePromptPending,
+  LANG_PROMPT_RESOLVED_EVENT,
+} from '@/components/common/SmartLanguagePrompt';
 import { getSafeReturnPath } from '@/lib/auth/return-to';
 
 const DISMISS_STORAGE_KEY = 'hd_guest_login_prompt_v1';
@@ -85,12 +89,16 @@ export function GuestLoginPromptModal({
 
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [langPromptTick, setLangPromptTick] = useState(0);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const primaryCtaRef = useRef<HTMLAnchorElement | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     queueMicrotask(() => setMounted(true));
+    const onLangResolved = () => setLangPromptTick((n) => n + 1);
+    window.addEventListener(LANG_PROMPT_RESOLVED_EVENT, onLangResolved);
+    return () => window.removeEventListener(LANG_PROMPT_RESOLVED_EVENT, onLangResolved);
   }, []);
 
   const isDirectCustomerHome =
@@ -116,12 +124,17 @@ export function GuestLoginPromptModal({
       return;
     }
 
+    // Never appear simultaneously with the one-time language prompt; language goes first.
+    if (isLanguagePromptPending(locale, pathname)) {
+      return;
+    }
+
     if (isCooldownActive()) {
       return;
     }
 
     const timer = window.setTimeout(() => {
-      if (!isCooldownActive()) {
+      if (!isCooldownActive() && !isLanguagePromptPending(locale, pathname)) {
         restoreFocusRef.current =
           document.activeElement instanceof HTMLElement ? document.activeElement : null;
         setOpen(true);
@@ -129,7 +142,17 @@ export function GuestLoginPromptModal({
     }, 450);
 
     return () => window.clearTimeout(timer);
-  }, [authReady, blocked, isAuthenticated, isDirectCustomerHome, launchActive, mounted]);
+  }, [
+    authReady,
+    blocked,
+    isAuthenticated,
+    isDirectCustomerHome,
+    langPromptTick,
+    launchActive,
+    locale,
+    mounted,
+    pathname,
+  ]);
 
   const dismiss = useCallback(() => {
     persistDismissal();
@@ -197,7 +220,7 @@ export function GuestLoginPromptModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/55 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-900/55 backdrop-blur-[2px] sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) dismiss();
       }}
@@ -208,62 +231,56 @@ export function GuestLoginPromptModal({
         aria-modal="true"
         aria-labelledby="guest-login-prompt-title"
         aria-describedby="guest-login-prompt-desc"
-        className="hd-sticky-enter-bottom relative max-h-[90svh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-slate-200/90 bg-white px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:rounded-3xl sm:p-6"
+        className="hd-sticky-enter-bottom relative max-h-[90svh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-slate-200 bg-white px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-slate-700 dark:bg-slate-800 sm:rounded-3xl sm:p-6"
       >
-        {/* Top Grab Handle (mobile visual cue) */}
         <div
           aria-hidden="true"
           className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200 dark:bg-slate-700 sm:hidden"
         />
 
-        {/* Top-right Close Button */}
         <button
           type="button"
           onClick={dismiss}
           aria-label={t('closeAria')}
-          className="absolute top-3 right-3 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white dark:focus-visible:ring-[#F59E0B]"
+          className="absolute top-3 right-3 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200 dark:focus-visible:ring-[#F59E0B]"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
 
-        {/* Brand Header */}
         <div className="flex items-center gap-2.5 pr-11">
           <HyloDirectLogo className="h-9 w-9 shrink-0" />
-          <span className="text-xs font-extrabold tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
+          <span className="text-xs font-medium tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
             {t('eyebrow')}
           </span>
         </div>
 
-        {/* Copy */}
         <h2
           id="guest-login-prompt-title"
-          className="mt-3 text-lg font-black leading-snug tracking-tight text-slate-950 dark:text-slate-50 sm:text-xl"
+          className="mt-3 text-xl font-semibold leading-snug tracking-tight text-slate-900 dark:text-slate-200"
         >
           {t('title')}
         </h2>
         <p
           id="guest-login-prompt-desc"
-          className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm"
+          className="mt-1 text-sm font-normal leading-relaxed text-slate-600 dark:text-slate-400"
         >
           {t('subtitle')}
         </p>
 
-        {/* Perks List */}
         <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {perks.map(({ key, icon: Icon, label }) => (
             <li
               key={key}
-              className="flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 py-2 text-xs font-bold text-slate-800 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-100"
+              className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-200"
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1E3A8A]/10 text-[#1E3A8A] dark:bg-blue-500/20 dark:text-blue-300">
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1E3A8A]/10 text-[#1E3A8A] dark:bg-blue-500/20 dark:text-blue-300">
+                <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
               <span className="leading-snug">{label}</span>
             </li>
           ))}
         </ul>
 
-        {/* Actions */}
         <div className="mt-5 space-y-2.5">
           <Link
             ref={primaryCtaRef}
@@ -272,7 +289,7 @@ export function GuestLoginPromptModal({
               persistDismissal();
               setOpen(false);
             }}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] focus-visible:ring-offset-2 dark:bg-[#F59E0B] dark:text-slate-950 dark:hover:bg-amber-400"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-sm font-medium text-white shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] focus-visible:ring-offset-2 dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400"
           >
             <span>{t('primaryCta')}</span>
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -281,12 +298,12 @@ export function GuestLoginPromptModal({
           <button
             type="button"
             onClick={dismiss}
-            className="flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-[#F59E0B]"
+            className="flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
           >
             {t('skipCta')}
           </button>
 
-          <p className="text-center text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <p className="text-center text-xs font-normal text-slate-600 dark:text-slate-400">
             {t('skipHint')}
           </p>
         </div>

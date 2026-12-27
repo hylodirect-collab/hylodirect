@@ -885,7 +885,7 @@ export function SellerLeadsManager({
                   {
                     value: 'COPY_LINK',
                     label: 'Copy Claim Link',
-                    metadata: disabledOutreach ? 'Disabled (opted out)' : 'Signed /partner link',
+                    metadata: disabledOutreach ? 'Disabled (opted out)' : 'Signed /vendor link',
                     disabled: disabledOutreach,
                   },
                   {

@@ -19,7 +19,12 @@ export function LanguageSwitcher({
   const switchLocale = (nextLocale: 'en' | 'kn') => {
     if (nextLocale === locale) return;
     document.cookie = `NEXT_LOCALE=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax`;
-    window.localStorage.setItem('hylodirect_locale', nextLocale);
+    document.cookie = 'hd_lang_prompt=; Path=/; Max-Age=0; SameSite=Lax';
+    try {
+      window.localStorage.setItem('hylodirect_locale', nextLocale);
+    } catch {
+      // ignore storage errors
+    }
     const segments = pathname.split('/');
     if (segments[1] === 'en' || segments[1] === 'kn') {
       segments[1] = nextLocale;
@@ -33,7 +38,7 @@ export function LanguageSwitcher({
     <div
       role="group"
       aria-label={locale === 'kn' ? 'ಭಾಷೆ ಆಯ್ಕೆ' : 'Language'}
-      className={`inline-flex shrink-0 items-center rounded-xl border border-slate-200 bg-slate-100/90 p-0.5 dark:border-slate-700 dark:bg-slate-800/90 ${
+      className={`inline-flex shrink-0 items-center rounded-xl border border-slate-200 bg-slate-100/90 p-0.5 dark:border-slate-700 dark:bg-slate-800 ${
         denseMobile ? 'h-8 sm:h-9' : 'h-9'
       }`}
     >
@@ -41,14 +46,14 @@ export function LanguageSwitcher({
         type="button"
         onClick={() => switchLocale('en')}
         aria-pressed={locale === 'en'}
-        className={`hd-hit-expand flex items-center justify-center whitespace-nowrap rounded-lg font-extrabold transition ${
+        className={`hd-hit-expand flex items-center justify-center whitespace-nowrap rounded-lg font-medium transition ${
           denseMobile
             ? 'h-7 min-w-[28px] px-1.5 text-[11px] sm:h-8 sm:min-w-[36px] sm:px-2 sm:text-xs'
             : 'h-8 min-w-[36px] px-2 text-xs'
         } ${
           locale === 'en'
-            ? 'bg-white text-[#1E3A8A] shadow-2xs dark:bg-slate-950 dark:text-blue-300'
-            : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+            ? 'bg-white text-[#1E3A8A] shadow-2xs dark:bg-slate-900 dark:text-blue-300'
+            : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
         }`}
       >
         {compact ? 'EN' : 'English'}
@@ -57,14 +62,14 @@ export function LanguageSwitcher({
         type="button"
         onClick={() => switchLocale('kn')}
         aria-pressed={locale === 'kn'}
-        className={`hd-hit-expand flex items-center justify-center whitespace-nowrap rounded-lg font-extrabold transition ${
+        className={`hd-hit-expand flex items-center justify-center whitespace-nowrap rounded-lg font-medium transition ${
           denseMobile
             ? 'h-7 min-w-[34px] px-1.5 text-[11px] sm:h-8 sm:min-w-[40px] sm:px-2 sm:text-xs'
             : 'h-8 min-w-[40px] px-2 text-xs'
         } ${
           locale === 'kn'
-            ? 'bg-white text-[#047857] shadow-2xs dark:bg-slate-950 dark:text-emerald-300'
-            : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+            ? 'bg-white text-[#047857] shadow-2xs dark:bg-slate-900 dark:text-emerald-300'
+            : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
         }`}
       >
         ಕನ್ನಡ

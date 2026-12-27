@@ -9,15 +9,15 @@
 
 HyloDirect helps local shops in Shiggaon receive direct orders from nearby customers under **Founding Partner terms** (**0% Commission**, direct UPI to your own account after you accept — no 7–10 day settlement waits).
 
-### Seller Sign-In & Registration Page (`/vendor`, `/vendor/login`, `/vendor/register`)
-- **Instant Bilingual Toggle & Quick-Info Drawers:** Use the compact **`EN | ಕನ್ನಡ`** switch in the top header and the quick utility pills (**`Plans`**, **`0% Fees`**, **`Setup Guide`**, **`Need Help?`**) directly beneath it. Each pill opens an in-page drawer (`SellerAuthInfoSheet`) so you **never lose typed form inputs**.
-  - **`Plans`:** `FREE ₹0` · `PRO ₹199/mo` (3 Months FREE for Founding Sellers) · `ULTRA ₹499/mo`.
-  - **`0% Fees`:** Transparent breakdown (*0% commission always, Direct UPI straight to your bank, zero hidden settlement deductions*).
-  - **`Setup Guide`:** 3-step visual (*1. Register → 2. Scan/Add Items → 3. Accept Orders & Get Paid via UPI*).
-  - **`Need Help?`:** Quick registration checklist plus Contact/Help links (and direct WhatsApp/Call links when `NEXT_PUBLIC_SUPPORT_WHATSAPP` / `NEXT_PUBLIC_SUPPORT_PHONE` are configured).
-- **Founding Seller FOMO Banner + Permanent `0% Commission — Always` Hero:** Displays the limited-time shimmer/pulse banner (**"Founding Seller Offer: 3 Months PRO FREE — First 20 Sellers in Shiggaon Only"**) with a **Claim Founding Spot** smooth-scroll CTA above the permanent **`0% Commission — Always`** hero pillar (`public/images/seller-login-hero.webp` with graceful gradient fallback on error).
-- **Auth Card Above/Near the Fold:** Switch cleanly between **Register** (shows the 4-phase onboarding preview) and **Login**, and between **Mobile OTP** (default) and **Email / Google** fallback paths. Raw Firebase errors are never shown — all auth errors map to friendly EN/KN messages.
-- **Compact Bento Benefits & Comparison:** Features a compact comparison strip (*Traditional Marketplaces* vs. *HyloDirect*) and the tight **2-column mobile / 3-column desktop** **Why Sell on HyloDirect?** Bento grid with `48–52px` gradient icon badges.
+### Seller Sign-In & Registration Page (Canonical `/vendor`; `/partner`, `/seller`, `/vendor/login`, `/vendor/register` redirect here)
+- **Instant Bilingual Toggle & Fixed 4-Item Utility Grid:** Use the compact **`EN | ಕನ್ನಡ`** switch in the top header and the fixed non-scrollable 4-column utility grid (**`Plans`**, **`0% Fees`**, **`Guide`**, **`Help`**) directly beneath it. Each item opens an in-page drawer (`SellerAuthInfoSheet`) so you **never lose typed form inputs**.
+  - **`Plans`:** `FREE ₹0` · `PRO ₹399/mo` (`3 Months FREE` launch offer, open to all Shiggaon sellers) · `ULTRA ₹599/mo`.
+  - **`0% Fees`:** Transparent breakdown (*0% commission, Direct UPI straight to your bank, zero hidden settlement deductions*).
+  - **`Guide`:** 3-step visual (*1. Register → 2. Scan/Add Items → 3. Accept Orders & Get Paid via UPI*).
+  - **`Help`:** Quick registration checklist plus Contact/Help links (and direct WhatsApp/Call links when `NEXT_PUBLIC_SUPPORT_WHATSAPP` / `NEXT_PUBLIC_SUPPORT_PHONE` are configured).
+- **Open-to-All Launch Offer Banner + `0% Commission` Hero:** Displays the shimmer/pulse banner (**"Launch Offer: 3 Months PRO FREE — Open to All Shiggaon Sellers"**) with a **Start Free — Get 3 Months PRO** CTA above the **`0% Commission`** hero card (`public/images/seller-login-hero.webp` with graceful gradient fallback on error) and 4 trust capsules including **`Promote your business free`**.
+- **Auth Card Above/Near the Fold:** Switch cleanly between **Register** (shows the 4-phase onboarding preview) and **Login**, and between **Mobile OTP** (default) and **Email / Google** fallback paths. Signed lead-claim links (`leadId`/`placeId`/`exp`/`sig`) verify directly on `/vendor`. Raw Firebase errors are never shown — all auth errors map to friendly EN/KN messages.
+- **Horizontal Benefit Cards & Comparison:** Features a compact comparison strip (*Traditional Marketplaces* vs. *HyloDirect · Launch Offer*) and clean horizontal **Why Sell on HyloDirect?** cards (`48px` left icon badge + right title/description).
 
 ---
 

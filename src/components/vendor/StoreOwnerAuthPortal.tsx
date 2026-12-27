@@ -29,6 +29,7 @@ import {
   LogOut,
   Mail,
   MapPin,
+  Megaphone,
   MessageCircle,
   PauseCircle,
   Rocket,
@@ -63,7 +64,8 @@ import { mapAuthError } from '@/lib/auth/auth-errors';
 import { clientAuth } from '@/lib/firebase/client';
 import { getHyloMessage } from '@/lib/messages/catalog';
 import { captureReferralCodeFromQuery, registerPendingReferralIfPresent } from '@/lib/referrals/client';
-import { getClaimedLeadPrefill } from '@/lib/leads/claim-client';
+import { getClaimedLeadPrefill, saveClaimedLeadPrefill } from '@/lib/leads/claim-client';
+import type { ClaimedLeadPrefill } from '@/types/seller-lead';
 
 type AuthEntryTab = 'seller' | 'owner';
 type OwnerAuthMode = 'signin' | 'signup';
@@ -115,7 +117,7 @@ function SellerHeroMedia({ fallbackTag }: { fallbackTag: string }) {
         <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur-xs">
           <Store className="h-7 w-7 text-[#FCD34D]" aria-hidden="true" />
         </div>
-        <p className="relative mt-3 text-sm font-extrabold tracking-wide text-white/95">
+        <p className="relative mt-3 text-sm font-semibold tracking-wide text-white/95">
           {fallbackTag}
         </p>
       </div>
@@ -191,16 +193,65 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
     searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
   const safeNext = getSafeVendorNext(searchParams.get('next'), locale);
   const rawRefParam = searchParams.get('ref');
+  const leadIdParam = searchParams.get('leadId');
+  const placeIdParam = searchParams.get('placeId');
+  const expParam = searchParams.get('exp');
+  const sigParam = searchParams.get('sig');
+
   const [capturedRefCode, setCapturedRefCode] = useState<string | null>(null);
   const [claimedStoreName, setClaimedStoreName] = useState<string | null>(null);
+  const [banner, setBanner] = useState<SellerBannerState>({ type: 'idle' });
 
+  // Verify signed lead-claim links directly on canonical /vendor (absorbed from legacy /partner)
   useEffect(() => {
-    const prefill = getClaimedLeadPrefill();
-    if (!prefill?.name) return;
-    queueMicrotask(() => {
-      setClaimedStoreName(prefill.name);
-    });
-  }, []);
+    if (!leadIdParam || !expParam || !sigParam) {
+      const prefill = getClaimedLeadPrefill();
+      if (!prefill?.name) return;
+      queueMicrotask(() => setClaimedStoreName(prefill.name));
+      return;
+    }
+
+    let active = true;
+    void fetch('/api/v1/partner/claim-lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        leadId: leadIdParam,
+        placeId: placeIdParam || '',
+        exp: Number(expParam),
+        sig: sigParam,
+      }),
+    })
+      .then(async (res) => {
+        const json = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          prefill?: ClaimedLeadPrefill;
+          error?: string;
+        } | null;
+        if (!active) return;
+        if (res.ok && json?.ok && json.prefill) {
+          saveClaimedLeadPrefill(json.prefill);
+          setClaimedStoreName(json.prefill.name);
+        } else {
+          setBanner({
+            type: 'error',
+            message: json?.error || 'Could not verify this store claim link.',
+          });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setBanner({
+            type: 'error',
+            message: 'Could not verify this store claim link right now.',
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [leadIdParam, placeIdParam, expParam, sigParam]);
 
   useEffect(() => {
     const code = captureReferralCodeFromQuery(rawRefParam);
@@ -226,7 +277,6 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   const [authStage, setAuthStage] = useState<string | null>(null);
   const [verifyStage, setVerifyStage] = useState<HyloVerificationStage | null>(null);
   const [verifyStageMeta, setVerifyStageMeta] = useState<OtpStageMeta | undefined>(undefined);
-  const [banner, setBanner] = useState<SellerBannerState>({ type: 'idle' });
 
   const [checkingStoreState, setCheckingStoreState] = useState(false);
   const [showOnboardingWizard, setShowOnboardingWizard] = useState(forceOnboardingView);
@@ -457,7 +507,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
       title: t('b1Title'),
       desc: t('b1Desc'),
       badgeClass:
-        'bg-gradient-to-br from-amber-100 via-amber-50 to-orange-100 text-amber-700 ring-amber-200/80 dark:from-amber-900/60 dark:via-amber-950/50 dark:to-orange-950/50 dark:text-amber-300 dark:ring-amber-700/60',
+        'bg-gradient-to-br from-amber-100 via-amber-50 to-orange-100 text-amber-700 ring-amber-200/80 dark:from-amber-900/50 dark:via-amber-950/40 dark:to-orange-950/40 dark:text-amber-300 dark:ring-amber-700/60',
     },
     {
       key: 'b2',
@@ -465,7 +515,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
       title: t('b2Title'),
       desc: t('b2Desc'),
       badgeClass:
-        'bg-gradient-to-br from-emerald-100 via-emerald-50 to-teal-100 text-emerald-700 ring-emerald-200/80 dark:from-emerald-900/60 dark:via-emerald-950/50 dark:to-teal-950/50 dark:text-emerald-300 dark:ring-emerald-700/60',
+        'bg-gradient-to-br from-emerald-100 via-emerald-50 to-teal-100 text-emerald-700 ring-emerald-200/80 dark:from-emerald-900/50 dark:via-emerald-950/40 dark:to-teal-950/40 dark:text-emerald-300 dark:ring-emerald-700/60',
     },
     {
       key: 'b3',
@@ -473,7 +523,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
       title: t('b3Title'),
       desc: t('b3Desc'),
       badgeClass:
-        'bg-gradient-to-br from-blue-100 via-blue-50 to-indigo-100 text-[#1E3A8A] ring-blue-200/80 dark:from-blue-900/60 dark:via-blue-950/50 dark:to-indigo-950/50 dark:text-blue-300 dark:ring-blue-700/60',
+        'bg-gradient-to-br from-blue-100 via-blue-50 to-indigo-100 text-[#1E3A8A] ring-blue-200/80 dark:from-blue-900/50 dark:via-blue-950/40 dark:to-indigo-950/40 dark:text-blue-300 dark:ring-blue-700/60',
     },
     {
       key: 'b4',
@@ -481,7 +531,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
       title: t('b4Title'),
       desc: t('b4Desc'),
       badgeClass:
-        'bg-gradient-to-br from-indigo-100 via-indigo-50 to-violet-100 text-indigo-700 ring-indigo-200/80 dark:from-indigo-900/60 dark:via-indigo-950/50 dark:to-violet-950/50 dark:text-indigo-300 dark:ring-indigo-700/60',
+        'bg-gradient-to-br from-indigo-100 via-indigo-50 to-violet-100 text-indigo-700 ring-indigo-200/80 dark:from-indigo-900/50 dark:via-indigo-950/40 dark:to-violet-950/40 dark:text-indigo-300 dark:ring-indigo-700/60',
     },
     {
       key: 'b5',
@@ -489,7 +539,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
       title: t('b5Title'),
       desc: t('b5Desc'),
       badgeClass:
-        'bg-gradient-to-br from-teal-100 via-teal-50 to-cyan-100 text-teal-700 ring-teal-200/80 dark:from-teal-900/60 dark:via-teal-950/50 dark:to-cyan-950/50 dark:text-teal-300 dark:ring-teal-700/60',
+        'bg-gradient-to-br from-teal-100 via-teal-50 to-cyan-100 text-teal-700 ring-teal-200/80 dark:from-teal-900/50 dark:via-teal-950/40 dark:to-cyan-950/40 dark:text-teal-300 dark:ring-teal-700/60',
     },
     {
       key: 'b6',
@@ -504,7 +554,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   const isAuthView = !(user && (checkingStoreState || showOnboardingWizard));
 
   return (
-    <div className="min-h-[100svh] w-full max-w-full overflow-x-clip bg-[#F5F7FB] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-[100svh] w-full max-w-full overflow-x-clip bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-200">
       {verifyStage ? (
         <HyloVerificationStageLoader
           variant="fullscreen"
@@ -521,26 +571,26 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
         </div>
       ) : null}
 
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-700 dark:bg-slate-800/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
             <Link
-              href={`/${locale}/partner`}
+              href={`/${locale}`}
               aria-label={t('backToPartner')}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-[#1E3A8A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-[#1E3A8A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
-              href={`/${locale}/partner`}
+              href={`/${locale}`}
               className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
             >
               <HyloDirectLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
               <span className="min-w-0 leading-tight">
-                <span className="block truncate text-sm font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300 sm:text-base">
+                <span className="block truncate text-sm font-semibold tracking-tight text-[#1E3A8A] dark:text-blue-300 sm:text-base">
                   Hylo<span className="text-[#F59E0B]">Direct</span>
                 </span>
-                <span className="block truncate text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                <span className="block truncate text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   {t('portalSubtitle')}
                 </span>
               </span>
@@ -553,7 +603,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-[#F59E0B]"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="hidden sm:inline">{t('signOut')}</span>
@@ -562,26 +612,26 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
           </div>
         </div>
 
-        {/* Always-accessible Quick Utility Pill Bar (Preserves typed form state via in-page sheets) */}
+        {/* Fixed Non-Scrollable 4-Item Utility Grid (Zero Horizontal Scroll on 360px EN & KN) */}
         {isAuthView && (
           <nav
             aria-label={t('portalSubtitle')}
-            className="border-t border-slate-100 bg-slate-50/90 dark:border-slate-800/80 dark:bg-slate-900/80"
+            className="border-t border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900/90"
           >
-            <div className="mx-auto flex max-w-6xl items-center gap-1.5 overflow-x-auto px-3 py-1.5 sm:px-6">
+            <div className="mx-auto grid max-w-6xl grid-cols-4 gap-1.5 px-2.5 py-1.5 sm:px-6">
               {utilityPills.map(({ key, icon: Icon, label, accent }) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setActiveInfoSheet(key)}
-                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
+                  className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-center text-[11px] font-medium leading-tight transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:flex-row sm:gap-1.5 sm:text-xs dark:focus-visible:ring-[#F59E0B] ${
                     accent
-                      ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-700/70 dark:bg-amber-950/50 dark:text-amber-200 dark:hover:bg-amber-900/50'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-[#1E3A8A]/40 hover:text-[#1E3A8A] dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-200 dark:hover:border-blue-400/50 dark:hover:text-blue-200'
+                      ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/50'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-[#1E3A8A]/40 hover:text-[#1E3A8A] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-400/50 dark:hover:text-blue-200'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{label}</span>
+                  <span className="truncate whitespace-nowrap">{label}</span>
                 </button>
               ))}
             </div>
@@ -603,16 +653,16 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
           />
         ) : user && showOnboardingWizard ? (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#1E3A8A]/15 bg-white px-4 py-3 shadow-2xs dark:border-blue-800/50 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs dark:border-slate-700 dark:bg-slate-800">
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A] dark:bg-blue-500/15 dark:text-blue-300">
                   <Store className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                  <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-200">
                     {newSellerReadyCard ? t('onboardingReadyNew') : t('onboardingReadyExisting')}
                   </p>
-                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                  <p className="truncate text-xs font-normal text-slate-600 dark:text-slate-400">
                     {user.displayName || user.email || (user.phone ? `+91 ${user.phone}` : '')}
                   </p>
                 </div>
@@ -620,7 +670,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
               {user.role === 'vendor' && (
                 <Link
                   href={`/${locale}/vendor/dashboard`}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-slate-100 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50 dark:bg-slate-800 dark:text-blue-300 dark:hover:bg-blue-900/45"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-slate-100 px-3 text-xs font-medium text-[#1E3A8A] hover:bg-blue-50 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-700"
                 >
                   <span>{t('dashboardLink')}</span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -629,7 +679,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
             </div>
 
             {banner.type === 'info' && (
-              <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
                 <span>{banner.message}</span>
               </div>
@@ -639,29 +689,29 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
           </div>
         ) : (
           <div className="space-y-4 lg:space-y-5">
-            {/* Flashy Limited-Time FOMO Banner: 3 Months PRO FREE — First 20 Sellers in Shiggaon Only */}
+            {/* Launch Offer Banner: Open to All Shiggaon Sellers */}
             <section
               aria-label={t('foundingPill')}
-              className="hd-plan-shimmer relative flex flex-col gap-2.5 overflow-hidden rounded-2xl border border-amber-400/90 bg-gradient-to-r from-[#1E3A8A] via-[#1D4ED8] to-[#92400E] px-3.5 py-3 text-white shadow-md sm:flex-row sm:items-center sm:justify-between sm:px-5"
+              className="hd-plan-shimmer relative flex flex-col gap-2.5 overflow-hidden rounded-2xl border border-amber-400/80 bg-gradient-to-r from-[#1E3A8A] via-[#1D4ED8] to-[#92400E] px-3.5 py-3 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5"
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#F59E0B] px-2.5 py-0.5 text-[11px] font-black text-slate-950 shadow-2xs">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#F59E0B] px-2.5 py-0.5 text-[11px] font-medium text-slate-900 shadow-2xs">
                     <Flame className="h-3 w-3 shrink-0 motion-safe:animate-pulse" aria-hidden="true" />
                     <span>{t('fomoBannerBadge')}</span>
                   </span>
-                  <span className="text-[11px] font-bold text-amber-100">
+                  <span className="text-[11px] font-medium text-amber-100">
                     {t('fomoBannerSub')}
                   </span>
                 </div>
-                <p className="text-sm font-black leading-snug tracking-tight text-white sm:text-base">
+                <p className="text-sm font-semibold leading-snug tracking-tight text-white sm:text-base">
                   {t('foundingPill')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={scrollToRegisterForm}
-                className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#F59E0B] px-4 text-xs font-black text-slate-950 shadow-xs transition hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto"
+                className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#F59E0B] px-4 text-xs font-medium text-slate-900 shadow-xs transition hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto"
               >
                 <span>{t('fomoBannerCta')}</span>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -670,11 +720,10 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
 
             {/* Above-the-fold Split: Hero Branding Card + Auth Card */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-5">
-              {/* Left Column: Hero Card + Desktop Comparison */}
               <div className="space-y-4 lg:col-span-7">
                 <section
                   aria-labelledby="seller-hero-heading"
-                  className="overflow-hidden rounded-3xl border border-[#1E3A8A]/20 bg-[#14295F] text-white shadow-md dark:border-slate-700"
+                  className="overflow-hidden rounded-3xl border border-[#1E3A8A]/20 bg-[#14295F] text-white shadow-sm dark:border-slate-700"
                 >
                   <SellerHeroMedia fallbackTag={t('heroFallbackTag')} />
 
@@ -682,48 +731,51 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                     <div className="space-y-1">
                       <h1
                         id="seller-hero-heading"
-                        className="text-2xl font-black tracking-tight text-white sm:text-3xl"
+                        className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
                       >
                         {t('heroHeadline')}
                       </h1>
-                      <p className="text-sm font-semibold leading-snug text-blue-50/95">
+                      <p className="text-sm font-normal leading-relaxed text-blue-50/95">
                         {t('heroSubheadline')}
                       </p>
                     </div>
 
                     <div className="flex flex-wrap gap-1.5">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold text-white ring-1 ring-white/20">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
                         <BadgePercent className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
                         <span>{t('trustChip1')}</span>
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold text-white ring-1 ring-white/20">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
                         <Zap className="h-3.5 w-3.5 shrink-0 text-[#34D399]" aria-hidden="true" />
                         <span>{t('trustChip2')}</span>
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold text-white ring-1 ring-white/20">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
                         <Clock className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]" aria-hidden="true" />
                         <span>{t('trustChip3')}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
+                        <Megaphone className="h-3.5 w-3.5 shrink-0 text-[#FDE68A]" aria-hidden="true" />
+                        <span>{t('trustChip4')}</span>
                       </span>
                     </div>
                   </div>
                 </section>
 
-                {/* Desktop FOMO Strip directly under hero */}
                 <div className="hidden lg:block">
-                  <FoundingFomoStrip t={t} onClaimClick={scrollToRegisterForm} />
+                  <LaunchCompareStrip t={t} onClaimClick={scrollToRegisterForm} />
                 </div>
               </div>
 
-              {/* Right Column: High-Conversion Auth Card Near/Above the Fold */}
+              {/* Right Column: High-Conversion Auth Card */}
               <div
                 ref={authCardRef}
                 id="seller-auth-form-card"
-                className="scroll-mt-28 space-y-2.5 lg:sticky lg:top-28 lg:col-span-5"
+                className="scroll-mt-32 space-y-2.5 lg:sticky lg:top-32 lg:col-span-5"
               >
                 {claimedStoreName && (
                   <div
                     role="status"
-                    className="flex items-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-bold text-[#1E3A8A] dark:border-blue-800/60 dark:bg-blue-950/45 dark:text-blue-300"
+                    className="flex items-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-medium text-[#1E3A8A] dark:border-blue-800/60 dark:bg-blue-950/45 dark:text-blue-300"
                   >
                     <Store className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{t('claimedBanner', { name: claimedStoreName })}</span>
@@ -733,19 +785,18 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                 {capturedRefCode && (
                   <div
                     role="status"
-                    className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200"
+                    className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200"
                   >
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
                     <span>{t('referralBanner', { code: capturedRefCode })}</span>
                   </div>
                 )}
 
-                <div className="hd-surface p-4 sm:p-5">
-                  {/* Primary Register / Login Segmented Tabs */}
+                <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-5">
                   <div
                     role="tablist"
                     aria-label={t('portalSubtitle')}
-                    className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800"
+                    className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-900"
                   >
                     <button
                       type="button"
@@ -755,10 +806,10 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         setOwnerMode('signup');
                         setBanner({ type: 'idle' });
                       }}
-                      className={`inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
+                      className={`inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
                         ownerMode === 'signup'
                           ? 'bg-[#1E3A8A] text-white shadow-xs dark:bg-blue-600'
-                          : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
                       {t('tabRegister')}
@@ -771,20 +822,19 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         setOwnerMode('signin');
                         setBanner({ type: 'idle' });
                       }}
-                      className={`inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
+                      className={`inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
                         ownerMode === 'signin'
                           ? 'bg-[#1E3A8A] text-white shadow-xs dark:bg-blue-600'
-                          : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
                       {t('tabLogin')}
                     </button>
                   </div>
 
-                  {/* 4-Phase Onboarding Indicator (Register mode only) */}
                   {ownerMode === 'signup' && (
                     <div className="mt-2.5 rounded-2xl border border-blue-100 bg-blue-50/70 px-3 py-2 dark:border-blue-900/60 dark:bg-blue-950/35">
-                      <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-extrabold text-[#1E3A8A] dark:text-blue-300">
+                      <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[#1E3A8A] dark:text-blue-300">
                         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
                         <span>{t('phaseLabel')}</span>
                       </p>
@@ -792,15 +842,15 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         {phases.map((label, idx) => (
                           <li key={label} className="flex flex-col items-center text-center">
                             <span
-                              className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black tabular-nums ${
+                              className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${
                                 idx === 0
-                                  ? 'bg-[#1E3A8A] text-[#F59E0B] dark:bg-[#F59E0B] dark:text-slate-950'
-                                  : 'bg-white text-slate-500 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:ring-slate-700'
+                                  ? 'bg-[#1E3A8A] text-[#F59E0B] dark:bg-[#F59E0B] dark:text-slate-900'
+                                  : 'bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:ring-slate-700'
                               }`}
                             >
                               {idx + 1}
                             </span>
-                            <span className="mt-0.5 line-clamp-1 text-[10px] font-bold leading-tight text-slate-600 dark:text-slate-300">
+                            <span className="mt-0.5 line-clamp-1 text-[10px] font-medium leading-tight text-slate-600 dark:text-slate-400">
                               {label}
                             </span>
                           </li>
@@ -809,7 +859,6 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                     </div>
                   )}
 
-                  {/* Secondary Channel Switch: Mobile OTP vs Email / Google */}
                   <div className="mt-2.5 grid grid-cols-2 gap-1.5">
                     <button
                       type="button"
@@ -817,10 +866,10 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         setEntryTab('seller');
                         setBanner({ type: 'idle' });
                       }}
-                      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
+                      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
                         entryTab === 'seller'
                           ? 'border-[#1E3A8A] bg-[#1E3A8A]/8 text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-950/60 dark:text-blue-200'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-700'
                       }`}
                     >
                       <Smartphone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -832,10 +881,10 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         setEntryTab('owner');
                         setBanner({ type: 'idle' });
                       }}
-                      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
+                      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
                         entryTab === 'owner'
                           ? 'border-[#1E3A8A] bg-[#1E3A8A]/8 text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-950/60 dark:text-blue-200'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-700'
                       }`}
                     >
                       <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -846,7 +895,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                   {banner.type === 'error' && (
                     <div
                       role="alert"
-                      className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300"
+                      className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300"
                     >
                       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
                       <span>{banner.message}</span>
@@ -856,7 +905,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                   {banner.type === 'info' && (
                     <div
                       role="status"
-                      className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+                      className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
                     >
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
                       <span>{banner.message}</span>
@@ -884,8 +933,8 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         onVerified={handleOtpLoginSuccess}
                       />
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
-                        <span className="text-slate-500 dark:text-slate-400">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2 text-xs dark:border-slate-700">
+                        <span className="font-normal text-slate-600 dark:text-slate-400">
                           {t('switchToEmailHint')}
                         </span>
                         <button
@@ -894,7 +943,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                             setEntryTab('owner');
                             setBanner({ type: 'idle' });
                           }}
-                          className="min-h-[44px] whitespace-nowrap font-bold text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
+                          className="min-h-[44px] whitespace-nowrap font-medium text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
                         >
                           {t('switchToEmailLink')}
                         </button>
@@ -902,7 +951,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                     </div>
                   ) : (
                     <div className="mt-3.5 space-y-3">
-                      <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                      <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-200">
                         {ownerMode === 'signup' ? t('emailRegisterTitle') : t('emailLoginTitle')}
                       </h2>
 
@@ -910,7 +959,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         type="button"
                         disabled={googleBusy || busy}
                         onClick={() => void handleGoogleOwnerAuth()}
-                        className="flex min-h-[48px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-slate-800 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 dark:focus-visible:ring-[#F59E0B]"
+                        className="flex min-h-[48px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
                       >
                         {googleBusy ? (
                           <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
@@ -922,7 +971,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
 
                       <div className="flex items-center gap-3">
                         <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                        <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
                           {t('orEmail')}
                         </span>
                         <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
@@ -933,7 +982,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                           <div>
                             <label
                               htmlFor="so-fullname"
-                              className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
+                              className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300"
                             >
                               {t('fullNameLabel')}
                             </label>
@@ -945,7 +994,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                               value={fullName}
                               onChange={(e) => setFullName(e.target.value)}
                               placeholder={t('fullNamePlaceholder')}
-                              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
                             />
                           </div>
                         )}
@@ -953,7 +1002,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         <div>
                           <label
                             htmlFor="so-email"
-                            className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
+                            className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300"
                           >
                             {t('emailLabel')}
                           </label>
@@ -965,14 +1014,14 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             placeholder={t('emailPlaceholder')}
-                            className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
                           />
                         </div>
 
                         <div>
                           <label
                             htmlFor="so-password"
-                            className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
+                            className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300"
                           >
                             {t('passwordLabel')}
                           </label>
@@ -986,13 +1035,13 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                               value={password}
                               onChange={(e) => setPassword(e.target.value)}
                               placeholder="••••••••"
-                              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-12 pl-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-12 pl-3.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
                             />
                             <button
                               type="button"
                               onClick={() => setShowPassword((prev) => !prev)}
                               aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-                              className="absolute top-0 right-0 flex h-[44px] w-[44px] items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-400 dark:hover:text-slate-100 dark:focus-visible:ring-[#F59E0B]"
+                              className="absolute top-0 right-0 flex h-[44px] w-[44px] items-center justify-center rounded-xl text-slate-500 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-400 dark:hover:text-slate-200 dark:focus-visible:ring-[#F59E0B]"
                             >
                               {showPassword ? (
                                 <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -1006,7 +1055,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                               <button
                                 type="button"
                                 onClick={() => void handleForgotPassword()}
-                                className="min-h-[44px] whitespace-nowrap px-1 text-xs font-bold text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
+                                className="min-h-[44px] whitespace-nowrap px-1 text-xs font-medium text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
                               >
                                 {t('forgotPassword')}
                               </button>
@@ -1017,15 +1066,15 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         <button
                           type="submit"
                           disabled={busy || googleBusy}
-                          className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] focus-visible:ring-offset-2 disabled:opacity-50 dark:bg-[#F59E0B] dark:text-slate-950 dark:hover:bg-amber-400"
+                          className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-sm font-medium text-white shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] focus-visible:ring-offset-2 disabled:opacity-50 dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400"
                         >
                           {busy && <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />}
                           <span>{ownerMode === 'signup' ? t('registerCta') : t('loginCta')}</span>
                         </button>
                       </form>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
-                        <span className="text-slate-500 dark:text-slate-400">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2 text-xs dark:border-slate-700">
+                        <span className="font-normal text-slate-600 dark:text-slate-400">
                           {t('switchToOtpHint')}
                         </span>
                         <button
@@ -1034,7 +1083,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                             setEntryTab('seller');
                             setBanner({ type: 'idle' });
                           }}
-                          className="min-h-[44px] whitespace-nowrap font-bold text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
+                          className="min-h-[44px] whitespace-nowrap font-medium text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
                         >
                           {t('switchToOtpLink')}
                         </button>
@@ -1046,7 +1095,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                 <div className="text-center">
                   <Link
                     href={`/${locale}/login`}
-                    className="inline-flex min-h-[40px] items-center justify-center px-2 text-xs font-semibold text-slate-600 hover:text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-400 dark:hover:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
+                    className="inline-flex min-h-[44px] items-center justify-center px-2 text-xs font-medium text-slate-600 hover:text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-400 dark:hover:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
                   >
                     {t('customerLink')}
                   </Link>
@@ -1054,50 +1103,51 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
               </div>
             </div>
 
-            {/* Mobile FOMO Comparison Strip */}
             <div className="lg:hidden">
-              <FoundingFomoStrip t={t} onClaimClick={scrollToRegisterForm} />
+              <LaunchCompareStrip t={t} onClaimClick={scrollToRegisterForm} />
             </div>
 
-            {/* Redesigned Compact 2-Column Mobile / 3-Column Desktop Bento Grid with Larger 48px Icons */}
+            {/* Horizontal Large-Left-Icon + Right-Text Benefit Tiles */}
             <section
               aria-labelledby="why-sell-heading"
-              className="space-y-3 rounded-3xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+              className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-700 dark:bg-slate-800 sm:p-5"
             >
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <p className="text-[11px] font-extrabold tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
+                  <p className="text-xs font-medium tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
                     {t('benefitsEyebrow')}
                   </p>
                   <h2
                     id="why-sell-heading"
-                    className="text-lg font-black tracking-tight text-slate-950 dark:text-slate-50"
+                    className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-200"
                   >
                     {t('benefitsTitle')}
                   </h2>
                 </div>
-                <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <p className="text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400">
                   {t('benefitsSubtitle')}
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {benefits.map(({ key, icon: Icon, title, desc, badgeClass }) => (
                   <article
                     key={key}
-                    className="flex flex-col rounded-2xl border border-slate-200/80 bg-slate-50/75 p-3.5 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 hover:border-[#1E3A8A]/30 hover:bg-white hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/50 dark:hover:border-blue-500/40 dark:hover:bg-slate-800/90"
+                    className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 hover:border-[#1E3A8A]/30 hover:bg-white hover:shadow-sm dark:border-slate-700 dark:bg-slate-900/70 dark:hover:border-blue-500/40 dark:hover:bg-slate-900"
                   >
                     <div
-                      className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-1 shadow-2xs sm:h-[52px] sm:w-[52px] ${badgeClass}`}
+                      className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ring-1 shadow-2xs ${badgeClass}`}
                     >
-                      <Icon className="h-6 w-6 sm:h-[26px] sm:w-[26px]" aria-hidden="true" />
+                      <Icon className="h-6 w-6" aria-hidden="true" />
                     </div>
-                    <h3 className="mt-2.5 text-xs font-black leading-snug text-slate-900 dark:text-slate-100 sm:text-sm">
-                      {title}
-                    </h3>
-                    <p className="mt-0.5 text-[11px] font-medium leading-snug text-slate-600 dark:text-slate-300 sm:text-xs">
-                      {desc}
-                    </p>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold leading-snug text-slate-900 dark:text-slate-200">
+                        {title}
+                      </h3>
+                      <p className="mt-0.5 text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400">
+                        {desc}
+                      </p>
+                    </div>
                   </article>
                 ))}
               </div>
@@ -1118,7 +1168,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   );
 }
 
-function FoundingFomoStrip({
+function LaunchCompareStrip({
   t,
   onClaimClick,
 }: {
@@ -1128,37 +1178,37 @@ function FoundingFomoStrip({
   return (
     <section
       aria-label={t('fomoTitle')}
-      className="rounded-3xl border border-amber-300/80 bg-gradient-to-br from-amber-50 via-white to-emerald-50/70 p-3.5 shadow-xs dark:border-amber-700/60 dark:from-amber-950/35 dark:via-slate-900 dark:to-emerald-950/30 sm:p-4"
+      className="rounded-3xl border border-amber-300/80 bg-gradient-to-br from-amber-50 via-white to-emerald-50/70 p-4 shadow-xs dark:border-amber-700/60 dark:from-amber-950/30 dark:via-slate-800 dark:to-emerald-950/25 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-black tracking-tight text-slate-950 dark:text-slate-50">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-200">
           {t('fomoTitle')}
         </h2>
-        <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900 dark:bg-amber-900/60 dark:text-amber-200">
+        <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-900/60 dark:text-amber-200">
           {t('fomoBadge')}
         </span>
       </div>
 
-      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div className="flex items-start gap-2 rounded-2xl border border-rose-200/80 bg-white/90 px-3 py-2 dark:border-rose-900/60 dark:bg-slate-950/60">
+      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="flex items-start gap-2 rounded-2xl border border-rose-200/80 bg-white px-3 py-2.5 dark:border-rose-900/60 dark:bg-slate-900/70">
           <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
           <div className="min-w-0">
-            <p className="text-[11px] font-extrabold text-rose-700 uppercase dark:text-rose-300">
+            <p className="text-[11px] font-medium text-rose-700 uppercase dark:text-rose-300">
               {t('fomoOldLabel')}
             </p>
-            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <p className="text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400">
               {t('fomoOldValue')}
             </p>
           </div>
         </div>
 
-        <div className="flex items-start gap-2 rounded-2xl border border-emerald-300/80 bg-emerald-50/90 px-3 py-2 dark:border-emerald-800/70 dark:bg-emerald-950/45">
+        <div className="flex items-start gap-2 rounded-2xl border border-emerald-300/80 bg-emerald-50/90 px-3 py-2.5 dark:border-emerald-800/70 dark:bg-emerald-950/40">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
           <div className="min-w-0">
-            <p className="text-[11px] font-extrabold text-emerald-800 uppercase dark:text-emerald-300">
+            <p className="text-[11px] font-medium text-emerald-800 uppercase dark:text-emerald-300">
               {t('fomoNewLabel')}
             </p>
-            <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
+            <p className="text-xs font-medium leading-relaxed text-slate-900 dark:text-slate-200">
               {t('fomoNewValue')}
             </p>
           </div>
@@ -1168,7 +1218,7 @@ function FoundingFomoStrip({
       <button
         type="button"
         onClick={onClaimClick}
-        className="mt-2.5 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] shadow-2xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] sm:w-auto dark:bg-[#F59E0B] dark:text-slate-950 dark:hover:bg-amber-400"
+        className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-xs font-medium text-white shadow-2xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] sm:w-auto dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400"
       >
         <span>{t('fomoCta')}</span>
         <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

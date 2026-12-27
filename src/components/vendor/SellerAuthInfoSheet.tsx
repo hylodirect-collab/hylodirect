@@ -138,7 +138,7 @@ export function SellerAuthInfoSheet({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[95] flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[95] flex items-end justify-center bg-slate-900/60 backdrop-blur-[2px] sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -149,7 +149,7 @@ export function SellerAuthInfoSheet({
         aria-modal="true"
         aria-labelledby="seller-info-sheet-title"
         aria-describedby="seller-info-sheet-desc"
-        className="hd-sticky-enter-bottom relative max-h-[88svh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-slate-200/90 bg-white px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:rounded-3xl sm:p-5"
+        className="hd-sticky-enter-bottom relative max-h-[88svh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-slate-200 bg-white px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-slate-700 dark:bg-slate-800 sm:rounded-3xl sm:p-5"
       >
         <div
           aria-hidden="true"
@@ -164,13 +164,13 @@ export function SellerAuthInfoSheet({
             <div className="min-w-0">
               <h2
                 id="seller-info-sheet-title"
-                className="text-base font-black tracking-tight text-slate-950 dark:text-slate-50"
+                className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-200"
               >
                 {title}
               </h2>
               <p
                 id="seller-info-sheet-desc"
-                className="text-xs leading-snug text-slate-600 dark:text-slate-300"
+                className="text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400"
               >
                 {subtitle}
               </p>
@@ -181,7 +181,7 @@ export function SellerAuthInfoSheet({
             type="button"
             onClick={onClose}
             aria-label={t('sheetCloseAria')}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white dark:focus-visible:ring-[#F59E0B]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200 dark:focus-visible:ring-[#F59E0B]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -217,32 +217,32 @@ export function SellerAuthInfoSheet({
                   key={plan.name}
                   className={`rounded-2xl border p-3.5 ${
                     plan.highlight
-                      ? 'border-amber-400 bg-gradient-to-b from-amber-50/90 to-white ring-1 ring-amber-300/70 dark:border-amber-500/70 dark:from-amber-950/40 dark:to-slate-900'
-                      : 'border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-800/50'
+                      ? 'border-amber-400 bg-gradient-to-b from-amber-50/90 to-white ring-1 ring-amber-300/70 dark:border-amber-500/70 dark:from-amber-950/35 dark:to-slate-900'
+                      : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900/60'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-black tracking-wide text-[#1E3A8A] dark:text-blue-300">
+                    <span className="text-xs font-semibold tracking-wide text-[#1E3A8A] dark:text-blue-300">
                       {plan.name}
                     </span>
                     <span
-                      className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                      className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium ${
                         plan.highlight
-                          ? 'bg-amber-400 text-slate-950'
+                          ? 'bg-amber-400 text-slate-900'
                           : 'bg-slate-200/80 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
                       }`}
                     >
                       {plan.tag}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-xl font-black text-slate-950 dark:text-slate-50">
+                  <p className="mt-1.5 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-200">
                     {plan.price}
                   </p>
                   <ul className="mt-2.5 space-y-1.5">
                     {plan.perks.map((perk) => (
                       <li
                         key={perk}
-                        className="flex items-start gap-1.5 text-[11px] font-semibold leading-snug text-slate-700 dark:text-slate-300"
+                        className="flex items-start gap-1.5 text-[11px] font-normal leading-snug text-slate-600 dark:text-slate-300"
                       >
                         <CheckCircle2
                           className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]"
@@ -281,18 +281,18 @@ export function SellerAuthInfoSheet({
               ].map(({ icon: Icon, title: rowTitle, desc, tone }) => (
                 <div
                   key={rowTitle}
-                  className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50"
+                  className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/60"
                 >
                   <span
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${tone}`}
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${tone}`}
                   >
-                    <Icon className="h-5 w-5" aria-hidden="true" />
+                    <Icon className="h-6 w-6" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-200">
                       {rowTitle}
                     </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    <p className="mt-0.5 text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400">
                       {desc}
                     </p>
                   </div>
@@ -325,18 +325,18 @@ export function SellerAuthInfoSheet({
               ].map(({ icon: Icon, title: stepTitle, desc, tone }) => (
                 <li
                   key={stepTitle}
-                  className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50"
+                  className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/60"
                 >
                   <span
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${tone}`}
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${tone}`}
                   >
-                    <Icon className="h-5 w-5" aria-hidden="true" />
+                    <Icon className="h-6 w-6" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-200">
                       {stepTitle}
                     </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    <p className="mt-0.5 text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400">
                       {desc}
                     </p>
                   </div>
@@ -347,20 +347,15 @@ export function SellerAuthInfoSheet({
 
           {activeTab === 'help' && (
             <div className="space-y-3">
-              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
-                <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-900/60">
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-200">
                   {t('helpCheckTitle')}
                 </p>
                 <ul className="mt-2 space-y-1.5">
-                  {[
-                    t('helpCheck1'),
-                    t('helpCheck2'),
-                    t('helpCheck3'),
-                    t('helpCheck4'),
-                  ].map((item) => (
+                  {[t('helpCheck1'), t('helpCheck2'), t('helpCheck3'), t('helpCheck4')].map((item) => (
                     <li
                       key={item}
-                      className="flex items-start gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300"
+                      className="flex items-start gap-2 text-xs font-normal text-slate-600 dark:text-slate-300"
                     >
                       <CheckCircle2
                         className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]"
@@ -378,7 +373,7 @@ export function SellerAuthInfoSheet({
                     href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#047857] px-3 text-xs font-extrabold text-white transition hover:bg-[#065F46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#047857] px-3 text-xs font-medium text-white transition hover:bg-[#065F46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
                   >
                     <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{t('helpWhatsappCta')}</span>
@@ -387,7 +382,7 @@ export function SellerAuthInfoSheet({
                 {supportPhone && (
                   <a
                     href={`tel:${supportPhone}`}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-800 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
                     <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{t('helpCallCta')}</span>
@@ -396,7 +391,7 @@ export function SellerAuthInfoSheet({
                 <Link
                   href={`/${locale}/account/contact`}
                   onClick={onClose}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-[#1E3A8A] transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-800"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-[#1E3A8A] transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-700"
                 >
                   <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{t('helpContactCta')}</span>
@@ -404,7 +399,7 @@ export function SellerAuthInfoSheet({
                 <Link
                   href={`/${locale}/help`}
                   onClick={onClose}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   <HelpCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{t('helpFaqCta')}</span>
@@ -420,7 +415,7 @@ export function SellerAuthInfoSheet({
             onClose();
             onStartRegister();
           }}
-          className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] dark:bg-[#F59E0B] dark:text-slate-950 dark:hover:bg-amber-400"
+          className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-sm font-medium text-white shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400"
         >
           <span>{t('helpSheetCtaPrimary')}</span>
           <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
