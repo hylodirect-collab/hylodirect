@@ -193,7 +193,7 @@ def polite_get(session: Any, url: str, *, params: dict[str, Any] | None = None, 
     for attempt in range(1, MAX_RETRIES + 1):
         try:
             resp = session.get(url, params=params, timeout=REQUEST_TIMEOUT_S, stream=stream)
-            if resp.status_code == 404:
+            if resp.status_code in {403, 404}:
                 return None
             if resp.status_code in {429, 500, 502, 503, 504}:
                 wait = min(8.0, (2 ** (attempt - 1)) * 1.2)
@@ -285,8 +285,18 @@ def lookup_open_apis(session: Any, item: dict[str, str]) -> tuple[str | None, di
     return None, None, "none"
 
 
+def upgrade_open_facts_url(url: str) -> str:
+    """Rewrite Open Food/Beauty/Products Facts thumbnail suffixes to .full.jpg."""
+    base, sep, query = url.partition("?")
+    upgraded = re.sub(r"\.(?:100|200|400)\.jpg$", ".full.jpg", base, flags=re.IGNORECASE)
+    return f"{upgraded}{sep}{query}" if sep else upgraded
+
+
 def download_image_bytes(session: Any, url: str) -> tuple[bytes, str] | tuple[None, None]:
-    resp = polite_get(session, url)
+    upgraded = upgrade_open_facts_url(url)
+    resp = polite_get(session, upgraded)
+    if (not resp or not resp.content) and upgraded != url:
+        resp = polite_get(session, url)
     if not resp or not resp.content:
         return None, None
     return resp.content, resp.headers.get("content-type", "")
@@ -322,9 +332,17 @@ def cmd_fetch(args: argparse.Namespace) -> int:
     processed = 0
     counts = {"fetched": 0, "skipped_cloudinary": 0, "low_res": 0, "not_found": 0, "resumed_skip": 0}
 
+    min_size = max(1, int(args.min_size))
+    retry_low_res = bool(args.retry_low_res)
+
     for item in items:
         item_id = item["id"]
         existing = manifest_items.get(item_id)
+
+        if retry_low_res:
+            if not existing or existing.get("status") != "low_res":
+                counts["resumed_skip"] += 1
+                continue
 
         if "res.cloudinary.com" in item["currentImageUrl"]:
             manifest_items[item_id] = {
@@ -338,7 +356,7 @@ def cmd_fetch(args: argparse.Namespace) -> int:
             save_manifest(manifest)
             continue
 
-        if args.resume and existing and existing.get("status") in {
+        if not retry_low_res and args.resume and existing and existing.get("status") in {
             "fetched",
             "skipped_cloudinary",
             "not_found",
@@ -402,14 +420,14 @@ def cmd_fetch(args: argparse.Namespace) -> int:
             save_manifest(manifest)
             continue
 
-        if front_w < MIN_IMAGE_WIDTH:
+        if max(front_w, front_h) < min_size:
             manifest_items[item_id] = {
                 **item,
                 "status": "low_res",
                 "sourceApi": api_name,
                 "matchMode": match_mode,
                 "dimensions": {"front": [front_w, front_h]},
-                "note": f"Front image narrower than {MIN_IMAGE_WIDTH}px ({front_w}x{front_h}).",
+                "note": f"Front image max dimension smaller than {min_size}px ({front_w}x{front_h}).",
                 "updatedAt": utc_now_iso(),
             }
             counts["low_res"] += 1
@@ -429,7 +447,7 @@ def cmd_fetch(args: argparse.Namespace) -> int:
                 try:
                     with Image.open(io.BytesIO(back_bytes)) as b_img:
                         bw, bh = b_img.size
-                    if bw >= MIN_IMAGE_WIDTH:
+                    if max(bw, bh) >= min_size:
                         back_ext = infer_extension(back_ct or "", back_url)
                         back_path = RAW_DIR / f"{stem}_back{back_ext}"
                         back_path.write_bytes(back_bytes)
@@ -833,6 +851,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_fetch.add_argument("--input", required=True, help="Path to catalog export JSON (e.g. missing-images-phase2.json).")
     p_fetch.add_argument("--limit", type=int, default=None, help="Max SKUs to fetch in this run.")
     p_fetch.add_argument("--resume", action="store_true", help="Skip SKUs already recorded in manifest.json.")
+    p_fetch.add_argument("--retry-low-res", action="store_true", help="Re-attempt only manifest entries currently marked low_res.")
+    p_fetch.add_argument("--min-size", type=int, default=MIN_IMAGE_WIDTH, help="Minimum max(width, height) in px (default: 400).")
     p_fetch.set_defaults(func=cmd_fetch)
 
     p_studio = sub.add_parser("studio", help="Render 1000x1000 #F7F7F5 hero/back studio WebPs locally.")
