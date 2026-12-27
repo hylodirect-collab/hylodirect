@@ -6,19 +6,25 @@ import {
   fetchLiveQuotes,
   PLATFORM_LABELS,
 } from '@/lib/priceCompare/provider';
+import {
+  buildMarketplaceSearchUrl,
+  getEnabledPriceCompareMarketplaces,
+} from '@/lib/priceCompare/marketplaces';
+import { getPlatformSettings } from '@/lib/platform/settings.server';
 import type {
   ComparePriceResponse,
   ManualPlatformPrice,
   OnlineComparisonOverride,
   PlatformQuote,
-  PricePlatform,
+  PriceCompareMarketplaceConfig,
 } from '@/types/priceComparison';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const CACHE_TTL_MS = 72 * 60 * 60 * 1000; // 72 hours
-const PLATFORMS: PricePlatform[] = ['amazon', 'flipkart', 'meesho'];
+const PLATFORMS = ['amazon', 'flipkart', 'meesho'] as const;
+type LegacyPlatformKey = (typeof PLATFORMS)[number];
 
 function parseTimestampMs(raw: unknown): number | null {
   if (!raw) return null;
@@ -57,12 +63,12 @@ function extractManualQuotes(
 ): { quotes: PlatformQuote[]; lastCheckedAt?: string } | null {
   if (!override || override.enabled !== true) return null;
 
-  const flatPrices: Record<PricePlatform, number | null | undefined> = {
+  const flatPrices: Record<LegacyPlatformKey, number | null | undefined> = {
     amazon: override.amazonPrice,
     flipkart: override.flipkartPrice,
     meesho: override.meeshoPrice,
   };
-  const flatUrls: Record<PricePlatform, string | undefined> = {
+  const flatUrls: Record<LegacyPlatformKey, string | undefined> = {
     amazon: override.amazonUrl,
     flipkart: override.flipkartUrl,
     meesho: override.meeshoUrl,
@@ -112,12 +118,38 @@ function deriveMasterQuery(data: Record<string, unknown>, fallbackId: string): s
   return combined || fallbackId;
 }
 
-function fallbackResponse(itemId: string, query: string): NextResponse<ComparePriceResponse> {
+function filterQuotesByEnabledMarketplaces(
+  quotes: PlatformQuote[],
+  enabled: PriceCompareMarketplaceConfig[],
+  query: string
+): PlatformQuote[] {
+  const byId = new Map(quotes.map((q) => [q.platform, q]));
+  return enabled.map((m) => {
+    const existing = byId.get(m.id);
+    if (existing) {
+      return { ...existing, label: m.label };
+    }
+    return {
+      platform: m.id,
+      label: m.label,
+      url: buildMarketplaceSearchUrl(m, query),
+      price: null,
+      mrp: null,
+      isFallback: true,
+    };
+  });
+}
+
+function fallbackResponse(
+  itemId: string,
+  query: string,
+  enabledMarketplaces: PriceCompareMarketplaceConfig[]
+): NextResponse<ComparePriceResponse> {
   return NextResponse.json(
     {
       itemId,
       query,
-      quotes: buildFallbackQuotes(query),
+      quotes: buildFallbackQuotes(query, enabledMarketplaces),
       isCached: false,
       fallbackOnly: true,
       source: 'fallback',
@@ -142,6 +174,31 @@ export async function GET(req: NextRequest) {
 
   const rawQueryParam = (req.nextUrl.searchParams.get('query') || '').trim().slice(0, 160);
   let resolvedQuery = rawQueryParam || itemId;
+  const platformSettings = isFirebaseAdminConfigured
+    ? await getPlatformSettings().catch(() => null)
+    : null;
+  const enabledMarketplaces = getEnabledPriceCompareMarketplaces(
+    platformSettings?.priceCompareMarketplaces
+  );
+
+  if (enabledMarketplaces.length === 0) {
+    return NextResponse.json<ComparePriceResponse>(
+      {
+        itemId,
+        query: resolvedQuery,
+        quotes: [],
+        isCached: false,
+        fallbackOnly: true,
+        source: 'fallback',
+      },
+      {
+        status: 200,
+        headers: {
+          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',
+        },
+      }
+    );
+  }
 
   try {
     // Step 1: Firestore cache (`priceCache/{itemId}`) — hit if < 72h old
@@ -160,13 +217,18 @@ export async function GET(req: NextRequest) {
           ) {
             const cachedQuery = String(cacheData.query || resolvedQuery).trim() || resolvedQuery;
             const fetchedAtIso = new Date(fetchedAtMs).toISOString();
+            const filteredQuotes = filterQuotesByEnabledMarketplaces(
+              cachedQuotes as PlatformQuote[],
+              enabledMarketplaces,
+              cachedQuery
+            );
             return NextResponse.json<ComparePriceResponse>(
               {
                 itemId,
                 query: cachedQuery,
-                quotes: cachedQuotes as PlatformQuote[],
+                quotes: filteredQuotes,
                 isCached: true,
-                fallbackOnly: false,
+                fallbackOnly: filteredQuotes.every((q) => q.isFallback),
                 source: 'cache',
                 lastCheckedAt: fetchedAtIso,
               },
@@ -196,13 +258,18 @@ export async function GET(req: NextRequest) {
             resolvedQuery
           );
           if (manual) {
+            const filteredManual = filterQuotesByEnabledMarketplaces(
+              manual.quotes,
+              enabledMarketplaces,
+              resolvedQuery
+            );
             return NextResponse.json<ComparePriceResponse>(
               {
                 itemId,
                 query: resolvedQuery,
-                quotes: manual.quotes,
+                quotes: filteredManual,
                 isCached: false,
-                fallbackOnly: false,
+                fallbackOnly: filteredManual.every((q) => q.isFallback),
                 source: 'manual_override',
                 ...(manual.lastCheckedAt ? { lastCheckedAt: manual.lastCheckedAt } : {}),
               },
@@ -241,13 +308,18 @@ export async function GET(req: NextRequest) {
             // Non-fatal: still return live quotes to caller
           }
         }
+        const filteredLive = filterQuotesByEnabledMarketplaces(
+          liveQuotes,
+          enabledMarketplaces,
+          resolvedQuery
+        );
         return NextResponse.json<ComparePriceResponse>(
           {
             itemId,
             query: resolvedQuery,
-            quotes: liveQuotes,
+            quotes: filteredLive,
             isCached: false,
-            fallbackOnly: false,
+            fallbackOnly: filteredLive.every((q) => q.isFallback),
             source: 'live',
             lastCheckedAt: fetchedAt,
           },
@@ -262,8 +334,8 @@ export async function GET(req: NextRequest) {
     }
 
     // Step 4: Zero-cost fallback (always HTTP 200)
-    return fallbackResponse(itemId, resolvedQuery);
+    return fallbackResponse(itemId, resolvedQuery, enabledMarketplaces);
   } catch {
-    return fallbackResponse(itemId, resolvedQuery);
+    return fallbackResponse(itemId, resolvedQuery, enabledMarketplaces);
   }
 }

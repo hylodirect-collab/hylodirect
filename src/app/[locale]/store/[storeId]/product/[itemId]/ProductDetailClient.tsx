@@ -19,7 +19,6 @@ import {
   Store,
   Truck,
 } from 'lucide-react';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { SmartBackButton } from '@/components/navigation/SmartBackButton';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
@@ -511,7 +510,6 @@ export default function ProductPage({
                 {isKn ? `ಬುಟ್ಟಿ (${cartCount}) · ₹${cartTotal}` : `Cart (${cartCount}) · ₹${cartTotal}`}
               </Link>
             )}
-            <LanguageSwitcher compact />
           </div>
         </div>
       </header>

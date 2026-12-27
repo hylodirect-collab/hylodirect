@@ -51,7 +51,6 @@ const DeliveryMapPickerModal = dynamic(
   { ssr: false }
 );
 import type { SavedAddress } from '@/types/customer';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
@@ -1242,7 +1241,6 @@ export default function CheckoutPage() {
           <span className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50">
             {isKn ? 'ಚೆಕ್‌ಔಟ್' : 'Checkout'}
           </span>
-          <LanguageSwitcher compact />
         </div>
       </header>
 

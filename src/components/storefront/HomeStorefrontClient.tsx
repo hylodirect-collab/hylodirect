@@ -70,7 +70,6 @@ import { GlowBadge, GlowSection } from '@/components/common/GlowSystem';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
 import { HyloSpinner } from '@/components/common/HyloLoaders';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { NotificationsBellDrawer } from '@/components/common/NotificationsBellDrawer';
 import { RoleExperienceSwitcher } from '@/components/common/RoleExperienceSwitcher';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
@@ -867,7 +866,6 @@ export function HomeStorefrontClient({
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
-            <LanguageSwitcher compact />
             {authReady && user && (
               <NotificationsBellDrawer />
             )}

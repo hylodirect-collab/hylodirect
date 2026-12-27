@@ -12,8 +12,13 @@ import {
   Truck,
   X,
 } from 'lucide-react';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
+import {
+  formatMarketplacesBadge,
+  getEnabledPriceCompareMarketplaces,
+} from '@/lib/priceCompare/marketplaces';
 import { buildFallbackQuotes } from '@/lib/priceCompare/provider';
-import type { ComparePriceResponse, PlatformQuote, PricePlatform } from '@/types/priceComparison';
+import type { ComparePriceResponse, PlatformQuote } from '@/types/priceComparison';
 
 export interface ComparePriceDrawerProps {
   open: boolean;
@@ -30,8 +35,15 @@ export interface ComparePriceDrawerProps {
 
 type ComparePricePayload = ComparePriceResponse & { fetchedAt?: string };
 
+const DEFAULT_BADGE_STYLE = {
+  abbr: 'MK',
+  bg: 'bg-slate-100 dark:bg-slate-800',
+  text: 'text-slate-700 dark:text-slate-200',
+  border: 'border-slate-200 dark:border-slate-700',
+};
+
 const PLATFORM_BADGE_STYLES: Record<
-  PricePlatform,
+  string,
   { abbr: string; bg: string; text: string; border: string }
 > = {
   amazon: {
@@ -51,6 +63,24 @@ const PLATFORM_BADGE_STYLES: Record<
     bg: 'bg-fuchsia-50 dark:bg-fuchsia-950/45',
     text: 'text-fuchsia-900 dark:text-fuchsia-200',
     border: 'border-fuchsia-200 dark:border-fuchsia-800/60',
+  },
+  bigbasket: {
+    abbr: 'BB',
+    bg: 'bg-emerald-50 dark:bg-emerald-950/45',
+    text: 'text-emerald-900 dark:text-emerald-200',
+    border: 'border-emerald-200 dark:border-emerald-800/60',
+  },
+  blinkit: {
+    abbr: 'BL',
+    bg: 'bg-yellow-50 dark:bg-yellow-950/45',
+    text: 'text-yellow-900 dark:text-yellow-200',
+    border: 'border-yellow-200 dark:border-yellow-800/60',
+  },
+  jiomart: {
+    abbr: 'JM',
+    bg: 'bg-sky-50 dark:bg-sky-950/45',
+    text: 'text-sky-900 dark:text-sky-200',
+    border: 'border-sky-200 dark:border-sky-800/60',
   },
 };
 
@@ -89,6 +119,15 @@ export function ComparePriceDrawer({
 }: ComparePriceDrawerProps) {
   const t = useTranslations('priceComparison');
   const locale = useLocale() as 'en' | 'kn';
+  const { config } = usePublicConfig();
+  const enabledMarketplaces = useMemo(
+    () => getEnabledPriceCompareMarketplaces(config.priceCompareMarketplaces),
+    [config.priceCompareMarketplaces]
+  );
+  const badgeLabel = useMemo(
+    () => formatMarketplacesBadge(enabledMarketplaces),
+    [enabledMarketplaces]
+  );
 
   const effectiveQuery = useMemo(
     () => (comparisonQuery || productName).trim() || itemId,
@@ -129,7 +168,7 @@ export function ComparePriceDrawer({
             : {
                 itemId,
                 query: effectiveQuery,
-                quotes: buildFallbackQuotes(effectiveQuery),
+                quotes: buildFallbackQuotes(effectiveQuery, enabledMarketplaces),
                 fallbackOnly: true,
                 source: 'fallback',
               };
@@ -143,7 +182,7 @@ export function ComparePriceDrawer({
           [requestKey]: {
             itemId,
             query: effectiveQuery,
-            quotes: buildFallbackQuotes(effectiveQuery),
+            quotes: buildFallbackQuotes(effectiveQuery, enabledMarketplaces),
             fallbackOnly: true,
             source: 'fallback',
           },
@@ -154,7 +193,7 @@ export function ComparePriceDrawer({
       cancelled = true;
       controller.abort();
     };
-  }, [open, cachedResult, requestKey, itemId, effectiveQuery]);
+  }, [open, cachedResult, requestKey, itemId, effectiveQuery, enabledMarketplaces]);
 
   useEffect(() => {
     if (!open) return;
@@ -166,18 +205,21 @@ export function ComparePriceDrawer({
   }, [open, onClose]);
 
   const quotes = useMemo(() => {
-    const baseFallbacks = buildFallbackQuotes(cachedResult?.query || effectiveQuery);
-    const byPlatform = new Map<PricePlatform, PlatformQuote>();
+    const baseFallbacks = buildFallbackQuotes(
+      cachedResult?.query || effectiveQuery,
+      enabledMarketplaces
+    );
+    const byPlatform = new Map<string, PlatformQuote>();
     for (const fb of baseFallbacks) {
       byPlatform.set(fb.platform, fb);
     }
     for (const q of cachedResult?.quotes || []) {
-      byPlatform.set(q.platform, q);
+      if (byPlatform.has(q.platform)) {
+        byPlatform.set(q.platform, { ...q, label: byPlatform.get(q.platform)!.label });
+      }
     }
-    return (['amazon', 'flipkart', 'meesho'] as PricePlatform[]).map(
-      (p) => byPlatform.get(p)!
-    );
-  }, [cachedResult, effectiveQuery]);
+    return enabledMarketplaces.map((m) => byPlatform.get(m.id)!);
+  }, [cachedResult, effectiveQuery, enabledMarketplaces]);
 
   const pricedValues = useMemo(
     () =>
@@ -226,7 +268,7 @@ export function ComparePriceDrawer({
             <div className="min-w-0">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F59E0B]/20 px-2.5 py-0.5 text-[11px] font-extrabold text-[#F59E0B]">
                 <Sparkles className="h-3 w-3" />
-                <span>{t('triggerBadge')}</span>
+                <span>{badgeLabel}</span>
               </div>
               <h2
                 id="compare-price-drawer-title"
@@ -336,7 +378,10 @@ export function ComparePriceDrawer({
 
                 <div className="space-y-2">
                   {quotes.map((quote) => {
-                    const style = PLATFORM_BADGE_STYLES[quote.platform];
+                    const style = PLATFORM_BADGE_STYLES[quote.platform] || {
+                      ...DEFAULT_BADGE_STYLE,
+                      abbr: quote.label.slice(0, 2).toUpperCase(),
+                    };
                     const hasPrice =
                       typeof quote.price === 'number' &&
                       Number.isFinite(quote.price) &&

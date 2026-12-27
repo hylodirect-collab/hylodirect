@@ -6,7 +6,6 @@ import { useLocale } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Bell,
-  ChevronDown,
   ChevronRight,
   Clock3,
   Heart,
@@ -15,22 +14,17 @@ import {
   LifeBuoy,
   LogOut,
   MapPin,
-  Palette,
   Pencil,
   ReceiptText,
+  Settings,
   ShieldAlert,
   ShoppingBag,
   Store,
   User as UserIcon,
 } from 'lucide-react';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
-import { CustomerReferralCard } from '@/components/customer/CustomerReferralCard';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
-import { SmartBackgroundSelector } from '@/components/common/SmartBackgroundSelector';
-import { ThemeModeSwitch } from '@/components/ui/glass-controls';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
-import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { useCart } from '@/components/customer/CartProvider';
 import { useWishlist } from '@/components/customer/WishlistProvider';
@@ -40,10 +34,6 @@ import { apiFetch } from '@/lib/api/client';
 import { normalizeUserRoles, resolveExperienceAccess } from '@/lib/auth/rbac';
 import { formatItemCount } from '@/lib/format/currency';
 import { createSignInHref } from '@/lib/auth/return-to';
-import {
-  CUSTOMER_BG_PRESETS,
-  normalizeCustomerBgTheme,
-} from '@/lib/theme/smart-backgrounds';
 
 function getInitials(name?: string | null, email?: string | null): string {
   const src = (name || email?.split('@')[0] || 'U').trim();
@@ -113,10 +103,8 @@ function CustomerAccountContent() {
   const { user, ready: authReady, logout } = useAuthSession();
   const { totalCount: cartCount } = useCart();
   const { itemIds: wishlistIds } = useWishlist();
-  const { config, customerBgOverride } = usePublicConfig();
   const wsNav = useWorkspaceNavigation();
   const [addressCount, setAddressCount] = useState<number | null>(null);
-  const [themeOpen, setThemeOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -130,11 +118,6 @@ function CustomerAccountContent() {
       })
     : [];
   const experiences = user?.experiences ?? resolveExperienceAccess(roles);
-
-  const activeThemeId =
-    customerBgOverride || normalizeCustomerBgTheme(config.uiAppearance?.customerBgTheme);
-  const activeThemePreset =
-    CUSTOMER_BG_PRESETS.find((p) => p.id === activeThemeId) || CUSTOMER_BG_PRESETS[0];
 
   useEffect(() => {
     if (!authReady) return;
@@ -274,7 +257,13 @@ function CustomerAccountContent() {
           <span className="truncate text-sm font-extrabold text-slate-950 dark:text-slate-50">
             {isKn ? 'ಖಾತೆ' : 'Account'}
           </span>
-          <LanguageSwitcher compact />
+          <Link
+            href={`/${locale}/account/settings`}
+            aria-label={isKn ? 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು' : 'Settings'}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 transition hover:bg-slate-50 dark:hover:bg-slate-800"
+          >
+            <Settings className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
       </header>
 
@@ -330,7 +319,7 @@ function CustomerAccountContent() {
               </div>
             </div>
             <Link
-              href={`/${locale}/account/settings`}
+              href={`/${locale}/account/profile`}
               aria-label={isKn ? 'ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ' : 'Edit profile'}
               className="hd-hit-expand flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/12 text-white ring-1 ring-white/20 transition hover:bg-white/20"
             >
@@ -420,9 +409,6 @@ function CustomerAccountContent() {
           </section>
         )}
 
-        {/* Soft Gold-Bordered Referral Card */}
-        {experiences.customer && <CustomerReferralCard locale={locale} />}
-
         {/* Grouped divide-y Account Settings Card */}
         <section className="space-y-2">
           <h2 className="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -431,7 +417,7 @@ function CustomerAccountContent() {
           <div className="overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_2px_10px_-8px_rgba(15,23,42,0.14)]">
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               <Link
-                href={`/${locale}/account/settings`}
+                href={`/${locale}/account/profile`}
                 className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <UserIcon className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
@@ -460,6 +446,22 @@ function CustomerAccountContent() {
               )}
 
               <Link
+                href={`/${locale}/account/settings`}
+                className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                <Settings className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-slate-900 dark:text-slate-100">
+                    {isKn ? 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು' : 'Settings'}
+                  </span>
+                  <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    {isKn ? 'ಥೀಮ್, ಭಾಷೆ, ರೇಫರಲ್ & ಅಧಿಸೂಚನೆಗಳು' : 'Appearance, Language, Refer & Earn, Notifications'}
+                  </span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+              </Link>
+
+              <Link
                 href={`/${locale}/account/notifications`}
                 className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50 dark:hover:bg-slate-800"
               >
@@ -469,44 +471,6 @@ function CustomerAccountContent() {
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
               </Link>
-
-              <div>
-                <button
-                  type="button"
-                  aria-expanded={themeOpen}
-                  onClick={() => setThemeOpen((prev) => !prev)}
-                  className="flex min-h-[50px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800"
-                >
-                  <Palette className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 text-sm font-bold text-slate-900 dark:text-slate-100">
-                    {isKn ? 'ಅಪ್ಲಿಕೇಶನ್ ಥೀಮ್' : 'App Theme'}
-                  </span>
-                  <span className="whitespace-nowrap text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    {isKn ? activeThemePreset.labelKn : activeThemePreset.label}
-                  </span>
-                  {themeOpen ? (
-                    <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                  ) : (
-                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                  )}
-                </button>
-                {themeOpen && (
-                  <div className="space-y-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3">
-                    <div className="hd-surface flex flex-wrap items-center justify-between gap-2.5 px-4 py-3">
-                      <div className="min-w-0">
-                        <p className="text-xs font-extrabold text-slate-950 dark:text-slate-50 sm:text-sm">
-                          {isKn ? 'ಪ್ರದರ್ಶನ ಮೋಡ್' : 'Display Mode'}
-                        </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                          {isKn ? 'ಬೆಳಕು ಅಥವಾ ಗಾಢ ಥೀಮ್ ಆಯ್ಕೆಮಾಡಿ' : 'Choose Light or Dark appearance'}
-                        </p>
-                      </div>
-                      <ThemeModeSwitch locale={locale} variant="segmented" />
-                    </div>
-                    <SmartBackgroundSelector portal="customer" locale={locale} />
-                  </div>
-                )}
-              </div>
 
               <Link
                 href={`/${locale}/account/tickets`}

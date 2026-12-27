@@ -28,6 +28,7 @@ import {
   normalizeSellerBgTheme,
 } from '@/lib/theme/smart-backgrounds';
 import { mergeVerticalTemplateMap } from '@/lib/store/display-templates';
+import { normalizePriceCompareMarketplaces } from '@/lib/priceCompare/marketplaces';
 import type {
   PhoneOtpProviderType,
   PhoneOtpVerificationSettings,
@@ -483,6 +484,10 @@ export async function PUT(req: NextRequest) {
           ? (body.verticalTemplateDefaults as Record<string, unknown>)
           : (current.verticalTemplateDefaults as Record<string, unknown> | undefined)
       ),
+      priceCompareMarketplaces:
+        body.priceCompareMarketplaces !== undefined
+          ? normalizePriceCompareMarketplaces(body.priceCompareMarketplaces)
+          : normalizePriceCompareMarketplaces(current.priceCompareMarketplaces),
       storeSuspensionRules: {
         maxPendingDuesInr: Math.max(
           0,
@@ -529,6 +534,7 @@ export async function PUT(req: NextRequest) {
       'policyOverrides',
       'footerCreditCopy',
       'verticalTemplateDefaults',
+      'priceCompareMarketplaces',
       'allowedImageMimeTypes',
       'storeSuspensionRules',
       'customerOrderRestrictions',

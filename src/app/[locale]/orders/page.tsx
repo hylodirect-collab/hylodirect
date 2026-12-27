@@ -41,7 +41,6 @@ import { buildStoreUpiDeepLink, isValidUtrLast4 } from '@/lib/payments/upi';
 import { OrderPaymentMethod, OrderRating, OrderRecord } from '@/types/order';
 import type { SupportTicket } from '@/types/ticket';
 import { RaiseConcernModal } from '@/components/tickets/RaiseConcernModal';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloActionLoader, HyloSpinner } from '@/components/common/HyloLoaders';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
@@ -732,7 +731,6 @@ export default function CustomerOrdersPage() {
               Hylo<span className="text-[#F59E0B]">Direct</span>
             </span>
           </Link>
-          <LanguageSwitcher compact />
         </div>
       </header>
 

@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { useCart } from '@/components/customer/CartProvider';
 import { CouponApplyBox } from '@/components/offers/CouponApplyBox';
 import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
@@ -754,7 +753,6 @@ export function CartPageClient() {
               Hylo<span className="text-[#F59E0B]">Direct</span>
             </span>
           </Link>
-          <LanguageSwitcher compact />
         </div>
       </header>
 

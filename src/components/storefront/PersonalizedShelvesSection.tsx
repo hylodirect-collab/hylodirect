@@ -69,6 +69,9 @@ interface PersonalizedShelvesSectionProps {
   hideStoreLabel?: boolean;
   onQuickPreview?: (item: CatalogSearchItem) => void;
   className?: string;
+  accentHex?: string;
+  accentForegroundHex?: string;
+  softSurfaceHex?: string;
 }
 
 type ShelfKind = 'buyAgain' | 'popularInTown' | 'fastAcceptance' | 'newInTown';
@@ -189,16 +192,17 @@ function ShelfProductTile({
       : null;
 
   return (
-    <article className="group flex w-[156px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-[var(--hd-surface)] shadow-2xs transition hover:border-[var(--hd-navy)]/40 dark:hover:border-blue-700 motion-reduce:transition-none min-[375px]:w-[168px] sm:w-[188px]">
+    <article className="group flex w-[156px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-[var(--hd-surface)] shadow-2xs transition hover:border-[var(--hd-shelf-accent,var(--hd-navy))]/45 motion-reduce:transition-none min-[375px]:w-[168px] sm:w-[188px]">
       <Link
         href={productHref}
+        prefetch
         onClick={() => {
           trackView();
           if (onQuickPreview) {
             // Allow normal navigation; quick preview stays on dedicated trigger
           }
         }}
-        className="relative block bg-slate-50/90 dark:bg-slate-800/80 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--hd-navy)]"
+        className="relative block bg-slate-50/90 dark:bg-slate-800/80 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--hd-shelf-accent,var(--hd-navy))]"
       >
         <div className="relative flex aspect-square w-full items-center justify-center p-2.5">
           <SmoothImage
@@ -216,8 +220,14 @@ function ShelfProductTile({
             {t('newBadge')}
           </span>
         ) : shelfKind === 'fastAcceptance' && acceptancePct !== null ? (
-          <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-0.5 whitespace-nowrap rounded-md bg-[var(--hd-navy)] px-1.5 py-0.5 text-[10px] font-extrabold leading-tight text-white shadow-2xs">
-            <ShieldCheck className="h-2.5 w-2.5 shrink-0 text-[var(--hd-saffron)]" aria-hidden="true" />
+          <span
+            className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-0.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-extrabold leading-tight shadow-2xs"
+            style={{
+              backgroundColor: 'var(--hd-shelf-accent, var(--hd-navy))',
+              color: 'var(--hd-shelf-accent-fg, #FFFFFF)',
+            }}
+          >
+            <ShieldCheck className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
             {t('fastBadge', { rate: acceptancePct })}
           </span>
         ) : item.discountPercent > 0 ? (
@@ -293,7 +303,11 @@ function ShelfProductTile({
               role="group"
               aria-live="polite"
               aria-label={t('inCartAria', { count: qty })}
-              className="flex min-h-[44px] w-full items-center justify-between rounded-xl bg-[var(--hd-navy)] text-white shadow-2xs"
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl shadow-2xs"
+              style={{
+                backgroundColor: 'var(--hd-shelf-accent, var(--hd-navy))',
+                color: 'var(--hd-shelf-accent-fg, #FFFFFF)',
+              }}
             >
               <button
                 type="button"
@@ -303,7 +317,7 @@ function ShelfProductTile({
                   e.stopPropagation();
                   updateQty(item.id, -1);
                 }}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-l-xl transition hover:bg-[var(--hd-navy-deep)] active:scale-95 motion-reduce:transition-none motion-reduce:transform-none"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-l-xl transition hover:opacity-85 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none"
               >
                 <Minus className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -318,7 +332,7 @@ function ShelfProductTile({
                   e.stopPropagation();
                   updateQty(item.id, 1);
                 }}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl transition hover:bg-[var(--hd-navy-deep)] active:scale-95 motion-reduce:transition-none motion-reduce:transform-none"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl transition hover:opacity-85 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -328,9 +342,13 @@ function ShelfProductTile({
               type="button"
               onClick={handleAdd}
               aria-label={t('addAria', { name: displayName, unit: unitLabel || item.unit || 'item' })}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[var(--hd-navy)] px-3 text-xs font-extrabold text-white shadow-2xs transition hover:bg-[var(--hd-navy-deep)] active:scale-95 motion-reduce:transition-none motion-reduce:transform-none"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-xl px-3 text-xs font-extrabold shadow-2xs transition hover:opacity-90 active:scale-95 motion-reduce:transition-none motion-reduce:transform-none"
+              style={{
+                backgroundColor: 'var(--hd-shelf-accent, var(--hd-navy))',
+                color: 'var(--hd-shelf-accent-fg, #FFFFFF)',
+              }}
             >
-              <Plus className="h-3.5 w-3.5 shrink-0 text-[var(--hd-saffron)]" aria-hidden="true" />
+              <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="whitespace-nowrap">{t('add')}</span>
             </button>
           )}
@@ -349,6 +367,9 @@ export function PersonalizedShelvesSection({
   hideStoreLabel = false,
   onQuickPreview,
   className = '',
+  accentHex,
+  accentForegroundHex,
+  softSurfaceHex,
 }: PersonalizedShelvesSectionProps) {
   const t = useTranslations('home.shelves');
 
@@ -411,8 +432,16 @@ export function PersonalizedShelvesSection({
   const nonEmptyShelves = shelfDefinitions.filter((s) => s.items.length > 0);
   if (nonEmptyShelves.length === 0) return null;
 
+  const shelfThemeVars = accentHex
+    ? ({
+        '--hd-shelf-accent': accentHex,
+        '--hd-shelf-accent-fg': accentForegroundHex || '#FFFFFF',
+        ...(softSurfaceHex ? { '--hd-shelf-soft': softSurfaceHex } : {}),
+      } as React.CSSProperties)
+    : undefined;
+
   return (
-    <div className={`w-full max-w-full min-w-0 space-y-3 overflow-hidden ${className}`}>
+    <div style={shelfThemeVars} className={`w-full max-w-full min-w-0 space-y-3 overflow-hidden ${className}`}>
       {nonEmptyShelves.map((shelf) => (
         <section
           key={shelf.key}
@@ -421,7 +450,10 @@ export function PersonalizedShelvesSection({
         >
           <div className="mb-2.5 flex items-end justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-extrabold tracking-wide text-[var(--hd-navy)] dark:text-blue-300 uppercase">
+              <p
+                className={`text-[11px] font-extrabold tracking-wide uppercase ${accentHex ? '' : 'text-[var(--hd-navy)] dark:text-blue-300'}`}
+                style={accentHex ? { color: 'var(--hd-shelf-accent)' } : undefined}
+              >
                 {shelf.eyebrow}
               </p>
               <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
@@ -438,7 +470,8 @@ export function PersonalizedShelvesSection({
             <Link
               href={shelf.seeAllHref}
               prefetch
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2 text-xs font-extrabold text-[var(--hd-navy)] dark:text-blue-300 transition hover:bg-white/80 dark:hover:bg-slate-800/80 hover:underline motion-reduce:transition-none"
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-2 text-xs font-extrabold transition hover:bg-white/80 dark:hover:bg-slate-800/80 hover:underline motion-reduce:transition-none ${accentHex ? '' : 'text-[var(--hd-navy)] dark:text-blue-300'}`}
+              style={accentHex ? { color: 'var(--hd-shelf-accent)' } : undefined}
             >
               <span>{t('seeAll')}</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

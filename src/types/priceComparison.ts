@@ -1,4 +1,21 @@
-export type PricePlatform = 'amazon' | 'flipkart' | 'meesho';
+export type PricePlatform =
+  | 'amazon'
+  | 'flipkart'
+  | 'meesho'
+  | 'bigbasket'
+  | 'blinkit'
+  | 'jiomart'
+  | (string & {});
+
+export interface PriceCompareMarketplaceConfig {
+  id: string;
+  label: string;
+  shortLabel: string;
+  abbr: string;
+  enabled: boolean;
+  urlTemplate: string;
+  sortOrder: number;
+}
 
 export interface PlatformQuote {
   platform: PricePlatform;

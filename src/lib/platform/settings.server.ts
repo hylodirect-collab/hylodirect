@@ -10,6 +10,10 @@ import type { NotificationCategoryId } from '@/types/notifications';
 import type { PlatformSettings, StoreApprovalStatus } from '@/types/platform';
 import { DEFAULT_CUSTOMER_ORDER_RESTRICTIONS } from '@/types/platform';
 import { normalizeCustomerOrderRestrictions } from '@/lib/orders/customer-risk.server';
+import {
+  DEFAULT_PRICE_COMPARE_MARKETPLACES,
+  normalizePriceCompareMarketplaces,
+} from '@/lib/priceCompare/marketplaces';
 
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   minProductsBeforeSubmission: 10,
@@ -51,6 +55,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   },
   footerCreditCopy: 'Crafted with ❤️',
   verticalTemplateDefaults: { ...DEFAULT_VERTICAL_TEMPLATE_MAP },
+  priceCompareMarketplaces: DEFAULT_PRICE_COMPARE_MARKETPLACES.map((m) => ({ ...m })),
   storeSuspensionRules: {
     maxPendingDuesInr: 2500,
     autoPauseOnHighCancellations: 5,
@@ -173,6 +178,7 @@ export const getPlatformSettings = unstable_cache(
           ? (raw.verticalTemplateDefaults as Record<string, unknown>)
           : null
       ),
+      priceCompareMarketplaces: normalizePriceCompareMarketplaces(raw.priceCompareMarketplaces),
       storeSuspensionRules: {
         ...DEFAULT_PLATFORM_SETTINGS.storeSuspensionRules,
         ...(typeof raw.storeSuspensionRules === 'object' && raw.storeSuspensionRules ? raw.storeSuspensionRules : {}),

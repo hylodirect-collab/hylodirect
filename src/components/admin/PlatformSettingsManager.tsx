@@ -44,6 +44,10 @@ import {
 } from '@/lib/store/display-templates';
 import { STORE_VERTICALS, type StoreVerticalId } from '@/lib/store/verticals';
 import {
+  DEFAULT_PRICE_COMPARE_MARKETPLACES,
+  normalizePriceCompareMarketplaces,
+} from '@/lib/priceCompare/marketplaces';
+import {
   DEFAULT_FULFILLMENT_SETTINGS,
   DEFAULT_PHONE_OTP_SETTINGS,
 } from '@/types/platform';
@@ -788,6 +792,51 @@ export function PlatformSettingsManager({
                       className="mt-0.5 h-4 w-4 accent-[#1E3A8A]"
                     />
                     <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
+                  Price Comparison Marketplaces
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  Choose which online platforms appear on product pages. Turning all off hides the comparison trigger cleanly.
+                </p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {normalizePriceCompareMarketplaces(
+                  settings.priceCompareMarketplaces ?? DEFAULT_PRICE_COMPARE_MARKETPLACES
+                ).map((marketplace) => (
+                  <label
+                    key={marketplace.id}
+                    className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3 text-xs font-semibold text-slate-800 dark:text-slate-200"
+                  >
+                    <input
+                      type="checkbox"
+                      disabled={!canManageSettings}
+                      checked={marketplace.enabled}
+                      onChange={(e) => {
+                        const current = normalizePriceCompareMarketplaces(
+                          settings.priceCompareMarketplaces ?? DEFAULT_PRICE_COMPARE_MARKETPLACES
+                        );
+                        setSettings({
+                          ...settings,
+                          priceCompareMarketplaces: current.map((m) =>
+                            m.id === marketplace.id ? { ...m, enabled: e.target.checked } : m
+                          ),
+                        });
+                      }}
+                      className="h-4 w-4 accent-[#1E3A8A]"
+                    />
+                    <span className="inline-flex min-w-0 flex-1 items-center justify-between gap-2">
+                      <span className="truncate">{marketplace.label}</span>
+                      <span className="rounded bg-white dark:bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                        {marketplace.abbr}
+                      </span>
+                    </span>
                   </label>
                 ))}
               </div>

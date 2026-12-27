@@ -4,6 +4,11 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { Scale } from 'lucide-react';
+import { usePublicConfig } from '@/components/common/PublicConfigProvider';
+import {
+  formatMarketplacesBadge,
+  getEnabledPriceCompareMarketplaces,
+} from '@/lib/priceCompare/marketplaces';
 
 const LazyComparePriceDrawer = dynamic(
   () => import('./ComparePriceDrawer').then((mod) => mod.ComparePriceDrawer),
@@ -36,12 +41,17 @@ export function ComparePriceTrigger({
   className = '',
 }: ComparePriceTriggerProps) {
   const t = useTranslations('priceComparison');
+  const { config } = usePublicConfig();
   const [hasRequestedOpen, setHasRequestedOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  if (hidePriceComparison || !itemId) {
+  const enabledMarketplaces = getEnabledPriceCompareMarketplaces(config.priceCompareMarketplaces);
+
+  if (hidePriceComparison || !itemId || enabledMarketplaces.length === 0) {
     return null;
   }
+
+  const badgeLabel = formatMarketplacesBadge(enabledMarketplaces);
 
   const handleOpen = () => {
     setHasRequestedOpen(true);
@@ -60,7 +70,7 @@ export function ComparePriceTrigger({
           <span className="truncate">{t('triggerLabel')}</span>
         </span>
         <span className="shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-          {t('triggerBadge')}
+          {badgeLabel}
         </span>
       </button>
 

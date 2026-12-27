@@ -24,7 +24,6 @@ import { StoreItem } from '@/types/inventory';
 import type { SellerOfferBanner, StoreBundle } from '@/types/phase4';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { apiFetch } from '@/lib/api/client';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { HyloCategorySkeleton, HyloProductListingSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { useCart } from '@/components/customer/CartProvider';
@@ -496,7 +495,6 @@ export default function StorefrontPage({
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>HyloDirect</span>
             </Link>
-            <LanguageSwitcher />
           </div>
         </header>
 
@@ -704,9 +702,6 @@ export default function StorefrontPage({
               <ArrowLeft className="h-4 w-4 shrink-0" />
               {isKn ? 'ಎಲ್ಲಾ ಮಳಿಗೆಗಳು' : 'All Stores'}
             </Link>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <LanguageSwitcher compact />
-            </div>
           </div>
 
           <div className="flex items-start justify-between gap-2">
@@ -1012,6 +1007,9 @@ export default function StorefrontPage({
             returnTo={getStoreReturnPath()}
             shelves={storeShelves}
             hideStoreLabel
+            accentHex={themeAccent}
+            accentForegroundHex={themeAccentFg}
+            softSurfaceHex={themeSoftSurface}
           />
         )}
 

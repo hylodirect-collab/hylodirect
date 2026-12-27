@@ -139,7 +139,11 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       }
       setItemIds(next);
       setError(null);
-      setSuccess(null);
+      if (!removing) {
+        setSuccess(getHyloMessage('wishlist', 'success', locale));
+      } else {
+        setSuccess(null);
+      }
 
       try {
         if (!user) {
@@ -150,11 +154,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           const result = await fetchWishlist('POST', [itemId]);
           if (result.skippedItemCount > 0) throw new Error('This product is no longer available.');
         }
-        if (!removing) {
-          setSuccess(getHyloMessage('wishlist', 'success', locale));
-        }
       } catch (toggleError) {
         setItemIds(previous);
+        setSuccess(null);
         setError(toggleError instanceof Error ? toggleError.message : 'Could not update your wishlist.');
       }
     },
@@ -176,10 +178,11 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     <WishlistContext.Provider value={value}>
       {children}
       {error && (
-        <HyloToast tone="error" message={error} onDismiss={() => setError(null)} />
+        <HyloToast position="bottom" tone="error" message={error} onDismiss={() => setError(null)} />
       )}
       {success && (
         <HyloToast
+          position="bottom"
           tone="success"
           message={success}
           durationMs={2_200}

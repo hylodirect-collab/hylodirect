@@ -67,10 +67,10 @@ export function HyloLoader({
 type StatusTone = 'success' | 'error' | 'warning' | 'info';
 
 const statusStyles: Record<StatusTone, string> = {
-  success: 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300',
-  error: 'border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300',
-  warning: 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200',
-  info: 'border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
+  success: 'border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-100',
+  error: 'border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950 text-rose-900 dark:text-rose-100',
+  warning: 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950 text-amber-950 dark:text-amber-100',
+  info: 'border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950 text-[#1E3A8A] dark:text-blue-100',
 };
 
 export function HyloStatusMessage({
@@ -180,9 +180,9 @@ export function HyloToast({
   }, [paused, durationMs, message]);
 
   const positionClass =
-    position === 'bottom'
-      ? 'fixed inset-x-4 bottom-24 z-[60] pointer-events-none mx-auto max-w-md sm:bottom-20 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm'
-      : 'fixed inset-x-4 top-[4.5rem] z-[60] pointer-events-none mx-auto max-w-md sm:top-20 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm';
+    position === 'top'
+      ? 'fixed inset-x-4 top-[4.5rem] z-[60] pointer-events-none mx-auto max-w-md sm:top-20 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm'
+      : 'fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-[60] pointer-events-none mx-auto max-w-sm sm:bottom-24 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm';
 
   return (
     <div
@@ -248,7 +248,7 @@ export function HyloToastStack({
   if (!activeToast) return null;
 
   const bottomPositionCls = isStoreDetail
-    ? 'top-16 sm:top-auto sm:bottom-24'
+    ? 'bottom-[calc(5.75rem+env(safe-area-inset-bottom))] sm:bottom-24'
     : 'bottom-[calc(9.25rem+env(safe-area-inset-bottom))] sm:bottom-24';
 
   return (

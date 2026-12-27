@@ -145,6 +145,7 @@ export async function GET(req: NextRequest) {
       policyOverrides: settings.policyOverrides || {},
       footerCreditCopy: settings.footerCreditCopy || 'Crafted with ❤️',
       verticalTemplateDefaults: settings.verticalTemplateDefaults || {},
+      priceCompareMarketplaces: settings.priceCompareMarketplaces || [],
       fulfillment,
       verification: {
         phoneOtpEnabled: verification.phoneOtpEnabled,

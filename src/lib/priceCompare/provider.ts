@@ -1,36 +1,38 @@
-import type { PlatformQuote, PricePlatform } from '@/types/priceComparison';
+import type { PlatformQuote, PriceCompareMarketplaceConfig, PricePlatform } from '@/types/priceComparison';
+import {
+  buildMarketplaceSearchUrl,
+  DEFAULT_PRICE_COMPARE_MARKETPLACES,
+  getEnabledPriceCompareMarketplaces,
+} from './marketplaces';
 
 const LIVE_FETCH_TIMEOUT_MS = 5000;
 
-export const PLATFORM_LABELS: Record<PricePlatform, string> = {
-  amazon: 'Amazon India',
-  flipkart: 'Flipkart',
-  meesho: 'Meesho',
-};
+export const PLATFORM_LABELS: Record<string, string> = Object.fromEntries(
+  DEFAULT_PRICE_COMPARE_MARKETPLACES.map((m) => [m.id, m.label])
+);
 
 export function buildPlatformSearchUrl(platform: PricePlatform, query: string): string {
-  const clean = query.trim();
-  const encoded = encodeURIComponent(clean);
-  switch (platform) {
-    case 'amazon':
-      return `https://www.amazon.in/s?k=${encoded}`;
-    case 'flipkart':
-      return `https://www.flipkart.com/search?q=${encoded}`;
-    case 'meesho':
-      return `https://www.meesho.com/search?q=${encoded}`;
+  const match = DEFAULT_PRICE_COMPARE_MARKETPLACES.find((m) => m.id === platform);
+  if (match) {
+    return buildMarketplaceSearchUrl(match, query);
   }
+  const encoded = encodeURIComponent(query.trim());
+  return `https://www.amazon.in/s?k=${encoded}`;
 }
 
 /**
- * Generates zero-cost search-link quotes for Amazon India, Flipkart, and Meesho.
+ * Generates zero-cost search-link quotes for enabled marketplaces.
  */
-export function buildFallbackQuotes(query: string): PlatformQuote[] {
+export function buildFallbackQuotes(
+  query: string,
+  marketplaces?: PriceCompareMarketplaceConfig[] | null
+): PlatformQuote[] {
   const clean = query.trim();
-  const platforms: PricePlatform[] = ['amazon', 'flipkart', 'meesho'];
-  return platforms.map((platform) => ({
-    platform,
-    label: PLATFORM_LABELS[platform],
-    url: buildPlatformSearchUrl(platform, clean),
+  const enabled = getEnabledPriceCompareMarketplaces(marketplaces);
+  return enabled.map((marketplace) => ({
+    platform: marketplace.id,
+    label: marketplace.label,
+    url: buildMarketplaceSearchUrl(marketplace, clean),
     price: null,
     mrp: null,
     isFallback: true,
@@ -45,7 +47,7 @@ function normalizeLiveQuotes(rawQuotes: unknown, fallbackQuery: string): Platfor
   if (!Array.isArray(rawQuotes) || rawQuotes.length === 0) return null;
   const nowIso = new Date().toISOString();
   const out: PlatformQuote[] = [];
-  const validPlatforms = new Set<PricePlatform>(['amazon', 'flipkart', 'meesho']);
+  const validPlatforms = new Set<string>(DEFAULT_PRICE_COMPARE_MARKETPLACES.map((m) => m.id));
 
   for (const entry of rawQuotes) {
     if (!entry || typeof entry !== 'object') continue;

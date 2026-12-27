@@ -20,6 +20,8 @@ import {
   type CanonicalCustomerBgTheme,
 } from '@/lib/theme/smart-backgrounds';
 import { DEFAULT_VERTICAL_TEMPLATE_MAP } from '@/lib/store/display-templates';
+import { DEFAULT_PRICE_COMPARE_MARKETPLACES } from '@/lib/priceCompare/marketplaces';
+import type { PriceCompareMarketplaceConfig } from '@/types/priceComparison';
 import type {
   LaunchAnimationConfig,
   FulfillmentSettings,
@@ -58,6 +60,7 @@ export interface PublicRuntimeConfig {
     phoneOtpProvider: PhoneOtpProviderType;
   };
   verticalTemplateDefaults?: VerticalTemplateDefaultsConfig;
+  priceCompareMarketplaces?: PriceCompareMarketplaceConfig[];
   cities: Record<string, PublicCityRule>;
 }
 
@@ -99,6 +102,7 @@ const DEFAULT_CONFIG: PublicRuntimeConfig = {
     phoneOtpProvider: 'firebase',
   },
   verticalTemplateDefaults: { ...DEFAULT_VERTICAL_TEMPLATE_MAP },
+  priceCompareMarketplaces: DEFAULT_PRICE_COMPARE_MARKETPLACES.map((m) => ({ ...m })),
   cities: {
     shiggaon: {
       id: 'shiggaon',

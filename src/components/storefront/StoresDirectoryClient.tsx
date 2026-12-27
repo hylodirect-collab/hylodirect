@@ -26,7 +26,6 @@ import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { HyloProductListingSkeleton } from '@/components/common/HyloSkeletons';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { apiFetch } from '@/lib/api/client';
 import { getSwrCache, setSwrCache } from '@/lib/cache/client-swr-cache';
 import {
@@ -322,7 +321,6 @@ export function StoresDirectoryClient({
               <LayoutGrid className="h-3.5 w-3.5 text-[#F59E0B]" />
               <span>{isKn ? 'ವರ್ಗಗಳು' : 'Categories'}</span>
             </Link>
-            <LanguageSwitcher />
           </div>
         </div>
 

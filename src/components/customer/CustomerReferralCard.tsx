@@ -185,6 +185,39 @@ export function CustomerReferralCard({ locale }: { locale: 'en' | 'kn' }) {
           </div>
         </div>
       )}
+
+      <details className="rounded-xl border border-amber-200/80 dark:border-amber-800/50 bg-white/80 dark:bg-slate-900/70 px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
+        <summary className="cursor-pointer font-bold text-slate-800 dark:text-slate-200 select-none">
+          {isKn ? 'ರೇಫರಲ್ ನಿಯಮಗಳು & ಷರತ್ತುಗಳು' : 'Referral Terms & Conditions'}
+        </summary>
+        <ul className="mt-2 list-disc space-y-1 pl-4 leading-relaxed">
+          <li>
+            {isKn
+              ? 'ಹೊಸ ಗ್ರಾಹಕರು ಮಾತ್ರ ಅರ್ಹರು: ನಿಮ್ಮ ಕೋಡ್ ಬಳಸಿ ನೋಂದಾಯಿಸಿ, ಮೊದಲ ಪೂರ್ಣಗೊಂಡ ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಿದಾಗ ಮಾತ್ರ ಕ್ರೆಡಿಟ್ ಬಿಡುಗಡೆಯಾಗುತ್ತದೆ.'
+              : 'New users only: Rewards unlock only after the invited friend signs up with your code and completes their first order.'}
+          </li>
+          <li>
+            {isKn
+              ? `ಕನಿಷ್ಠ ಆರ್ಡರ್ ಮೌಲ್ಯ ${formatInr(minOrder)}+ ಮತ್ತು ಪ್ರತಿ ಆರ್ಡರ್‌ಗೆ ಗರಿಷ್ಠ 20% (ಅಥವಾ ಚಾಲ್ತಿಯಲ್ಲಿರುವ ಕ್ಯಾಪ್) ವರೆಗೆ ಬಳಸಬಹುದು.`
+              : `Minimum order value ${formatInr(minOrder)}+ applies; referral store credit usage is capped per order (up to 20% or active campaign cap).`}
+          </li>
+          <li>
+            {isKn
+              ? 'ಆರ್ಡರ್ ರದ್ದಾದರೆ ಅಥವಾ ಮರುಪಾವತಿಯಾದರೆ, ಸಂಬಂಧಿತ ರೇಫರಲ್ ರಿವಾರ್ಡ್ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಹಿಂಪಡೆಯಲಾಗುತ್ತದೆ.'
+              : 'If a qualifying order is cancelled or refunded, the associated referral reward is automatically reversed.'}
+          </li>
+          <li>
+            {isKn
+              ? 'ರಿವಾರ್ಡ್‌ಗಳು ವರ್ಗಾಯಿಸಲಾಗದ ಅಂಗಡಿ ಕ್ರೆಡಿಟ್ ಆಗಿರುತ್ತವೆ, ನಗದಾಗಿ ಪಡೆಯಲಾಗುವುದಿಲ್ಲ ಮತ್ತು ಅವಧಿ ಮೀರುವ ದಿನಾಂಕಕ್ಕೆ ಒಳಪಟ್ಟಿರುತ್ತವೆ.'
+              : 'Rewards are non-transferable, non-cashable HyloDirect store credit subject to active campaign validity.'}
+          </li>
+          <li>
+            {isKn
+              ? 'ಸ್ವಯಂ-ರೇಫರಲ್, ನಕಲಿ ಖಾತೆಗಳು ಅಥವಾ ದುರುಪಯೋಗ ಕಂಡುಬಂದಲ್ಲಿ ಕ್ರೆಡಿಟ್ ರದ್ದುಗೊಳಿಸುವ ಹಕ್ಕು HyloDirect ಗೆ ಇರುತ್ತದೆ.'
+              : 'Self-referrals, duplicate accounts, or abusive orders are disqualified; HyloDirect may void rewards on abuse.'}
+          </li>
+        </ul>
+      </details>
     </section>
   );
 }

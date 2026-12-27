@@ -6,7 +6,6 @@ import { useLocale } from 'next-intl';
 import { Check, Heart, Share2, ShoppingBag } from 'lucide-react';
 import { SmartBackButton } from '@/components/navigation/SmartBackButton';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { useWishlist } from '@/components/customer/WishlistProvider';
@@ -170,7 +169,6 @@ function WishlistContent() {
             fallbackHref={`/${locale}`}
             label={isKn ? 'ಹಿಂದಕ್ಕೆ' : 'Back'}
           />
-          <LanguageSwitcher compact />
         </div>
       </header>
 

@@ -26,7 +26,6 @@ import { GlowSection } from '@/components/common/GlowSystem';
 import { HyloProductListingSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { BrandedSelectField } from '@/components/common/BrandedSelectionSheet';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { DiscoveryProductCard } from '@/components/storefront/DiscoveryProductCard';
 import { QuickProductPreviewModal } from '@/components/storefront/QuickProductPreviewModal';
 import { getSwrCache, setSwrCache } from '@/lib/cache/client-swr-cache';
@@ -308,7 +307,6 @@ export function CategoriesExplorerView({
                 {cartCount > 0 ? `${cartCount} · ₹${cartSubtotal}` : isKn ? 'ಬುಟ್ಟಿ' : 'Cart'}
               </span>
             </Link>
-            <LanguageSwitcher compact />
           </div>
         </div>
 

@@ -47,6 +47,7 @@ export type SellerBgTheme =
 
 import type { StorefrontDisplayTemplate } from '@/lib/store/display-templates';
 import type { StoreVerticalId } from '@/lib/store/verticals';
+import type { PriceCompareMarketplaceConfig } from '@/types/priceComparison';
 
 export type VerticalTemplateDefaultsConfig = Partial<
   Record<Exclude<StoreVerticalId, 'all'>, StorefrontDisplayTemplate>
@@ -180,6 +181,7 @@ export interface PlatformSettings {
   policyOverrides?: PolicyOverridesConfig;
   footerCreditCopy?: string;
   verticalTemplateDefaults?: VerticalTemplateDefaultsConfig;
+  priceCompareMarketplaces?: PriceCompareMarketplaceConfig[];
   storeSuspensionRules: {
     maxPendingDuesInr: number;
     autoPauseOnHighCancellations: number;

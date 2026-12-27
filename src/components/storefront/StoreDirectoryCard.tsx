@@ -189,8 +189,8 @@ export function StoreDirectoryCard({
                 <Link
                   key={thumb.id}
                   href={`/${locale}/store/${encodeURIComponent(store.id)}/product/${encodeURIComponent(thumb.id)}`}
-                  prefetch
-                  className="flex w-[76px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 transition hover:border-[#1E3A8A]/40"
+                  prefetch={true}
+                  className="flex w-[76px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 transition hover:border-[#1E3A8A]/40 active:scale-[0.97]"
                 >
                   <div className="aspect-square w-full overflow-hidden rounded-lg bg-slate-50 dark:bg-slate-800/80 p-0.5">
                     <SmoothImage

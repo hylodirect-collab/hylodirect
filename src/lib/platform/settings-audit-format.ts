@@ -84,6 +84,7 @@ const FIELD_LABEL_MAP: Record<string, string> = {
   helpEn: 'Help & Support Copy',
   footerCreditCopy: 'Footer Credit Copy',
   verticalTemplateDefaults: 'Vertical Default Store Templates',
+  priceCompareMarketplaces: 'Price Comparison Marketplaces',
   hotels_tiffins: 'Default Template: Hotels & Tiffins',
   kirana_groceries: 'Default Template: Kirana & Groceries',
   dairy_bakery: 'Default Template: Dairy & Bakery',
