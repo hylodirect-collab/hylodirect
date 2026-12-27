@@ -7,8 +7,13 @@
 
 ## Welcome to HyloDirect!
 
-HyloDirect helps local shops in Shiggaon receive direct orders from nearby customers.  
-Customers **do not** pay online first. They pay **after you accept the order**.
+HyloDirect helps local shops in Shiggaon receive direct orders from nearby customers under **Founding Partner terms** (**0% Commission**, direct UPI to your own account after you accept — no 7–10 day settlement waits).
+
+### Seller Sign-In & Registration Page (`/vendor`, `/vendor/login`, `/vendor/register`)
+- **Instant Bilingual Toggle:** Use the compact **`EN | ಕನ್ನಡ`** switch in the top header before signing up.
+- **Hero Offer Banner & Fallback:** Displays `public/images/seller-login-hero.webp` with a subtle CSS-only `Founding Seller Offer · Shiggaon` shimmer pill (`hd-plan-shimmer`, static under `prefers-reduced-motion`). If the image file is missing or fails to load, a branded gradient fallback banner renders automatically (no broken icon or raw `alt` leak).
+- **Auth Card Above/Near the Fold:** Switch cleanly between **Register** (shows the 4-phase onboarding preview) and **Login**, and between **Mobile OTP** (default) and **Email / Google** fallback paths. Raw Firebase errors are never shown — all auth errors map to friendly EN/KN messages.
+- **Benefits & Comparison:** Includes a compact comparison strip (*Traditional Marketplaces* vs. *HyloDirect · Founding Offer*) with a **Claim Founding Seller Spot** smooth-scroll CTA and the 6-card **Why Sell on HyloDirect?** showcase.
 
 ---
 

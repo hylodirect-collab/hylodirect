@@ -88,6 +88,7 @@ import {
   type RecommendationsShelvesPayload,
 } from '@/components/storefront/PersonalizedShelvesSection';
 import { QuickProductPreviewModal } from '@/components/storefront/QuickProductPreviewModal';
+import { GuestLoginPromptModal } from '@/components/storefront/GuestLoginPromptModal';
 import { trackProductInteraction } from '@/lib/ranking/personalizationTracker';
 import {
   rankStoresForUser,
@@ -1390,6 +1391,14 @@ export function HomeStorefrontClient({
         cityId={selectedCityId}
         returnTo={returnTo}
         onClose={() => setPreviewItem(null)}
+      />
+
+      <GuestLoginPromptModal
+        locale={locale}
+        authReady={authReady}
+        isAuthenticated={Boolean(user)}
+        blocked={Boolean(previewItem) || logoutModalOpen}
+        returnTo={returnTo}
       />
 
       <CustomerBottomDock

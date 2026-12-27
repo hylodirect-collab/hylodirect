@@ -17,6 +17,10 @@
 ## 1. Browsing & Finding Products
 
 - **Home Screen:** See nearby **Stores & Hotels**, daily deals, trending products, combo bundles, and category shortcuts.
+- **Skippable Guest Sign-In Prompt:** First-time guests landing directly on Customer Home (`/{locale}`) — only **after** auth hydration completes and the launch splash finishes — see a welcoming bottom sheet (mobile) / modal (desktop) highlighting Wishlist, Live Order Tracking, Local Coupons, and 2-tap Reorders.
+  - Tap **Sign In / Create Account** to open `/login` with a safe `returnTo` path.
+  - Tap **Skip for now**, **`×`**, backdrop, or press **`Escape`** to browse freely as a guest. Dismissal is persisted for **24 hours** (`localStorage` key `hd_guest_login_prompt_v1` plus `sessionStorage` `hylodirect_guest_mode`), never flashes for signed-in users, and is skipped on deep-linked searches/categories or Seller/Partner/Admin routes.
+  - Full accessibility: `aria-modal="true"`, focus moves inside on open, traps `Tab` / `Shift+Tab`, and restores focus on close.
 - **Search & Voice Search:** Type what you need in English or Kannada (e.g., *"Rice"*, *"Nandini"*, *"ಅಕ್ಕಿ"*) — or tap the **Microphone** icon to speak your search (`en-IN` / `kn-IN`).
 - **Stores Directory (`/stores`):** Filter by store type (Kirana, Hotels & Tiffins, Dairy & Bakery, Farm Fresh, Pharmacy, etc.) and see which shops are **Open Now**.
 - **Categories (`/categories`):** Browse all items across shops side by side.

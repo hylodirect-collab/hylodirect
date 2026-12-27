@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
@@ -15,16 +15,26 @@ import {
 } from 'firebase/auth';
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
+  BadgePercent,
   CheckCircle2,
+  Clock,
   Eye,
   EyeOff,
   Loader2,
   LogOut,
   Mail,
+  MapPin,
+  MessageCircle,
+  PauseCircle,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Store,
+  Timer,
+  XCircle,
+  Zap,
 } from 'lucide-react';
 import { useAuthSession } from '@/components/auth/AuthSessionProvider';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
@@ -51,6 +61,8 @@ import { getClaimedLeadPrefill } from '@/lib/leads/claim-client';
 type AuthEntryTab = 'seller' | 'owner';
 type OwnerAuthMode = 'signin' | 'signup';
 
+const HERO_IMAGE_PATH = '/images/seller-login-hero.webp';
+
 function GoogleGIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
@@ -71,6 +83,62 @@ function GoogleGIcon() {
         d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"
       />
     </svg>
+  );
+}
+
+function SellerHeroMedia({ fallbackTag }: { fallbackTag: string }) {
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  if (failed) {
+    return (
+      <div
+        role="img"
+        aria-label={fallbackTag}
+        className="relative flex aspect-[16/9] w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#047857] px-5 py-6 text-center text-white"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-[#F59E0B]/25 blur-2xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-10 -left-10 h-36 w-36 rounded-full bg-[#10B981]/25 blur-2xl"
+        />
+        <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur-xs">
+          <Store className="h-7 w-7 text-[#FCD34D]" aria-hidden="true" />
+        </div>
+        <p className="relative mt-3 text-sm font-extrabold tracking-wide text-white/95">
+          {fallbackTag}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#14295F] sm:aspect-[16/9]">
+      {!loaded && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 animate-pulse bg-gradient-to-br from-slate-700/60 via-[#1E3A8A]/70 to-slate-800/70"
+        />
+      )}
+      <img
+        src={HERO_IMAGE_PATH}
+        alt=""
+        loading="eager"
+        decoding="async"
+        onLoad={() => setLoaded(true)}
+        onError={() => setFailed(true)}
+        className={`h-full w-full object-cover object-top transition-opacity duration-300 ${
+          loaded ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#14295F] via-[#14295F]/65 to-transparent"
+      />
+    </div>
   );
 }
 
@@ -105,7 +173,7 @@ type SellerBannerState =
 
 export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnboardingView?: boolean }) {
   const locale = useLocale() as 'en' | 'kn';
-  const isKn = locale === 'kn';
+  const t = useTranslations('sellerAuth');
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, ready, completeFirebaseSignIn, completeCustomTokenSignIn, logout } = useAuthSession();
@@ -156,6 +224,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   const [showOnboardingWizard, setShowOnboardingWizard] = useState(forceOnboardingView);
   const [newSellerReadyCard, setNewSellerReadyCard] = useState(false);
   const otpFlowActiveRef = useRef(false);
+  const authCardRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!ready || !user || forceOnboardingView || otpFlowActiveRef.current) return;
@@ -204,6 +273,21 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
       active = false;
     };
   }, [forceOnboardingView, locale, ready, router, safeNext, user]);
+
+  const scrollToRegisterForm = () => {
+    setOwnerMode('signup');
+    setBanner({ type: 'idle' });
+    const card = authCardRef.current;
+    if (!card) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    window.setTimeout(() => {
+      const target = card.querySelector<HTMLInputElement>('input:not([disabled])');
+      target?.focus({ preventScroll: true });
+    }, reduced ? 0 : 280);
+  };
 
   const handleOtpLoginSuccess = async (payload: OtpVerifiedPayload) => {
     otpFlowActiveRef.current = true;
@@ -286,22 +370,12 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
 
     const cleanEmail = email.trim();
     if (!cleanEmail || !password) {
-      setBanner({
-        type: 'error',
-        message: isKn
-          ? 'ದಯವಿಟ್ಟು ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.'
-          : 'Please enter your email and password.',
-      });
+      setBanner({ type: 'error', message: t('errorMissingCreds') });
       return;
     }
 
     if (ownerMode === 'signup' && !fullName.trim()) {
-      setBanner({
-        type: 'error',
-        message: isKn
-          ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.'
-          : 'Please enter your full name.',
-      });
+      setBanner({ type: 'error', message: t('errorMissingName') });
       return;
     }
 
@@ -319,12 +393,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
           upgradeToVendor: true,
           profile: { fullName: fullName.trim() },
         });
-        setBanner({
-          type: 'info',
-          message: isKn
-            ? `HyloDirect ಶಿಗ್ಗಾಂವ್: ${cleanEmail} ಗೆ ಪರಿಶೀಲನೆ ಇಮೇಲ್ ಕಳುಹಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಇನ್‌ಬಾಕ್ಸ್ ಅಥವಾ ಸ್ಪ್ಯಾಮ್ ಪರಿಶೀಲಿಸಿ, ಈಗ ಅಂಗಡಿ ನೋಂದಣಿ ಪೂರ್ಣಗೊಳಿಸೋಣ!`
-            : `HyloDirect Shiggaon: Verification link sent to ${cleanEmail}. Check your inbox (or spam folder) and let's finish setting up your store!`,
-        });
+        setBanner({ type: 'info', message: t('verifyEmailSent', { email: cleanEmail }) });
       } else {
         const cred = await signInWithEmailAndPassword(clientAuth, cleanEmail, password);
         await completeFirebaseSignIn(cred.user, {
@@ -348,29 +417,74 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
     setBanner({ type: 'idle' });
     const cleanEmail = email.trim();
     if (!cleanEmail) {
-      setBanner({
-        type: 'error',
-        message: isKn
-          ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಲು ಮೊದಲು ನಿಮ್ಮ ಇಮೇಲ್ ನಮೂದಿಸಿ.'
-          : 'Enter your email address above first to reset your password.',
-      });
+      setBanner({ type: 'error', message: t('errorResetEmail') });
       return;
     }
     try {
       await sendPasswordResetEmail(clientAuth, cleanEmail);
-      setBanner({
-        type: 'info',
-        message: isKn
-          ? `${cleanEmail} ಗೆ ಪಾಸ್‌ವರ್ಡ್ ರೀಸೆಟ್ ಲಿಂಕ್ ಕಳುಹಿಸಲಾಗಿದೆ.`
-          : `Password reset link sent to ${cleanEmail}.`,
-      });
+      setBanner({ type: 'info', message: t('resetSent', { email: cleanEmail }) });
     } catch (err) {
       setBanner({ type: 'error', message: mapAuthError(err, locale).message });
     }
   };
 
+  const phases = [t('phase1'), t('phase2'), t('phase3'), t('phase4')];
+
+  const benefits = [
+    {
+      key: 'b1',
+      icon: BadgePercent,
+      title: t('b1Title'),
+      desc: t('b1Desc'),
+      badgeClass:
+        'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800/70',
+    },
+    {
+      key: 'b2',
+      icon: Zap,
+      title: t('b2Title'),
+      desc: t('b2Desc'),
+      badgeClass:
+        'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/70',
+    },
+    {
+      key: 'b3',
+      icon: Timer,
+      title: t('b3Title'),
+      desc: t('b3Desc'),
+      badgeClass:
+        'bg-blue-50 text-[#1E3A8A] ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800/70',
+    },
+    {
+      key: 'b4',
+      icon: MapPin,
+      title: t('b4Title'),
+      desc: t('b4Desc'),
+      badgeClass:
+        'bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:ring-indigo-800/70',
+    },
+    {
+      key: 'b5',
+      icon: MessageCircle,
+      title: t('b5Title'),
+      desc: t('b5Desc'),
+      badgeClass:
+        'bg-teal-50 text-teal-700 ring-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:ring-teal-800/70',
+    },
+    {
+      key: 'b6',
+      icon: PauseCircle,
+      title: t('b6Title'),
+      desc: t('b6Desc'),
+      badgeClass:
+        'bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700',
+    },
+  ];
+
+  const isAuthView = !(user && (checkingStoreState || showOnboardingWizard));
+
   return (
-    <div className="min-h-screen bg-[#F5F7FB] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="min-h-[100svh] w-full max-w-full overflow-x-clip bg-[#F5F7FB] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {verifyStage ? (
         <HyloVerificationStageLoader
           variant="fullscreen"
@@ -387,37 +501,53 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
         </div>
       ) : null}
 
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3">
-          <Link href={`/${locale}/partner`} className="flex items-center gap-2.5">
-            <HyloDirectLogo className="h-9 w-9" />
-            <div>
-              <span className="block text-base font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300">
-                Hylo<span className="text-[#F59E0B]">Direct</span>
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6 sm:py-2.5">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+            <Link
+              href={`/${locale}/partner`}
+              aria-label={t('backToPartner')}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-[#1E3A8A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href={`/${locale}/partner`}
+              className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
+            >
+              <HyloDirectLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-sm font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300 sm:text-base">
+                  Hylo<span className="text-[#F59E0B]">Direct</span>
+                </span>
+                <span className="block truncate text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                  {t('portalSubtitle')}
+                </span>
               </span>
-              <span className="block text-xs font-bold text-slate-500 dark:text-slate-400">
-                {isKn ? 'ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್ & ಆನ್‌ಬೋರ್ಡಿಂಗ್' : 'Seller Portal & Store Onboarding'}
-              </span>
-            </div>
-          </Link>
+            </Link>
+          </div>
 
-          <div className="flex items-center gap-2">
-            <LanguageSwitcher />
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <LanguageSwitcher compact denseMobile />
             {user && (
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-[#F59E0B]"
               >
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{isKn ? 'ಹೊರಬನ್ನಿ' : 'Sign Out'}</span>
+                <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">{t('signOut')}</span>
               </button>
             )}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 py-6 sm:py-8">
+      <main
+        className={`mx-auto px-3 pt-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 ${
+          isAuthView ? 'max-w-6xl' : 'max-w-2xl'
+        }`}
+      >
         {user && checkingStoreState ? (
           <HyloVerificationStageLoader
             variant="inline"
@@ -427,22 +557,16 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
           />
         ) : user && showOnboardingWizard ? (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#1E3A8A]/15 dark:border-blue-800/50 bg-white dark:bg-slate-900 px-4 py-3 shadow-2xs">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E3A8A]/10 dark:bg-blue-500/15 text-[#1E3A8A] dark:text-blue-300">
-                  <Store className="h-4 w-4" />
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#1E3A8A]/15 bg-white px-4 py-3 shadow-2xs dark:border-blue-800/50 dark:bg-slate-900">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A]/10 text-[#1E3A8A] dark:bg-blue-500/15 dark:text-blue-300">
+                  <Store className="h-4 w-4" aria-hidden="true" />
                 </div>
-                <div>
-                  <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-                    {newSellerReadyCard
-                      ? isKn
-                        ? 'ಹೊಸ ಮಾರಾಟಗಾರರಾಗಿ ನೋಂದಾಯಿಸಿ'
-                        : 'Register as a Seller on HyloDirect'
-                      : isKn
-                        ? 'ನಿಮ್ಮ ಅಂಗಡಿ ನೋಂದಣಿ'
-                        : 'Complete Your Store Registration'}
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                    {newSellerReadyCard ? t('onboardingReadyNew') : t('onboardingReadyExisting')}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                     {user.displayName || user.email || (user.phone ? `+91 ${user.phone}` : '')}
                   </p>
                 </div>
@@ -450,17 +574,17 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
               {user.role === 'vendor' && (
                 <Link
                   href={`/${locale}/vendor/dashboard`}
-                  className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/45"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-slate-100 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50 dark:bg-slate-800 dark:text-blue-300 dark:hover:bg-blue-900/45"
                 >
-                  {isKn ? 'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್' : 'Dashboard'}
-                  <ArrowRight className="h-3 w-3" />
+                  <span>{t('dashboardLink')}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 </Link>
               )}
             </div>
 
             {banner.type === 'info' && (
-              <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
+              <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
                 <span>{banner.message}</span>
               </div>
             )}
@@ -468,298 +592,515 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
             <SellerOnboardingWizard locale={locale} />
           </div>
         ) : (
-          <div className="space-y-5">
-            <div className="text-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/45 px-3 py-1 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 ring-1 ring-blue-200">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />
-                {isKn ? 'ತ್ವರಿತ ಮತ್ತು ಸುರಕ್ಷಿತ ಮಾರಾಟಗಾರರ ಪ್ರವೇಶ' : 'Fast, Hassle-Free Seller Access'}
-              </span>
-              <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-slate-50 sm:text-3xl">
-                {isKn ? 'HyloDirect ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್' : 'HyloDirect Seller Portal'}
-              </h1>
-              <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">
-                {isKn
-                  ? 'ಮೊಬೈಲ್ OTP ಮೂಲಕ ತಕ್ಷಣ ಲಾಗಿನ್ ಆಗಿ ಅಥವಾ Store Owner ಖಾತೆಯನ್ನು ರಚಿಸಿ.'
-                  : 'Sign in with your mobile number in seconds, or continue with your Store Owner email or Google account.'}
-              </p>
-            </div>
-
-            {/* Two Distinct Authentication Experiences */}
-            {claimedStoreName && (
-              <div
-                role="status"
-                className="flex items-center gap-2 rounded-2xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 px-3.5 py-2.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-300"
-              >
-                <Store className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
-                <span>
-                  {isKn
-                    ? `ಅಂಗಡಿ ಕ್ಲೈಮ್ ಸಿದ್ಧವಾಗಿದೆ: ${claimedStoreName} — ವಿವರಗಳನ್ನು ಮೊದಲೇ ಭರ್ತಿ ಮಾಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ.`
-                    : `Claiming store: ${claimedStoreName} — sign in to prefill your store onboarding.`}
-                </span>
-              </div>
-            )}
-            {capturedRefCode && (
-              <div
-                role="status"
-                className="flex items-center gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-2.5 text-xs font-bold text-emerald-900 dark:text-emerald-200"
-              >
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
-                <span>
-                  {isKn
-                    ? `ರೇಫರಲ್ ಕೋಡ್ ${capturedRefCode} ಅನ್ವಯಿಸಲಾಗಿದೆ — ಅಂಗಡಿ ಅನುಮೋದನೆಯ ನಂತರ ಬಹುಮಾನ ಸಿಗುತ್ತದೆ.`
-                    : `Referral code ${capturedRefCode} applied — reward activates after store approval.`}
-                </span>
-              </div>
-            )}
-            <div className="hd-surface p-5 sm:p-6">
-              <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 p-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEntryTab('seller');
-                    setBanner({ type: 'idle' });
-                  }}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-extrabold transition ${
-                    entryTab === 'seller'
-                      ? 'bg-[#1E3A8A] text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
+          <div className="space-y-6 lg:space-y-8">
+            {/* Above-the-fold Split: Hero Branding Card + Auth Card */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
+              {/* Left Column: Hero Card + Desktop FOMO Comparison */}
+              <div className="space-y-4 lg:col-span-7">
+                <section
+                  aria-labelledby="seller-hero-heading"
+                  className="overflow-hidden rounded-3xl border border-[#1E3A8A]/20 bg-[#14295F] text-white shadow-md dark:border-slate-700"
                 >
-                  <Smartphone className="h-3.5 w-3.5" />
-                  <span>{isKn ? 'ಮೊಬೈಲ್ OTP (ಮಾರಾಟಗಾರ)' : 'Mobile OTP'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEntryTab('owner');
-                    setBanner({ type: 'idle' });
-                  }}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-extrabold transition ${
-                    entryTab === 'owner'
-                      ? 'bg-[#1E3A8A] text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
-                >
-                  <Mail className="h-3.5 w-3.5" />
-                  <span>{isKn ? 'ಇಮೇಲ್ / Google (SO)' : 'Email / Google (SO)'}</span>
-                </button>
-              </div>
+                  <SellerHeroMedia fallbackTag={t('heroFallbackTag')} />
 
-              {banner.type === 'error' && (
-                <div
-                  role="alert"
-                  className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2.5 text-xs font-semibold text-rose-800 dark:text-rose-300"
-                >
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                  <span>{banner.message}</span>
-                </div>
-              )}
+                  <div className="relative space-y-3 bg-gradient-to-br from-[#14295F] via-[#1E3A8A] to-[#0F3D5E] px-4 pt-3 pb-4 sm:px-6 sm:pt-4 sm:pb-5">
+                    <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#F59E0B]/50 bg-[#F59E0B]/15 px-3 py-1 text-[11px] font-extrabold text-[#FDE68A] hd-plan-shimmer">
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                      <span className="truncate">{t('foundingPill')}</span>
+                    </div>
 
-              {banner.type === 'info' && (
-                <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
-                  <span>{banner.message}</span>
-                </div>
-              )}
+                    <div className="space-y-1">
+                      <h1
+                        id="seller-hero-heading"
+                        className="text-2xl font-black tracking-tight text-white sm:text-3xl"
+                      >
+                        {t('heroHeadline')}
+                      </h1>
+                      <p className="text-sm font-semibold leading-snug text-blue-50/95">
+                        {t('heroSubheadline')}
+                      </p>
+                    </div>
 
-              {entryTab === 'seller' ? (
-                <div className="mt-5 space-y-4">
-                  <MobileOtpWidget
-                    locale={locale}
-                    mode="login"
-                    portal="seller"
-                    resetKey={`${entryTab}:${ownerMode}`}
-                    onStageChange={(nextStage, meta) => {
-                      setVerifyStage(nextStage);
-                      setVerifyStageMeta(meta);
-                    }}
-                    title={isKn ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಪ್ರವೇಶಿಸಿ' : 'Sign in or Register with Mobile'}
-                    subtitle={
-                      isKn
-                        ? 'ಈಗಾಗಲೇ ಅಂಗಡಿ ಇದ್ದರೆ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಹೋಗುತ್ತೀರಿ. ಹೊಸ ಮಾರಾಟಗಾರರಿಗೆ ತ್ವರಿತ ನೋಂದಣಿ ಪ್ರಾರಂಭವಾಗುತ್ತದೆ.'
-                        : 'Existing sellers go straight to their dashboard. New numbers start guided onboarding automatically.'
-                    }
-                    onVerified={handleOtpLoginSuccess}
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold text-white ring-1 ring-white/20">
+                        <BadgePercent className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                        <span>{t('trustChip1')}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold text-white ring-1 ring-white/20">
+                        <Zap className="h-3.5 w-3.5 shrink-0 text-[#34D399]" aria-hidden="true" />
+                        <span>{t('trustChip2')}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold text-white ring-1 ring-white/20">
+                        <Clock className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]" aria-hidden="true" />
+                        <span>{t('trustChip3')}</span>
+                      </span>
+                    </div>
+
+                    <p className="text-[11px] font-medium text-blue-100/80">
+                      {t('foundingTermsNote')}
+                    </p>
+                  </div>
+                </section>
+
+                {/* Desktop FOMO Strip directly under hero */}
+                <div className="hidden lg:block">
+                  <FoundingFomoStrip
+                    t={t}
+                    onClaimClick={scrollToRegisterForm}
                   />
+                </div>
+              </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-3 text-xs">
-                    <span className="text-slate-500 dark:text-slate-400">
-                      {isKn ? 'ಹೊಸ ಮಾರಾಟಗಾರರೇ?' : 'New to selling on HyloDirect?'}
-                    </span>
+              {/* Right Column: High-Conversion Auth Card Near/Above the Fold */}
+              <div
+                ref={authCardRef}
+                id="seller-auth-form-card"
+                className="scroll-mt-20 space-y-3 lg:sticky lg:top-20 lg:col-span-5"
+              >
+                {claimedStoreName && (
+                  <div
+                    role="status"
+                    className="flex items-center gap-2 rounded-2xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-bold text-[#1E3A8A] dark:border-blue-800/60 dark:bg-blue-950/45 dark:text-blue-300"
+                  >
+                    <Store className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t('claimedBanner', { name: claimedStoreName })}</span>
+                  </div>
+                )}
+
+                {capturedRefCode && (
+                  <div
+                    role="status"
+                    className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200"
+                  >
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+                    <span>{t('referralBanner', { code: capturedRefCode })}</span>
+                  </div>
+                )}
+
+                <div className="hd-surface p-4 sm:p-5">
+                  {/* Primary Register / Login Segmented Tabs */}
+                  <div
+                    role="tablist"
+                    aria-label={t('portalSubtitle')}
+                    className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={ownerMode === 'signup'}
+                      onClick={() => {
+                        setOwnerMode('signup');
+                        setBanner({ type: 'idle' });
+                      }}
+                      className={`inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
+                        ownerMode === 'signup'
+                          ? 'bg-[#1E3A8A] text-white shadow-xs dark:bg-blue-600'
+                          : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
+                      }`}
+                    >
+                      {t('tabRegister')}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={ownerMode === 'signin'}
+                      onClick={() => {
+                        setOwnerMode('signin');
+                        setBanner({ type: 'idle' });
+                      }}
+                      className={`inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
+                        ownerMode === 'signin'
+                          ? 'bg-[#1E3A8A] text-white shadow-xs dark:bg-blue-600'
+                          : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
+                      }`}
+                    >
+                      {t('tabLogin')}
+                    </button>
+                  </div>
+
+                  {/* 4-Phase Onboarding Indicator (Register mode only) */}
+                  {ownerMode === 'signup' && (
+                    <div className="mt-3 rounded-2xl border border-blue-100 bg-blue-50/70 px-3 py-2.5 dark:border-blue-900/60 dark:bg-blue-950/35">
+                      <p className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold text-[#1E3A8A] dark:text-blue-300">
+                        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
+                        <span>{t('phaseLabel')}</span>
+                      </p>
+                      <ol className="grid grid-cols-4 gap-1">
+                        {phases.map((label, idx) => (
+                          <li key={label} className="flex flex-col items-center text-center">
+                            <span
+                              className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black tabular-nums ${
+                                idx === 0
+                                  ? 'bg-[#1E3A8A] text-[#F59E0B] dark:bg-[#F59E0B] dark:text-slate-950'
+                                  : 'bg-white text-slate-500 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:ring-slate-700'
+                              }`}
+                            >
+                              {idx + 1}
+                            </span>
+                            <span className="mt-1 line-clamp-1 text-[10px] font-bold leading-tight text-slate-600 dark:text-slate-300">
+                              {label}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+
+                  {/* Secondary Channel Switch: Mobile OTP vs Email / Google */}
+                  <div className="mt-3 grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEntryTab('seller');
+                        setBanner({ type: 'idle' });
+                      }}
+                      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
+                        entryTab === 'seller'
+                          ? 'border-[#1E3A8A] bg-[#1E3A8A]/8 text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-950/60 dark:text-blue-200'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <Smartphone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('channelOtp')}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
                         setEntryTab('owner');
-                        setOwnerMode('signup');
-                      }}
-                      className="font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
-                    >
-                      {isKn ? 'ಅಥವಾ Store Owner ಖಾತೆ ತೆರೆಯಿರಿ →' : 'Or register with Email / Google →'}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-5 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
-                      {ownerMode === 'signup'
-                        ? isKn
-                          ? 'Store Owner ಖಾತೆ ತೆರೆಯಿರಿ'
-                          : 'Create Store Owner Account'
-                        : isKn
-                          ? 'Store Owner ಸೈನ್ ಇನ್'
-                          : 'Store Owner Sign In'}
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOwnerMode(ownerMode === 'signup' ? 'signin' : 'signup');
                         setBanner({ type: 'idle' });
                       }}
-                      className="text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
+                      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
+                        entryTab === 'owner'
+                          ? 'border-[#1E3A8A] bg-[#1E3A8A]/8 text-[#1E3A8A] dark:border-blue-400 dark:bg-blue-950/60 dark:text-blue-200'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                      }`}
                     >
-                      {ownerMode === 'signup'
-                        ? isKn
-                          ? 'ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ಸೈನ್ ಇನ್'
-                          : 'Already registered? Sign In'
-                        : isKn
-                          ? 'ಹೊಸ ಖಾತೆ ತೆರೆಯಿರಿ'
-                          : 'New Store Owner? Sign Up'}
+                      <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('channelEmail')}</span>
                     </button>
                   </div>
 
-                  {/* Prominent Google Sign-In */}
-                  <button
-                    type="button"
-                    disabled={googleBusy || busy}
-                    onClick={() => void handleGoogleOwnerAuth()}
-                    className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-xs font-extrabold text-slate-800 dark:text-slate-200 shadow-2xs transition hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
-                  >
-                    {googleBusy ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A] dark:text-blue-300" />
-                    ) : (
-                      <GoogleGIcon />
-                    )}
-                    <span>
-                      {isKn ? 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ' : 'Continue with Google'}
-                    </span>
-                  </button>
-
-                  <div className="flex items-center gap-3">
-                    <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                    <span className="text-xs font-medium text-slate-400">
-                      {isKn ? 'ಅಥವಾ ಇಮೇಲ್‌ನೊಂದಿಗೆ' : 'or continue with email'}
-                    </span>
-                    <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                  </div>
-
-                  <form onSubmit={handleEmailOwnerSubmit} className="space-y-3">
-                    {ownerMode === 'signup' && (
-                      <div>
-                        <label htmlFor="so-fullname" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                          {isKn ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full Name'}
-                        </label>
-                        <input
-                          id="so-fullname"
-                          required
-                          type="text"
-                          autoComplete="name"
-                          value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
-                          placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು' : 'Your full name'}
-                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
-                        />
-                      </div>
-                    )}
-
-                    <div>
-                      <label htmlFor="so-email" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                        {isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email Address'}
-                      </label>
-                      <input
-                        id="so-email"
-                        required
-                        type="email"
-                        autoComplete="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="owner@store.com"
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
-                      />
+                  {banner.type === 'error' && (
+                    <div
+                      role="alert"
+                      className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300"
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+                      <span>{banner.message}</span>
                     </div>
+                  )}
 
-                    <div>
-                      <label htmlFor="so-password" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                        {isKn ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password'}
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="so-password"
-                          required
-                          type={showPassword ? 'text' : 'password'}
-                          autoComplete={ownerMode === 'signup' ? 'new-password' : 'current-password'}
-                          minLength={6}
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          placeholder="••••••••"
-                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 py-2.5 pr-10 pl-3.5 text-sm text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
-                        />
+                  {banner.type === 'info' && (
+                    <div
+                      role="status"
+                      className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+                    >
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+                      <span>{banner.message}</span>
+                    </div>
+                  )}
+
+                  {entryTab === 'seller' ? (
+                    <div className="mt-4 space-y-3">
+                      <MobileOtpWidget
+                        locale={locale}
+                        mode="login"
+                        portal="seller"
+                        resetKey={`${entryTab}:${ownerMode}`}
+                        submitLabel={ownerMode === 'signup' ? t('otpRegisterCta') : t('otpLoginCta')}
+                        onStageChange={(nextStage, meta) => {
+                          setVerifyStage(nextStage);
+                          setVerifyStageMeta(meta);
+                        }}
+                        onSmsFallback={() => {
+                          setEntryTab('owner');
+                          setBanner({ type: 'idle' });
+                        }}
+                        title={ownerMode === 'signup' ? t('otpRegisterTitle') : t('otpLoginTitle')}
+                        subtitle={ownerMode === 'signup' ? t('otpRegisterSubtitle') : t('otpLoginSubtitle')}
+                        onVerified={handleOtpLoginSuccess}
+                      />
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+                        <span className="text-slate-500 dark:text-slate-400">
+                          {t('switchToEmailHint')}
+                        </span>
                         <button
                           type="button"
-                          onClick={() => setShowPassword((prev) => !prev)}
-                          aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          className="absolute top-2.5 right-2.5 rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                          onClick={() => {
+                            setEntryTab('owner');
+                            setBanner({ type: 'idle' });
+                          }}
+                          className="min-h-[44px] whitespace-nowrap font-bold text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
                         >
-                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          {t('switchToEmailLink')}
                         </button>
                       </div>
-                      {ownerMode === 'signin' && (
-                        <div className="mt-1.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => void handleForgotPassword()}
-                            className="text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
-                          >
-                            {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?' : 'Forgot password?'}
-                          </button>
-                        </div>
-                      )}
                     </div>
+                  ) : (
+                    <div className="mt-4 space-y-3.5">
+                      <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                        {ownerMode === 'signup' ? t('emailRegisterTitle') : t('emailLoginTitle')}
+                      </h2>
 
-                    <button
-                      type="submit"
-                      disabled={busy || googleBusy}
-                      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] disabled:opacity-50"
-                    >
-                      {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                      <span>
-                        {ownerMode === 'signup'
-                          ? isKn
-                            ? 'Store Owner ಖಾತೆ ರಚಿಸಿ'
-                            : 'Create Store Owner Account'
-                          : isKn
-                            ? 'ಸೈನ್ ಇನ್ ಆಗಿ'
-                            : 'Sign In to Seller Portal'}
-                      </span>
-                    </button>
-                  </form>
+                      <button
+                        type="button"
+                        disabled={googleBusy || busy}
+                        onClick={() => void handleGoogleOwnerAuth()}
+                        className="flex min-h-[48px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-slate-800 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 dark:focus-visible:ring-[#F59E0B]"
+                      >
+                        {googleBusy ? (
+                          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+                        ) : (
+                          <GoogleGIcon />
+                        )}
+                        <span>{t('googleCta')}</span>
+                      </button>
+
+                      <div className="flex items-center gap-3">
+                        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                          {t('orEmail')}
+                        </span>
+                        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                      </div>
+
+                      <form onSubmit={handleEmailOwnerSubmit} className="space-y-3">
+                        {ownerMode === 'signup' && (
+                          <div>
+                            <label
+                              htmlFor="so-fullname"
+                              className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
+                            >
+                              {t('fullNameLabel')}
+                            </label>
+                            <input
+                              id="so-fullname"
+                              required
+                              type="text"
+                              autoComplete="name"
+                              value={fullName}
+                              onChange={(e) => setFullName(e.target.value)}
+                              placeholder={t('fullNamePlaceholder')}
+                              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                            />
+                          </div>
+                        )}
+
+                        <div>
+                          <label
+                            htmlFor="so-email"
+                            className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
+                          >
+                            {t('emailLabel')}
+                          </label>
+                          <input
+                            id="so-email"
+                            required
+                            type="email"
+                            autoComplete="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder={t('emailPlaceholder')}
+                            className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="so-password"
+                            className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
+                          >
+                            {t('passwordLabel')}
+                          </label>
+                          <div className="relative">
+                            <input
+                              id="so-password"
+                              required
+                              type={showPassword ? 'text' : 'password'}
+                              autoComplete={ownerMode === 'signup' ? 'new-password' : 'current-password'}
+                              minLength={6}
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              placeholder="••••••••"
+                              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-12 pl-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword((prev) => !prev)}
+                              aria-label={showPassword ? t('hidePassword') : t('showPassword')}
+                              className="absolute top-0 right-0 flex h-[44px] w-[44px] items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-400 dark:hover:text-slate-100 dark:focus-visible:ring-[#F59E0B]"
+                            >
+                              {showPassword ? (
+                                <EyeOff className="h-4 w-4" aria-hidden="true" />
+                              ) : (
+                                <Eye className="h-4 w-4" aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
+                          {ownerMode === 'signin' && (
+                            <div className="mt-1 text-right">
+                              <button
+                                type="button"
+                                onClick={() => void handleForgotPassword()}
+                                className="min-h-[44px] whitespace-nowrap px-1 text-xs font-bold text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
+                              >
+                                {t('forgotPassword')}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <button
+                          type="submit"
+                          disabled={busy || googleBusy}
+                          className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] focus-visible:ring-offset-2 disabled:opacity-50 dark:bg-[#F59E0B] dark:text-slate-950 dark:hover:bg-amber-400"
+                        >
+                          {busy && <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />}
+                          <span>{ownerMode === 'signup' ? t('registerCta') : t('loginCta')}</span>
+                        </button>
+                      </form>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
+                        <span className="text-slate-500 dark:text-slate-400">
+                          {t('switchToOtpHint')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEntryTab('seller');
+                            setBanner({ type: 'idle' });
+                          }}
+                          className="min-h-[44px] whitespace-nowrap font-bold text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
+                        >
+                          {t('switchToOtpLink')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
+
+                <div className="text-center">
+                  <Link
+                    href={`/${locale}/login`}
+                    className="inline-flex min-h-[44px] items-center justify-center px-2 text-xs font-semibold text-slate-600 hover:text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-400 dark:hover:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
+                  >
+                    {t('customerLink')}
+                  </Link>
+                </div>
+              </div>
             </div>
 
-            <div className="text-center">
-              <Link
-                href={`/${locale}/login`}
-                className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-[#1E3A8A] dark:hover:text-blue-300"
-              >
-                {isKn ? 'ಗ್ರಾಹಕರಾಗಿ ಶಾಪಿಂಗ್ ಮಾಡಲು ಬಯಸುವಿರಾ? ಇಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ →' : 'Shopping as a customer? Sign in here →'}
-              </Link>
+            {/* Mobile FOMO Comparison Strip */}
+            <div className="lg:hidden">
+              <FoundingFomoStrip t={t} onClaimClick={scrollToRegisterForm} />
             </div>
+
+            {/* Why Sell on HyloDirect? Showcase Section */}
+            <section
+              aria-labelledby="why-sell-heading"
+              className="space-y-4 rounded-3xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6"
+            >
+              <div className="space-y-1">
+                <p className="text-[11px] font-extrabold tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
+                  {t('benefitsEyebrow')}
+                </p>
+                <h2
+                  id="why-sell-heading"
+                  className="text-lg font-black tracking-tight text-slate-950 dark:text-slate-50 sm:text-xl"
+                >
+                  {t('benefitsTitle')}
+                </h2>
+                <p className="max-w-2xl text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">
+                  {t('benefitsSubtitle')}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {benefits.map(({ key, icon: Icon, title, desc, badgeClass }) => (
+                  <article
+                    key={key}
+                    className="group rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 hover:border-[#1E3A8A]/25 hover:bg-white hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/50 dark:hover:border-blue-500/40 dark:hover:bg-slate-800/90"
+                  >
+                    <div
+                      className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ring-1 ${badgeClass}`}
+                    >
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <h3 className="mt-3 text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                      {title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                      {desc}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </section>
           </div>
         )}
 
-        <HyloTrustFooter locale={locale} variant="vendor" compact className="mt-8 mb-20 sm:mb-14" />
+        <HyloTrustFooter locale={locale} variant="vendor" compact className="mt-8" />
       </main>
     </div>
+  );
+}
+
+function FoundingFomoStrip({
+  t,
+  onClaimClick,
+}: {
+  t: ReturnType<typeof useTranslations<'sellerAuth'>>;
+  onClaimClick: () => void;
+}) {
+  return (
+    <section
+      aria-label={t('fomoTitle')}
+      className="rounded-3xl border border-amber-300/80 bg-gradient-to-br from-amber-50 via-white to-emerald-50/70 p-4 shadow-xs dark:border-amber-700/60 dark:from-amber-950/35 dark:via-slate-900 dark:to-emerald-950/30 sm:p-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-black tracking-tight text-slate-950 dark:text-slate-50">
+          {t('fomoTitle')}
+        </h2>
+        <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900 dark:bg-amber-900/60 dark:text-amber-200">
+          {t('fomoBadge')}
+        </span>
+      </div>
+
+      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200/80 bg-white/90 px-3 py-2.5 dark:border-rose-900/60 dark:bg-slate-950/60">
+          <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-extrabold text-rose-700 uppercase dark:text-rose-300">
+              {t('fomoOldLabel')}
+            </p>
+            <p className="mt-0.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {t('fomoOldValue')}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-300/80 bg-emerald-50/90 px-3 py-2.5 dark:border-emerald-800/70 dark:bg-emerald-950/45">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-extrabold text-emerald-800 uppercase dark:text-emerald-300">
+              {t('fomoNewLabel')}
+            </p>
+            <p className="mt-0.5 text-xs font-bold text-slate-900 dark:text-slate-100">
+              {t('fomoNewValue')}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={onClaimClick}
+        className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-xs font-extrabold text-[#F59E0B] shadow-2xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] sm:w-auto dark:bg-[#F59E0B] dark:text-slate-950 dark:hover:bg-amber-400"
+      >
+        <span>{t('fomoCta')}</span>
+        <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      </button>
+    </section>
   );
 }
