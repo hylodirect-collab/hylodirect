@@ -10,10 +10,14 @@
 HyloDirect helps local shops in Shiggaon receive direct orders from nearby customers under **Founding Partner terms** (**0% Commission**, direct UPI to your own account after you accept — no 7–10 day settlement waits).
 
 ### Seller Sign-In & Registration Page (`/vendor`, `/vendor/login`, `/vendor/register`)
-- **Instant Bilingual Toggle:** Use the compact **`EN | ಕನ್ನಡ`** switch in the top header before signing up.
-- **Hero Offer Banner & Fallback:** Displays `public/images/seller-login-hero.webp` with a subtle CSS-only `Founding Seller Offer · Shiggaon` shimmer pill (`hd-plan-shimmer`, static under `prefers-reduced-motion`). If the image file is missing or fails to load, a branded gradient fallback banner renders automatically (no broken icon or raw `alt` leak).
+- **Instant Bilingual Toggle & Quick-Info Drawers:** Use the compact **`EN | ಕನ್ನಡ`** switch in the top header and the quick utility pills (**`Plans`**, **`0% Fees`**, **`Setup Guide`**, **`Need Help?`**) directly beneath it. Each pill opens an in-page drawer (`SellerAuthInfoSheet`) so you **never lose typed form inputs**.
+  - **`Plans`:** `FREE ₹0` · `PRO ₹199/mo` (3 Months FREE for Founding Sellers) · `ULTRA ₹499/mo`.
+  - **`0% Fees`:** Transparent breakdown (*0% commission always, Direct UPI straight to your bank, zero hidden settlement deductions*).
+  - **`Setup Guide`:** 3-step visual (*1. Register → 2. Scan/Add Items → 3. Accept Orders & Get Paid via UPI*).
+  - **`Need Help?`:** Quick registration checklist plus Contact/Help links (and direct WhatsApp/Call links when `NEXT_PUBLIC_SUPPORT_WHATSAPP` / `NEXT_PUBLIC_SUPPORT_PHONE` are configured).
+- **Founding Seller FOMO Banner + Permanent `0% Commission — Always` Hero:** Displays the limited-time shimmer/pulse banner (**"Founding Seller Offer: 3 Months PRO FREE — First 20 Sellers in Shiggaon Only"**) with a **Claim Founding Spot** smooth-scroll CTA above the permanent **`0% Commission — Always`** hero pillar (`public/images/seller-login-hero.webp` with graceful gradient fallback on error).
 - **Auth Card Above/Near the Fold:** Switch cleanly between **Register** (shows the 4-phase onboarding preview) and **Login**, and between **Mobile OTP** (default) and **Email / Google** fallback paths. Raw Firebase errors are never shown — all auth errors map to friendly EN/KN messages.
-- **Benefits & Comparison:** Includes a compact comparison strip (*Traditional Marketplaces* vs. *HyloDirect · Founding Offer*) with a **Claim Founding Seller Spot** smooth-scroll CTA and the 6-card **Why Sell on HyloDirect?** showcase.
+- **Compact Bento Benefits & Comparison:** Features a compact comparison strip (*Traditional Marketplaces* vs. *HyloDirect*) and the tight **2-column mobile / 3-column desktop** **Why Sell on HyloDirect?** Bento grid with `48–52px` gradient icon badges.
 
 ---
 

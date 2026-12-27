@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
@@ -14,15 +14,24 @@ import {
 import {
   AlertTriangle,
   ArrowRight,
+  BadgePercent,
   CheckCircle2,
+  Clock,
   Eye,
   EyeOff,
   Loader2,
   Mail,
+  ShieldCheck,
   Smartphone,
+  Store,
+  TicketPercent,
+  Timer,
+  Truck,
+  Wallet,
 } from 'lucide-react';
 import { clientAuth } from '@/lib/firebase/client';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
+import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { SessionUser, useAuthSession } from '@/components/auth/AuthSessionProvider';
 import {
@@ -124,6 +133,7 @@ function LoginQuerySync({
 function CustomerAuthContent() {
   const locale = useLocale() as 'en' | 'kn';
   const isKn = locale === 'kn';
+  const t = useTranslations('customerAuth');
   const router = useRouter();
   const {
     user: sessionUser,
@@ -204,7 +214,6 @@ function CustomerAuthContent() {
       // Ignore storage failures
     }
 
-    // Protected pages require login; keep guests safely on storefront or browsable routes
     const guestSafeDestination =
       safeNext &&
       !safeNext.includes(`/${locale}/orders`) &&
@@ -492,8 +501,68 @@ function CustomerAuthContent() {
     }
   };
 
+  const benefits = [
+    {
+      key: 'b1',
+      icon: Truck,
+      title: t('b1Title'),
+      desc: t('b1Desc'),
+      badgeClass:
+        'bg-gradient-to-br from-blue-100 via-blue-50 to-sky-100 text-[#1E3A8A] ring-blue-200/80 dark:from-blue-900/60 dark:via-blue-950/50 dark:to-sky-950/50 dark:text-blue-300 dark:ring-blue-700/60',
+    },
+    {
+      key: 'b2',
+      icon: BadgePercent,
+      title: t('b2Title'),
+      desc: t('b2Desc'),
+      badgeClass:
+        'bg-gradient-to-br from-amber-100 via-amber-50 to-orange-100 text-amber-700 ring-amber-200/80 dark:from-amber-900/60 dark:via-amber-950/50 dark:to-orange-950/50 dark:text-amber-300 dark:ring-amber-700/60',
+    },
+    {
+      key: 'b3',
+      icon: Wallet,
+      title: t('b3Title'),
+      desc: t('b3Desc'),
+      badgeClass:
+        'bg-gradient-to-br from-emerald-100 via-emerald-50 to-teal-100 text-emerald-700 ring-emerald-200/80 dark:from-emerald-900/60 dark:via-emerald-950/50 dark:to-teal-950/50 dark:text-emerald-300 dark:ring-emerald-700/60',
+    },
+    {
+      key: 'b4',
+      icon: Timer,
+      title: t('b4Title'),
+      desc: t('b4Desc'),
+      badgeClass:
+        'bg-gradient-to-br from-indigo-100 via-indigo-50 to-violet-100 text-indigo-700 ring-indigo-200/80 dark:from-indigo-900/60 dark:via-indigo-950/50 dark:to-violet-950/50 dark:text-indigo-300 dark:ring-indigo-700/60',
+    },
+    {
+      key: 'b5',
+      icon: TicketPercent,
+      title: t('b5Title'),
+      desc: t('b5Desc'),
+      badgeClass:
+        'bg-gradient-to-br from-rose-100 via-rose-50 to-pink-100 text-rose-700 ring-rose-200/80 dark:from-rose-900/60 dark:via-rose-950/50 dark:to-pink-950/50 dark:text-rose-300 dark:ring-rose-700/60',
+    },
+    {
+      key: 'b6',
+      icon: ShieldCheck,
+      title: t('b6Title'),
+      desc: t('b6Desc'),
+      badgeClass:
+        'bg-gradient-to-br from-teal-100 via-teal-50 to-emerald-100 text-teal-700 ring-teal-200/80 dark:from-teal-900/60 dark:via-teal-950/50 dark:to-emerald-950/50 dark:text-teal-300 dark:ring-teal-700/60',
+    },
+  ];
+
+  const vsWalkInPoints = [t('vsWalkIn1'), t('vsWalkIn2'), t('vsWalkIn3'), t('vsWalkIn4')];
+  const vsEcommercePoints = [
+    t('vsEcommerce1'),
+    t('vsEcommerce2'),
+    t('vsEcommerce3'),
+    t('vsEcommerce4'),
+    t('vsEcommerce5'),
+  ];
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="min-h-[100svh] w-full max-w-full overflow-x-clip bg-[#F5F7FB] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <Suspense fallback={null}>
         <LoginQuerySync onSync={handleQuerySync} />
       </Suspense>
@@ -512,433 +581,621 @@ function CustomerAuthContent() {
           <HyloFullPageLoader locale={locale} message={authStage} />
         </div>
       ) : null}
-      {/* Compact Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-md items-center justify-between px-4 py-2.5">
-          <Link href={`/${locale}`} className="flex items-center gap-2">
-            <HyloDirectLogo className="h-8 w-8" />
-            <span className="text-base font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300">
+
+      {/* Compact Sticky Header with EN/KN Toggle + Escape Link */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
+          <Link
+            href={`/${locale}`}
+            className="flex shrink-0 items-center gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] sm:gap-2"
+          >
+            <HyloDirectLogo className="h-8 w-8 shrink-0" />
+            <span className="text-sm font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300 sm:text-base">
               Hylo<span className="text-[#F59E0B]">Direct</span>
             </span>
           </Link>
-          <LanguageSwitcher compact />
+
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <button
+              type="button"
+              onClick={handleContinueAsGuest}
+              className="inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-extrabold text-[#1E3A8A] transition hover:border-[#1E3A8A]/40 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-800 dark:text-blue-300 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B] sm:px-3 sm:text-xs"
+            >
+              {t('browseAsGuest')}
+            </button>
+            <LanguageSwitcher compact denseMobile />
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-md flex-col justify-center px-3.5 py-4 sm:py-6">
-        {/* Main Auth Card */}
-        {postOtpPending ? (
-          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6">
-            <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" />
-                +91 {postOtpPending.verifiedPhone}
-              </span>
-              <h1 className="pt-1 text-xl font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300">
-                {isKn ? 'HyloDirect ಶಿಗ್ಗಾಂವ್‌ಗೆ ಸ್ವಾಗತ!' : 'Welcome to HyloDirect Shiggaon!'}
-              </h1>
-              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">
-                {isKn
-                  ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು ನಿಮ್ಮನ್ನು ಹೇಗೆ ಸಂಬೋಧಿಸಬೇಕು?'
-                  : 'How should local stores address you?'}
-              </p>
-            </div>
-
-            {banner.type === 'error' && (
-              <div
-                role="alert"
-                className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2.5 text-xs font-semibold text-rose-800 dark:text-rose-300"
+      <main className="mx-auto max-w-5xl px-3 pt-3.5 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-6">
+        <div className="space-y-4 lg:space-y-5">
+          {/* Split Above-the-Fold Layout: Hero + Sign-In Card */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-5">
+            {/* Hero Column */}
+            <div className="space-y-4 lg:col-span-6">
+              <section
+                aria-labelledby="customer-auth-hero-title"
+                className="relative overflow-hidden rounded-3xl border border-[#1E3A8A]/15 bg-gradient-to-br from-[#14295F] via-[#1E3A8A] to-[#0F4C5C] p-4 text-white shadow-md dark:border-slate-700 sm:p-6"
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                <span>{banner.message}</span>
-              </div>
-            )}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full bg-[#F59E0B]/20 blur-2xl"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-[#10B981]/20 blur-2xl"
+                />
+                <div className="relative space-y-2.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-extrabold tracking-wide text-[#FDE68A] ring-1 ring-white/20">
+                    <Store className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                    <span>{t('heroEyebrow')}</span>
+                  </span>
 
-            <form onSubmit={handleSavePostOtpName} className="mt-4 space-y-4">
-              <div>
-                <label
-                  htmlFor="post-otp-full-name"
-                  className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300"
-                >
-                  {isKn ? 'ಪೂರ್ಣ ಹೆಸರು *' : 'Full Name *'}
-                </label>
-                <input
-                  id="post-otp-full-name"
-                  type="text"
-                  autoFocus
-                  required
-                  minLength={2}
-                  maxLength={80}
-                  autoComplete="name"
-                  value={fullName}
-                  onChange={(e) => {
-                    setFullName(e.target.value);
-                    if (banner.type === 'error') setBanner({ type: 'idle' });
-                  }}
-                  placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
-                  className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A]"
+                  <h1
+                    id="customer-auth-hero-title"
+                    className="text-xl font-black leading-snug tracking-tight text-white sm:text-2xl"
+                  >
+                    {t('heroTitle')}
+                  </h1>
+
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-2.5 py-1 text-[11px] font-bold text-white ring-1 ring-white/20">
+                      <BadgePercent className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                      <span>{t('heroPill1')}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-2.5 py-1 text-[11px] font-bold text-white ring-1 ring-white/20">
+                      <Clock className="h-3.5 w-3.5 shrink-0 text-[#34D399]" aria-hidden="true" />
+                      <span>{t('heroPill2')}</span>
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+              {/* Desktop Comparison directly under Hero */}
+              <div className="hidden lg:block">
+                <CustomerValueComparison
+                  t={t}
+                  vsWalkInPoints={vsWalkInPoints}
+                  vsEcommercePoints={vsEcommercePoints}
                 />
               </div>
-
-              <button
-                type="submit"
-                disabled={savingName || fullName.trim().length < 2}
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] disabled:opacity-50"
-              >
-                {savingName && <Loader2 className="h-4 w-4 animate-spin" />}
-                <span>{isKn ? 'ಉಳಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ' : 'Save & Continue'}</span>
-              </button>
-            </form>
-          </div>
-        ) : (
-        <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6">
-          {/* 2-Tab Segmented Switcher */}
-          <div className="grid grid-cols-2 rounded-2xl bg-slate-100 dark:bg-slate-800 p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('signin');
-                setBanner({ type: 'idle' });
-                setVerifyStage(null);
-              }}
-              className={`rounded-xl py-2.5 text-xs font-extrabold transition ${
-                mode === 'signin'
-                  ? 'bg-[#1E3A8A] text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              {isKn ? 'ಸೈನ್ ಇನ್' : 'Sign In'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('signup');
-                setBanner({ type: 'idle' });
-                setVerifyStage(null);
-              }}
-              className={`rounded-xl py-2.5 text-xs font-extrabold transition ${
-                mode === 'signup'
-                  ? 'bg-[#1E3A8A] text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              {isKn ? 'ಹೊಸ ಖಾತೆ' : 'Create Account'}
-            </button>
-          </div>
-
-          {/* Captured Referral Badge */}
-          {capturedRefCode && !isAdminRecoveryMode && (
-            <div
-              role="status"
-              className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 text-xs font-bold text-emerald-900 dark:text-emerald-200"
-            >
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
-              <span>
-                {isKn
-                  ? `ರೇಫರಲ್ ಕೋಡ್ ${capturedRefCode} ಅನ್ವಯಿಸಲಾಗಿದೆ — ಪೂರ್ಣಗೊಳಿಸಲು ಸೈನ್ ಅಪ್ ಮಾಡಿ.`
-                  : `Referral code ${capturedRefCode} applied — complete sign-up to link it.`}
-              </span>
             </div>
-          )}
 
-          {/* Admin Break-Glass Recovery Banner */}
-          {isAdminRecoveryMode && (
-            <div
-              role="status"
-              className="mt-4 flex items-start gap-2 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2.5 text-xs font-semibold text-amber-950 dark:text-amber-200"
-            >
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
-              <span>
-                Admin Break-Glass Recovery Mode: sign in with your verified secondary recovery email or server-configured bootstrap account to restore Super Admin access.
-              </span>
-            </div>
-          )}
+            {/* Auth Card Column */}
+            <div className="lg:sticky lg:top-20 lg:col-span-6">
+              {postOtpPending ? (
+                <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+                  <div className="space-y-1.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" />
+                      +91 {postOtpPending.verifiedPhone}
+                    </span>
+                    <h2 className="pt-1 text-xl font-extrabold tracking-tight text-[#1E3A8A] dark:text-blue-300">
+                      {isKn ? 'HyloDirect ಶಿಗ್ಗಾಂವ್‌ಗೆ ಸ್ವಾಗತ!' : 'Welcome to HyloDirect Shiggaon!'}
+                    </h2>
+                    <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">
+                      {isKn
+                        ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು ನಿಮ್ಮನ್ನು ಹೇಗೆ ಸಂಬೋಧಿಸಬೇಕು?'
+                        : 'How should local stores address you?'}
+                    </p>
+                  </div>
 
-          {/* Concise Shiggaon Context Subtitle */}
-          <p className="mt-3 text-center text-xs font-medium text-slate-600 dark:text-slate-300">
-            {isProtectedRedirect && safeNext?.includes('/checkout')
-              ? isKn
-                ? 'ನಿಮ್ಮ ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ — ಬುಟ್ಟಿಯ ಸಾಮಾನುಗಳು ಸುರಕ್ಷಿತವಾಗಿವೆ.'
-                : 'Sign in to finish your order — your cart is saved.'
-              : isKn
-                ? 'ಶಿಗ್ಗಾಂವ್‌ನ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳಿಂದ ವೇಗವಾಗಿ ಆರ್ಡರ್ ಮಾಡಿ'
-                : 'Quick local shopping from verified Shiggaon stores'}
-          </p>
+                  {banner.type === 'error' && (
+                    <div
+                      role="alert"
+                      className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300"
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                      <span>{banner.message}</span>
+                    </div>
+                  )}
 
-          {/* Mutually Exclusive Status Banner */}
-          {banner.type === 'error' && (
-            <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2.5 text-xs font-semibold text-rose-800 dark:text-rose-300">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-              <span>{banner.message}</span>
-            </div>
-          )}
-
-          {banner.type === 'success' && (
-            <div role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
-              <span>{banner.message}</span>
-            </div>
-          )}
-
-          {/* Primary Mobile OTP Flow (OTP-First, No Upfront Full Name) vs Secondary Email Flow */}
-          {authChannel === 'otp' && !isAdminRecoveryMode ? (
-            <div className="mt-4 space-y-4">
-              <MobileOtpWidget
-                locale={locale}
-                mode="login"
-                portal="customer"
-                resetKey={`${mode}:${authChannel}`}
-                onStageChange={(nextStage, meta) => {
-                  setVerifyStage(nextStage);
-                  setVerifyStageMeta(meta);
-                }}
-                onVerified={handleCustomerOtpSuccess}
-                onSmsFallback={() => {
-                  setAuthChannel('email');
-                  setBanner({ type: 'idle' });
-                }}
-              />
-
-              <div className="flex items-center gap-3">
-                <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                <span className="text-xs font-medium text-slate-400">
-                  {isKn ? 'ಅಥವಾ' : 'or'}
-                </span>
-                <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-              </div>
-
-              <button
-                type="button"
-                disabled={googleBusy || busy}
-                onClick={handleGoogleAuth}
-                className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-2xs transition hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
-              >
-                {googleBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A] dark:text-blue-300" />
-                ) : (
-                  <GoogleGIcon />
-                )}
-                <span>
-                  {isKn ? 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ' : 'Continue with Google'}
-                </span>
-              </button>
-
-              <div className="border-t border-slate-100 dark:border-slate-800 pt-2.5 text-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthChannel('email');
-                    setBanner({ type: 'idle' });
-                  }}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:underline"
-                >
-                  <Mail className="h-3.5 w-3.5" />
-                  <span>{isKn ? 'ಬದಲಿಗೆ ಇಮೇಲ್ ಬಳಸಿ' : 'Use Email instead'}</span>
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-4 space-y-4">
-              {!isAdminRecoveryMode && (
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs">
-                  <span className="font-semibold text-slate-600 dark:text-slate-300">
-                    {isKn ? 'ಇಮೇಲ್ & ಪಾಸ್‌ವರ್ಡ್' : 'Email & Password'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthChannel('otp');
-                      setBanner({ type: 'idle' });
-                    }}
-                    className="inline-flex min-h-9 items-center gap-1 font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:underline"
-                  >
-                    <Smartphone className="h-3.5 w-3.5 text-[#10B981]" />
-                    <span>{isKn ? 'ಮೊಬೈಲ್ OTP ಬಳಸಿ' : 'Use Mobile OTP'}</span>
-                  </button>
-                </div>
-              )}
-
-              <button
-                type="button"
-                disabled={googleBusy || busy}
-                onClick={handleGoogleAuth}
-                className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-2xs transition hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
-              >
-                {googleBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A] dark:text-blue-300" />
-                ) : (
-                  <GoogleGIcon />
-                )}
-                <span>{isKn ? 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ' : 'Continue with Google'}</span>
-              </button>
-
-              <div className="flex items-center gap-3">
-                <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                <span className="text-xs font-medium text-slate-400">
-                  {isKn ? 'ಅಥವಾ ಇಮೇಲ್‌ನೊಂದಿಗೆ' : 'or with email'}
-                </span>
-                <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-              </div>
-
-              <form onSubmit={handleEmailSubmit} className="space-y-3">
-                {mode === 'signup' && (
-                  <>
+                  <form onSubmit={handleSavePostOtpName} className="mt-4 space-y-4">
                     <div>
-                      <label htmlFor="email-signup-name" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                        {isKn ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full Name'}
+                      <label
+                        htmlFor="post-otp-full-name"
+                        className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300"
+                      >
+                        {isKn ? 'ಪೂರ್ಣ ಹೆಸರು *' : 'Full Name *'}
                       </label>
                       <input
-                        id="email-signup-name"
-                        required
+                        id="post-otp-full-name"
                         type="text"
+                        autoFocus
+                        required
+                        minLength={2}
+                        maxLength={80}
                         autoComplete="name"
                         value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
+                        onChange={(e) => {
+                          setFullName(e.target.value);
+                          if (banner.type === 'error') setBanner({ type: 'idle' });
+                        }}
                         placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
-                        className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
+                        className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B]"
                       />
                     </div>
 
-                    <div>
-                      <label htmlFor="email-signup-phone" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                        {isKn ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ, +91)' : 'Mobile Number (Optional, +91)'}
-                      </label>
-                      <input
-                        id="email-signup-phone"
-                        type="tel"
-                        inputMode="numeric"
-                        maxLength={14}
-                        autoComplete="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(normalizeIndianMobile(e.target.value))}
-                        placeholder="9845012345"
-                        className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
-                      />
-                    </div>
-                  </>
-                )}
-
-                <div>
-                  <label htmlFor="customer-email" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    {isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email Address'}
-                  </label>
-                  <input
-                    id="customer-email"
-                    required
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@example.com"
-                    className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
-                  />
+                    <button
+                      type="submit"
+                      disabled={savingName || fullName.trim().length < 2}
+                      className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] disabled:opacity-50"
+                    >
+                      {savingName && <Loader2 className="h-4 w-4 animate-spin" />}
+                      <span>{isKn ? 'ಉಳಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ' : 'Save & Continue'}</span>
+                    </button>
+                  </form>
                 </div>
-
-                <div>
-                  <label htmlFor="customer-password" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    {isKn ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password'}
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="customer-password"
-                      required
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                      minLength={6}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 py-2.5 pr-11 pl-3.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] focus:ring-2 focus:ring-[#1E3A8A]/15"
-                    />
+              ) : (
+                <div className="rounded-3xl border border-slate-200/90 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+                  {/* 2-Tab Segmented Switcher */}
+                  <div className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
                     <button
                       type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                      onClick={() => {
+                        setMode('signin');
+                        setBanner({ type: 'idle' });
+                        setVerifyStage(null);
+                      }}
+                      className={`min-h-[44px] whitespace-nowrap rounded-xl text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] sm:text-sm ${
+                        mode === 'signin'
+                          ? 'bg-[#1E3A8A] text-white shadow-xs dark:bg-blue-600'
+                          : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
+                      }`}
                     >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {isKn ? 'ಸೈನ್ ಇನ್' : 'Sign In'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('signup');
+                        setBanner({ type: 'idle' });
+                        setVerifyStage(null);
+                      }}
+                      className={`min-h-[44px] whitespace-nowrap rounded-xl text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] sm:text-sm ${
+                        mode === 'signup'
+                          ? 'bg-[#1E3A8A] text-white shadow-xs dark:bg-blue-600'
+                          : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
+                      }`}
+                    >
+                      {isKn ? 'ಹೊಸ ಖಾತೆ' : 'Create Account'}
                     </button>
                   </div>
-                  {mode === 'signup' ? (
-                    <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-                      {isKn ? 'ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು ಅಗತ್ಯ' : 'Minimum 6 characters required'}
+
+                  {/* Captured Referral Badge */}
+                  {capturedRefCode && !isAdminRecoveryMode && (
+                    <div
+                      role="status"
+                      className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200"
+                    >
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+                      <span>
+                        {isKn
+                          ? `ರೇಫರಲ್ ಕೋಡ್ ${capturedRefCode} ಅನ್ವಯಿಸಲಾಗಿದೆ — ಪೂರ್ಣಗೊಳಿಸಲು ಸೈನ್ ಅಪ್ ಮಾಡಿ.`
+                          : `Referral code ${capturedRefCode} applied — complete sign-up to link it.`}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Admin Break-Glass Recovery Banner */}
+                  {isAdminRecoveryMode && (
+                    <div
+                      role="status"
+                      className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200"
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
+                      <span>
+                        Admin Break-Glass Recovery Mode: sign in with your verified secondary recovery email or server-configured bootstrap account to restore Super Admin access.
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Protected Checkout Helper */}
+                  {isProtectedRedirect && safeNext?.includes('/checkout') && (
+                    <p className="mt-2.5 text-center text-xs font-semibold text-[#1E3A8A] dark:text-blue-300">
+                      {isKn
+                        ? 'ನಿಮ್ಮ ಆರ್ಡರ್ ಪೂರ್ಣಗೊಳಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ — ಬುಟ್ಟಿಯ ಸಾಮಾನುಗಳು ಸುರಕ್ಷಿತವಾಗಿವೆ.'
+                        : 'Sign in to finish your order — your cart is saved.'}
                     </p>
-                  ) : (
-                    <div className="mt-1.5 text-right">
+                  )}
+
+                  {/* Mutually Exclusive Status Banner */}
+                  {banner.type === 'error' && (
+                    <div
+                      role="alert"
+                      className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300"
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                      <span>{banner.message}</span>
+                    </div>
+                  )}
+
+                  {banner.type === 'success' && (
+                    <div
+                      role="status"
+                      className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+                    >
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
+                      <span>{banner.message}</span>
+                    </div>
+                  )}
+
+                  {/* Primary Mobile OTP Flow vs Secondary Email Flow */}
+                  {authChannel === 'otp' && !isAdminRecoveryMode ? (
+                    <div className="mt-3.5 space-y-3">
+                      <MobileOtpWidget
+                        locale={locale}
+                        mode="login"
+                        portal="customer"
+                        resetKey={`${mode}:${authChannel}`}
+                        onStageChange={(nextStage, meta) => {
+                          setVerifyStage(nextStage);
+                          setVerifyStageMeta(meta);
+                        }}
+                        onVerified={handleCustomerOtpSuccess}
+                        onSmsFallback={() => {
+                          setAuthChannel('email');
+                          setBanner({ type: 'idle' });
+                        }}
+                      />
+
+                      <div className="flex items-center gap-3">
+                        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                        <span className="text-xs font-medium text-slate-400">
+                          {isKn ? 'ಅಥವಾ' : 'or'}
+                        </span>
+                        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                      </div>
+
                       <button
                         type="button"
-                        onClick={handleForgotPassword}
-                        className="text-xs font-bold text-[#1E3A8A] dark:text-blue-300 hover:underline"
+                        disabled={googleBusy || busy}
+                        onClick={handleGoogleAuth}
+                        className="flex min-h-[46px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-slate-800 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 dark:focus-visible:ring-[#F59E0B]"
                       >
-                        {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?' : 'Forgot password?'}
+                        {googleBusy ? (
+                          <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A] dark:text-blue-300" />
+                        ) : (
+                          <GoogleGIcon />
+                        )}
+                        <span>{isKn ? 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ' : 'Continue with Google'}</span>
                       </button>
+
+                      <div className="border-t border-slate-100 pt-2 text-center dark:border-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAuthChannel('email');
+                            setBanner({ type: 'idle' });
+                          }}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-bold text-[#1E3A8A] hover:bg-slate-50 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:hover:bg-slate-800 dark:focus-visible:ring-[#F59E0B]"
+                        >
+                          <Mail className="h-3.5 w-3.5 shrink-0" />
+                          <span>{isKn ? 'ಬದಲಿಗೆ ಇಮೇಲ್ ಬಳಸಿ' : 'Use Email instead'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-3.5 space-y-3">
+                      {!isAdminRecoveryMode && (
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-xs dark:bg-slate-800/80">
+                          <span className="font-semibold text-slate-600 dark:text-slate-300">
+                            {isKn ? 'ಇಮೇಲ್ & ಪಾಸ್‌ವರ್ಡ್' : 'Email & Password'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAuthChannel('otp');
+                              setBanner({ type: 'idle' });
+                            }}
+                            className="inline-flex min-h-[40px] items-center gap-1 whitespace-nowrap font-extrabold text-[#1E3A8A] hover:underline dark:text-blue-300"
+                          >
+                            <Smartphone className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+                            <span>{isKn ? 'ಮೊಬೈಲ್ OTP ಬಳಸಿ' : 'Use Mobile OTP'}</span>
+                          </button>
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        disabled={googleBusy || busy}
+                        onClick={handleGoogleAuth}
+                        className="flex min-h-[46px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-slate-800 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 dark:focus-visible:ring-[#F59E0B]"
+                      >
+                        {googleBusy ? (
+                          <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A] dark:text-blue-300" />
+                        ) : (
+                          <GoogleGIcon />
+                        )}
+                        <span>{isKn ? 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ' : 'Continue with Google'}</span>
+                      </button>
+
+                      <div className="flex items-center gap-3">
+                        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                        <span className="text-xs font-medium text-slate-400">
+                          {isKn ? 'ಅಥವಾ ಇಮೇಲ್‌ನೊಂದಿಗೆ' : 'or with email'}
+                        </span>
+                        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                      </div>
+
+                      <form onSubmit={handleEmailSubmit} className="space-y-2.5">
+                        {mode === 'signup' && (
+                          <>
+                            <div>
+                              <label
+                                htmlFor="email-signup-name"
+                                className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
+                              >
+                                {isKn ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full Name'}
+                              </label>
+                              <input
+                                id="email-signup-name"
+                                required
+                                type="text"
+                                autoComplete="name"
+                                value={fullName}
+                                onChange={(e) => setFullName(e.target.value)}
+                                placeholder={isKn ? 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ' : 'Enter your full name'}
+                                className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                              />
+                            </div>
+
+                            <div>
+                              <label
+                                htmlFor="email-signup-phone"
+                                className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
+                              >
+                                {isKn ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ, +91)' : 'Mobile Number (Optional, +91)'}
+                              </label>
+                              <input
+                                id="email-signup-phone"
+                                type="tel"
+                                inputMode="numeric"
+                                maxLength={14}
+                                autoComplete="tel"
+                                value={phone}
+                                onChange={(e) => setPhone(normalizeIndianMobile(e.target.value))}
+                                placeholder="9845012345"
+                                className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                              />
+                            </div>
+                          </>
+                        )}
+
+                        <div>
+                          <label
+                            htmlFor="customer-email"
+                            className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
+                          >
+                            {isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email Address'}
+                          </label>
+                          <input
+                            id="customer-email"
+                            required
+                            type="email"
+                            autoComplete="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="name@example.com"
+                            className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="customer-password"
+                            className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
+                          >
+                            {isKn ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password'}
+                          </label>
+                          <div className="relative">
+                            <input
+                              id="customer-password"
+                              required
+                              type={showPassword ? 'text' : 'password'}
+                              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                              minLength={6}
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              placeholder="••••••••"
+                              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-12 pl-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword((prev) => !prev)}
+                              aria-label={showPassword ? 'Hide password' : 'Show password'}
+                              className="absolute top-0 right-0 flex h-[44px] w-[44px] items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
+                            >
+                              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                          </div>
+                          {mode === 'signup' ? (
+                            <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                              {isKn ? 'ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು ಅಗತ್ಯ' : 'Minimum 6 characters required'}
+                            </p>
+                          ) : (
+                            <div className="mt-1 text-right">
+                              <button
+                                type="button"
+                                onClick={handleForgotPassword}
+                                className="min-h-[40px] whitespace-nowrap text-xs font-bold text-[#1E3A8A] hover:underline dark:text-blue-300"
+                              >
+                                {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?' : 'Forgot password?'}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <button
+                          type="submit"
+                          disabled={busy || googleBusy}
+                          className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] disabled:opacity-50 dark:bg-[#F59E0B] dark:text-slate-950 dark:hover:bg-amber-400"
+                        >
+                          {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                          <span>
+                            {mode === 'signup'
+                              ? isKn
+                                ? 'ಖಾತೆ ತೆರೆಯಿರಿ'
+                                : 'Create Account'
+                              : isKn
+                                ? 'ಸೈನ್ ಇನ್'
+                                : 'Sign In'}
+                          </span>
+                        </button>
+                      </form>
                     </div>
                   )}
                 </div>
+              )}
 
-                <button
-                  type="submit"
-                  disabled={busy || googleBusy}
-                  className="mt-1 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#1E3A8A]/95 disabled:opacity-50"
+              {/* Store Owner Partner Link */}
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
+                <Link
+                  href={`/${locale}/vendor`}
+                  className="inline-flex min-h-[40px] items-center gap-1 text-xs font-semibold text-slate-600 transition hover:text-[#1E3A8A] dark:text-slate-300 dark:hover:text-blue-300"
                 >
-                  {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                  <span>
-                    {mode === 'signup'
-                      ? isKn
-                        ? 'ಖಾತೆ ತೆರೆಯಿರಿ'
-                        : 'Create Account'
-                      : isKn
-                      ? 'ಸೈನ್ ಇನ್'
-                      : 'Sign In'}
+                  <span>{isKn ? 'ಅಂಗಡಿ ಮಾಲೀಕರೇ? ' : 'Store Owner? '}</span>
+                  <span className="font-extrabold text-[#1E3A8A] dark:text-blue-300">
+                    {isKn ? 'ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್' : 'Open Seller Portal'}
                   </span>
-                </button>
-              </form>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
+                </Link>
+              </div>
             </div>
-          )}
-        </div>
-        )}
+          </div>
 
-        {/* Secondary Guest Option (Customer Portal Only) */}
-        <section
-          aria-label={isKn ? 'ಲಾಗಿನ್ ಇಲ್ಲದೆ ಮುಂದುವರಿಯಿರಿ' : 'Browse as a guest'}
-          className="mt-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 p-4 text-center shadow-2xs"
-        >
-          <button
-            type="button"
-            onClick={handleContinueAsGuest}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-4 py-2.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 transition hover:border-[#1E3A8A] dark:hover:border-blue-400 hover:bg-white dark:hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
-          >
-            <span>{isKn ? 'ಲಾಗಿನ್ ಇಲ್ಲದೆ ಮುಂದುವರಿಯಿರಿ' : 'Continue without login'}</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-            {isKn
-              ? 'ಅತಿಥಿಯಾಗಿ ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ ಮತ್ತು ಬುಟ್ಟಿಗೆ ಸೇರಿಸಿ. ಆರ್ಡರ್ ಮಾಡಲು, ಆರ್ಡರ್ ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ಮತ್ತು ಇಚ್ಛಾಪಟ್ಟಿ ಸಿಂಕ್ ಮಾಡಲು ಸೈನ್ ಇನ್ ಅಗತ್ಯವಿದೆ.'
-              : 'Browse local stores and add items to your cart right away. Sign in is only needed at checkout to place orders, track deliveries, and sync your wishlist.'}
-          </p>
-        </section>
+          {/* Mobile 3-Way Value Comparison */}
+          <div className="lg:hidden">
+            <CustomerValueComparison
+              t={t}
+              vsWalkInPoints={vsWalkInPoints}
+              vsEcommercePoints={vsEcommercePoints}
+            />
+          </div>
 
-        {/* Store Owner Partner Link */}
-        <div className="mt-5 flex flex-col items-center gap-1.5 text-center">
-          <Link
-            href={`/${locale}/vendor`}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300 transition hover:text-[#1E3A8A] dark:hover:text-blue-300"
+          {/* Matching Compact 2-Column Mobile / 3-Column Desktop Icon Benefit Grid */}
+          <section
+            aria-labelledby="customer-benefits-heading"
+            className="space-y-3 rounded-3xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-5"
           >
-            <span>{isKn ? 'ಅಂಗಡಿ ಮಾಲೀಕರೇ? ' : 'Store Owner or Seller? '}</span>
-            <span className="font-bold text-[#1E3A8A] dark:text-blue-300">
-              {isKn ? 'ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್‌ಗೆ ಹೋಗಿ' : 'Open Seller Portal'}
-            </span>
-            <ArrowRight className="h-3.5 w-3.5 text-[#1E3A8A] dark:text-blue-300" />
-          </Link>
-          <Link
-            href={`/${locale}/partner`}
-            className="text-xs font-medium text-slate-400 hover:text-[#1E3A8A] dark:hover:text-blue-300"
-          >
-            {isKn ? 'ಪಾರ್ಟ್ನರ್ ಮಾಹಿತಿ ನೋಡಿ' : 'Learn about becoming a store partner'}
-          </Link>
+            <div>
+              <p className="text-[11px] font-extrabold tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
+                {t('benefitsEyebrow')}
+              </p>
+              <h2
+                id="customer-benefits-heading"
+                className="text-lg font-black tracking-tight text-slate-950 dark:text-slate-50"
+              >
+                {t('benefitsTitle')}
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-3">
+              {benefits.map(({ key, icon: Icon, title, desc, badgeClass }) => (
+                <article
+                  key={key}
+                  className="flex flex-col rounded-2xl border border-slate-200/80 bg-slate-50/75 p-3.5 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 hover:border-[#1E3A8A]/30 hover:bg-white hover:shadow-sm dark:border-slate-800 dark:bg-slate-800/50 dark:hover:border-blue-500/40 dark:hover:bg-slate-800/90"
+                >
+                  <div
+                    className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-1 shadow-2xs sm:h-[52px] sm:w-[52px] ${badgeClass}`}
+                  >
+                    <Icon className="h-6 w-6 sm:h-[26px] sm:w-[26px]" aria-hidden="true" />
+                  </div>
+                  <h3 className="mt-2.5 text-xs font-black leading-snug text-slate-900 dark:text-slate-100 sm:text-sm">
+                    {title}
+                  </h3>
+                  <p className="mt-0.5 text-[11px] font-medium leading-snug text-slate-600 dark:text-slate-300 sm:text-xs">
+                    {desc}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
         </div>
+
+        <HyloTrustFooter locale={locale} variant="customer" compact className="mt-6" />
       </main>
     </div>
+  );
+}
+
+function CustomerValueComparison({
+  t,
+  vsWalkInPoints,
+  vsEcommercePoints,
+}: {
+  t: ReturnType<typeof useTranslations<'customerAuth'>>;
+  vsWalkInPoints: string[];
+  vsEcommercePoints: string[];
+}) {
+  return (
+    <section
+      aria-labelledby="customer-compare-heading"
+      className="rounded-3xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-[11px] font-extrabold tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
+            {t('compareEyebrow')}
+          </p>
+          <h2
+            id="customer-compare-heading"
+            className="text-sm font-black tracking-tight text-slate-950 dark:text-slate-50 sm:text-base"
+          >
+            {t('compareTitle')}
+          </h2>
+        </div>
+        <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 ring-1 ring-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/60">
+          {t('colLocalBadge')}
+        </span>
+      </div>
+      <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+        {t('compareSubtitle')}
+      </p>
+
+      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="rounded-2xl border border-blue-200/80 bg-blue-50/55 p-3 dark:border-blue-900/60 dark:bg-blue-950/30">
+          <h3 className="text-xs font-black text-[#1E3A8A] dark:text-blue-300">
+            {t('vsWalkInTitle')}
+          </h3>
+          <ul className="mt-2 space-y-1.5">
+            {vsWalkInPoints.map((point) => (
+              <li
+                key={point}
+                className="flex items-start gap-1.5 text-[11px] font-semibold leading-snug text-slate-700 dark:text-slate-200"
+              >
+                <CheckCircle2
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]"
+                  aria-hidden="true"
+                />
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="rounded-2xl border border-amber-200/80 bg-amber-50/55 p-3 dark:border-amber-900/60 dark:bg-amber-950/25">
+          <h3 className="text-xs font-black text-amber-900 dark:text-amber-300">
+            {t('vsEcommerceTitle')}
+          </h3>
+          <ul className="mt-2 space-y-1.5">
+            {vsEcommercePoints.map((point) => (
+              <li
+                key={point}
+                className="flex items-start gap-1.5 text-[11px] font-semibold leading-snug text-slate-700 dark:text-slate-200"
+              >
+                <CheckCircle2
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]"
+                  aria-hidden="true"
+                />
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
   );
 }
 

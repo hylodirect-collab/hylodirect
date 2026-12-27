@@ -17,6 +17,11 @@
 ## 1. Browsing & Finding Products
 
 - **Home Screen:** See nearby **Stores & Hotels**, daily deals, trending products, combo bundles, and category shortcuts.
+- **Customer Sign-In & Registration Page (`/login`, `/signin`, `/signup`):**
+  - Top bar includes a compact **`EN | ಕನ್ನಡ`** switch plus a **`Browse as Guest →`** escape button so shoppers never feel trapped.
+  - Hero card highlights trusted Shiggaon stores (**Same Shop Price · No Markups** · **Pay After Store Accepts**) alongside the fast `44px+` OTP / Google / Email auth card.
+  - Compact **3-Way Value Comparison (`Why HyloDirect?`)** contrasts HyloDirect Local against **Visiting Shops Directly** (live stock, skip-queue OTP pickup, 2-tap repeat baskets) and **Giant E-Commerce Sites** (15–30 min local delivery, zero markups, pay after acceptance, built-in Online Price Comparison).
+  - Matching tight **2-column mobile / 3-column desktop** Bento benefit grid with `48–52px` gradient icon badges.
 - **Skippable Guest Sign-In Prompt:** First-time guests landing directly on Customer Home (`/{locale}`) — only **after** auth hydration completes and the launch splash finishes — see a welcoming bottom sheet (mobile) / modal (desktop) highlighting Wishlist, Live Order Tracking, Local Coupons, and 2-tap Reorders.
   - Tap **Sign In / Create Account** to open `/login` with a safe `returnTo` path.
   - Tap **Skip for now**, **`×`**, backdrop, or press **`Escape`** to browse freely as a guest. Dismissal is persisted for **24 hours** (`localStorage` key `hd_guest_login_prompt_v1` plus `sessionStorage` `hylodirect_guest_mode`), never flashes for signed-in users, and is skipped on deep-linked searches/categories or Seller/Partner/Admin routes.
