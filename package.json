@@ -14,6 +14,7 @@
     "seed:test:wipe": "node scripts/seed-comprehensive.mjs wipe"
   },
   "dependencies": {
+    "@imgly/background-removal": "^1.7.0",
     "firebase": "^13.5.0",
     "firebase-admin": "^14.6.0",
     "html5-qrcode": "^2.3.9",

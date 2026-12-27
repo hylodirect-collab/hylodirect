@@ -16,6 +16,14 @@ export interface ProductMetrics {
   updatedAt?: string;
 }
 
+export type ImageSubmissionStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface SubmittedProductImages {
+  front?: string;
+  back?: string;
+  detail?: string;
+}
+
 export interface StoreItem {
   id: string; // `${storeId}_${masterItemId}`
   storeId: string;
@@ -48,6 +56,10 @@ export interface StoreItem {
   imageUrl: string;
   images?: string[];
   hasVerifiedImage?: boolean;
+  submittedImages?: SubmittedProductImages;
+  imageSubmissionStatus?: ImageSubmissionStatus;
+  imageSubmissionNote?: string;
+  imageSubmissionUpdatedAt?: string;
   searchTokens: string[];
   mrp: number;
   sellingPrice: number;

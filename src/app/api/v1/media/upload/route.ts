@@ -60,7 +60,7 @@ function sanitizeFolder(raw: FormDataEntryValue | null, preset: string): string 
         : 'hylodirect/products';
   if (typeof raw !== 'string') return fallback;
   const trimmed = raw.trim().replace(/^\/+|\/+$/g, '');
-  if (!/^hylodirect\/[a-z0-9_/-]{1,64}$/i.test(trimmed) || trimmed.includes('..')) {
+  if (!/^hylodirect\/[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)*$/i.test(trimmed) || trimmed.length > 160 || trimmed.includes('..')) {
     return fallback;
   }
   return trimmed;
@@ -91,6 +91,18 @@ export async function POST(req: NextRequest) {
     const folder = sanitizeFolder(formData.get('folder'), preset);
     if (folder !== 'hylodirect/store-qr') {
       requireAnyRole(identity, ['vendor', 'admin']);
+    }
+    if (folder.startsWith('hylodirect/seller-submissions/')) {
+      const segments = folder.split('/');
+      const targetStoreId = segments[2] || '';
+      const roles = Array.isArray(identity.roles) ? identity.roles : [identity.role];
+      const isAdminUser = roles.includes('admin');
+      if (!targetStoreId || (!isAdminUser && targetStoreId !== identity.uid)) {
+        return NextResponse.json(
+          { error: 'You can only upload image submissions for your own store.', code: 'FORBIDDEN' },
+          { status: 403 }
+        );
+      }
     }
     const file = formData.get('file');
     if (!(file instanceof File)) {

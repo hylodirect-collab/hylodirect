@@ -34,6 +34,7 @@ import { AdminBottomDock, type AdminRootTab } from '@/components/admin/AdminBott
 import { AdminOrdersManager } from '@/components/admin/AdminOrdersManager';
 import { AdminOverviewPanel, type AdminWorkspaceId } from '@/components/admin/AdminOverviewPanel';
 import { AdminPaymentsQueue } from '@/components/admin/AdminPaymentsQueue';
+import { AdminPendingImagesQueue } from '@/components/admin/AdminPendingImagesQueue';
 import { AdminPromotionsAndThemesPanel } from '@/components/admin/AdminPromotionsAndThemesPanel';
 import { CategoriesManager } from '@/components/admin/CategoriesManager';
 import { CitiesManager } from '@/components/admin/CitiesManager';
@@ -135,7 +136,7 @@ export default function AdminDashboardPage() {
     openWizard: boolean;
   }>({ tab: 'campaigns', status: 'all', openWizard: false });
   const [campaignWizardOpen, setCampaignWizardOpen] = useState(false);
-  const [approvalsSubTab, setApprovalsSubTab] = useState<'promos' | 'skus' | 'payments'>('promos');
+  const [approvalsSubTab, setApprovalsSubTab] = useState<'promos' | 'skus' | 'payments' | 'images'>('promos');
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [refreshSignal, setRefreshSignal] = useState(0);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
@@ -705,10 +706,10 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* 2. APPROVALS TAB: Offer Banners, Store Bundles, Themes, SKU Moderation & Seller Payments */}
+        {/* 2. APPROVALS TAB: Offer Banners, Store Bundles, Themes, SKU Moderation, Seller Payments & Pending Images */}
         {activeTab === 'approvals' && (
           <div className="space-y-3">
-            <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 p-1">
+            <div className="grid grid-cols-4 gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 p-1">
               <button
                 type="button"
                 onClick={() => setApprovalsSubTab('promos')}
@@ -751,12 +752,25 @@ export default function AdminDashboardPage() {
                   ? ` (${metrics.pendingSellerPaymentsCount})`
                   : ''}
               </button>
+              <button
+                type="button"
+                onClick={() => setApprovalsSubTab('images')}
+                className={`min-h-[44px] truncate rounded-lg px-2 text-xs font-extrabold transition ${
+                  approvalsSubTab === 'images'
+                    ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/60'
+                }`}
+              >
+                Images
+              </button>
             </div>
 
             {approvalsSubTab === 'promos' ? (
               <AdminPromotionsAndThemesPanel />
             ) : approvalsSubTab === 'skus' ? (
               <ProductModerationAndSyncManager onDataChanged={handleDataUpdate} />
+            ) : approvalsSubTab === 'images' ? (
+              <AdminPendingImagesQueue onDataChanged={handleDataUpdate} />
             ) : (
               <AdminPaymentsQueue
                 canReviewPayments={permissions.canManageSettings || permissions.canApproveStores}

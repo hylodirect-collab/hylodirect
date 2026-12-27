@@ -32,6 +32,7 @@ import {
   ProductListSkeleton,
 } from '@/components/common/HyloSkeletons';
 import { ProductImageUploader } from '@/components/common/ProductImageUploader';
+import { SellerImageSubmissionSlots } from '@/components/vendor/SellerImageSubmissionSlots';
 import { BrandedSelectField, BrandedSelectionSheet } from '@/components/common/BrandedSelectionSheet';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HoldToConfirmButton } from '@/components/ui/glass-controls';
@@ -2593,6 +2594,21 @@ export function VendorInventoryManager({
                   compactStrip
                 />
               </div>
+
+              {/* Guided 3-Slot Studio Photo Submission (Admin reviewed before live swap) */}
+              <SellerImageSubmissionSlots
+                key={editingItem.id}
+                item={editingItem}
+                storeId={store.id}
+                onSubmitted={(patch) => {
+                  setEditingItem((prev) => (prev ? { ...prev, ...patch, imageSubmissionNote: '' } : prev));
+                  setStoreItems((prev) =>
+                    prev.map((row) =>
+                      row.id === editingItem.id ? { ...row, ...patch, imageSubmissionNote: '' } : row
+                    )
+                  );
+                }}
+              />
 
               {/* Name (English & Kannada) */}
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

@@ -355,5 +355,25 @@
       "confirmRejectTitle": "Reject seller payment?",
       "confirmRejectDesc": "Provide a clear reason so the seller can verify their UTR and resubmit.",
       "viewScreenshot": "View screenshot"
+    },
+    "imageSubmissions": {
+      "sectionTitle": "Submit Studio Photos (3 Slots)",
+      "sectionHint": "Upload clear daylight photos. Live images stay unchanged until Admin approves.",
+      "slotFront": "Front (Hero)",
+      "slotBack": "Back / Label",
+      "slotDetail": "Side / Detail",
+      "choosePhoto": "Add Photo",
+      "rotate": "Rotate",
+      "remove": "Remove",
+      "submitBtn": "Submit for Review",
+      "submitting": "Uploading & submitting...",
+      "submitSuccess": "Photos submitted! Admin will review them shortly.",
+      "submitError": "Could not submit photos. Please try again.",
+      "needOnePhoto": "Add at least one photo before submitting.",
+      "statusPending": "Pending Review",
+      "statusApproved": "Approved",
+      "statusRejected": "Rejected",
+      "adminReasonPrefix": "Reason:",
+      "previewLabel": "Preview"
     }
   }
