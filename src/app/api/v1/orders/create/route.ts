@@ -4,6 +4,7 @@ import { createHash, randomInt } from 'node:crypto';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
 import { validateCouponEligibility } from '@/lib/offers/coupon-engine';
+import { evaluateOfferActiveWindow } from '@/lib/offers/coupon-active';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { logServerEvent } from '@/lib/observability/logger.server';
 import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
@@ -875,16 +876,18 @@ export async function POST(req: NextRequest) {
             throw new OrderTxError('Coupon offer no longer exists.', 'COUPON_INVALID', 400);
           }
           const latestOffer = offerSnap.data()!;
-          if (latestOffer.status !== 'live') {
+          const offerWindow = evaluateOfferActiveWindow({
+            status: typeof latestOffer.status === 'string' ? latestOffer.status : undefined,
+            isActive: typeof latestOffer.isActive === 'boolean' ? latestOffer.isActive : undefined,
+            schedule: latestOffer.schedule as { startAt?: string; endAt?: string } | undefined,
+          });
+          if (offerWindow.state === 'inactive') {
             throw new OrderTxError('This promotional offer is not currently active.', 'COUPON_INACTIVE', 400);
           }
-          const txNowMs = Date.now();
-          const startMs = latestOffer.schedule?.startAt ? Date.parse(String(latestOffer.schedule.startAt)) : NaN;
-          const endMs = latestOffer.schedule?.endAt ? Date.parse(String(latestOffer.schedule.endAt)) : NaN;
-          if (!Number.isNaN(endMs) && txNowMs > endMs) {
+          if (offerWindow.state === 'expired') {
             throw new OrderTxError('This coupon has expired.', 'COUPON_EXPIRED', 400);
           }
-          if (!Number.isNaN(startMs) && txNowMs < startMs) {
+          if (offerWindow.state === 'upcoming') {
             throw new OrderTxError('This coupon offer has not started yet.', 'COUPON_NOT_ACTIVE', 400);
           }
           const maxRed = Number(latestOffer.coupon?.maxRedemptions || 0);

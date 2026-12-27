@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import { adminDb } from '@/lib/firebase/admin';
 import { CACHE_TAGS } from '@/lib/cache/firestore-cache.server';
+import { evaluateOfferActiveWindow } from './coupon-active';
 import type {
   BilingualText,
   OfferAudience,
@@ -300,16 +301,13 @@ export async function getCachedPublicCoupons({
 
   return rawDocs
     .filter((doc) => {
-      if (doc.status !== 'live') return false;
       if (doc.audience && doc.audience !== 'customer' && doc.audience !== 'both') return false;
       // Never expose personal/UID-restricted referral coupons publicly
       if (doc.targeting?.restrictedToUid) return false;
       const code = (doc.coupon?.code || '').trim().toUpperCase();
       if (!code) return false;
-      const startMs = doc.schedule?.startAt ? Date.parse(doc.schedule.startAt) : NaN;
-      const endMs = doc.schedule?.endAt ? Date.parse(doc.schedule.endAt) : NaN;
-      if (!Number.isNaN(startMs) && nowMs < startMs) return false;
-      if (!Number.isNaN(endMs) && nowMs > endMs) return false;
+      const windowCheck = evaluateOfferActiveWindow(doc, nowMs);
+      if (!windowCheck.active) return false;
       const allowedPins = (doc.targeting?.pincodes || []).map((p) => p.trim()).filter(Boolean);
       if (cleanPincode && allowedPins.length > 0 && !allowedPins.includes(cleanPincode)) {
         return false;

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { formatInr } from '@/lib/format/currency';
 import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
+import { evaluateOfferActiveWindow } from '@/lib/offers/coupon-active';
 import type { PublicCouponCard } from '@/types/promotional-offers';
 import { CopyChip } from '@/components/ui/glass-controls';
 
@@ -42,8 +43,31 @@ function evaluateCouponHint(
     deliveryFee: number;
     isKn: boolean;
   }
-): { eligible: boolean; helperText: string } {
+): { eligible: boolean; helperText: string; badgeText?: string } {
   const { eligibleSubtotal, hasOnlyCombos, deliveryFee, isKn } = params;
+
+  const scheduleCheck = evaluateOfferActiveWindow({
+    status: 'live',
+    schedule: { endAt: coupon.endAt },
+  });
+  if (scheduleCheck.state === 'expired') {
+    return {
+      eligible: false,
+      badgeText: isKn ? 'ಅವಧಿ ಮುಗಿದಿದೆ' : 'Expired',
+      helperText: isKn ? 'ಈ ಕೂಪನ್ ಅವಧಿ ಮುಗಿದಿದೆ' : 'This coupon has expired',
+    };
+  }
+  if (scheduleCheck.state === 'upcoming' && scheduleCheck.startMs !== null) {
+    const startLabel = new Date(scheduleCheck.startMs).toLocaleDateString(
+      isKn ? 'kn-IN' : 'en-IN',
+      { day: 'numeric', month: 'short' }
+    );
+    return {
+      eligible: false,
+      badgeText: isKn ? `${startLabel} ರಂದು ಪ್ರಾರಂಭ` : `Starts ${startLabel}`,
+      helperText: isKn ? `${startLabel} ರಂದು ಪ್ರಾರಂಭವಾಗುತ್ತದೆ` : `Starts ${startLabel}`,
+    };
+  }
 
   if (hasOnlyCombos) {
     return {
@@ -391,7 +415,7 @@ export function CouponApplyBox({
                 </p>
 
                 <div className="space-y-2">
-                  {evaluatedCoupons.map(({ coupon, eligible, helperText }) => {
+                  {evaluatedCoupons.map(({ coupon, eligible, helperText, badgeText }) => {
                     const isApplied = appliedCoupon?.valid && appliedCoupon.code === coupon.code;
                     return (
                       <div
@@ -423,6 +447,11 @@ export function CouponApplyBox({
                               >
                                 {coupon.title}
                               </span>
+                              {badgeText && (
+                                <span className="rounded-md bg-slate-200/90 dark:bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-200">
+                                  {badgeText}
+                                </span>
+                              )}
                             </div>
                             <p
                               className={`text-[11px] font-semibold ${

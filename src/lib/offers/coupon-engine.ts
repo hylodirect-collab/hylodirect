@@ -2,6 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import type { PromotionalOffer } from '@/types/promotional-offers';
 import { stripUndefined } from './clean-firestore';
+import { evaluateOfferActiveWindow } from './coupon-active';
 
 export interface CouponCartItemInput {
   storeItemId: string;
@@ -70,29 +71,52 @@ function getTodayIST(): string {
   return new Date(now.getTime() + istOffsetMs).toISOString().slice(0, 10);
 }
 
+function pickBestOfferMatch(matches: PromotionalOffer[]): PromotionalOffer | null {
+  if (matches.length === 0) return null;
+  const nowMs = Date.now();
+  const rank = (offer: PromotionalOffer): number => {
+    const check = evaluateOfferActiveWindow(offer, nowMs);
+    if (check.active) return 0; // Prefer live + inside schedule window
+    if (offer.status === 'live' && check.state === 'upcoming') return 1;
+    if (offer.status === 'scheduled') return 2;
+    if (offer.status === 'live' && check.state === 'expired') return 3;
+    return 4; // Archived / paused / draft last (never shadow a live duplicate)
+  };
+  return [...matches].sort((a, b) => {
+    const diff = rank(a) - rank(b);
+    if (diff !== 0) return diff;
+    return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+  })[0];
+}
+
 export async function findOfferByCouponCode(code: string): Promise<PromotionalOffer | null> {
   const normalized = code.trim().toUpperCase();
   if (!normalized) return null;
 
+  // Fetch up to 20 matching docs so archived/paused duplicates never shadow a live coupon
   const directSnap = await adminDb
     .collection('promotional_offers')
     .where('coupon.code', '==', normalized)
-    .limit(1)
+    .limit(20)
     .get();
   if (!directSnap.empty) {
-    const doc = directSnap.docs[0];
-    return { ...(doc.data() as Omit<PromotionalOffer, 'id'>), id: doc.id };
+    const matches = directSnap.docs.map((doc) => ({
+      ...(doc.data() as Omit<PromotionalOffer, 'id'>),
+      id: doc.id,
+    }));
+    return pickBestOfferMatch(matches);
   }
 
   // Bounded fallback scan for legacy offers with non-normalized code casing
   const snapshot = await adminDb.collection('promotional_offers').limit(50).get();
+  const fallbackMatches: PromotionalOffer[] = [];
   for (const d of snapshot.docs) {
     const raw = d.data() as Omit<PromotionalOffer, 'id'>;
     if ((raw.coupon?.code || '').trim().toUpperCase() === normalized) {
-      return { ...raw, id: d.id };
+      fallbackMatches.push({ ...raw, id: d.id });
     }
   }
-  return null;
+  return pickBestOfferMatch(fallbackMatches);
 }
 
 function computeDiscount(
@@ -173,7 +197,8 @@ export async function validateCouponEligibility(
     );
   }
 
-  if (offer.status !== 'live') {
+  const activeCheck = evaluateOfferActiveWindow(offer);
+  if (activeCheck.state === 'inactive') {
     return fail(
       'INACTIVE',
       isKn
@@ -181,12 +206,7 @@ export async function validateCouponEligibility(
         : 'This promotional offer is not currently active.'
     );
   }
-
-  const nowMs = Date.now();
-  const startMs = offer.schedule?.startAt ? Date.parse(offer.schedule.startAt) : NaN;
-  const endMs = offer.schedule?.endAt ? Date.parse(offer.schedule.endAt) : NaN;
-
-  if (!Number.isNaN(endMs) && nowMs > endMs) {
+  if (activeCheck.state === 'expired') {
     return fail(
       'EXPIRED',
       isKn
@@ -194,7 +214,7 @@ export async function validateCouponEligibility(
         : 'This coupon has expired. Explore other available offers.'
     );
   }
-  if (!Number.isNaN(startMs) && nowMs < startMs) {
+  if (activeCheck.state === 'upcoming') {
     return fail(
       'NOT_YET_ACTIVE',
       isKn

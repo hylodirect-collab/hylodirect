@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  Bell,
   ChevronRight,
   Clock3,
   Heart,
@@ -457,17 +456,6 @@ function CustomerAccountContent() {
                   <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     {isKn ? 'ಥೀಮ್, ಭಾಷೆ, ರೇಫರಲ್ & ಅಧಿಸೂಚನೆಗಳು' : 'Appearance, Language, Refer & Earn, Notifications'}
                   </span>
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-              </Link>
-
-              <Link
-                href={`/${locale}/account/notifications`}
-                className="flex min-h-[50px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                <Bell className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
-                <span className="min-w-0 flex-1 text-sm font-bold text-slate-900 dark:text-slate-100">
-                  {isKn ? 'ಅಧಿಸೂಚನೆಗಳು' : 'Notifications'}
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
               </Link>

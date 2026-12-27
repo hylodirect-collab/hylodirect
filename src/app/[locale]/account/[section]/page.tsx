@@ -1,15 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useParams } from 'next/navigation';
-import { Clock3, ExternalLink, Globe, Palette, Trash2, X } from 'lucide-react';
+import { Clock3, ExternalLink, Trash2, X } from 'lucide-react';
 import { SmartBackButton } from '@/components/navigation/SmartBackButton';
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
-import { SmartBackgroundSelector } from '@/components/common/SmartBackgroundSelector';
-import { ThemeModeSwitch } from '@/components/ui/glass-controls';
-import { CustomerReferralCard } from '@/components/customer/CustomerReferralCard';
+import { SettingsAccordion } from '@/components/customer/SettingsAccordion';
 import { CustomerProfileEditor } from '@/components/customer/CustomerProfileEditor';
 import { HyloShimmerImage } from '@/components/common/HyloSkeletons';
 import { CustomerBottomDock } from '@/components/customer/CustomerBottomDock';
@@ -273,80 +270,21 @@ export default function AccountSectionPage() {
             )}
           </div>
         ) : isSettings ? (
-          <div className="mt-6 space-y-5">
-            {/* 1. Appearance */}
-            <section className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs sm:p-5">
-              <div className="flex items-center gap-2">
-                <Palette className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
-                <h2 className="text-sm font-extrabold text-slate-950 dark:text-slate-50">
-                  {isKn ? '1. ನೋಟ & ಥೀಮ್' : '1. Appearance'}
-                </h2>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 px-3.5 py-3">
-                <div className="min-w-0">
-                  <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100 sm:text-sm">
-                    {isKn ? 'ಪ್ರದರ್ಶನ ಮೋಡ್' : 'Display Mode'}
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {isKn ? 'ಬೆಳಕು ಅಥವಾ ಗಾಢ ಥೀಮ್ ಆಯ್ಕೆಮಾಡಿ' : 'Choose Light or Dark mode'}
-                  </p>
+          <div className="mt-6">
+            <Suspense
+              fallback={
+                <div className="space-y-3">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className="h-[62px] animate-pulse rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                    />
+                  ))}
                 </div>
-                <ThemeModeSwitch locale={locale} variant="segmented" />
-              </div>
-              <SmartBackgroundSelector portal="customer" locale={locale} />
-            </section>
-
-            {/* 2. Language */}
-            <section className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Globe className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
-                    <h2 className="text-sm font-extrabold text-slate-950 dark:text-slate-50">
-                      {isKn ? '2. ಭಾಷೆ' : '2. Language'}
-                    </h2>
-                  </div>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    {isKn ? 'ಇಂಗ್ಲಿಷ್ ಅಥವಾ ಕನ್ನಡ ಆಯ್ಕೆಮಾಡಿ' : 'Switch between English and ಕನ್ನಡ'}
-                  </p>
-                </div>
-                <LanguageSwitcher />
-              </div>
-            </section>
-
-            {/* 3. Refer & Earn (with Terms & Conditions) */}
-            {user && (
-              <div className="space-y-2">
-                <h2 className="px-0.5 text-sm font-extrabold text-slate-950 dark:text-slate-50">
-                  {isKn ? '3. ರೇಫರ್ & ಗಳಿಸಿ' : '3. Refer & Earn'}
-                </h2>
-                <CustomerReferralCard locale={locale} />
-              </div>
-            )}
-
-            {/* 4. Notifications */}
-            <section className="space-y-2">
-              <h2 className="px-0.5 text-sm font-extrabold text-slate-950 dark:text-slate-50">
-                {user
-                  ? isKn ? '4. ಅಧಿಸೂಚನೆಗಳು' : '4. Notifications'
-                  : isKn ? '3. ಅಧಿಸೂಚನೆಗಳು' : '3. Notifications'}
-              </h2>
-              {user ? (
-                <NotificationPreferencesPanel portal="customer" />
-              ) : (
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
-                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    {isKn ? 'ಅಧಿಸೂಚನೆ ಆದ್ಯತೆಗಳನ್ನು ನಿರ್ವಹಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in to manage notification preferences'}
-                  </p>
-                  <Link
-                    href={createSignInHref(locale, `/${locale}/account/settings`)}
-                    className="mt-4 inline-flex rounded-xl bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-[#F59E0B]"
-                  >
-                    {isKn ? 'ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign In'}
-                  </Link>
-                </div>
-              )}
-            </section>
+              }
+            >
+              <SettingsAccordion locale={locale} />
+            </Suspense>
           </div>
         ) : isNotifications ? (
           <div className="mt-6 space-y-5">

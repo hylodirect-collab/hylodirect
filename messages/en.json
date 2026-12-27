@@ -381,5 +381,25 @@
       "topRated": "Top Rated",
       "noReviewsYet": "No reviews yet",
       "reviewsCount": "{count} reviews"
+    },
+    "settingsAccordion": {
+      "appearanceTitle": "Appearance",
+      "displayModeTitle": "Display Mode",
+      "displayModeHint": "Choose Light or Dark mode",
+      "modeLight": "Light",
+      "modeDark": "Dark",
+      "languageTitle": "Language",
+      "languageHint": "Switch between English and ಕನ್ನಡ",
+      "referralsTitle": "Refer & Earn",
+      "referralDefaultSummary": "Invite friends & earn store credit",
+      "qualifiedCount": "{count} qualified",
+      "notificationsTitle": "Notifications",
+      "notifDefaultSummary": "Order & alert preferences",
+      "channelPush": "Push",
+      "channelInApp": "In-App",
+      "channelMuted": "Muted",
+      "signInToView": "Sign in to view",
+      "signInToManage": "Sign in to manage",
+      "signInForNotif": "Sign in to manage notification preferences"
     }
   }

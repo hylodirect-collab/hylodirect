@@ -381,5 +381,25 @@
     "topRated": "ಅತಿ ಹೆಚ್ಚು ರೇಟಿಂಗ್",
     "noReviewsYet": "ಇನ್ನೂ ವಿಮರ್ಶೆಗಳಿಲ್ಲ",
     "reviewsCount": "{count} ವಿಮರ್ಶೆಗಳು"
+  },
+  "settingsAccordion": {
+    "appearanceTitle": "ನೋಟ & ಥೀಮ್",
+    "displayModeTitle": "ಪ್ರದರ್ಶನ ಮೋಡ್",
+    "displayModeHint": "ಬೆಳಕು ಅಥವಾ ಗಾಢ ಥೀಮ್ ಆಯ್ಕೆಮಾಡಿ",
+    "modeLight": "ಬೆಳಕು",
+    "modeDark": "ಗಾಢ",
+    "languageTitle": "ಭಾಷೆ",
+    "languageHint": "ಇಂಗ್ಲಿಷ್ ಅಥವಾ ಕನ್ನಡ ಆಯ್ಕೆಮಾಡಿ",
+    "referralsTitle": "ರೇಫರ್ & ಗಳಿಸಿ",
+    "referralDefaultSummary": "ಸ್ನೇಹಿತರನ್ನು ಆಹ್ವಾನಿಸಿ ಕ್ರೆಡಿಟ್ ಗಳಿಸಿ",
+    "qualifiedCount": "{count} ಅರ್ಹ",
+    "notificationsTitle": "ಅಧಿಸೂಚನೆಗಳು",
+    "notifDefaultSummary": "ಆರ್ಡರ್ & ಅಲರ್ಟ್ ಆದ್ಯತೆಗಳು",
+    "channelPush": "ಪುಶ್",
+    "channelInApp": "ಆ್ಯಪ್‌ನಲ್ಲಿ",
+    "channelMuted": "ಮ್ಯೂಟ್",
+    "signInToView": "ನೋಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ",
+    "signInToManage": "ನಿರ್ವಹಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ",
+    "signInForNotif": "ಅಧಿಸೂಚನೆ ಆದ್ಯತೆಗಳನ್ನು ನಿರ್ವಹಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ"
   }
 }
