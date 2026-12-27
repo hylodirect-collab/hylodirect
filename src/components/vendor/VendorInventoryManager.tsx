@@ -139,7 +139,11 @@ export function VendorInventoryManager({
   const masterAbortRef = useRef<AbortController | null>(null);
   const masterSearchRef = useRef<HTMLInputElement | null>(null);
   const [addingId, setAddingId] = useState<string | null>(null);
-  const [selectedMasterIds, setSelectedMasterIds] = useState<string[]>([]);
+  const [selectedMastersMap, setSelectedMastersMap] = useState<Map<string, MasterItem>>(() => new Map());
+  const selectedMasterIds = useMemo(
+    () => Array.from(selectedMastersMap.keys()),
+    [selectedMastersMap]
+  );
   const [bulkAddingMasters, setBulkAddingMasters] = useState(false);
   const [masterPageIndex, setMasterPageIndex] = useState(1);
   const [masterCursorStack, setMasterCursorStack] = useState<Array<string | null>>([null]);
@@ -461,7 +465,6 @@ export function VendorInventoryManager({
     const id = window.setTimeout(() => {
       setMasterPageIndex(1);
       setMasterCursorStack([null]);
-      setSelectedMasterIds([]);
       void loadMasterPage(null, false);
     }, 0);
     return () => {
@@ -579,53 +582,57 @@ export function VendorInventoryManager({
   );
 
   const handleBulkAddMasters = async () => {
-    const targets = paginatedMasters.filter((m) => selectedMasterIds.includes(m.id));
+    const targets = Array.from(selectedMastersMap.values());
     if (targets.length === 0) return;
     setBulkAddingMasters(true);
     setErrorMsg(null);
     setToast(null);
-    let addedCount = 0;
-    const failed: string[] = [];
     try {
-      for (const m of targets) {
+      const rows = targets.map((m) => {
         const mrp = Math.max(0, Number(draftMrp[m.id] || m.suggestedMrp || m.suggestedSellingPrice || 0));
         const selling = Math.max(1, Number(draftPrice[m.id] || m.suggestedSellingPrice || m.suggestedMrp || 0));
         const qty = Math.max(0, Math.floor(Number(draftQty[m.id] || '25')));
-        try {
-          const response = await apiFetch('/api/v1/vendor/inventory', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              masterItemId: m.id,
-              mrp: Math.max(mrp, selling),
-              sellingPrice: selling,
-              stockQty: qty,
-            }),
-          });
-          if (!response.ok) {
-            const errJson = (await response.json().catch(() => ({}))) as { error?: string };
-            failed.push(errJson.error || m.name?.en || m.id);
-          } else {
-            addedCount++;
-          }
-        } catch {
-          failed.push(m.name?.en || m.id);
-        }
+        return {
+          masterItemId: m.id,
+          mrp: Math.max(mrp, selling),
+          sellingPrice: selling,
+          stockQty: qty,
+        };
+      });
+
+      const response = await apiFetch('/api/v1/vendor/inventory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'bulk_import', rows }),
+      });
+      const json = (await response.json().catch(() => ({}))) as {
+        importedCount?: number;
+        errors?: Array<{ row: number; message: string }>;
+        error?: string;
+      };
+      if (!response.ok) {
+        setErrorMsg(json.error || 'Could not add selected items to your shelf.');
+        return;
       }
-      setSelectedMasterIds([]);
-      await revalidateStoreCatalog();
-      await loadAll();
-      onInventoryChanged?.();
+
+      const addedCount = Number(json.importedCount || 0);
+      const errList = Array.isArray(json.errors) ? json.errors : [];
       if (addedCount > 0) {
+        setSelectedMastersMap(new Map());
+        void revalidateStoreCatalog();
+        void loadAll();
+        onInventoryChanged?.();
         setToast(
           `Added ${addedCount} ${addedCount === 1 ? 'item' : 'items'} to your shelf${
-            failed.length > 0 ? ` (${failed.length} skipped)` : '.'
+            errList.length > 0 ? ` (${errList.length} skipped)` : '.'
           }`
         );
       }
-      if (failed.length > 0 && addedCount === 0) {
-        setErrorMsg(`Could not add selected items: ${failed[0]}`);
+      if (errList.length > 0 && addedCount === 0) {
+        setErrorMsg(`Could not add selected items: ${errList[0].message}`);
       }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not add selected items.');
     } finally {
       setBulkAddingMasters(false);
     }
@@ -1887,11 +1894,12 @@ export function VendorInventoryManager({
               </div>
 
               {selectedMasterIds.length > 0 && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1.5">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 dark:border-emerald-700/70 dark:bg-emerald-950/60">
                   <button
                     type="button"
-                    onClick={() => setSelectedMasterIds([])}
-                    className="text-[11px] font-bold text-slate-700 dark:text-slate-300 hover:underline"
+                    disabled={bulkAddingMasters}
+                    onClick={() => setSelectedMastersMap(new Map())}
+                    className="text-[11px] font-bold text-slate-700 hover:underline disabled:opacity-50 dark:text-slate-200"
                   >
                     Clear ({selectedMasterIds.length})
                   </button>
@@ -1899,10 +1907,16 @@ export function VendorInventoryManager({
                     type="button"
                     disabled={bulkAddingMasters}
                     onClick={() => void handleBulkAddMasters()}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#10B981] px-3 text-xs font-extrabold text-white shadow-2xs hover:bg-emerald-600 disabled:opacity-50"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#10B981] px-3 text-xs font-extrabold text-white shadow-2xs hover:bg-emerald-600 disabled:opacity-75"
                   >
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Add Selected ({selectedMasterIds.length})</span>
+                    {bulkAddingMasters ? (
+                      <HyloButtonLoader label={`Adding ${selectedMasterIds.length}...`} />
+                    ) : (
+                      <>
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Add Selected ({selectedMasterIds.length})</span>
+                      </>
+                    )}
                   </button>
                 </div>
               )}
@@ -1957,14 +1971,16 @@ export function VendorInventoryManager({
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
                   {paginatedMasters.map((m) => {
-                    const checked = selectedMasterIds.includes(m.id);
+                    const checked = selectedMastersMap.has(m.id);
                     const catLabel = categories.find((c) => c.id === m.categoryId)?.name?.en;
                     const metaLabel = m.brand?.trim() || catLabel || '';
                     return (
                       <div
                         key={m.id}
                         className={`space-y-2 px-2.5 py-2.5 transition ${
-                          checked ? 'bg-blue-50/55' : 'bg-white dark:bg-slate-900 hover:bg-slate-50/70'
+                          checked
+                            ? 'bg-blue-50/70 dark:bg-blue-950/45'
+                            : 'bg-white hover:bg-slate-50/70 dark:bg-slate-900 dark:hover:bg-slate-800/70'
                         }`}
                       >
                         <div className="flex items-start gap-2">
@@ -1973,11 +1989,15 @@ export function VendorInventoryManager({
                             aria-label={`Select ${m.name?.en || m.id}`}
                             checked={checked}
                             onChange={(e) =>
-                              setSelectedMasterIds((prev) =>
-                                e.target.checked
-                                  ? [...prev, m.id]
-                                  : prev.filter((id) => id !== m.id)
-                              )
+                              setSelectedMastersMap((prev) => {
+                                const next = new Map(prev);
+                                if (e.target.checked) {
+                                  next.set(m.id, m);
+                                } else {
+                                  next.delete(m.id);
+                                }
+                                return next;
+                              })
                             }
                             className="mt-2 h-4 w-4 shrink-0 rounded border-slate-300 dark:border-slate-700 accent-[#1E3A8A]"
                           />
@@ -2121,7 +2141,6 @@ export function VendorInventoryManager({
                     const prevIdx = Math.max(1, masterPageIndex - 1);
                     const prevCursor = masterCursorStack[prevIdx - 1] ?? null;
                     setMasterPageIndex(prevIdx);
-                    setSelectedMasterIds([]);
                     void loadMasterPage(prevCursor, false);
                   }}
                   className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 text-[11px] font-extrabold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40"
@@ -2141,7 +2160,6 @@ export function VendorInventoryManager({
                       return next;
                     });
                     setMasterPageIndex((p) => p + 1);
-                    setSelectedMasterIds([]);
                     void loadMasterPage(nextCursor, false);
                   }}
                   className="inline-flex h-8 items-center gap-0.5 rounded-lg bg-[#1E3A8A] px-2 text-[11px] font-extrabold text-[#F59E0B] hover:bg-[#14295F] disabled:opacity-40"
@@ -2152,11 +2170,6 @@ export function VendorInventoryManager({
               </div>
             </div>
           </div>
-          <HyloActionLoader
-            open={bulkAddingMasters}
-            message={`Adding ${selectedMasterIds.length || ''} selected items to your shelf...`}
-            submessage="Please wait while we sync your catalogue."
-          />
         </div>
       ) : (
         /* Option B: Create a New SKU */

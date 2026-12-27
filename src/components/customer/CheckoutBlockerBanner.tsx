@@ -22,14 +22,14 @@ export function CheckoutBlockerBanner({
   const isRose = blocker.severity === 'rose';
 
   const cardCls = isRose
-    ? 'border-rose-200 dark:border-rose-800/70 bg-rose-50/90 dark:bg-rose-950/60 text-rose-950 dark:text-rose-200'
-    : 'border-amber-200 dark:border-amber-700/70 bg-amber-50/95 dark:bg-amber-950/55 text-amber-950 dark:text-amber-200';
+    ? 'border-rose-200 bg-rose-50/90 text-rose-950 dark:border-rose-700/80 dark:bg-rose-950/75 dark:text-rose-100'
+    : 'border-amber-200 bg-amber-50/95 text-amber-950 dark:border-amber-700/75 dark:bg-amber-950/70 dark:text-amber-100';
   const iconCls = isRose
-    ? 'text-rose-600 dark:text-rose-400'
-    : 'text-amber-600 dark:text-amber-400';
+    ? 'text-rose-600 dark:text-rose-300'
+    : 'text-amber-600 dark:text-amber-300';
   const subCls = isRose
-    ? 'text-rose-800/90 dark:text-rose-100/90'
-    : 'text-amber-900/90 dark:text-amber-100/90';
+    ? 'text-rose-800/90 dark:text-rose-200'
+    : 'text-amber-900/90 dark:text-amber-200';
   const btnCls = isRose
     ? 'bg-rose-700 text-white hover:bg-rose-800 dark:bg-rose-600 dark:hover:bg-rose-500'
     : 'bg-[#1E3A8A] text-[#F59E0B] hover:bg-[#14295F]';

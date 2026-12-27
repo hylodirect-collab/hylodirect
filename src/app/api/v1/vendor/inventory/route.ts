@@ -362,6 +362,9 @@ export async function POST(req: NextRequest) {
             name: master.name || { en: 'Item', kn: 'ಉತ್ಪನ್ನ' },
             unit: master.unit || master.packSize || '',
             imageUrl: resolveServerProductImage(masterId, typeof master.imageUrl === 'string' ? master.imageUrl : '', 'medium'),
+            ...(Array.isArray(master.images) && master.images.length > 0
+              ? { images: master.images.filter((u): u is string => typeof u === 'string' && Boolean(u.trim())) }
+              : {}),
             searchTokens: Array.isArray(master.searchTokens) ? master.searchTokens : [],
             mrp,
             sellingPrice,

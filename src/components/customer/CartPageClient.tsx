@@ -385,7 +385,7 @@ export function CartPageClient() {
           </Link>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-emerald-100 dark:border-emerald-800/60 bg-emerald-50/75 dark:bg-emerald-950/60 px-3 py-1.5 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-emerald-100 bg-emerald-50/75 px-3 py-1.5 text-[11px] dark:border-emerald-700/70 dark:bg-emerald-950/75">
           <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-emerald-900 dark:text-emerald-200">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#10B981] dark:text-emerald-400" aria-hidden="true" />
             <span className="truncate">

@@ -11,7 +11,8 @@ export const DEFAULT_CATEGORY_PLACEHOLDER = '/assets/placeholders/categories/def
 
 /**
  * Rewrites any self-hosted `/assets/products/{thumbnails|medium|detail}/<slug>.webp` URL
- * to the requested variant size, or returns a safe local/remote fallback without broken empties.
+ * to the requested variant size, ensures `f_auto,q_auto` on Cloudinary URLs,
+ * or returns a safe local/remote fallback without broken empties.
  */
 export function resolveProductImage(
   existingUrl?: string | null,
@@ -19,6 +20,17 @@ export function resolveProductImage(
 ): string {
   const clean = (existingUrl || '').trim();
   if (!clean) return DEFAULT_PRODUCT_PLACEHOLDER;
+
+  if (clean.includes('res.cloudinary.com') && clean.includes('/image/upload/')) {
+    const marker = '/image/upload/';
+    const idx = clean.indexOf(marker);
+    const prefix = clean.slice(0, idx + marker.length);
+    const rest = clean.slice(idx + marker.length);
+    if (!rest.includes('f_auto') || !rest.includes('q_auto')) {
+      return `${prefix}f_auto,q_auto/${rest}`;
+    }
+    return clean;
+  }
 
   const folder = VARIANT_FOLDER[variant];
   const localVariantMatch = clean.match(

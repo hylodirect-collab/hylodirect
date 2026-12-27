@@ -2005,13 +2005,12 @@ export default function CheckoutPage() {
 
             {/* Mobile Bill Summary + Prominent Total Savings (Soft Ice Blue #EEF4FF) */}
             {activeStep === 3 && (
-              <GlowCard
+              <div
                 id="step-summary"
-                variant="prominent"
-                className="scroll-mt-24 space-y-2.5 !border-[#1E3A8A]/15 !bg-[#EEF4FF] dark:!border-slate-700/90 dark:!bg-slate-900 p-3.5 sm:p-4 lg:hidden"
+                className="hd-glow-shell hd-glow-shell--prominent scroll-mt-24 space-y-2.5 rounded-2xl border border-[#1E3A8A]/15 bg-[#EEF4FF] p-3.5 text-slate-900 sm:p-4 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 lg:hidden"
               >
                 {totalOrderSavings > 0 && (
-                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-2 text-xs font-extrabold text-emerald-800 dark:text-emerald-200 shadow-2xs">
+                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800 shadow-2xs dark:border-emerald-700/70 dark:bg-emerald-950/75 dark:text-emerald-200">
                     <span aria-hidden="true">🎉</span>
                     <span>
                       {isKn
@@ -2112,7 +2111,7 @@ export default function CheckoutPage() {
                     <span>{error}</span>
                   </div>
                 ) : null}
-              </GlowCard>
+              </div>
             )}
 
             {/* Compact 2-Line Emerald Shopper Protection Strip */}

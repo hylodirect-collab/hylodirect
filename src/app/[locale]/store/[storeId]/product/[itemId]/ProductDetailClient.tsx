@@ -23,7 +23,8 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { SmartBackButton } from '@/components/navigation/SmartBackButton';
 import { ConfirmModal } from '@/components/common/ConfirmModal';
 import { HyloButtonLoader } from '@/components/common/HyloLoaders';
-import { HyloProductDetailSkeleton, HyloShimmerImage } from '@/components/common/HyloSkeletons';
+import { HyloProductDetailSkeleton } from '@/components/common/HyloSkeletons';
+import { ProductImageGallery } from '@/components/storefront/ProductImageGallery';
 import { HyloTrustFooter } from '@/components/common/HyloTrustFooter';
 import { GlowCard } from '@/components/common/GlowSystem';
 import {
@@ -226,30 +227,11 @@ export default function ProductPage({
         const storeData = data.store;
         const loadedItem = data.item;
         const matchingVariants = Array.isArray(data.variants) ? data.variants : [];
-        let relatedPool = Array.isArray(data.relatedItems) ? data.relatedItems : [];
-        try {
-          const recRes = await fetch(
-            `/api/v1/customer/recommendations?cityId=${encodeURIComponent(storeData.cityId)}`
-          );
-          if (recRes.ok) {
-            const recData = (await recRes.json()) as {
-              frequentlyBoughtMap?: Record<string, string[]>;
-            };
-            const coIds = new Set(recData.frequentlyBoughtMap?.[loadedItem.id] || []);
-            relatedPool = [...relatedPool].sort(
-              (a, b) =>
-                (coIds.has(b.id) ? 1 : 0) - (coIds.has(a.id) ? 1 : 0) ||
-                (b.categoryId === loadedItem.categoryId ? 1 : 0) -
-                  (a.categoryId === loadedItem.categoryId ? 1 : 0)
-            );
-          }
-        } catch {
-          // fallback to same-store items
-        }
+        const initialRelatedPool = Array.isArray(data.relatedItems) ? data.relatedItems : [];
 
         if (active) {
           const seenRelatedIds = new Set([loadedItem.id]);
-          const uniqueRelatedItems = relatedPool.filter((relatedItem) => {
+          const uniqueRelatedItems = initialRelatedPool.filter((relatedItem) => {
             if (!relatedItem.id || seenRelatedIds.has(relatedItem.id)) return false;
             seenRelatedIds.add(relatedItem.id);
             return true;
@@ -258,7 +240,32 @@ export default function ProductPage({
           setItem(loadedItem);
           setVariants(matchingVariants);
           setRelatedItems(uniqueRelatedItems.slice(0, 4));
+          // Unblock PDP immediately before secondary recommendation sort resolves
+          setLoading(false);
         }
+
+        void fetch(
+          `/api/v1/customer/recommendations?cityId=${encodeURIComponent(storeData.cityId)}`
+        )
+          .then((recRes) => (recRes.ok ? recRes.json() : null))
+          .then((recData: { frequentlyBoughtMap?: Record<string, string[]> } | null) => {
+            if (!active || !recData?.frequentlyBoughtMap) return;
+            const coIds = new Set(recData.frequentlyBoughtMap[loadedItem.id] || []);
+            if (coIds.size === 0) return;
+            const sortedPool = [...initialRelatedPool].sort(
+              (a, b) =>
+                (coIds.has(b.id) ? 1 : 0) - (coIds.has(a.id) ? 1 : 0) ||
+                (b.categoryId === loadedItem.categoryId ? 1 : 0) -
+                  (a.categoryId === loadedItem.categoryId ? 1 : 0)
+            );
+            const seenIds = new Set([loadedItem.id]);
+            setRelatedItems(
+              sortedPool
+                .filter((r) => Boolean(r.id) && !seenIds.has(r.id) && (seenIds.add(r.id), true))
+                .slice(0, 4)
+            );
+          })
+          .catch(() => undefined);
       } catch {
         if (active) setPageError(isKn ? 'ಉತ್ಪನ್ನವನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not load this product.');
       } finally {
@@ -573,16 +580,11 @@ export default function ProductPage({
 
         <section className="grid gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
           <div className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-            <div className="aspect-square max-h-[520px] bg-slate-50 dark:bg-slate-800/80 p-4">
-              <HyloShimmerImage
-                src={resolveProductImage(item.imageUrl, 'detail')}
-                fallbackSrc={DEFAULT_PRODUCT_PLACEHOLDER}
-                alt={productName}
-                loading="eager"
-                className="h-full w-full rounded-2xl bg-white dark:bg-slate-900"
-                imgClassName="object-contain p-4"
-              />
-            </div>
+            <ProductImageGallery
+              imageUrl={item.imageUrl}
+              images={item.images}
+              alt={productName}
+            />
             <div className="absolute right-4 top-4 z-10 flex flex-col gap-2">
               <WishlistButton itemId={item.id} locale={locale} className="h-10 w-10 border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 shadow-sm" />
               <ShareProductButton
@@ -903,8 +905,10 @@ export default function ProductPage({
                     >
                       <div className="relative flex aspect-[4/3] items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-800/80 p-2">
                         <img
-                          src={rel.imageUrl || '/assets/placeholders/products/default-product.svg'}
+                          src={resolveProductImage(rel.imageUrl, 'thumbnail')}
                           alt={relName}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-contain"
                           onError={(e) => {
                             e.currentTarget.src = '/assets/placeholders/products/default-product.svg';

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
 export function SmoothImage({
   src,
@@ -17,70 +17,40 @@ export function SmoothImage({
   imageClassName?: string;
   loading?: 'lazy' | 'eager';
 }) {
-  const [displaySrc, setDisplaySrc] = useState(src);
-  const [loaded, setLoaded] = useState(false);
-  const loadedSrcRef = useRef<string | null>(null);
+  const [prevSrc, setPrevSrc] = useState(src);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (src === displaySrc) return;
+  if (prevSrc !== src) {
+    setPrevSrc(src);
+  }
 
-    let active = true;
-    const preload = new Image();
-    const showPreloadedImage = async () => {
-      try {
-        if (typeof preload.decode === 'function') {
-          await preload.decode();
-        }
-      } catch {
-        // A decoded image is preferred, but load completion is sufficient.
-      }
-      if (active) setDisplaySrc(src);
-    };
-
-    preload.onload = () => {
-      void showPreloadedImage();
-    };
-    preload.onerror = () => {
-      if (active && loadedSrcRef.current === null && src !== fallbackSrc) {
-        setDisplaySrc(fallbackSrc);
-      }
-    };
-    preload.src = src;
-    if (preload.complete && preload.naturalWidth > 0) {
-      void showPreloadedImage();
-    }
-
-    return () => {
-      active = false;
-    };
-  }, [displaySrc, fallbackSrc, src]);
+  const effectiveSrc = failedSrc === src ? fallbackSrc : src || fallbackSrc;
+  const isLoaded = loadedSrc === effectiveSrc;
 
   return (
     <div className={`relative overflow-hidden ${className}`}>
-      {!loaded && (
+      {!isLoaded && (
         <div
           aria-hidden="true"
-          className="hd-skeleton-brand absolute inset-0 rounded-[inherit]"
+          className="absolute inset-0 animate-pulse rounded-[inherit] bg-slate-200/80 dark:bg-slate-800/85"
         />
       )}
       <img
-        src={displaySrc}
+        src={effectiveSrc}
         alt={alt}
         loading={loading}
         decoding="async"
-        onLoad={() => {
-          loadedSrcRef.current = displaySrc;
-          setLoaded(true);
-        }}
+        onLoad={() => setLoadedSrc(effectiveSrc)}
         onError={() => {
-          if (displaySrc !== fallbackSrc && loadedSrcRef.current === null) {
-            setDisplaySrc(fallbackSrc);
-          } else if (displaySrc === fallbackSrc) {
-            setLoaded(true);
+          if (effectiveSrc !== fallbackSrc) {
+            setFailedSrc(src);
+          } else {
+            setLoadedSrc(fallbackSrc);
           }
         }}
-        className={`h-full w-full transition-opacity duration-300 ${
-          loaded ? 'opacity-100' : 'opacity-0'
+        className={`h-full w-full transition-opacity duration-200 ${
+          isLoaded ? 'opacity-100' : 'opacity-0'
         } ${imageClassName}`}
       />
     </div>
