@@ -40,6 +40,7 @@ import {
   type CheckoutBlocker,
   type LiveItemStockEntry,
 } from '@/lib/orders/checkout-validation';
+import { computeDeliveryPricing } from '@/lib/orders/pricing';
 import { CheckoutBlockerBanner } from '@/components/customer/CheckoutBlockerBanner';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 
@@ -814,40 +815,37 @@ export default function CheckoutPage() {
   );
   const fullDeliveryAddress = [address.trim(), landmark.trim()].filter(Boolean).join(', ');
 
-  let computedDeliveryFee = 0;
-  if (store && mode === 'STORE_DELIVERY') {
-    const baseDeliveryFee = Number(store.deliveryFee ?? fulfillmentSettings.defaultDeliveryFee ?? 0);
-    const freeAbove = Number(
-      store.freeDeliveryMinCart ?? fulfillmentSettings.defaultFreeDeliveryMinCart ?? 0
-    );
-    computedDeliveryFee =
-      freeAbove > 0 && subtotal >= freeAbove ? 0 : baseDeliveryFee;
-  } else if (mode === 'SYSTEM_DELIVERY') {
-    computedDeliveryFee = systemDeliveryFee;
-  }
-
-  const deliveryDiscountAmount =
+  const isWaiverCoupon = Boolean(
     appliedCoupon?.valid &&
-    (appliedCoupon.waivesDelivery || appliedCoupon.discountType === 'free_delivery')
-      ? Math.min(
-          computedDeliveryFee,
-          Math.max(0, Number(appliedCoupon.deliveryDiscountAmount ?? computedDeliveryFee))
-        )
+      (appliedCoupon.waivesDelivery || appliedCoupon.discountType === 'free_delivery')
+  );
+  const rawCouponItemDiscount =
+    appliedCoupon?.valid && !isWaiverCoupon
+      ? Math.max(0, Number(appliedCoupon.itemDiscountAmount ?? appliedCoupon.discountAmount ?? 0))
       : 0;
-  const effectiveDeliveryFee = Math.max(0, computedDeliveryFee - deliveryDiscountAmount);
-  const discountAmount =
-    appliedCoupon?.valid &&
-    !appliedCoupon.waivesDelivery &&
-    appliedCoupon.discountType !== 'free_delivery'
-      ? Math.min(
-          subtotal,
-          Math.max(0, Number(appliedCoupon.itemDiscountAmount ?? appliedCoupon.discountAmount ?? 0))
-        )
-      : 0;
+  const checkoutDeliveryPricing = computeDeliveryPricing({
+    itemsSellingSubtotal: subtotal,
+    couponItemDiscount: rawCouponItemDiscount,
+    freeDeliveryWaiverCoupon: isWaiverCoupon,
+    couponDeliveryWaiverAmount: isWaiverCoupon
+      ? Number(appliedCoupon?.deliveryDiscountAmount ?? store?.deliveryFee ?? systemDeliveryFee)
+      : 0,
+    fulfillmentMode: mode,
+    hasStoreOwnDelivery: Boolean(store?.hasOwnDelivery),
+    storeDeliveryFee: Number(store?.deliveryFee ?? fulfillmentSettings.defaultDeliveryFee ?? 0),
+    freeDeliveryThreshold: Number(
+      store?.freeDeliveryMinCart ?? fulfillmentSettings.defaultFreeDeliveryMinCart ?? 0
+    ),
+    systemDeliveryFee,
+  });
+  const computedDeliveryFee = checkoutDeliveryPricing.baseDeliveryFee;
+  const deliveryDiscountAmount = checkoutDeliveryPricing.deliveryDiscountAmount;
+  const effectiveDeliveryFee = checkoutDeliveryPricing.effectiveDeliveryFee;
+  const discountAmount = checkoutDeliveryPricing.couponItemDiscount;
   const totalCouponSavings = discountAmount + deliveryDiscountAmount;
   const preReferralPayable = Math.max(
     0,
-    subtotal - discountAmount + effectiveDeliveryFee + platformFeeInr
+    checkoutDeliveryPricing.postCouponSubtotal + effectiveDeliveryFee + platformFeeInr
   );
   const maxRedeemableReferral =
     referralRules.isActive && subtotal >= referralRules.minOrderInr
@@ -873,11 +871,8 @@ export default function CheckoutPage() {
     store &&
     mode === 'STORE_DELIVERY' &&
     fulfillmentSettings.storeDeliveryEnabled &&
-    store.hasOwnDelivery &&
-    Number(store.deliveryFee ?? 0) > 0 &&
-    Number(store.freeDeliveryMinCart ?? 0) > subtotal &&
-    !(appliedCoupon?.valid && (appliedCoupon.waivesDelivery || appliedCoupon.discountType === 'free_delivery'))
-      ? Number(store.freeDeliveryMinCart) - subtotal
+    store.hasOwnDelivery
+      ? checkoutDeliveryPricing.freeDeliveryGap
       : 0;
 
   const storeAvailability = store ? evaluateStoreAvailability(store, locale as 'en' | 'kn') : null;

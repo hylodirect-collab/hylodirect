@@ -5,6 +5,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
 import { validateCouponEligibility } from '@/lib/offers/coupon-engine';
 import { evaluateOfferActiveWindow } from '@/lib/offers/coupon-active';
+import { computeDeliveryPricing } from '@/lib/orders/pricing';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
 import { logServerEvent } from '@/lib/observability/logger.server';
 import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
@@ -501,20 +502,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let deliveryFee = 0;
-    let deliveryFeeOwner: 'STORE' | 'PLATFORM' | 'NONE' = 'NONE';
+    const storeBaseDeliveryFee = Number(
+      storeData.deliveryFee ?? fulfillmentSettings.defaultDeliveryFee ?? 0
+    );
+    const storeFreeAbove = Number(
+      storeData.freeDeliveryMinCart ?? fulfillmentSettings.defaultFreeDeliveryMinCart ?? 0
+    );
 
-    if (mode === 'STORE_DELIVERY') {
-      const baseFee = Number(storeData.deliveryFee ?? fulfillmentSettings.defaultDeliveryFee ?? 0);
-      const freeAbove = Number(
-        storeData.freeDeliveryMinCart ?? fulfillmentSettings.defaultFreeDeliveryMinCart ?? 0
-      );
-      deliveryFee = freeAbove > 0 && itemsSubtotal >= freeAbove ? 0 : baseFee;
-      deliveryFeeOwner = deliveryFee > 0 ? 'STORE' : 'NONE';
-    } else if (mode === 'SYSTEM_DELIVERY') {
-      deliveryFee = systemDeliveryFee;
-      deliveryFeeOwner = 'PLATFORM';
-    }
+    const preCouponDelivery = computeDeliveryPricing({
+      itemsSellingSubtotal: itemsSubtotal,
+      fulfillmentMode: mode,
+      hasStoreOwnDelivery: Boolean(storeData.hasOwnDelivery ?? true),
+      storeDeliveryFee: storeBaseDeliveryFee,
+      freeDeliveryThreshold: storeFreeAbove,
+      systemDeliveryFee,
+    });
+    let deliveryFee = preCouponDelivery.effectiveDeliveryFee;
+    let deliveryFeeOwner: 'STORE' | 'PLATFORM' | 'NONE' = preCouponDelivery.deliveryFeeOwner;
 
     // Authoritative server-validated promotional coupon
     const normalizedCoupon = (body.couponCode || '').trim().toUpperCase();
@@ -548,22 +552,35 @@ export async function POST(req: NextRequest) {
       }
 
       matchedOfferId = couponCheck.offerId;
-      if (couponCheck.waivesDelivery || couponCheck.discountType === 'free_delivery') {
-        deliveryDiscountAmount = Math.min(
-          deliveryFee,
-          Math.max(0, Number(couponCheck.deliveryDiscountAmount ?? deliveryFee))
-        );
-        deliveryFee = Math.max(0, deliveryFee - deliveryDiscountAmount);
-        if (deliveryFee === 0) {
-          deliveryFeeOwner = 'NONE';
-        }
-        discountAmount = 0;
-      } else {
-        discountAmount = Math.min(
-          individualSubtotal,
-          Math.max(0, Number(couponCheck.itemDiscountAmount ?? couponCheck.discountAmount ?? 0))
-        );
-      }
+      const isWaiverCoupon = Boolean(
+        couponCheck.waivesDelivery || couponCheck.discountType === 'free_delivery'
+      );
+      const rawItemDisc = isWaiverCoupon
+        ? 0
+        : Math.min(
+            individualSubtotal,
+            Math.max(0, Number(couponCheck.itemDiscountAmount ?? couponCheck.discountAmount ?? 0))
+          );
+
+      // Re-evaluate delivery fee against post-coupon subtotal so client and server never drift
+      const finalDeliveryPricing = computeDeliveryPricing({
+        itemsSellingSubtotal: itemsSubtotal,
+        couponItemDiscount: rawItemDisc,
+        freeDeliveryWaiverCoupon: isWaiverCoupon,
+        couponDeliveryWaiverAmount: isWaiverCoupon
+          ? Number(couponCheck.deliveryDiscountAmount ?? preCouponDelivery.baseDeliveryFee)
+          : 0,
+        fulfillmentMode: mode,
+        hasStoreOwnDelivery: Boolean(storeData.hasOwnDelivery ?? true),
+        storeDeliveryFee: storeBaseDeliveryFee,
+        freeDeliveryThreshold: storeFreeAbove,
+        systemDeliveryFee,
+      });
+
+      discountAmount = finalDeliveryPricing.couponItemDiscount;
+      deliveryDiscountAmount = finalDeliveryPricing.deliveryDiscountAmount;
+      deliveryFee = finalDeliveryPricing.effectiveDeliveryFee;
+      deliveryFeeOwner = finalDeliveryPricing.deliveryFeeOwner;
     }
 
     if (mode === 'SELF_PICKUP') {

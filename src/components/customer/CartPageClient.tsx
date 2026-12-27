@@ -23,6 +23,7 @@ import { useCart } from '@/components/customer/CartProvider';
 import { CouponApplyBox } from '@/components/offers/CouponApplyBox';
 import type { CouponValidationResult } from '@/lib/offers/coupon-engine';
 import { formatInr, formatItemCount } from '@/lib/format/currency';
+import { computeDeliveryPricing } from '@/lib/orders/pricing';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { CheckoutBlockerBanner } from '@/components/customer/CheckoutBlockerBanner';
@@ -172,38 +173,42 @@ export function CartPageClient() {
 
   const storeAvail = storeMeta ? evaluateStoreAvailability(storeMeta, locale) : null;
   const freeMin = Number(storeMeta?.freeDeliveryMinCart || 0);
-  const freeUnlocked = Boolean(
-    storeMeta?.hasOwnDelivery &&
-      (storeMeta.deliveryFee === 0 || (freeMin > 0 && subtotal >= freeMin))
+  const isWaiverCoupon = Boolean(
+    appliedCoupon?.valid &&
+      (appliedCoupon.waivesDelivery || appliedCoupon.discountType === 'free_delivery')
   );
-  const freeGap = storeMeta?.hasOwnDelivery && freeMin > subtotal ? freeMin - subtotal : 0;
-  const estDeliveryFee =
-    storeMeta?.hasOwnDelivery && !freeUnlocked ? Number(storeMeta.deliveryFee || 0) : 0;
-  const couponDeliveryWaiver =
-    appliedCoupon?.valid &&
-    (appliedCoupon.waivesDelivery || appliedCoupon.discountType === 'free_delivery')
-      ? Math.min(
-          estDeliveryFee,
-          Math.max(0, Number(appliedCoupon.deliveryDiscountAmount ?? estDeliveryFee))
-        )
+  const rawCouponItemDiscount =
+    appliedCoupon?.valid && !isWaiverCoupon
+      ? Math.max(0, Number(appliedCoupon.itemDiscountAmount ?? appliedCoupon.discountAmount ?? 0))
       : 0;
-  const couponItemDiscount =
-    appliedCoupon?.valid &&
-    !appliedCoupon.waivesDelivery &&
-    appliedCoupon.discountType !== 'free_delivery'
-      ? Math.min(
-          subtotal,
-          Math.max(0, Number(appliedCoupon.itemDiscountAmount ?? appliedCoupon.discountAmount ?? 0))
-        )
-      : 0;
-  const effectiveDeliveryFee = Math.max(0, estDeliveryFee - couponDeliveryWaiver);
-  const deliveryWaivedByCoupon = Boolean(
-    appliedCoupon?.valid &&
-      appliedCoupon.code &&
-      couponDeliveryWaiver > 0 &&
-      effectiveDeliveryFee === 0
-  );
-  const estimatedPayable = Math.max(0, subtotal - couponItemDiscount + effectiveDeliveryFee);
+  const deliveryPricing = computeDeliveryPricing({
+    itemsSellingSubtotal: subtotal,
+    couponItemDiscount: rawCouponItemDiscount,
+    freeDeliveryWaiverCoupon: isWaiverCoupon,
+    couponDeliveryWaiverAmount: isWaiverCoupon
+      ? Number(appliedCoupon?.deliveryDiscountAmount ?? storeMeta?.deliveryFee ?? 0)
+      : 0,
+    fulfillmentMode: 'STORE_DELIVERY',
+    hasStoreOwnDelivery: Boolean(storeMeta?.hasOwnDelivery),
+    storeDeliveryFee: Number(storeMeta?.deliveryFee || 0),
+    freeDeliveryThreshold: freeMin,
+  });
+  const freeUnlocked = deliveryPricing.freeDeliveryUnlockedByThreshold;
+  const freeGap = deliveryPricing.freeDeliveryGap;
+  const estDeliveryFee = deliveryPricing.baseDeliveryFee;
+  const couponDeliveryWaiver = deliveryPricing.deliveryDiscountAmount;
+  const couponItemDiscount = deliveryPricing.couponItemDiscount;
+  const effectiveDeliveryFee = deliveryPricing.effectiveDeliveryFee;
+  const deliveryWaivedByCoupon = deliveryPricing.deliveryWaivedByCoupon;
+  const estimatedPayable = Math.max(0, deliveryPricing.postCouponSubtotal + effectiveDeliveryFee);
+  // Pre-coupon delivery fee is used when evaluating free-delivery waiver coupons in CouponApplyBox
+  const preCouponEstDeliveryFee = computeDeliveryPricing({
+    itemsSellingSubtotal: subtotal,
+    fulfillmentMode: 'STORE_DELIVERY',
+    hasStoreOwnDelivery: Boolean(storeMeta?.hasOwnDelivery),
+    storeDeliveryFee: Number(storeMeta?.deliveryFee || 0),
+    freeDeliveryThreshold: freeMin,
+  }).baseDeliveryFee;
 
   const persistCouponForCheckout = (res: CouponValidationResult | null) => {
     if (!cart?.storeId || typeof window === 'undefined') return;
@@ -625,7 +630,7 @@ export function CartPageClient() {
         <CouponApplyBox
           locale={locale}
           subtotal={subtotal}
-          deliveryFee={estDeliveryFee}
+          deliveryFee={preCouponEstDeliveryFee}
           pincode={storeMeta?.pincodes?.[0] || '581205'}
           items={cart.items.map((item) => ({
             storeItemId: item.storeItemId,
@@ -704,7 +709,7 @@ export function CartPageClient() {
                     ) : freeUnlocked || !storeMeta?.hasOwnDelivery ? (
                       isKn ? 'ಉಚಿತ' : 'FREE'
                     ) : (
-                      <span className="text-slate-900 dark:text-slate-100">{formatInr(storeMeta.deliveryFee)}</span>
+                      <span className="text-slate-900 dark:text-slate-100">{formatInr(effectiveDeliveryFee)}</span>
                     )}
                   </span>
                 </div>
