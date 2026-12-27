@@ -16,6 +16,7 @@ import { sanitizeDeliveryLocation } from '@/lib/location/delivery-pin';
 import { getFulfillmentSettings } from '@/lib/platform/fulfillment-settings.server';
 import { getPhoneOtpVerificationSettings } from '@/lib/platform/verification-settings.server';
 import { getConfiguredCloudinaryCloudName, isTrustedCloudinaryUrl } from '@/lib/payments/upi';
+import { verifyLeadClaimToken } from '@/lib/leads/claim-token.server';
 import { recordVerificationAudit } from '@/lib/verification/audit';
 import {
   evaluateNonGstEligibility,
@@ -224,21 +225,37 @@ export async function PUT(req: NextRequest) {
 
     if (body.gstData && typeof body.gstData === 'object') {
       const prevGst = (existing.gstData || {}) as Record<string, unknown>;
+      const incomingGst = { ...body.gstData } as Record<string, unknown>;
+      // Never trust client-supplied verification status or source.
+      delete incomingGst.verificationStatus;
+      delete incomingGst.verificationSource;
       const cleanGstin = normalizeGstin(body.gstData.gstin || String(prevGst.gstin || ''));
       patch.gstData = {
         ...prevGst,
-        ...body.gstData,
+        ...incomingGst,
         gstin: cleanGstin,
         gstinMasked: cleanGstin.length === 15 ? maskGstin(cleanGstin) : prevGst.gstinMasked || '',
         legalName: String(body.gstData.legalName ?? prevGst.legalName ?? '').trim().slice(0, 160),
         tradeName: String(body.gstData.tradeName ?? prevGst.tradeName ?? '').trim().slice(0, 160),
         registeredAddress: String(body.gstData.registeredAddress ?? prevGst.registeredAddress ?? '').trim().slice(0, 350),
+        verificationStatus:
+          typeof prevGst.verificationStatus === 'string' && prevGst.verificationStatus
+            ? prevGst.verificationStatus
+            : 'PENDING_PROVIDER',
+        verificationSource:
+          typeof prevGst.verificationSource === 'string' && prevGst.verificationSource
+            ? prevGst.verificationSource
+            : 'checksum_and_review',
         confirmedBySeller: Boolean(body.gstData.confirmedBySeller),
       };
     }
 
     if (body.panData && typeof body.panData === 'object') {
       const prevPan = (existing.panData || {}) as Record<string, unknown>;
+      const incomingPan = { ...body.panData } as Record<string, unknown>;
+      // Never trust client-supplied verification status or source.
+      delete incomingPan.verificationStatus;
+      delete incomingPan.verificationSource;
       const cleanPan = normalizePan(body.panData.pan || String(prevPan.pan || ''));
       const incomingElig = body.panData.eligibility;
       const eligibility = incomingElig
@@ -258,7 +275,7 @@ export async function PUT(req: NextRequest) {
 
       patch.panData = {
         ...prevPan,
-        ...body.panData,
+        ...incomingPan,
         pan: cleanPan,
         panMasked: cleanPan.length === 10 ? maskPan(cleanPan) : prevPan.panMasked || '',
         registeredName: String(body.panData.registeredName ?? prevPan.registeredName ?? '').trim().slice(0, 160),
@@ -266,6 +283,14 @@ export async function PUT(req: NextRequest) {
         landmark: String(body.panData.landmark ?? prevPan.landmark ?? '').trim().slice(0, 200),
         pincode: String(body.panData.pincode ?? prevPan.pincode ?? '').replace(/\D/g, '').slice(0, 6),
         ...(eligibility ? { eligibility } : {}),
+        verificationStatus:
+          typeof prevPan.verificationStatus === 'string' && prevPan.verificationStatus
+            ? prevPan.verificationStatus
+            : 'PENDING_PROVIDER',
+        verificationSource:
+          typeof prevPan.verificationSource === 'string' && prevPan.verificationSource
+            ? prevPan.verificationSource
+            : 'checksum_and_review',
         confirmedBySeller: Boolean(body.panData.confirmedBySeller),
       };
     }
@@ -609,6 +634,30 @@ export async function POST(req: NextRequest) {
     const claimedPlaceId =
       typeof storeSetup.claimedPlaceId === 'string' ? storeSetup.claimedPlaceId.trim() : '';
 
+    if (claimedLeadId) {
+      const rawClaim = (body as Record<string, unknown>).leadClaimToken;
+      const claimObj =
+        rawClaim && typeof rawClaim === 'object' ? (rawClaim as Record<string, unknown>) : null;
+      const setupRec = storeSetup as unknown as Record<string, unknown>;
+      const claimExp = Number(claimObj?.exp ?? setupRec.leadClaimExp ?? NaN);
+      const claimSig = String(claimObj?.sig ?? setupRec.leadClaimSig ?? '').trim();
+      const validClaim = verifyLeadClaimToken({
+        leadId: claimedLeadId,
+        placeId: claimedPlaceId,
+        exp: claimExp,
+        sig: claimSig,
+      });
+      if (!validClaim) {
+        return NextResponse.json(
+          {
+            error: 'A valid signed lead claim token is required to claim this listing.',
+            code: 'INVALID_LEAD_CLAIM_TOKEN',
+          },
+          { status: 403, headers: { 'Cache-Control': 'no-store' } }
+        );
+      }
+    }
+
     const duplicateSnapshots = await Promise.all(dedupQueries.map((query) => query.get()));
     const duplicateStoreIds = Array.from(
       new Set(
@@ -690,13 +739,19 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      const taxStatus = gstInput.verificationStatus === 'VERIFIED' ? 'VERIFIED' : 'PENDING_PROVIDER';
+      // Only trust server-persisted verification state; ignore client-supplied VERIFIED/source.
+      const serverGst = (existingOnboarding.gstData || {}) as Record<string, unknown>;
+      const taxStatus =
+        serverGst.verificationStatus === 'VERIFIED' ? 'VERIFIED' : 'PENDING_PROVIDER';
       if (taxStatus !== 'VERIFIED') lifecycleStatus = 'PENDING_REVIEW';
 
       kycSummary = {
         registrationType: 'gst_registered',
         taxVerificationStatus: taxStatus,
-        verificationSource: gstInput.verificationSource || 'checksum_and_review',
+        verificationSource:
+          typeof serverGst.verificationSource === 'string' && serverGst.verificationSource
+            ? serverGst.verificationSource
+            : 'checksum_and_review',
         gstinMasked: maskGstin(gstCheck.gstin),
         panMasked: gstCheck.embeddedPan ? maskPan(gstCheck.embeddedPan) : undefined,
         legalName: gstInput.legalName?.trim() || gstInput.tradeName?.trim(),
@@ -756,10 +811,12 @@ export async function POST(req: NextRequest) {
         masked: maskPan(panCheck.pan),
       });
 
+      // Only trust server-persisted verification state; ignore client-supplied VERIFIED/source.
+      const serverPan = (existingOnboarding.panData || {}) as Record<string, unknown>;
       const taxStatus =
         eligibilityOutcome === 'NEEDS_REVIEW'
           ? 'PENDING_REVIEW'
-          : panInput.verificationStatus === 'VERIFIED'
+          : serverPan.verificationStatus === 'VERIFIED'
             ? 'VERIFIED'
             : 'PENDING_PROVIDER';
       lifecycleStatus = 'PENDING_REVIEW';
@@ -768,7 +825,10 @@ export async function POST(req: NextRequest) {
       kycSummary = {
         registrationType: 'non_gst',
         taxVerificationStatus: taxStatus,
-        verificationSource: panInput.verificationSource || 'checksum_and_review',
+        verificationSource:
+          typeof serverPan.verificationSource === 'string' && serverPan.verificationSource
+            ? serverPan.verificationSource
+            : 'checksum_and_review',
         panMasked: maskPan(panCheck.pan),
         legalName: panInput.registeredName.trim(),
         constitution: panCheck.entityType,

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
-import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
+import { getCallerAdminPermissions, requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import {
   CACHE_TAGS,
@@ -45,6 +45,14 @@ export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    const { subRole, permissions } = await getCallerAdminPermissions(identity);
+    if (!permissions.canModerateProducts && !permissions.canManageMasterCatalog && !permissions.canApproveStores) {
+      throw new ApiAuthenticationError(
+        `Your admin role (${subRole}) does not have permission to view moderation queues.`,
+        403,
+        'ADMIN_PERMISSION_DENIED'
+      );
+    }
 
     const searchParams = req.nextUrl.searchParams;
     const skuCursor = searchParams.get('skuCursor')?.trim() || null;

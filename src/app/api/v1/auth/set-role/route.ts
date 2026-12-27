@@ -98,9 +98,18 @@ export async function POST(req: NextRequest) {
       typeof decoded.phone_number === 'string'
         ? decoded.phone_number.replace(/\D/g, '').slice(-10)
         : '';
+    const requestedPhone10 = body.profile?.phone?.replace(/\D/g, '').slice(-10) || '';
+    const existingPhoneVerified = existingData.phoneVerified === true;
+    const existingPhone10 =
+      typeof existingData.phone === 'string'
+        ? existingData.phone.replace(/\D/g, '').slice(-10)
+        : '';
     const phone =
-      body.profile?.phone?.replace(/\D/g, '').slice(-10) ||
-      (tokenPhone10.length === 10 ? tokenPhone10 : '');
+      requestedPhone10.length === 10
+        ? requestedPhone10
+        : tokenPhone10.length === 10
+          ? tokenPhone10
+          : '';
     const pincode = body.profile?.pincode?.trim();
     const displayName =
       body.profile?.fullName?.trim() ||
@@ -126,9 +135,6 @@ export async function POST(req: NextRequest) {
       authProviders,
       updatedAt: nowIso,
     };
-    if (isAdmin && typeof existingData.adminRole !== 'string') {
-      profilePatch.adminRole = 'super_admin';
-    }
     if (decoded.picture && !existingData.photoURL) {
       profilePatch.photoURL = decoded.picture;
     }
@@ -143,16 +149,24 @@ export async function POST(req: NextRequest) {
       profilePatch.walletBalance = 0;
     }
     if (phone && phone.length === 10) {
-      profilePatch.phone = phone;
-      profilePatch.phoneNormalized = phone;
-      if (signInProvider === 'phone' || tokenPhone10 === phone) {
+      const tokenMatchesPhone =
+        tokenPhone10.length === 10 &&
+        (signInProvider === 'phone' || tokenPhone10 === phone);
+      if (tokenMatchesPhone) {
         const verifiedAt =
           typeof existingData.verifiedPhoneAt === 'string' ? existingData.verifiedPhoneAt : nowIso;
+        profilePatch.phone = phone;
+        profilePatch.phoneNormalized = phone;
         Object.assign(profilePatch, buildPhoneProfileFields(phone));
         profilePatch.phoneVerified = true;
         profilePatch.verifiedPhoneAt = verifiedAt;
         profilePatch.phoneVerification =
           existingData.phoneVerification || { status: 'verified_otp', verifiedAt };
+      } else if (!existingPhoneVerified && (!existingPhone10 || existingPhone10 !== phone)) {
+        // Allow saving an unverified contact phone only when no verified phone is on file;
+        // never grant or overwrite phoneVerified from untrusted client payloads.
+        profilePatch.phone = phone;
+        profilePatch.phoneNormalized = phone;
       }
     }
     if (pincode && /^\d{6}$/.test(pincode)) profilePatch.pincode = pincode;

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
-import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
+import { getCallerAdminPermissions, requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import {
   getCachedReferralConfig,
@@ -12,6 +12,14 @@ export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    const { subRole, permissions } = await getCallerAdminPermissions(identity);
+    if (!permissions.canManageSettings && !permissions.canManageUsers && !permissions.canApproveStores) {
+      throw new ApiAuthenticationError(
+        `Your admin role (${subRole}) does not have permission to view referrals.`,
+        403,
+        'ADMIN_PERMISSION_DENIED'
+      );
+    }
 
     const [config, totalAgg, creditedAgg, blockedAgg, recentSnap] = await Promise.all([
       getCachedReferralConfig(),

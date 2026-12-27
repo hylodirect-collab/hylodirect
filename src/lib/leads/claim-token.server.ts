@@ -4,14 +4,10 @@ import crypto from 'node:crypto';
 
 function getClaimSecret(): string {
   const explicit = process.env.LEAD_CLAIM_SECRET?.trim();
-  if (explicit) return explicit;
-  const sessionSecret = process.env.SESSION_SECRET?.trim();
-  if (sessionSecret) return `hylo-lead-claim:${sessionSecret}`;
-  const pk = process.env.FIREBASE_PRIVATE_KEY?.trim();
-  if (pk) {
-    return crypto.createHash('sha256').update(`hylo-lead-claim:${pk}`).digest('hex');
+  if (!explicit) {
+    throw new Error('LEAD_CLAIM_SECRET is not configured.');
   }
-  return 'hylodirect-local-dev-lead-claim-secret';
+  return explicit;
 }
 
 export function signLeadClaimToken(params: {

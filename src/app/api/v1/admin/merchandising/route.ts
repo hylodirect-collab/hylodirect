@@ -87,6 +87,19 @@ export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    const { subRole, permissions } = await getCallerAdminPermissions(identity);
+    if (
+      !permissions.canManageSettings &&
+      !permissions.canApproveStores &&
+      !permissions.canManageMasterCatalog &&
+      subRole !== 'marketing_admin'
+    ) {
+      throw new ApiAuthenticationError(
+        `Your admin role (${subRole}) does not have permission to view merchandising config.`,
+        403,
+        'ADMIN_PERMISSION_DENIED'
+      );
+    }
 
     const sp = req.nextUrl.searchParams;
     const storeId = sp.get('storeId')?.trim() || '';

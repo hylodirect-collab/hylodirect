@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { UserRole } from '@/types/domain';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
-import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
+import { getCallerAdminPermissions, requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import type { AdminModulePermissions } from '@/lib/auth/promo-rbac';
 import { resolveAdminSubRole } from '@/lib/auth/promo-rbac';
 import { normalizeUserRoles, pickPrimaryRole, sanitizeRoleArray, sortRoles } from '@/lib/auth/rbac';
@@ -116,10 +116,31 @@ function errorResponse(error: unknown) {
 
 export async function GET(req: NextRequest) {
   try {
-    await requireAdmin(req);
+    const identity = await requireAdmin(req);
+    const { subRole, permissions } = await getCallerAdminPermissions(identity);
     const resource = req.nextUrl.searchParams.get('resource') || '';
     if (!RESOURCE_FIELDS[resource] && !['referrals', 'ledger_entries'].includes(resource)) {
       return NextResponse.json({ error: 'Unsupported admin resource.' }, { status: 400 });
+    }
+    if (['referrals', 'ledger_entries'].includes(resource)) {
+      if (!permissions.canManageSettings && !permissions.canApproveStores && !permissions.canManageUsers) {
+        throw new ApiAuthenticationError(
+          `Your admin role (${subRole}) does not have permission to view ${resource}.`,
+          403,
+          'ADMIN_PERMISSION_DENIED'
+        );
+      }
+    } else if (
+      !permissions.canManageMasterCatalog &&
+      !permissions.canModerateProducts &&
+      !permissions.canApproveStores &&
+      !permissions.canManageSettings
+    ) {
+      throw new ApiAuthenticationError(
+        `Your admin role (${subRole}) does not have permission to view ${resource}.`,
+        403,
+        'ADMIN_PERMISSION_DENIED'
+      );
     }
 
     const includeDeleted = req.nextUrl.searchParams.get('includeDeleted') === '1';

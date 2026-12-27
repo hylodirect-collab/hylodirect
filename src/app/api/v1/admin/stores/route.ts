@@ -37,6 +37,11 @@ export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    await requireAdminModulePermission(
+      identity,
+      'canApproveStores',
+      'Only Store Ops Admin, Approver, or Super Admin can view store approval records.'
+    );
 
     const storeIdParam = req.nextUrl.searchParams.get('storeId')?.trim() || '';
     const itemCursor = req.nextUrl.searchParams.get('itemCursor')?.trim() || null;

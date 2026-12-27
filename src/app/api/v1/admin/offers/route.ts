@@ -448,6 +448,7 @@ export async function DELETE(req: NextRequest) {
       actorEmail: context.email,
       reason: reason || 'Deleted promotional offer via Admin Offers Console',
     });
+    await adminDb.collection('public_promotional_offers').doc(offerId).delete().catch(() => undefined);
     revalidateCacheTags([CACHE_TAGS.CITY_CATALOG, CACHE_TAGS.ADMIN_OVERVIEW, 'public_offers']);
     return NextResponse.json({ ok: true, softDeleted: true, ...res });
   } catch (error) {

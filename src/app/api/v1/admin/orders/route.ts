@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
-import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
+import { getCallerAdminPermissions, requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
+import {
+  applyCouponRollbackWritesInTransaction,
+  findOfferByCouponCode,
+  prepareCouponRollbackReadsInTransaction,
+} from '@/lib/offers/coupon-engine';
 import {
   CACHE_TAGS,
   cityCatalogTag,
@@ -161,11 +166,19 @@ export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    const { subRole, permissions } = await getCallerAdminPermissions(identity);
 
     const sp = req.nextUrl.searchParams;
     const mode = sp.get('mode') || 'orders';
 
     if (mode === 'audit_logs') {
+      if (!permissions.canManageUsers && !permissions.canManageSettings && !permissions.canApproveStores) {
+        throw new ApiAuthenticationError(
+          `Your admin role (${subRole}) does not have permission to view audit logs.`,
+          403,
+          'ADMIN_PERMISSION_DENIED'
+        );
+      }
       const limit = clampPageSize(sp.get('limit'), 20, 5, 40);
       const [roleLogs, storeLogs] = await Promise.all([
         queryCollectionCursorPage<Record<string, unknown> & { id: string }>({
@@ -201,6 +214,14 @@ export async function GET(req: NextRequest) {
         nextStoreCursor: storeLogs.nextCursor,
         hasMore: roleLogs.hasMore || storeLogs.hasMore,
       });
+    }
+
+    if (!permissions.canApproveStores && !permissions.canManageSettings) {
+      throw new ApiAuthenticationError(
+        `Your admin role (${subRole}) does not have permission to view orders.`,
+        403,
+        'ADMIN_PERMISSION_DENIED'
+      );
     }
 
     const cursor = sp.get('cursor')?.trim() || null;
@@ -323,6 +344,12 @@ export async function PATCH(req: NextRequest) {
     const maxPendingDuesInr = Number(
       (await getPlatformSettings()).storeSuspensionRules?.maxPendingDuesInr ?? 2500
     );
+    const preSnap = body.action === 'CANCEL_AND_RESTORE' ? await orderRef.get() : null;
+    const preOrderData = preSnap?.exists ? preSnap.data() : null;
+    const preResolvedOfferId =
+      preOrderData?.couponCode && !preOrderData?.couponOfferId
+        ? (await findOfferByCouponCode(String(preOrderData.couponCode)))?.id || null
+        : null;
 
     const txResult = await adminDb.runTransaction(async (tx) => {
       const orderSnap = await tx.get(orderRef);
@@ -357,6 +384,11 @@ export async function PATCH(req: NextRequest) {
         tx,
         orderRef,
         order
+      );
+      const preparedCouponRollback = await prepareCouponRollbackReadsInTransaction(
+        tx,
+        order,
+        preResolvedOfferId
       );
 
       // Restore stock atomically if deducted and not yet restored
@@ -399,6 +431,11 @@ export async function PATCH(req: NextRequest) {
         maxPendingDuesInr,
         nowIso
       );
+      const couponRestored = applyCouponRollbackWritesInTransaction(
+        tx,
+        preparedCouponRollback,
+        nowIso
+      );
 
       for (const u of updates) {
         tx.update(u.ref, { stockQty: u.nextStock, isAvailable: true, updatedAt: nowIso });
@@ -414,6 +451,7 @@ export async function PATCH(req: NextRequest) {
         adminDisputeNote: note || 'Cancelled by HyloDirect Admin Support',
         adminReviewedBy: identity.email || identity.uid,
         ...(updates.length > 0 ? { stockRestored: true } : {}),
+        ...(couponRestored ? { couponRestored: true } : {}),
         ...referralRollback.orderPatch,
         updatedAt: nowIso,
       });

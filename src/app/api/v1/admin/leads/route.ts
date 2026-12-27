@@ -31,14 +31,20 @@ function appendOutreach(
 }
 
 function escapeCsvCell(value: unknown): string {
-  const raw = String(value ?? '').replace(/"/g, '""');
-  return `"${raw}"`;
+  const str = String(value ?? '');
+  const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${neutralized.replace(/"/g, '""')}"`;
 }
 
 export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    await requireAdminModulePermission(
+      identity,
+      'canApproveStores',
+      'Only Store Ops Admin, Approver, or Super Admin can view or export seller leads.'
+    );
 
     const sp = req.nextUrl.searchParams;
     const city = (sp.get('city') || 'all').trim().toLowerCase();

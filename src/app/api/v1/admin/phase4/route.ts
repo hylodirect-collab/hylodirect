@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireAdminRole, requireApiIdentity } from '@/lib/api/auth';
-import { requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
+import { getCallerAdminPermissions, requireAdminModulePermission } from '@/lib/auth/admin-permissions.server';
 import { CACHE_TAGS, cityCatalogTag, clampPageSize, queryCollectionCursorPage, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 import { CACHE_TAGS_P4, storeBannersTag, storeBundlesTag } from '@/lib/cache/phase4-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
@@ -20,6 +20,14 @@ export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    const { subRole, permissions } = await getCallerAdminPermissions(identity);
+    if (!permissions.canModerateProducts && !permissions.canApproveStores) {
+      throw new ApiAuthenticationError(
+        `Your admin role (${subRole}) does not have permission to view phase 4 moderation queues.`,
+        403,
+        'ADMIN_PERMISSION_DENIED'
+      );
+    }
 
     const limit = clampPageSize(req.nextUrl.searchParams.get('limit'), 25, 1, 50);
     const view = req.nextUrl.searchParams.get('view') === 'processed' ? 'processed' : 'pending';

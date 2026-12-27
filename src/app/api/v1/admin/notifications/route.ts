@@ -11,6 +11,14 @@ export async function GET(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireAdminRole(identity);
+    const { subRole, permissions } = await getCallerAdminPermissions(identity);
+    if (!permissions.canManageSettings && !permissions.canApproveStores && !permissions.canManageUsers) {
+      throw new ApiAuthenticationError(
+        `Your admin role (${subRole}) does not have permission to view notification analytics.`,
+        403,
+        'ADMIN_PERMISSION_DENIED'
+      );
+    }
 
     const [analyticsSnap, prefsSnap, logsSnap, tokensSnap] = await Promise.all([
       adminDb.collection('notification_analytics').limit(50).get(),

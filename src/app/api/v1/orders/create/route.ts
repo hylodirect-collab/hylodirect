@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { createHash } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
 import { validateCouponEligibility } from '@/lib/offers/coupon-engine';
@@ -55,7 +55,7 @@ interface CreateOrderBody {
 }
 
 function generateFourDigitOtp(): string {
-  return String(Math.floor(1000 + Math.random() * 9000));
+  return String(randomInt(1000, 10000));
 }
 
 function getTodayIST(): string {
@@ -897,6 +897,46 @@ export async function POST(req: NextRequest) {
           const usedByUser = redSnap.exists ? Number(redSnap.data()?.count || 0) : 0;
           if (perUserLimit > 0 && usedByUser >= perUserLimit) {
             throw new OrderTxError('You have reached the usage limit for this coupon.', 'COUPON_USER_LIMIT', 400);
+          }
+
+          if (latestOffer.targeting?.restrictedToUid && latestOffer.targeting.restrictedToUid !== decoded.uid) {
+            throw new OrderTxError('This coupon is linked to another account.', 'COUPON_INVALID', 400);
+          }
+          const allowedPins = Array.isArray(latestOffer.targeting?.pincodes)
+            ? latestOffer.targeting.pincodes.map((p: unknown) => String(p).trim()).filter(Boolean)
+            : [];
+          if (cleanPincode && allowedPins.length > 0 && !allowedPins.includes(cleanPincode)) {
+            throw new OrderTxError('This coupon is not valid for this pincode.', 'PINCODE_MISMATCH', 400);
+          }
+          const allowedCats = Array.isArray(latestOffer.targeting?.storeCategoryIds)
+            ? latestOffer.targeting.storeCategoryIds.map((c: unknown) => String(c).trim()).filter(Boolean)
+            : [];
+          const individualLines = lineItems.filter(
+            (li) => !li.isCombo && !String(li.storeItemId || '').startsWith('bnd_')
+          );
+          const txEligibleSubtotal =
+            allowedCats.length > 0
+              ? individualLines
+                  .filter((li) => li.categoryId && allowedCats.includes(li.categoryId))
+                  .reduce((sum, li) => sum + Math.max(0, Number(li.lineTotal || 0)), 0)
+              : individualSubtotal;
+          if (allowedCats.length > 0 && txEligibleSubtotal <= 0) {
+            throw new OrderTxError('This coupon does not apply to items in your cart.', 'ITEM_NOT_ELIGIBLE', 400);
+          }
+          const txMinOrder = Number(latestOffer.coupon?.minOrderValue || 0);
+          if (txMinOrder > 0 && txEligibleSubtotal < txMinOrder) {
+            throw new OrderTxError('Order subtotal no longer meets coupon minimum.', 'MIN_ORDER_NOT_MET', 400);
+          }
+          if (latestOffer.coupon?.newUserOnly) {
+            const priorOrdersSnap = await tx.get(
+              adminDb.collection('orders').where('customerUid', '==', decoded.uid).limit(20)
+            );
+            const hasPriorOrder = priorOrdersSnap.docs.some(
+              (d) => !['CANCELLED', 'REJECTED', 'EXPIRED', 'AUTO_CANCELLED'].includes(String(d.get('status') || ''))
+            );
+            if (hasPriorOrder) {
+              throw new OrderTxError('This offer is available on your first order only.', 'FIRST_ORDER_ONLY', 400);
+            }
           }
 
           couponTxRefs = { offerRef, redRef, statRef, usedRed, usedByUser };

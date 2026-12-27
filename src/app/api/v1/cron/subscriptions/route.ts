@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { CACHE_TAGS, collectCursorBatches, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
@@ -5,12 +6,18 @@ import { getDefaultSubscriptionPlan } from '@/lib/platform/plans.server';
 
 export async function GET(req: NextRequest) {
   try {
-    const cronSecret = process.env.CRON_SECRET;
-    if (cronSecret) {
-      const authHeader = req.headers.get('authorization');
-      if (authHeader !== `Bearer ${cronSecret}`) {
-        return NextResponse.json({ error: 'Unauthorized cron call' }, { status: 401 });
-      }
+    const cronSecret = process.env.CRON_SECRET?.trim();
+    if (!cronSecret) {
+      return NextResponse.json(
+        { error: 'CRON_SECRET is not configured.', code: 'CRON_NOT_CONFIGURED' },
+        { status: 500 }
+      );
+    }
+    const authHeader = req.headers.get('authorization') || '';
+    const expected = Buffer.from(`Bearer ${cronSecret}`, 'utf8');
+    const provided = Buffer.from(authHeader, 'utf8');
+    if (expected.length !== provided.length || !crypto.timingSafeEqual(expected, provided)) {
+      return NextResponse.json({ error: 'Unauthorized cron call' }, { status: 401 });
     }
 
     const nowIso = new Date().toISOString();
