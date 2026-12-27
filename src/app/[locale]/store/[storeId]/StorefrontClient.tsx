@@ -14,6 +14,7 @@ import {
   Plus,
   ShoppingBag,
   Sparkles,
+  Star,
   Store as StoreIcon,
   Tag,
   Truck,
@@ -56,6 +57,7 @@ import {
   isValidHexColor,
 } from '@/lib/store/theme-guardrails';
 import { getStoreCatalogueHeading, getVerticalMeta, resolveStoreVertical } from '@/lib/store/verticals';
+import { hasDisplayableRating, resolveOrderRatingCount } from '@/lib/ratings/constants';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 
 export interface InitialStorefrontData {
@@ -738,6 +740,19 @@ export default function StorefrontPage({
                         ? `ಮುಚ್ಚಿದೆ · ${storeAvailability.nextEventLabel || ''}`
                         : `Closed · ${storeAvailability.nextEventLabel || 'Opens soon'}`}
                   </span>
+                  {(() => {
+                    const orderRatingCount = resolveOrderRatingCount(displayStore);
+                    return hasDisplayableRating(displayStore.averageRating, orderRatingCount) ? (
+                      <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 text-[10px] font-extrabold leading-tight text-amber-900 dark:text-amber-200 tabular-nums">
+                        <Star className="h-2.5 w-2.5 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
+                        {displayStore.averageRating!.toFixed(1)} ({orderRatingCount})
+                      </span>
+                    ) : (
+                      <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold leading-tight text-slate-600 dark:text-slate-300">
+                        {isKn ? 'ಹೊಸದು' : 'New'}
+                      </span>
+                    );
+                  })()}
                 </div>
                 <h1 className="mt-0.5 truncate text-base font-extrabold leading-snug text-slate-950 dark:text-slate-50 sm:text-xl">
                   {storeDisplayName}

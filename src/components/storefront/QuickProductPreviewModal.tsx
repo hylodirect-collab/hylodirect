@@ -9,6 +9,7 @@ import { WishlistButton } from '@/components/customer/WishlistButton';
 import { ShareProductButton } from '@/components/customer/ShareProductButton';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import { formatInr } from '@/lib/format/currency';
+import { hasDisplayableRating } from '@/lib/ratings/constants';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import type { CatalogSearchItem } from '@/types/inventory';
 
@@ -110,10 +111,14 @@ export function QuickProductPreviewModal({ item, locale, cityId, returnTo, onClo
               <Store className="h-3.5 w-3.5" />
               {storeName}
             </span>
-            {item.reviewCount > 0 && item.averageRating !== null && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 text-xs font-bold text-amber-900 dark:text-amber-200">
+            {hasDisplayableRating(item.averageRating, item.reviewCount) ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 text-xs font-bold text-amber-900 dark:text-amber-200 tabular-nums">
                 <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" />
-                {item.averageRating.toFixed(1)} ({item.reviewCount})
+                {item.averageRating!.toFixed(1)} ({item.reviewCount})
+              </span>
+            ) : (
+              <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                {isKn ? 'ಹೊಸದು' : 'New'}
               </span>
             )}
           </div>

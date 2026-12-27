@@ -158,6 +158,12 @@ export interface StoreProfile {
   searchBoostWeight: number;
   acceptanceStats?: StoreAcceptanceStats;
   storeAcceptanceRate?: number;
+  averageRating?: number | null;
+  ratingSum?: number;
+  ratingCount?: number;
+  orderRatingCount?: number;
+  productReviewCount?: number;
+  reviewCount?: number;
   subscriptionPlanId?: string;
   snapshotLimits?: ActiveSubscriptionSnapshot;
   kycSummary?: StoreKycSummary;

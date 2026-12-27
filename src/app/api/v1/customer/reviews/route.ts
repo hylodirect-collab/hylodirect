@@ -3,7 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { CACHE_TAGS, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
-import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole, SESSION_COOKIE_NAME } from '@/lib/api/auth';
+import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity, requireCustomerRole, SESSION_COOKIE_NAME } from '@/lib/api/auth';
 import type { ProductReview } from '@/types/customer';
 
 function isDocumentId(value: unknown): value is string {
@@ -49,28 +49,36 @@ export async function GET(req: NextRequest) {
     let canReview = false;
     let reviewStatus: string | null = null;
     if (req.cookies.get(SESSION_COOKIE_NAME)?.value) {
-      const identity = await requireApiIdentity(req);
-    requireCustomerRole(identity);
-      const reviewId = createHash('sha256')
-        .update(`${identity.uid}:${storeItemId}`)
-        .digest('hex');
-      const [orders, previousReview] = await Promise.all([
-        adminDb
-          .collection('orders')
-          .where('customerUid', '==', identity.uid)
-          .where('status', '==', 'DELIVERED')
-          .limit(50)
-          .get(),
-        adminDb.collection('product_reviews').doc(reviewId).get(),
-      ]);
-      canReview = orders.docs.some((order) => {
-        const items = order.get('items');
-        return (
-          Array.isArray(items) &&
-          items.some((item: { storeItemId?: unknown }) => item?.storeItemId === storeItemId)
-        );
-      });
-      reviewStatus = previousReview.exists ? String(previousReview.get('status') || '') : null;
+      try {
+        const identity = await requireApiIdentity(req);
+        // Skip customer role enforcement on GET so signed-in sellers/admins can view PDPs cleanly
+        if (getIdentityRoles(identity).includes('customer')) {
+          const reviewId = createHash('sha256')
+            .update(`${identity.uid}:${storeItemId}`)
+            .digest('hex');
+          const [orders, previousReview] = await Promise.all([
+            adminDb
+              .collection('orders')
+              .where('customerUid', '==', identity.uid)
+              .where('status', 'in', ['DELIVERED', 'COMPLETED'])
+              .limit(50)
+              .get(),
+            adminDb.collection('product_reviews').doc(reviewId).get(),
+          ]);
+          canReview = orders.docs.some((order) => {
+            const items = order.get('items');
+            return (
+              Array.isArray(items) &&
+              items.some((item: { storeItemId?: unknown }) => item?.storeItemId === storeItemId)
+            );
+          });
+          reviewStatus = previousReview.exists ? String(previousReview.get('status') || '') : null;
+        }
+      } catch (authErr) {
+        if (!(authErr instanceof ApiAuthenticationError)) {
+          throw authErr;
+        }
+      }
     }
 
     return NextResponse.json({ reviews, canReview, reviewStatus });
@@ -115,7 +123,7 @@ export async function POST(req: NextRequest) {
     const orders = await adminDb
       .collection('orders')
       .where('customerUid', '==', identity.uid)
-      .where('status', '==', 'DELIVERED')
+      .where('status', 'in', ['DELIVERED', 'COMPLETED'])
       .limit(50)
       .get();
     const verifiedOrder = orders.docs.find((order) => {
@@ -129,7 +137,7 @@ export async function POST(req: NextRequest) {
     });
     if (!verifiedOrder) {
       return NextResponse.json(
-        { error: 'Only customers with a delivered order can review this product.' },
+        { error: 'Only customers with a delivered or completed order can review this product.' },
         { status: 403 }
       );
     }
@@ -138,14 +146,6 @@ export async function POST(req: NextRequest) {
       .update(`${identity.uid}:${storeItemId}`)
       .digest('hex');
     const reviewRef = adminDb.collection('product_reviews').doc(reviewId);
-    const previousReview = await reviewRef.get();
-    if (previousReview.exists && previousReview.get('status') !== 'rejected') {
-      return NextResponse.json(
-        { error: 'You have already submitted a review for this product.' },
-        { status: 409 }
-      );
-    }
-
     const createdAt = new Date().toISOString();
     const reviewData = {
       storeItemId,
@@ -157,8 +157,25 @@ export async function POST(req: NextRequest) {
       createdAt,
       updatedAt: createdAt,
     };
-    if (previousReview.exists) await reviewRef.update(reviewData);
-    else await reviewRef.create(reviewData);
+
+    const alreadySubmitted = await adminDb.runTransaction(async (tx) => {
+      const previousReview = await tx.get(reviewRef);
+      if (previousReview.exists && previousReview.get('status') !== 'rejected') {
+        return true;
+      }
+      if (previousReview.exists) {
+        tx.update(reviewRef, reviewData);
+      } else {
+        tx.create(reviewRef, reviewData);
+      }
+      return false;
+    });
+    if (alreadySubmitted) {
+      return NextResponse.json(
+        { error: 'You have already submitted a review for this product.' },
+        { status: 409 }
+      );
+    }
 
     revalidateCacheTags([CACHE_TAGS.ENGAGEMENT, `reviews:${storeItemId}`]);
     return NextResponse.json({ success: true, status: 'pending' }, { status: 201 });

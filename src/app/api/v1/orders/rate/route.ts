@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiAuthenticationError, requireApiIdentity, requireCustomerRole } from '@/lib/api/auth';
 import { adminDb } from '@/lib/firebase/admin';
-import { CACHE_TAGS, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
+import { CACHE_TAGS, cityCatalogTag, revalidateCacheTags, storeTag } from '@/lib/cache/firestore-cache.server';
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,14 +15,14 @@ export async function POST(req: NextRequest) {
     };
 
     const orderId = typeof body.orderId === 'string' ? body.orderId.trim() : '';
-    const stars = Math.round(Number(body.stars));
+    const stars = typeof body.stars === 'number' ? body.stars : Number(body.stars);
     const comment = typeof body.comment === 'string' ? body.comment.trim().slice(0, 240) : '';
 
     if (!orderId || orderId.includes('/')) {
       return NextResponse.json({ error: 'Valid orderId is required.' }, { status: 400 });
     }
-    if (!Number.isFinite(stars) || stars < 1 || stars > 5) {
-      return NextResponse.json({ error: 'Please select a star rating from 1 to 5.' }, { status: 400 });
+    if (!Number.isInteger(stars) || stars < 1 || stars > 5) {
+      return NextResponse.json({ error: 'Please select a whole-number star rating from 1 to 5.' }, { status: 400 });
     }
 
     const nowIso = new Date().toISOString();
@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
       }
 
       const storeId = String(order.storeId || '');
+      const cityId = String(order.cityId || '').trim().toLowerCase();
       const storeRef = storeId ? adminDb.collection('stores').doc(storeId) : null;
       const storeSnap = storeRef ? await tx.get(storeRef) : null;
 
@@ -63,7 +64,10 @@ export async function POST(req: NextRequest) {
 
       if (storeRef && storeSnap?.exists) {
         const sData = storeSnap.data()!;
-        const prevCount = Math.max(0, Number(sData.ratingCount ?? sData.reviewCount ?? 0));
+        const prevCount = Math.max(
+          0,
+          Math.floor(Number(sData.orderRatingCount ?? sData.ratingCount ?? sData.reviewCount ?? 0) || 0)
+        );
         const prevAvg = Number(sData.averageRating || 0);
         const prevSum = Number.isFinite(Number(sData.ratingSum))
           ? Number(sData.ratingSum)
@@ -75,17 +79,22 @@ export async function POST(req: NextRequest) {
         tx.update(storeRef, {
           ratingSum: nextSum,
           ratingCount: nextCount,
+          orderRatingCount: nextCount,
           reviewCount: nextCount,
           averageRating: nextAvg,
           updatedAt: nowIso,
         });
       }
 
-      return { rating: ratingPayload, storeId };
+      return { rating: ratingPayload, storeId, cityId };
     });
 
     if (txResult.storeId) {
-      revalidateCacheTags([storeTag(txResult.storeId), CACHE_TAGS.STORES]);
+      revalidateCacheTags([
+        storeTag(txResult.storeId),
+        CACHE_TAGS.STORES,
+        ...(txResult.cityId ? [cityCatalogTag(txResult.cityId)] : []),
+      ]);
     }
 
     return NextResponse.json({ ok: true, rating: txResult.rating });

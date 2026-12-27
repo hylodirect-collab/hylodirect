@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ChevronRight, Star, Store, Truck } from 'lucide-react';
 import { SmoothImage } from '@/components/common/SmoothImage';
 import { formatInr } from '@/lib/format/currency';
+import { hasDisplayableRating, resolveOrderRatingCount } from '@/lib/ratings/constants';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
@@ -43,7 +44,8 @@ export function StoreDirectoryCard({
   const verticalId = resolveStoreVertical(store);
   const verticalMeta = getVerticalMeta(verticalId);
 
-  const hasTrustedRating = (store.reviewCount || 0) >= 5 && (store.averageRating || 0) > 0;
+  const orderRatingCount = resolveOrderRatingCount(store);
+  const hasTrustedRating = hasDisplayableRating(store.averageRating, orderRatingCount);
   const offerPill =
     activeBannerBadge ||
     ((store.maxDiscountPercent || 0) > 0
@@ -120,12 +122,16 @@ export function StoreDirectoryCard({
             </span>
 
             {hasTrustedRating ? (
-              <span className="inline-flex items-center gap-0.5 font-extrabold text-slate-800 dark:text-slate-200 tabular-nums">
+              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 font-extrabold text-amber-900 dark:text-amber-200 tabular-nums">
                 <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
                 {store.averageRating!.toFixed(1)}
-                <span className="font-semibold text-slate-400">({store.reviewCount})</span>
+                <span className="font-semibold text-amber-700/80 dark:text-amber-300/80">({orderRatingCount})</span>
               </span>
-            ) : null}
+            ) : (
+              <span className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                {isKn ? 'ಹೊಸದು' : 'New'}
+              </span>
+            )}
 
             <span className="inline-flex items-center gap-1">
               {store.hasOwnDelivery ? (

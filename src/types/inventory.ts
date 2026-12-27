@@ -115,6 +115,10 @@ export interface PublicStoreSummary {
   accentHex?: string;
   activeBannerBadge?: string;
   averageRating?: number | null;
+  ratingSum?: number;
+  ratingCount?: number;
+  orderRatingCount?: number;
+  productReviewCount?: number;
   reviewCount?: number;
   popularItems?: Array<{
     id: string;

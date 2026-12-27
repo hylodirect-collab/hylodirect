@@ -485,10 +485,15 @@ async function buildCityCatalogBundle(cityId: string): Promise<CityCatalogBundle
         .map(([id]) => id);
     }
     const rAgg = storeRatingAgg.get(store.id);
-    if (rAgg && rAgg.count > 0) {
-      store.averageRating = Math.round((rAgg.sum / rAgg.count) * 10) / 10;
-      store.reviewCount = rAgg.count;
-    }
+    const orderRatingCount = Math.max(
+      0,
+      Math.floor(Number(store.orderRatingCount ?? store.ratingCount ?? 0) || 0)
+    );
+    store.orderRatingCount = orderRatingCount;
+    store.ratingCount = orderRatingCount;
+    // Keep completed-order store ratings strictly separate from product_reviews counts
+    store.productReviewCount = rAgg?.count || 0;
+    store.reviewCount = orderRatingCount;
   }
 
   const bundle: CityCatalogBundle = {

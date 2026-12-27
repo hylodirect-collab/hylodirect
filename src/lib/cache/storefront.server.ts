@@ -106,6 +106,33 @@ export function toPublicStoreProfile(
     pickupPrepMinutes: Number(d.pickupPrepMinutes ?? 15),
     systemDeliveryEnabled: Boolean(d.systemDeliveryEnabled),
     searchBoostWeight: Number(d.searchBoostWeight ?? 1),
+    ...(() => {
+      const orderRatingCount = Math.max(
+        0,
+        Math.floor(Number(d.orderRatingCount ?? d.ratingCount ?? 0) || 0)
+      );
+      const rawAvg = Number(d.averageRating);
+      const rawSum = Number(d.ratingSum);
+      const ratingSum =
+        Number.isFinite(rawSum) && rawSum >= 0
+          ? rawSum
+          : orderRatingCount > 0 && Number.isFinite(rawAvg) && rawAvg > 0
+            ? Math.round(rawAvg * orderRatingCount * 10) / 10
+            : 0;
+      const averageRating =
+        orderRatingCount > 0
+          ? Number.isFinite(rawAvg) && rawAvg > 0
+            ? Math.round(rawAvg * 10) / 10
+            : Math.round((ratingSum / orderRatingCount) * 10) / 10
+          : null;
+      return {
+        averageRating,
+        ratingSum,
+        ratingCount: orderRatingCount,
+        orderRatingCount,
+        reviewCount: orderRatingCount,
+      };
+    })(),
     isApproved: Boolean(d.isApproved),
     isPausedForDues: Boolean(d.isPausedForDues),
     duesBalance: includePending ? Number(d.duesBalance ?? d.duesAmount ?? 0) : 0,

@@ -389,6 +389,34 @@ export const getCachedPublicStoresByCity = unstable_cache(
         ...(typeof data.storeAcceptanceRate === 'number' && Number.isFinite(data.storeAcceptanceRate)
           ? { storeAcceptanceRate: data.storeAcceptanceRate }
           : {}),
+        ...(() => {
+          const orderRatingCount = Math.max(
+            0,
+            Math.floor(Number(data.orderRatingCount ?? data.ratingCount ?? 0) || 0)
+          );
+          const rawAvg = Number(data.averageRating);
+          const rawSum = Number(data.ratingSum);
+          const ratingSum =
+            Number.isFinite(rawSum) && rawSum >= 0
+              ? rawSum
+              : orderRatingCount > 0 && Number.isFinite(rawAvg) && rawAvg > 0
+                ? Math.round(rawAvg * orderRatingCount * 10) / 10
+                : 0;
+          const averageRating =
+            orderRatingCount > 0
+              ? Number.isFinite(rawAvg) && rawAvg > 0
+                ? Math.round(rawAvg * 10) / 10
+                : Math.round((ratingSum / orderRatingCount) * 10) / 10
+              : null;
+          return {
+            averageRating,
+            ratingSum,
+            ratingCount: orderRatingCount,
+            orderRatingCount,
+            productReviewCount: 0,
+            reviewCount: orderRatingCount,
+          };
+        })(),
         addressLine: data.place?.addressLine ?? '',
         landmark: data.place?.landmark ?? '',
         openingHours: data.place?.openingHours ?? '',

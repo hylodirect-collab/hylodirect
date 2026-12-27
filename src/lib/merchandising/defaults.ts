@@ -6,6 +6,7 @@ import type {
   StoreVerticalRule,
 } from '@/types/merchandising';
 import type { CatalogSearchItem } from '@/types/inventory';
+import { isTopRated } from '@/lib/ratings/constants';
 
 export const DEFAULT_STORE_VERTICAL_RULES: StoreVerticalRule[] = STORE_VERTICALS.map((v) => ({
   id: v.id,
@@ -250,7 +251,7 @@ export function computeRealItemBadges(
   if (item.recentSalesCount >= 1 || item.cartAddCount >= 2 || item.viewCount >= 5) {
     badges.push('trending');
   }
-  if (item.averageRating !== null && item.averageRating >= 4 && item.reviewCount >= 1) {
+  if (isTopRated(item.averageRating, item.reviewCount)) {
     badges.push('popular_choice');
   }
   const updatedMs = Date.parse(item.updatedAt || '');

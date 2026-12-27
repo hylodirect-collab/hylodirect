@@ -245,7 +245,7 @@ All pages are prefixed with `/en/` or `/kn/`. `src/proxy.ts` enforces locale pre
 | Methods | Endpoint | Auth | Collections |
 | --- | --- | --- | --- |
 | `POST` | `/api/v1/orders/create` | Customer (verified phone + idempotency key) | `order_idempotency`, `stores` (`orderSequence`), `users`, `cities`, `platform_settings`, `platform_config/fulfillment`, `customer_risk`, `store_items`, `store_bundles`, `promotional_offers`, `promotional_offer_redemptions`, `promotional_offer_stats`, `orders` (`orderNumber`, additive `paymentVerification`, validated `storeUpiQrImageUrl`, reserved `referralCreditUsed` for `>= ₹149`) |
-| `POST` | `/api/v1/orders/rate` | Customer owner (`DELIVERED` / `COMPLETED`, unrated) | `orders` (`rating`), `stores` (`ratingSum`, `ratingCount`, `reviewCount`, `averageRating`) |
+| `POST` | `/api/v1/orders/rate` | Customer owner (`DELIVERED` / `COMPLETED`, unrated; strict integer `1..5`) | `orders` (`rating`), `stores` (`ratingSum`, `ratingCount`, `orderRatingCount`, `reviewCount`, `averageRating`); revalidates `storeTag`, `CACHE_TAGS.STORES`, and `cityCatalogTag(cityId)` |
 | `POST` | `/api/v1/orders/transition` | Customer / Vendor / Admin | `orders` (`paymentVerification`: buyer `MARKED_PAID` + `utrLast4`, seller/admin `VERIFIED`; `403` if buyer sets `VERIFIED`; `ACCEPT` builds `tn=Order <shortOrderNumber>` `upiDeepLink`, returns `upiQrImageUrl`, and snapshots idempotent `etaMinMinutes`/`etaMaxMinutes`/`estimatedReadyAt`/`estimatedDeliveryAt`/`estimatedDistanceKm`/`etaSource`/`cityTimezone`), `platform_settings`, `store_items`, `customer_risk`, `ledger_entries`, `stores`, `referrals`, `users` (atomic `ACCEPTED` referral offset + double-spend check; pre-`COMPLETED` refund), `promotional_offers`, `promotional_offer_redemptions` |
 | `POST` | `/api/v1/orders/nudge` | Customer owner (5-min cooldown) | `orders`, `orders/{id}/nudge_cooldowns` |
 | `POST` | `/api/v1/orders/sweep-expired` | Vendor / Admin | `orders`, `platform_settings`, `store_items`, `promotional_offers`, `promotional_offer_redemptions` |
@@ -286,7 +286,7 @@ All pages are prefixed with `/en/` or `/kn/`. `src/proxy.ts` enforces locale pre
 | `POST` | `/api/v1/customer/personalization` | Authenticated Customer | Receives debounced `personalizationTracker` batches (`PRODUCT_VIEW`, `ADD_TO_CART`, `ORDER_ACCEPTED`). |
 | `GET`, `PATCH` | `/api/v1/customer/profile` | Authenticated | Read/update profile fields. |
 | `GET` | `/api/v1/customer/recommendations` | Optional auth | Guest city-popular cached 900s; personalized if logged in. |
-| `GET`, `POST` | `/api/v1/customer/reviews` | Public GET / Customer POST | Cached 600s; checks delivered order for `canReview`. |
+| `GET`, `POST` | `/api/v1/customer/reviews` | Public GET (non-customer auth falls back cleanly) / Customer POST | Cached 600s; checks `DELIVERED` or `COMPLETED` orders for `canReview`; atomic `runTransaction` for `rejected → resubmit`. |
 | `GET`, `POST`, `DELETE` | `/api/v1/customer/wishlist` | Customer | Max 200 items. |
 | `GET`, `PUT`, `POST` | `/api/v1/seller/onboarding` | Authenticated (+ CSRF) | 5-step draft & transactional finalization (validates `storeSetup.upiQrImageUrl` via `isTrustedCloudinaryUrl`, rejecting arbitrary external URLs). |
 | `POST` | `/api/v1/seller/verification/{gstin,pan,gstin-assist}` | Authenticated + rate limit | 12/15m (GSTIN/PAN), 15/15m (assist). |
@@ -514,7 +514,7 @@ firebase deploy --only firestore:rules,firestore:indexes --project hylodirect-ea
   - `admin/offers` `DELETE` soft-deletes offer without removing `public_promotional_offers/{id}` in the same transaction.
   - `vendor/inventory` bulk import counts `isDeleted: true` items toward `maxItems`, and item deletion is a **hard delete** (unlike bundles/offers).
   - `orders/create` generates 4-digit pickup OTP using `Math.random()` instead of `crypto.randomInt(1000, 10000)`.
-  - `GET /api/v1/customer/reviews` throws `401` on stale session cookies instead of falling back as guest.
+  - `GET /api/v1/customer/reviews` falls back as guest on invalid/non-customer session cookies (`BUG-18` fixed 2026-12-27), and store order ratings are kept strictly separate (`orderRatingCount`) from `product_reviews` (`productReviewCount`) through `firestore-cache.server.ts`, `storefront.server.ts`, and `city-catalog.server.ts` (`BUG-17`). Unified cold-start display uses `MIN_RATINGS_TO_DISPLAY = 3` (`< 3` → `"New"` / `"ಹೊಸದು"` chip) via `src/lib/ratings/constants.ts` (`CR-15`).
   - `public/manifest.json` (`"/"`) vs. `src/app/manifest.ts` (`"/en/"`) `start_url` mismatch.
   - `/account/settings` renders notification preferences instead of a profile editor.
   - `logger.server.ts` redaction regex misses `phoneNumber`, `ownerPhone`, `verifiedPhone`, `secondaryRecoveryEmail`, `assignedToEmail`, `reviewedByEmail`.

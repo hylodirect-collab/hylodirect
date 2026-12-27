@@ -36,6 +36,7 @@ import {
 } from '@/components/common/StickyActionSystem';
 import { useStickyBehavior } from '@/hooks/useStickyBehavior';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
+import { hasDisplayableRating } from '@/lib/ratings/constants';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { ShareProductButton } from '@/components/customer/ShareProductButton';
 import { ComparePriceTrigger } from '@/components/buyer/ComparePriceTrigger';
@@ -606,10 +607,16 @@ export default function ProductPage({
                 {productName} · {item.unit}
               </p>
               <div className="mt-3 flex items-center gap-2 text-sm">
-                <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300">
-                  <Star className="h-4 w-4 fill-current" />
-                  {reviews.length ? averageRating.toFixed(1) : 'New'}
-                </span>
+                {hasDisplayableRating(averageRating, reviews.length) ? (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 font-bold text-amber-900 dark:text-amber-200 tabular-nums">
+                    <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
+                    {averageRating.toFixed(1)}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-bold text-slate-600 dark:text-slate-300">
+                    {isKn ? 'ಹೊಸದು' : 'New'}
+                  </span>
+                )}
                 <a href="#reviews" className="text-slate-500 dark:text-slate-400 underline">
                   {reviews.length ? `${reviews.length} ${isKn ? 'ವಿಮರ್ಶೆಗಳು' : 'reviews'}` : isKn ? 'ಇನ್ನೂ ವಿಮರ್ಶೆಗಳಿಲ್ಲ' : 'No reviews yet'}
                 </a>

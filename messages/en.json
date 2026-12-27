@@ -375,5 +375,11 @@
       "statusRejected": "Rejected",
       "adminReasonPrefix": "Reason:",
       "previewLabel": "Preview"
+    },
+    "ratings": {
+      "newBadge": "New",
+      "topRated": "Top Rated",
+      "noReviewsYet": "No reviews yet",
+      "reviewsCount": "{count} reviews"
     }
   }

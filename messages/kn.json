@@ -375,5 +375,11 @@
     "statusRejected": "ತಿರಸ್ಕರಿಸಲಾಗಿದೆ",
     "adminReasonPrefix": "ಕಾರಣ:",
     "previewLabel": "ಪೂರ್ವವೀಕ್ಷಣೆ"
+  },
+  "ratings": {
+    "newBadge": "ಹೊಸದು",
+    "topRated": "ಅತಿ ಹೆಚ್ಚು ರೇಟಿಂಗ್",
+    "noReviewsYet": "ಇನ್ನೂ ವಿಮರ್ಶೆಗಳಿಲ್ಲ",
+    "reviewsCount": "{count} ವಿಮರ್ಶೆಗಳು"
   }
 }

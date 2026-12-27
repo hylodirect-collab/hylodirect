@@ -30,14 +30,13 @@ import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { WishlistButton } from '@/components/customer/WishlistButton';
 import { ShareProductButton } from '@/components/customer/ShareProductButton';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveProductImage } from '@/lib/media/product-images';
+import { hasDisplayableRating } from '@/lib/ratings/constants';
 import type {
   CatalogSearchItem,
   ConsolidatedStoreOffer,
   ConsolidatedVariantOption,
 } from '@/types/inventory';
 import type { ProductDiscoveryBadge } from '@/types/merchandising';
-
-const MIN_REVIEWS_FOR_CARD_RATING = 3;
 
 interface Props {
   item: CatalogSearchItem;
@@ -298,8 +297,7 @@ export function DiscoveryProductCard({
     }
   };
 
-  const hasSufficientReviews =
-    item.reviewCount >= MIN_REVIEWS_FOR_CARD_RATING && item.averageRating !== null;
+  const hasSufficientReviews = hasDisplayableRating(item.averageRating, item.reviewCount);
 
   return (
     <article
@@ -630,11 +628,15 @@ export function DiscoveryProductCard({
               </span>
             ) : null}
 
-            {hasSufficientReviews && (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 text-xs font-extrabold text-amber-900 dark:text-amber-200">
+            {hasSufficientReviews ? (
+              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 text-xs font-extrabold text-amber-900 dark:text-amber-200 tabular-nums">
                 {item.averageRating!.toFixed(1)}
                 <Star className="h-2.5 w-2.5 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
                 ({item.reviewCount})
+              </span>
+            ) : (
+              <span className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                {isKn ? 'ಹೊಸದು' : 'New'}
               </span>
             )}
           </div>

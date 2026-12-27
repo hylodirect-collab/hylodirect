@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isTopRated, resolveOrderRatingCount } from '@/lib/ratings/constants';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -548,7 +549,7 @@ export function HomeStorefrontClient({
       list = list.filter((s) => (s.pickupPrepMinutes ?? 15) <= 20);
     }
     if (quickFilters.topRated) {
-      list = list.filter((s) => (s.reviewCount || 0) >= 3 && (s.averageRating || 0) >= 4);
+      list = list.filter((s) => isTopRated(s.averageRating, resolveOrderRatingCount(s)));
     }
     if (quickFilters.offers) {
       list = list.filter(

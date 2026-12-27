@@ -5,6 +5,7 @@ import {
   getCachedDirectoryByCity,
 } from '@/lib/cache/firestore-cache.server';
 import { rankStoresForUser } from '@/lib/ranking/storeRanking';
+import { isTopRated, resolveOrderRatingCount } from '@/lib/ratings/constants';
 import { resolveStoreVertical } from '@/lib/store/verticals';
 
 export async function GET(req: NextRequest) {
@@ -34,7 +35,7 @@ export async function GET(req: NextRequest) {
           return false;
         }
         if (fastPickup && (store.pickupPrepMinutes ?? 15) > 20) return false;
-        if (topRated && ((store.reviewCount || 0) < 3 || (store.averageRating || 0) < 4)) return false;
+        if (topRated && !isTopRated(store.averageRating, resolveOrderRatingCount(store))) return false;
         if (offersOnly && (store.maxDiscountPercent || 0) <= 0 && !store.activeBannerBadge) return false;
         if (vertical && vertical !== 'all' && resolveStoreVertical(store) !== vertical) {
           return false;
