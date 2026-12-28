@@ -205,6 +205,8 @@ export interface PlatformSettings {
   payments?: {
     upiId?: string;
     upiName?: string;
+    qrImageUrl?: string;
+    bankNote?: string;
   };
   updatedAt: string;
   updatedByUid?: string;

@@ -13,6 +13,7 @@ interface PromotionalOffersCarouselProps {
   pincode?: string;
   storeStatus?: string;
   initialOffers?: PublicOfferCard[];
+  ignoreDailyCap?: boolean;
   className?: string;
   onCtaNavigate?: (destination: string, card: PublicOfferCard) => boolean | void;
 }
@@ -174,6 +175,7 @@ export function PromotionalOffersCarousel({
   pincode = '581205',
   storeStatus = '',
   initialOffers,
+  ignoreDailyCap = false,
   className = '',
   onCtaNavigate,
 }: PromotionalOffersCarouselProps) {
@@ -193,7 +195,7 @@ export function PromotionalOffersCarousel({
     const cacheKey = `hylo_offers_cache_${audience}_${placement}_${locale}_${pincode}_${storeStatus}`;
 
     if (hasInitial && initialOffers) {
-      const eligible = initialOffers.filter(isWithinDailyCap);
+      const eligible = ignoreDailyCap ? initialOffers : initialOffers.filter(isWithinDailyCap);
       try {
         window.sessionStorage.setItem(
           cacheKey,
@@ -221,7 +223,7 @@ export function PromotionalOffersCarousel({
         if (!raw) return false;
         const parsed = JSON.parse(raw) as { savedAt: number; offers: PublicOfferCard[] };
         if (Date.now() - parsed.savedAt < 120_000 && Array.isArray(parsed.offers)) {
-          const cachedEligible = parsed.offers.filter(isWithinDailyCap);
+          const cachedEligible = ignoreDailyCap ? parsed.offers : parsed.offers.filter(isWithinDailyCap);
           setOffers(cachedEligible);
           setLoading(false);
           if (cachedEligible[0]) {
@@ -262,7 +264,7 @@ export function PromotionalOffersCarousel({
           // ignore storage quota
         }
 
-        const eligible = rawOffers.filter(isWithinDailyCap);
+        const eligible = ignoreDailyCap ? rawOffers : rawOffers.filter(isWithinDailyCap);
         setOffers(eligible);
         if (eligible[0]) {
           recordSessionImpression(eligible[0], audience, placement);
@@ -284,7 +286,7 @@ export function PromotionalOffersCarousel({
     return () => {
       cancelled = true;
     };
-  }, [audience, placement, locale, pincode, storeStatus, hasInitial, initialOffers]);
+  }, [audience, placement, locale, pincode, storeStatus, hasInitial, initialOffers, ignoreDailyCap]);
 
   useEffect(() => {
     const hasCountdownTarget = offers.some((o) => {

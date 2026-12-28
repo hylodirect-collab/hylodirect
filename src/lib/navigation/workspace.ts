@@ -1,6 +1,7 @@
 export type ActiveWorkspace = 'customer' | 'seller' | 'admin';
 
 const ACTIVE_WS_KEY = 'hylo:active-workspace:v1';
+const LAST_WS_LOCAL_KEY = 'hd_last_workspace_v1';
 const WS_HISTORY_PREFIX = 'hylo:ws-history:v1:';
 const MAX_HISTORY = 24;
 
@@ -60,6 +61,12 @@ export function readStoredWorkspace(): ActiveWorkspace | null {
   } catch {
     // ignore storage failures
   }
+  try {
+    const persisted = window.localStorage.getItem(LAST_WS_LOCAL_KEY);
+    if (persisted === 'customer' || persisted === 'seller' || persisted === 'admin') return persisted;
+  } catch {
+    // ignore storage failures
+  }
   return null;
 }
 
@@ -67,6 +74,11 @@ export function writeStoredWorkspace(workspace: ActiveWorkspace): void {
   if (typeof window === 'undefined') return;
   try {
     window.sessionStorage.setItem(ACTIVE_WS_KEY, workspace);
+  } catch {
+    // ignore
+  }
+  try {
+    window.localStorage.setItem(LAST_WS_LOCAL_KEY, workspace);
   } catch {
     // ignore
   }

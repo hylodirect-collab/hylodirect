@@ -17,7 +17,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     durationDays: 365,
     maxItems: 50,
     searchBoostWeight: 1,
-    descriptionEn: 'Launch your Shiggaon store with essential catalogue & UPI checkout.',
+    descriptionEn: 'Launch your local store with essential catalogue & UPI checkout.',
     features: [
       'Up to 50 shelf SKUs',
       '1x standard directory visibility',
@@ -30,7 +30,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
   },
   {
     id: 'growth-pro',
-    nameEn: 'Shiggaon Growth Pro',
+    nameEn: 'Growth Pro',
     nameKn: 'ಗ್ರೋತ್ ಪ್ರೋ',
     priceInr: 399,
     durationDays: 30,

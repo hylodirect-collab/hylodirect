@@ -592,7 +592,7 @@ export function OfferWizardModal({
   const previewSub =
     previewLocale === 'kn' && subtitleKn.trim()
       ? subtitleKn
-      : subtitleEn || 'On your first order in Shiggaon';
+      : subtitleEn || 'On your first order in your town';
   const previewBadge = previewLocale === 'kn' && badgeKn.trim() ? badgeKn : badgeEn || 'Offer';
   const previewCta =
     previewLocale === 'kn' && ctaLabelKn.trim() ? ctaLabelKn : ctaLabelEn || 'Shop Now';
@@ -1000,7 +1000,7 @@ export function OfferWizardModal({
                     id="wizard-campaign-name"
                     value={campaignName}
                     onChange={(e) => setCampaignName(e.target.value)}
-                    placeholder="e.g. Shiggaon New User ₹50 Off"
+                    placeholder="e.g. New User ₹50 Off"
                     className={`w-full rounded-xl border px-3 py-2 text-xs ${
                       hasFieldError('campaignName')
                         ? 'border-rose-500 bg-rose-50/40 dark:bg-rose-950/45'
@@ -1055,7 +1055,7 @@ export function OfferWizardModal({
                   <input
                     value={subtitleEn}
                     onChange={(e) => setSubtitleEn(e.target.value)}
-                    placeholder="On your first order in Shiggaon"
+                    placeholder="On your first order in your town"
                     className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
                   />
                 </div>
@@ -1230,7 +1230,7 @@ export function OfferWizardModal({
                   <input
                     value={termsEn}
                     onChange={(e) => setTermsEn(e.target.value)}
-                    placeholder="Valid on orders above ₹250 in Shiggaon."
+                    placeholder="Valid on orders above ₹250 in your town."
                     className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs"
                   />
                 </div>
@@ -1318,7 +1318,7 @@ export function OfferWizardModal({
                     id="wizard-alt-text"
                     value={altText}
                     onChange={(e) => setAltText(e.target.value)}
-                    placeholder="Flat ₹50 off on your first order in Shiggaon"
+                    placeholder="Flat ₹50 off on your first order in your town"
                     className={`w-full rounded-xl border px-3 py-2 text-xs ${
                       hasFieldError('altText')
                         ? 'border-rose-500 bg-rose-50/40 dark:bg-rose-950/45'

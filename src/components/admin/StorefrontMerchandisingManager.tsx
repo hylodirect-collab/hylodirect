@@ -7,6 +7,7 @@ import {
   ArrowUp,
   BadgePercent,
   CheckCircle2,
+  ChevronDown,
   Eye,
   EyeOff,
   Image as ImageIcon,
@@ -159,6 +160,10 @@ export function StorefrontMerchandisingManager({
 }) {
   const [subTab, setSubTab] = useState<MerchSubTab>('verticals');
   const [config, setConfig] = useState<StorefrontMerchandisingConfig>(DEFAULT_MERCHANDISING_CONFIG);
+  const [savedConfigSnapshot, setSavedConfigSnapshot] = useState<string>(() =>
+    JSON.stringify(DEFAULT_MERCHANDISING_CONFIG)
+  );
+  const [expandedVerticalId, setExpandedVerticalId] = useState<string | null>(null);
   const [categories, setCategories] = useState<CategoryConfig[]>([]);
   const [stores, setStores] = useState<StoreOption[]>([]);
   const [banners, setBanners] = useState<SellerOfferBanner[]>([]);
@@ -214,7 +219,9 @@ export function StorefrontMerchandisingManager({
       throw new Error(msg);
     }
 
-    setConfig(mergeMerchandisingConfig((merchRes?.config as Partial<StorefrontMerchandisingConfig>) || null));
+    const mergedCfg = mergeMerchandisingConfig((merchRes?.config as Partial<StorefrontMerchandisingConfig>) || null);
+    setConfig(mergedCfg);
+    setSavedConfigSnapshot(JSON.stringify(mergedCfg));
     if (Array.isArray(merchRes?.stores)) setStores(merchRes.stores as StoreOption[]);
     if (Array.isArray(merchRes?.banners)) setBanners(merchRes.banners as SellerOfferBanner[]);
     if (Array.isArray(merchRes?.themePresets) && merchRes.themePresets.length > 0) {
@@ -453,6 +460,7 @@ export function StorefrontMerchandisingManager({
         throw new Error(data.error || 'Could not save merchandising rules.');
       }
       setConfig(data.config);
+      setSavedConfigSnapshot(JSON.stringify(data.config));
       broadcastPublicConfigChange('storefront_merchandising_updated');
       setToast('Global verticals, carousel & section rules synced to Customer Portal.');
       onDataChanged?.();
@@ -687,88 +695,144 @@ export function StorefrontMerchandisingManager({
         </div>
       )}
 
-      {/* TAB 1: Store Verticals ("Explore Local Stores") */}
+      {/* TAB 1: Store Verticals ("Explore Local Stores") — Compact Collapsible Accordions */}
       {subTab === 'verticals' && (
-        <div className="space-y-2.5">
-          {verticals.map((v, idx) => (
-            <div
-              key={v.id}
-              className={`rounded-2xl border bg-white dark:bg-slate-900 p-3.5 shadow-2xs ${
-                v.enabled ? 'border-slate-200 dark:border-slate-800' : 'border-slate-200/70 dark:border-slate-800 opacity-65'
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
-                    {idx + 1}
-                  </span>
-                  <span className="rounded-md bg-blue-50 dark:bg-blue-950/45 px-2 py-0.5 font-mono text-xs font-bold text-[#1E3A8A] dark:text-blue-300">
-                    {v.id}
-                  </span>
+        <div className="space-y-2">
+          {verticals.map((v, idx) => {
+            const isExpanded = expandedVerticalId === v.id;
+            return (
+              <div
+                key={v.id}
+                className={`overflow-hidden rounded-2xl border bg-white transition dark:bg-slate-900 ${
+                  v.enabled
+                    ? 'border-slate-200 dark:border-slate-800'
+                    : 'border-slate-200/70 opacity-70 dark:border-slate-800'
+                }`}
+              >
+                <div className="flex min-h-[56px] items-center justify-between gap-2 px-3 py-2">
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    onClick={() => setExpandedVerticalId(isExpanded ? null : v.id)}
+                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A]"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-[#1E3A8A] tabular-nums dark:bg-slate-800 dark:text-blue-300">
+                      {idx + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {v.labelEn}
+                      </p>
+                      <p className="truncate text-[11px] font-normal text-slate-500 dark:text-slate-400">
+                        {v.labelKn} · {v.iconKey}
+                      </p>
+                    </div>
+                  </button>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={v.id === 'all'}
+                      onClick={() => updateVertical(idx, { enabled: !v.enabled })}
+                      className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium disabled:opacity-50 ${
+                        v.enabled
+                          ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-800/70'
+                          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                      }`}
+                    >
+                      {v.enabled ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                      <span className="hidden sm:inline">{v.enabled ? 'Active' : 'Hidden'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-label={isExpanded ? `Collapse ${v.labelEn}` : `Expand ${v.labelEn}`}
+                      onClick={() => setExpandedVerticalId(isExpanded ? null : v.id)}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                    >
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={idx <= 1}
-                    onClick={() => moveVertical(idx, -1)}
-                    aria-label="Move vertical up"
-                    className="rounded-lg border border-slate-200 dark:border-slate-800 p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-35"
-                  >
-                    <ArrowUp className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={idx === 0 || idx === verticals.length - 1}
-                    onClick={() => moveVertical(idx, 1)}
-                    aria-label="Move vertical down"
-                    className="rounded-lg border border-slate-200 dark:border-slate-800 p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-35"
-                  >
-                    <ArrowDown className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={v.id === 'all'}
-                    onClick={() => updateVertical(idx, { enabled: !v.enabled })}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold disabled:opacity-50 ${
-                      v.enabled
-                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 ring-1 ring-emerald-200'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    {v.enabled ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                    {v.enabled ? 'Active' : 'Hidden'}
-                  </button>
-                </div>
-              </div>
+                {isExpanded && (
+                  <div className="space-y-3 border-t border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                          English Name
+                        </label>
+                        <input
+                          value={v.labelEn}
+                          onChange={(e) => updateVertical(idx, { labelEn: e.target.value })}
+                          placeholder="English label"
+                          className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                          Kannada Name
+                        </label>
+                        <input
+                          value={v.labelKn}
+                          onChange={(e) => updateVertical(idx, { labelKn: e.target.value })}
+                          placeholder="Kannada label"
+                          className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                          Subtitle
+                        </label>
+                        <input
+                          value={v.subtitleEn}
+                          onChange={(e) => updateVertical(idx, { subtitleEn: e.target.value })}
+                          placeholder="Short subtitle"
+                          className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-normal text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                          Icon
+                        </label>
+                        <BrandedPickerTrigger
+                          label={ICON_OPTIONS.find((opt) => opt.key === v.iconKey)?.label || v.iconKey}
+                          ariaLabel={`Select icon for ${v.labelEn}`}
+                          onClick={() => setVerticalIconEditIdx(idx)}
+                        />
+                      </div>
+                    </div>
 
-              <div className="mt-2.5 grid gap-2 sm:grid-cols-4">
-                <input
-                  value={v.labelEn}
-                  onChange={(e) => updateVertical(idx, { labelEn: e.target.value })}
-                  placeholder="English label"
-                  className="rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-1.5 text-xs font-semibold"
-                />
-                <input
-                  value={v.labelKn}
-                  onChange={(e) => updateVertical(idx, { labelKn: e.target.value })}
-                  placeholder="Kannada label"
-                  className="rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-1.5 text-xs font-semibold"
-                />
-                <input
-                  value={v.subtitleEn}
-                  onChange={(e) => updateVertical(idx, { subtitleEn: e.target.value })}
-                  placeholder="Subtitle"
-                  className="rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-1.5 text-xs font-medium"
-                />
-                <BrandedPickerTrigger
-                  label={ICON_OPTIONS.find((opt) => opt.key === v.iconKey)?.label || v.iconKey}
-                  ariaLabel={`Select icon for ${v.labelEn}`}
-                  onClick={() => setVerticalIconEditIdx(idx)}
-                />
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5 dark:border-slate-700/70">
+                      <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-medium text-[#1E3A8A] dark:bg-blue-950/50 dark:text-blue-300">
+                        ID: {v.id}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={idx <= 1}
+                          onClick={() => moveVertical(idx, -1)}
+                          className="inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" /> Move Up
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === 0 || idx === verticals.length - 1}
+                          onClick={() => moveVertical(idx, 1)}
+                          className="inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" /> Move Down
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -1532,9 +1596,9 @@ export function StorefrontMerchandisingManager({
           </div>
         </div>
       )}
-      {/* Consistent Unified Sticky Save/Sync Bar Across All 4 Tabs */}
+      {/* Consistent Unified Sticky Save/Sync Bar Across All 4 Tabs (visible when dirty on global tabs, or always on store tab) */}
       <StickyBottomBar
-        visible={!pickerOpen}
+        visible={!pickerOpen && (subTab === 'stores' ? Boolean(storeForm) : JSON.stringify(config) !== savedConfigSnapshot)}
         aboveDock={aboveDock}
         ariaLabel="Save storefront merchandising changes"
       >

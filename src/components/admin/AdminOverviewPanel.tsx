@@ -345,12 +345,12 @@ export function AdminOverviewPanel({
                       : '0 Pending'}
                   </span>
                 </div>
-                <p className="mt-1.5 text-2xl font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">
-                  {metrics.pendingStores + (metrics.pendingStoreChangesCount ?? 0)}
+                <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                  {metrics.approvedStores}
                 </p>
                 <p className="mt-1 truncate text-xs text-slate-600 dark:text-slate-300">
                   {(metrics.pendingStoreChangesCount ?? 0) > 0
-                    ? `${metrics.pendingStoreChangesCount} change reqs · ${metrics.approvedStores} live`
+                    ? `${metrics.approvedStores} live · ${metrics.pendingStoreChangesCount} change reqs`
                     : `${metrics.approvedStores} live · ${metrics.suspendedStores} paused`}
                 </p>
               </button>

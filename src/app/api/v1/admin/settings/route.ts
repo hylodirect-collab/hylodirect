@@ -512,6 +512,32 @@ export async function PUT(req: NextRequest) {
         ...current.notificationTemplates,
         ...(body.notificationTemplates || {}),
       },
+      ...(body.payments !== undefined
+        ? {
+            payments: (() => {
+              const rawPay =
+                body.payments && typeof body.payments === 'object'
+                  ? (body.payments as Record<string, unknown>)
+                  : {};
+              const upiId =
+                typeof rawPay.upiId === 'string' ? rawPay.upiId.trim().slice(0, 120) : current.payments?.upiId || '';
+              if (upiId && !/^[\w.-]+@[\w.-]+$/.test(upiId)) {
+                throw new Error('INVALID_PLATFORM_UPI_ID');
+              }
+              const upiName =
+                typeof rawPay.upiName === 'string' ? rawPay.upiName.trim().slice(0, 100) : current.payments?.upiName || '';
+              const rawQr =
+                typeof rawPay.qrImageUrl === 'string' ? rawPay.qrImageUrl.trim().slice(0, 500) : '';
+              const qrImageUrl =
+                rawQr && (/^https:\/\//i.test(rawQr) || rawQr.startsWith('/')) ? rawQr : '';
+              const bankNote =
+                typeof rawPay.bankNote === 'string' ? rawPay.bankNote.trim().slice(0, 300) : '';
+              return { upiId, upiName, qrImageUrl, bankNote };
+            })(),
+          }
+        : current.payments
+          ? { payments: current.payments }
+          : {}),
       updatedAt: nowIso,
       updatedByUid: identity.uid,
       updatedByEmail: identity.email || '',
@@ -540,6 +566,7 @@ export async function PUT(req: NextRequest) {
       'customerOrderRestrictions',
       'orderInactivityTimeouts',
       'notificationTemplates',
+      'payments',
     ];
 
     const batch = adminDb.batch();
@@ -647,6 +674,12 @@ export async function PUT(req: NextRequest) {
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
       return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+    }
+    if (error instanceof Error && error.message === 'INVALID_PLATFORM_UPI_ID') {
+      return NextResponse.json(
+        { error: 'Enter a valid receiving UPI ID (example: name@bank).' },
+        { status: 400 }
+      );
     }
     console.error('[admin/settings PUT] error:', error);
     return NextResponse.json({ error: 'Could not save platform settings.' }, { status: 500 });

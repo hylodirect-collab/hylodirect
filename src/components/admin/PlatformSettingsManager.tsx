@@ -8,6 +8,7 @@ import {
   ChevronRight,
   FileText,
   History,
+  MapPin,
   Play,
   RefreshCw,
   Save,
@@ -48,6 +49,8 @@ import {
   normalizePriceCompareMarketplaces,
 } from '@/lib/priceCompare/marketplaces';
 import { PlanFeaturesMatrixCard } from '@/components/admin/PlanFeaturesMatrixCard';
+import { CitiesManager } from '@/components/admin/CitiesManager';
+import { TestDataSeederBar } from '@/components/admin/TestDataSeederBar';
 import {
   DEFAULT_FULFILLMENT_SETTINGS,
   DEFAULT_PHONE_OTP_SETTINGS,
@@ -65,6 +68,7 @@ import type {
 export type SettingsSectionKey =
   | 'hub'
   | 'business-rules'
+  | 'towns'
   | 'verification'
   | 'fulfillment'
   | 'appearance'
@@ -87,11 +91,18 @@ export const SETTINGS_SECTIONS_META: ReadonlyArray<{
     iconCls: 'bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300',
   },
   {
+    id: 'towns',
+    title: 'Towns & Seeding',
+    subtitle: 'Active service towns, pincodes & non-prod QA seed tools',
+    icon: MapPin,
+    iconCls: 'bg-sky-50 dark:bg-sky-950/45 text-sky-700 dark:text-sky-300',
+  },
+  {
     id: 'verification',
     title: 'Verification & OTP',
-    subtitle: 'Phone OTP providers, DLT readiness, rate limits & checkout enforcement',
+    subtitle: 'Active Firebase Phone Auth status & future DLT readiness',
     icon: Smartphone,
-    iconCls: 'bg-violet-50 dark:bg-violet-950/45 text-violet-800',
+    iconCls: 'bg-violet-50 dark:bg-violet-950/45 text-violet-800 dark:text-violet-300',
   },
   {
     id: 'fulfillment',
@@ -389,7 +400,8 @@ export function PlatformSettingsManager({
   }
 
   const activeSectionMeta = SETTINGS_SECTIONS_META.find((s) => s.id === section);
-  const isEditableSection = section !== 'audit-log';
+  const isEditableSection =
+    section !== 'audit-log' && section !== 'towns' && section !== 'verification';
   const verificationProvider = verificationSettings?.phoneOtpProvider || 'firebase';
   const isSelectedSmsProvider =
     verificationProvider === 'firebase' ||
@@ -847,189 +859,80 @@ export function PlatformSettingsManager({
           </div>
         )}
 
-        {section === 'verification' && verificationSettings && (
+        {section === 'verification' && (
           <div className="hd-surface space-y-4 p-4 sm:p-5">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
-                <input
-                  type="checkbox"
-                  disabled={!canManageSettings}
-                  checked={verificationSettings.phoneOtpEnabled}
-                  onChange={(e) =>
-                    setVerificationSettings({
-                      ...verificationSettings,
-                      phoneOtpEnabled: e.target.checked,
-                      ...(e.target.checked ? {} : { enforceCustomerOtpOnCheckout: false }),
-                    })
-                  }
-                  className="h-5 w-5 accent-[#1E3A8A]"
-                />
-                <span>{verificationT('enabled')}</span>
-              </label>
-
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
-                  {verificationT('provider')}
-                </label>
-                <BrandedSelectField
-                  disabled={!canManageSettings}
-                  value={verificationSettings.phoneOtpProvider}
-                  onChange={(providerValue) => {
-                    const provider = providerValue as PhoneOtpVerificationSettings['phoneOtpProvider'];
-                    const isSms =
-                      provider === 'firebase' ||
-                      provider === 'msg91' ||
-                      provider === 'fast2sms';
-                    setVerificationSettings({
-                      ...verificationSettings,
-                      phoneOtpProvider: provider,
-                      ...(isSms
-                        ? {}
-                        : { enforceCustomerOtpOnCheckout: false }),
-                    });
-                  }}
-                  title={verificationT('provider')}
-                  ariaLabel="Phone OTP provider"
-                  options={[
-                    { value: 'firebase', label: verificationT('providerFirebase') },
-                    { value: 'msg91', label: verificationT('providerMsg91') },
-                    { value: 'fast2sms', label: verificationT('providerFast2sms') },
-                    { value: 'wa_assisted', label: verificationT('providerWaAssisted') },
-                    { value: 'none', label: verificationT('providerNone') },
-                  ]}
-                  className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-hidden focus:ring-2 focus:ring-blue-200"
-                />
-              </div>
-
-              <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-sm font-semibold text-slate-900 dark:text-slate-100 sm:col-span-2">
-                <input
-                  type="checkbox"
-                  disabled={
-                    !canManageSettings ||
-                    !verificationSettings.phoneOtpEnabled ||
-                    !isSelectedSmsProvider
-                  }
-                  checked={verificationSettings.enforceCustomerOtpOnCheckout}
-                  onChange={(e) =>
-                    setVerificationSettings({
-                      ...verificationSettings,
-                      enforceCustomerOtpOnCheckout: e.target.checked,
-                    })
-                  }
-                  className="h-5 w-5 accent-[#1E3A8A]"
-                />
-                <span>{verificationT('enforceCheckout')}</span>
-              </label>
-            </div>
-
-            <div className="grid min-w-0 grid-cols-2 gap-2">
-              {(
-                [
-                  ['otpLength', 'otpLength', 4, 9],
-                  ['otpExpirySeconds', 'otpExpiry', 60, 600],
-                  ['resendCooldownSeconds', 'resendCooldown', 15, 300],
-                  ['maxVerificationAttempts', 'maxAttempts', 1, 10],
-                  ['dailySendLimit', 'dailyLimit', 1, 20],
-                  ['hourlySendLimit', 'hourlyLimit', 1, 10],
-                ] as const
-              ).map(([key, labelKey, min, max]) => (
-                <div key={key}>
-                  <label
-                    htmlFor={`phone-otp-${key}`}
-                    className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200"
-                  >
-                    {verificationT(labelKey)}
-                  </label>
-                  <input
-                    id={`phone-otp-${key}`}
-                    type="number"
-                    min={min}
-                    max={max}
-                    step={1}
-                    disabled={!canManageSettings}
-                    value={verificationSettings[key]}
-                    onChange={(e) =>
-                      setVerificationSettings({
-                        ...verificationSettings,
-                        [key]: Number(e.target.value),
-                      })
-                    }
-                    className="min-h-[44px] w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] dark:focus:border-[#F59E0B] focus:outline-hidden focus:ring-2 focus:ring-blue-200"
-                  />
-                </div>
-              ))}
-            </div>
-
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 p-3">
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
-                {verificationT('providerReadiness')}
-              </h3>
-              <div className="mt-2 space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs">
-                  <p className="font-extrabold text-slate-900 dark:text-slate-100">
-                    {verificationT('providerFirebase')}
+            {/* Clean Read-Only Active Provider Status Card */}
+            <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-800/60 dark:bg-emerald-950/35">
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#10B981] shadow-2xs dark:bg-slate-900">
+                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium tracking-wide text-emerald-800 uppercase dark:text-emerald-300">
+                    Active Auth Provider
                   </p>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1">
-                    <span
-                      className={
-                        providerReadiness?.firebase?.identityPlatformReady
-                          ? 'text-emerald-800 dark:text-emerald-300'
-                          : 'text-rose-800 dark:text-rose-300'
-                      }
-                    >
-                      {verificationT('configured')}:{' '}
-                      {verificationT(
-                        providerReadiness?.firebase?.identityPlatformReady ? 'ready' : 'notReady'
-                      )}
-                    </span>
-                    <span
-                      className={
-                        providerReadiness?.firebase?.configured
-                          ? 'text-emerald-800 dark:text-emerald-300'
-                          : 'text-rose-800 dark:text-rose-300'
-                      }
-                    >
-                      {verificationT('dltConfigured')}:{' '}
-                      {verificationT(providerReadiness?.firebase?.configured ? 'ready' : 'notReady')}
-                    </span>
-                  </div>
+                  <h3 className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Firebase Phone Auth (Shared Shortcode)
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    Phone OTP is live in production for Seller and Customer sign-in via Firebase Authentication. Misleading legacy disable toggles are hidden to prevent accidental misconfiguration.
+                  </p>
                 </div>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+                Live
+              </span>
+            </div>
 
+            {/* Collapsible Future DLT / Custom Provider Readiness (MSG91 / 2Factor) */}
+            <details className="group rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/60">
+              <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                <span>Future DLT / Custom Provider Readiness (MSG91 / 2Factor)</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-90" />
+              </summary>
+              <div className="space-y-2 border-t border-slate-200 px-4 py-3 dark:border-slate-700">
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  Optional future migration for zero-tap Android WebOTP: configure a DLT-registered template ending with{' '}
+                  <code className="rounded bg-white px-1 py-0.5 font-mono text-[11px] text-[#1E3A8A] dark:bg-slate-900 dark:text-blue-300">
+                    @hylodirect.in #&lt;code&gt;
+                  </code>
+                  .
+                </p>
                 {(['msg91', 'fast2sms'] as const).map((dltProviderKey) => {
                   const status = providerReadiness?.[dltProviderKey];
                   return (
                     <div
                       key={dltProviderKey}
-                      className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                      className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-extrabold text-slate-900 dark:text-slate-100">
+                        <p className="font-semibold text-slate-900 dark:text-slate-100">
                           {verificationT(
                             dltProviderKey === 'msg91' ? 'providerMsg91' : 'providerFast2sms'
                           )}
                         </p>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
                             status?.ready
-                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
-                              : 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'
+                              ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+                              : 'bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
                           }`}
                         >
                           {verificationT(status?.ready ? 'ready' : 'notReady')}
                         </span>
                       </div>
-                      <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
-                        <span className={status?.dltEntityIdConfigured ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}>
+                      <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
+                        <span className={status?.dltEntityIdConfigured ? 'text-emerald-700 dark:text-emerald-300' : ''}>
                           {status?.dltEntityIdConfigured ? '✓' : '○'} {verificationT('dltEntityChecklist')}
                         </span>
-                        <span className={status?.senderIdConfigured ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}>
+                        <span className={status?.senderIdConfigured ? 'text-emerald-700 dark:text-emerald-300' : ''}>
                           {status?.senderIdConfigured ? '✓' : '○'} {verificationT('dltSenderChecklist')}{' '}
                           ({status?.senderId || 'HYLODR'})
                         </span>
-                        <span className={status?.templateIdConfigured ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}>
+                        <span className={status?.templateIdConfigured ? 'text-emerald-700 dark:text-emerald-300' : ''}>
                           {status?.templateIdConfigured ? '✓' : '○'} {verificationT('dltTemplateChecklist')}
                         </span>
-                        <span className={status?.apiKeyConfigured ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}>
+                        <span className={status?.apiKeyConfigured ? 'text-emerald-700 dark:text-emerald-300' : ''}>
                           {status?.apiKeyConfigured ? '✓' : '○'} {verificationT('dltApiChecklist')}
                         </span>
                       </div>
@@ -1037,30 +940,7 @@ export function PlatformSettingsManager({
                   );
                 })}
               </div>
-            </div>
-
-            {verificationProvider === 'firebase' && verificationSettings.phoneOtpEnabled && (
-              <p className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/40 p-3 text-xs leading-relaxed font-semibold text-amber-950 dark:text-amber-200">
-                {verificationT('firebaseShortcodeNote')}
-              </p>
-            )}
-
-            {showDltWarning && (
-              <p role="alert" className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs font-semibold text-amber-950 dark:text-amber-200">
-                {verificationT('dltWarning')}
-              </p>
-            )}
-            {showMissingProviderWarning && (
-              <p role="alert" className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs font-semibold text-amber-950 dark:text-amber-200">
-                {verificationT('providerMissing')}
-              </p>
-            )}
-            {verificationSettings.phoneOtpProvider === 'wa_assisted' && (
-              <p className="rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/45 p-3 text-xs font-semibold text-blue-950 dark:text-blue-200">
-                {verificationT('manualNote')}
-              </p>
-            )}
-            <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">{verificationT('dltNote')}</p>
+            </details>
           </div>
         )}
 
@@ -1620,6 +1500,15 @@ export function PlatformSettingsManager({
       </form>
 
       {/* SECTION 5: HUMAN-READABLE SETTINGS AUDIT LOG */}
+      {section === 'towns' && (
+        <div className="space-y-4">
+          <CitiesManager onDataChanged={onDataChanged} />
+          {process.env.NODE_ENV !== 'production' && (
+            <TestDataSeederBar onSeeded={() => onDataChanged?.()} />
+          )}
+        </div>
+      )}
+
       {section === 'audit-log' && (
         <div className="hd-surface space-y-3 p-4 sm:p-5">
           {auditLogs.length === 0 ? (
@@ -1775,9 +1664,7 @@ export function PlatformSettingsManager({
                 <StickyButton
                   variant="secondary"
                   onClick={() => {
-                    if (section === 'verification' && savedVerificationSnapshot) {
-                      setVerificationSettings(JSON.parse(savedVerificationSnapshot) as PhoneOtpVerificationSettings);
-                    } else if (section === 'fulfillment' && savedFulfillmentSnapshot) {
+                    if (section === 'fulfillment' && savedFulfillmentSnapshot) {
                       setFulfillmentSettings(JSON.parse(savedFulfillmentSnapshot) as FulfillmentSettings);
                     } else {
                       setSettings(JSON.parse(savedSnapshot) as PlatformSettings);

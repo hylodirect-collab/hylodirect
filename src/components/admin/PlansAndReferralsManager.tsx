@@ -8,10 +8,13 @@ import {
   CheckCircle2,
   Edit3,
   Plus,
+  QrCode,
   RotateCcw,
   Save,
   Share2,
   Star,
+  Upload,
+  Wallet,
   X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/client';
@@ -79,6 +82,13 @@ export function PlansAndReferralsManager() {
     creditedCount: number;
     blockedCount: number;
   } | null>(null);
+  const [platformUpiId, setPlatformUpiId] = useState('');
+  const [platformUpiName, setPlatformUpiName] = useState('');
+  const [platformQrUrl, setPlatformQrUrl] = useState('');
+  const [platformBankNote, setPlatformBankNote] = useState('');
+  const [uploadingQr, setUploadingQr] = useState(false);
+  const [savingPayment, setSavingPayment] = useState(false);
+  const [fullPlatformSettings, setFullPlatformSettings] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -87,10 +97,30 @@ export function PlansAndReferralsManager() {
   const loadGrowthConfig = async () => {
     setLoading(true);
     try {
-      const [plansRes, refRes] = await Promise.all([
+      const [plansRes, refRes, settingsRes] = await Promise.all([
         apiFetch('/api/v1/admin/plans', { cache: 'no-store' }),
         apiFetch('/api/v1/admin/referrals', { cache: 'no-store' }),
+        apiFetch('/api/v1/admin/settings', { cache: 'no-store' }).catch(() => null),
       ]);
+      if (settingsRes?.ok) {
+        const sJson = (await settingsRes.json().catch(() => null)) as {
+          settings?: Record<string, unknown> & {
+            payments?: {
+              upiId?: string;
+              upiName?: string;
+              qrImageUrl?: string;
+              bankNote?: string;
+            };
+          };
+        } | null;
+        if (sJson?.settings) {
+          setFullPlatformSettings(sJson.settings);
+          setPlatformUpiId(sJson.settings.payments?.upiId || '');
+          setPlatformUpiName(sJson.settings.payments?.upiName || '');
+          setPlatformQrUrl(sJson.settings.payments?.qrImageUrl || '');
+          setPlatformBankNote(sJson.settings.payments?.bankNote || '');
+        }
+      }
       const plansJson = (await plansRes.json()) as {
         plans?: SubscriptionPlan[];
         error?: string;
@@ -247,7 +277,7 @@ export function PlansAndReferralsManager() {
           durationDays: 365,
           maxItems: 50,
           searchBoostWeight: 1,
-          descriptionEn: 'Launch your Shiggaon store with essential catalogue & UPI checkout.',
+          descriptionEn: 'Launch your local store with essential catalogue & UPI checkout.',
           features: [
             'Up to 50 shelf SKUs',
             '1x standard directory visibility',
@@ -260,7 +290,7 @@ export function PlansAndReferralsManager() {
         },
         {
           id: 'growth-pro',
-          nameEn: 'Shiggaon Growth Pro',
+          nameEn: 'Growth Pro',
           nameKn: 'ಗ್ರೋತ್ ಪ್ರೋ',
           priceInr: 199,
           durationDays: 30,
@@ -404,14 +434,14 @@ export function PlansAndReferralsManager() {
                   )}
                 </div>
 
-                {/* Dedicated bottom action row */}
-                <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-slate-200/70 dark:border-slate-800 pt-2.5">
+                {/* Dedicated single-line bottom action row */}
+                <div className="flex flex-nowrap items-center justify-end gap-1.5 overflow-x-auto border-t border-slate-200/70 pt-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-slate-800">
                   <button
                     type="button"
                     disabled={saving || index === 0}
                     onClick={() => void movePlan(index, -1)}
                     aria-label={`Move ${p.nameEn} up`}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
                   >
                     <ArrowUp className="h-3.5 w-3.5" />
                   </button>
@@ -420,7 +450,7 @@ export function PlansAndReferralsManager() {
                     disabled={saving || index === plans.length - 1}
                     onClick={() => void movePlan(index, 1)}
                     aria-label={`Move ${p.nameEn} down`}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
                   >
                     <ArrowDown className="h-3.5 w-3.5" />
                   </button>
@@ -429,7 +459,7 @@ export function PlansAndReferralsManager() {
                       type="button"
                       disabled={saving}
                       onClick={() => void setDefaultPlan(p.id)}
-                      className="inline-flex h-9 items-center rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-2.5 text-xs font-bold text-amber-900 dark:text-amber-200 hover:bg-amber-100 disabled:opacity-40"
+                      className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 px-2.5 text-xs font-medium text-amber-900 dark:text-amber-200 hover:bg-amber-100 disabled:opacity-40"
                     >
                       Set Default
                     </button>
@@ -438,7 +468,7 @@ export function PlansAndReferralsManager() {
                     type="button"
                     disabled={saving}
                     onClick={() => void togglePlanActive(p.id)}
-                    className="inline-flex h-9 items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
+                    className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
                   >
                     {p.isActive ? 'Deactivate' : 'Activate'}
                   </button>
@@ -447,9 +477,9 @@ export function PlansAndReferralsManager() {
                     disabled={saving}
                     onClick={() => setEditingForm(planToForm(p))}
                     aria-label={`Edit ${p.nameEn}`}
-                    className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#1E3A8A]/25 dark:border-blue-700/55 bg-blue-50/70 dark:bg-blue-950/40 px-2.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-100"
+                    className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-[#1E3A8A]/25 dark:border-blue-700/55 bg-blue-50/70 dark:bg-blue-950/40 px-2.5 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300 hover:bg-blue-100"
                   >
-                    <Edit3 className="h-3.5 w-3.5" />
+                    <Edit3 className="h-3.5 w-3.5 shrink-0" />
                     <span>Edit</span>
                   </button>
                 </div>
@@ -719,6 +749,179 @@ export function PlansAndReferralsManager() {
           className="min-h-11 rounded-xl bg-[#F59E0B] px-5 py-2.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-[#F59E0B]/90 disabled:opacity-50"
         >
           Save Referral Rules
+        </button>
+      </form>
+
+      {/* Platform Payment / Receiving UPI Details (for Seller Plans & Dues UTR Transfers) */}
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const cleanUpi = platformUpiId.trim();
+          if (cleanUpi && !/^[\w.-]+@[\w.-]+$/.test(cleanUpi)) {
+            setError('Enter a valid receiving UPI ID (example: hylodirect@icici).');
+            return;
+          }
+          setSavingPayment(true);
+          setToast(null);
+          setError(null);
+          try {
+            const payload = {
+              ...(fullPlatformSettings || {}),
+              payments: {
+                upiId: cleanUpi,
+                upiName: platformUpiName.trim(),
+                qrImageUrl: platformQrUrl.trim(),
+                bankNote: platformBankNote.trim(),
+              },
+            };
+            const res = await apiFetch('/api/v1/admin/settings', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            const data = (await res.json()) as {
+              settings?: Record<string, unknown>;
+              error?: string;
+            };
+            if (!res.ok) throw new Error(data.error || 'Could not save receiving UPI details.');
+            if (data.settings) setFullPlatformSettings(data.settings);
+            setToast('Platform receiving UPI & payment details saved.');
+          } catch (saveErr) {
+            setError(saveErr instanceof Error ? saveErr.message : 'Save failed.');
+          } finally {
+            setSavingPayment(false);
+          }
+        }}
+        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
+      >
+        <div className="flex items-start gap-2.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1E3A8A] dark:bg-blue-950/50 dark:text-blue-300">
+            <Wallet className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-[#1E3A8A] dark:text-blue-300">
+              Platform Payment / Receiving UPI
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Company UPI &amp; QR details shown to sellers paying for PRO/ULTRA plans or dues. Leave blank to fall back to server environment defaults.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="plat-upi-id" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Receiving UPI ID
+            </label>
+            <input
+              id="plat-upi-id"
+              value={platformUpiId}
+              onChange={(e) => setPlatformUpiId(e.target.value)}
+              placeholder="e.g. hylodirect@icici"
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            />
+          </div>
+          <div>
+            <label htmlFor="plat-upi-name" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+              UPI Display Name
+            </label>
+            <input
+              id="plat-upi-name"
+              value={platformUpiName}
+              onChange={(e) => setPlatformUpiName(e.target.value)}
+              placeholder="e.g. Bloomlite Technologies"
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="plat-bank-note" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Bank / Transfer Note (optional)
+            </label>
+            <textarea
+              id="plat-bank-note"
+              rows={2}
+              maxLength={300}
+              value={platformBankNote}
+              onChange={(e) => setPlatformBankNote(e.target.value)}
+              placeholder="Optional instructions, e.g. Share 12-digit UTR after paying for plan activation."
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/70">
+          {platformQrUrl ? (
+            <img
+              src={platformQrUrl}
+              alt="Platform UPI QR preview"
+              className="h-16 w-16 shrink-0 rounded-xl border border-slate-200 bg-white object-contain p-1 dark:border-slate-700"
+            />
+          ) : (
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white text-slate-400 dark:border-slate-600 dark:bg-slate-900">
+              <QrCode className="h-6 w-6" aria-hidden="true" />
+            </span>
+          )}
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <p className="text-xs font-medium text-slate-800 dark:text-slate-200">
+              Payment QR Image (optional, Cloudinary WebP)
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#1E3A8A]/30 bg-white px-3 text-xs font-medium text-[#1E3A8A] transition hover:bg-blue-50 dark:border-blue-700/60 dark:bg-slate-900 dark:text-blue-300">
+                <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{uploadingQr ? 'Uploading...' : platformQrUrl ? 'Replace QR' : 'Upload QR'}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="sr-only"
+                  disabled={uploadingQr}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    setUploadingQr(true);
+                    setError(null);
+                    try {
+                      const fd = new FormData();
+                      fd.append('file', file);
+                      fd.append('folder', 'platform-payments');
+                      const res = await apiFetch('/api/v1/media/upload', {
+                        method: 'POST',
+                        body: fd,
+                      });
+                      const json = (await res.json()) as { url?: string; error?: string };
+                      if (!res.ok || !json.url) {
+                        throw new Error(json.error || 'Could not upload QR image.');
+                      }
+                      setPlatformQrUrl(json.url);
+                      setToast('QR uploaded — tap Save Receiving Details to persist.');
+                    } catch (uploadErr) {
+                      setError(uploadErr instanceof Error ? uploadErr.message : 'QR upload failed.');
+                    } finally {
+                      setUploadingQr(false);
+                    }
+                  }}
+                />
+              </label>
+              {platformQrUrl && (
+                <button
+                  type="button"
+                  onClick={() => setPlatformQrUrl('')}
+                  className="inline-flex min-h-[40px] items-center rounded-xl border border-slate-200 px-3 text-xs font-medium text-rose-700 hover:bg-rose-50 dark:border-slate-700 dark:text-rose-300"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={savingPayment || uploadingQr}
+          className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-5 text-xs font-semibold text-white transition hover:bg-[#14295F] disabled:opacity-50 dark:bg-[#F59E0B] dark:text-slate-900"
+        >
+          <Save className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{savingPayment ? 'Saving...' : 'Save Receiving Details'}</span>
         </button>
       </form>
     </div>

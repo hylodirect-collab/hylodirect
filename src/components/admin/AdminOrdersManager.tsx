@@ -305,7 +305,35 @@ export function AdminOrdersManager({
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center">
           <ClipboardList className="mx-auto h-7 w-7 text-slate-400" />
-          <p className="mt-2 text-sm font-bold text-slate-700 dark:text-slate-300">No matching orders</p>
+          <p className="mt-2 text-sm font-semibold text-slate-800 dark:text-slate-200">
+            {view === 'action_needed'
+              ? 'No orders need action right now'
+              : 'No matching orders'}
+          </p>
+          {view === 'action_needed' && (
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentPage(1);
+                  setView('exceptions');
+                }}
+                className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300 bg-amber-50 px-3.5 text-xs font-medium text-amber-900 transition hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200"
+              >
+                Auto-Cancelled / Exceptions ({counts?.exceptions ?? 0})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentPage(1);
+                  setView('all');
+                }}
+                className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-medium text-[#1E3A8A] transition hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-300"
+              >
+                All Orders ({counts?.all ?? 0})
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-2">

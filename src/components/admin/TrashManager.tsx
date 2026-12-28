@@ -395,56 +395,60 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
             return (
               <div
                 key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs"
+                className="flex flex-col gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs"
               >
-                <div className="flex min-w-0 flex-1 items-start gap-3">
+                <div className="flex min-w-0 items-start gap-3">
                   <input
                     type="checkbox"
                     checked={selectedIds.includes(item.id)}
                     onChange={() => toggleSelect(item.id)}
                     aria-label={`Select ${item.name}`}
-                    className="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-700"
+                    className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 dark:border-slate-700"
                   />
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1 break-words">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-blue-50 dark:bg-blue-950/45 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300">
+                      <span className="shrink-0 rounded-full bg-blue-50 dark:bg-blue-950/45 px-2 py-0.5 text-xs font-semibold text-[#1E3A8A] dark:text-blue-300">
                         {TYPE_LABELS[item.entityType] || item.entityType}
                       </span>
-                      <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100">{item.name}</p>
+                      <p className="min-w-0 break-words text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {item.name}
+                      </p>
                       {item.linkedCount > 0 && (
-                        <span className="rounded-full bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">
+                        <span className="shrink-0 rounded-full bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-300">
                           {item.linkedCount} linked record(s)
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-                      Deleted by <strong>{item.deletedByEmail}</strong> on{' '}
+                    <p className="mt-1.5 break-words text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                      Deleted by <strong className="break-all">{item.deletedByEmail}</strong> on{' '}
                       {new Date(item.deletedAt).toLocaleString()} • Expires in{' '}
                       <strong className={daysLeft <= 3 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-800 dark:text-slate-200'}>
                         {daysLeft} day(s)
                       </strong>
                     </p>
                     {item.deleteReason && (
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Reason: {item.deleteReason}</p>
+                      <p className="mt-1 break-words text-xs text-slate-500 dark:text-slate-400">
+                        Reason: {item.deleteReason}
+                      </p>
                     )}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={() => void handleOpenPreview(item)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    className="inline-flex min-h-[40px] items-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
-                    <Eye className="h-3.5 w-3.5" />
+                    <Eye className="h-3.5 w-3.5 shrink-0" />
                     Preview
                   </button>
                   <button
                     type="button"
                     onClick={() => setRestoreTarget(item)}
-                    className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                    className="inline-flex min-h-[40px] items-center gap-1 whitespace-nowrap rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" />
+                    <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                     Restore
                   </button>
                   {canPermanentDelete && (
@@ -454,9 +458,9 @@ export function TrashManager({ onDataChanged }: TrashManagerProps) {
                         setReassignCategoryId('');
                         setPermDeleteTarget(item);
                       }}
-                      className="inline-flex items-center gap-1 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100"
+                      className="inline-flex min-h-[40px] items-center gap-1 whitespace-nowrap rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-100"
                     >
-                      <ShieldAlert className="h-3.5 w-3.5" />
+                      <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
                       Delete Forever
                     </button>
                   )}

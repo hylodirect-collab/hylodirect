@@ -52,6 +52,9 @@ import {
   recordRecentlyViewed,
 } from '@/lib/customer/recentlyViewed';
 import {
+  readStoredWorkspace,
+} from '@/lib/navigation/workspace';
+import {
   createBilingualSearchIndex,
   fetchCityCatalogWithIndexedDB,
   invalidateCityCatalogCache,
@@ -196,7 +199,7 @@ export function HomeStorefrontClient({
   const [visibleStoreCount, setVisibleStoreCount] = useState(24);
   const [loadingMoreStores, setLoadingMoreStores] = useState(false);
   const [showClosedStores, setShowClosedStores] = useState(false);
-  const [offersExpanded, setOffersExpanded] = useState(true);
+  const [offersExpanded, setOffersExpanded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -212,6 +215,25 @@ export function HomeStorefrontClient({
   }, [selectedCityId]);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!authReady || !user || typeof window === 'undefined') return;
+    // On a fresh PWA launch at Customer Home, return verified Admin/Seller users
+    // to their persisted last workspace once per browser session.
+    const RESTORE_FLAG = 'hylo:ws-restored-once';
+    if (window.sessionStorage.getItem(RESTORE_FLAG) === '1') return;
+    window.sessionStorage.setItem(RESTORE_FLAG, '1');
+    if (window.location.search.trim()) return;
+    const savedWs = readStoredWorkspace();
+    if (savedWs === 'admin' && user.role === 'admin') {
+      router.replace(`/${locale}/admin`);
+    } else if (
+      savedWs === 'seller' &&
+      (user.role === 'vendor' || user.experiences?.storeOwner)
+    ) {
+      router.replace(`/${locale}/vendor/dashboard`);
+    }
+  }, [authReady, locale, router, user]);
 
   useEffect(() => {
     if (initialBundle) {
@@ -1124,48 +1146,69 @@ export function HomeStorefrontClient({
             </section>
 
             {/* Collapsible Customer Offer Bar + Expandable Carousel (Soft Warm Cream Container) */}
-            {publicOffers.length > 0 && (
-              <div className="space-y-2 rounded-2xl border border-amber-200/70 dark:border-amber-800/60 bg-[#FEF9EC] dark:bg-amber-950/35 p-2 sm:p-2.5">
-                <button
-                  type="button"
-                  aria-expanded={offersExpanded}
-                  onClick={() => setOffersExpanded((prev) => !prev)}
-                  className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-amber-200/80 dark:border-amber-800/60 bg-white dark:bg-slate-900 px-3 py-1.5 text-left text-xs text-[#1E3A8A] dark:text-blue-300 shadow-2xs transition hover:bg-amber-50/40 dark:hover:bg-amber-900/35"
-                >
-                  <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <BadgePercent className="h-4 w-4 shrink-0 text-[#D97706]" aria-hidden="true" />
-                    <span className="truncate font-semibold text-slate-800 dark:text-slate-200">
-                      <span className="font-extrabold text-[#1E3A8A] dark:text-blue-300">{publicOffers[0].title}</span>
-                      {publicOffers[0].subtitle ? ` ${publicOffers[0].subtitle}` : ''}
-                    </span>
-                    {publicOffers[0].couponCode && (
-                      <span className="font-code-id shrink-0 whitespace-nowrap rounded-md bg-[#FEF9EC] dark:bg-amber-950/35 px-1.5 py-0.5 text-[10px] font-extrabold text-[#1E3A8A] dark:text-blue-300 ring-1 ring-amber-300/80">
-                        {publicOffers[0].couponCode}
+            {publicOffers.length > 0 && (() => {
+              const firstOffer = publicOffers[0];
+              const hasMoreOffers = publicOffers.length > 1;
+              return (
+                <div className="space-y-2 rounded-2xl border border-amber-200/70 dark:border-amber-800/60 bg-[#FEF9EC] dark:bg-amber-950/35 p-2 sm:p-2.5">
+                  <button
+                    type="button"
+                    aria-expanded={offersExpanded}
+                    onClick={() => setOffersExpanded((prev) => !prev)}
+                    className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-amber-200/80 dark:border-amber-800/60 bg-white dark:bg-slate-900 px-3 py-2 text-left text-xs text-[#1E3A8A] dark:text-blue-300 shadow-2xs transition hover:bg-amber-50/40 dark:hover:bg-amber-900/35"
+                  >
+                    <span className="flex min-w-0 flex-1 items-start gap-2">
+                      <BadgePercent className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold text-[#1E3A8A] dark:text-blue-300">
+                            {firstOffer.title}
+                          </span>
+                          {firstOffer.couponCode && (
+                            <span className="font-code-id shrink-0 whitespace-nowrap rounded-md bg-[#FEF9EC] dark:bg-amber-950/35 px-1.5 py-0.5 text-[10px] font-semibold text-[#1E3A8A] dark:text-blue-300 ring-1 ring-amber-300/80">
+                              {firstOffer.couponCode}
+                            </span>
+                          )}
+                        </span>
+                        {firstOffer.subtitle && (
+                          <span className="mt-0.5 block line-clamp-1 text-[11px] font-normal text-slate-600 dark:text-slate-400">
+                            {firstOffer.subtitle}
+                          </span>
+                        )}
                       </span>
-                    )}
-                  </span>
-                  <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[11px] font-extrabold text-[#B45309] dark:text-amber-300">
-                    <span>{isKn ? 'ಆಫರ್‌ಗಳು' : 'Offers'}</span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform ${offersExpanded ? 'rotate-180' : ''}`}
-                      aria-hidden="true"
-                    />
-                  </span>
-                </button>
+                    </span>
+                    <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[11px] font-semibold text-[#B45309] dark:text-amber-300">
+                      <span>
+                        {hasMoreOffers
+                          ? isKn
+                            ? `ಆಫರ್‌ಗಳು (${publicOffers.length})`
+                            : `Offers (${publicOffers.length})`
+                          : isKn
+                            ? 'ವಿವರ'
+                            : 'View'}
+                      </span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform ${offersExpanded ? 'rotate-180' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </button>
 
-                {offersExpanded && (
-                  <div className="pt-0.5">
-                    <PromotionalOffersCarousel
-                      audience="customer"
-                      placement="customer_landing_carousel"
-                      locale={locale}
-                      pincode={activePincode}
-                      initialOffers={publicOffers}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
+                  {offersExpanded && (
+                    <div className="pt-0.5">
+                      <PromotionalOffersCarousel
+                        audience="customer"
+                        placement="customer_landing_carousel"
+                        locale={locale}
+                        pincode={activePincode}
+                        initialOffers={publicOffers}
+                        ignoreDailyCap
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             <section
               id="trusted-stores"
@@ -1241,7 +1284,7 @@ export function HomeStorefrontClient({
                   <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                     {isKn
                       ? 'ಎಲ್ಲಾ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳನ್ನು ನೋಡಲು ಫಿಲ್ಟರ್‌ಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ.'
-                      : 'Coming soon in Shiggaon, or reset filters to view all active local shops.'}
+                      : 'Coming soon in your town, or reset filters to view all active local shops.'}
                   </p>
                   <button
                     type="button"

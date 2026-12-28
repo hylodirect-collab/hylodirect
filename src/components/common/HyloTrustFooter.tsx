@@ -30,9 +30,13 @@ export function HyloTrustFooter({
   const creditCopy = (config.footerCreditCopy || 'Crafted with ❤️').trim();
   const compactMessage =
     customMessage ||
-    (isKn
-      ? 'ಪರಿಶೀಲಿತ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು · ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ ಪಾವತಿ'
-      : 'Verified local stores · Pay after acceptance');
+    (variant === 'admin'
+      ? isKn
+        ? 'HyloDirect ನಿರ್ವಾಹಕ ಕನ್ಸೋಲ್ · ಸೂಪರ್ ಅಡ್ಮಿನ್'
+        : 'HyloDirect Admin Console · Super Admin'
+      : isKn
+        ? 'ಪರಿಶೀಲಿತ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು · ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ ಪಾವತಿ'
+        : 'Verified local stores · Pay after acceptance');
 
   if (compact) {
     return (

@@ -8,14 +8,12 @@ import {
   CheckCircle2,
   Sparkles,
   Plus,
-  Clock,
   Bike,
+  Clock,
   Pencil,
   X,
   PauseCircle,
   PlayCircle,
-  Truck,
-  PackageCheck,
 } from 'lucide-react';
 import { countAdminData, listAdminData, updateAdminData, upsertAdminData } from '@/lib/api/admin-client';
 import { broadcastPublicConfigChange } from '@/components/common/PublicConfigProvider';
@@ -223,39 +221,7 @@ export function CitiesManager({ onDataChanged }: Props) {
         </div>
       )}
 
-      {/* Fulfillment & Delivery Rules 3-Card Strip */}
-      <div>
-        <h2 className="mb-2 text-xs font-bold tracking-wide text-slate-700 dark:text-slate-300 uppercase">
-          Fulfillment & Delivery Rules
-        </h2>
-        <div className="grid grid-cols-3 gap-2">
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs">
-            <Bike className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" />
-            <p className="mt-1.5 text-xs font-bold text-slate-900 dark:text-slate-100">Store Delivery</p>
-            <p className="mt-0.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
-              Custom fees & free-delivery thresholds
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs">
-            <PackageCheck className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" />
-            <p className="mt-1.5 text-xs font-bold text-slate-900 dark:text-slate-100">Self-Pickup</p>
-            <p className="mt-0.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
-              ₹0 Fee • 4-digit OTP code
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs">
-            <Truck className="h-4 w-4 text-[#1E3A8A] dark:text-blue-300" />
-            <p className="mt-1.5 text-xs font-bold text-slate-900 dark:text-slate-100">System Delivery</p>
-            <p className="mt-0.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
-              Platform-managed town runner rate
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Active Towns Section */}
+      {/* Active Towns Section (Fulfillment & Delivery Rules live in Platform Configuration -> Delivery & Fulfillment) */}
       <div className="space-y-3">
         <h2 className="text-xs font-bold tracking-wide text-slate-700 dark:text-slate-300 uppercase">
           Active Towns

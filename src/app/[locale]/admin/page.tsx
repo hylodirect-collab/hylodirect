@@ -14,7 +14,6 @@ import {
   LayoutGrid,
   LifeBuoy,
   LogOut,
-  MapPin,
   Megaphone,
   MessageSquareText,
   Sliders,
@@ -120,6 +119,25 @@ interface AdminMetrics {
   minProductsBeforeSubmission?: number;
 }
 
+const VALID_MORE_VIEWS: ReadonlySet<MoreSubView> = new Set<MoreSubView>([
+  'hub',
+  'leads',
+  'users',
+  'master',
+  'categories',
+  'settings',
+  'cities',
+  'offers',
+  'reviews',
+  'growth',
+  'payments',
+  'merch',
+  'notifications',
+  'tickets',
+  'audit',
+  'trash',
+]);
+
 export default function AdminDashboardPage() {
   const locale = (useLocale() === 'kn' ? 'kn' : 'en') as 'en' | 'kn';
   const router = useRouter();
@@ -197,17 +215,22 @@ export default function AdminDashboardPage() {
     }
   }, [ready, loadMetrics, user]);
 
-  // Honor deep links from Admin notifications (e.g. /admin?tab=stores&filter=NEEDS_REVIEW)
+  // Honor & persist Admin tab/sub-view in URL query string (?tab=more&view=leads)
+  // so modal closes, refreshes, and Back never reset the user unexpectedly to More Tools or Home.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     let active = true;
     const sp = new URLSearchParams(window.location.search);
     const tabParam = sp.get('tab');
+    const viewParam = sp.get('view') as MoreSubView | null;
     const filterParam = sp.get('filter');
     queueMicrotask(() => {
       if (!active) return;
       if (tabParam === 'stores' || tabParam === 'orders' || tabParam === 'approvals' || tabParam === 'more' || tabParam === 'home') {
         setActiveTab(tabParam);
+      }
+      if (viewParam && VALID_MORE_VIEWS.has(viewParam)) {
+        setMoreSubView(viewParam);
       }
       if (filterParam === 'NEEDS_REVIEW' || filterParam === 'CHANGES_REQUESTED' || filterParam === 'ALL') {
         setStoresInitialFilter(filterParam);
@@ -217,6 +240,22 @@ export default function AdminDashboardPage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', activeTab);
+    if (activeTab === 'more') {
+      url.searchParams.set('view', moreSubView);
+    } else {
+      url.searchParams.delete('view');
+    }
+    const nextHref = `${url.pathname}${url.search}${url.hash}`;
+    const currentHref = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextHref !== currentHref) {
+      window.history.replaceState(window.history.state, '', nextHref);
+    }
+  }, [activeTab, moreSubView]);
 
   const navigateFromOverview = (ws: AdminWorkspaceId) => {
     if (ws === 'overview') setActiveTab('home');
@@ -314,18 +353,10 @@ export default function AdminDashboardPage() {
     {
       id: 'settings',
       title: 'Platform Settings',
-      subtitle: `Min ${metrics.minProductsBeforeSubmission ?? 10} SKUs · Approvals & fees`,
+      subtitle: `Min ${metrics.minProductsBeforeSubmission ?? 10} SKUs · Towns, fees & approvals`,
       icon: Sliders,
       iconCls: 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200',
       allowed: permissions.canManageSettings || callerSubRole === 'analyst',
-    },
-    {
-      id: 'cities',
-      title: 'Towns & Seeding',
-      subtitle: `${metrics.activeCities}/${metrics.totalCities} towns active`,
-      icon: MapPin,
-      iconCls: 'bg-sky-50 dark:bg-sky-950/45 text-sky-700',
-      allowed: permissions.canSeedTestData || permissions.canManageSettings,
     },
     {
       id: 'offers',
@@ -423,7 +454,7 @@ export default function AdminDashboardPage() {
                 </span>
               </div>
               <p className="hidden truncate text-xs font-medium text-slate-600 dark:text-slate-300 sm:block">
-                Shiggaon Marketplace Operations
+                Marketplace Operations
               </p>
             </div>
           </div>
@@ -919,7 +950,7 @@ export default function AdminDashboardPage() {
 
         <HyloTrustFooter
           locale={locale === 'kn' ? 'kn' : 'en'}
-          variant="vendor"
+          variant="admin"
           compact
           className="mt-8"
         />

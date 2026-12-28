@@ -1,4 +1,4 @@
-export type TrustVariant = 'customer' | 'vendor';
+export type TrustVariant = 'customer' | 'vendor' | 'admin';
 
 export interface TrustCopyEntry {
   tagline: string;
@@ -73,6 +73,34 @@ export const HYLO_TRUST_COPY: Record<TrustVariant, Record<'en' | 'kn', TrustCopy
         contact: 'ಬೆಂಬಲ',
       },
       rights: 'HyloDirect ಪಾಲುದಾರ ಪೋರ್ಟಲ್ · ಸ್ಥಳೀಯ ಅಂಗಡಿ ಮಾಲೀಕರಿಗಾಗಿ',
+    },
+  },
+  admin: {
+    en: {
+      tagline: 'HyloDirect Admin Console · Super Admin',
+      badges: ['Role-Protected Access', 'Audit-Logged Actions', 'Multi-Town Operations'],
+      links: {
+        about: 'About Us',
+        help: 'Help',
+        privacy: 'Privacy',
+        terms: 'Terms',
+        refund: 'Refunds',
+        contact: 'Support',
+      },
+      rights: 'HyloDirect Admin Console · Super Admin',
+    },
+    kn: {
+      tagline: 'HyloDirect ನಿರ್ವಾಹಕ ಕನ್ಸೋಲ್ · ಸೂಪರ್ ಅಡ್ಮಿನ್',
+      badges: ['ಪಾತ್ರ-ರಕ್ಷಿತ ಪ್ರವೇಶ', 'ಆಡಿಟ್-ಲಾಗ್ ಕ್ರಮಗಳು', 'ಬಹು-ಪಟ್ಟಣ ಕಾರ್ಯಾಚರಣೆ'],
+      links: {
+        about: 'ನಮ್ಮ ಬಗ್ಗೆ',
+        help: 'ಸಹಾಯ',
+        privacy: 'ಗೌಪ್ಯತೆ',
+        terms: 'ನಿಯಮಗಳು',
+        refund: 'ಮರುಪಾವತಿ',
+        contact: 'ಬೆಂಬಲ',
+      },
+      rights: 'HyloDirect ನಿರ್ವಾಹಕ ಕನ್ಸೋಲ್ · ಸೂಪರ್ ಅಡ್ಮಿನ್',
     },
   },
 };
