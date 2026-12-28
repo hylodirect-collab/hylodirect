@@ -358,40 +358,21 @@ export function MobileOtpWidget({
     };
   }, [resendSeconds > 0]);
 
-  const handleOtpInputChange = useCallback(
-    (rawValue: string) => {
-      const sixDigitMatch = rawValue.match(/\d{6}/);
-      const digits = sixDigitMatch ? sixDigitMatch[0] : rawValue.replace(/\D/g, '').slice(0, 6);
-      if (digits.length < 6) {
-        lastAutoSubmittedRef.current = '';
-      } else {
-        dismissKeyboard();
-      }
-      setOtp(digits);
-      setBanner((prev) => (prev.type === 'error' ? { type: 'idle' } : prev));
-    },
-    [dismissKeyboard]
-  );
-
-  // WebOTP auto-retrieval lifecycle:
-  // NOTE: Browsers do NOT allow pre-requesting SMS-read permission on page landing.
-  // OTPCredential can only be requested after SMS is sent, and Android Chrome requires
-  // the last line of the Firebase SMS verification template to be:
-  //   @<hostname> #<code>   (e.g. @hylodirect.vercel.app #123456)
-  // This effect depends ONLY on stage === 'enter_otp' + otpAttemptId (never timer/otp/callbacks)
-  // so 1-second resend countdown ticks never abort an active SMS listener.
+  // Secondary non-blocking WebOTP fallback:
+  // Firebase Phone Auth locks its SMS template to "<CODE> is your verification code for <host>."
+  // (without the W3C origin-bound "@<host> #<CODE>" line), so Android Chrome relies primarily on
+  // the single visible <input autoComplete="one-time-code" maxLength={6}> overlay for OS autofill.
+  // We keep OTPCredential listening quietly in the background (without blocking the 6 boxes behind
+  // a spinner) in case the SMS template ever adds the origin-bound line in the future.
   const dismissKeyboardRef = useRef(dismissKeyboard);
-  const updateStageRef = useRef(updateStage);
   const verifyOtpRef = useRef<(codeOverride?: string) => Promise<void>>(async () => undefined);
   useEffect(() => {
     dismissKeyboardRef.current = dismissKeyboard;
-    updateStageRef.current = updateStage;
   });
 
   useEffect(() => {
     if (stage !== 'enter_otp' || otpAttemptId <= 0) return;
     if (typeof window === 'undefined' || !('OTPCredential' in window)) {
-      console.info('[WebOTP] unsupported_browser');
       return;
     }
 
@@ -400,17 +381,16 @@ export function MobileOtpWidget({
     webOtpAbortRef.current = controller;
     isReadingOtpRef.current = true;
     queueMicrotask(() => {
-      if (!cancelled) {
-        setIsReadingOtp(true);
-        updateStageRef.current('reading_otp', { manualEntry: true });
-      }
+      if (!cancelled) setIsReadingOtp(true);
     });
 
-    console.info('[WebOTP] started', { attemptId: otpAttemptId, host: window.location.hostname });
+    console.info('[WebOTP] background_started', {
+      attemptId: otpAttemptId,
+      host: window.location.hostname,
+    });
 
     webOtpTimeoutRef.current = window.setTimeout(() => {
       if (cancelled || controller.signal.aborted) return;
-      console.info('[WebOTP] timeout', { attemptId: otpAttemptId, timeoutMs: WEBOTP_TIMEOUT_MS });
       controller.abort('timeout');
     }, WEBOTP_TIMEOUT_MS);
 
@@ -438,12 +418,11 @@ export function MobileOtpWidget({
         if (digits.length === 6) {
           otpInputRef.current?.blur();
           dismissKeyboardRef.current();
-          lastAutoSubmittedRef.current = digits;
           setOtp(digits);
-          // Invoke verifyOtp directly with fresh code argument (never stale React state)
-          void verifyOtpRef.current(digits);
-        } else {
-          updateStageRef.current(null);
+          if (!verifyInFlightRef.current && lastAutoSubmittedRef.current !== digits) {
+            lastAutoSubmittedRef.current = digits;
+            void verifyOtpRef.current(digits);
+          }
         }
       })
       .catch((err: unknown) => {
@@ -451,16 +430,14 @@ export function MobileOtpWidget({
         isReadingOtpRef.current = false;
         if (cancelled) return;
         setIsReadingOtp(false);
-        const errorName = err instanceof Error ? err.name : typeof err === 'object' && err && 'name' in err ? String((err as { name?: unknown }).name) : 'UnknownError';
-        const errorMsg = err instanceof Error ? err.message : String(err ?? '');
-        if (controller.signal.aborted) {
-          console.info('[WebOTP] aborted', { reason: String(controller.signal.reason ?? 'abort') });
-        } else {
-          console.warn('[WebOTP] error', { name: errorName, message: errorMsg });
-        }
-        // Only clear spinner if verification isn't already running.
-        if (!verifyInFlightRef.current) {
-          updateStageRef.current(null);
+        if (!controller.signal.aborted) {
+          const errorName =
+            err instanceof Error
+              ? err.name
+              : typeof err === 'object' && err && 'name' in err
+                ? String((err as { name?: unknown }).name)
+                : 'UnknownError';
+          console.info('[WebOTP] fallback_error', { name: errorName });
         }
       });
 
@@ -631,6 +608,11 @@ export function MobileOtpWidget({
       startResendCooldown(cleanPhone, OTP_COOLDOWN_SECONDS);
       setOtp('');
       lastAutoSubmittedRef.current = '';
+      // Always reveal the 6 visual digit boxes + single overlay <input autoComplete="one-time-code">
+      // immediately so Android Chrome OS "Allow" autofill can populate a visible, live input.
+      // Never block the screen behind a fullscreen spinner waiting on WebOTP alone (Firebase locks
+      // its SMS template without @domain #code).
+      updateStage(null);
       setStage('enter_otp');
       setBanner({
         type: 'success',
@@ -638,15 +620,10 @@ export function MobileOtpWidget({
           ? `+91 ${cleanPhone} ಗೆ 6-ಅಂಕಿಯ OTP ಕಳುಹಿಸಲಾಗಿದೆ.`
           : `6-digit SMS code sent to +91 ${cleanPhone}.`,
       });
-      // Continuous spinner on WebOTP-capable browsers: stay on round spinner while listening.
-      // Do NOT auto-open mobile keyboard when WebOTP auto-SMS read is supported.
       const supportsWebOtp = typeof window !== 'undefined' && 'OTPCredential' in window;
       if (supportsWebOtp) {
-        setIsReadingOtp(true);
-        updateStage('reading_otp', { masked: currentMask, manualEntry: true });
         setOtpAttemptId((prev) => prev + 1);
       } else {
-        updateStage(null);
         window.setTimeout(() => otpInputRef.current?.focus(), 80);
       }
     } catch (err) {
@@ -834,6 +811,25 @@ export function MobileOtpWidget({
       if (!verificationSucceeded || !onStageChange) {
         updateStage(null);
       }
+    }
+  };
+
+  const handleOtpInputChange = (rawValue: string) => {
+    const sixDigitMatch = rawValue.match(/\d{6}/);
+    const digits = sixDigitMatch ? sixDigitMatch[0] : rawValue.replace(/\D/g, '').slice(0, 6);
+    setOtp(digits);
+    setBanner((prev) => (prev.type === 'error' ? { type: 'idle' } : prev));
+    if (digits.length < 6) {
+      lastAutoSubmittedRef.current = '';
+      return;
+    }
+    // Blur to close mobile keyboard cleanly and submit directly with fresh digits
+    // (never rely on stale React state or secondary effects).
+    otpInputRef.current?.blur();
+    dismissKeyboard();
+    if (!verifyInFlightRef.current && lastAutoSubmittedRef.current !== digits) {
+      lastAutoSubmittedRef.current = digits;
+      void verifyOtp(digits);
     }
   };
 
@@ -1220,9 +1216,9 @@ export function MobileOtpWidget({
                       {char ? (
                         char
                       ) : isActiveSlot ? (
-                        <span className="h-5 w-0.5 animate-pulse rounded-full bg-[#1E3A8A]" />
+                        <span className="h-5 w-0.5 animate-pulse rounded-full bg-[#1E3A8A] motion-reduce:animate-none dark:bg-blue-400" />
                       ) : (
-                        <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
                       )}
                     </div>
                   );
@@ -1232,10 +1228,11 @@ export function MobileOtpWidget({
               <input
                 ref={otpInputRef}
                 id="hd-phone-otp-code"
+                name="one-time-code"
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                pattern="[0-9]*"
+                pattern="\d{6}"
                 enterKeyHint="done"
                 maxLength={6}
                 aria-label={isKn ? '6-ಅಂಕಿಯ OTP ನಮೂದಿಸಿ' : 'Enter 6-digit OTP'}
@@ -1243,6 +1240,7 @@ export function MobileOtpWidget({
                 onFocus={() => setOtpFocused(true)}
                 onBlur={() => setOtpFocused(false)}
                 onChange={(e) => handleOtpInputChange(e.target.value)}
+                onInput={(e) => handleOtpInputChange((e.target as HTMLInputElement).value)}
                 onPaste={(e) => {
                   const pasted = e.clipboardData?.getData('text');
                   if (pasted) {
