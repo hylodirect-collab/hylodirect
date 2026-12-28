@@ -74,7 +74,7 @@ type OtpBannerState =
 
 const OTP_COOLDOWN_SECONDS = 60;
 const OTP_SLOW_THRESHOLD_MS = 10_000;
-const WEBOTP_TIMEOUT_MS = 45_000;
+const WEBOTP_TIMEOUT_MS = 15_000;
 const OTP_COOLDOWN_STORAGE_PREFIX = 'hylodirect_otp_cooldown_';
 
 function readPersistedCooldownUntil(phone10: string): number {
@@ -161,7 +161,7 @@ export function MobileOtpWidget({
   const [sendSlowCancel, setSendSlowCancel] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [isReadingOtp, setIsReadingOtp] = useState(false);
-  const [otpAttemptId, setOtpAttemptId] = useState(0);
+  const [autoReadTimedOut, setAutoReadTimedOut] = useState(false);
   const [activeStage, setActiveStage] = useState<HyloVerificationStage | null>(null);
   const [debugOtpEnabled, setDebugOtpEnabled] = useState(false);
   const [debugWebOtpState, setDebugWebOtpState] = useState('idle');
@@ -183,8 +183,9 @@ export function MobileOtpWidget({
   const lastAutoSubmittedRef = useRef<string>('');
   const resendUntilMsRef = useRef<number>(0);
   const slowTimerRef = useRef<number | null>(null);
-  const webOtpAbortRef = useRef<AbortController | null>(null);
+  const activeOtpAbortRef = useRef<AbortController | null>(null);
   const webOtpTimeoutRef = useRef<number | null>(null);
+  const pendingWebOtpCodeRef = useRef<string | null>(null);
   const isReadingOtpRef = useRef<boolean>(false);
   const prevResetKeyRef = useRef<string | undefined>(resetKey);
 
@@ -198,16 +199,17 @@ export function MobileOtpWidget({
   const abortWebOtp = useCallback(
     (reason?: string) => {
       clearWebOtpTimeout();
-      if (reason) {
-        setDebugAbortReason(reason);
-      }
-      if (webOtpAbortRef.current) {
-        try {
-          webOtpAbortRef.current.abort(reason);
-        } catch {
-          webOtpAbortRef.current.abort();
+      pendingWebOtpCodeRef.current = null;
+      if (activeOtpAbortRef.current) {
+        if (reason) {
+          setDebugAbortReason(reason);
         }
-        webOtpAbortRef.current = null;
+        try {
+          activeOtpAbortRef.current.abort(reason);
+        } catch {
+          activeOtpAbortRef.current.abort();
+        }
+        activeOtpAbortRef.current = null;
       }
       isReadingOtpRef.current = false;
       setIsReadingOtp(false);
@@ -256,6 +258,7 @@ export function MobileOtpWidget({
 
   const handleEnterOtpManually = useCallback(() => {
     console.info('[WebOTP] manual_entry_selected');
+    setAutoReadTimedOut(false);
     abortWebOtp('manual');
     setActiveStage(null);
     onStageChange?.(null);
@@ -324,6 +327,7 @@ export function MobileOtpWidget({
     setVerifying(false);
     setSendSlowCancel(false);
     setOtp('');
+    setAutoReadTimedOut(false);
     setStage('enter_phone');
     setBanner({ type: 'idle' });
     updateStage(null);
@@ -371,46 +375,43 @@ export function MobileOtpWidget({
     };
   }, [resendSeconds > 0]);
 
-  // Keep WebOTP AbortController strictly isolated to [stage, otpAttemptId] (never timer/otp/callbacks).
-  // Uses refs for callbacks so countdown ticks or parent re-renders never abort an active listener.
   const dismissKeyboardRef = useRef(dismissKeyboard);
-  const updateStageRef = useRef(updateStage);
   const verifyOtpRef = useRef<(codeOverride?: string) => Promise<void>>(async () => undefined);
   useEffect(() => {
     dismissKeyboardRef.current = dismissKeyboard;
-    updateStageRef.current = updateStage;
   });
 
-  useEffect(() => {
-    if (stage !== 'enter_otp' || otpAttemptId <= 0) return;
+  // Start a single WebOTP listener synchronously when the user taps "Send OTP"
+  // (BEFORE signInWithPhoneNumber resolves, so an SMS arriving quickly is never missed).
+  // Uses a single ref slot (activeOtpAbortRef) so there is at most one active call.
+  const startWebOtpListener = useCallback(() => {
     if (typeof window === 'undefined' || !('OTPCredential' in window)) {
-      queueMicrotask(() => {
-        setDebugWebOtpState('unsupported');
-      });
+      setDebugWebOtpState('unsupported');
       return;
     }
 
-    let cancelled = false;
-    const controller = new AbortController();
-    webOtpAbortRef.current = controller;
-    isReadingOtpRef.current = true;
-    queueMicrotask(() => {
-      if (!cancelled) {
-        setIsReadingOtp(true);
-        setDebugWebOtpState('listening');
-        setDebugAbortReason('none');
+    // Abort any previous listener slot before creating a new one.
+    clearWebOtpTimeout();
+    pendingWebOtpCodeRef.current = null;
+    if (activeOtpAbortRef.current) {
+      setDebugAbortReason('superseded');
+      try {
+        activeOtpAbortRef.current.abort('superseded');
+      } catch {
+        activeOtpAbortRef.current.abort();
       }
-    });
+      activeOtpAbortRef.current = null;
+    }
 
-    console.info('[WebOTP] listening', {
-      attemptId: otpAttemptId,
-      host: window.location.hostname,
-    });
+    const controller = new AbortController();
+    activeOtpAbortRef.current = controller;
+    isReadingOtpRef.current = true;
+    setAutoReadTimedOut(false);
+    setIsReadingOtp(true);
+    setDebugWebOtpState('listening');
+    setDebugAbortReason('none');
 
-    webOtpTimeoutRef.current = window.setTimeout(() => {
-      if (cancelled || controller.signal.aborted) return;
-      controller.abort('timeout');
-    }, WEBOTP_TIMEOUT_MS);
+    console.info('[WebOTP] listening_pre_send', { host: window.location.hostname });
 
     const nav = navigator as Navigator & {
       credentials?: {
@@ -424,13 +425,22 @@ export function MobileOtpWidget({
         signal: controller.signal,
       })
       .then((cred) => {
-        if (cancelled || controller.signal.aborted) return;
+        if (controller.signal.aborted) return;
         clearWebOtpTimeout();
+        if (activeOtpAbortRef.current === controller) {
+          activeOtpAbortRef.current = null;
+        }
         isReadingOtpRef.current = false;
         setIsReadingOtp(false);
 
         const rawCode = cred?.code ?? '';
         const digits = rawCode.replace(/\D/g, '').slice(0, 6);
+        if (!digits) {
+          setDebugWebOtpState('resolved-empty');
+          console.info('[WebOTP] resolved-empty');
+          return;
+        }
+
         setDebugWebOtpState(`resolved (len=${digits.length})`);
         console.info('[WebOTP] resolved', { length: digits.length });
 
@@ -438,18 +448,36 @@ export function MobileOtpWidget({
           otpInputRef.current?.blur();
           dismissKeyboardRef.current();
           setOtp(digits);
-          if (!verifyInFlightRef.current && lastAutoSubmittedRef.current !== digits) {
-            lastAutoSubmittedRef.current = digits;
-            // Keep spinner running seamlessly straight into "Validating OTP..."
-            void verifyOtpRef.current(digits);
+          setAutoReadTimedOut(false);
+          if (confirmationRef.current) {
+            if (!verifyInFlightRef.current && lastAutoSubmittedRef.current !== digits) {
+              lastAutoSubmittedRef.current = digits;
+              void verifyOtpRef.current(digits);
+            }
+          } else {
+            // SMS arrived before signInWithPhoneNumber returned confirmationResult.
+            pendingWebOtpCodeRef.current = digits;
           }
-        } else {
-          updateStageRef.current(null);
         }
       })
       .catch((err: unknown) => {
         clearWebOtpTimeout();
+        if (activeOtpAbortRef.current === controller) {
+          activeOtpAbortRef.current = null;
+        }
         isReadingOtpRef.current = false;
+        setIsReadingOtp(false);
+
+        if (controller.signal.aborted) {
+          const reason = String(controller.signal.reason ?? 'abort');
+          setDebugAbortReason(reason);
+          console.info('[WebOTP] aborted', { reason });
+          if (reason === 'timeout') {
+            setAutoReadTimedOut(true);
+          }
+          return;
+        }
+
         const errorName =
           err instanceof Error
             ? err.name
@@ -463,39 +491,22 @@ export function MobileOtpWidget({
               ? String((err as { message?: unknown }).message)
               : String(err ?? '');
         const cleanMsg = errorMsg.replace(/\d{4,8}/g, '***').slice(0, 80);
-
-        if (controller.signal.aborted) {
-          const reason = String(controller.signal.reason ?? 'abort');
-          console.info('[WebOTP] aborted', { reason });
-          if (!cancelled) {
-            setDebugAbortReason(reason);
-            setIsReadingOtp(false);
-          }
-        } else {
-          console.warn('[WebOTP] error', { name: errorName, message: cleanMsg });
-          if (!cancelled) {
-            setDebugWebOtpState(`error:${errorName}:${cleanMsg}`);
-            setIsReadingOtp(false);
-          }
-        }
-
-        if (!cancelled && !verifyInFlightRef.current) {
-          updateStageRef.current(null);
-        }
+        setDebugWebOtpState(`error:${errorName}:${cleanMsg}`);
+        console.warn('[WebOTP] error', { name: errorName, message: cleanMsg });
       });
+  }, [clearWebOtpTimeout]);
 
-    return () => {
-      cancelled = true;
-      clearWebOtpTimeout();
-      if (!controller.signal.aborted) {
-        controller.abort('unmount');
-      }
-      if (webOtpAbortRef.current === controller) {
-        webOtpAbortRef.current = null;
-      }
-      isReadingOtpRef.current = false;
-    };
-  }, [stage, otpAttemptId, clearWebOtpTimeout]);
+  // Start the 15s auto-fallback countdown once the OTP step appears.
+  const startWebOtpFallbackTimer = useCallback(() => {
+    clearWebOtpTimeout();
+    if (!isReadingOtpRef.current || !activeOtpAbortRef.current) return;
+    webOtpTimeoutRef.current = window.setTimeout(() => {
+      if (!activeOtpAbortRef.current || activeOtpAbortRef.current.signal.aborted) return;
+      console.info('[WebOTP] timeout', { timeoutMs: WEBOTP_TIMEOUT_MS });
+      setAutoReadTimedOut(true);
+      abortWebOtp('timeout');
+    }, WEBOTP_TIMEOUT_MS);
+  }, [abortWebOtp, clearWebOtpTimeout]);
 
   const createFreshVerifier = useCallback(
     (widgetSize: 'invisible' | 'normal'): RecaptchaVerifier => {
@@ -624,6 +635,14 @@ export function MobileOtpWidget({
       initFirebaseAppCheck();
       const verifier = createFreshVerifier(activeSize);
       const formattedPhone = `+91${cleanPhone}`;
+
+      // Start WebOTP listener SYNCHRONOUSLY before awaiting signInWithPhoneNumber
+      // so fast SMS arrivals never beat the listener.
+      if (isResend && activeOtpAbortRef.current) {
+        abortWebOtp('resend');
+      }
+      startWebOtpListener();
+
       let confirmation: ConfirmationResult;
 
       if (mode === 'link' && clientAuth.currentUser) {
@@ -642,19 +661,34 @@ export function MobileOtpWidget({
         );
       }
 
-      if (sendAttemptIdRef.current !== attemptId) return;
+      if (sendAttemptIdRef.current !== attemptId) {
+        abortWebOtp('superseded');
+        return;
+      }
 
       clearSlowTimer();
       clearRecaptcha();
       confirmationRef.current = confirmation;
       setMaskedPhone(currentMask);
       startResendCooldown(cleanPhone, OTP_COOLDOWN_SECONDS);
+      lastAutoSubmittedRef.current = '';
+
+      // If WebOTP resolved before signInWithPhoneNumber returned, verify immediately!
+      const earlyCode = pendingWebOtpCodeRef.current;
+      pendingWebOtpCodeRef.current = null;
+      if (earlyCode && earlyCode.length === 6) {
+        setOtp(earlyCode);
+        setStage('enter_otp');
+        lastAutoSubmittedRef.current = earlyCode;
+        void verifyOtpRef.current(earlyCode);
+        return;
+      }
+
       setOtp('');
       setDebugInputLen(0);
-      lastAutoSubmittedRef.current = '';
-      if (isResend) {
-        setDebugAbortReason('resend');
-      }
+      // Do NOT cover the <input autoComplete="one-time-code"> with a fullscreen modal!
+      // Render the unobscured 6-box row immediately alongside a compact inline spinner bar.
+      updateStage(null);
       setStage('enter_otp');
       setBanner({
         type: 'success',
@@ -662,19 +696,13 @@ export function MobileOtpWidget({
           ? `+91 ${cleanPhone} ಗೆ 6-ಅಂಕಿಯ OTP ಕಳುಹಿಸಲಾಗಿದೆ.`
           : `6-digit SMS code sent to +91 ${cleanPhone}.`,
       });
-      // On WebOTP-capable browsers, keep the round spinner alive continuously
-      // ("Sending OTP..." -> "Reading SMS OTP..." -> "Validating OTP..." -> ...)
-      // with an "Enter OTP manually" button to dismiss anytime.
+      startWebOtpFallbackTimer();
       const supportsWebOtp = typeof window !== 'undefined' && 'OTPCredential' in window;
-      if (supportsWebOtp) {
-        setIsReadingOtp(true);
-        updateStage('reading_otp', { masked: currentMask, manualEntry: true });
-        setOtpAttemptId((prev) => prev + 1);
-      } else {
-        updateStage(null);
+      if (!supportsWebOtp) {
         window.setTimeout(() => otpInputRef.current?.focus(), 80);
       }
     } catch (err) {
+      abortWebOtp('send-failed');
       if (sendAttemptIdRef.current !== attemptId) return;
 
       clearSlowTimer();
@@ -868,6 +896,12 @@ export function MobileOtpWidget({
     setDebugInputLen(digits.length);
     setOtp(digits);
     setBanner((prev) => (prev.type === 'error' ? { type: 'idle' } : prev));
+    if (digits.length > 0 && isReadingOtpRef.current) {
+      // User started typing manually — cancel fallback timeout and inline spinner cleanly.
+      clearWebOtpTimeout();
+      setAutoReadTimedOut(false);
+      abortWebOtp('manual');
+    }
     if (digits.length < 6) {
       lastAutoSubmittedRef.current = '';
       return;
@@ -1224,6 +1258,7 @@ export function MobileOtpWidget({
                 clearRecaptcha();
                 confirmationRef.current = null;
                 lastAutoSubmittedRef.current = '';
+                setAutoReadTimedOut(false);
                 setStage('enter_phone');
                 setOtp('');
                 setBanner({ type: 'idle' });
@@ -1251,6 +1286,44 @@ export function MobileOtpWidget({
                 <div>Abort reason: {debugAbortReason}</div>
               </div>
             )}
+
+            {/* Compact non-blocking inline spinner bar directly above the unobscured 6-box input */}
+            {isReadingOtp && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/90 px-3 py-2 dark:border-blue-800/70 dark:bg-blue-950/45"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 rounded-full border-2 border-slate-300 border-t-[#1E3A8A] border-r-[#F59E0B] animate-spin motion-reduce:animate-none dark:border-slate-600 dark:border-t-[#F59E0B]"
+                  />
+                  <span className="truncate text-xs font-medium text-[#1E3A8A] dark:text-blue-200">
+                    {isKn ? 'SMS OTP ಓದಲಾಗುತ್ತಿದೆ...' : 'Reading SMS OTP...'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleEnterOtpManually}
+                  className="inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap rounded-lg border border-blue-200 bg-white px-2.5 text-[11px] font-medium text-[#1E3A8A] transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-blue-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-800"
+                >
+                  {isKn ? 'ಸ್ವತಃ ನಮೂದಿಸಿ' : 'Enter manually'}
+                </button>
+              </div>
+            )}
+
+            {!isReadingOtp && autoReadTimedOut && (
+              <p
+                role="status"
+                className="mb-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-normal text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300"
+              >
+                {isKn
+                  ? 'SMS ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಓದಲಾಗಲಿಲ್ಲ — 6-ಅಂಕಿಯ ಕೋಡ್ ಸ್ವತಃ ನಮೂದಿಸಿ.'
+                  : "Couldn't auto-read SMS — enter the 6-digit code manually."}
+              </p>
+            )}
+
             <label
               htmlFor="hd-phone-otp-code"
               className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300"
@@ -1369,29 +1442,6 @@ export function MobileOtpWidget({
           </div>
         </div>
       )}
-
-      {portalMounted &&
-        debugOtpEnabled &&
-        stage === 'enter_otp' &&
-        activeStage === 'reading_otp' &&
-        createPortal(
-          <div
-            role="status"
-            aria-label="OTP diagnostics overlay"
-            className="pointer-events-none fixed inset-x-0 top-3 z-[135] flex justify-center px-3"
-          >
-            <div className="w-full max-w-sm rounded-xl border border-amber-300 bg-amber-50/95 px-3 py-2 font-mono text-[11px] leading-relaxed text-amber-950 shadow-lg backdrop-blur-xs dark:border-amber-700/70 dark:bg-amber-950/95 dark:text-amber-200">
-              <div>
-                OTPCredential:{' '}
-                {typeof window !== 'undefined' && 'OTPCredential' in window ? 'yes' : 'no'}
-              </div>
-              <div className="break-all">WebOTP: {debugWebOtpState}</div>
-              <div>DOM onChange/onInput: last len={debugInputLen}</div>
-              <div>Abort reason: {debugAbortReason}</div>
-            </div>
-          </div>,
-          document.body
-        )}
 
       {portalMounted &&
         createPortal(
