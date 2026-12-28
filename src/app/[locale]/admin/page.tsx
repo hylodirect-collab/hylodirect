@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowLeft,
   BadgePercent,
   BellRing,
   BookOpen,
@@ -255,6 +254,7 @@ export default function AdminDashboardPage() {
     if (nextHref !== currentHref) {
       window.history.replaceState(window.history.state, '', nextHref);
     }
+    window.dispatchEvent(new Event('hylo:workspace-root-sync'));
   }, [activeTab, moreSubView]);
 
   const navigateFromOverview = (ws: AdminWorkspaceId) => {
@@ -838,22 +838,25 @@ export default function AdminDashboardPage() {
         {activeTab === 'more' && (
           <div className="space-y-3">
             {moreSubView !== 'hub' && (
-              <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-1.5">
+              <nav
+                aria-label="Breadcrumb"
+                className="flex min-w-0 items-center gap-1 border-b border-slate-200/80 pb-1 text-xs font-medium text-slate-500 dark:border-slate-800 dark:text-slate-400"
+              >
                 <button
                   type="button"
                   onClick={() => {
                     setCampaignWizardOpen(false);
                     setMoreSubView('hub');
                   }}
-                  className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-lg px-1 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:underline"
+                  className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-lg px-1.5 font-semibold text-[#1E3A8A] transition hover:bg-slate-100 hover:underline dark:text-blue-300 dark:hover:bg-slate-800"
                 >
-                  <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">More Tools</span>
+                  More
                 </button>
-                <span className="truncate text-xs font-bold text-slate-500 dark:text-slate-400">
-                  {moreTiles.find((tile) => tile.id === moreSubView)?.title || ''}
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                <span className="min-w-0 truncate font-semibold text-slate-800 dark:text-slate-100">
+                  {moreTiles.find((tile) => tile.id === moreSubView)?.title || moreSubView}
                 </span>
-              </div>
+              </nav>
             )}
 
             {moreSubView === 'hub' && (

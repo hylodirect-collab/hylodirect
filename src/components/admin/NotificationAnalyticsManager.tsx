@@ -49,7 +49,7 @@ export function NotificationAnalyticsManager() {
 
   const [audience, setAudience] = useState<'customers' | 'vendors' | 'admins'>('customers');
   const [category, setCategory] = useState<NotificationCategoryId>('offers_promotions');
-  const [title, setTitle] = useState('Special Savings in Shiggaon, {{customerName}}!');
+  const [title, setTitle] = useState('Special Savings in your town, {{customerName}}!');
   const [message, setMessage] = useState(
     'Hi {{customerName}}, use code TEST50 for Flat ₹50 OFF on local store orders above ₹100 today.'
   );

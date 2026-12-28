@@ -669,6 +669,7 @@ function CustomerAuthContent() {
       >
         {t('privacyLink')}
       </Link>
+      {isKn ? 'ಗೆ ಒಪ್ಪುತ್ತೀರಿ.' : '.'}
     </p>
   );
 

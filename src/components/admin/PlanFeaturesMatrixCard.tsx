@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Layers, LoaderCircle, Save } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type MutableRefObject } from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { apiFetch } from '@/lib/api/client';
 import {
@@ -15,14 +15,24 @@ import {
 
 interface PlanFeaturesMatrixCardProps {
   canManageSettings: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
+  saveTriggerRef?: MutableRefObject<(() => Promise<boolean>) | null>;
+  discardTriggerRef?: MutableRefObject<(() => void) | null>;
+  onLoadedCount?: (total: number, enabled: number) => void;
 }
 
-export function PlanFeaturesMatrixCard({ canManageSettings }: PlanFeaturesMatrixCardProps) {
+export function PlanFeaturesMatrixCard({
+  canManageSettings,
+  onDirtyChange,
+  saveTriggerRef,
+  discardTriggerRef,
+  onLoadedCount,
+}: PlanFeaturesMatrixCardProps) {
   const isKn = useLocale() === 'kn';
   const t = useTranslations('planFeatures');
   const [features, setFeatures] = useState<PlanFeaturesMap>(DEFAULT_FEATURE_RULES);
+  const [savedSnapshot, setSavedSnapshot] = useState<string>('');
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -38,6 +48,7 @@ export function PlanFeaturesMatrixCard({ canManageSettings }: PlanFeaturesMatrix
         throw new Error(data?.error || 'Could not load plan feature matrix.');
       }
       setFeatures(data.features);
+      setSavedSnapshot(JSON.stringify(data.features));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load plan feature matrix.');
     } finally {
@@ -51,6 +62,20 @@ export function PlanFeaturesMatrixCard({ canManageSettings }: PlanFeaturesMatrix
     }, 0);
     return () => window.clearTimeout(id);
   }, [loadConfig]);
+
+  const isDirty = useMemo(
+    () => Boolean(savedSnapshot && JSON.stringify(features) !== savedSnapshot),
+    [features, savedSnapshot]
+  );
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    const enabled = FEATURE_KEYS.filter((k) => (features[k] || DEFAULT_FEATURE_RULES[k]).enabled).length;
+    onLoadedCount?.(FEATURE_KEYS.length, enabled);
+  }, [features, onLoadedCount]);
 
   const updateRule = (
     key: FeatureKey,
@@ -88,9 +113,8 @@ export function PlanFeaturesMatrixCard({ canManageSettings }: PlanFeaturesMatrix
     });
   };
 
-  const handleSave = async () => {
-    if (!canManageSettings) return;
-    setSaving(true);
+  const handleSave = useCallback(async (): Promise<boolean> => {
+    if (!canManageSettings) return false;
     setError(null);
     setNotice(null);
     try {
@@ -105,47 +129,61 @@ export function PlanFeaturesMatrixCard({ canManageSettings }: PlanFeaturesMatrix
       if (!res.ok || !data?.ok) {
         throw new Error(data?.error || 'Could not save plan feature matrix.');
       }
-      if (data.features) setFeatures(data.features);
+      if (data.features) {
+        setFeatures(data.features);
+        setSavedSnapshot(JSON.stringify(data.features));
+      } else {
+        setSavedSnapshot(JSON.stringify(features));
+      }
       setNotice(t('saveSuccess'));
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : t('saveError'));
-    } finally {
-      setSaving(false);
+      return false;
     }
-  };
+  }, [canManageSettings, features, t]);
+
+  const handleDiscard = useCallback(() => {
+    if (!savedSnapshot) return;
+    try {
+      setFeatures(JSON.parse(savedSnapshot) as PlanFeaturesMap);
+      setNotice(null);
+      setError(null);
+    } catch {
+      // ignore malformed snapshot
+    }
+  }, [savedSnapshot]);
+
+  useEffect(() => {
+    if (saveTriggerRef) {
+      saveTriggerRef.current = handleSave;
+      return () => {
+        saveTriggerRef.current = null;
+      };
+    }
+    return undefined;
+  }, [saveTriggerRef, handleSave]);
+
+  useEffect(() => {
+    if (discardTriggerRef) {
+      discardTriggerRef.current = handleDiscard;
+      return () => {
+        discardTriggerRef.current = null;
+      };
+    }
+    return undefined;
+  }, [discardTriggerRef, handleDiscard]);
 
   return (
-    <div className="space-y-3 border-t border-slate-100 dark:border-slate-800 pt-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
-            <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{t('matrixTitle')}</span>
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-            {t('matrixSubtitle')}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          disabled={!canManageSettings || loading || saving}
-          onClick={() => void handleSave()}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-extrabold text-[#F59E0B] transition hover:bg-[#14295F] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {saving ? (
-            <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <Save className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-          <span>{saving ? t('saving') : t('saveChanges')}</span>
-        </button>
-      </div>
+    <div className="space-y-3">
+      <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+        {t('matrixSubtitle')}
+      </p>
 
       {error && (
         <p
           role="alert"
-          className="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/50 px-3 py-2 text-xs font-semibold text-rose-800 dark:text-rose-200"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-200"
         >
           {error}
         </p>
@@ -153,7 +191,7 @@ export function PlanFeaturesMatrixCard({ canManageSettings }: PlanFeaturesMatrix
       {notice && (
         <p
           role="status"
-          className="flex items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-200"
+          className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{notice}</span>
@@ -165,92 +203,108 @@ export function PlanFeaturesMatrixCard({ canManageSettings }: PlanFeaturesMatrix
           {[0, 1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-12 animate-pulse rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60"
+              className="h-24 animate-pulse rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/60"
             />
           ))}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-          <table className="min-w-[680px] w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-800/80 text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-              <tr>
-                <th className="px-3 py-2.5">{t('colFeature')}</th>
-                <th className="px-2.5 py-2.5 text-center">{t('colEnabled')}</th>
-                <th className="px-2.5 py-2.5">{t('colMinPlan')}</th>
-                <th className="px-2 py-2.5 text-center">FREE</th>
-                <th className="px-2 py-2.5 text-center">PRO</th>
-                <th className="px-2 py-2.5 text-center">ULTRA</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
-              {FEATURE_KEYS.map((key) => {
-                const rule = features[key] || DEFAULT_FEATURE_RULES[key];
-                return (
-                  <tr
-                    key={key}
-                    className={
-                      rule.enabled ? '' : 'bg-slate-50/70 dark:bg-slate-900/50 opacity-75'
-                    }
+        <div className="space-y-2.5">
+          {FEATURE_KEYS.map((key) => {
+            const rule = features[key] || DEFAULT_FEATURE_RULES[key];
+            return (
+              <div
+                key={key}
+                className={`space-y-2.5 rounded-xl border p-3 transition ${
+                  rule.enabled
+                    ? 'border-slate-200 bg-white dark:border-slate-700/80 dark:bg-slate-900'
+                    : 'border-slate-200/70 bg-slate-50/80 opacity-80 dark:border-slate-800 dark:bg-slate-900/50'
+                }`}
+              >
+                {/* Row 1: Feature name + slug + Enabled toggle */}
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      {isKn ? rule.labelKn : rule.labelEn}
+                    </p>
+                    <p className="mt-0.5 truncate font-code-id text-[10px] text-slate-500 dark:text-slate-400">
+                      {key}
+                    </p>
+                  </div>
+                  <label className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                    <input
+                      type="checkbox"
+                      aria-label={`${rule.labelEn} enabled`}
+                      disabled={!canManageSettings}
+                      checked={rule.enabled}
+                      onChange={(e) => updateRule(key, { enabled: e.target.checked })}
+                      className="h-4 w-4 cursor-pointer accent-[#1E3A8A]"
+                    />
+                    <span>{rule.enabled ? 'On' : 'Off'}</span>
+                  </label>
+                </div>
+
+                {/* Row 2: Minimum plan tier selector pills */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                    {t('colMinPlan')}
+                  </span>
+                  <div
+                    role="group"
+                    aria-label={`${rule.labelEn} minimum plan`}
+                    className="grid grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800"
                   >
-                    <td className="px-3 py-2">
-                      <p className="font-bold text-slate-900 dark:text-slate-100">
-                        {isKn ? rule.labelKn : rule.labelEn}
-                      </p>
-                      <p className="font-code-id text-[10px] text-slate-400 dark:text-slate-500">
-                        {key}
-                      </p>
-                    </td>
-                    <td className="px-2.5 py-2 text-center">
-                      <input
-                        type="checkbox"
-                        aria-label={`${rule.labelEn} enabled`}
-                        disabled={!canManageSettings}
-                        checked={rule.enabled}
-                        onChange={(e) => updateRule(key, { enabled: e.target.checked })}
-                        className="h-4 w-4 cursor-pointer accent-[#1E3A8A]"
-                      />
-                    </td>
-                    <td className="px-2.5 py-2">
-                      <select
-                        aria-label={`${rule.labelEn} minimum plan`}
-                        disabled={!canManageSettings}
-                        value={rule.minPlan}
-                        onChange={(e) =>
-                          updateRule(key, { minPlan: e.target.value as SellerPlan })
-                        }
-                        className="h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 text-xs font-bold text-slate-900 dark:text-slate-100 focus:border-[#1E3A8A] focus:outline-none"
-                      >
-                        {SELLER_PLANS.map((plan) => (
-                          <option key={plan} value={plan}>
-                            {plan}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
                     {SELLER_PLANS.map((plan) => {
-                      const val = rule.quotas?.[plan];
+                      const active = rule.minPlan === plan;
                       return (
-                        <td key={plan} className="px-2 py-2 text-center">
-                          <input
-                            type="number"
-                            min={-1}
-                            max={100000}
-                            step={1}
-                            disabled={!canManageSettings}
-                            aria-label={`${rule.labelEn} ${plan} quota`}
-                            placeholder="—"
-                            value={val === undefined ? '' : String(val)}
-                            onChange={(e) => updateQuota(key, plan, e.target.value)}
-                            className="h-8 w-16 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-1.5 text-center text-xs font-semibold text-slate-900 dark:text-slate-100 tabular-nums placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none"
-                          />
-                        </td>
+                        <button
+                          key={plan}
+                          type="button"
+                          disabled={!canManageSettings}
+                          onClick={() => updateRule(key, { minPlan: plan })}
+                          className={`min-h-[32px] whitespace-nowrap rounded-md px-2.5 text-[11px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 ${
+                            active
+                              ? 'bg-[#1E3A8A] text-white shadow-2xs dark:bg-blue-600'
+                              : 'text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-700/70'
+                          }`}
+                        >
+                          {plan}
+                        </button>
                       );
                     })}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                  </div>
+                </div>
+
+                {/* Row 3: Compact per-tier quota inputs */}
+                <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+                  {SELLER_PLANS.map((plan) => {
+                    const val = rule.quotas?.[plan];
+                    return (
+                      <div key={plan} className="min-w-0">
+                        <label className="mb-1 block text-[10px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
+                          {plan} Quota
+                        </label>
+                        <input
+                          type="number"
+                          min={-1}
+                          max={100000}
+                          step={1}
+                          disabled={!canManageSettings}
+                          aria-label={`${rule.labelEn} ${plan} quota`}
+                          placeholder="—"
+                          value={val === undefined ? '' : String(val)}
+                          onChange={(e) => updateQuota(key, plan, e.target.value)}
+                          className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2 text-center text-xs font-semibold text-slate-900 tabular-nums placeholder:text-slate-400 focus:border-[#1E3A8A] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Leave quota blank to use plan defaults, or set <span className="font-mono">-1</span> for unlimited.
+          </p>
         </div>
       )}
     </div>

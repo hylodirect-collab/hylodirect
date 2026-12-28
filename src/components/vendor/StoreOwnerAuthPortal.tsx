@@ -1159,7 +1159,9 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
 
                 {/* Legal Acceptance & Buyer Sign-In Link below card */}
                 <p className="text-center text-[11px] font-normal leading-relaxed text-slate-600 dark:text-slate-400">
-                  {locale === 'kn' ? 'ಮುಂದುವರಿಯುವ ಮೂಲಕ ನೀವು ' : 'By continuing, you agree to our '}
+                  {locale === 'kn'
+                    ? 'ಮುಂದುವರಿಯುವ ಮೂಲಕ ನೀವು 18+ ವರ್ಷ ವಯಸ್ಸಿನವರೆಂದು ದೃಢೀಕರಿಸಿ, ನಮ್ಮ '
+                    : 'By continuing, you confirm you are 18+ and agree to our '}
                   <Link
                     href={`/${locale}/partner-terms`}
                     className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300"
@@ -1180,6 +1182,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                   >
                     {locale === 'kn' ? 'ಗೌಪ್ಯತಾ ನೀತಿ' : 'Privacy Policy'}
                   </Link>
+                  {locale === 'kn' ? 'ಗೆ ಒಪ್ಪುತ್ತೀರಿ.' : '.'}
                 </p>
 
                 <div className="text-center">

@@ -46,10 +46,18 @@ export function HyloTrustFooter({
       >
         <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
         <p className="min-w-0 text-xs font-normal text-slate-600 dark:text-slate-400">
-          <span className="font-semibold text-[#1E3A8A] dark:text-blue-300">
-            {isKn ? 'HyloDirect ಪರಿಶೀಲಿತ' : 'HyloDirect Verified'}
-          </span>{' '}
-          <span aria-hidden="true">·</span> {compactMessage}
+          {variant === 'admin' ? (
+            <span className="font-semibold text-[#1E3A8A] dark:text-blue-300">
+              {compactMessage}
+            </span>
+          ) : (
+            <>
+              <span className="font-semibold text-[#1E3A8A] dark:text-blue-300">
+                {isKn ? 'HyloDirect ಪರಿಶೀಲಿತ' : 'HyloDirect Verified'}
+              </span>{' '}
+              <span aria-hidden="true">·</span> {compactMessage}
+            </>
+          )}
         </p>
       </footer>
     );

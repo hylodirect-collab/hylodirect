@@ -838,7 +838,7 @@ export function StorefrontMerchandisingManager({
 
       {/* TAB 2: Store Card & Menu Merchandise */}
       {subTab === 'stores' && (
-        <div className="space-y-4">
+        <div className="space-y-4 pb-24">
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs">
             {stores.length === 0 ? (
               <p className="py-1 text-xs font-semibold text-slate-600 dark:text-slate-300">

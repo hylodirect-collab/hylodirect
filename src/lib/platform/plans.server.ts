@@ -49,7 +49,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
   },
   {
     id: 'ultra',
-    nameEn: 'Shiggaon Ultra',
+    nameEn: 'Ultra',
     nameKn: 'ಅಲ್ಟ್ರಾ',
     priceInr: 599,
     durationDays: 30,

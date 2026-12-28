@@ -123,7 +123,7 @@ export const NOTIFICATION_CATEGORY_CATALOG: NotificationCategoryMeta[] = [
     id: 'community_news',
     labelEn: 'Community & News',
     labelKn: 'ಸಮುದಾಯ ಮತ್ತು ಸುದ್ದಿ',
-    descEn: 'Local Shiggaon market highlights & digests',
+    descEn: 'Local market highlights & digests',
     descKn: 'ಸ್ಥಳೀಯ ಮಾರುಕಟ್ಟೆ ಸುದ್ದಿಗಳು',
     portals: ['customer', 'store_owner', 'admin'],
     defaultEnabled: false,

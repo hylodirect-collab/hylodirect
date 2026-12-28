@@ -53,6 +53,40 @@ export function isWorkspaceHomePath(
   return clean === '/';
 }
 
+/**
+ * Strict portal-root check that also inspects query params so nested Admin tabs/sub-views
+ * (e.g. /en/admin?tab=more&view=settings) or filtered Customer home links never arm the
+ * "Press back again to exit" toast prematurely.
+ */
+export function isAtPortalRoot(
+  pathname: string,
+  search: string,
+  workspace: ActiveWorkspace
+): boolean {
+  if (!isWorkspaceHomePath(pathname, workspace)) return false;
+  const sp = new URLSearchParams(search || '');
+  if (workspace === 'admin') {
+    const tab = sp.get('tab');
+    const view = sp.get('view');
+    return (!tab || tab === 'home') && !view;
+  }
+  if (workspace === 'seller') {
+    const tab = sp.get('tab');
+    const view = sp.get('view');
+    const section = sp.get('section');
+    return (
+      (!tab || tab === 'home' || tab === 'overview') &&
+      (!view || view === 'overview') &&
+      !section
+    );
+  }
+  // Customer home: avoid exit guard on deep-link search/category/store queries
+  for (const key of ['q', 'category', 'store', 'vertical', 'offer']) {
+    if (sp.get(key)) return false;
+  }
+  return true;
+}
+
 export function readStoredWorkspace(): ActiveWorkspace | null {
   if (typeof window === 'undefined') return null;
   try {

@@ -69,6 +69,7 @@ function planToForm(plan?: SubscriptionPlan | null): PlanDraftForm {
 }
 
 export function PlansAndReferralsManager() {
+  const [activeSectionTab, setActiveSectionTab] = useState<'plans' | 'referrals' | 'upi'>('plans');
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [editingForm, setEditingForm] = useState<PlanDraftForm | null>(null);
   const [customerReward, setCustomerReward] = useState('25');
@@ -354,7 +355,41 @@ export function PlansAndReferralsManager() {
         </div>
       )}
 
+      {/* Segmented Tab Switcher: Plans | Referrals | Receiving UPI */}
+      <div
+        role="tablist"
+        aria-label="Plans and payouts sections"
+        className="grid grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-800"
+      >
+        {(
+          [
+            { id: 'plans', label: 'Plans' },
+            { id: 'referrals', label: 'Referrals' },
+            { id: 'upi', label: 'Receiving UPI' },
+          ] as const
+        ).map((tab) => {
+          const active = activeSectionTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveSectionTab(tab.id)}
+              className={`min-h-[44px] whitespace-nowrap rounded-xl px-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] ${
+                active
+                  ? 'bg-[#1E3A8A] text-white shadow-2xs dark:bg-blue-600'
+                  : 'text-slate-700 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-700/70'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Dynamic Subscription Plans Manager */}
+      {activeSectionTab === 'plans' && (
       <div className="space-y-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
@@ -402,58 +437,62 @@ export function PlansAndReferralsManager() {
                   p.isActive ? 'border-slate-200 dark:border-slate-800 bg-slate-50/45 dark:bg-slate-800/45' : 'border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/70 opacity-75'
                 }`}
               >
-                {/* Full-width plan identity + price/limits */}
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <p className="text-sm font-extrabold text-slate-950 dark:text-slate-50">
-                      {p.nameEn}
-                    </p>
-                    {p.nameKn && p.nameKn !== p.nameEn && (
-                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">({p.nameKn})</span>
-                    )}
-                    {p.isDefault && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/45 px-2 py-0.5 text-[11px] font-extrabold text-amber-900 dark:text-amber-200">
-                        <Star className="h-3 w-3" /> Default
+                {/* Top row: Plan identity on left + reorder arrows cleanly top-right */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="break-words text-sm font-semibold text-slate-950 dark:text-slate-50">
+                        {p.nameEn}
+                      </p>
+                      {p.nameKn && p.nameKn !== p.nameEn && (
+                        <span className="text-xs font-normal text-slate-500 dark:text-slate-400">({p.nameKn})</span>
+                      )}
+                      {p.isDefault && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-900/45 dark:text-amber-200">
+                          <Star className="h-3 w-3" /> Default
+                        </span>
+                      )}
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          p.isActive
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/45 dark:text-emerald-300'
+                            : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        {p.isActive ? 'Active' : 'Inactive'}
                       </span>
+                    </div>
+                    <p className="text-xs font-semibold text-[#1E3A8A] tabular-nums dark:text-blue-300">
+                      ₹{p.priceInr} / {p.durationDays}d · {p.maxItems} SKUs · {p.searchBoostWeight}x Boost
+                    </p>
+                    {p.descriptionEn && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{p.descriptionEn}</p>
                     )}
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
-                        p.isActive
-                          ? 'bg-emerald-100 dark:bg-emerald-900/45 text-emerald-800 dark:text-emerald-300'
-                          : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
-                      }`}
-                    >
-                      {p.isActive ? 'Active' : 'Inactive'}
-                    </span>
                   </div>
-                  <p className="text-xs font-bold text-[#1E3A8A] dark:text-blue-300 tabular-nums">
-                    ₹{p.priceInr} / {p.durationDays}d · {p.maxItems} SKUs · {p.searchBoostWeight}x Boost
-                  </p>
-                  {p.descriptionEn && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{p.descriptionEn}</p>
-                  )}
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={saving || index === 0}
+                      onClick={() => void movePlan(index, -1)}
+                      aria-label={`Move ${p.nameEn} up`}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving || index === plans.length - 1}
+                      onClick={() => void movePlan(index, 1)}
+                      aria-label={`Move ${p.nameEn} down`}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
 
-                {/* Dedicated single-line bottom action row */}
-                <div className="flex flex-nowrap items-center justify-end gap-1.5 overflow-x-auto border-t border-slate-200/70 pt-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-slate-800">
-                  <button
-                    type="button"
-                    disabled={saving || index === 0}
-                    onClick={() => void movePlan(index, -1)}
-                    aria-label={`Move ${p.nameEn} up`}
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
-                  >
-                    <ArrowUp className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={saving || index === plans.length - 1}
-                    onClick={() => void movePlan(index, 1)}
-                    aria-label={`Move ${p.nameEn} down`}
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
-                  >
-                    <ArrowDown className="h-3.5 w-3.5" />
-                  </button>
+                {/* Dedicated bottom action row with zero clipping at 320px–360px */}
+                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200/70 pt-2.5 dark:border-slate-800">
                   {!p.isDefault && (
                     <button
                       type="button"
@@ -636,8 +675,10 @@ export function PlansAndReferralsManager() {
           </form>
         )}
       </div>
+      )}
 
       {/* Referral Rules Form */}
+      {activeSectionTab === 'referrals' && (
       <form
         onSubmit={handleSaveReferralRule}
         className="space-y-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5"
@@ -751,8 +792,10 @@ export function PlansAndReferralsManager() {
           Save Referral Rules
         </button>
       </form>
+      )}
 
       {/* Platform Payment / Receiving UPI Details (for Seller Plans & Dues UTR Transfers) */}
+      {activeSectionTab === 'upi' && (
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -839,12 +882,12 @@ export function PlansAndReferralsManager() {
             </label>
             <textarea
               id="plat-bank-note"
-              rows={2}
+              rows={3}
               maxLength={300}
               value={platformBankNote}
               onChange={(e) => setPlatformBankNote(e.target.value)}
               placeholder="Optional instructions, e.g. Share 12-digit UTR after paying for plan activation."
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm leading-relaxed text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
         </div>
@@ -924,6 +967,7 @@ export function PlansAndReferralsManager() {
           <span>{savingPayment ? 'Saving...' : 'Save Receiving Details'}</span>
         </button>
       </form>
+      )}
     </div>
   );
 }

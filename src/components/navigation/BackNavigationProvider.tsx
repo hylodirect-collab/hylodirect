@@ -15,7 +15,7 @@ import {
   type ActiveWorkspace,
   getLocaleFromPath,
   getWorkspaceHomePath,
-  isWorkspaceHomePath,
+  isAtPortalRoot,
   popPreviousWorkspaceRoute,
   pushWorkspaceRoute,
   readStoredWorkspace,
@@ -65,30 +65,42 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
     const fullPath = `${pathname}${window.location.search}`;
     pushWorkspaceRoute(resolved, fullPath);
 
-    // Guard strictly on workspace root/home routes — push AT MOST ONE sentinel entry
-    // keyed with { hyloExitGuard: true } so StrictMode / re-renders never stack duplicates.
-    if (!isWorkspaceHomePath(pathname, resolved)) {
-      homeGuardPushedRef.current = false;
-      exitArmedUntilRef.current = 0;
-      return;
-    }
+    // Guard strictly on exact portal root routes (no nested ?tab/?view query params) — push
+    // AT MOST ONE sentinel entry keyed with { hyloExitGuard: true } so StrictMode / re-renders
+    // never stack duplicates or arm the exit toast inside nested views.
+    const syncRootGuard = () => {
+      const currentPath = window.location.pathname;
+      const currentWs = resolveWorkspaceFromPath(currentPath, readStoredWorkspace());
+      if (!isAtPortalRoot(currentPath, window.location.search, currentWs)) {
+        homeGuardPushedRef.current = false;
+        exitArmedUntilRef.current = 0;
+        setExitToastVisible(false);
+        return;
+      }
 
-    if (
-      overlaysRef.current.length === 0 &&
-      !homeGuardPushedRef.current &&
-      !window.history.state?.hyloExitGuard
-    ) {
-      const currentState =
-        window.history.state && typeof window.history.state === 'object'
-          ? window.history.state
-          : {};
-      window.history.pushState(
-        { ...currentState, __hyloHomeGuard: resolved, hyloExitGuard: true },
-        '',
-        window.location.href
-      );
-      homeGuardPushedRef.current = true;
-    }
+      if (
+        overlaysRef.current.length === 0 &&
+        !homeGuardPushedRef.current &&
+        !window.history.state?.hyloExitGuard
+      ) {
+        const currentState =
+          window.history.state && typeof window.history.state === 'object'
+            ? window.history.state
+            : {};
+        window.history.pushState(
+          { ...currentState, __hyloHomeGuard: currentWs, hyloExitGuard: true },
+          '',
+          window.location.href
+        );
+        homeGuardPushedRef.current = true;
+      }
+    };
+
+    syncRootGuard();
+    window.addEventListener('hylo:workspace-root-sync', syncRootGuard);
+    return () => {
+      window.removeEventListener('hylo:workspace-root-sync', syncRootGuard);
+    };
   }, [pathname]);
 
   useEffect(() => {
@@ -118,29 +130,22 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
       }
 
       const currentPath = window.location.pathname;
+      const currentSearch = window.location.search;
       const ws = resolveWorkspaceFromPath(currentPath, readStoredWorkspace());
       const locale = getLocaleFromPath(currentPath);
 
       // 2. Let in-page dashboard/tab back handlers consume Back (e.g. Store SubView -> Hub -> Overview)
       const topHandler = handlersRef.current[handlersRef.current.length - 1];
       if (topHandler && topHandler.handler()) {
-        if (isWorkspaceHomePath(currentPath, ws) && !window.history.state?.hyloExitGuard) {
-          const state =
-            window.history.state && typeof window.history.state === 'object'
-              ? window.history.state
-              : {};
-          window.history.pushState(
-            { ...state, __hyloHomeGuard: ws, hyloExitGuard: true },
-            '',
-            window.location.href
-          );
-          homeGuardPushedRef.current = true;
-        }
+        exitArmedUntilRef.current = 0;
+        setExitToastVisible(false);
+        // Never arm the exit sentinel here — let the route/search sync effect arm it
+        // only after the user genuinely settles at the portal root.
         return;
       }
 
-      // 3. On workspace home page: double-back within 2000ms to exit cleanly
-      if (isWorkspaceHomePath(currentPath, ws)) {
+      // 3. Strictly on exact portal root (no nested tab/view query params): double-back within 2000ms to exit cleanly
+      if (isAtPortalRoot(currentPath, currentSearch, ws)) {
         const now = Date.now();
         if (now <= exitArmedUntilRef.current) {
           exitArmedUntilRef.current = 0;
@@ -173,6 +178,11 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
         }
         return;
       }
+
+      // Not at portal root: clear any armed exit state so nested navigation never triggers toast
+      exitArmedUntilRef.current = 0;
+      homeGuardPushedRef.current = false;
+      setExitToastVisible(false);
 
       // 4. On workspace subpage: guard against leaving active workspace into Account or another workspace unintentionally
       const resolvedNextWs = resolveWorkspaceFromPath(currentPath, null);

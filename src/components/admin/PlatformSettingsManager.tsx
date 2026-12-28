@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   BellRing,
+  ChevronDown,
   ChevronRight,
   FileText,
   History,
@@ -170,6 +171,22 @@ export function PlatformSettingsManager({
   const [auditLogs, setAuditLogs] = useState<PlatformSettingsAuditLog[]>([]);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+  const [matrixDirty, setMatrixDirty] = useState(false);
+  const [matrixCounts, setMatrixCounts] = useState<{ total: number; enabled: number }>({
+    total: 0,
+    enabled: 0,
+  });
+  const matrixSaveRef = useRef<(() => Promise<boolean>) | null>(null);
+  const matrixDiscardRef = useRef<(() => void) | null>(null);
+  const [openRuleSections, setOpenRuleSections] = useState<Record<string, boolean>>({
+    catalog: true,
+    timeouts: false,
+    gates: false,
+    compare: false,
+    matrix: false,
+  });
+  const toggleRuleSection = (key: string) =>
+    setOpenRuleSections((prev) => ({ ...prev, [key]: !prev[key] }));
 
   const loadSettings = useCallback(async () => {
     setErrorMsg(null);
@@ -207,6 +224,19 @@ export function PlatformSettingsManager({
     return () => window.clearTimeout(id);
   }, [loadSettings]);
 
+  const settingsDirty =
+    Boolean(settings && savedSnapshot && JSON.stringify(settings) !== savedSnapshot) ||
+    Boolean(
+      verificationSettings &&
+        savedVerificationSnapshot &&
+        JSON.stringify(verificationSettings) !== savedVerificationSnapshot
+    ) ||
+    Boolean(
+      fulfillmentSettings &&
+        savedFulfillmentSnapshot &&
+        JSON.stringify(fulfillmentSettings) !== savedFulfillmentSnapshot
+    );
+
   const executeSave = async () => {
     if (
       !settings ||
@@ -218,40 +248,55 @@ export function PlatformSettingsManager({
     setErrorMsg(null);
     setFeedback(null);
     try {
-      const res = await apiFetch('/api/v1/admin/settings', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
+      const savedMessages: string[] = [];
+      if (settingsDirty || !matrixDirty) {
+        const res = await apiFetch('/api/v1/admin/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            section === 'verification'
+              ? { ...settings, verificationSettings }
+              : section === 'fulfillment'
+                ? { ...settings, fulfillmentSettings }
+                : settings
+          ),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not update platform settings.');
+        setSettings(data.settings);
+        setSavedSnapshot(JSON.stringify(data.settings));
+        if (data.verificationSettings) {
+          setVerificationSettings(data.verificationSettings);
+          setSavedVerificationSnapshot(JSON.stringify(data.verificationSettings));
+        }
+        if (data.fulfillmentSettings) {
+          setFulfillmentSettings(data.fulfillmentSettings);
+          setSavedFulfillmentSnapshot(JSON.stringify(data.fulfillmentSettings));
+        }
+        setProviderReadiness(data.providerReadiness || null);
+        savedMessages.push(
           section === 'verification'
-            ? { ...settings, verificationSettings }
+            ? verificationT('saveFeedback')
             : section === 'fulfillment'
-              ? { ...settings, fulfillmentSettings }
-              : settings
-        ),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not update platform settings.');
-      setSettings(data.settings);
-      setSavedSnapshot(JSON.stringify(data.settings));
-      if (data.verificationSettings) {
-        setVerificationSettings(data.verificationSettings);
-        setSavedVerificationSnapshot(JSON.stringify(data.verificationSettings));
+              ? fulfillmentT('saveFeedback')
+              : 'Settings saved and synced across Customer, Seller & Admin portals.'
+        );
       }
-      if (data.fulfillmentSettings) {
-        setFulfillmentSettings(data.fulfillmentSettings);
-        setSavedFulfillmentSnapshot(JSON.stringify(data.fulfillmentSettings));
+
+      if (section === 'business-rules' && matrixDirty && matrixSaveRef.current) {
+        const ok = await matrixSaveRef.current();
+        if (!ok) {
+          throw new Error('Could not save plan feature matrix changes.');
+        }
+        savedMessages.push('Plan feature matrix updated.');
       }
-      setProviderReadiness(data.providerReadiness || null);
+
       setConfirmSaveOpen(false);
-      setFeedback(
-        section === 'verification'
-          ? verificationT('saveFeedback')
-          : section === 'fulfillment'
-            ? fulfillmentT('saveFeedback')
-            : 'Settings saved and synced across Customer, Seller & Admin portals.'
-      );
+      setFeedback(savedMessages.join(' '));
       broadcastPublicConfigChange('platform_settings_updated');
-      await loadSettings();
+      if (settingsDirty) {
+        await loadSettings();
+      }
       onDataChanged?.();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to save settings.');
@@ -271,18 +316,7 @@ export function PlatformSettingsManager({
     setConfirmSaveOpen(true);
   };
 
-  const isDirty =
-    Boolean(settings && savedSnapshot && JSON.stringify(settings) !== savedSnapshot) ||
-    Boolean(
-      verificationSettings &&
-        savedVerificationSnapshot &&
-        JSON.stringify(verificationSettings) !== savedVerificationSnapshot
-    ) ||
-    Boolean(
-      fulfillmentSettings &&
-        savedFulfillmentSnapshot &&
-        JSON.stringify(fulfillmentSettings) !== savedFulfillmentSnapshot
-    );
+  const isDirty = settingsDirty || (section === 'business-rules' && matrixDirty);
 
   useEffect(() => {
     if (!isDirty) return;
@@ -488,376 +522,514 @@ export function PlatformSettingsManager({
         onSubmit={handleSave}
         className="min-w-0 space-y-4 pb-[calc(7rem+env(safe-area-inset-bottom))]"
       >
-        {/* SECTION 1: BUSINESS RULES & APPROVALS */}
-        {section === 'business-rules' && (
-          <div className="hd-surface space-y-4 p-4 sm:p-5">
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
-                  Min Products (Default 10)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={100}
-                  disabled={!canManageSettings}
-                  value={settings.minProductsBeforeSubmission}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      minProductsBeforeSubmission: Math.max(1, Number(e.target.value || 10)),
-                    })
-                  }
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-bold text-[#1E3A8A] dark:text-blue-300"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
-                  Customer Platform Fee (INR)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  disabled={!canManageSettings}
-                  value={settings.platformFeeInr ?? 0}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      platformFeeInr: Math.max(0, Math.min(100, Number(e.target.value || 0))),
-                    })
-                  }
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-semibold"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
-                  Max Images / Product
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  disabled={!canManageSettings}
-                  value={settings.maxImagesPerProduct}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      maxImagesPerProduct: Math.max(1, Number(e.target.value || 5)),
-                    })
-                  }
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
-                  Max Upload Size (MB)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={20}
-                  disabled={!canManageSettings}
-                  value={settings.maxImageSizeMb}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      maxImageSizeMb: Math.max(1, Number(e.target.value || 5)),
-                    })
-                  }
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
-                  Trash Retention Window (Days)
-                </label>
-                <input
-                  type="number"
-                  min={7}
-                  max={365}
-                  disabled={!canManageSettings}
-                  value={settings.trashRetentionDays ?? 30}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      trashRetentionDays: Math.max(7, Math.min(365, Number(e.target.value || 30))),
-                    })
-                  }
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-semibold"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
-                  Security / Auth Session Duration (Days, 1–30)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={30}
-                  disabled={!canManageSettings}
-                  value={settings.sessionDurationDays ?? 7}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      sessionDurationDays: Math.max(1, Math.min(30, Math.floor(Number(e.target.value || 7)))),
-                    })
-                  }
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-semibold"
-                />
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Default 7 days. Cached in platform_settings with zero per-request session writes.
-                </p>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
-                  Auto-Suspend Pending Dues (INR)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  disabled={!canManageSettings}
-                  value={settings.storeSuspensionRules.maxPendingDuesInr}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      storeSuspensionRules: {
-                        ...settings.storeSuspensionRules,
-                        maxPendingDuesInr: Number(e.target.value || 0),
-                      },
-                    })
-                  }
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
-                  Cancellation Review Threshold (Count)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  disabled={!canManageSettings}
-                  value={settings.storeSuspensionRules.autoPauseOnHighCancellations}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      storeSuspensionRules: {
-                        ...settings.storeSuspensionRules,
-                        autoPauseOnHighCancellations: Math.max(1, Number(e.target.value || 5)),
-                      },
-                    })
-                  }
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
+        {/* SECTION 1: BUSINESS RULES & APPROVALS — 5 Compact Collapsible Accordions */}
+        {section === 'business-rules' && (() => {
+          const gateCount = (
+            [
+              'requireProductApproval',
+              'requireNewSkuReview',
+              'autoSyncMasterUpdatesToSeller',
+              'requireStoreLogoAndBanner',
+              'requireBankDetails',
+            ] as const
+          ).filter((k) => Boolean(settings[k])).length;
+          const marketplaces = normalizePriceCompareMarketplaces(
+            settings.priceCompareMarketplaces ?? DEFAULT_PRICE_COMPARE_MARKETPLACES
+          );
+          const enabledMarketplaces = marketplaces.filter((m) => m.enabled).length;
 
-            <div className="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
-                Customer No-Show Order Restriction
-              </p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
-                    No-show threshold (incidents)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={20}
-                    disabled={!canManageSettings}
-                    value={settings.customerOrderRestrictions.noShowThreshold}
-                    onChange={(event) =>
-                      setSettings({
-                        ...settings,
-                        customerOrderRestrictions: {
-                          ...settings.customerOrderRestrictions,
-                          noShowThreshold: Math.floor(
-                            Math.max(1, Math.min(20, Number(event.target.value || 3)))
-                          ),
-                        },
-                      })
-                    }
-                    className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
-                    Rolling window (days)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={365}
-                    disabled={!canManageSettings}
-                    value={settings.customerOrderRestrictions.noShowWindowDays}
-                    onChange={(event) =>
-                      setSettings({
-                        ...settings,
-                        customerOrderRestrictions: {
-                          ...settings.customerOrderRestrictions,
-                          noShowWindowDays: Math.floor(
-                            Math.max(1, Math.min(365, Number(event.target.value || 30)))
-                          ),
-                        },
-                      })
-                    }
-                    className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
-                    Ordering restriction (days)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={365}
-                    disabled={!canManageSettings}
-                    value={settings.customerOrderRestrictions.restrictionDays}
-                    onChange={(event) =>
-                      setSettings({
-                        ...settings,
-                        customerOrderRestrictions: {
-                          ...settings.customerOrderRestrictions,
-                          restrictionDays: Math.floor(
-                            Math.max(1, Math.min(365, Number(event.target.value || 7)))
-                          ),
-                        },
-                      })
-                    }
-                    className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Defaults: 3 reports in 30 days trigger a 7-day ordering restriction. Dismissed reports are excluded.
-              </p>
-            </div>
+          const accordionHeaderCls =
+            'flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1E3A8A] dark:hover:bg-slate-800/50';
 
-            <div className="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
-                Order Inactivity Timeouts
-              </p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {(
-                  [
-                    ['pendingAcceptanceMinutes', 'Pending acceptance'],
-                    ['acceptedMinutes', 'Accepted'],
-                    ['readyForPickupMinutes', 'Ready for pickup'],
-                    ['outForDeliveryMinutes', 'Out for delivery'],
-                    ['deliveredMinutes', 'Awaiting receipt'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <div key={key}>
-                    <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">{label}</label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={1440}
-                      disabled={!canManageSettings}
-                      value={settings.orderInactivityTimeouts[key]}
-                      onChange={(event) =>
-                        setSettings({
-                          ...settings,
-                          orderInactivityTimeouts: {
-                            ...settings.orderInactivityTimeouts,
-                            [key]: Math.floor(
-                              Math.max(0, Math.min(1440, Number(event.target.value || 0)))
-                            ),
-                          },
-                        })
-                      }
-                      className="min-h-11 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
-                    />
+          return (
+            <div className="space-y-2.5">
+              {/* Accordion 1: Catalog, Fees & Security */}
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <button
+                  type="button"
+                  aria-expanded={Boolean(openRuleSections.catalog)}
+                  onClick={() => toggleRuleSection('catalog')}
+                  className={accordionHeaderCls}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Catalog, Fees &amp; Security
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                      Min {settings.minProductsBeforeSubmission} SKUs · Fee ₹{settings.platformFeeInr ?? 0} · {settings.sessionDurationDays ?? 7}d session · {settings.trashRetentionDays ?? 30}d trash
+                    </p>
                   </div>
-                ))}
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${openRuleSections.catalog ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {openRuleSections.catalog && (
+                  <div className="border-t border-slate-100 p-4 dark:border-slate-800">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+                          Min Products (Default 10)
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={100}
+                          disabled={!canManageSettings}
+                          value={settings.minProductsBeforeSubmission}
+                          onChange={(e) =>
+                            setSettings({
+                              ...settings,
+                              minProductsBeforeSubmission: Math.max(1, Number(e.target.value || 10)),
+                            })
+                          }
+                          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#1E3A8A] dark:border-slate-700 dark:bg-slate-950 dark:text-blue-300"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+                          Customer Platform Fee (INR)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          disabled={!canManageSettings}
+                          value={settings.platformFeeInr ?? 0}
+                          onChange={(e) =>
+                            setSettings({
+                              ...settings,
+                              platformFeeInr: Math.max(0, Math.min(100, Number(e.target.value || 0))),
+                            })
+                          }
+                          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold dark:border-slate-700 dark:bg-slate-950"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+                          Max Images / Product
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={10}
+                          disabled={!canManageSettings}
+                          value={settings.maxImagesPerProduct}
+                          onChange={(e) =>
+                            setSettings({
+                              ...settings,
+                              maxImagesPerProduct: Math.max(1, Number(e.target.value || 5)),
+                            })
+                          }
+                          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+                          Max Upload Size (MB)
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={20}
+                          disabled={!canManageSettings}
+                          value={settings.maxImageSizeMb}
+                          onChange={(e) =>
+                            setSettings({
+                              ...settings,
+                              maxImageSizeMb: Math.max(1, Number(e.target.value || 5)),
+                            })
+                          }
+                          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+                          Trash Retention (Days)
+                        </label>
+                        <input
+                          type="number"
+                          min={7}
+                          max={365}
+                          disabled={!canManageSettings}
+                          value={settings.trashRetentionDays ?? 30}
+                          onChange={(e) =>
+                            setSettings({
+                              ...settings,
+                              trashRetentionDays: Math.max(7, Math.min(365, Number(e.target.value || 30))),
+                            })
+                          }
+                          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold dark:border-slate-700 dark:bg-slate-950"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+                          Session Duration (Days, 1–30)
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={30}
+                          disabled={!canManageSettings}
+                          value={settings.sessionDurationDays ?? 7}
+                          onChange={(e) =>
+                            setSettings({
+                              ...settings,
+                              sessionDurationDays: Math.max(1, Math.min(30, Math.floor(Number(e.target.value || 7)))),
+                            })
+                          }
+                          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold dark:border-slate-700 dark:bg-slate-950"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+                          Auto-Suspend Dues (INR)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          disabled={!canManageSettings}
+                          value={settings.storeSuspensionRules.maxPendingDuesInr}
+                          onChange={(e) =>
+                            setSettings({
+                              ...settings,
+                              storeSuspensionRules: {
+                                ...settings.storeSuspensionRules,
+                                maxPendingDuesInr: Number(e.target.value || 0),
+                              },
+                            })
+                          }
+                          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+                          Cancel Review Threshold
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          disabled={!canManageSettings}
+                          value={settings.storeSuspensionRules.autoPauseOnHighCancellations}
+                          onChange={(e) =>
+                            setSettings({
+                              ...settings,
+                              storeSuspensionRules: {
+                                ...settings.storeSuspensionRules,
+                                autoPauseOnHighCancellations: Math.max(1, Number(e.target.value || 5)),
+                              },
+                            })
+                          }
+                          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                        />
+                      </div>
+                    </div>
+                    <p className="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+                      Session default is 7 days, cached in platform_settings with zero per-request session writes.
+                    </p>
+                  </div>
+                )}
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Minutes of inactivity before automatic action. Set to 0 to disable; defaults are 20 minutes.
-              </p>
-            </div>
 
-            <div className="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
-                Approval &amp; Onboarding Gates
-              </p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(
-                  [
-                    ['requireProductApproval', 'Require Admin approval on newly added seller products'],
-                    ['requireNewSkuReview', 'Send seller custom SKUs to Admin Master Sync Review'],
-                    ['autoSyncMasterUpdatesToSeller', 'Propagate Master Catalogue metadata updates'],
-                    ['requireStoreLogoAndBanner', 'Require Store Logo before submission'],
-                    ['requireBankDetails', 'Require Bank Settlement Details alongside Shop UPI ID'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <label
-                    key={key}
-                    className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3 text-xs font-medium text-slate-700 dark:text-slate-300"
-                  >
-                    <input
-                      type="checkbox"
-                      disabled={!canManageSettings}
-                      checked={Boolean(settings[key])}
-                      onChange={(e) => setSettings({ ...settings, [key]: e.target.checked })}
-                      className="mt-0.5 h-4 w-4 accent-[#1E3A8A]"
-                    />
-                    <span>{label}</span>
-                  </label>
-                ))}
+              {/* Accordion 2: Customer No-Show & Order Timeouts */}
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <button
+                  type="button"
+                  aria-expanded={Boolean(openRuleSections.timeouts)}
+                  onClick={() => toggleRuleSection('timeouts')}
+                  className={accordionHeaderCls}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Customer No-Show &amp; Order Timeouts
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                      {settings.customerOrderRestrictions.noShowThreshold} reports / {settings.customerOrderRestrictions.noShowWindowDays}d → {settings.customerOrderRestrictions.restrictionDays}d hold · {settings.orderInactivityTimeouts.pendingAcceptanceMinutes}m accept
+                    </p>
+                  </div>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${openRuleSections.timeouts ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {openRuleSections.timeouts && (
+                  <div className="space-y-4 border-t border-slate-100 p-4 dark:border-slate-800">
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
+                        Customer No-Show Order Restriction
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        <div>
+                          <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+                            No-show threshold
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            max={20}
+                            disabled={!canManageSettings}
+                            value={settings.customerOrderRestrictions.noShowThreshold}
+                            onChange={(event) =>
+                              setSettings({
+                                ...settings,
+                                customerOrderRestrictions: {
+                                  ...settings.customerOrderRestrictions,
+                                  noShowThreshold: Math.floor(
+                                    Math.max(1, Math.min(20, Number(event.target.value || 3)))
+                                  ),
+                                },
+                              })
+                            }
+                            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+                            Rolling window (days)
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            max={365}
+                            disabled={!canManageSettings}
+                            value={settings.customerOrderRestrictions.noShowWindowDays}
+                            onChange={(event) =>
+                              setSettings({
+                                ...settings,
+                                customerOrderRestrictions: {
+                                  ...settings.customerOrderRestrictions,
+                                  noShowWindowDays: Math.floor(
+                                    Math.max(1, Math.min(365, Number(event.target.value || 30)))
+                                  ),
+                                },
+                              })
+                            }
+                            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+                            Restriction (days)
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            max={365}
+                            disabled={!canManageSettings}
+                            value={settings.customerOrderRestrictions.restrictionDays}
+                            onChange={(event) =>
+                              setSettings({
+                                ...settings,
+                                customerOrderRestrictions: {
+                                  ...settings.customerOrderRestrictions,
+                                  restrictionDays: Math.floor(
+                                    Math.max(1, Math.min(365, Number(event.target.value || 7)))
+                                  ),
+                                },
+                              })
+                            }
+                            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                          />
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Defaults: 3 reports in 30 days trigger a 7-day ordering restriction. Dismissed reports are excluded.
+                      </p>
+                    </div>
+
+                    <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                      <p className="text-xs font-semibold tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
+                        Order Inactivity Timeouts (Minutes)
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {(
+                          [
+                            ['pendingAcceptanceMinutes', 'Pending acceptance'],
+                            ['acceptedMinutes', 'Accepted'],
+                            ['readyForPickupMinutes', 'Ready for pickup'],
+                            ['outForDeliveryMinutes', 'Out for delivery'],
+                            ['deliveredMinutes', 'Awaiting receipt'],
+                          ] as const
+                        ).map(([key, label]) => (
+                          <div key={key}>
+                            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
+                              {label}
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              max={1440}
+                              disabled={!canManageSettings}
+                              value={settings.orderInactivityTimeouts[key]}
+                              onChange={(event) =>
+                                setSettings({
+                                  ...settings,
+                                  orderInactivityTimeouts: {
+                                    ...settings.orderInactivityTimeouts,
+                                    [key]: Math.floor(
+                                      Math.max(0, Math.min(1440, Number(event.target.value || 0)))
+                                    ),
+                                  },
+                                })
+                              }
+                              className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Set to 0 to disable auto-action; defaults are 20 minutes.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Accordion 3: Approval & Onboarding Gates */}
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <button
+                  type="button"
+                  aria-expanded={Boolean(openRuleSections.gates)}
+                  onClick={() => toggleRuleSection('gates')}
+                  className={accordionHeaderCls}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Approval &amp; Onboarding Gates
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                      {gateCount}/5 gates enabled
+                    </p>
+                  </div>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${openRuleSections.gates ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {openRuleSections.gates && (
+                  <div className="grid gap-2 border-t border-slate-100 p-4 sm:grid-cols-2 dark:border-slate-800">
+                    {(
+                      [
+                        ['requireProductApproval', 'Require Admin approval on newly added seller products'],
+                        ['requireNewSkuReview', 'Send seller custom SKUs to Admin Master Sync Review'],
+                        ['autoSyncMasterUpdatesToSeller', 'Propagate Master Catalogue metadata updates'],
+                        ['requireStoreLogoAndBanner', 'Require Store Logo before submission'],
+                        ['requireBankDetails', 'Require Bank Settlement Details alongside Shop UPI ID'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <label
+                        key={key}
+                        className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs font-medium text-slate-700 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-300"
+                      >
+                        <input
+                          type="checkbox"
+                          disabled={!canManageSettings}
+                          checked={Boolean(settings[key])}
+                          onChange={(e) => setSettings({ ...settings, [key]: e.target.checked })}
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-[#1E3A8A]"
+                        />
+                        <span>{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Accordion 4: Price Comparison Marketplaces */}
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <button
+                  type="button"
+                  aria-expanded={Boolean(openRuleSections.compare)}
+                  onClick={() => toggleRuleSection('compare')}
+                  className={accordionHeaderCls}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Price Comparison Marketplaces
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                      {enabledMarketplaces}/{marketplaces.length} platforms enabled
+                    </p>
+                  </div>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${openRuleSections.compare ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {openRuleSections.compare && (
+                  <div className="space-y-2.5 border-t border-slate-100 p-4 dark:border-slate-800">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Choose which online platforms appear on product pages. Turning all off hides the comparison trigger cleanly.
+                    </p>
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      {marketplaces.map((marketplace) => (
+                        <label
+                          key={marketplace.id}
+                          className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs font-semibold text-slate-800 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-200"
+                        >
+                          <input
+                            type="checkbox"
+                            disabled={!canManageSettings}
+                            checked={marketplace.enabled}
+                            onChange={(e) => {
+                              setSettings({
+                                ...settings,
+                                priceCompareMarketplaces: marketplaces.map((m) =>
+                                  m.id === marketplace.id ? { ...m, enabled: e.target.checked } : m
+                                ),
+                              });
+                            }}
+                            className="h-4 w-4 shrink-0 accent-[#1E3A8A]"
+                          />
+                          <span className="inline-flex min-w-0 flex-1 items-center justify-between gap-2">
+                            <span className="truncate">{marketplace.label}</span>
+                            <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-900 dark:text-slate-400">
+                              {marketplace.abbr}
+                            </span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Accordion 5: Plans & Feature Matrix (FREE / PRO / ULTRA) */}
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <button
+                  type="button"
+                  aria-expanded={Boolean(openRuleSections.matrix)}
+                  onClick={() => toggleRuleSection('matrix')}
+                  className={accordionHeaderCls}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Plans &amp; Feature Matrix (FREE / PRO / ULTRA)
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                      {matrixCounts.total > 0
+                        ? `${matrixCounts.enabled}/${matrixCounts.total} features active${matrixDirty ? ' · Unsaved' : ''}`
+                        : 'Configure tier access & quotas'}
+                    </p>
+                  </div>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${openRuleSections.matrix ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+                <div className={openRuleSections.matrix ? 'border-t border-slate-100 p-4 dark:border-slate-800' : 'hidden'}>
+                  <PlanFeaturesMatrixCard
+                    canManageSettings={canManageSettings}
+                    onDirtyChange={setMatrixDirty}
+                    saveTriggerRef={matrixSaveRef}
+                    discardTriggerRef={matrixDiscardRef}
+                    onLoadedCount={(total, enabled) => setMatrixCounts({ total, enabled })}
+                  />
+                </div>
               </div>
             </div>
-
-            <div className="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-3">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-[#1E3A8A] dark:text-blue-300">
-                  Price Comparison Marketplaces
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                  Choose which online platforms appear on product pages. Turning all off hides the comparison trigger cleanly.
-                </p>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {normalizePriceCompareMarketplaces(
-                  settings.priceCompareMarketplaces ?? DEFAULT_PRICE_COMPARE_MARKETPLACES
-                ).map((marketplace) => (
-                  <label
-                    key={marketplace.id}
-                    className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-3 text-xs font-semibold text-slate-800 dark:text-slate-200"
-                  >
-                    <input
-                      type="checkbox"
-                      disabled={!canManageSettings}
-                      checked={marketplace.enabled}
-                      onChange={(e) => {
-                        const current = normalizePriceCompareMarketplaces(
-                          settings.priceCompareMarketplaces ?? DEFAULT_PRICE_COMPARE_MARKETPLACES
-                        );
-                        setSettings({
-                          ...settings,
-                          priceCompareMarketplaces: current.map((m) =>
-                            m.id === marketplace.id ? { ...m, enabled: e.target.checked } : m
-                          ),
-                        });
-                      }}
-                      className="h-4 w-4 accent-[#1E3A8A]"
-                    />
-                    <span className="inline-flex min-w-0 flex-1 items-center justify-between gap-2">
-                      <span className="truncate">{marketplace.label}</span>
-                      <span className="rounded bg-white dark:bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                        {marketplace.abbr}
-                      </span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <PlanFeaturesMatrixCard canManageSettings={canManageSettings} />
-          </div>
-        )}
+          );
+        })()}
 
         {section === 'verification' && (
           <div className="hd-surface space-y-4 p-4 sm:p-5">
@@ -1660,14 +1832,17 @@ export function PlatformSettingsManager({
               )}
             </div>
             <div className="flex items-center gap-2">
-              {isDirty && savedSnapshot && (
+              {isDirty && (savedSnapshot || matrixDirty) && (
                 <StickyButton
                   variant="secondary"
                   onClick={() => {
                     if (section === 'fulfillment' && savedFulfillmentSnapshot) {
                       setFulfillmentSettings(JSON.parse(savedFulfillmentSnapshot) as FulfillmentSettings);
-                    } else {
+                    } else if (savedSnapshot) {
                       setSettings(JSON.parse(savedSnapshot) as PlatformSettings);
+                    }
+                    if (section === 'business-rules' && matrixDirty) {
+                      matrixDiscardRef.current?.();
                     }
                   }}
                   className="min-h-10 px-3 py-1.5 text-xs"
