@@ -964,7 +964,7 @@ export function MobileOtpWidget({
               }
               void sendOtp(false);
             }}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-extrabold text-[#F59E0B] shadow-xs transition hover:bg-[#14295F] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 py-3 text-sm font-medium text-white shadow-xs transition hover:bg-[#14295F] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
           >
             {sending ? (
               <HyloButtonLoader

@@ -28,7 +28,6 @@ import {
   Loader2,
   LogOut,
   Mail,
-  MapPin,
   Megaphone,
   MessageCircle,
   PauseCircle,
@@ -125,7 +124,7 @@ function SellerHeroMedia({ fallbackTag }: { fallbackTag: string }) {
   }
 
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#14295F] sm:aspect-[16/9]">
+    <div className="relative max-h-44 w-full overflow-hidden bg-[#14295F] sm:max-h-52">
       {!loaded && (
         <div
           aria-hidden="true"
@@ -139,13 +138,13 @@ function SellerHeroMedia({ fallbackTag }: { fallbackTag: string }) {
         decoding="async"
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
-        className={`h-full w-full object-cover object-top transition-opacity duration-300 ${
+        className={`h-44 w-full object-cover object-top transition-opacity duration-300 sm:h-52 ${
           loaded ? 'opacity-100' : 'opacity-0'
         }`}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#14295F] via-[#14295F]/65 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#14295F] via-[#14295F]/65 to-transparent"
       />
     </div>
   );
@@ -503,51 +502,35 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   const benefits = [
     {
       key: 'b1',
-      icon: BadgePercent,
+      icon: Zap,
       title: t('b1Title'),
       desc: t('b1Desc'),
       badgeClass:
-        'bg-gradient-to-br from-amber-100 via-amber-50 to-orange-100 text-amber-700 ring-amber-200/80 dark:from-amber-900/50 dark:via-amber-950/40 dark:to-orange-950/40 dark:text-amber-300 dark:ring-amber-700/60',
+        'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/70',
     },
     {
       key: 'b2',
-      icon: Zap,
+      icon: Timer,
       title: t('b2Title'),
       desc: t('b2Desc'),
       badgeClass:
-        'bg-gradient-to-br from-emerald-100 via-emerald-50 to-teal-100 text-emerald-700 ring-emerald-200/80 dark:from-emerald-900/50 dark:via-emerald-950/40 dark:to-teal-950/40 dark:text-emerald-300 dark:ring-emerald-700/60',
+        'bg-blue-50 text-[#1E3A8A] ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800/70',
     },
     {
       key: 'b3',
-      icon: Timer,
+      icon: MessageCircle,
       title: t('b3Title'),
       desc: t('b3Desc'),
       badgeClass:
-        'bg-gradient-to-br from-blue-100 via-blue-50 to-indigo-100 text-[#1E3A8A] ring-blue-200/80 dark:from-blue-900/50 dark:via-blue-950/40 dark:to-indigo-950/40 dark:text-blue-300 dark:ring-blue-700/60',
+        'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800/70',
     },
     {
       key: 'b4',
-      icon: MapPin,
+      icon: PauseCircle,
       title: t('b4Title'),
       desc: t('b4Desc'),
       badgeClass:
-        'bg-gradient-to-br from-indigo-100 via-indigo-50 to-violet-100 text-indigo-700 ring-indigo-200/80 dark:from-indigo-900/50 dark:via-indigo-950/40 dark:to-violet-950/40 dark:text-indigo-300 dark:ring-indigo-700/60',
-    },
-    {
-      key: 'b5',
-      icon: MessageCircle,
-      title: t('b5Title'),
-      desc: t('b5Desc'),
-      badgeClass:
-        'bg-gradient-to-br from-teal-100 via-teal-50 to-cyan-100 text-teal-700 ring-teal-200/80 dark:from-teal-900/50 dark:via-teal-950/40 dark:to-cyan-950/40 dark:text-teal-300 dark:ring-teal-700/60',
-    },
-    {
-      key: 'b6',
-      icon: PauseCircle,
-      title: t('b6Title'),
-      desc: t('b6Desc'),
-      badgeClass:
-        'bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200/80 text-slate-700 ring-slate-300/80 dark:from-slate-700/70 dark:via-slate-800 dark:to-slate-700/60 dark:text-slate-200 dark:ring-slate-600',
+        'bg-blue-50 text-[#1E3A8A] ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800/70',
     },
   ];
 
@@ -689,7 +672,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
           </div>
         ) : (
           <div className="space-y-4 lg:space-y-5">
-            {/* Launch Offer Banner with 3px Trailing Running Gradient Border (Comet-Tail Beam) */}
+            {/* Slim Launch Banner with 3px Trailing Running Gradient Border (Comet-Tail Beam) */}
             <section
               aria-label={t('foundingPill')}
               className="relative overflow-hidden rounded-2xl bg-amber-200/70 p-[3px] shadow-sm dark:bg-amber-500/20"
@@ -702,25 +685,20 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                     'conic-gradient(from 0deg, transparent 0deg 215deg, #F59E0B 260deg, #F97316 305deg, #2563EB 340deg, #FEF08A 358deg, #FEF08A 360deg)',
                 }}
               />
-              <div className="relative z-10 flex flex-col gap-2.5 rounded-[13px] bg-white px-3.5 py-3 text-slate-900 dark:bg-slate-800 dark:text-slate-200 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
-                      <Flame className="h-3 w-3 shrink-0 motion-safe:animate-pulse" aria-hidden="true" />
-                      <span>{t('fomoBannerBadge')}</span>
-                    </span>
-                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
-                      {t('fomoBannerSub')}
-                    </span>
-                  </div>
-                  <p className="text-sm font-semibold leading-snug tracking-tight text-slate-900 dark:text-slate-200 sm:text-base">
+              <div className="relative z-10 flex flex-col gap-2 rounded-[13px] bg-white px-3.5 py-2.5 text-slate-900 dark:bg-slate-800 dark:text-slate-200 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+                    <Flame className="h-3 w-3 shrink-0 motion-safe:animate-pulse" aria-hidden="true" />
+                    <span>{t('fomoBannerBadge')}</span>
+                  </span>
+                  <p className="min-w-0 text-xs font-semibold leading-snug text-slate-900 dark:text-slate-200 sm:text-sm">
                     {t('foundingPill')}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={scrollToRegisterForm}
-                  className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-xs font-medium text-white shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] sm:w-auto dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400"
+                  className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-3.5 text-xs font-medium text-white shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] sm:w-auto dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400"
                 >
                   <span>{t('fomoBannerCta')}</span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -728,51 +706,42 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
               </div>
             </section>
 
-            {/* Above-the-fold Split: Hero Branding Card + Auth Card */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-5">
-              <div className="space-y-4 lg:col-span-7">
+            {/* Above-the-fold Split: Compact Hero Branding Card + Auth Card */}
+            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 lg:items-start lg:gap-5">
+              <div className="space-y-3.5 lg:col-span-7">
                 <section
                   aria-labelledby="seller-hero-heading"
                   className="overflow-hidden rounded-3xl border border-[#1E3A8A]/20 bg-[#14295F] text-white shadow-sm dark:border-slate-700"
                 >
                   <SellerHeroMedia fallbackTag={t('heroFallbackTag')} />
 
-                  <div className="relative space-y-2.5 bg-gradient-to-br from-[#14295F] via-[#1E3A8A] to-[#0F3D5E] px-4 pt-3 pb-4 sm:px-5 sm:pt-3.5 sm:pb-4">
-                    <div className="space-y-1">
-                      <h1
-                        id="seller-hero-heading"
-                        className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
-                      >
-                        {t('heroHeadline')}
-                      </h1>
-                      <p className="text-sm font-normal leading-relaxed text-blue-50/95">
-                        {t('heroSubheadline')}
-                      </p>
-                    </div>
+                  <div className="relative space-y-2 bg-gradient-to-br from-[#14295F] via-[#1E3A8A] to-[#0F3D5E] px-4 py-3 sm:px-5">
+                    <h1
+                      id="seller-hero-heading"
+                      className="text-base font-semibold leading-snug tracking-tight text-white sm:text-lg"
+                    >
+                      {t('heroHeadline')}
+                    </h1>
 
                     <div className="flex flex-wrap gap-1.5">
                       <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
-                        <BadgePercent className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                        <Clock className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
                         <span>{t('trustChip1')}</span>
                       </span>
                       <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
-                        <Zap className="h-3.5 w-3.5 shrink-0 text-[#34D399]" aria-hidden="true" />
+                        <Timer className="h-3.5 w-3.5 shrink-0 text-[#34D399]" aria-hidden="true" />
                         <span>{t('trustChip2')}</span>
                       </span>
                       <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
-                        <Clock className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]" aria-hidden="true" />
-                        <span>{t('trustChip3')}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
                         <Megaphone className="h-3.5 w-3.5 shrink-0 text-[#FDE68A]" aria-hidden="true" />
-                        <span>{t('trustChip4')}</span>
+                        <span>{t('trustChip3')}</span>
                       </span>
                     </div>
                   </div>
                 </section>
 
                 <div className="hidden lg:block">
-                  <LaunchCompareStrip t={t} onClaimClick={scrollToRegisterForm} />
+                  <LaunchCompareStrip t={t} />
                 </div>
               </div>
 
@@ -923,7 +892,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                   )}
 
                   {entryTab === 'seller' ? (
-                    <div className="mt-3.5 space-y-2.5">
+                    <div className="mt-3">
                       <MobileOtpWidget
                         locale={locale}
                         mode="login"
@@ -942,22 +911,6 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         subtitle={ownerMode === 'signup' ? t('otpRegisterSubtitle') : t('otpLoginSubtitle')}
                         onVerified={handleOtpLoginSuccess}
                       />
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2 text-xs dark:border-slate-700">
-                        <span className="font-normal text-slate-600 dark:text-slate-400">
-                          {t('switchToEmailHint')}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEntryTab('owner');
-                            setBanner({ type: 'idle' });
-                          }}
-                          className="min-h-[44px] whitespace-nowrap font-medium text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
-                        >
-                          {t('switchToEmailLink')}
-                        </button>
-                      </div>
                     </div>
                   ) : (
                     <div className="mt-3.5 space-y-3">
@@ -1076,28 +1029,12 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         <button
                           type="submit"
                           disabled={busy || googleBusy}
-                          className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-sm font-medium text-white shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] focus-visible:ring-offset-2 disabled:opacity-50 dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400"
+                          className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-sm font-medium text-white shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
                         >
                           {busy && <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />}
                           <span>{ownerMode === 'signup' ? t('registerCta') : t('loginCta')}</span>
                         </button>
                       </form>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2 text-xs dark:border-slate-700">
-                        <span className="font-normal text-slate-600 dark:text-slate-400">
-                          {t('switchToOtpHint')}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEntryTab('seller');
-                            setBanner({ type: 'idle' });
-                          }}
-                          className="min-h-[44px] whitespace-nowrap font-medium text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
-                        >
-                          {t('switchToOtpLink')}
-                        </button>
-                      </div>
                     </div>
                   )}
                 </div>
@@ -1114,7 +1051,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
             </div>
 
             <div className="lg:hidden">
-              <LaunchCompareStrip t={t} onClaimClick={scrollToRegisterForm} />
+              <LaunchCompareStrip t={t} />
             </div>
 
             {/* Horizontal Large-Left-Icon + Right-Text Benefit Tiles */}
@@ -1165,7 +1102,13 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
           </div>
         )}
 
-        <HyloTrustFooter locale={locale} variant="vendor" compact className="mt-6" />
+        <HyloTrustFooter
+          locale={locale}
+          variant="vendor"
+          compact
+          customMessage={t('footerLine')}
+          className="mt-5"
+        />
       </main>
 
       <SellerAuthInfoSheet
@@ -1180,39 +1123,37 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
 
 function LaunchCompareStrip({
   t,
-  onClaimClick,
 }: {
   t: ReturnType<typeof useTranslations<'sellerAuth'>>;
-  onClaimClick: () => void;
 }) {
   return (
     <section
       aria-label={t('fomoTitle')}
-      className="rounded-3xl border border-amber-300/80 bg-gradient-to-br from-amber-50 via-white to-emerald-50/70 p-4 shadow-xs dark:border-amber-700/60 dark:from-amber-950/30 dark:via-slate-800 dark:to-emerald-950/25 sm:p-5"
+      className="rounded-3xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-700 dark:bg-slate-800 sm:p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-200">
+        <h2 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-200">
           {t('fomoTitle')}
         </h2>
-        <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-900/60 dark:text-amber-200">
+        <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-800/60">
           {t('fomoBadge')}
         </span>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <div className="flex items-start gap-2 rounded-2xl border border-rose-200/80 bg-white px-3 py-2.5 dark:border-rose-900/60 dark:bg-slate-900/70">
+      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="flex items-start gap-2 rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-2 dark:border-rose-900/60 dark:bg-rose-950/25">
           <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
           <div className="min-w-0">
             <p className="text-[11px] font-medium text-rose-700 uppercase dark:text-rose-300">
               {t('fomoOldLabel')}
             </p>
-            <p className="text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400">
+            <p className="text-xs font-normal leading-relaxed text-slate-700 dark:text-slate-300">
               {t('fomoOldValue')}
             </p>
           </div>
         </div>
 
-        <div className="flex items-start gap-2 rounded-2xl border border-emerald-300/80 bg-emerald-50/90 px-3 py-2.5 dark:border-emerald-800/70 dark:bg-emerald-950/40">
+        <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 dark:border-emerald-800/70 dark:bg-emerald-950/35">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
           <div className="min-w-0">
             <p className="text-[11px] font-medium text-emerald-800 uppercase dark:text-emerald-300">
@@ -1224,15 +1165,6 @@ function LaunchCompareStrip({
           </div>
         </div>
       </div>
-
-      <button
-        type="button"
-        onClick={onClaimClick}
-        className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-xs font-medium text-white shadow-2xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] sm:w-auto dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400"
-      >
-        <span>{t('fomoCta')}</span>
-        <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      </button>
     </section>
   );
 }

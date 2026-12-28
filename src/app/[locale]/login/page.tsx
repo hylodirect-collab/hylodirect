@@ -21,7 +21,6 @@ import {
   EyeOff,
   Loader2,
   Mail,
-  ShieldCheck,
   Smartphone,
   Store,
   TicketPercent,
@@ -508,58 +507,36 @@ function CustomerAuthContent() {
       title: t('b1Title'),
       desc: t('b1Desc'),
       badgeClass:
-        'bg-gradient-to-br from-blue-100 via-blue-50 to-sky-100 text-[#1E3A8A] ring-blue-200/80 dark:from-blue-900/50 dark:via-blue-950/40 dark:to-sky-950/40 dark:text-blue-300 dark:ring-blue-700/60',
+        'bg-blue-50 text-[#1E3A8A] ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800/70',
     },
     {
       key: 'b2',
-      icon: BadgePercent,
+      icon: Wallet,
       title: t('b2Title'),
       desc: t('b2Desc'),
       badgeClass:
-        'bg-gradient-to-br from-amber-100 via-amber-50 to-orange-100 text-amber-700 ring-amber-200/80 dark:from-amber-900/50 dark:via-amber-950/40 dark:to-orange-950/40 dark:text-amber-300 dark:ring-amber-700/60',
+        'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/70',
     },
     {
       key: 'b3',
-      icon: Wallet,
+      icon: Timer,
       title: t('b3Title'),
       desc: t('b3Desc'),
       badgeClass:
-        'bg-gradient-to-br from-emerald-100 via-emerald-50 to-teal-100 text-emerald-700 ring-emerald-200/80 dark:from-emerald-900/50 dark:via-emerald-950/40 dark:to-teal-950/40 dark:text-emerald-300 dark:ring-emerald-700/60',
+        'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800/70',
     },
     {
       key: 'b4',
-      icon: Timer,
+      icon: TicketPercent,
       title: t('b4Title'),
       desc: t('b4Desc'),
       badgeClass:
-        'bg-gradient-to-br from-indigo-100 via-indigo-50 to-violet-100 text-indigo-700 ring-indigo-200/80 dark:from-indigo-900/50 dark:via-indigo-950/40 dark:to-violet-950/40 dark:text-indigo-300 dark:ring-indigo-700/60',
-    },
-    {
-      key: 'b5',
-      icon: TicketPercent,
-      title: t('b5Title'),
-      desc: t('b5Desc'),
-      badgeClass:
-        'bg-gradient-to-br from-rose-100 via-rose-50 to-pink-100 text-rose-700 ring-rose-200/80 dark:from-rose-900/50 dark:via-rose-950/40 dark:to-pink-950/40 dark:text-rose-300 dark:ring-rose-700/60',
-    },
-    {
-      key: 'b6',
-      icon: ShieldCheck,
-      title: t('b6Title'),
-      desc: t('b6Desc'),
-      badgeClass:
-        'bg-gradient-to-br from-teal-100 via-teal-50 to-emerald-100 text-teal-700 ring-teal-200/80 dark:from-teal-900/50 dark:via-teal-950/40 dark:to-emerald-950/40 dark:text-teal-300 dark:ring-teal-700/60',
+        'bg-blue-50 text-[#1E3A8A] ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800/70',
     },
   ];
 
-  const vsWalkInPoints = [t('vsWalkIn1'), t('vsWalkIn2'), t('vsWalkIn3'), t('vsWalkIn4')];
-  const vsEcommercePoints = [
-    t('vsEcommerce1'),
-    t('vsEcommerce2'),
-    t('vsEcommerce3'),
-    t('vsEcommerce4'),
-    t('vsEcommerce5'),
-  ];
+  const vsWalkInPoints = [t('vsWalkIn1'), t('vsWalkIn2'), t('vsWalkIn3')];
+  const vsEcommercePoints = [t('vsEcommerce1'), t('vsEcommerce2'), t('vsEcommerce3')];
 
   return (
     <div className="min-h-[100svh] w-full max-w-full overflow-x-clip bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-200">
@@ -598,7 +575,7 @@ function CustomerAuthContent() {
             <button
               type="button"
               onClick={handleContinueAsGuest}
-              className="inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-medium text-[#1E3A8A] transition hover:border-[#1E3A8A]/40 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B] sm:px-3 sm:text-xs"
+              className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3 text-[11px] font-medium text-[#1E3A8A] transition hover:border-[#1E3A8A]/40 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B] sm:text-xs"
             >
               {t('browseAsGuest')}
             </button>
@@ -864,6 +841,16 @@ function CustomerAuthContent() {
                           <span>{isKn ? 'ಬದಲಿಗೆ ಇಮೇಲ್ ಬಳಸಿ' : 'Use Email instead'}</span>
                         </button>
                       </div>
+                      <p className="text-center text-[11px] font-normal leading-relaxed text-slate-600 dark:text-slate-400">
+                        {t('legalPrefix')}{' '}
+                        <Link href={`/${locale}/terms`} className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300">
+                          {t('termsLink')}
+                        </Link>{' '}
+                        &amp;{' '}
+                        <Link href={`/${locale}/privacy`} className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300">
+                          {t('privacyLink')}
+                        </Link>
+                      </p>
                     </div>
                   ) : (
                     <div className="mt-3.5 space-y-3">
@@ -1019,7 +1006,7 @@ function CustomerAuthContent() {
                         <button
                           type="submit"
                           disabled={busy || googleBusy}
-                          className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-sm font-medium text-white shadow-xs transition hover:bg-[#14295F] disabled:opacity-50 dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400"
+                          className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-4 text-sm font-medium text-white shadow-xs transition hover:bg-[#14295F] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
                         >
                           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                           <span>
@@ -1033,6 +1020,16 @@ function CustomerAuthContent() {
                           </span>
                         </button>
                       </form>
+                      <p className="text-center text-[11px] font-normal leading-relaxed text-slate-600 dark:text-slate-400">
+                        {t('legalPrefix')}{' '}
+                        <Link href={`/${locale}/terms`} className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300">
+                          {t('termsLink')}
+                        </Link>{' '}
+                        &amp;{' '}
+                        <Link href={`/${locale}/privacy`} className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300">
+                          {t('privacyLink')}
+                        </Link>
+                      </p>
                     </div>
                   )}
                 </div>
@@ -1121,34 +1118,26 @@ function CustomerValueComparison({
   return (
     <section
       aria-labelledby="customer-compare-heading"
-      className="rounded-3xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-700 dark:bg-slate-800 sm:p-5"
+      className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs dark:border-slate-700 dark:bg-slate-800"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-xs font-medium tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
-            {t('compareEyebrow')}
-          </p>
-          <h2
-            id="customer-compare-heading"
-            className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-200 sm:text-lg"
-          >
-            {t('compareTitle')}
-          </h2>
-        </div>
-        <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/60">
-          {t('colLocalBadge')}
-        </span>
+      <div className="px-4 pt-3.5 pb-2.5 sm:px-5">
+        <p className="text-xs font-medium tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
+          {t('compareEyebrow')}
+        </p>
+        <h2
+          id="customer-compare-heading"
+          className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-200 sm:text-lg"
+        >
+          {t('compareTitle')}
+        </h2>
       </div>
-      <p className="mt-0.5 text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400">
-        {t('compareSubtitle')}
-      </p>
 
-      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <div className="rounded-2xl border border-blue-200/80 bg-blue-50/55 p-3 dark:border-blue-900/60 dark:bg-blue-950/25">
+      <div className="divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-700 dark:border-slate-700 sm:grid sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+        <div className="bg-blue-50/45 px-4 py-3 dark:bg-blue-950/20">
           <h3 className="text-xs font-semibold text-[#1E3A8A] dark:text-blue-300">
             {t('vsWalkInTitle')}
           </h3>
-          <ul className="mt-2 space-y-1.5">
+          <ul className="mt-1.5 space-y-1">
             {vsWalkInPoints.map((point) => (
               <li
                 key={point}
@@ -1164,11 +1153,11 @@ function CustomerValueComparison({
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-amber-200/80 bg-amber-50/55 p-3 dark:border-amber-900/60 dark:bg-amber-950/25">
+        <div className="bg-amber-50/45 px-4 py-3 dark:bg-amber-950/20">
           <h3 className="text-xs font-semibold text-amber-900 dark:text-amber-300">
             {t('vsEcommerceTitle')}
           </h3>
-          <ul className="mt-2 space-y-1.5">
+          <ul className="mt-1.5 space-y-1">
             {vsEcommercePoints.map((point) => (
               <li
                 key={point}
