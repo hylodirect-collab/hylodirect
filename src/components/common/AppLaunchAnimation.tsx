@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import type { LaunchAnimationMode } from '@/types/platform';
 import {
@@ -160,6 +161,7 @@ export function AppLaunchAnimation({
 
   const overlayClasses = [
     'hd-launch-overlay',
+    'bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100',
     effectiveMode === 'reduced' ? 'hd-launch-overlay--reduced' : '',
     phase === 'settled' || phase === 'holding' || phase === 'exiting' ? 'hd-launch-overlay--settled' : '',
     phase === 'holding' ? 'hd-launch-overlay--holding' : '',
@@ -185,42 +187,17 @@ export function AppLaunchAnimation({
       </span>
 
       <div className="hd-launch-container" aria-hidden="true">
-        <svg className="hd-launch-icon" viewBox="0 0 96 112" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path
-            className="hd-launch-pin-bg"
-            d="M48 4C24.8 4 6 22.8 6 46C6 73.5 48 106 48 106C48 106 90 73.5 90 46C90 22.8 71.2 4 48 4Z"
-            fill="#16367d"
-          />
-          <circle className="hd-launch-pin-core" cx="48" cy="45" r="27" fill="#ffffff" />
-          <g className="hd-launch-store" fill="#16367d">
-            <path d="M32 34H64L67 42C67 44.2 65.2 46 63 46C60.8 46 59 44.2 59 42C59 44.2 57.2 46 55 46C52.8 46 51 44.2 51 42C51 44.2 49.2 46 47 46C44.8 46 43 44.2 43 42C43 44.2 41.2 46 39 46C36.8 46 35 44.2 35 42C35 44.2 33.2 46 31 46C29.8 46 29 44.2 29 42L32 34Z" />
-            <path d="M33 48H63V61H33V48ZM38 52V57H47V52H38ZM51 52V61H58V52H51Z" />
-          </g>
-          <path
-            className="hd-launch-swoosh-curve"
-            d="M12 76C22 92 64 93 83 74"
-            stroke="#f49f1c"
-            strokeWidth="6.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            className="hd-launch-swoosh-head"
-            d="M74 73L83 74L81 83"
-            stroke="#f49f1c"
-            strokeWidth="6.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <div className="hd-launch-icon-wrap">
+          <HyloDirectLogo className="hd-launch-icon" preload ariaHidden />
+        </div>
 
         <div className="hd-launch-text-group">
           <div className="hd-launch-wordmark">
             <span className="hd-launch-mask">
-              <span className="hd-launch-word-hylo">Hylo</span>
+              <span className="hd-launch-word-hylo text-slate-900 dark:text-white">Hylo</span>
             </span>
             <span className="hd-launch-mask">
-              <span className="hd-launch-word-direct">Direct</span>
+              <span className="hd-launch-word-direct text-amber-500 dark:text-amber-400">Direct</span>
             </span>
           </div>
           <div className="hd-launch-mask">

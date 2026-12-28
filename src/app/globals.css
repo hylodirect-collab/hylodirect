@@ -615,6 +615,9 @@ blockquote,
 
 /* ==========================================================================
    HyloDirect App Launch Animation (GPU-composited single-pass + settle)
+   Theme colors follow the app's `.dark` class (set via Tailwind utilities in
+   AppLaunchAnimation.tsx) rather than OS `prefers-color-scheme` so Light Mode
+   never flashes dark navy on launch.
    ========================================================================== */
 .hd-launch-overlay {
   position: fixed;
@@ -628,8 +631,6 @@ blockquote,
   padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
   padding-left: max(1rem, env(safe-area-inset-left));
   padding-right: max(1rem, env(safe-area-inset-right));
-  background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #ffffff 68%);
-  color: #16367d;
   opacity: 1;
   transform: scale(1);
   transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -649,36 +650,43 @@ blockquote,
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: clamp(0.35rem, 1.2vw, 0.5rem);
+  gap: clamp(0.5rem, 1.5vw, 0.75rem);
   padding: clamp(1rem, 4vw, 2.5rem);
   max-width: min(92vw, 34rem);
 }
 
+.hd-launch-icon-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+
+.hd-launch-icon-wrap::before {
+  content: '';
+  position: absolute;
+  inset: -22%;
+  z-index: -1;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(30 58 138 / 12%) 0%, rgb(245 158 11 / 8%) 48%, transparent 72%);
+  pointer-events: none;
+  opacity: 0.75;
+  transform: scale(1);
+}
+
+:is(.dark) .hd-launch-icon-wrap::before {
+  background: radial-gradient(circle, rgb(255 255 255 / 16%) 0%, rgb(59 130 246 / 22%) 42%, rgb(245 158 11 / 8%) 64%, transparent 76%);
+}
+
 .hd-launch-icon {
-  width: clamp(4.75rem, 16vw, 7.3125rem);
+  position: relative;
+  z-index: 1;
+  width: clamp(5rem, 18vw, 7.25rem);
   height: auto;
-  aspect-ratio: 96 / 112;
-  will-change: transform, opacity;
-  animation: hdLaunchPinDrop 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.hd-launch-store {
-  transform-box: view-box;
-  transform-origin: 48px 46px;
-  will-change: transform, opacity;
-  animation: hdLaunchStorePop 1.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
-.hd-launch-swoosh-curve {
-  stroke-dasharray: 82;
-  stroke-dashoffset: 0;
-  animation: hdLaunchCurveDraw 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.hd-launch-swoosh-head {
-  stroke-dasharray: 22;
-  stroke-dashoffset: 0;
-  animation: hdLaunchHeadDraw 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  opacity: 1;
+  transform: none;
 }
 
 .hd-launch-text-group {
@@ -702,18 +710,11 @@ blockquote,
   display: inline-block;
 }
 
-.hd-launch-word-hylo {
-  display: inline-block;
-  color: #16367d;
-  will-change: transform, opacity;
-  animation: hdLaunchSlideHylo 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
+.hd-launch-word-hylo,
 .hd-launch-word-direct {
   display: inline-block;
-  color: #f49f1c;
-  will-change: transform, opacity;
-  animation: hdLaunchSlideDirect 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  opacity: 1;
+  transform: none;
 }
 
 .hd-launch-tagline {
@@ -721,21 +722,17 @@ blockquote,
   font-size: clamp(0.875rem, 2.5vw, 1rem);
   font-weight: 500;
   letter-spacing: 0.02em;
-  color: #5a6782;
-  will-change: transform, opacity;
-  animation: hdLaunchTagline 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  color: #475569;
+  opacity: 1;
+  transform: none;
 }
 
 .hd-launch-overlay--settled .hd-launch-icon,
-.hd-launch-overlay--settled .hd-launch-store,
+.hd-launch-overlay--settled .hd-launch-icon-wrap::before,
 .hd-launch-overlay--settled .hd-launch-word-hylo,
 .hd-launch-overlay--settled .hd-launch-word-direct,
 .hd-launch-overlay--settled .hd-launch-tagline {
   will-change: auto;
-}
-
-.hd-launch-overlay--holding .hd-launch-icon {
-  animation: hdLaunchHoldPulse 1.8s ease-in-out infinite;
 }
 
 .hd-launch-footer {
@@ -750,19 +747,19 @@ blockquote,
   text-align: center;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #7c879d;
+  color: #64748b;
   letter-spacing: 0.015em;
 }
 
 .hd-launch-skip {
   border-radius: 9999px;
   border: 1px solid rgb(100 116 139 / 24%);
-  background: rgb(255 255 255 / 78%);
+  background: rgb(255 255 255 / 88%);
   padding: 0.35rem 0.9rem;
   font-size: 0.75rem;
   font-weight: 600;
   color: #334155;
-  transition: opacity 200ms ease;
+  transition: opacity 200ms ease, background-color 150ms ease;
 }
 
 .hd-launch-skip:hover {
@@ -790,72 +787,6 @@ blockquote,
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  .hd-launch-overlay {
-    background: radial-gradient(circle at 50% 42%, #111c38 0%, #090f20 72%);
-    color: #f8fafc;
-  }
-
-  .hd-launch-pin-bg {
-    fill: #254aa5;
-  }
-
-  .hd-launch-pin-core {
-    fill: #0f172a;
-  }
-
-  .hd-launch-store {
-    fill: #f8fafc;
-  }
-
-  .hd-launch-word-hylo {
-    color: #f8fafc;
-  }
-
-  .hd-launch-word-direct {
-    color: #fbbf24;
-  }
-
-  .hd-launch-tagline {
-    color: #cbd5e1;
-  }
-
-  .hd-launch-footer {
-    color: #94a3b8;
-  }
-
-  .hd-launch-skip {
-    border-color: rgb(148 163 184 / 30%);
-    background: rgb(15 23 42 / 75%);
-    color: #e2e8f0;
-  }
-}
-
-:is(.dark) .hd-launch-overlay {
-  background: radial-gradient(circle at 50% 42%, #111c38 0%, #090f20 72%);
-  color: #f8fafc;
-}
-
-:is(.dark) .hd-launch-pin-bg {
-  fill: #254aa5;
-}
-
-:is(.dark) .hd-launch-pin-core {
-  fill: #0f172a;
-}
-
-:is(.dark) .hd-launch-store {
-  fill: #f8fafc;
-}
-
-:is(.dark) .hd-launch-word-hylo {
-  color: #f8fafc;
-}
-
-:is(.dark) .hd-launch-word-direct {
-  color: #fbbf24;
-}
-
 :is(.dark) .hd-launch-tagline {
   color: #cbd5e1;
 }
@@ -870,70 +801,44 @@ blockquote,
   color: #e2e8f0;
 }
 
-@keyframes hdLaunchPinDrop {
+:is(.dark) .hd-launch-skip:hover {
+  background: rgb(30 41 59 / 90%);
+}
+
+@keyframes hdLaunchLogoEnter {
   0% {
-    transform: translateY(-28px) scale(0.86);
+    transform: translateY(-10px) scale(0.88);
     opacity: 0;
   }
-  28% {
-    transform: translateY(3px) scale(1.02);
+  45% {
+    transform: translateY(2px) scale(1.03);
     opacity: 1;
   }
-  42%,
   100% {
     transform: translateY(0) scale(1);
     opacity: 1;
   }
 }
 
-@keyframes hdLaunchStorePop {
+@keyframes hdLaunchGlowPulse {
   0%,
-  18% {
-    transform: scale(0);
-    opacity: 0;
-  }
-  45%,
   100% {
-    transform: scale(1);
-    opacity: 1;
+    transform: scale(0.92);
+    opacity: 0.55;
   }
-}
-
-@keyframes hdLaunchCurveDraw {
-  0%,
-  34% {
-    opacity: 0;
-  }
-  36% {
-    opacity: 1;
-  }
-  64%,
-  100% {
-    opacity: 1;
-  }
-}
-
-@keyframes hdLaunchHeadDraw {
-  0%,
-  56% {
-    opacity: 0;
-  }
-  58% {
-    opacity: 1;
-  }
-  76%,
-  100% {
-    opacity: 1;
+  50% {
+    transform: scale(1.08);
+    opacity: 0.95;
   }
 }
 
 @keyframes hdLaunchSlideHylo {
   0%,
-  40% {
-    transform: translateY(20px);
+  25% {
+    transform: translateY(18px);
     opacity: 0;
   }
-  74%,
+  70%,
   100% {
     transform: translateY(0);
     opacity: 1;
@@ -942,11 +847,11 @@ blockquote,
 
 @keyframes hdLaunchSlideDirect {
   0%,
-  48% {
-    transform: translateY(20px);
+  35% {
+    transform: translateY(18px);
     opacity: 0;
   }
-  82%,
+  80%,
   100% {
     transform: translateY(0);
     opacity: 1;
@@ -955,8 +860,8 @@ blockquote,
 
 @keyframes hdLaunchTagline {
   0%,
-  60% {
-    transform: translateY(14px);
+  48% {
+    transform: translateY(12px);
     opacity: 0;
   }
   92%,
@@ -974,7 +879,7 @@ blockquote,
   }
   50% {
     transform: scale(0.97);
-    opacity: 0.9;
+    opacity: 0.92;
   }
 }
 
@@ -987,18 +892,50 @@ blockquote,
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .hd-launch-icon {
+    will-change: transform, opacity;
+    animation: hdLaunchLogoEnter 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .hd-launch-icon-wrap::before {
+    will-change: transform, opacity;
+    animation: hdLaunchGlowPulse 1.8s ease-in-out infinite;
+  }
+
+  .hd-launch-word-hylo {
+    will-change: transform, opacity;
+    animation: hdLaunchSlideHylo 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .hd-launch-word-direct {
+    will-change: transform, opacity;
+    animation: hdLaunchSlideDirect 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .hd-launch-tagline {
+    will-change: transform, opacity;
+    animation: hdLaunchTagline 1.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .hd-launch-overlay--holding .hd-launch-icon {
+    animation: hdLaunchHoldPulse 1.8s ease-in-out infinite;
+  }
+}
+
 .hd-launch-overlay--reduced .hd-launch-icon,
-.hd-launch-overlay--reduced .hd-launch-store,
-.hd-launch-overlay--reduced .hd-launch-swoosh-curve,
-.hd-launch-overlay--reduced .hd-launch-swoosh-head,
+.hd-launch-overlay--reduced .hd-launch-icon-wrap::before,
 .hd-launch-overlay--reduced .hd-launch-word-hylo,
 .hd-launch-overlay--reduced .hd-launch-word-direct,
 .hd-launch-overlay--reduced .hd-launch-tagline {
   animation: none !important;
-  stroke-dashoffset: 0 !important;
   transform: none !important;
   opacity: 1 !important;
   will-change: auto !important;
+}
+
+.hd-launch-overlay--reduced .hd-launch-icon-wrap::before {
+  opacity: 0.75 !important;
 }
 
 .hd-launch-overlay--reduced .hd-launch-container {
@@ -1006,20 +943,6 @@ blockquote,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hd-launch-icon,
-  .hd-launch-store,
-  .hd-launch-swoosh-curve,
-  .hd-launch-swoosh-head,
-  .hd-launch-word-hylo,
-  .hd-launch-word-direct,
-  .hd-launch-tagline {
-    animation: none !important;
-    stroke-dashoffset: 0 !important;
-    transform: none !important;
-    opacity: 1 !important;
-    will-change: auto !important;
-  }
-
   .hd-launch-overlay {
     transition: opacity 150ms linear;
     transform: none !important;
