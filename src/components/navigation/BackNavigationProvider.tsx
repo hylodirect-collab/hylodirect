@@ -41,7 +41,8 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const overlaysRef = useRef<OverlayEntry[]>([]);
   const handlersRef = useRef<BackHandlerEntry[]>([]);
-  const lastBackPressRef = useRef<number>(0);
+  const exitArmedUntilRef = useRef<number>(0);
+  const homeGuardPushedRef = useRef<boolean>(false);
   const exitToastTimerRef = useRef<number | null>(null);
   const [exitToastVisible, setExitToastVisible] = useState(false);
   const [activeWorkspace, setActiveWorkspaceState] = useState<ActiveWorkspace>(() =>
@@ -64,21 +65,29 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
     const fullPath = `${pathname}${window.location.search}`;
     pushWorkspaceRoute(resolved, fullPath);
 
-    // Ensure a home guard history state exists when landing on a workspace root home page
+    // Guard strictly on workspace root/home routes — push AT MOST ONE sentinel entry
+    // keyed with { hyloExitGuard: true } so StrictMode / re-renders never stack duplicates.
+    if (!isWorkspaceHomePath(pathname, resolved)) {
+      homeGuardPushedRef.current = false;
+      exitArmedUntilRef.current = 0;
+      return;
+    }
+
     if (
-      isWorkspaceHomePath(pathname, resolved) &&
       overlaysRef.current.length === 0 &&
-      window.history.state?.__hyloHomeGuard !== resolved
+      !homeGuardPushedRef.current &&
+      !window.history.state?.hyloExitGuard
     ) {
       const currentState =
         window.history.state && typeof window.history.state === 'object'
           ? window.history.state
           : {};
       window.history.pushState(
-        { ...currentState, __hyloHomeGuard: resolved },
+        { ...currentState, __hyloHomeGuard: resolved, hyloExitGuard: true },
         '',
         window.location.href
       );
+      homeGuardPushedRef.current = true;
     }
   }, [pathname]);
 
@@ -115,43 +124,53 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
       // 2. Let in-page dashboard/tab back handlers consume Back (e.g. Store SubView -> Hub -> Overview)
       const topHandler = handlersRef.current[handlersRef.current.length - 1];
       if (topHandler && topHandler.handler()) {
-        if (isWorkspaceHomePath(currentPath, ws)) {
+        if (isWorkspaceHomePath(currentPath, ws) && !window.history.state?.hyloExitGuard) {
           const state =
             window.history.state && typeof window.history.state === 'object'
               ? window.history.state
               : {};
           window.history.pushState(
-            { ...state, __hyloHomeGuard: ws },
+            { ...state, __hyloHomeGuard: ws, hyloExitGuard: true },
             '',
             window.location.href
           );
+          homeGuardPushedRef.current = true;
         }
         return;
       }
 
-      // 3. On workspace home page: double-back within 2000ms to exit
+      // 3. On workspace home page: double-back within 2000ms to exit cleanly
       if (isWorkspaceHomePath(currentPath, ws)) {
         const now = Date.now();
-        if (now - lastBackPressRef.current <= 2000) {
-          lastBackPressRef.current = 0;
+        if (now <= exitArmedUntilRef.current) {
+          exitArmedUntilRef.current = 0;
+          homeGuardPushedRef.current = false;
           setExitToastVisible(false);
           if (exitToastTimerRef.current !== null) {
             window.clearTimeout(exitToastTimerRef.current);
             exitToastTimerRef.current = null;
           }
+          // Do NOT push another sentinel or reload; exit cleanly if still on sentinel.
+          if (window.history.state?.hyloExitGuard) {
+            window.history.back();
+          }
           return;
         }
-        lastBackPressRef.current = now;
+        exitArmedUntilRef.current = now + 2000;
         showExitToast();
-        const state =
-          window.history.state && typeof window.history.state === 'object'
-            ? window.history.state
-            : {};
-        window.history.pushState(
-          { ...state, __hyloHomeGuard: ws },
-          '',
-          window.location.href
-        );
+        // Push exactly one sentinel back only while unarmed and not already on sentinel.
+        if (!window.history.state?.hyloExitGuard) {
+          const state =
+            window.history.state && typeof window.history.state === 'object'
+              ? window.history.state
+              : {};
+          window.history.pushState(
+            { ...state, __hyloHomeGuard: ws, hyloExitGuard: true },
+            '',
+            window.location.href
+          );
+          homeGuardPushedRef.current = true;
+        }
         return;
       }
 

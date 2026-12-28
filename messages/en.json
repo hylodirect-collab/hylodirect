@@ -705,6 +705,6 @@
       "pasteOtp": "Paste OTP",
       "pasteError": "No 6-digit OTP found in clipboard. Please copy the code from SMS or type it below.",
       "pasteDenied": "Clipboard access denied. Tap the boxes to paste or type the 6-digit code.",
-      "smsChipHint": "Tap the SMS code suggestion above your keyboard, or paste it below."
+      "smsChipHint": "Tap the SMS code suggestion above your keyboard, or paste."
     }
   }

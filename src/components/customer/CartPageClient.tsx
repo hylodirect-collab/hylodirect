@@ -11,11 +11,15 @@ import {
   ChevronDown,
   ChevronUp,
   Minus,
+  PackageCheck,
   Plus,
   Receipt,
   ShieldCheck,
   ShoppingBag,
+  Tag,
   Trash2,
+  Truck,
+  Wallet,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
@@ -26,6 +30,11 @@ import { formatInr, formatItemCount } from '@/lib/format/currency';
 import { computeDeliveryPricing } from '@/lib/orders/pricing';
 import { sanitizeCustomerDisplayLabel } from '@/lib/store/customer-display';
 import { evaluateStoreAvailability } from '@/lib/store/schedule';
+import { STORE_VERTICALS } from '@/lib/store/verticals';
+import {
+  readRecentlyViewed,
+  type RecentlyViewedEntry,
+} from '@/lib/customer/recentlyViewed';
 import { CheckoutBlockerBanner } from '@/components/customer/CheckoutBlockerBanner';
 import {
   validateCheckoutState,
@@ -85,6 +94,18 @@ export function CartPageClient() {
   const [liveStockMap, setLiveStockMap] = useState<Record<string, LiveItemStockEntry>>({});
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
   const [itemsExpanded, setItemsExpanded] = useState<boolean | null>(null);
+  const [recentItems, setRecentItems] = useState<RecentlyViewedEntry[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setRecentItems(readRecentlyViewed(user?.uid, 4));
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.uid]);
 
   const nonComboItemIdsKey = cart
     ? cart.items
@@ -301,24 +322,128 @@ export function CartPageClient() {
   ) : !cart || totalCount === 0 ? (
     <div className="space-y-4">
       {writeIssueNotice}
-      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/45 text-[#1E3A8A] dark:text-blue-300">
-          <ShoppingBag className="h-7 w-7" aria-hidden="true" />
-        </span>
-        <h2 className="mt-3 text-lg font-extrabold text-slate-950 dark:text-slate-50">
+
+      {/* Polished Empty Card */}
+      <section className="rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xs dark:border-slate-700 dark:bg-slate-800 sm:p-8">
+        <div className="relative mx-auto flex h-16 w-16 items-center justify-center">
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 rounded-2xl bg-blue-100/70 blur-[2px] dark:bg-blue-900/40"
+          />
+          <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-[#1E3A8A] ring-1 ring-blue-200/70 dark:bg-blue-950/70 dark:text-blue-300 dark:ring-blue-800/60">
+            <ShoppingBag className="h-7 w-7" aria-hidden="true" />
+          </span>
+        </div>
+        <h2 className="mt-4 text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-200">
           {isKn ? 'ನಿಮ್ಮ ಬುಟ್ಟಿ ಖಾಲಿಯಾಗಿದೆ' : 'Your cart is empty'}
         </h2>
-        <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-          {isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳಿಂದ ವಸ್ತುಗಳನ್ನು ಸೇರಿಸಿ.' : 'Add items from local stores to get started.'}
+        <p className="mx-auto mt-1 max-w-xs text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400">
+          {isKn
+            ? 'ನಿಮ್ಮ ಹತ್ತಿರದ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳಿಂದ ತಾಜಾ ವಸ್ತುಗಳನ್ನು ಸೇರಿಸಿ — 15–30 ನಿಮಿಷಗಳಲ್ಲಿ ಡೆಲಿವರಿ.'
+            : 'Discover trusted neighborhood shops near you and get essentials delivered fast.'}
         </p>
-        <Link
-          href={`/${locale}/stores`}
-          className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-5 text-sm font-extrabold text-white shadow-sm hover:bg-[#14295F]"
-        >
-          {isKn ? 'ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'Browse stores'}
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
+        <div className="mt-5 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
+          <Link
+            href={`/${locale}/stores`}
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#1E3A8A] px-5 text-sm font-medium text-white shadow-xs transition hover:bg-[#14295F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] dark:bg-[#F59E0B] dark:text-slate-900 dark:hover:bg-amber-400 sm:w-auto"
+          >
+            <span>{isKn ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ' : 'Browse local stores'}</span>
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </Link>
+          {user && (
+            <Link
+              href={`/${locale}/orders`}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-4 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 sm:w-auto"
+            >
+              <PackageCheck className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+              <span>{isKn ? 'ನಿಮ್ಮ ಆರ್ಡರ್‌ಗಳನ್ನು ನೋಡಿ' : 'View your orders'}</span>
+            </Link>
+          )}
+        </div>
       </section>
+
+      {/* Compact 3-Item Trust Strip (Pan-India, zero reads) */}
+      <section
+        aria-label={isKn ? 'ಹೈಲೋಡೈರೆಕ್ಟ್ ಭರವಸೆ' : 'Shopping benefits'}
+        className="grid grid-cols-3 gap-2"
+      >
+        {[
+          {
+            key: 'delivery',
+            icon: Truck,
+            label: isKn ? '15–30 ನಿ. ಡೆಲಿವರಿ' : '15–30 min delivery',
+            tint: 'text-[#1E3A8A] bg-blue-50 dark:bg-blue-950/50 dark:text-blue-300',
+          },
+          {
+            key: 'price',
+            icon: Tag,
+            label: isKn ? 'ಅದೇ ಅಂಗಡಿ ಬೆಲೆ' : 'Same shop price',
+            tint: 'text-amber-700 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-300',
+          },
+          {
+            key: 'pay',
+            icon: Wallet,
+            label: isKn ? 'ಒಪ್ಪಿದ ನಂತರ ಪಾವತಿ' : 'Pay after acceptance',
+            tint: 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-300',
+          },
+        ].map(({ key, icon: TrustIcon, label, tint }) => (
+          <div
+            key={key}
+            className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white px-2 py-3 text-center shadow-2xs dark:border-slate-700 dark:bg-slate-800"
+          >
+            <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${tint}`}>
+              <TrustIcon className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="mt-1.5 text-[11px] font-medium leading-tight text-slate-700 dark:text-slate-300">
+              {label}
+            </span>
+          </div>
+        ))}
+      </section>
+
+      {/* Quick Categories Row (Static cached verticals — zero Firestore reads) */}
+      <section className="space-y-2">
+        <h3 className="px-0.5 text-xs font-semibold tracking-wide text-slate-600 uppercase dark:text-slate-400">
+          {isKn ? 'ತ್ವರಿತ ವಿಭಾಗಗಳು' : 'Quick categories'}
+        </h3>
+        <div className="flex flex-wrap gap-2">
+          {STORE_VERTICALS.filter((v) => v.id !== 'all').map((v) => (
+            <Link
+              key={v.id}
+              href={`/${locale}/stores?vertical=${encodeURIComponent(v.id)}`}
+              className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-full border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-800 shadow-2xs transition hover:border-[#1E3A8A]/40 hover:bg-blue-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              {isKn ? v.labelKn : v.labelEn}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Recently Viewed from localStorage (Zero Firestore reads; hidden when empty) */}
+      {recentItems.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="px-0.5 text-xs font-semibold tracking-wide text-slate-600 uppercase dark:text-slate-400">
+            {isKn ? 'ಇತ್ತೀಚೆಗೆ ನೋಡಿದವು' : 'Recently viewed'}
+          </h3>
+          <div className="-mx-3 flex gap-2.5 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0">
+            {recentItems.map((entry) => (
+              <Link
+                key={`${entry.storeId}:${entry.itemId}`}
+                href={`/${locale}/store/${encodeURIComponent(entry.storeId)}/product/${encodeURIComponent(entry.itemId)}`}
+                className="flex w-40 shrink-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs transition hover:border-[#1E3A8A]/40 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-blue-500/60"
+              >
+                <p className="line-clamp-2 text-xs font-medium leading-snug text-slate-900 dark:text-slate-200">
+                  {(isKn ? entry.nameKn : entry.nameEn) || entry.nameEn || entry.nameKn}
+                </p>
+                <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#1E3A8A] dark:text-blue-300">
+                  <span>{isKn ? 'ನೋಡಿ & ಸೇರಿಸಿ' : 'View & add'}</span>
+                  <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   ) : (
     <div className="space-y-2.5">

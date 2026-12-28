@@ -1146,7 +1146,7 @@ export function MobileOtpWidget({
                     void verifyOtp();
                   }
                 }}
-                className="absolute inset-0 z-10 h-full w-full cursor-text opacity-100 bg-transparent text-base text-transparent caret-transparent selection:bg-transparent"
+                className="absolute inset-0 z-10 h-full w-full cursor-text appearance-none border-0 bg-transparent text-base text-transparent caret-transparent opacity-100 outline-none ring-0 selection:bg-transparent focus:border-0 focus:outline-none focus:ring-0 focus-visible:border-0 focus-visible:outline-none focus-visible:ring-0"
               />
             </div>
             <p className="mt-2 text-center text-[11px] font-normal text-slate-500 dark:text-slate-400">

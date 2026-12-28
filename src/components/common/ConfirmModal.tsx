@@ -185,7 +185,7 @@ export function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-slate-900/50 p-3 pt-6 backdrop-blur-xs motion-reduce:transition-none sm:items-center sm:p-4"
+      className="fixed inset-0 z-[80] bg-slate-900/50 backdrop-blur-xs motion-reduce:transition-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -197,9 +197,14 @@ export function ConfirmModal({
       <div
         ref={dialogRef}
         style={maxHeightPx ? { maxHeight: `${maxHeightPx}px` } : undefined}
-        className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl motion-reduce:animate-none"
+        className="hd-sticky-enter-bottom fixed inset-x-0 bottom-0 flex max-h-[88svh] w-full flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl motion-reduce:animate-none motion-reduce:transition-none dark:border-slate-700 dark:bg-slate-900 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-full sm:max-w-sm sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:pb-0"
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 px-5 pt-4 pb-3.5">
+        {/* Subtle centered mobile drag-handle bar */}
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-slate-300 dark:bg-slate-600 sm:hidden"
+        />
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-5 pt-3.5 pb-3.5 dark:border-slate-800 sm:pt-4">
           <div className="flex items-start gap-3">
             <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${iconClassName || badgeStyles[severity]}`}>
               {icon || <Icon className="h-5 w-5" />}
@@ -321,12 +326,12 @@ export function ConfirmModal({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-5 py-3.5">
+        <div className="grid shrink-0 grid-cols-2 gap-2.5 border-t border-slate-100 bg-slate-50 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-800/80 sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
           <button
             type="button"
             disabled={combinedBusy}
             onClick={dismiss}
-            className="min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
+            className="inline-flex min-h-[48px] w-full items-center justify-center whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B] sm:min-h-11 sm:w-auto sm:text-xs"
           >
             {cancelLabel}
           </button>
@@ -336,7 +341,7 @@ export function ConfirmModal({
               type="button"
               disabled={combinedBusy || !reasonValid}
               onClick={() => setStep(2)}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-xs disabled:opacity-50 ${confirmBtnStyles[severity]}`}
+              className={`inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-sm font-medium shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] disabled:opacity-50 sm:min-h-11 sm:w-auto sm:text-xs ${confirmBtnStyles[severity]}`}
             >
               {stepTwoLabel || 'Continue to Final Confirmation'}
             </button>
@@ -351,10 +356,10 @@ export function ConfirmModal({
               type="button"
               disabled={!canExecuteFinal}
               onClick={() => void executeConfirm()}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-xs disabled:opacity-40 ${confirmBtnStyles[severity]}`}
+              className={`inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-sm font-medium shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] disabled:opacity-40 sm:min-h-11 sm:w-auto sm:text-xs ${confirmBtnStyles[severity]}`}
             >
-              {combinedBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {confirmLabel}
+              {combinedBusy && <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />}
+              <span>{confirmLabel}</span>
             </button>
           )}
         </div>
