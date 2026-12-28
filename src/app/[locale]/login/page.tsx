@@ -13,20 +13,20 @@ import {
 } from 'firebase/auth';
 import {
   AlertTriangle,
-  ArrowRight,
   BadgePercent,
   CheckCircle2,
-  Clock,
+  ChevronRight,
+  CircleHelp,
   Eye,
   EyeOff,
   Loader2,
   Mail,
-  Smartphone,
   Store,
   TicketPercent,
   Timer,
   Truck,
   Wallet,
+  Zap,
 } from 'lucide-react';
 import { clientAuth } from '@/lib/firebase/client';
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
@@ -51,6 +51,9 @@ import { captureReferralCodeFromQuery } from '@/lib/referrals/client';
 import { normalizeIndianMobile } from '@/lib/verification/indian-tax';
 
 type AuthMode = 'signin' | 'signup';
+type CompareTab = 'shops' | 'apps';
+
+const HERO_IMAGE_PATH = '/images/customer-login-hero.webp';
 
 function GoogleGIcon() {
   return (
@@ -72,6 +75,87 @@ function GoogleGIcon() {
         d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"
       />
     </svg>
+  );
+}
+
+function CustomerHeroCard({
+  capsule,
+  headline,
+  subtitle,
+  fallbackTag,
+}: {
+  capsule: string;
+  headline: string;
+  subtitle: string;
+  fallbackTag: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  return (
+    <section
+      aria-labelledby="customer-hero-heading"
+      className="relative h-52 w-full overflow-hidden rounded-3xl border border-slate-200 bg-[#14295F] shadow-sm dark:border-slate-700 sm:h-56"
+    >
+      {failed ? (
+        <div
+          role="img"
+          aria-label={fallbackTag}
+          className="absolute inset-0 bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#047857]"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-[#F59E0B]/25 blur-2xl"
+          />
+          <Store
+            className="absolute top-6 right-6 h-12 w-12 text-white/25"
+            aria-hidden="true"
+          />
+        </div>
+      ) : (
+        <>
+          {!loaded && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 animate-pulse bg-gradient-to-br from-slate-700/60 via-[#1E3A8A]/70 to-slate-800/70"
+            />
+          )}
+          <img
+            src={HERO_IMAGE_PATH}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setLoaded(true)}
+            onError={() => setFailed(true)}
+            className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-300 ${
+              loaded ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        </>
+      )}
+
+      {/* Dark gradient scrim for crisp WCAG AA contrast */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-950/48 to-slate-950/12"
+      />
+
+      <div className="relative z-10 flex h-full flex-col justify-end gap-1.5 p-4 sm:p-5">
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/18 px-2.5 py-1 text-[11px] font-medium text-[#FDE68A] ring-1 ring-white/25 backdrop-blur-xs">
+          <BadgePercent className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+          <span>{capsule}</span>
+        </span>
+        <h2
+          id="customer-hero-heading"
+          className="text-xl font-bold leading-tight tracking-tight text-white sm:text-2xl"
+        >
+          {headline}
+        </h2>
+        <p className="text-xs font-normal text-slate-200 sm:text-sm">
+          {subtitle}
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -143,6 +227,7 @@ function CustomerAuthContent() {
 
   const [mode, setMode] = useState<AuthMode>('signin');
   const [authChannel, setAuthChannel] = useState<'otp' | 'email'>('otp');
+  const [compareTab, setCompareTab] = useState<CompareTab>('shops');
   const [rawNextParam, setRawNextParam] = useState<string | null>(null);
   const [isAdminRecoveryMode, setIsAdminRecoveryMode] = useState(false);
   const [capturedRefCode, setCapturedRefCode] = useState<string | null>(null);
@@ -192,6 +277,16 @@ function CustomerAuthContent() {
   } | null>(null);
   const [savingName, setSavingName] = useState(false);
   const authFlowActiveRef = useRef(false);
+  const compareRef = useRef<HTMLElement | null>(null);
+  const benefitsRef = useRef<HTMLElement | null>(null);
+
+  const scrollToElement = (el: HTMLElement | null) => {
+    if (!el) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  };
 
   const isProtectedRedirect = Boolean(
     safeNext &&
@@ -500,6 +595,11 @@ function CustomerAuthContent() {
     }
   };
 
+  const comparePoints =
+    compareTab === 'shops'
+      ? [t('vsWalkIn1'), t('vsWalkIn2'), t('vsWalkIn3')]
+      : [t('vsEcommerce1'), t('vsEcommerce2'), t('vsEcommerce3')];
+
   const benefits = [
     {
       key: 'b1',
@@ -535,8 +635,24 @@ function CustomerAuthContent() {
     },
   ];
 
-  const vsWalkInPoints = [t('vsWalkIn1'), t('vsWalkIn2'), t('vsWalkIn3')];
-  const vsEcommercePoints = [t('vsEcommerce1'), t('vsEcommerce2'), t('vsEcommerce3')];
+  const legalMicrocopy = (
+    <p className="text-center text-[11px] font-normal leading-relaxed text-slate-600 dark:text-slate-400">
+      {t('legalPrefix')}{' '}
+      <Link
+        href={`/${locale}/terms`}
+        className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300"
+      >
+        {t('termsLink')}
+      </Link>{' '}
+      &amp;{' '}
+      <Link
+        href={`/${locale}/privacy`}
+        className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300"
+      >
+        {t('privacyLink')}
+      </Link>
+    </p>
+  );
 
   return (
     <div className="min-h-[100svh] w-full max-w-full overflow-x-clip bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-200">
@@ -559,23 +675,29 @@ function CustomerAuthContent() {
         </div>
       ) : null}
 
+      {/* 1. Minimal Header (320px-360px safe) */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-700 dark:bg-slate-800/95">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
           <Link
             href={`/${locale}`}
-            className="flex shrink-0 items-center gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] sm:gap-2"
+            className="flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B]"
           >
-            <HyloDirectLogo className="h-8 w-8 shrink-0" />
-            <span className="text-sm font-semibold tracking-tight text-[#1E3A8A] dark:text-blue-300 sm:text-base">
-              Hylo<span className="text-[#F59E0B]">Direct</span>
+            <HyloDirectLogo className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-sm font-semibold tracking-tight text-[#1E3A8A] dark:text-blue-300 sm:text-base">
+                Hylo<span className="text-[#F59E0B]">Direct</span>
+              </span>
+              <span className="block truncate text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                {t('headerTown')}
+              </span>
             </span>
           </Link>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleContinueAsGuest}
-              className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3 text-[11px] font-medium text-[#1E3A8A] transition hover:border-[#1E3A8A]/40 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B] sm:text-xs"
+              className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-[#1E3A8A] transition hover:border-[#1E3A8A]/40 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
             >
               {t('browseAsGuest')}
             </button>
@@ -584,58 +706,40 @@ function CustomerAuthContent() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-3 pt-3.5 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-6">
-        <div className="space-y-4 lg:space-y-5">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-5">
-            <div className="space-y-4 lg:col-span-6">
-              <section
-                aria-labelledby="customer-auth-hero-title"
-                className="relative overflow-hidden rounded-3xl border border-[#1E3A8A]/15 bg-gradient-to-br from-[#14295F] via-[#1E3A8A] to-[#0F4C5C] p-4 text-white shadow-sm dark:border-slate-700 sm:p-6"
-              >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full bg-[#F59E0B]/20 blur-2xl"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-[#10B981]/20 blur-2xl"
-                />
-                <div className="relative space-y-2.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium tracking-wide text-[#FDE68A] ring-1 ring-white/20">
-                    <Store className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
-                    <span>{t('heroEyebrow')}</span>
-                  </span>
-
-                  <h1
-                    id="customer-auth-hero-title"
-                    className="text-xl font-bold leading-snug tracking-tight text-white sm:text-2xl"
-                  >
-                    {t('heroTitle')}
-                  </h1>
-
-                  <div className="flex flex-wrap gap-1.5 pt-0.5">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
-                      <BadgePercent className="h-3.5 w-3.5 shrink-0 text-[#FBBF24]" aria-hidden="true" />
-                      <span>{t('heroPill1')}</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-2.5 py-1 text-[11px] font-medium text-white ring-1 ring-white/20">
-                      <Clock className="h-3.5 w-3.5 shrink-0 text-[#34D399]" aria-hidden="true" />
-                      <span>{t('heroPill2')}</span>
-                    </span>
-                  </div>
-                </div>
-              </section>
-
-              <div className="hidden lg:block">
-                <CustomerValueComparison
-                  t={t}
-                  vsWalkInPoints={vsWalkInPoints}
-                  vsEcommercePoints={vsEcommercePoints}
-                />
+      <main className="mx-auto max-w-5xl px-3 pt-3 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-5">
+        <div className="space-y-3.5">
+          {/* 2. Slim Value Strip */}
+          <section
+            aria-label={t('stripTitle')}
+            className="flex items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-white px-3 py-2 shadow-xs dark:border-emerald-800/70 dark:bg-slate-800 sm:px-4"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-[#047857] dark:bg-emerald-500/20 dark:text-emerald-300">
+                <Zap className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-200 sm:text-sm">
+                  {t('stripTitle')}
+                </p>
+                <p className="truncate text-[11px] font-normal text-slate-600 dark:text-slate-400">
+                  {t('stripSubtitle')}
+                </p>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => scrollToElement(compareRef.current)}
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-3 text-xs font-medium text-emerald-800 transition hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] dark:border-emerald-700/70 dark:bg-emerald-500/20 dark:text-emerald-200 dark:hover:bg-emerald-500/30"
+            >
+              <span>{t('stripAction')}</span>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          </section>
 
-            <div className="lg:sticky lg:top-20 lg:col-span-6">
+          {/* Primary Conversion Grid: Auth Card FIRST (Above the Fold!) */}
+          <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 lg:items-start lg:gap-5">
+            {/* 3. Auth Card */}
+            <div className="space-y-2.5 lg:col-span-6">
               {postOtpPending ? (
                 <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-6">
                   <div className="space-y-1.5">
@@ -643,9 +747,9 @@ function CustomerAuthContent() {
                       <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" />
                       +91 {postOtpPending.verifiedPhone}
                     </span>
-                    <h2 className="pt-1 text-xl font-semibold tracking-tight text-[#1E3A8A] dark:text-blue-300">
+                    <h1 className="pt-1 text-xl font-semibold tracking-tight text-[#1E3A8A] dark:text-blue-300">
                       {isKn ? 'HyloDirect ಶಿಗ್ಗಾಂವ್‌ಗೆ ಸ್ವಾಗತ!' : 'Welcome to HyloDirect Shiggaon!'}
-                    </h2>
+                    </h1>
                     <p className="text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
                       {isKn
                         ? 'ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು ನಿಮ್ಮನ್ನು ಹೇಗೆ ಸಂಬೋಧಿಸಬೇಕು?'
@@ -701,36 +805,45 @@ function CustomerAuthContent() {
                 </div>
               ) : (
                 <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-5">
-                  <div className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1 dark:bg-slate-900">
+                  {/* 2-segment toggle: Sign In | Create Account */}
+                  <div
+                    role="tablist"
+                    aria-label={t('heroEyebrow')}
+                    className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-900"
+                  >
                     <button
                       type="button"
+                      role="tab"
+                      aria-selected={mode === 'signin'}
                       onClick={() => {
                         setMode('signin');
                         setBanner({ type: 'idle' });
                         setVerifyStage(null);
                       }}
-                      className={`min-h-[44px] whitespace-nowrap rounded-xl text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] sm:text-sm ${
+                      className={`min-h-[44px] whitespace-nowrap rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
                         mode === 'signin'
                           ? 'bg-[#1E3A8A] text-white shadow-xs dark:bg-blue-600'
                           : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
-                      {isKn ? 'ಸೈನ್ ಇನ್' : 'Sign In'}
+                      {t('tabSignIn')}
                     </button>
                     <button
                       type="button"
+                      role="tab"
+                      aria-selected={mode === 'signup'}
                       onClick={() => {
                         setMode('signup');
                         setBanner({ type: 'idle' });
                         setVerifyStage(null);
                       }}
-                      className={`min-h-[44px] whitespace-nowrap rounded-xl text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] sm:text-sm ${
+                      className={`min-h-[44px] whitespace-nowrap rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
                         mode === 'signup'
                           ? 'bg-[#1E3A8A] text-white shadow-xs dark:bg-blue-600'
                           : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
-                      {isKn ? 'ಹೊಸ ಖಾತೆ' : 'Create Account'}
+                      {t('tabCreate')}
                     </button>
                   </div>
 
@@ -789,12 +902,16 @@ function CustomerAuthContent() {
                   )}
 
                   {authChannel === 'otp' && !isAdminRecoveryMode ? (
-                    <div className="mt-3.5 space-y-3">
+                    <div className="mt-4 space-y-3.5">
                       <MobileOtpWidget
                         locale={locale}
                         mode="login"
                         portal="customer"
                         resetKey={`${mode}:${authChannel}`}
+                        title={mode === 'signup' ? t('otpCreateTitle') : t('otpTitle')}
+                        subtitle={mode === 'signup' ? t('otpCreateSubtitle') : t('otpSubtitle')}
+                        helperText={t('otpHelper')}
+                        submitLabel={t('otpCta')}
                         onStageChange={(nextStage, meta) => {
                           setVerifyStage(nextStage);
                           setVerifyStageMeta(meta);
@@ -808,91 +925,61 @@ function CustomerAuthContent() {
 
                       <div className="flex items-center gap-3">
                         <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                        <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
-                          {isKn ? 'ಅಥವಾ' : 'or'}
+                        <span className="text-[11px] font-medium tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                          {t('orDivider')}
                         </span>
                         <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
                       </div>
 
-                      <button
-                        type="button"
-                        disabled={googleBusy || busy}
-                        onClick={handleGoogleAuth}
-                        className="flex min-h-[46px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
-                      >
-                        {googleBusy ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A] dark:text-blue-300" />
-                        ) : (
-                          <GoogleGIcon />
-                        )}
-                        <span>{isKn ? 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ' : 'Continue with Google'}</span>
-                      </button>
-
-                      <div className="border-t border-slate-200 pt-2 text-center dark:border-slate-700">
+                      <div className="grid grid-cols-2 gap-2.5">
                         <button
                           type="button"
+                          disabled={googleBusy || busy}
+                          onClick={handleGoogleAuth}
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
+                        >
+                          {googleBusy ? (
+                            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#1E3A8A] dark:text-blue-300" />
+                          ) : (
+                            <GoogleGIcon />
+                          )}
+                          <span>{t('channelGoogle')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={googleBusy || busy}
                           onClick={() => {
                             setAuthChannel('email');
                             setBanner({ type: 'idle' });
                           }}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-medium text-[#1E3A8A] hover:bg-slate-50 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
                         >
-                          <Mail className="h-3.5 w-3.5 shrink-0" />
-                          <span>{isKn ? 'ಬದಲಿಗೆ ಇಮೇಲ್ ಬಳಸಿ' : 'Use Email instead'}</span>
+                          <Mail className="h-4 w-4 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
+                          <span>{t('channelEmail')}</span>
                         </button>
                       </div>
-                      <p className="text-center text-[11px] font-normal leading-relaxed text-slate-600 dark:text-slate-400">
-                        {t('legalPrefix')}{' '}
-                        <Link href={`/${locale}/terms`} className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300">
-                          {t('termsLink')}
-                        </Link>{' '}
-                        &amp;{' '}
-                        <Link href={`/${locale}/privacy`} className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300">
-                          {t('privacyLink')}
-                        </Link>
-                      </p>
+
+                      {legalMicrocopy}
                     </div>
                   ) : (
-                    <div className="mt-3.5 space-y-3">
-                      {!isAdminRecoveryMode && (
-                        <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-xs dark:bg-slate-900/70">
-                          <span className="font-normal text-slate-600 dark:text-slate-400">
-                            {isKn ? 'ಇಮೇಲ್ & ಪಾಸ್‌ವರ್ಡ್' : 'Email & Password'}
-                          </span>
+                    <div className="mt-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h1 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-200">
+                          {mode === 'signup' ? t('tabCreate') : t('tabSignIn')}
+                        </h1>
+                        {!isAdminRecoveryMode && (
                           <button
                             type="button"
                             onClick={() => {
                               setAuthChannel('otp');
                               setBanner({ type: 'idle' });
                             }}
-                            className="inline-flex min-h-[40px] items-center gap-1 whitespace-nowrap font-medium text-[#1E3A8A] hover:underline dark:text-blue-300"
+                            className="min-h-[36px] whitespace-nowrap text-xs font-medium text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
                           >
-                            <Smartphone className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
-                            <span>{isKn ? 'ಮೊಬೈಲ್ OTP ಬಳಸಿ' : 'Use Mobile OTP'}</span>
+                            {t('backToOtp')}
                           </button>
-                        </div>
-                      )}
-
-                      <button
-                        type="button"
-                        disabled={googleBusy || busy}
-                        onClick={handleGoogleAuth}
-                        className="flex min-h-[46px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
-                      >
-                        {googleBusy ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A] dark:text-blue-300" />
-                        ) : (
-                          <GoogleGIcon />
                         )}
-                        <span>{isKn ? 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ' : 'Continue with Google'}</span>
-                      </button>
-
-                      <div className="flex items-center gap-3">
-                        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                        <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
-                          {isKn ? 'ಅಥವಾ ಇಮೇಲ್‌ನೊಂದಿಗೆ' : 'or with email'}
-                        </span>
-                        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
                       </div>
 
                       <form onSubmit={handleEmailSubmit} className="space-y-2.5">
@@ -995,7 +1082,7 @@ function CustomerAuthContent() {
                               <button
                                 type="button"
                                 onClick={handleForgotPassword}
-                                className="min-h-[40px] whitespace-nowrap text-xs font-medium text-[#1E3A8A] hover:underline dark:text-blue-300"
+                                className="min-h-[36px] whitespace-nowrap text-xs font-medium text-[#1E3A8A] hover:underline dark:text-blue-300"
                               >
                                 {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?' : 'Forgot password?'}
                               </button>
@@ -1010,82 +1097,197 @@ function CustomerAuthContent() {
                         >
                           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                           <span>
-                            {mode === 'signup'
-                              ? isKn
-                                ? 'ಖಾತೆ ತೆರೆಯಿರಿ'
-                                : 'Create Account'
-                              : isKn
-                                ? 'ಸೈನ್ ಇನ್'
-                                : 'Sign In'}
+                            {mode === 'signup' ? t('tabCreate') : t('tabSignIn')}
                           </span>
                         </button>
                       </form>
-                      <p className="text-center text-[11px] font-normal leading-relaxed text-slate-600 dark:text-slate-400">
-                        {t('legalPrefix')}{' '}
-                        <Link href={`/${locale}/terms`} className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300">
-                          {t('termsLink')}
-                        </Link>{' '}
-                        &amp;{' '}
-                        <Link href={`/${locale}/privacy`} className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300">
-                          {t('privacyLink')}
-                        </Link>
-                      </p>
+
+                      <div className="flex items-center gap-3">
+                        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                        <span className="text-[11px] font-medium tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                          {t('orDivider')}
+                        </span>
+                        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={googleBusy || busy}
+                        onClick={handleGoogleAuth}
+                        className="flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 text-xs font-medium text-slate-900 shadow-2xs transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-[#F59E0B]"
+                      >
+                        {googleBusy ? (
+                          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#1E3A8A] dark:text-blue-300" />
+                        ) : (
+                          <GoogleGIcon />
+                        )}
+                        <span>{t('channelGoogle')}</span>
+                      </button>
+
+                      {legalMicrocopy}
                     </div>
                   )}
                 </div>
               )}
 
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
+              <div className="text-center">
                 <Link
                   href={`/${locale}/vendor`}
-                  className="inline-flex min-h-[44px] items-center gap-1 text-xs font-normal text-slate-600 transition hover:text-[#1E3A8A] dark:text-slate-400 dark:hover:text-blue-300"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1 px-2 text-xs font-normal text-slate-600 transition hover:text-[#1E3A8A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:text-slate-400 dark:hover:text-blue-300 dark:focus-visible:ring-[#F59E0B]"
                 >
-                  <span>{isKn ? 'ಅಂಗಡಿ ಮಾಲೀಕರೇ? ' : 'Store Owner? '}</span>
+                  <span>{t('sellerLinkPrefix')}</span>
                   <span className="font-medium text-[#1E3A8A] dark:text-blue-300">
-                    {isKn ? 'ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್' : 'Open Seller Portal'}
+                    {t('sellerLinkCta')}
                   </span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A] dark:text-blue-300" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Right Column on desktop / Below Auth Card on mobile: Hero Card + 3-Col Quick Info Row */}
+            <div className="space-y-3.5 lg:col-span-6">
+              {/* 4. Compact Visual Hero Card */}
+              <CustomerHeroCard
+                capsule={t('heroCapsule')}
+                headline={t('heroTitle')}
+                subtitle={t('heroSubtitle')}
+                fallbackTag={t('heroFallbackTag')}
+              />
+
+              {/* 5. 3-Column Quick Info Row */}
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollToElement(benefitsRef.current)}
+                  className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-1.5 py-2.5 text-center shadow-2xs transition hover:border-[#1E3A8A]/35 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/70 dark:focus-visible:ring-[#F59E0B]"
+                >
+                  <Timer className="h-5 w-5 shrink-0 text-[#1E3A8A] dark:text-blue-300" aria-hidden="true" />
+                  <span className="text-[11px] font-medium leading-tight text-slate-900 dark:text-slate-200 sm:text-xs">
+                    {t('quickPickup')}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => scrollToElement(benefitsRef.current)}
+                  className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-1.5 py-2.5 text-center shadow-2xs transition hover:border-[#1E3A8A]/35 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/70 dark:focus-visible:ring-[#F59E0B]"
+                >
+                  <TicketPercent className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
+                  <span className="text-[11px] font-medium leading-tight text-slate-900 dark:text-slate-200 sm:text-xs">
+                    {t('quickRefer')}
+                  </span>
+                </button>
+
+                <Link
+                  href={`/${locale}/how-it-works`}
+                  className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-1.5 py-2.5 text-center shadow-2xs transition hover:border-[#1E3A8A]/35 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/70 dark:focus-visible:ring-[#F59E0B]"
+                >
+                  <CircleHelp className="h-5 w-5 shrink-0 text-[#047857] dark:text-emerald-300" aria-hidden="true" />
+                  <span className="text-[11px] font-medium leading-tight text-slate-900 dark:text-slate-200 sm:text-xs">
+                    {t('quickHow')}
+                  </span>
                 </Link>
               </div>
             </div>
           </div>
 
-          <div className="lg:hidden">
-            <CustomerValueComparison
-              t={t}
-              vsWalkInPoints={vsWalkInPoints}
-              vsEcommercePoints={vsEcommercePoints}
-            />
-          </div>
-
-          {/* Horizontal Large-Left-Icon + Right-Text Benefit Grid */}
+          {/* 6. Tabbed Comparison Card (flat single card, no nested heavy borders) */}
           <section
-            aria-labelledby="customer-benefits-heading"
-            className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-700 dark:bg-slate-800 sm:p-5"
+            ref={compareRef}
+            id="customer-how-section"
+            aria-labelledby="customer-compare-heading"
+            className="scroll-mt-20 rounded-3xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-700 dark:bg-slate-800 sm:p-5"
           >
             <div>
-              <p className="text-xs font-medium tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
+              <p className="text-[11px] font-medium tracking-wider text-[#1E3A8A] uppercase dark:text-blue-300">
+                {t('compareEyebrow')}
+              </p>
+              <h2
+                id="customer-compare-heading"
+                className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-200 sm:text-lg"
+              >
+                {t('compareTitle')}
+              </h2>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label={t('compareTitle')}
+              className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-900"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={compareTab === 'shops'}
+                onClick={() => setCompareTab('shops')}
+                className={`min-h-[40px] whitespace-nowrap rounded-xl px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] sm:text-sm ${
+                  compareTab === 'shops'
+                    ? 'bg-white text-[#1E3A8A] shadow-2xs dark:bg-slate-800 dark:text-blue-300'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                {t('tabVsShops')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={compareTab === 'apps'}
+                onClick={() => setCompareTab('apps')}
+                className={`min-h-[40px] whitespace-nowrap rounded-xl px-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] sm:text-sm ${
+                  compareTab === 'apps'
+                    ? 'bg-white text-[#1E3A8A] shadow-2xs dark:bg-slate-800 dark:text-blue-300'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                {t('tabVsApps')}
+              </button>
+            </div>
+
+            <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-700/70">
+              {comparePoints.map((point) => (
+                <li
+                  key={point}
+                  className="flex items-start gap-2.5 py-2.5 text-xs font-normal leading-snug text-slate-700 dark:text-slate-300 sm:text-sm"
+                >
+                  <CheckCircle2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]"
+                    aria-hidden="true"
+                  />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* 7. Benefits List (4 compact horizontal white cards) */}
+          <section
+            ref={benefitsRef}
+            id="customer-benefits-heading"
+            aria-labelledby="customer-benefits-title"
+            className="scroll-mt-20 space-y-2.5"
+          >
+            <div className="px-0.5">
+              <p className="text-[11px] font-medium tracking-wider text-[#1E3A8A] uppercase dark:text-blue-300">
                 {t('benefitsEyebrow')}
               </p>
               <h2
-                id="customer-benefits-heading"
-                className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-200"
+                id="customer-benefits-title"
+                className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-200 sm:text-xl"
               >
                 {t('benefitsTitle')}
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {benefits.map(({ key, icon: Icon, title, desc, badgeClass }) => (
                 <article
                   key={key}
-                  className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 hover:border-[#1E3A8A]/30 hover:bg-white hover:shadow-sm dark:border-slate-700 dark:bg-slate-900/70 dark:hover:border-blue-500/40 dark:hover:bg-slate-900"
+                  className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 dark:border-slate-700 dark:bg-slate-800"
                 >
-                  <div
-                    className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ring-1 shadow-2xs ${badgeClass}`}
+                  <span
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ${badgeClass}`}
                   >
-                    <Icon className="h-6 w-6" aria-hidden="true" />
-                  </div>
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
                   <div className="min-w-0">
                     <h3 className="text-sm font-semibold leading-snug text-slate-900 dark:text-slate-200">
                       {title}
@@ -1100,80 +1302,16 @@ function CustomerAuthContent() {
           </section>
         </div>
 
-        <HyloTrustFooter locale={locale} variant="customer" compact className="mt-6" />
+        {/* 8. Footer */}
+        <HyloTrustFooter
+          locale={locale}
+          variant="customer"
+          compact
+          customMessage={t('footerLine')}
+          className="mt-5"
+        />
       </main>
     </div>
-  );
-}
-
-function CustomerValueComparison({
-  t,
-  vsWalkInPoints,
-  vsEcommercePoints,
-}: {
-  t: ReturnType<typeof useTranslations<'customerAuth'>>;
-  vsWalkInPoints: string[];
-  vsEcommercePoints: string[];
-}) {
-  return (
-    <section
-      aria-labelledby="customer-compare-heading"
-      className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs dark:border-slate-700 dark:bg-slate-800"
-    >
-      <div className="px-4 pt-3.5 pb-2.5 sm:px-5">
-        <p className="text-xs font-medium tracking-wide text-[#1E3A8A] uppercase dark:text-blue-300">
-          {t('compareEyebrow')}
-        </p>
-        <h2
-          id="customer-compare-heading"
-          className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-200 sm:text-lg"
-        >
-          {t('compareTitle')}
-        </h2>
-      </div>
-
-      <div className="divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-700 dark:border-slate-700 sm:grid sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-        <div className="bg-blue-50/45 px-4 py-3 dark:bg-blue-950/20">
-          <h3 className="text-xs font-semibold text-[#1E3A8A] dark:text-blue-300">
-            {t('vsWalkInTitle')}
-          </h3>
-          <ul className="mt-1.5 space-y-1">
-            {vsWalkInPoints.map((point) => (
-              <li
-                key={point}
-                className="flex items-start gap-1.5 text-xs font-normal leading-snug text-slate-700 dark:text-slate-300"
-              >
-                <CheckCircle2
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]"
-                  aria-hidden="true"
-                />
-                <span>{point}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="bg-amber-50/45 px-4 py-3 dark:bg-amber-950/20">
-          <h3 className="text-xs font-semibold text-amber-900 dark:text-amber-300">
-            {t('vsEcommerceTitle')}
-          </h3>
-          <ul className="mt-1.5 space-y-1">
-            {vsEcommercePoints.map((point) => (
-              <li
-                key={point}
-                className="flex items-start gap-1.5 text-xs font-normal leading-snug text-slate-700 dark:text-slate-300"
-              >
-                <CheckCircle2
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]"
-                  aria-hidden="true"
-                />
-                <span>{point}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </section>
   );
 }
 
