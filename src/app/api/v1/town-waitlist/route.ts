@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { ApiAuthenticationError } from '@/lib/api/auth';
+import { enforceRateLimit, getClientIp } from '@/lib/api/rate-limit';
 import { adminDb } from '@/lib/firebase/admin';
+import { logServerEvent } from '@/lib/observability/logger.server';
 import {
   isValidIndianMobile,
   normalizeIndianMobile,
@@ -9,53 +12,30 @@ export const dynamic = 'force-dynamic';
 
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_REQUESTS = 10;
-
-interface RateBucket {
-  count: number;
-  resetAt: number;
-}
-
-const g = globalThis as { __hyloTownWaitlistRates?: Map<string, RateBucket> };
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  if (!g.__hyloTownWaitlistRates) {
-    g.__hyloTownWaitlistRates = new Map();
-  }
-  const map = g.__hyloTownWaitlistRates;
-  if (map.size > 500) {
-    for (const [k, v] of map.entries()) {
-      if (v.resetAt <= now) map.delete(k);
-    }
-  }
-  const current = map.get(ip);
-  if (!current || current.resetAt <= now) {
-    map.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return true;
-  }
-  if (current.count >= RATE_MAX_REQUESTS) {
-    return false;
-  }
-  current.count += 1;
-  return true;
-}
-
-function getClientIp(req: NextRequest): string {
-  const fwd = req.headers.get('x-forwarded-for');
-  if (fwd) {
-    return fwd.split(',')[0].trim().slice(0, 64) || 'unknown';
-  }
-  return req.headers.get('x-real-ip')?.trim().slice(0, 64) || 'unknown';
-}
-
+const RETRY_AFTER_SECONDS = String(Math.ceil(RATE_WINDOW_MS / 1000));
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
-  if (!checkRateLimit(ip)) {
+  try {
+    await enforceRateLimit({
+      scope: 'town_waitlist',
+      key: ip,
+      limit: RATE_MAX_REQUESTS,
+      windowMs: RATE_WINDOW_MS,
+      errorMessage: 'Too many requests. Please try again in a few minutes.',
+    });
+  } catch (err) {
+    if (err instanceof ApiAuthenticationError && err.status === 429) {
+      return NextResponse.json(
+        { error: err.message, code: err.code },
+        { status: 429, headers: { 'Retry-After': RETRY_AFTER_SECONDS } }
+      );
+    }
+    logServerEvent('error', 'town_waitlist_rate_limit_error', { ip, error: err });
     return NextResponse.json(
-      { error: 'Too many requests. Please try again in a few minutes.' },
-      { status: 429 }
+      { error: 'Service temporarily unavailable. Please try again.' },
+      { status: 503 }
     );
   }
 

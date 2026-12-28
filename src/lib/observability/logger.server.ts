@@ -84,19 +84,71 @@ export function redactPii(value: unknown, depth = 0): unknown {
   return String(value);
 }
 
+const ALERT_DEDUPE_WINDOW_MS = 60 * 1000;
+const ALERT_MAX_KEYS = 100;
+const recentAlertSentAt = new Map<string, number>();
+
+function dispatchErrorWebhook(
+  event: string,
+  ts: string,
+  redactedData?: Record<string, unknown>
+): void {
+  const webhookUrl = process.env.ERROR_ALERT_WEBHOOK_URL?.trim();
+  if (!webhookUrl || !/^https?:\/\//i.test(webhookUrl)) return;
+
+  const now = Date.now();
+  const lastSent = recentAlertSentAt.get(event) || 0;
+  if (now - lastSent < ALERT_DEDUPE_WINDOW_MS) return;
+
+  if (recentAlertSentAt.size >= ALERT_MAX_KEYS) {
+    for (const [key, sentAt] of recentAlertSentAt.entries()) {
+      if (now - sentAt >= ALERT_DEDUPE_WINDOW_MS) {
+        recentAlertSentAt.delete(key);
+      }
+    }
+    if (recentAlertSentAt.size >= ALERT_MAX_KEYS) {
+      const oldestKey = recentAlertSentAt.keys().next().value;
+      if (oldestKey) recentAlertSentAt.delete(oldestKey);
+    }
+  }
+  recentAlertSentAt.set(event, now);
+
+  const summary = `[HyloDirect ERROR] ${event} (${ts})`;
+  const body = JSON.stringify({
+    content: summary,
+    text: summary,
+    ts,
+    level: 'error',
+    event,
+    ...(redactedData ? { details: redactedData } : {}),
+  });
+
+  void fetch(webhookUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    signal: AbortSignal.timeout(3000),
+  }).catch(() => {
+    // Non-blocking alert failure must never disrupt API responses
+  });
+}
+
 export function logServerEvent(
   level: ServerLogLevel,
   event: string,
   data?: Record<string, unknown>
 ): void {
+  const ts = new Date().toISOString();
+  const redacted = data ? (redactPii(data) as Record<string, unknown>) : undefined;
   const payload = JSON.stringify({
-    ts: new Date().toISOString(),
+    ts,
     level,
     event,
-    ...(data ? (redactPii(data) as Record<string, unknown>) : {}),
+    ...(redacted || {}),
   });
   if (level === 'error') {
     console.error(payload);
+    dispatchErrorWebhook(event, ts, redacted);
   } else if (level === 'warn') {
     console.warn(payload);
   } else {

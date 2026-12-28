@@ -371,6 +371,14 @@ export async function POST(req: NextRequest) {
     let itemsSubtotal = 0;
     let individualSubtotal = 0;
 
+    // Pre-validate cart lines and batch-fetch store_items & store_bundles (eliminates N+1 sequential reads)
+    const uniqueItemIds = new Set<string>();
+    const validatedCartLines: Array<{
+      reqItem: (typeof body.items)[number];
+      qty: number;
+      tryBundleFirst: boolean;
+    }> = [];
+
     for (const reqItem of body.items) {
       const qty = Math.floor(Number(reqItem.qty || 0));
       if (!Number.isFinite(qty) || qty <= 0 || !reqItem.storeItemId || reqItem.storeItemId.includes('/')) {
@@ -379,11 +387,51 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-
       const tryBundleFirst = Boolean(reqItem.isCombo || reqItem.bundleId || reqItem.storeItemId.startsWith('bnd_'));
-      const itemSnap = !tryBundleFirst
-        ? await adminDb.collection('store_items').doc(reqItem.storeItemId).get()
-        : null;
+      if (!tryBundleFirst) {
+        uniqueItemIds.add(reqItem.storeItemId);
+      }
+      validatedCartLines.push({ reqItem, qty, tryBundleFirst });
+    }
+
+    const itemSnapById = new Map<string, FirebaseFirestore.DocumentSnapshot>();
+    if (uniqueItemIds.size > 0) {
+      const itemRefs = Array.from(uniqueItemIds).map((id) =>
+        adminDb.collection('store_items').doc(id)
+      );
+      const itemSnaps = await adminDb.getAll(...itemRefs);
+      for (const snap of itemSnaps) {
+        itemSnapById.set(snap.id, snap);
+      }
+    }
+
+    const uniqueBundleIds = new Set<string>();
+    for (const { reqItem, tryBundleFirst } of validatedCartLines) {
+      const itemSnap = !tryBundleFirst ? itemSnapById.get(reqItem.storeItemId) : undefined;
+      if (itemSnap && itemSnap.exists) continue;
+      const bundleTargetId = (reqItem.bundleId || reqItem.storeItemId).trim();
+      if (!bundleTargetId || bundleTargetId.includes('/')) {
+        return NextResponse.json(
+          { error: 'Invalid item or combo identifier in cart.', code: 'INVALID_CART_ITEM' },
+          { status: 400 }
+        );
+      }
+      uniqueBundleIds.add(bundleTargetId);
+    }
+
+    const bundleSnapById = new Map<string, FirebaseFirestore.DocumentSnapshot>();
+    if (uniqueBundleIds.size > 0) {
+      const bundleRefs = Array.from(uniqueBundleIds).map((id) =>
+        adminDb.collection('store_bundles').doc(id)
+      );
+      const bundleSnaps = await adminDb.getAll(...bundleRefs);
+      for (const snap of bundleSnaps) {
+        bundleSnapById.set(snap.id, snap);
+      }
+    }
+
+    for (const { reqItem, qty, tryBundleFirst } of validatedCartLines) {
+      const itemSnap = !tryBundleFirst ? itemSnapById.get(reqItem.storeItemId) || null : null;
 
       if (itemSnap && itemSnap.exists) {
         const itemData = itemSnap.data()!;
@@ -423,14 +471,8 @@ export async function POST(req: NextRequest) {
       }
 
       const bundleTargetId = (reqItem.bundleId || reqItem.storeItemId).trim();
-      if (!bundleTargetId || bundleTargetId.includes('/')) {
-        return NextResponse.json(
-          { error: 'Invalid item or combo identifier in cart.', code: 'INVALID_CART_ITEM' },
-          { status: 400 }
-        );
-      }
-      const bundleSnap = await adminDb.collection('store_bundles').doc(bundleTargetId).get();
-      if (!bundleSnap.exists) {
+      const bundleSnap = bundleSnapById.get(bundleTargetId);
+      if (!bundleSnap || !bundleSnap.exists) {
         return NextResponse.json(
           { error: `Item or combo "${bundleTargetId}" was not found.`, code: 'ITEM_NOT_FOUND' },
           { status: 400 }

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import sharp from 'sharp';
 import { ApiAuthenticationError, requireAnyRole, requireApiIdentity } from '@/lib/api/auth';
 import { getPlatformSettings } from '@/lib/platform/settings.server';
+import { logServerEvent } from '@/lib/observability/logger.server';
 
 export const runtime = 'nodejs';
 
@@ -176,6 +177,7 @@ export async function POST(req: NextRequest) {
       {
         method: 'POST',
         body: uploadBody,
+        signal: AbortSignal.timeout(15000),
       }
     );
 
@@ -213,7 +215,14 @@ export async function POST(req: NextRequest) {
     if (error instanceof ApiAuthenticationError) {
       return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
     }
-    console.error('[media/upload] error:', error instanceof Error ? error.message : 'upload_error');
+    if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+      logServerEvent('error', 'media_upload_timeout', { error });
+      return NextResponse.json(
+        { error: 'Image upload timed out. Please try again.', code: 'UPSTREAM_TIMEOUT' },
+        { status: 504 }
+      );
+    }
+    logServerEvent('error', 'media_upload_error', { error });
     return NextResponse.json({ error: 'Image upload failed. Please try again.' }, { status: 500 });
   }
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireSameOrigin } from '@/lib/api/auth';
-import { getClientIp } from '@/lib/api/rate-limit';
+import { ApiAuthenticationError, requireSameOrigin } from '@/lib/api/auth';
+import { enforceRateLimit, getClientIp } from '@/lib/api/rate-limit';
 import { adminDb } from '@/lib/firebase/admin';
 import { isValidIndianMobile, normalizeIndianMobile } from '@/lib/verification/indian-tax';
 
@@ -9,27 +9,7 @@ export const dynamic = 'force-dynamic';
 
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_REQUESTS = 20;
-const rateBuckets = new Map<string, number[]>();
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const prev = rateBuckets.get(ip) || [];
-  const active = prev.filter((ts) => now - ts < RATE_WINDOW_MS);
-  if (active.length >= RATE_MAX_REQUESTS) {
-    rateBuckets.set(ip, active);
-    return true;
-  }
-  active.push(now);
-  rateBuckets.set(ip, active);
-  if (rateBuckets.size > 500) {
-    for (const [key, timestamps] of rateBuckets.entries()) {
-      const kept = timestamps.filter((ts) => now - ts < RATE_WINDOW_MS);
-      if (kept.length === 0) rateBuckets.delete(key);
-      else rateBuckets.set(key, kept);
-    }
-  }
-  return false;
-}
+const RETRY_AFTER_SECONDS = String(Math.ceil(RATE_WINDOW_MS / 1000));
 
 function firstNameOrShopName(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
@@ -47,12 +27,13 @@ export async function POST(req: NextRequest) {
   try {
     requireSameOrigin(req);
     const ip = getClientIp(req);
-    if (isRateLimited(ip)) {
-      return NextResponse.json(
-        { exists: false, displayName: null, rateLimited: true },
-        { status: 429, headers: { 'Cache-Control': 'no-store' } }
-      );
-    }
+    await enforceRateLimit({
+      scope: 'seller_lookup',
+      key: ip,
+      limit: RATE_MAX_REQUESTS,
+      windowMs: RATE_WINDOW_MS,
+      errorMessage: 'Too many requests. Please try again in a few minutes.',
+    });
 
     const body = (await req.json().catch(() => null)) as { phone?: unknown } | null;
     const cleanPhone = normalizeIndianMobile(typeof body?.phone === 'string' ? body.phone : '');
@@ -114,7 +95,16 @@ export async function POST(req: NextRequest) {
       { exists: false, displayName: null },
       { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiAuthenticationError && err.status === 429) {
+      return NextResponse.json(
+        { exists: false, displayName: null, rateLimited: true },
+        {
+          status: 429,
+          headers: { 'Cache-Control': 'no-store', 'Retry-After': RETRY_AFTER_SECONDS },
+        }
+      );
+    }
     // Graceful non-blocking fallback so lookup issues never prevent login
     return NextResponse.json(
       { exists: false, displayName: null },

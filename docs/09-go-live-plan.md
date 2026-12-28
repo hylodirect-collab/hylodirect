@@ -117,15 +117,40 @@ Keep **Admin Home**, **Admin Orders**, **Firebase Usage**, and **Vercel Logs** o
 
 ---
 
-## 6. Rollback & Incident Plan
+## 6. Pre-Launch Backup, PITR & Rollback Runbook (`CR-23` — Pending Console Action)
 
-1. **Bad Code Deployment:** Vercel Dashboard → **Deployments** → promote previous verified green deployment immediately (instant rollback).
-2. **Bad Config Change:** Open **Admin → Platform Settings → Audit Log**, identify prior value, revert and save (bumps `public_config_meta.version`).
-3. **Runaway Promo / Coupon Abuse:** Open **Admin → Smart Campaigns** → **Pause** affected offer immediately (removes from live use).
-4. **Rogue / Broken Store:** Open **Admin → Stores** → **Suspend** (sets `isActive: false`, revokes owner sessions).
-5. **Stale Data / Cache Glitch:** Call `POST /api/v1/cache/revalidate` (or `action: 'recomputeCounters'`) as Admin.
-6. **Emergency Admin Lockout:** Use `/en/login?recovery=admin` with verified `ADMIN_RECOVERY_EMAIL` / `BOOTSTRAP_ADMIN_UID`.
-7. **Database Safety:** Never run `wipe` or `seed` scripts in production; Firestore edits are audited across `admin_audit_logs`, `store_audit_logs`, and `admin_role_audit_logs`.
+> **Status (`2026-12-28`):** Runbook documented; **manual Firebase Console toggle required by owner before Feb 10, 2027 launch.**
+
+### A. Automated Firestore Backup & PITR (`hylodirect-ea078`)
+1. **Enable 7-day Point-in-Time Recovery (PITR)** (recommended baseline):
+   - **Console:** Firebase Console → **Firestore Database → Backups / Disaster Recovery** → toggle **Point-in-time recovery (PITR)** ON (`7-day` retention, `asia-south1`).
+   - **CLI (optional):**
+     ```bash
+     gcloud firestore databases update --database='(default)' --enable-pitr --project=hylodirect-ea078
+     ```
+2. **Optional Daily/Weekly Managed Export to GCS (`asia-south1`):**
+   - Create a versioned Cloud Storage bucket in `asia-south1` (same region as Firestore to avoid egress charges), e.g., `gs://hylodirect-ea078-backups`.
+   - Schedule a Cloud Scheduler / Console **Scheduled Backups** job (daily, 14–30 day retention) or run an on-demand snapshot before major migrations:
+     ```bash
+     gcloud firestore export gs://hylodirect-ea078-backups/manual-$(Get-Date -Format yyyy-MM-dd) --project=hylodirect-ea078
+     ```
+   - **Blaze Cost Estimate:** PITR stores incremental version history (~₹25–₹120/mo at early pilot DB size < 1 GiB); weekly/daily exports on small pilot datasets typically stay under ₹50–₹150/mo. Verify exact pricing on the Blaze billing dashboard.
+   - **Restore Drill:** Before launch, restore one snapshot into a separate test database (never overwrite `(default)` without explicit incident approval).
+
+### B. Incident & Rollback Checklist
+1. **Bad Code Deployment (Vercel Instant Rollback):** Vercel Dashboard → **Deployments** → select previous verified green deployment → **Promote to Production** (instant rollback).
+2. **Firestore Security Rules Rollback:**
+   - **Console:** Firebase Console → **Firestore Database → Rules** → open **History** sidebar → select previous known-good release → **Restore / Publish**.
+   - **CLI:** Check out previous verified commit's `firestore.rules` and run:
+     ```bash
+     npx -y firebase-tools@latest deploy --only firestore:rules --project hylodirect-ea078 --non-interactive
+     ```
+3. **Bad Config Change:** Open **Admin → Platform Settings → Audit Log**, identify prior value, revert and save (bumps `public_config_meta.version`).
+4. **Runaway Promo / Coupon Abuse:** Open **Admin → Smart Campaigns** → **Pause** affected offer immediately (removes from live use).
+5. **Rogue / Broken Store:** Open **Admin → Stores** → **Suspend** (sets `isActive: false`, revokes owner sessions).
+6. **Stale Data / Cache Glitch:** Call `POST /api/v1/cache/revalidate` (or `action: 'recomputeCounters'`) as Admin.
+7. **Emergency Admin Lockout:** Use `/en/login?recovery=admin` with verified `ADMIN_RECOVERY_EMAIL` / `BOOTSTRAP_ADMIN_UID`.
+8. **Database Safety:** Never run `wipe` or `seed` scripts in production; Firestore edits are audited across `admin_audit_logs`, `store_audit_logs`, and `admin_role_audit_logs`.
 
 ---
 

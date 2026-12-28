@@ -4,7 +4,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { CACHE_TAGS, revalidateCacheTags } from '@/lib/cache/firestore-cache.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { ApiAuthenticationError, getIdentityRoles, requireApiIdentity, requireCustomerRole, SESSION_COOKIE_NAME } from '@/lib/api/auth';
+import { enforceRateLimit, getClientIp } from '@/lib/api/rate-limit';
 import type { ProductReview } from '@/types/customer';
+
+const REVIEW_RATE_WINDOW_MS = 10 * 60 * 1000;
+const REVIEW_RATE_MAX = 10;
+const REVIEW_RETRY_AFTER = String(Math.ceil(REVIEW_RATE_WINDOW_MS / 1000));
 
 function isDocumentId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 150 && !value.includes('/');
@@ -84,7 +89,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ reviews, canReview, reviewStatus });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        {
+          status: error.status,
+          ...(error.status === 429 ? { headers: { 'Retry-After': REVIEW_RETRY_AFTER } } : {}),
+        }
+      );
     }
     console.error('[customer/reviews] Failed to load product reviews:', error);
     return NextResponse.json({ error: 'Could not load product reviews.' }, { status: 500 });
@@ -95,6 +106,13 @@ export async function POST(req: NextRequest) {
   try {
     const identity = await requireApiIdentity(req);
     requireCustomerRole(identity);
+    await enforceRateLimit({
+      scope: 'review_submit',
+      key: `${identity.uid}:${getClientIp(req)}`,
+      limit: REVIEW_RATE_MAX,
+      windowMs: REVIEW_RATE_WINDOW_MS,
+      errorMessage: 'Too many review submissions. Please try again in a few minutes.',
+    });
     const body: unknown = await req.json();
     const input = body as { storeItemId?: unknown; rating?: unknown; comment?: unknown } | null;
     const storeItemId = input?.storeItemId;
@@ -181,7 +199,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, status: 'pending' }, { status: 201 });
   } catch (error) {
     if (error instanceof ApiAuthenticationError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        {
+          status: error.status,
+          ...(error.status === 429 ? { headers: { 'Retry-After': REVIEW_RETRY_AFTER } } : {}),
+        }
+      );
     }
     console.error('[customer/reviews] Failed to submit product review:', error);
     return NextResponse.json({ error: 'Could not submit product review.' }, { status: 500 });

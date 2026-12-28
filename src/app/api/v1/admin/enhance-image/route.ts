@@ -6,8 +6,14 @@ import { getCallerAdminPermissions } from '@/lib/auth/admin-permissions.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { getConfiguredCloudinaryCloudName, isTrustedCloudinaryUrl } from '@/lib/payments/upi';
 import { resolveProductImage } from '@/lib/media/product-images';
+import { logServerEvent } from '@/lib/observability/logger.server';
 
 export const runtime = 'nodejs';
+export const maxDuration = 60;
+
+function isTimeoutError(err: unknown): boolean {
+  return err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+}
 
 const LOCKED_STUDIO_PROMPT = [
   'Edit this product photograph into a clean Indian grocery e-commerce studio shot.',
@@ -123,7 +129,7 @@ async function uploadEnhancedWebp(
 
   const res = await fetch(
     `https://api.cloudinary.com/v1_1/${encodeURIComponent(creds.cloudName)}/image/upload`,
-    { method: 'POST', body: form }
+    { method: 'POST', body: form, signal: AbortSignal.timeout(15000) }
   );
   if (!res.ok) {
     throw new Error(`Cloudinary upload failed (HTTP ${res.status})`);
@@ -239,7 +245,7 @@ export async function POST(req: NextRequest) {
     });
 
     // Fetch submitted source image bytes
-    const srcRes = await fetch(sourceUrl);
+    const srcRes = await fetch(sourceUrl, { signal: AbortSignal.timeout(10000) });
     if (!srcRes.ok) {
       return NextResponse.json(
         { error: 'Could not download submitted source image for enhancement.' },
@@ -253,6 +259,7 @@ export async function POST(req: NextRequest) {
     const model = (process.env.GEMINI_IMAGE_MODEL || 'gemini-nano-banana-2.1').trim();
     const aiRes = await fetch('https://generativelanguage.googleapis.com/v1/interactions', {
       method: 'POST',
+      signal: AbortSignal.timeout(30000),
       headers: {
         'Content-Type': 'application/json',
         'x-goog-api-key': geminiApiKey,
@@ -317,7 +324,17 @@ export async function POST(req: NextRequest) {
         { status: error.status }
       );
     }
-    console.error('[admin/enhance-image POST] error:', error instanceof Error ? error.message : 'unknown');
+    if (isTimeoutError(error)) {
+      logServerEvent('error', 'ai_enhance_timeout', { error });
+      return NextResponse.json(
+        {
+          error: 'AI studio enhancement timed out. Please try again or use Normal Studio Shot (Free).',
+          code: 'UPSTREAM_TIMEOUT',
+        },
+        { status: 504 }
+      );
+    }
+    logServerEvent('error', 'ai_enhance_error', { error });
     return NextResponse.json(
       { error: 'AI studio enhancement failed. Use Normal Studio Shot (Free) instead.' },
       { status: 500 }

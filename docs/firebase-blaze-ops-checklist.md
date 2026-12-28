@@ -130,6 +130,14 @@ To recompute all counters cleanly from Admin Console or API:
    - Enable Vercel Spend Management soft alerts at 50% / 80%.
    - Keep `GET /api/v1/config/public?versionOnly=1` cached (`s-maxage=60, stale-while-revalidate=120`) and client poll interval at `300s`.
    - Never call `scripts/seed-*.mjs` against production; scripts enforce `assertNonProductionEnvironment()` and `--preserve-existing` by default.
+4. **Optional 5xx Error Alert Webhook (`CR-27`):**
+   - Set server-only `ERROR_ALERT_WEBHOOK_URL` in Vercel (Discord/Slack/generic JSON webhook) to receive throttled error alerts emitted by `src/lib/observability/logger.server.ts`. Leave unset to disable; upgrade to Sentry SDK or Vercel Log Drain later if needed.
+5. **Pre-Launch Backup, PITR & Rules Rollback (`CR-23` — Pending Console Action):**
+   - Enable **7-day Point-in-Time Recovery (PITR)** on `hylodirect-ea078` via Firebase Console (**Firestore Database → Backups**) or CLI:
+     `gcloud firestore databases update --database='(default)' --enable-pitr --project=hylodirect-ea078`
+   - Optional daily/weekly scheduled export to a versioned `asia-south1` GCS bucket (`gcloud firestore export gs://<bucket>/<prefix> --project=hylodirect-ea078`; keep same region as Firestore to avoid egress).
+   - **Rules Rollback:** Firebase Console → **Firestore Database → Rules → History** → restore previous release (or redeploy previous `firestore.rules` revision via `npx -y firebase-tools@latest deploy --only firestore:rules --project hylodirect-ea078 --non-interactive`).
+   - **App Rollback:** Vercel Dashboard → **Deployments** → promote prior verified green deployment.
 
 ---
 
