@@ -357,30 +357,48 @@ function CustomerAuthContent() {
     await fbUser.getIdToken(true);
   };
 
+  const handleCustomerBeforeOtpSend = (): boolean => {
+    if (mode !== 'signup') return true;
+    const cleaned = fullName.replace(/\s+/g, ' ').trim();
+    if (cleaned.length < 2) {
+      setBanner({ type: 'error', message: t('fullNameRequired') });
+      return false;
+    }
+    setBanner({ type: 'idle' });
+    return true;
+  };
+
   const handleCustomerOtpSuccess = async (payload: OtpVerifiedPayload) => {
     authFlowActiveRef.current = true;
-    setVerifyStage('resolving_profile');
+    setVerifyStage('refreshing_session');
     setVerifyStageMeta(undefined);
     let navigated = false;
     let awaitingName = false;
+    const upfrontName = fullName.replace(/\s+/g, ' ').trim();
     try {
       let session: SessionUser;
       if (payload.firebaseUser) {
+        await payload.firebaseUser.getIdToken(true).catch(() => undefined);
         session = await completeFirebaseSignIn(payload.firebaseUser, {
           requestedRole: mode === 'signup' ? 'customer' : undefined,
           profile: {
             phone: payload.verifiedPhone,
+            ...(mode === 'signup' && upfrontName.length >= 2 ? { fullName: upfrontName } : {}),
           },
         });
       } else if (payload.customToken) {
         session = await completeCustomTokenSignIn(payload.customToken, {
           requestedRole: 'customer',
+          ...(mode === 'signup' && upfrontName.length >= 2
+            ? { profile: { fullName: upfrontName } }
+            : {}),
         });
       } else {
         return;
       }
 
       const needsFullName =
+        !upfrontName &&
         (Boolean(payload.isNewUser) || !hasRealCustomerName(session.displayName)) &&
         !payload.hasStore &&
         !payload.isExistingSeller &&
@@ -912,6 +930,31 @@ function CustomerAuthContent() {
                         subtitle={mode === 'signup' ? t('otpCreateSubtitle') : t('otpSubtitle')}
                         helperText={t('otpHelper')}
                         submitLabel={t('otpCta')}
+                        onBeforeSend={handleCustomerBeforeOtpSend}
+                        topSlot={
+                          mode === 'signup' ? (
+                            <div>
+                              <label
+                                htmlFor="cust-otp-fullname"
+                                className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300"
+                              >
+                                {t('fullNameLabel')} *
+                              </label>
+                              <input
+                                id="cust-otp-fullname"
+                                type="text"
+                                autoComplete="name"
+                                value={fullName}
+                                onChange={(e) => {
+                                  setFullName(e.target.value);
+                                  if (banner.type === 'error') setBanner({ type: 'idle' });
+                                }}
+                                placeholder={t('fullNamePlaceholder')}
+                                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                              />
+                            </div>
+                          ) : undefined
+                        }
                         onStageChange={(nextStage, meta) => {
                           setVerifyStage(nextStage);
                           setVerifyStageMeta(meta);

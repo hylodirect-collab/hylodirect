@@ -421,7 +421,7 @@
     "backToPartner": "ಹಿಂದೆ",
     "signOut": "ಹೊರಬನ್ನಿ",
     "helpIconAria": "ಮಾರಾಟಗಾರರ ಸಹಾಯ ಮತ್ತು ನೋಂದಣಿ ಪಟ್ಟಿ",
-    "stripTitle": "3 ತಿಂಗಳು PRO ಉಚಿತ · 0% ಕಮಿಷನ್",
+    "stripTitle": "3 ತಿಂ. PRO ಉಚಿತ · 0% ಕಮಿಷನ್",
     "stripSubtitle": "ಎಲ್ಲಾ ಶಿಗ್ಗಾಂವ್ ಅಂಗಡಿಗಳಿಗೆ ಲಾಂಚ್ ಕೊಡುಗೆ",
     "stripPlansBtn": "ಯೋಜನೆ",
     "foundingPill": "3 ತಿಂಗಳು PRO ಉಚಿತ — ಎಲ್ಲಾ ಶಿಗ್ಗಾಂವ್ ಅಂಗಡಿಗಳಿಗೆ",
@@ -518,6 +518,11 @@
     "backToOtp": "← ಮೊಬೈಲ್ OTP",
     "fullNameLabel": "ಪೂರ್ಣ ಹೆಸರು",
     "fullNamePlaceholder": "ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು",
+    "shopNameLabel": "ಅಂಗಡಿ / ವ್ಯಾಪಾರದ ಹೆಸರು",
+    "shopNamePlaceholder": "ಉದಾ: ಸಿದ್ಧಾರ್ಥ್ ಕಿರಾಣಿ ಅಂಗಡಿ",
+    "shopNameRequired": "ಮುಂದುವರಿಯುವ ಮೊದಲು ನಿಮ್ಮ ಅಂಗಡಿ ಅಥವಾ ವ್ಯಾಪಾರದ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.",
+    "ownerNameLabel": "ಮಾಲೀಕರ ಹೆಸರು (ಐಚ್ಛಿಕ)",
+    "ownerNamePlaceholder": "ನಿಮ್ಮ ಹೆಸರು",
     "emailLabel": "ಇಮೇಲ್ ವಿಳಾಸ",
     "emailPlaceholder": "owner@store.com",
     "passwordLabel": "ಪಾಸ್‌ವರ್ಡ್",
@@ -657,6 +662,9 @@
     "legalPrefix": "ಮುಂದುವರಿಯುವ ಮೂಲಕ ನೀವು ಒಪ್ಪುತ್ತೀರಿ:",
     "termsLink": "ನಿಯಮಗಳು",
     "privacyLink": "ಗೌಪ್ಯತಾ ನೀತಿ",
-    "footerLine": "ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು · ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ ಪಾವತಿ"
+    "footerLine": "ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು · ಅಂಗಡಿ ಒಪ್ಪಿದ ನಂತರ ಪಾವತಿ",
+    "fullNameLabel": "ಪೂರ್ಣ ಹೆಸರು",
+    "fullNamePlaceholder": "ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ",
+    "fullNameRequired": "ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ (ಕನಿಷ್ಠ 2 ಅಕ್ಷರಗಳು)."
   }
 }

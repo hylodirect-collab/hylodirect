@@ -421,7 +421,7 @@
       "backToPartner": "Back",
       "signOut": "Sign Out",
       "helpIconAria": "Seller help and onboarding checklist",
-      "stripTitle": "3 Months PRO Free · 0% Commission",
+      "stripTitle": "3 Mo PRO Free · 0% Commission",
       "stripSubtitle": "Launch offer for all Shiggaon sellers",
       "stripPlansBtn": "Plans",
       "foundingPill": "3 Months PRO FREE — Open to All Shiggaon Sellers",
@@ -518,6 +518,11 @@
       "backToOtp": "← Mobile OTP",
       "fullNameLabel": "Full Name",
       "fullNamePlaceholder": "Enter your full name",
+      "shopNameLabel": "Shop / Business Name",
+      "shopNamePlaceholder": "e.g. Siddharth Kirana Store",
+      "shopNameRequired": "Please enter your shop or business name before continuing.",
+      "ownerNameLabel": "Owner Name (optional)",
+      "ownerNamePlaceholder": "Your name",
       "emailLabel": "Email Address",
       "emailPlaceholder": "owner@store.com",
       "passwordLabel": "Password",
@@ -657,6 +662,9 @@
       "legalPrefix": "By continuing, you agree to",
       "termsLink": "Terms",
       "privacyLink": "Privacy Policy",
-      "footerLine": "Local stores · Pay after acceptance"
+      "footerLine": "Local stores · Pay after acceptance",
+      "fullNameLabel": "Full Name",
+      "fullNamePlaceholder": "Enter your full name",
+      "fullNameRequired": "Please enter your full name (at least 2 characters)."
     }
   }

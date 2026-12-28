@@ -106,7 +106,7 @@ interface Props {
   resetKey?: string;
   otpEnabled?: boolean;
   otpProvider?: PhoneOtpProviderType;
-  onBeforeSend?: () => boolean;
+  onBeforeSend?: (cleanPhone: string) => Promise<boolean> | boolean;
   onVerified: (payload: OtpVerifiedPayload) => Promise<void> | void;
   onContinueUnverified?: (payload: {
     phone: string;
@@ -119,6 +119,8 @@ interface Props {
   subtitle?: string;
   submitLabel?: string;
   helperText?: string;
+  welcomeBackName?: string | null;
+  topSlot?: React.ReactNode;
 }
 
 export function MobileOtpWidget({
@@ -138,6 +140,8 @@ export function MobileOtpWidget({
   subtitle,
   submitLabel,
   helperText,
+  welcomeBackName,
+  topSlot,
 }: Props) {
   const otpDisabledByConfig =
     mode === 'link' &&
@@ -326,11 +330,14 @@ export function MobileOtpWidget({
   );
 
   // Attempt WebOTP auto-retrieval strictly during enter_otp after SMS has been sent.
+  // Aborts cleanly on unmount, resend, phone change, or manual/paste 6-digit completion.
+  const webOtpAbortRef = useRef<AbortController | null>(null);
   useEffect(() => {
     if (stage !== 'enter_otp' || typeof window === 'undefined' || !('OTPCredential' in window)) {
       return;
     }
     const controller = new AbortController();
+    webOtpAbortRef.current = controller;
     const nav = navigator as Navigator & {
       credentials?: {
         get: (opts: unknown) => Promise<{ code?: string } | null>;
@@ -342,21 +349,26 @@ export function MobileOtpWidget({
         signal: controller.signal,
       })
       .then((cred) => {
-        if (cred?.code) {
-          const sixDigitMatch = cred.code.match(/\d{6}/);
-          const digits = sixDigitMatch
-            ? sixDigitMatch[0]
-            : cred.code.replace(/\D/g, '').slice(0, 6);
-          if (digits.length === 6) {
-            dismissKeyboard();
-            lastAutoSubmittedRef.current = '';
-            setOtp(digits);
-          }
+        if (controller.signal.aborted || !cred?.code) return;
+        const sixDigitMatch = cred.code.match(/\d{6}/);
+        const digits = sixDigitMatch
+          ? sixDigitMatch[0]
+          : cred.code.replace(/\D/g, '').slice(0, 6);
+        if (digits.length === 6) {
+          otpInputRef.current?.blur();
+          dismissKeyboard();
+          lastAutoSubmittedRef.current = '';
+          setOtp(digits);
         }
       })
       .catch(() => undefined);
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      if (webOtpAbortRef.current === controller) {
+        webOtpAbortRef.current = null;
+      }
+    };
   }, [stage, dismissKeyboard]);
 
   const createFreshVerifier = useCallback(
@@ -398,7 +410,10 @@ export function MobileOtpWidget({
 
   const sendOtp = async (isResend = false, overrideSize?: 'invisible' | 'normal') => {
     if (sendInFlightRef.current || sending || verifying || verifyInFlightRef.current) return;
-    if (onBeforeSend && !onBeforeSend()) return;
+    if (onBeforeSend) {
+      const ok = await onBeforeSend(cleanPhone);
+      if (!ok) return;
+    }
 
     if (!phoneLooksValid) {
       setBanner({
@@ -518,7 +533,11 @@ export function MobileOtpWidget({
           ? `+91 ${cleanPhone} ಗೆ 6-ಅಂಕಿಯ OTP ಕಳುಹಿಸಲಾಗಿದೆ.`
           : `6-digit SMS code sent to +91 ${cleanPhone}.`,
       });
-      window.setTimeout(() => otpInputRef.current?.focus(), 80);
+      // Do NOT auto-open mobile keyboard when WebOTP auto-SMS read is supported.
+      const supportsWebOtp = typeof window !== 'undefined' && 'OTPCredential' in window;
+      if (!supportsWebOtp) {
+        window.setTimeout(() => otpInputRef.current?.focus(), 80);
+      }
     } catch (err) {
       if (sendAttemptIdRef.current !== attemptId) return;
 
@@ -569,6 +588,7 @@ export function MobileOtpWidget({
       return;
     }
 
+    webOtpAbortRef.current?.abort();
     dismissKeyboard();
     verifyInFlightRef.current = true;
     setVerifying(true);
@@ -616,14 +636,27 @@ export function MobileOtpWidget({
         return;
       }
 
-      updateStage('resolving_profile');
-      const idToken = await cred.user.getIdToken(true);
-      const reconcileRes = await apiFetch('/api/v1/auth/reconcile-phone', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-        },
-      });
+      updateStage('refreshing_session');
+      let idToken = await cred.user.getIdToken(true);
+
+      // Call reconcile-phone with raw same-origin fetch (NOT apiFetch):
+      // unauthenticated OTP logins do not have hylo_csrf yet until session cookies are minted.
+      // Includes 1 controlled retry for transient token/claim lag.
+      const callReconcile = async (token: string) =>
+        fetch('/api/v1/auth/reconcile-phone', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+      let reconcileRes = await callReconcile(idToken);
+      if (reconcileRes.status === 401) {
+        idToken = await cred.user.getIdToken(true);
+        reconcileRes = await callReconcile(idToken);
+      }
+
       const reconcileData = (await reconcileRes.json().catch(() => null)) as {
         status?: string;
         uid?: string;
@@ -651,8 +684,10 @@ export function MobileOtpWidget({
       if (reconcileData?.status === 'unified' && reconcileData.customToken) {
         const unifiedCred = await signInWithCustomToken(clientAuth, reconcileData.customToken);
         resolvedUser = unifiedCred.user;
+        await resolvedUser.getIdToken(true);
       }
 
+      updateStage('resolving_profile');
       const resolvedHasStore = Boolean(reconcileData?.hasStore);
       const resolvedIsExistingSeller = Boolean(reconcileData?.isExistingSeller);
       const resolvedHasDisplayName = Boolean(reconcileData?.hasDisplayName);
@@ -835,6 +870,7 @@ export function MobileOtpWidget({
           aria-label={isKn ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಪರಿಶೀಲನೆ' : 'Mobile number verification'}
           className="space-y-3"
         >
+          {topSlot}
           <div>
             <label
               htmlFor="hd-phone-otp-mobile"
@@ -999,6 +1035,19 @@ export function MobileOtpWidget({
           aria-label={isKn ? 'OTP ನಮೂದಿಸಿ' : 'Enter verification code'}
           className="space-y-3.5"
         >
+          {welcomeBackName && (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-200"
+            >
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+              <span>
+                {isKn
+                  ? `ಮರಳಿ ಸ್ವಾಗತ, ${welcomeBackName}`
+                  : `Welcome back, ${welcomeBackName}`}
+              </span>
+            </div>
+          )}
           <div className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5">
             <div className="flex items-center gap-2 text-xs">
               <ShieldCheck className="h-4 w-4 text-[#10B981]" />

@@ -289,10 +289,13 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
   const [entryTab, setEntryTab] = useState<AuthEntryTab>(initialTab);
   const [ownerMode, setOwnerMode] = useState<OwnerAuthMode>(initialMode);
   const [activeInfoSheet, setActiveInfoSheet] = useState<SellerInfoSheetTab>(null);
+  const [shopName, setShopName] = useState('');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [welcomeBackName, setWelcomeBackName] = useState<string | null>(null);
+  const detectedExistingSellerRef = useRef(false);
 
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -369,18 +372,95 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
     }, reduced ? 0 : 280);
   };
 
+  const handleSellerBeforeOtpSend = async (cleanPhone: string): Promise<boolean> => {
+    setBanner({ type: 'idle' });
+    setWelcomeBackName(null);
+    detectedExistingSellerRef.current = false;
+
+    if (ownerMode !== 'signup') {
+      return true;
+    }
+
+    // Minimal, rate-limited seller lookup (2.5s timeout; graceful fallback never blocks OTP).
+    let exists = false;
+    let displayName: string | null = null;
+    try {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 2500);
+      const res = await fetch('/api/v1/auth/seller-lookup', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: cleanPhone }),
+        signal: controller.signal,
+      }).finally(() => window.clearTimeout(timer));
+
+      if (res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          exists?: boolean;
+          displayName?: string | null;
+        } | null;
+        if (data?.exists) {
+          exists = true;
+          displayName = typeof data.displayName === 'string' ? data.displayName.trim() : null;
+        }
+      }
+    } catch {
+      // Graceful fallback to normal OTP flow
+    }
+
+    if (exists) {
+      detectedExistingSellerRef.current = true;
+      setWelcomeBackName(displayName || (locale === 'kn' ? 'ಮಾರಾಟಗಾರ' : 'Seller'));
+      return true;
+    }
+
+    const cleanedShop = shopName.replace(/\s+/g, ' ').trim();
+    if (cleanedShop.length < 2) {
+      setBanner({ type: 'error', message: t('shopNameRequired') });
+      return false;
+    }
+
+    try {
+      window.sessionStorage.setItem(
+        'hd_pending_seller_signup_v1',
+        JSON.stringify({
+          shopName: cleanedShop,
+          ownerName: fullName.replace(/\s+/g, ' ').trim(),
+        })
+      );
+    } catch {
+      // ignore storage errors
+    }
+    return true;
+  };
+
   const handleOtpLoginSuccess = async (payload: OtpVerifiedPayload) => {
     otpFlowActiveRef.current = true;
-    setVerifyStage('resolving_profile');
+    setVerifyStage('refreshing_session');
     let navigatingToDashboard = false;
     try {
-      let existingSeller = Boolean(payload.isExistingSeller || payload.hasStore);
+      const treatAsExisting =
+        Boolean(payload.isExistingSeller || payload.hasStore) ||
+        detectedExistingSellerRef.current;
+      let existingSeller = treatAsExisting;
+      const cleanedShop = shopName.replace(/\s+/g, ' ').trim();
+      const cleanedOwner = fullName.replace(/\s+/g, ' ').trim();
+
       if (payload.firebaseUser) {
+        // Force fresh ID token before minting server session & CSRF cookies.
+        await payload.firebaseUser.getIdToken(true).catch(() => undefined);
         await completeFirebaseSignIn(payload.firebaseUser, {
           requestedRole: 'vendor',
           upgradeToVendor: true,
-          profile: { phone: payload.verifiedPhone },
+          profile: {
+            phone: payload.verifiedPhone,
+            ...(!treatAsExisting && (cleanedOwner || cleanedShop)
+              ? { fullName: cleanedOwner || cleanedShop }
+              : {}),
+          },
         });
+        setVerifyStage('resolving_profile');
         if (!existingSeller) {
           const onboardingRes = await apiFetch('/api/v1/seller/onboarding').catch(() => null);
           if (onboardingRes?.ok) {
@@ -404,6 +484,11 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
       }
 
       if (existingSeller && !forceOnboardingView) {
+        try {
+          window.sessionStorage.removeItem('hd_pending_seller_signup_v1');
+        } catch {
+          // ignore
+        }
         navigatingToDashboard = true;
         setVerifyStage('preparing_workspace');
         router.replace(safeNext || `/${locale}/vendor/dashboard`);
@@ -412,8 +497,12 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
       setNewSellerReadyCard(Boolean(payload.isNewAccount ?? !existingSeller));
       setShowOnboardingWizard(true);
       setVerifyStage(null);
+    } catch (err) {
+      setBanner({ type: 'error', message: mapAuthError(err, locale).message });
+      setVerifyStage(null);
     } finally {
       otpFlowActiveRef.current = false;
+      detectedExistingSellerRef.current = false;
       setAuthStage(null);
       if (!navigatingToDashboard) {
         setVerifyStage(null);
@@ -745,6 +834,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                       aria-selected={ownerMode === 'signin'}
                       onClick={() => {
                         setOwnerMode('signin');
+                        setWelcomeBackName(null);
                         setBanner({ type: 'idle' });
                       }}
                       className={`inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
@@ -761,6 +851,7 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                       aria-selected={ownerMode === 'signup'}
                       onClick={() => {
                         setOwnerMode('signup');
+                        setWelcomeBackName(null);
                         setBanner({ type: 'idle' });
                       }}
                       className={`inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:focus-visible:ring-[#F59E0B] ${
@@ -829,6 +920,51 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                         resetKey={`${entryTab}:${ownerMode}`}
                         submitLabel={ownerMode === 'signup' ? t('otpRegisterCta') : t('otpLoginCta')}
                         helperText={t('otpHelper')}
+                        welcomeBackName={welcomeBackName}
+                        onBeforeSend={handleSellerBeforeOtpSend}
+                        topSlot={
+                          ownerMode === 'signup' ? (
+                            <div className="space-y-2.5">
+                              <div>
+                                <label
+                                  htmlFor="so-otp-shopname"
+                                  className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300"
+                                >
+                                  {t('shopNameLabel')} *
+                                </label>
+                                <input
+                                  id="so-otp-shopname"
+                                  type="text"
+                                  autoComplete="organization"
+                                  value={shopName}
+                                  onChange={(e) => {
+                                    setShopName(e.target.value);
+                                    if (banner.type === 'error') setBanner({ type: 'idle' });
+                                  }}
+                                  placeholder={t('shopNamePlaceholder')}
+                                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                                />
+                              </div>
+                              <div>
+                                <label
+                                  htmlFor="so-otp-ownername"
+                                  className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300"
+                                >
+                                  {t('ownerNameLabel')}
+                                </label>
+                                <input
+                                  id="so-otp-ownername"
+                                  type="text"
+                                  autoComplete="name"
+                                  value={fullName}
+                                  onChange={(e) => setFullName(e.target.value)}
+                                  placeholder={t('ownerNamePlaceholder')}
+                                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-[#F59E0B] dark:focus-visible:ring-[#F59E0B] sm:text-sm"
+                                />
+                              </div>
+                            </div>
+                          ) : undefined
+                        }
                         onStageChange={(nextStage, meta) => {
                           setVerifyStage(nextStage);
                           setVerifyStageMeta(meta);

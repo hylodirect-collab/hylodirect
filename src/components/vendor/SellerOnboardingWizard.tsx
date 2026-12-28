@@ -347,6 +347,15 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
 
         const sSetup = remote?.storeSetup || localBackup?.storeSetup;
         const claimed = getClaimedLeadPrefill();
+        let pendingSignup: { shopName?: string; ownerName?: string } | null = null;
+        if (typeof window !== 'undefined') {
+          try {
+            const rawPending = window.sessionStorage.getItem('hd_pending_seller_signup_v1');
+            if (rawPending) pendingSignup = JSON.parse(rawPending) as { shopName?: string; ownerName?: string };
+          } catch {
+            pendingSignup = null;
+          }
+        }
         if (sSetup && sSetup.storeNameEn) {
           setStoreSetup({ ...defaultStoreSetupRef.current, ...sSetup });
         } else if (claimed && !sSetup?.storeNameEn) {
@@ -373,7 +382,18 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
               : {}),
           });
         } else if (sSetup) {
-          setStoreSetup({ ...defaultStoreSetupRef.current, ...sSetup });
+          setStoreSetup({
+            ...defaultStoreSetupRef.current,
+            ...sSetup,
+            ...(pendingSignup?.shopName && !sSetup.storeNameEn
+              ? { storeNameEn: pendingSignup.shopName }
+              : {}),
+          });
+        } else if (pendingSignup?.shopName) {
+          setStoreSetup({
+            ...defaultStoreSetupRef.current,
+            storeNameEn: pendingSignup.shopName,
+          });
         } else {
           setStoreSetup((prev) => ({
             ...defaultStoreSetupRef.current,

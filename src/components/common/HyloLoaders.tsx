@@ -216,59 +216,65 @@ export function HyloButtonLoader({ label }: { label: string }) {
 export type HyloVerificationStage =
   | 'sending_otp'
   | 'verifying_otp'
+  | 'refreshing_session'
   | 'resolving_profile'
   | 'preparing_workspace';
 
 const VERIFICATION_STAGE_COPY: Record<
   HyloVerificationStage,
   {
-    progress: number;
     en: { customer: string; seller: string };
     kn: { customer: string; seller: string };
   }
 > = {
   sending_otp: {
-    progress: 24,
     en: {
-      customer: 'Sending your secure verification code...',
-      seller: 'Sending your secure verification code...',
+      customer: 'Sending OTP...',
+      seller: 'Sending OTP...',
     },
     kn: {
-      customer: 'ನಿಮ್ಮ ಸುರಕ್ಷಿತ ಪರಿಶೀಲನಾ ಕೋಡ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...',
-      seller: 'ನಿಮ್ಮ ಸುರಕ್ಷಿತ ಪರಿಶೀಲನಾ ಕೋಡ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...',
+      customer: 'OTP ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...',
+      seller: 'OTP ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...',
     },
   },
   verifying_otp: {
-    progress: 48,
     en: {
-      customer: 'Verifying your OTP securely...',
-      seller: 'Verifying your OTP securely...',
+      customer: 'Verifying OTP...',
+      seller: 'Verifying OTP...',
     },
     kn: {
-      customer: 'ನಿಮ್ಮ OTP ಅನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ...',
-      seller: 'ನಿಮ್ಮ OTP ಅನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ...',
+      customer: 'OTP ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...',
+      seller: 'OTP ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...',
+    },
+  },
+  refreshing_session: {
+    en: {
+      customer: 'Refreshing your session...',
+      seller: 'Refreshing your session...',
+    },
+    kn: {
+      customer: 'ನಿಮ್ಮ ಸೆಷನ್ ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ...',
+      seller: 'ನಿಮ್ಮ ಸೆಷನ್ ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ...',
     },
   },
   resolving_profile: {
-    progress: 76,
     en: {
-      customer: 'Syncing your HyloDirect profile...',
-      seller: 'Checking your store & seller access...',
+      customer: 'Setting up your account...',
+      seller: 'Checking your store & access...',
     },
     kn: {
-      customer: 'ನಿಮ್ಮ HyloDirect ಪ್ರೊಫೈಲ್ ಸಿಂಕ್ ಆಗುತ್ತಿದೆ...',
-      seller: 'ನಿಮ್ಮ ಅಂಗಡಿ ಮತ್ತು ಮಾರಾಟಗಾರರ ಪ್ರವೇಶವನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ...',
+      customer: 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ...',
+      seller: 'ನಿಮ್ಮ ಅಂಗಡಿ ಮತ್ತು ಪ್ರವೇಶವನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...',
     },
   },
   preparing_workspace: {
-    progress: 94,
     en: {
-      customer: 'Preparing your workspace...',
-      seller: 'Preparing your Seller Portal...',
+      customer: 'Taking you to HyloDirect...',
+      seller: 'Opening your dashboard...',
     },
     kn: {
-      customer: 'ನಿಮ್ಮ ಶಾಪಿಂಗ್ ಸ್ಥಳವನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇವೆ...',
-      seller: 'ನಿಮ್ಮ ಮಾರಾಟಗಾರರ ಪೋರ್ಟಲ್ ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇವೆ...',
+      customer: 'HyloDirect ಗೆ ಕರೆದೊಯ್ಯಲಾಗುತ್ತಿದೆ...',
+      seller: 'ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಲಾಗುತ್ತಿದೆ...',
     },
   },
 };
@@ -296,12 +302,38 @@ export function HyloVerificationStageLoader({
   const dynamicSendMessage =
     stage === 'sending_otp' && maskedPhone
       ? locale === 'kn'
-        ? `+91 ${maskedPhone} ಗೆ ಸುರಕ್ಷಿತ ಪರಿಶೀಲನಾ ಕೋಡ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...`
-        : `Sending your secure verification code to +91 ${maskedPhone}...`
+        ? `+91 ${maskedPhone} ಗೆ OTP ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...`
+        : `Sending OTP to +91 ${maskedPhone}...`
       : null;
   const message = customMessage || dynamicSendMessage || stageConfig[locale][portal];
-  const progressLabel = locale === 'kn' ? 'ಪರಿಶೀಲನಾ ಪ್ರಗತಿ' : 'Verification progress';
   const cancelLabel = locale === 'kn' ? 'ಸಂಖ್ಯೆ ಬದಲಿಸಿ / ರದ್ದುಮಾಡಿ' : 'Change number / Cancel';
+
+  const spinnerContent = (
+    <>
+      <div className="relative flex h-14 w-14 items-center justify-center">
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full border-[3px] border-slate-200 border-t-[#1E3A8A] border-r-[#F59E0B] animate-spin motion-reduce:animate-none dark:border-slate-700 dark:border-t-[#F59E0B] dark:border-r-blue-400"
+        />
+        <HyloDirectLogo className="relative h-8 w-8" />
+      </div>
+      <p className="mt-3 text-sm font-semibold tracking-tight text-[#1E3A8A] dark:text-blue-300">
+        Hylo<span className="text-[#F59E0B]">Direct</span>
+      </p>
+      <p className="mt-1 text-sm font-medium leading-snug text-slate-900 dark:text-slate-200">
+        {message}
+      </p>
+      {showSlowCancel && onCancelSlow && (
+        <button
+          type="button"
+          onClick={onCancelSlow}
+          className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-4 text-xs font-medium text-[#1E3A8A] transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-700"
+        >
+          {cancelLabel}
+        </button>
+      )}
+    </>
+  );
 
   if (variant === 'inline') {
     return (
@@ -309,46 +341,23 @@ export function HyloVerificationStageLoader({
         role="status"
         aria-live="polite"
         aria-busy="true"
-        className="flex flex-col items-center justify-center rounded-2xl border border-[#1E3A8A]/12 bg-white/95 dark:bg-slate-900/95 px-5 py-7 text-center shadow-xs"
+        className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-7 text-center shadow-xs dark:border-slate-700 dark:bg-slate-800"
       >
-        <HyloLogoLoader message={message} size="md" />
-        <HyloProgressBar
-          value={stageConfig.progress}
-          label={progressLabel}
-          className="mt-5 w-full max-w-xs"
-        />
-        {showSlowCancel && onCancelSlow && (
-          <button
-            type="button"
-            onClick={onCancelSlow}
-            className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl px-3 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 underline hover:bg-slate-50 dark:hover:bg-slate-800"
-          >
-            {cancelLabel}
-          </button>
-        )}
+        {spinnerContent}
       </div>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-[120]" aria-busy="true" aria-live="polite">
-      <HyloFullPageLoader
-        locale={locale}
-        message={message}
-        progress={stageConfig.progress}
-        operation="auth"
-      />
-      {showSlowCancel && onCancelSlow && (
-        <div className="fixed inset-x-0 bottom-10 z-[125] flex justify-center px-4">
-          <button
-            type="button"
-            onClick={onCancelSlow}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2 text-xs font-bold text-[#1E3A8A] dark:text-blue-300 shadow-md hover:bg-slate-50 dark:hover:bg-slate-800"
-          >
-            {cancelLabel}
-          </button>
-        </div>
-      )}
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/50 px-5 backdrop-blur-[2px]"
+    >
+      <div className="flex w-full max-w-[300px] flex-col items-center rounded-3xl border border-slate-200 bg-white px-6 py-6 text-center shadow-xl dark:border-slate-700 dark:bg-slate-800">
+        {spinnerContent}
+      </div>
     </div>
   );
 }
