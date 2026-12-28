@@ -89,3 +89,10 @@ scripts/catalog-images/not_found.csv
 *.pfx
 *-credentials.json
 google-services.json
+
+# ==============================================================================
+# Bloomlite Technologies / HyloDirect — Private Launch Plan & CA Filing Docs
+# ==============================================================================
+*.pdf
+docs/private/
+docs/launch-plan/generated/

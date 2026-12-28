@@ -5,6 +5,7 @@ import { BadgeCheck, CircleDollarSign, Lock, ShieldCheck, Store } from 'lucide-r
 import { HyloDirectLogo } from '@/components/common/HyloDirectLogo';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { HYLO_TRUST_COPY, type TrustVariant } from '@/lib/constants/trust';
+import { COMPANY_CONFIG } from '@/lib/legal/legal-docs';
 
 export interface HyloTrustFooterProps {
   locale: 'en' | 'kn';
@@ -69,8 +70,8 @@ export function HyloTrustFooter({
       <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-300">
         {customMessage ||
           (isKn
-            ? 'ಶಿಗ್ಗಾಂವ್‌ನ ವಿಶ್ವಾಸಾರ್ಹ ಸ್ಥಳೀಯ ಮಾರುಕಟ್ಟೆ'
-            : 'Trusted local commerce in Shiggaon')}
+            ? 'ನಿಮ್ಮ ಪಟ್ಟಣದ ವಿಶ್ವಾಸಾರ್ಹ ಸ್ಥಳೀಯ ಮಾರುಕಟ್ಟೆ'
+            : 'Trusted local commerce in your town')}
       </p>
 
       <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
@@ -100,12 +101,20 @@ export function HyloTrustFooter({
           {copy.links.refund}
         </Link>
         <span aria-hidden="true" className="text-slate-300">•</span>
-        <Link href={`/${locale}/terms`} className="hover:text-[#1E3A8A] dark:hover:text-blue-300 hover:underline">
+        <Link href={`/${locale}/terms-of-service`} className="hover:text-[#1E3A8A] dark:hover:text-blue-300 hover:underline">
           {copy.links.terms}
         </Link>
         <span aria-hidden="true" className="text-slate-300">•</span>
-        <Link href={`/${locale}/privacy`} className="hover:text-[#1E3A8A] dark:hover:text-blue-300 hover:underline">
+        <Link href={`/${locale}/privacy-policy`} className="hover:text-[#1E3A8A] dark:hover:text-blue-300 hover:underline">
           {copy.links.privacy}
+        </Link>
+        <span aria-hidden="true" className="text-slate-300">•</span>
+        <Link href={`/${locale}/partner-terms`} className="hover:text-[#1E3A8A] dark:hover:text-blue-300 hover:underline">
+          {isKn ? 'ಪಾಲುದಾರ ನಿಯಮಗಳು' : 'Partner Terms'}
+        </Link>
+        <span aria-hidden="true" className="text-slate-300">•</span>
+        <Link href={`/${locale}/delete-account`} className="hover:text-[#1E3A8A] dark:hover:text-blue-300 hover:underline">
+          {isKn ? 'ಖಾತೆ ಅಳಿಸಿ' : 'Delete Account'}
         </Link>
         <span aria-hidden="true" className="text-slate-300">•</span>
         <Link href={`/${locale}/account/contact`} className="hover:text-[#1E3A8A] dark:hover:text-blue-300 hover:underline">
@@ -114,7 +123,7 @@ export function HyloTrustFooter({
       </nav>
 
       <p className="mt-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-        {creditCopy} · © HyloDirect · {isKn ? 'ಸ್ಥಳೀಯ ಪಟ್ಟಣಗಳಿಗಾಗಿ' : 'Built for local towns'}
+        {creditCopy} · © {COMPANY_CONFIG.companyName} · {isKn ? 'ಭಾರತದ ಸ್ಥಳೀಯ ಪಟ್ಟಣಗಳಿಗಾಗಿ' : 'Built for local towns across India'}
       </p>
     </footer>
   );

@@ -1446,7 +1446,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                 <input
                   value={businessAddress}
                   onChange={(e) => setBusinessAddress(e.target.value)}
-                  placeholder={isKn ? 'ಮುಖ್ಯ ರಸ್ತೆ, ಮಾರುಕಟ್ಟೆ, ಶಿಗ್ಗಾಂವ್' : 'Main Market Road, Shiggaon'}
+                  placeholder={isKn ? 'ಮುಖ್ಯ ರಸ್ತೆ, ಮಾರುಕಟ್ಟೆ' : 'e.g. Main Market Road'}
                   className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100"
                 />
               </div>
@@ -1460,7 +1460,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                   maxLength={6}
                   value={panPincode}
                   onChange={(e) => setPanPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="581205"
+                  placeholder="6-digit pincode"
                   className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-slate-100"
                 />
               </div>
@@ -1618,8 +1618,16 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                   />
                   <span>
                     {isKn
-                      ? 'ನೀಡಿರುವ ವ್ಯಾಪಾರ ಮತ್ತು PAN ವಿವರಗಳು ನಿಜವಾಗಿವೆ ಎಂದು ನಾನು ಘೋಷಿಸುತ್ತೇನೆ. ಭವಿಷ್ಯದಲ್ಲಿ GST ಮಿತಿ ದಾಟಿದರೆ GSTIN ಅಪ್‌ಡೇಟ್ ಮಾಡುತ್ತೇನೆ.'
-                      : 'I declare that the business details provided are true, and I will update a GSTIN if my business becomes liable under GST law.'}
+                      ? 'ನೀಡಿರುವ ವ್ಯಾಪಾರ ಮತ್ತು PAN ವಿವರಗಳು ನಿಜವಾಗಿವೆ ಎಂದು ನಾನು ಘೋಷಿಸುತ್ತೇನೆ. ಭವಿಷ್ಯದಲ್ಲಿ GST ಮಿತಿ ದಾಟಿದರೆ GSTIN ಅಪ್‌ಡೇಟ್ ಮಾಡುತ್ತೇನೆ. '
+                      : 'I declare that the business details provided are true, and I will update a GSTIN if my business becomes liable under GST law. '}
+                    <a
+                      href={`/${isKn ? 'kn' : 'en'}/partner-terms`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#1E3A8A] underline underline-offset-2 dark:text-blue-300"
+                    >
+                      {isKn ? 'ಪಾಲುದಾರ ಅಂಗಡಿ ನಿಯಮಗಳು' : 'Partner Store Terms'}
+                    </a>
                   </span>
                 </label>
               )}
@@ -1820,7 +1828,7 @@ export function SellerOnboardingWizard({ locale, onCompleted }: Props) {
                       locationConfirmed: false,
                     })
                   }
-                  placeholder="581205"
+                  placeholder="6-digit pincode"
                   className="w-full rounded-xl border border-slate-300 dark:border-slate-700 py-2.5 pr-3.5 pl-9 text-sm font-bold text-slate-900 dark:text-slate-100"
                 />
               </div>

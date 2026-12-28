@@ -1,21 +1,11 @@
-import type { Metadata } from 'next';
-import { PublicPolicyPage } from '@/components/common/PublicPolicyPage';
-import { getPublicPolicyMetadata } from '@/lib/seo/policy-metadata';
+import { permanentRedirect } from 'next/navigation';
 
-export async function generateMetadata({
+export default async function LegacyTermsRedirectPage({
   params,
 }: {
   params: Promise<{ locale: string }>;
-}): Promise<Metadata> {
-  const { locale } = await params;
-  return getPublicPolicyMetadata(locale, 'terms');
-}
-
-export default async function TermsPage({
-  params,
-}: {
-  params: Promise<{ locale: 'en' | 'kn' }>;
 }) {
   const { locale } = await params;
-  return <PublicPolicyPage locale={locale} route="terms" />;
+  const safeLocale = locale === 'kn' ? 'kn' : 'en';
+  permanentRedirect(`/${safeLocale}/terms-of-service`);
 }

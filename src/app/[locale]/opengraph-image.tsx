@@ -12,8 +12,8 @@ export default async function OpenGraphImage({
   const { locale } = await params;
   const tagline =
     locale === 'kn'
-      ? 'ಶಿಗ್ಗಾವಿಯ ನೆರೆಹೊರೆಯ ಅಂಗಡಿಗಳಿಂದ ಖರೀದಿಸಿ'
-      : 'Shop trusted neighborhood stores in Shiggaon';
+      ? 'ನಿಮ್ಮ ಪಟ್ಟಣದ ನೆರೆಹೊರೆಯ ಅಂಗಡಿಗಳಿಂದ ಖರೀದಿಸಿ'
+      : 'Shop trusted neighborhood stores near you';
 
   return new ImageResponse(
     (
@@ -59,7 +59,7 @@ export default async function OpenGraphImage({
               color: '#FDE68A',
             }}
           >
-            Shiggaon · 581205
+            Local Stores · India
           </div>
         </div>
       </div>

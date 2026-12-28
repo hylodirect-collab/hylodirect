@@ -657,14 +657,14 @@ function CustomerAuthContent() {
     <p className="text-center text-[11px] font-normal leading-relaxed text-slate-600 dark:text-slate-400">
       {t('legalPrefix')}{' '}
       <Link
-        href={`/${locale}/terms`}
+        href={`/${locale}/terms-of-service`}
         className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300"
       >
         {t('termsLink')}
       </Link>{' '}
       &amp;{' '}
       <Link
-        href={`/${locale}/privacy`}
+        href={`/${locale}/privacy-policy`}
         className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300"
       >
         {t('privacyLink')}
@@ -768,7 +768,7 @@ function CustomerAuthContent() {
                       +91 {postOtpPending.verifiedPhone}
                     </span>
                     <h1 className="pt-1 text-xl font-semibold tracking-tight text-[#1E3A8A] dark:text-blue-300">
-                      {isKn ? 'HyloDirect ಶಿಗ್ಗಾಂವ್‌ಗೆ ಸ್ವಾಗತ!' : 'Welcome to HyloDirect Shiggaon!'}
+                      {isKn ? 'HyloDirect‌ಗೆ ಸ್ವಾಗತ!' : 'Welcome to HyloDirect!'}
                     </h1>
                     <p className="text-xs font-normal leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
                       {isKn

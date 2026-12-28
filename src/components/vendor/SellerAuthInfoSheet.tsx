@@ -131,8 +131,8 @@ export function SellerAuthInfoSheet({
   const whatsappHref = supportWhatsapp
     ? `https://wa.me/${supportWhatsapp}?text=${encodeURIComponent(
         locale === 'kn'
-          ? 'ನಮಸ್ಕಾರ HyloDirect ತಂಡ, ನನ್ನ ಶಿಗ್ಗಾಂವ್ ಅಂಗಡಿ ನೋಂದಣಿಗೆ ಸಹಾಯ ಬೇಕು.'
-          : 'Hi HyloDirect team, I need help registering my Shiggaon shop.'
+          ? 'ನಮಸ್ಕಾರ HyloDirect ತಂಡ, ನನ್ನ ಅಂಗಡಿ ನೋಂದಣಿಗೆ ಸಹಾಯ ಬೇಕು.'
+          : 'Hi HyloDirect team, I need help registering my shop.'
       )}`
     : null;
 
@@ -403,6 +403,14 @@ export function SellerAuthInfoSheet({
                 >
                   <HelpCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{t('helpFaqCta')}</span>
+                </Link>
+                <Link
+                  href={`/${locale}/partner-terms`}
+                  onClick={onClose}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-[#1E3A8A] transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] sm:col-span-2 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-slate-700"
+                >
+                  <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಪಾಲುದಾರ ಅಂಗಡಿ ನಿಯಮಗಳು' : 'Read Partner Store Terms'}</span>
                 </Link>
               </div>
             </div>

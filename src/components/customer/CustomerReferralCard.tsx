@@ -89,8 +89,8 @@ export function CustomerReferralCard({ locale }: { locale: 'en' | 'kn' }) {
   const coupons = Array.isArray(data.rewardCoupons) ? data.rewardCoupons : [];
   const whatsappText = encodeURIComponent(
     isKn
-      ? `HyloDirect ಶಿಗ್ಗಾಂವ್‌ನಲ್ಲಿ ಆರ್ಡರ್ ಮಾಡಿ! ನನ್ನ ರೇಫರಲ್ ಕೋಡ್ ${code} ಬಳಸಿ: ${shareUrl}`
-      : `Order from local stores on HyloDirect Shiggaon! Join with my referral code ${code}: ${shareUrl}`
+      ? `HyloDirect ನಲ್ಲಿ ಆರ್ಡರ್ ಮಾಡಿ! ನನ್ನ ರೇಫರಲ್ ಕೋಡ್ ${code} ಬಳಸಿ: ${shareUrl}`
+      : `Order from local stores on HyloDirect! Join with my referral code ${code}: ${shareUrl}`
   );
 
   const copyValue = (val: string, key: string) => {

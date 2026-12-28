@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { usePublicConfig } from '@/components/common/PublicConfigProvider';
 import { HyloSkeleton } from '@/components/common/HyloSkeletons';
+import { LegalDocumentBody } from '@/components/common/LegalDocumentView';
+import { getPublicSupportEmail } from '@/lib/legal/legal-docs';
 
 export type PolicySectionSlug =
   | 'about'
@@ -40,17 +42,17 @@ const POLICY_SECTIONS: Record<
   }
 > = {
   about: {
-    subtitleEn: 'Connecting Shiggaon residents directly with verified neighbourhood stores.',
-    subtitleKn: 'ಶಿಗ್ಗಾಂವ್ ನಿವಾಸಿಗಳನ್ನು ಪರಿಶೀಲಿತ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳೊಂದಿಗೆ ನೇರವಾಗಿ ಸಂಪರ್ಕಿಸುತ್ತಿದೆ.',
+    subtitleEn: 'Connecting local shoppers across India directly with verified neighbourhood stores.',
+    subtitleKn: 'ನಿಮ್ಮ ಪಟ್ಟಣದ ನಿವಾಸಿಗಳನ್ನು ಪರಿಶೀಲಿತ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳೊಂದಿಗೆ ನೇರವಾಗಿ ಸಂಪರ್ಕಿಸುತ್ತಿದೆ.',
     overrideKey: 'aboutEn',
     blocks: [
       {
-        headingEn: 'Built for Shiggaon Local Commerce',
-        headingKn: 'ಶಿಗ್ಗಾಂವ್ ಸ್ಥಳೀಯ ಮಾರುಕಟ್ಟೆಗಾಗಿ ನಿರ್ಮಿಸಲಾಗಿದೆ',
+        headingEn: 'Built for Local Commerce Across India',
+        headingKn: 'ಭಾರತದ ಸ್ಥಳೀಯ ಮಾರುಕಟ್ಟೆಗಳಿಗಾಗಿ ನಿರ್ಮಿಸಲಾಗಿದೆ',
         bodyEn:
-          'HyloDirect helps shoppers discover local kirana stores, hotels, bakeries, pharmacies, and household shops in Shiggaon with transparent store prices and direct store fulfillment.',
+          'HyloDirect helps shoppers discover local kirana stores, hotels, bakeries, pharmacies, and household shops in their town with transparent store prices and direct store fulfillment.',
         bodyKn:
-          'HyloDirect ಶಿಗ್ಗಾಂವ್‌ನ ಸ್ಥಳೀಯ ಕಿರಾಣಿ ಅಂಗಡಿಗಳು, ಹೋಟೆಲ್‌ಗಳು, ಬೇಕರಿಗಳು ಮತ್ತು ಔಷಧಾಲಯಗಳನ್ನು ಪಾರದರ್ಶಕ ಬೆಲೆಯೊಂದಿಗೆ ನೇರವಾಗಿ ಗ್ರಾಹಕರಿಗೆ ತಲುಪಿಸುತ್ತದೆ.',
+          'HyloDirect ನಿಮ್ಮ ಪಟ್ಟಣದ ಸ್ಥಳೀಯ ಕಿರಾಣಿ ಅಂಗಡಿಗಳು, ಹೋಟೆಲ್‌ಗಳು, ಬೇಕರಿಗಳು ಮತ್ತು ಔಷಧಾಲಯಗಳನ್ನು ಪಾರದರ್ಶಕ ಬೆಲೆಯೊಂದಿಗೆ ನೇರವಾಗಿ ಗ್ರಾಹಕರಿಗೆ ತಲುಪಿಸುತ್ತದೆ.',
       },
       {
         headingEn: 'Pay Only After Store Acceptance',
@@ -66,63 +68,13 @@ const POLICY_SECTIONS: Record<
     subtitleEn: 'Platform usage, ordering, store pricing, and fair marketplace rules.',
     subtitleKn: 'ವೇದಿಕೆ ಬಳಕೆ, ಆರ್ಡರ್, ಅಂಗಡಿ ಬೆಲೆ ಮತ್ತು ನ್ಯಾಯಸಮ್ಮತ ಮಾರುಕಟ್ಟೆ ನಿಯಮಗಳು.',
     overrideKey: 'termsEn',
-    blocks: [
-      {
-        headingEn: '1. Marketplace Role & Store Pricing',
-        headingKn: '1. ಮಾರುಕಟ್ಟೆ ಪಾತ್ರ ಮತ್ತು ಅಂಗಡಿ ಬೆಲೆ',
-        bodyEn:
-          'HyloDirect is a local discovery and order coordination platform. Product pricing, stock availability, GST applicability, and fulfillment timelines are set directly by each verified store.',
-        bodyKn:
-          'HyloDirect ಸ್ಥಳೀಯ ಅಂಗಡಿ ಅನ್ವೇಷಣೆ ಮತ್ತು ಆರ್ಡರ್ ವೇದಿಕೆಯಾಗಿದೆ. ಉತ್ಪನ್ನ ಬೆಲೆ, ಸ್ಟಾಕ್ ಮತ್ತು ವಿತರಣೆ ಸಮಯವನ್ನು ಆಯಾ ಪರಿಶೀಲಿತ ಅಂಗಡಿಗಳು ನಿರ್ಧರಿಸುತ್ತವೆ.',
-      },
-      {
-        headingEn: '2. Order Acceptance & Fulfillment',
-        headingKn: '2. ಆರ್ಡರ್ ಸ್ವೀಕಾರ ಮತ್ತು ವಿತರಣೆ',
-        bodyEn:
-          'Orders are subject to store open hours and real-time stock confirmation. If a store closes or an item is unavailable, your order auto-expires without charging you.',
-        bodyKn:
-          'ಆರ್ಡರ್‌ಗಳು ಅಂಗಡಿಯ ತೆರೆದ ಸಮಯ ಮತ್ತು ಸ್ಟಾಕ್ ಲಭ್ಯತೆಗೆ ಒಳಪಟ್ಟಿರುತ್ತವೆ. ಅಂಗಡಿ ಮುಚ್ಚಿದ್ದರೆ ಅಥವಾ ಸ್ಟಾಕ್ ಇಲ್ಲದಿದ್ದರೆ ನಿಮಗೆ ಶುಲ್ಕ ವಿಧಿಸಲಾಗುವುದಿಲ್ಲ.',
-      },
-      {
-        headingEn: '3. Acceptable Conduct',
-        headingKn: '3. ಸುರಕ್ಷಿತ ಬಳಕೆ',
-        bodyEn:
-          'Please maintain accurate delivery contact details and refrain from placing repeated unverified or abusive orders. Accounts violating fair-use terms may be suspended.',
-        bodyKn:
-          'ದಯವಿಟ್ಟು ನಿಖರವಾದ ವಿತರಣಾ ಸಂಪರ್ಕ ವಿವರಗಳನ್ನು ನೀಡಿ ಮತ್ತು ನಕಲಿ ಆರ್ಡರ್‌ಗಳನ್ನು ತಪ್ಪಿಸಿ.',
-      },
-    ],
+    blocks: [],
   },
   privacy: {
     subtitleEn: 'How we protect your phone number, order history, and account details.',
     subtitleKn: 'ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ, ಆರ್ಡರ್ ಇತಿಹಾಸ ಮತ್ತು ಖಾತೆ ವಿವರಗಳನ್ನು ನಾವು ಹೇಗೆ ರಕ್ಷಿಸುತ್ತೇವೆ.',
     overrideKey: 'privacyEn',
-    blocks: [
-      {
-        headingEn: '1. Data We Collect',
-        headingKn: '1. ನಾವು ಸಂಗ್ರಹಿಸುವ ಮಾಹಿತಿ',
-        bodyEn:
-          'We store only essential details needed for authentication and delivery: your name, mobile number, email (if provided), saved Shiggaon addresses, and order records.',
-        bodyKn:
-          'ಲಾಗಿನ್ ಮತ್ತು ವಿತರಣೆಗೆ ಅಗತ್ಯವಿರುವ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ಇಮೇಲ್, ವಿಳಾಸ ಮತ್ತು ಆರ್ಡರ್ ವಿವರಗಳನ್ನು ಮಾತ್ರ ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ.',
-      },
-      {
-        headingEn: '2. How Your Details Are Shared',
-        headingKn: '2. ಮಾಹಿತಿ ಹಂಚಿಕೆ',
-        bodyEn:
-          'Your contact number and delivery address are shared strictly with the specific store fulfilling your order. HyloDirect never sells your personal data to third-party advertisers.',
-        bodyKn:
-          'ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ ಮತ್ತು ವಿಳಾಸವನ್ನು ನಿಮ್ಮ ಆರ್ಡರ್ ಪೂರೈಸುವ ಅಂಗಡಿಗೆ ಮಾತ್ರ ಹಂಚಿಕೊಳ್ಳಲಾಗುತ್ತದೆ. ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಡೇಟಾವನ್ನು ಎಂದಿಗೂ ಮಾರಾಟ ಮಾಡಲಾಗುವುದಿಲ್ಲ.',
-      },
-      {
-        headingEn: '3. Security & Account Control',
-        headingKn: '3. ಭದ್ರತೆ ಮತ್ತು ನಿಯಂತ್ರಣ',
-        bodyEn:
-          'All authentication tokens, OTP checks, and session cookies are encrypted over HTTPS. You can update notification preferences or request account deletion anytime via Support.',
-        bodyKn:
-          'ಎಲ್ಲಾ ಲಾಗಿನ್ ಮತ್ತು OTP ಪ್ರಕ್ರಿಯೆಗಳು HTTPS ಮೂಲಕ ಸುರಕ್ಷಿತವಾಗಿವೆ. ನೀವು ಯಾವುದೇ ಸಮಯದಲ್ಲಿ ಬೆಂಬಲ ತಂಡದ ಮೂಲಕ ಖಾತೆ ಮಾಹಿತಿಯನ್ನು ನವೀಕರಿಸಬಹುದು.',
-      },
-    ],
+    blocks: [],
   },
   refund: {
     subtitleEn: 'Clear guidelines for order cancellations, failed UPI attempts, and item issues.',
@@ -164,20 +116,20 @@ const POLICY_SECTIONS: Record<
         headingEn: 'Need Store or Seller Assistance?',
         headingKn: 'ಅಂಗಡಿ ಅಥವಾ ಮಾರಾಟಗಾರರ ಸಹಾಯ ಬೇಕೇ?',
         bodyEn:
-          'Visit your Orders tab to check live order status, or contact HyloDirect Shiggaon support using the channels below.',
+          'Visit your Orders tab to check live order status, or contact HyloDirect support using the channels below.',
         bodyKn:
           'ಲೈವ್ ಆರ್ಡರ್ ಸ್ಥಿತಿಯನ್ನು ನೋಡಲು Orders ಟ್ಯಾಬ್ ತೆರೆಯಿರಿ, ಅಥವಾ ಕೆಳಗಿನ ಸಂಪರ್ಕ ವಿವರಗಳ ಮೂಲಕ ಸಹಾಯ ಪಡೆಯಿರಿ.',
       },
     ],
   },
   contact: {
-    subtitleEn: 'Reach our Shiggaon operations & customer care team.',
-    subtitleKn: 'ಶಿಗ್ಗಾಂವ್ ಕಾರ್ಯಾಚರಣೆ ಮತ್ತು ಗ್ರಾಹಕ ಸೇವಾ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+    subtitleEn: 'Reach our operations & customer care team.',
+    subtitleKn: 'ನಮ್ಮ ಕಾರ್ಯಾಚರಣೆ ಮತ್ತು ಗ್ರಾಹಕ ಸೇವಾ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
     overrideKey: 'helpEn',
     blocks: [
       {
-        headingEn: 'Shiggaon Local Support Desk',
-        headingKn: 'ಶಿಗ್ಗಾಂವ್ ಸ್ಥಳೀಯ ಸಹಾಯ ಕೇಂದ್ರ',
+        headingEn: 'Local Support Desk',
+        headingKn: 'ಸ್ಥಳೀಯ ಸಹಾಯ ಕೇಂದ್ರ',
         bodyEn:
           'Available daily from 8:00 AM to 9:00 PM IST for order escalations, store onboarding help, and payment inquiries.',
         bodyKn:
@@ -186,8 +138,8 @@ const POLICY_SECTIONS: Record<
     ],
   },
   faq: {
-    subtitleEn: 'Common questions from Shiggaon shoppers and store partners.',
-    subtitleKn: 'ಶಿಗ್ಗಾಂವ್ ಗ್ರಾಹಕರು ಮತ್ತು ಅಂಗಡಿ ಪಾಲುದಾರರ ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆಗಳು.',
+    subtitleEn: 'Common questions from local shoppers and store partners.',
+    subtitleKn: 'ಸ್ಥಳೀಯ ಗ್ರಾಹಕರು ಮತ್ತು ಅಂಗಡಿ ಪಾಲುದಾರರ ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆಗಳು.',
     blocks: [
       {
         headingEn: 'Why can I add items from only one store per cart?',
@@ -256,7 +208,28 @@ export function PolicySupportView({
       <FileText className="h-5 w-5 text-[#1E3A8A] dark:text-blue-300" />
     );
 
-  const supportEmail = overrides?.supportEmail?.trim() || 'support@hylodirect.in';
+  if (section === 'privacy' || section === 'terms') {
+    return (
+      <div className="mt-6 space-y-4">
+        {adminNote && (
+          <div className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/75 dark:bg-amber-950/50 p-5">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-200">
+              {isKn ? 'ಸ್ಥಳೀಯ ಪ್ರಕಟಣೆ / ನವೀಕರಣ' : 'Official Platform Notice'}
+            </p>
+            <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-900 dark:text-slate-100">
+              {adminNote}
+            </p>
+          </div>
+        )}
+        <LegalDocumentBody
+          slug={section === 'privacy' ? 'privacy-policy' : 'terms-of-service'}
+          locale={locale}
+        />
+      </div>
+    );
+  }
+
+  const supportEmail = overrides?.supportEmail?.trim() || getPublicSupportEmail();
   const supportPhone = overrides?.supportPhone?.trim();
 
   return (
@@ -345,7 +318,7 @@ export function PolicySupportView({
           ).map(([slug, label]) => (
             <Link
               key={slug}
-              href={`/${locale}/${slug === 'refund' ? 'refunds' : slug === 'faq' ? 'help' : slug}`}
+              href={`/${locale}/${slug === 'refund' ? 'refunds' : slug === 'faq' ? 'help' : slug === 'privacy' ? 'privacy-policy' : slug === 'terms' ? 'terms-of-service' : slug}`}
               className={`rounded-lg px-2.5 py-1.5 transition ${
                 section === slug
                   ? 'bg-[#1E3A8A]/10 dark:bg-blue-500/15 font-bold text-[#1E3A8A] dark:text-blue-300'

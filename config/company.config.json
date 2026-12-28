@@ -1,0 +1,25 @@
+{
+  "companyName": "Bloomlite Technologies (OPC) Private Limited",
+  "productName": "HyloDirect",
+  "websiteUrl": "https://hylodirect.in",
+  "directorAndGrievanceOfficer": "Taj",
+  "grievanceDesignation": "Director & Grievance Officer",
+  "registeredAddress": "[DOOR/HOUSE NO., STREET, TOWN, DISTRICT, KARNATAKA - PIN CODE]",
+  "supportEmail": "support@hylodirect.in",
+  "grievancePhone": "[+91-XXXXXXXXXX]",
+  "grievanceResponseTime": "Within 48 hours",
+  "accountDeletionSla": "15 working days",
+  "jurisdiction": "Haveri, Karnataka",
+  "governingLaw": "Laws of India",
+  "policyEffectiveDate": "December 28, 2026",
+  "pricing": {
+    "commissionLabel": "0% Commission",
+    "launchOffer": "3 Months PRO FREE (open to all sellers)",
+    "plans": [
+      { "id": "FREE", "name": "FREE", "price": "₹0" },
+      { "id": "PRO", "name": "PRO", "price": "₹399/mo" },
+      { "id": "ULTRA", "name": "ULTRA", "price": "₹599/mo" }
+    ]
+  },
+  "isProductionReady": false
+}

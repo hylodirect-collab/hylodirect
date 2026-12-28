@@ -13,6 +13,14 @@ const nextConfig: NextConfig = {
       static: 180,
     },
   },
+  async redirects() {
+    return [
+      { source: '/privacy', destination: '/en/privacy-policy', permanent: true },
+      { source: '/terms', destination: '/en/terms-of-service', permanent: true },
+      { source: '/:locale(en|kn)/privacy', destination: '/:locale/privacy-policy', permanent: true },
+      { source: '/:locale(en|kn)/terms', destination: '/:locale/terms-of-service', permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

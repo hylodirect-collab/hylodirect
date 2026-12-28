@@ -227,7 +227,7 @@ export function VendorPlanAndReferralCard({ store, onRefresh }: Props) {
     : '';
 
   const whatsappText = encodeURIComponent(
-    `Join HyloDirect in Shiggaon using referral code ${referralCode}: ${shareUrl}`
+    `Join HyloDirect in your town using referral code ${referralCode}: ${shareUrl}`
   );
 
   return (

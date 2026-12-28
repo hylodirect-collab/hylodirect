@@ -1157,7 +1157,31 @@ export function StoreOwnerAuthPortal({ forceOnboardingView = false }: { forceOnb
                   )}
                 </div>
 
-                {/* Centered Buyer Sign-In Link below card */}
+                {/* Legal Acceptance & Buyer Sign-In Link below card */}
+                <p className="text-center text-[11px] font-normal leading-relaxed text-slate-600 dark:text-slate-400">
+                  {locale === 'kn' ? 'ಮುಂದುವರಿಯುವ ಮೂಲಕ ನೀವು ' : 'By continuing, you agree to our '}
+                  <Link
+                    href={`/${locale}/partner-terms`}
+                    className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300"
+                  >
+                    {locale === 'kn' ? 'ಪಾಲುದಾರ ನಿಯಮಗಳು' : 'Partner Terms'}
+                  </Link>
+                  {', '}
+                  <Link
+                    href={`/${locale}/terms-of-service`}
+                    className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300"
+                  >
+                    {locale === 'kn' ? 'ಸೇವಾ ನಿಯಮಗಳು' : 'Terms'}
+                  </Link>
+                  {' & '}
+                  <Link
+                    href={`/${locale}/privacy-policy`}
+                    className="font-medium text-[#1E3A8A] underline-offset-2 hover:underline dark:text-blue-300"
+                  >
+                    {locale === 'kn' ? 'ಗೌಪ್ಯತಾ ನೀತಿ' : 'Privacy Policy'}
+                  </Link>
+                </p>
+
                 <div className="text-center">
                   <Link
                     href={`/${locale}/login`}

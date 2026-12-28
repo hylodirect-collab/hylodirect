@@ -33,7 +33,7 @@ export function createRouteMetadata({
   const description =
     descriptionCopy[locale] ||
     descriptionCopy.en ||
-    'Shop from trusted neighborhood stores in Shiggaon.';
+    'Shop from trusted neighborhood stores in your town.';
   const routePath = path ? `/${path}` : '/';
   const localizedUrl = (targetLocale: AppLocale) =>
     new URL(getPathname({ locale: targetLocale, href: routePath }), siteOrigin);
@@ -42,7 +42,7 @@ export function createRouteMetadata({
   const kannadaUrl = localizedUrl('kn');
   const image = new URL(`/${locale}/opengraph-image`, siteOrigin);
   const descriptionText = description.trim();
-  const localizedTitle = `${title} | HyloDirect Shiggaon`;
+  const localizedTitle = `${title} | HyloDirect`;
 
   return {
     title,
@@ -78,12 +78,12 @@ export function createLocaleMetadata(locale: string): Metadata {
   const normalizedLocale = normalizeAppLocale(locale);
   const title =
     normalizedLocale === 'kn'
-      ? 'HyloDirect ಶಿಗ್ಗಾಂವ್ — ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು, ಹೋಟೆಲ್‌ಗಳು ಮತ್ತು ದಿನಸಿ'
-      : 'HyloDirect Shiggaon — Local Stores, Hotels & Daily Essentials';
+      ? 'HyloDirect — ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು, ಹೋಟೆಲ್‌ಗಳು ಮತ್ತು ದಿನಸಿ'
+      : 'HyloDirect — Local Stores, Hotels & Daily Essentials';
   const description =
     normalizedLocale === 'kn'
-      ? 'ಶಿಗ್ಗಾವಿಯ ವಿಶ್ವಾಸಾರ್ಹ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳಿಂದ ನೇರವಾಗಿ ಖರೀದಿಸಿ.'
-      : 'Shop directly from trusted neighborhood stores in Shiggaon.';
+      ? 'ನಿಮ್ಮ ಪಟ್ಟಣದ ವಿಶ್ವಾಸಾರ್ಹ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳಿಂದ ನೇರವಾಗಿ ಖರೀದಿಸಿ.'
+      : 'Shop directly from trusted neighborhood stores in your town.';
   const siteOrigin = getSiteOrigin();
   const routePath = '/';
   const localizedUrl = (targetLocale: AppLocale) =>
@@ -95,7 +95,7 @@ export function createLocaleMetadata(locale: string): Metadata {
     metadataBase: siteOrigin,
     title: {
       default: title,
-      template: '%s | HyloDirect Shiggaon',
+      template: '%s | HyloDirect',
     },
     description,
     alternates: {
