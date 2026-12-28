@@ -240,12 +240,12 @@ const VERIFICATION_STAGE_COPY: Record<
   },
   reading_otp: {
     en: {
-      customer: 'Reading OTP automatically...',
-      seller: 'Reading OTP automatically...',
+      customer: 'Reading SMS OTP...',
+      seller: 'Reading SMS OTP...',
     },
     kn: {
-      customer: 'OTP ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಓದಲಾಗುತ್ತಿದೆ...',
-      seller: 'OTP ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಓದಲಾಗುತ್ತಿದೆ...',
+      customer: 'SMS OTP ಓದಲಾಗುತ್ತಿದೆ...',
+      seller: 'SMS OTP ಓದಲಾಗುತ್ತಿದೆ...',
     },
   },
   verifying_otp: {
